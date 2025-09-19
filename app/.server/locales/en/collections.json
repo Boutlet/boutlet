@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "Collections | Boutlet",
+    "description": "Digital asset information platform powered by AI, Boutlet"
+  },
+  "details": {
+    "bestListPrice": "The lowest selling price.",
+    "collectionFloorPrice": "Collection Floor",
+    "collectionFloorPriceTooltip": "The minimum price of items in this collection.",
+    "collectionSales": "Collection Sales",
+    "collectionSalesTooltip": "Sales volume of this collection for 30 days.",
+    "lastSalePrice": "Last Sale Price",
+    "lastSalePriceTooltip": "Last selling price of this item.",
+    "volume": "Volume",
+    "volumeTooltip": "Trading volume of this Collection for 30 days.",
+    "details": "Details",
+    "activities": "Activities",
+    "noActivities": "No activities found."
+  }
+}

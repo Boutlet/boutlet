@@ -1,0 +1,76 @@
+import { useMemo } from 'react';
+
+import { useCurrency } from '~/hooks/use-currency';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
+import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
+
+import GlobalForexItem from './global-forex-item';
+import GlobalStableItem from './global-stable-item';
+
+interface Props {
+  stableAssetStats: ClientAssetStat[];
+  stableTickers: ClientTicker[];
+  onClose: () => void;
+}
+
+export default function StableCryptoSection({
+  stableAssetStats,
+  stableTickers,
+  onClose,
+}: Props) {
+  const { t } = useRootLoaderData();
+  const [currency] = useCurrency();
+  const tickers = useMemo(() => {
+    const usdcKrwTicker = stableTickers.find((ticker) => ticker.pair === 'USDC-KRW');
+    const usdtKrwTicker = stableTickers.find((ticker) => ticker.pair === 'USDT-KRW');
+    const usdcUsdtTicker = stableTickers.find((ticker) => ticker.pair === 'USDC-USDT');
+    const usdtUsdTicker = stableTickers.find((ticker) => ticker.pair === 'USDT-USD');
+    const usdKrwTicker = stableTickers.find((ticker) => ticker.pair === 'USD-KRW');
+    const eurUsdTicker = stableTickers.find((ticker) => ticker.pair === 'EUR-USD');
+    return {
+      usdcKrw: usdcKrwTicker,
+      usdtKrw: usdtKrwTicker,
+      usdcUsdt: usdcUsdtTicker,
+      usdtUsd: usdtUsdTicker,
+      usdKrw: usdKrwTicker,
+      eurUsd: eurUsdTicker,
+    };
+  }, [stableTickers]);
+  const usdcTicker = useMemo(() => {
+    return currency === 'KRW' ? tickers.usdcKrw : tickers.usdcUsdt;
+  }, [currency, tickers]);
+  const usdtTicker = useMemo(() => {
+    return currency === 'KRW' ? tickers.usdtKrw : tickers.usdtUsd;
+  }, [currency, tickers]);
+
+  return (
+    <section className="pb-5">
+      <h2 className="mb-3 text-lg font-medium">{t.header.global.stablecoins}</h2>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {stableAssetStats
+          .slice(currency === 'KRW' ? 0 : 1, currency === 'KRW' ? 2 : 3)
+          .reverse()
+          .map((assetStat, i) => (
+            <GlobalStableItem
+              key={i}
+              asset={assetStat.asset}
+              assetStat={assetStat}
+              ticker={
+                assetStat.asset.symbol === 'USDC'
+                  ? usdcTicker
+                  : assetStat.asset.symbol === 'USDT'
+                    ? usdtTicker
+                    : null
+              }
+              onClick={onClose}
+            />
+          ))}
+        <GlobalForexItem
+          ticker={currency === 'KRW' ? tickers.usdKrw : tickers.eurUsd}
+          onClick={onClose}
+        />
+      </div>
+    </section>
+  );
+}

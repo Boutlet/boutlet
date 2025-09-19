@@ -1,0 +1,71 @@
+enum AiRole {
+  user // 유저 메세지
+  model // AI 메세지
+  system // 시스템 메세지
+}
+
+enum AiMessageType {
+  text // 일반 텍스트
+  command // 명령어
+}
+
+// AI 챗 상태
+enum AiMessageStatus {
+  waiting // 대기 중
+  streaming // 스트리밍 중
+  completed // 완료
+  paused // 일시정지
+  error // 에러 발생
+}
+
+model AiMessage {
+  id       String  @id @default(cuid())
+  aiChatId String?
+
+  // 메시지 메타데이터
+  mode AiChatMode    @default(chat)
+  role AiRole        @default(user)
+  type AiMessageType @default(text)
+  text String        @db.Text // 메시지 내용
+  turn Int? // 메세지 답변까지 사용된 행동 턴 (에이전트)
+
+  // 대화 당시 페이지 데이터
+  page   String? @db.Text
+  search String? @db.Text
+
+  // 토큰 및 비용 정보 (role이 model인 경우)
+  inputTokens  Int?     @default(0)
+  outputTokens Int?     @default(0)
+  totalTokens  Int?     @default(0)
+  cost         Decimal? @db.Decimal(8, 6) // 비용
+
+  // 성능 메트릭 (role이 model인 경우)
+  responseTime Int?  @db.Integer // 밀리초 (스트림의 경우 첫 응답까지 시간)
+  models       Json? @db.JsonB // 사용된 모델 정보
+
+  // 품질 메트릭 (role이 model인 경우)
+  isError      Boolean @default(false)
+  errorMessage String? @db.Text
+  feedback     String? @db.Text // positive, negative 또는 피드백 추가
+
+  // 시간 추적 (role이 model인 경우)
+  streamStartedAt DateTime? @db.Timestamptz // 스트리밍 시작 시간
+  streamEndedAt   DateTime? @db.Timestamptz // 스트리밍 종료 시간
+  completedAt     DateTime? @db.Timestamptz // 메시지 완료 시간
+  pausedAt        DateTime? @db.Timestamptz // 일시정지 시간
+  errorAt         DateTime? @db.Timestamptz // 에러 발생 시간
+  feedbackAt      DateTime? @db.Timestamptz // 피드백 시간
+
+  // 관리 필드
+  status    AiMessageStatus @default(waiting)
+  createdAt DateTime        @default(now()) @db.Timestamptz
+  updatedAt DateTime        @updatedAt @db.Timestamptz
+
+  // 추가 메타데이터
+  metadata Json? @db.JsonB
+
+  // 릴레이션
+  AiChat AiChat? @relation(fields: [aiChatId], references: [id], onDelete: Cascade)
+
+  @@map("ai_messages")
+}

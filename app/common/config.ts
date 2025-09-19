@@ -1,0 +1,17 @@
+// * 언어 설정
+export const LANGUAGES = ['en-US', 'ko-KR'] as const;
+export const DEFAULT_LANGUAGE = 'en-US'; // 기본 언어
+export enum Language {
+  EN = 'en',
+  KO = 'ko',
+}
+
+// * 통화 설정
+export enum Currency {
+  USD = 'USD',
+  KRW = 'KRW',
+}
+export const DEFAULT_CURRENCY = Currency.USD; // 기본 통화
+
+// * 사이드바 패널 기본(최소) 너비 (단위: px)
+export const DEFAULT_SIDE_PANEL_WIDTH = 360;

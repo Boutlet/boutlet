@@ -1,0 +1,184 @@
+import { Exchange, ExchangeType } from '~/common/constants';
+import type { ItemsData } from '~/common/types';
+
+import { fetchBinanceCandles } from '../binance/binanace-candle-fetcher';
+import { candleUnitToBinance } from '../binance/binance-util';
+import { fetchBithumbCandles } from '../bithumb/bithumb-candle-fetcher';
+import { candleUnitToBithumb, toBithumbMarket } from '../bithumb/bithumb-util';
+import { fetchCoinbaseV3Candles } from '../coinbase/coinbase-candle-fetcher';
+import { candleUnitToCoinbaseV3 } from '../coinbase/coinbase-util';
+import { fetchKrakenCandles } from '../kraken/kraken-candle-fetcher';
+import { candleUnitToKraken } from '../kraken/kraken-util';
+import { fetchOkxCandles } from '../okx/okx-candle-fetcher';
+import { candleUnitToOkx } from '../okx/okx-util';
+import { fetchUpbitCandles } from '../upbit/upbit-candle-fetcher';
+import { candleUnitToUpbit, toUpbitMarket } from '../upbit/upbit-utils';
+import type { CommonCandleUnit } from './types/types';
+
+export interface CommonCandle {
+  type?: ExchangeType; // 없으면 기본 SPOT
+  pair?: string; // ex: BTC-USD, 필요한 경우
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+  quoteVolume?: number;
+  timestamp: number; // unix ms
+}
+
+// * 공통 캔들 조회
+interface FetchCommonCandleArgs {
+  exchange: Exchange;
+  type?: ExchangeType;
+  base: string;
+  quote: string;
+  unit: CommonCandleUnit;
+  limit?: number;
+}
+
+export const fetchCommonCandle = async ({
+  exchange,
+  // type = ExchangeType.SPOT,
+  base,
+  quote,
+  unit,
+  limit = 100,
+}: FetchCommonCandleArgs) => {
+  switch (exchange) {
+    case Exchange.COINBASE: {
+      const granularity = candleUnitToCoinbaseV3(unit);
+      const data = await fetchCoinbaseV3Candles({
+        productId: `${base}-${quote}`,
+        granularity,
+        limit,
+      });
+      const items: CommonCandle[] = data.items.reverse().map((candle) => ({
+        type: ExchangeType.SPOT,
+        open: parseFloat(candle.open),
+        high: parseFloat(candle.high),
+        low: parseFloat(candle.low),
+        close: parseFloat(candle.close),
+        volume: parseFloat(candle.volume),
+        timestamp: parseInt(candle.start) * 1000,
+      }));
+      const result: ItemsData<CommonCandle> = {
+        items,
+      };
+      return result;
+    }
+    case Exchange.BINANCE: {
+      const interval = candleUnitToBinance(unit);
+      const data = await fetchBinanceCandles({
+        symbol: `${base}${quote}`,
+        interval,
+        limit,
+      });
+      const items: CommonCandle[] = data.items.map((candle) => ({
+        type: ExchangeType.SPOT,
+        open: parseFloat(candle[1]),
+        high: parseFloat(candle[2]),
+        low: parseFloat(candle[3]),
+        close: parseFloat(candle[4]),
+        volume: parseFloat(candle[5]),
+        timestamp: candle[0],
+      }));
+      const result: ItemsData<CommonCandle> = {
+        items,
+      };
+      return result;
+    }
+    case Exchange.UPBIT: {
+      const [timeframe, upbitUnit] = candleUnitToUpbit(unit);
+      const data = await fetchUpbitCandles({
+        timeframe,
+        unit: upbitUnit,
+        market: toUpbitMarket(base, quote),
+        count: limit,
+      });
+      const items: CommonCandle[] = data.items.reverse().map((candle) => ({
+        type: ExchangeType.SPOT,
+        open: candle.opening_price,
+        high: candle.high_price,
+        low: candle.low_price,
+        close: candle.trade_price,
+        volume: candle.candle_acc_trade_volume,
+        quoteVolume: candle.candle_acc_trade_price,
+        timestamp: candle.timestamp,
+      }));
+      const result: ItemsData<CommonCandle> = {
+        items,
+      };
+      return result;
+    }
+    case Exchange.BITHUMB: {
+      const [timeframe, bithumbUnit] = candleUnitToBithumb(unit);
+      const data = await fetchBithumbCandles({
+        timeframe,
+        unit: bithumbUnit,
+        market: toBithumbMarket(base, quote),
+        count: limit,
+      });
+      const items: CommonCandle[] = data.items.reverse().map((candle) => ({
+        type: ExchangeType.SPOT,
+        open: candle.opening_price,
+        high: candle.high_price,
+        low: candle.low_price,
+        close: candle.trade_price,
+        volume: candle.candle_acc_trade_volume,
+        quoteVolume: candle.candle_acc_trade_price,
+        timestamp: candle.timestamp,
+      }));
+      const result: ItemsData<CommonCandle> = {
+        items,
+      };
+      return result;
+    }
+    case Exchange.KRAKEN: {
+      const krakenInterval = candleUnitToKraken(unit);
+      const data = await fetchKrakenCandles({
+        interval: krakenInterval,
+        pair: `${base}${quote}`,
+      });
+      const items: CommonCandle[] = data.items.slice(-limit).map((candle) => ({
+        type: ExchangeType.SPOT,
+        open: parseFloat(candle[1]),
+        high: parseFloat(candle[2]),
+        low: parseFloat(candle[3]),
+        close: parseFloat(candle[4]),
+        volume: parseFloat(candle[6]),
+        quoteVolume: parseFloat(candle[5]),
+        timestamp: candle[0] * 1000,
+      }));
+      const result: ItemsData<CommonCandle> = {
+        items,
+      };
+      return result;
+    }
+    case Exchange.OKX: {
+      const okxBar = candleUnitToOkx(unit);
+      const data = await fetchOkxCandles({
+        bar: okxBar,
+        instId: `${base}-${quote}`,
+        limit: String(limit),
+      });
+      const items: CommonCandle[] = data.items.reverse().map((candle) => ({
+        type: ExchangeType.SPOT,
+        open: parseFloat(candle[1]),
+        high: parseFloat(candle[2]),
+        low: parseFloat(candle[3]),
+        close: parseFloat(candle[4]),
+        volume: parseFloat(candle[5]),
+        quoteVolume: parseFloat(candle[6]),
+        timestamp: parseInt(candle[0], 10),
+      }));
+      const result: ItemsData<CommonCandle> = {
+        items,
+      };
+      return result;
+    }
+    default: {
+      throw new Error(`Unsupported exchange: ${exchange}`);
+    }
+  }
+};

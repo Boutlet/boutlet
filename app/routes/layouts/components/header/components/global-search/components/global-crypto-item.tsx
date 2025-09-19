@@ -1,0 +1,94 @@
+import { Link } from 'react-router';
+
+import { Language } from '~/common/config';
+import { OrderBy } from '~/common/constants';
+import { Avatar } from '~/components/ui/avatar';
+import { Button } from '~/components/ui/button';
+import ChangePercent from '~/components/ui/change-percent';
+import FiatValue from '~/components/ui/fiat-value';
+import { SvgRenderer } from '~/components/ui/svg-renderer';
+import { useLanguage } from '~/hooks/use-language';
+import { bts, cn, formatQuery } from '~/lib/utils';
+import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
+
+interface Props {
+  orderBy: OrderBy;
+  asset: ClientAsset;
+  assetStat: ClientAssetStat;
+  onClick?: () => void;
+  className?: string;
+}
+
+export default function GlobalCryptoItem({
+  orderBy,
+  asset,
+  assetStat,
+  onClick,
+  className,
+}: Props) {
+  const [language] = useLanguage();
+  const name = language === Language.KO ? asset.nameKo || asset.name : asset.name;
+
+  return (
+    <Link
+      to={{
+        pathname: '/markets/crypto',
+        search: '?' + formatQuery({ orderBy, details: bts(assetStat._id) }),
+      }}
+    >
+      <Button
+        variant="outline"
+        onClick={onClick}
+        className={cn(
+          'h-full w-full cursor-pointer items-start justify-between gap-0 rounded-xl border-1 bg-muted/40 p-3 transition-all duration-100 hover:bg-muted/90 dark:bg-muted/20 dark:hover:bg-muted/90',
+          className,
+        )}
+      >
+        <div className="flex max-w-3/4 items-center gap-2.5">
+          {asset.avatarSvg ? (
+            <SvgRenderer
+              svg={asset.avatarSvg}
+              className="size-8.5 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
+            />
+          ) : (
+            <Avatar
+              src={asset.avatar.small}
+              fallback={asset.symbol.substring(0, 2)}
+              className="size-8.5!"
+            />
+          )}
+          <div className="shrink-1 truncate text-left">
+            <h3
+              className={cn('mb-[2px] truncate text-sm font-medium tracking-tight', {
+                'tracking-tighter':
+                  language === Language.KO
+                    ? name.length > 6 && name.length < 10
+                    : name.length > 8 && name.length < 12,
+                'tracking-[-1px]':
+                  language === Language.KO ? name.length >= 10 : name.length >= 12,
+              })}
+            >
+              {name}
+            </h3>
+            <p className="text-xs text-muted-foreground">{asset.symbol}</p>
+          </div>
+        </div>
+        <div>
+          <div className="flex flex-col items-end">
+            <FiatValue
+              className="block truncate text-sm leading-5 font-medium text-foreground"
+              symbolClassName="text-xs"
+              value={assetStat.lastPrice}
+              priceScale={assetStat.priceScale || 100}
+              quote="USD"
+            />
+            <ChangePercent
+              className="mt-[2px]"
+              lastPriceChangePercent={assetStat.lastPriceChangePercent}
+            />
+          </div>
+        </div>
+      </Button>
+    </Link>
+  );
+}

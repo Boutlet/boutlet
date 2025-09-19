@@ -1,0 +1,210 @@
+import { AnimatePresence, motion } from 'motion/react';
+import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
+
+import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
+import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
+import Bell from '~/components/svg/bell.svg?react';
+import BellFill from '~/components/svg/bell-fill.svg?react';
+import { Kbd } from '~/components/ui/kbd';
+import {
+  SideTab,
+  SideTabIndicator,
+  SideTabList,
+  SideTabPanel,
+  SideTabs,
+} from '~/components/ui/side-tabs';
+import { Toggle } from '~/components/ui/toggle';
+import { ToggleGroup } from '~/components/ui/toggle-group';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '~/components/ui/tooltip';
+import useAi from '~/hooks/use-ai/use-ai';
+import { ResizeHandle } from '~/hooks/use-resizable';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { cn } from '~/lib/utils';
+import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
+
+import Ai from './ai/ai';
+import Alerts from './alerts/alerts';
+
+interface Props {
+  tab: SideBarTab | null;
+  position: SideBarPosition;
+  onTabChange: (tab: SideBarTab | null) => void;
+  onPositionChange: (position: SideBarPosition) => void;
+  panelWidth: number;
+  isResizing: boolean;
+  onResize: (e: MouseEvent) => void;
+  ai: ReturnType<typeof useAi>;
+}
+
+export default function SideBar({
+  tab,
+  position,
+  onTabChange,
+  onPositionChange,
+  panelWidth,
+  isResizing,
+  onResize,
+  ai,
+}: Props) {
+  const { t } = useRootLoaderData();
+
+  return (
+    <section
+      className={cn(
+        'h-[calc(100vh-var(--header-m-h))] t:h-[calc(100vh-var(--header-t-h))] d:h-[calc(100vh-var(--header-d-h))]',
+        'sticky top-[var(--header-m-h)] right-0 z-50 t:top-[var(--header-t-h)] d:top-[var(--header-d-h)]',
+        'hidden shrink-0 bg-background d:block',
+      )}
+    >
+      <SideTabs value={tab} position={position}>
+        {/* 탭 패널 */}
+        <div className="z-50 flex transform transition-transform duration-75 ease-out">
+          {position === SideBarPosition.RIGHT && tab && (
+            <ResizeHandle isResizing={isResizing} onMouseDown={onResize} />
+          )}
+          <div style={{ width: tab ? panelWidth : '0px' }}>
+            <AnimatePresence mode="wait" initial={true}>
+              <motion.div
+                key={tab}
+                initial={{ opacity: 0, filter: 'blur(5px)' }}
+                animate={{
+                  opacity: 1,
+                  filter: 'blur(0px)',
+                  transition: {
+                    opacity: { duration: 0.15 },
+                    filter: { duration: 0.2 },
+                  },
+                }}
+                className="h-full will-change-[opacity,filter]"
+              >
+                <SideTabPanel value={SideBarTab.AI} className="p-0">
+                  <Ai ai={ai} />
+                </SideTabPanel>
+                <SideTabPanel value={SideBarTab.ALERT} className="p-0">
+                  <Alerts />
+                </SideTabPanel>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          {position === SideBarPosition.LEFT && tab && (
+            <ResizeHandle isResizing={isResizing} onMouseDown={onResize} />
+          )}
+        </div>
+
+        {/* 탭 리스트 */}
+        <div
+          className={cn(
+            'z-60 flex h-full flex-col items-center justify-between bg-background',
+            {
+              'border-l': position === SideBarPosition.RIGHT,
+              'border-r': position === SideBarPosition.LEFT,
+            },
+          )}
+        >
+          <SideTabList className="mx-2 my-4">
+            <TooltipProvider delay={200}>
+              <Tooltip>
+                <TooltipTrigger
+                  onClick={() => onTabChange(SideBarTab.AI)}
+                  render={(props) => (
+                    <SideTab value={SideBarTab.AI} {...props}>
+                      {tab === SideBarTab.AI ? (
+                        <AiSparkleFill className="h-6 w-6 p-[1px]" />
+                      ) : (
+                        <AiSparkle className="h-6 w-6 p-[1px]" />
+                      )}
+                    </SideTab>
+                  )}
+                />
+                <TooltipContent
+                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                  className="flex items-center gap-2"
+                >
+                  <b className="text-base font-semibold">{t.sideBar.ai.tooltip}</b>
+                  <Kbd>␣</Kbd>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  onClick={() => onTabChange(SideBarTab.ALERT)}
+                  render={(props) => (
+                    <SideTab value={SideBarTab.ALERT} {...props}>
+                      {tab === SideBarTab.ALERT ? (
+                        <BellFill className="h-6 w-6 p-[1px]" />
+                      ) : (
+                        <Bell className="h-6 w-6 p-[1px]" />
+                      )}
+                    </SideTab>
+                  )}
+                />
+                <TooltipContent
+                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                  className="flex items-center gap-2"
+                >
+                  <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
+                  <Kbd>F2</Kbd>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <SideTabIndicator />
+          </SideTabList>
+
+          {/* 툴바 이동 */}
+          <ToggleGroup className="mb-4" defaultValue={[position]} toggleMultiple={false}>
+            <TooltipProvider delay={200}>
+              <Tooltip>
+                <Toggle
+                  key={`${SideBarPosition.LEFT}-${position}`}
+                  className="px-auto size-6 min-w-6"
+                  value={SideBarPosition.LEFT}
+                  pressed={position === SideBarPosition.LEFT}
+                  render={<TooltipTrigger />}
+                  onClick={() => onPositionChange(SideBarPosition.LEFT)}
+                  {...(position === SideBarPosition.LEFT && {
+                    'aria-pressed': true,
+                    'data-pressed': true,
+                  })}
+                >
+                  <TfiShiftLeftAlt className="size-4 pl-1" />
+                </Toggle>
+                <TooltipContent className="flex flex-col gap-1.5 py-2">
+                  <b className="text-sm font-normal">{t.sideBar.left}</b>
+                  <div className="flex items-center gap-1.5">
+                    <Kbd className="text-[8px] tracking-tighter">Shift</Kbd>+<Kbd>←</Kbd>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <Toggle
+                  key={`${SideBarPosition.RIGHT}-${position}`}
+                  className="px-auto size-6 min-w-6"
+                  value={SideBarPosition.RIGHT}
+                  pressed={position === SideBarPosition.RIGHT}
+                  render={<TooltipTrigger />}
+                  onClick={() => onPositionChange(SideBarPosition.RIGHT)}
+                  {...(position === SideBarPosition.RIGHT && {
+                    'aria-pressed': true,
+                    'data-pressed': true,
+                  })}
+                >
+                  <TfiShiftRightAlt className="size-4 pr-1" />
+                </Toggle>
+                <TooltipContent className="flex flex-col gap-1.5 py-2">
+                  <b className="text-sm font-normal">{t.sideBar.right}</b>
+                  <div className="flex items-center gap-1.5">
+                    <Kbd className="text-[8px] tracking-tighter">Shift</Kbd>+<Kbd>→</Kbd>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </ToggleGroup>
+        </div>
+      </SideTabs>
+    </section>
+  );
+}

@@ -1,0 +1,218 @@
+import Big from 'big.js';
+import { Buffer } from 'buffer';
+import { type ClassValue, clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+import type { ToJson } from '~/common/types';
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+// * localize 템플릿 문자열 치환
+export const replaceT = (template: string, params: Record<string, string>) => {
+  return template.replace(/{{(.*?)}}/g, (_, key) => params[key.trim()] ?? key);
+};
+
+// * 세자리 콤마
+export const toComma = (
+  value: number | string,
+  maxDecimals: number | undefined = 4,
+  minDecimals?: number,
+) => {
+  if (typeof value === 'string') {
+    value = parseFloat(value);
+  }
+  value = floorDecimals(value, maxDecimals);
+  return value.toLocaleString(undefined, {
+    maximumFractionDigits: maxDecimals,
+    minimumFractionDigits: minDecimals,
+  });
+};
+
+// * Query string으로 변환
+export const formatQuery = (params: Record<string, any>) => {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (typeof value === 'undefined') return;
+    if (Array.isArray(value)) {
+      value.forEach((v) => {
+        if (typeof v !== 'undefined') {
+          searchParams.append(key, encodeURIComponent(String(v)));
+        }
+      });
+    } else {
+      searchParams.append(key, encodeURIComponent(String(value)));
+    }
+  });
+  return searchParams.toString();
+};
+
+// * Query string 파싱
+export const parseQuery = (queryString: string) => {
+  const qs = queryString.startsWith('?') ? queryString.slice(1) : queryString;
+  const sp = new URLSearchParams(qs);
+  const params: Record<string, string | string[]> = {};
+  for (const [key, value] of sp.entries()) {
+    if (key in params) {
+      const prev = params[key];
+      if (Array.isArray(prev)) {
+        prev.push(value);
+      } else {
+        params[key] = [prev, value];
+      }
+    } else {
+      params[key] = value;
+    }
+  }
+  return params;
+};
+
+// * JSON fetch
+export const fetchJson = async <T = any>(
+  url: string,
+  options?: RequestInit,
+): Promise<ToJson<T>> => {
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+    });
+    const data = (await response.json()) as ToJson<T>;
+    return data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// * Timeout promise
+export const withTimeout = <T>(
+  promise: Promise<T>,
+  timeout: number,
+  errorMessage: string = 'timeout',
+): Promise<T> => {
+  const timeoutPromise = new Promise<T>((_, reject) => {
+    setTimeout(() => {
+      reject(new Error(errorMessage));
+    }, timeout);
+  });
+  return Promise.race([promise, timeoutPromise]);
+};
+
+// * Buffer to string (ObjectId가 buffer화 된 경우 string으로 변환)
+export const bts = (target?: any) => {
+  if (target?.buffer) {
+    return Buffer.from(Object.values(target.buffer as [])).toString('hex');
+  } else if (typeof target?.toString === 'function') {
+    return target.toString();
+  }
+  return '';
+};
+
+// * 디바운스
+export const debounce = <T extends (...args: any[]) => any>(
+  func: T,
+  delay: number,
+  immediate?: boolean,
+): ((...args: Parameters<T>) => void) => {
+  let timeoutId: NodeJS.Timeout | null = null;
+  let called = false;
+  if (immediate) {
+    return (...args: Parameters<T>) => {
+      if (!called) {
+        called = true;
+        func(...args);
+      }
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      timeoutId = setTimeout(() => {
+        called = false;
+      }, delay);
+    };
+  } else {
+    return (...args: Parameters<T>) => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      timeoutId = setTimeout(() => {
+        func(...args);
+      }, delay);
+    };
+  }
+};
+
+// * 쓰로틀
+export const throttle = <T extends (...args: any[]) => void>(
+  func: T,
+  delay: number,
+): ((...args: Parameters<T>) => void) => {
+  let timeoutId: NodeJS.Timeout | null = null;
+  let lastArgs: Parameters<T> | null = null;
+
+  return (...args: Parameters<T>) => {
+    lastArgs = args;
+
+    if (!timeoutId) {
+      timeoutId = setTimeout(() => {
+        if (lastArgs) func(...lastArgs);
+        timeoutId = null;
+        lastArgs = null;
+      }, delay);
+    }
+  };
+};
+
+// * 클라이언트 사이드인지 확인
+export const isClient = () =>
+  typeof window !== 'undefined' && typeof document !== 'undefined';
+
+// * 영어 첫 글자 대문자
+export const cfl = (str: string) => {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+};
+
+// * 영어 첫 글자마다 대문자
+export const cs = (str: string) => {
+  return str.replace(/(^\s*[a-z])|([.!?]\s*[a-z])/g, (match) => match.toUpperCase());
+};
+
+// * 랜덤 정수
+export const randomInt = (min: number, max: number) => {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+};
+
+// * 배열 아이템 셔플 (랜덤으로 뒤섞기)
+export const shuffleArray = <T>(array: T[]): T[] => {
+  const result = [...array];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]]; // swap
+  }
+  return result;
+};
+
+// * 소수점자리 절삭
+export const floorDecimals = (value: number, decimals: number) => {
+  return Big(value).round(decimals, Big.roundDown).toNumber();
+};
+
+// * 소수점자리 계산 (priceSale 100 -> 2자리, 1000 -> 3자리)
+export const decimalPlaces = (base: number) => {
+  return Math.log10(base);
+};
+
+// * 새로고침 없이 search param 설정
+export const setSearchParam = (key: string, value?: string) => {
+  if (!isClient()) return;
+  const url = new URL(window.location.href);
+  if (value) {
+    url.searchParams.set(key, value);
+  } else {
+    url.searchParams.delete(key);
+  }
+  window.history.replaceState({}, '', url.toString());
+};

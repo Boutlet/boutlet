@@ -1,0 +1,358 @@
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
+
+import type { Currency } from '~/common/config';
+import { Exchange, ExchangeType } from '~/common/constants';
+import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import Settings from '~/components/svg/settings.svg?react';
+import { Button } from '~/components/ui/button';
+import { ScrollArea } from '~/components/ui/scroll-area';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
+import TradingViewWidget from '~/components/ui/trading-view';
+import { useCurrency } from '~/hooks/use-currency';
+import { useLanguage } from '~/hooks/use-language';
+import { useTheme } from '~/hooks/use-theme';
+import type { Ticker, TickerStore } from '~/hooks/use-tickers/types/types';
+import { getPriceScale } from '~/lib/price-scale';
+import { cn } from '~/lib/utils';
+
+import type { ClientAssetStat } from '../../../types/crypto';
+import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
+import CryptoChart from './components/crypto-chart';
+import CryptoChartExchange from './components/crypto-chart-exchange';
+import { CryptoDialog } from './components/crypto-dialog';
+import CryptoInfo from './components/crypto-info';
+import CryptoTicker from './components/crypto-ticker';
+
+interface Props {
+  open: boolean;
+  onClose?: () => void;
+  crypto?: ClientAssetStat;
+  className?: string;
+  exchanges: Exchange[];
+  setSettingsOpen: (open: boolean) => void;
+  setMiddleware: (
+    exchange: Exchange,
+    middleware: (ticker: Ticker) => void,
+    allReset?: boolean,
+  ) => void;
+  getTickers: (exchange: Exchange) => TickerStore;
+  isBookmarked?: boolean;
+  toggleBookmark: (
+    base: string,
+    setter: (value: React.SetStateAction<boolean>) => void,
+  ) => void;
+}
+
+export default function CryptoDetails({
+  open,
+  onClose,
+  crypto,
+  className,
+  exchanges,
+  setSettingsOpen,
+  setMiddleware,
+  getTickers,
+  isBookmarked,
+  toggleBookmark,
+}: Props) {
+  return (
+    <CryptoDialog open={open} onClose={onClose}>
+      <div className={cn('@container relative h-full w-full', className)}>
+        {crypto && (
+          <CryptoDetailsContent
+            crypto={crypto}
+            exchanges={exchanges}
+            setSettingsOpen={setSettingsOpen}
+            setMiddleware={setMiddleware}
+            getTickers={getTickers}
+            isBookmarked={isBookmarked}
+            toggleBookmark={toggleBookmark}
+          />
+        )}
+      </div>
+    </CryptoDialog>
+  );
+}
+
+interface CryptoDetailsContentProps {
+  crypto: ClientAssetStat;
+  exchanges: Exchange[];
+  setSettingsOpen: (open: boolean) => void;
+  setMiddleware: (
+    exchange: Exchange,
+    middleware: (ticker: Ticker) => void,
+    allReset?: boolean,
+  ) => void;
+  getTickers: (exchange: Exchange) => TickerStore;
+  isBookmarked?: boolean;
+  toggleBookmark: (
+    base: string,
+    setter: (value: React.SetStateAction<boolean>) => void,
+  ) => void;
+}
+
+const CryptoDetailsContent = memo(function CryptoDetailsContent({
+  crypto,
+  exchanges,
+  setSettingsOpen,
+  setMiddleware,
+  getTickers,
+  isBookmarked,
+  toggleBookmark,
+}: CryptoDetailsContentProps) {
+  const { t } = useCryptoLoaderData();
+  const [theme] = useTheme();
+  const [language] = useLanguage();
+  const [currency] = useCurrency();
+  const tickerStores = exchanges
+    .map((e) => getTickers(e))
+    .filter(
+      (store) =>
+        store[`${crypto.asset.symbol}-USD`] ||
+        store[`${crypto.asset.symbol}-KRW`] ||
+        store[`${crypto.asset.symbol}-USDT`] ||
+        store[`${crypto.asset.symbol}-USDC`],
+    );
+  const selectTicker = useCallback(
+    (store: TickerStore | undefined, symbol: string, currency: Currency) => {
+      if (!store) return undefined;
+      const exchange = Object.values(store)[0]?.exchange;
+      if (currency === 'USD') {
+        // 통화 USD일 때 우선순위
+        switch (exchange) {
+          case Exchange.COINBASE:
+          case Exchange.KRAKEN:
+            return (
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-KRW`]
+            );
+          default:
+            return (
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-KRW`]
+            );
+        }
+      } else {
+        // 통화 KRW일 때 우선순위
+        switch (exchange) {
+          case Exchange.COINBASE:
+          case Exchange.KRAKEN:
+            return (
+              store[`${symbol}-KRW`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USDT`]
+            );
+          default:
+            return (
+              store[`${symbol}-KRW`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USD`]
+            );
+        }
+      }
+    },
+    [],
+  );
+
+  const fst = useMemo(() => {
+    return tickerStores[0]
+      ? selectTicker(tickerStores[0], crypto.asset.symbol, currency)
+      : ({
+          market: `trading-view:spot:${crypto.asset.symbol}-USD`,
+          exchange: 'trading-view',
+          type: ExchangeType.SPOT,
+          pair: `${crypto.asset.symbol}-USD`,
+          base: crypto.asset.symbol,
+          quote: 'USD',
+          prevPrice: crypto.lastPrice,
+          lastPrice: crypto.lastPrice,
+          lastPriceChange: crypto.lastPriceChange,
+          lastPriceChangePercent: crypto.lastPriceChangePercent,
+          volume24h: crypto.volume24h,
+        } as Ticker);
+  }, [tickerStores, selectTicker, crypto, currency]);
+  const snd = selectTicker(tickerStores[1], crypto.asset.symbol, currency);
+  const thd = selectTicker(tickerStores[2], crypto.asset.symbol, currency);
+  const frt = selectTicker(tickerStores[3], crypto.asset.symbol, currency);
+  const priceScale = useMemo(() => {
+    if (fst?.base && fst?.quote) {
+      return getPriceScale(fst.base, fst.quote, crypto.priceScale ?? 100);
+    } else {
+      return crypto.priceScale ?? 100;
+    }
+  }, [fst, crypto]);
+  const [chartPairs, setChartPairs] = useState<{ [key in Exchange]?: string }>({});
+  const chartExchanges = useMemo(() => {
+    const ts = tickerStores
+      .map((store) => selectTicker(store, crypto.asset.symbol, currency))
+      .filter((tk): tk is Ticker => !!tk && tk.exchange !== 'trading-view');
+    if (ts.length > 0) {
+      setChartPairs(() => {
+        const obj = ts.reduce(
+          (acc, tk) => {
+            if (!acc[tk.exchange]) acc[tk.exchange] = tk.pair;
+            return acc;
+          },
+          {} as { [key in Exchange]?: string },
+        );
+        return obj;
+      });
+    }
+    return ts.map((tk) => tk.exchange) as Exchange[];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tickerStores.length, exchanges]);
+  const [chartExchange, setChartExchange] = useState<Exchange | null>(
+    fst?.exchange === 'trading-view' ? null : ((fst?.exchange as Exchange) ?? null),
+  );
+  useEffect(() => {
+    if (chartExchanges.length > 0) {
+      setChartExchange(chartExchanges[0]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chartExchanges]);
+  const handleExchangeChange = useCallback((value: Exchange) => {
+    flushSync(() => setChartExchange(value));
+  }, []);
+  const [chartBase, chartQuote] = useMemo(() => {
+    if (chartExchange) {
+      const ticker = tickerStores.find(
+        (store) =>
+          selectTicker(store, crypto.asset.symbol, currency)?.exchange === chartExchange,
+      );
+      const t = selectTicker(ticker, crypto.asset.symbol, currency);
+      return [t?.base ?? crypto.asset.symbol, t?.quote ?? 'USD'];
+    } else {
+      return [crypto.asset.symbol, 'USD'];
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chartExchange]);
+
+  const [chartTab, setChartTab] = useState<'chart' | 'trading-view'>('chart');
+  useEffect(() => {
+    if (chartExchanges.length === 0) {
+      setChartTab('trading-view');
+    } else {
+      setChartTab('chart');
+    }
+  }, [chartExchanges]);
+
+  return (
+    <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
+      {/* @4xl이상: 좌측 코인기본정보 */}
+      <div className="mt-6 hidden flex-col gap-4 pl-4 @4xl:flex @4xl:w-100 @6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24">
+        <CryptoInfo
+          t={t}
+          crypto={crypto}
+          language={language}
+          isBookmarked={isBookmarked}
+          toggleBookmark={toggleBookmark}
+        />
+        <CryptoTicker
+          crypto={crypto}
+          priceScale={priceScale}
+          fst={fst}
+          snd={snd}
+          thd={thd}
+          frt={frt}
+        />
+      </div>
+
+      {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}
+      <ScrollArea className="h-[calc(100dvh-var(--header-m-h)-3rem-1px)] px-4 pt-0 pb-4 t:h-[calc(100vh-var(--header-t-h)-7rem)] d:h-[calc(100vh-var(--header-d-h)-4rem)] @2xl:mt-6 @2xl:pb-6 @4xl:pr-8 @4xl:pl-0 @6xl:pb-8 @8xl:pr-24">
+        {/* @4xl미만 코인기본정보 디스플레이 */}
+        <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
+          <CryptoInfo
+            t={t}
+            crypto={crypto}
+            language={language}
+            isBookmarked={isBookmarked}
+            toggleBookmark={toggleBookmark}
+          />
+          <CryptoTicker
+            crypto={crypto}
+            priceScale={priceScale}
+            fst={fst}
+            snd={snd}
+            thd={thd}
+            frt={frt}
+          />
+        </div>
+
+        {/* 차트 및 트레이딩뷰 */}
+        <div className="min-w-0 @4xl:mt-1">
+          <Tabs defaultValue="chart" value={chartTab} onValueChange={setChartTab}>
+            <div className="flex w-full items-center justify-between gap-4 @4xl:items-end">
+              <TabsList className="z-10">
+                {fst && fst.exchange !== 'trading-view' && (
+                  <TabsTrigger value="chart">{t.exchanges.chart}</TabsTrigger>
+                )}
+                <TabsTrigger value="trading-view">{t.exchanges.tradingView}</TabsTrigger>
+              </TabsList>
+              <div className="flex items-center gap-2">
+                <CryptoChartExchange
+                  exchange={chartExchange}
+                  exchanges={chartExchanges}
+                  handleExchangeChange={handleExchangeChange}
+                  pairs={chartPairs}
+                />
+                <Tooltip>
+                  <TooltipTrigger>
+                    <Button
+                      size="icon-sm"
+                      variant="outline"
+                      className="text-muted-foreground"
+                      onClick={() => setSettingsOpen(true)}
+                    >
+                      <Settings />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{t.words.settings}</TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+
+            <BlurFadeIn>
+              {fst && fst.exchange !== 'trading-view' && (
+                <TabsContent value="chart" className="pb-8" key="details">
+                  <BlurFadeInContent opacityDuration={0.7} filterDuration={0.75}>
+                    {fst && (
+                      <CryptoChart
+                        exchange={chartExchange}
+                        base={chartBase}
+                        quote={chartQuote}
+                        unit="5m"
+                        priceScale={priceScale}
+                        setMiddleware={setMiddleware}
+                        className="relative"
+                      />
+                    )}
+                  </BlurFadeInContent>
+                </TabsContent>
+              )}
+              <TabsContent value="trading-view" className="pb-8" key="activities">
+                <BlurFadeInContent opacityDuration={1} filterDuration={1.05}>
+                  <div className="h-100">
+                    <TradingViewWidget
+                      exchange={chartExchange}
+                      exchangeType={ExchangeType.SPOT}
+                      pair={`${chartBase}-${chartQuote}`}
+                      theme={theme}
+                    />
+                  </div>
+                </BlurFadeInContent>
+              </TabsContent>
+            </BlurFadeIn>
+          </Tabs>
+        </div>
+      </ScrollArea>
+    </div>
+  );
+});

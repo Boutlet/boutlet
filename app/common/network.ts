@@ -1,0 +1,45 @@
+// * 블록체인 네트워크
+export enum Network {
+  BITCOIN = 'bitcoin',
+  ETHEREUM = 'ethereum',
+  BASE = 'base', // 이더리움 L2
+  POLYGON = 'polygon',
+  POLYGON_ZK = 'polygon-zkevm', // 폴리곤 zkEVM
+  OPTIMISM = 'optimism', // 이더리움 L2
+  ARBITRUM = 'arbitrum', // 이더리움 L2
+  SCROLL = 'scroll', // 이더리움 L2
+  ZKSYNCERA = 'zksyncera',
+  AVALANCHE = 'avalanche',
+  AVALANCHE_C = 'avalanche-c', // 아발란체 C-체인
+  SOLANA = 'solana',
+  TON = 'ton',
+  CARDANO = 'cardano',
+  SUI = 'sui',
+  POLKADOT = 'polkadot',
+  COSMOS = 'cosmos',
+  APTOS = 'aptos',
+  NEAR = 'near',
+  LINEA = 'linea',
+  SONIC = 'sonic', // fantom
+  SEI = 'sei',
+  CRONOS = 'cronos',
+  HARMONY = 'harmony',
+  MOONRIVER = 'moonriver',
+  GNOSIS = 'gnosis',
+  XRP = 'xrp',
+  TRON = 'tron',
+  BSC = 'bsc', // 바이낸스 스마트 체인
+  BBC = 'bbc', // 바이낸스 비콘 체인
+  DOGECOIN = 'dogecoin',
+  STELLAR = 'stellar',
+  HEDERA = 'hedera',
+  LITECOIN = 'litecoin',
+  ICP = 'icp', // 인터넷 컴퓨터
+  ALGORAND = 'algorand',
+  FILECOIN = 'filecoin',
+  FLARE = 'flare',
+  XDC = 'xdc', // XDC Network
+  VAULTA = 'vaulta', // EOS
+  TEZOS = 'tezos',
+  STACKS = 'stacks', // 비트코인 L2
+}

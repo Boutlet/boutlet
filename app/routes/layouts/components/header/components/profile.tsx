@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { CgProfile } from 'react-icons/cg';
+import { FiMoon, FiSun } from 'react-icons/fi';
+import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
+
+import { Currency } from '~/common/config';
+import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
+import { Avatar } from '~/components/ui/avatar';
+import { Badge } from '~/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuCheckMotionItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '~/components/ui/dropdown-menu';
+import { useCurrency } from '~/hooks/use-currency';
+import { useLanguage } from '~/hooks/use-language';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { Theme, useTheme } from '~/hooks/use-theme';
+
+type ProfileStep = 'main' | 'language' | 'currency';
+
+export default function Profile() {
+  const { t, visitor } = useRootLoaderData();
+  const [language, setLanguage] = useLanguage();
+  const [theme, setTheme] = useTheme();
+  const [currency, setCurrency] = useCurrency();
+  const [step, setStep] = useState<ProfileStep>('main');
+
+  return (
+    <DropdownMenu
+      delay={100}
+      openOnHover
+      onOpenChange={(open: boolean) => {
+        if (open) {
+          setStep('main');
+        }
+      }}
+    >
+      <DropdownMenuTrigger
+        render={(props) => (
+          <Avatar
+            fallback={<CgProfile className="text-muted-foreground/90" />}
+            className="size-8"
+            {...props}
+          />
+        )}
+      />
+      <DropdownMenuContent sideOffset={8} className="mr-4 min-w-72 p-4 outline-none">
+        {step === 'main' && (
+          <>
+            <DropdownMenuGroup>
+              <DropdownMenuItem className="gap-3 focus:bg-transparent">
+                <Avatar
+                  fallback={<CgProfile className="size-4 text-muted-foreground/90" />}
+                  className="size-8"
+                />
+                <div className="flex gap-2">
+                  <p className="text-lg leading-5 font-semibold">{visitor.name}</p>
+                  <Badge className="text-xs" variant="secondary">
+                    {t.header.guestMode}
+                  </Badge>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem
+                closeOnClick={false}
+                className="flex min-h-10 items-center justify-between pl-4 focus:bg-transparent"
+              >
+                {t.words.theme}
+                <ToggleGroup
+                  value={[theme]}
+                  onValueChange={(value) => {
+                    if (!value[0]) return;
+                    setTheme(value[0] as Theme);
+                  }}
+                >
+                  <ToggleGroupItem
+                    className="data-[pressed]:[&_svg]:text-foreground!"
+                    size="sm"
+                    value="light"
+                  >
+                    <FiSun className="size-3.5" />
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    className="data-[pressed]:[&_svg]:text-foreground!"
+                    size="sm"
+                    value="dark"
+                  >
+                    <FiMoon className="size-3.5" />
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                closeOnClick={false}
+                className="flex min-h-10 items-center justify-between pl-4"
+                onClick={() => setStep('language')}
+              >
+                {t.words.language}
+                <div className="flex items-center gap-1">
+                  <span className="text-xs text-muted-foreground">
+                    {language === 'ko' ? '한국어' : 'English'}
+                  </span>
+                  <MdOutlineChevronRight size={2} className="text-muted-foreground" />
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                closeOnClick={false}
+                className="flex min-h-10 items-center justify-between pl-4"
+                onClick={() => setStep('currency')}
+              >
+                {t.words.currency}
+                <div className="flex items-center gap-1">
+                  <span className="text-xs text-muted-foreground">{currency}</span>
+                  <MdOutlineChevronRight size={2} className="text-muted-foreground" />
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </>
+        )}
+        {step !== 'main' && (
+          <DropdownMenuItem
+            closeOnClick={false}
+            className="mb-2 flex min-h-10 items-center text-sm"
+            onClick={() => {
+              setStep('main');
+            }}
+          >
+            <MdOutlineChevronLeft />
+            <span>{t.words.back}</span>
+          </DropdownMenuItem>
+        )}
+        {step === 'language' && (
+          <DropdownMenuGroup>
+            <DropdownMenuCheckMotionItem
+              onClick={() => setLanguage('ko')}
+              checked={language === 'ko'}
+              className="min-h-10"
+            >
+              <span>한국어</span>
+            </DropdownMenuCheckMotionItem>
+            <DropdownMenuCheckMotionItem
+              onClick={() => setLanguage('en')}
+              checked={language === 'en'}
+              className="min-h-10"
+            >
+              <span>English</span>
+            </DropdownMenuCheckMotionItem>
+          </DropdownMenuGroup>
+        )}
+        {step === 'currency' && (
+          <DropdownMenuGroup>
+            <DropdownMenuCheckMotionItem
+              className="min-h-10"
+              onClick={() => setCurrency(Currency.USD)}
+              checked={currency === Currency.USD}
+            >
+              <span>USD</span>
+            </DropdownMenuCheckMotionItem>
+            <DropdownMenuCheckMotionItem
+              className="min-h-10"
+              onClick={() => setCurrency(Currency.KRW)}
+              checked={currency === Currency.KRW}
+            >
+              <span>KRW</span>
+            </DropdownMenuCheckMotionItem>
+          </DropdownMenuGroup>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

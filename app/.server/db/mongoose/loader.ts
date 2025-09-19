@@ -1,0 +1,26 @@
+import AssetModel from './models/asset';
+import CollectibleModel from './models/collectible';
+import CollectionModel from './models/collection';
+import CollectionActivityModel from './models/collection-activity';
+import CollectionBoardModel from './models/collection-board';
+import ScrapIssueModel from './models/logs/scrap-issue';
+import ScrapHistoryModel from './models/stores/scrap-history';
+import ScrapStoreModel from './models/stores/scrap-store';
+import TickerModel from './models/ticker';
+import TopAssetModel from './models/top-asset';
+import TopCollectionModel from './models/top-collection';
+
+// TODO: Mongoose 모델 추가할 때마다 모델 초기화 코드 추가
+export const loadMongoose = () => {
+  TickerModel();
+  TopAssetModel();
+  AssetModel();
+  TopCollectionModel();
+  CollectionBoardModel();
+  CollectionModel();
+  CollectionActivityModel();
+  CollectibleModel();
+  ScrapIssueModel();
+  ScrapStoreModel();
+  ScrapHistoryModel();
+};

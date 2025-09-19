@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "컬렉션 | 바울렛",
+    "description": "AI와 함께하는 차세대 디지털 자산 정보 플랫폼, 바울렛"
+  },
+  "details": {
+    "bestListPrice": "이 아이템의 가장 낮은 판매가격입니다.",
+    "collectionFloorPrice": "컬렉션 최저가",
+    "collectionFloorPriceTooltip": "이 컬렉션 아이템들의 가장 낮은 가격입니다.",
+    "collectionSales": "컬렉션 판매량",
+    "collectionSalesTooltip": "이 컬렉션의 최근 30일 판매량입니다.",
+    "lastSalePrice": "최근 판매가",
+    "lastSalePriceTooltip": "이 아이템의 최근 판매가입니다.",
+    "volume": "거래금액",
+    "volumeTooltip": "이 컬렉션의 최근 30일 거래금액입니다.",
+    "details": "세부정보",
+    "activities": "활동내역",
+    "noActivities": "활동내역이 없습니다."
+  }
+}
