@@ -97,6 +97,7 @@ export enum AssetTag {
   EUR_STABLE = 'eur-stable',
   US_RESERVE = 'us-strategic-reserve',
   MADE_IN_AMERICA = 'made-in-america',
+  MADE_IN_KOREA = 'made-in-korea',
   MINEABLE = 'mineable',
   FARMING = 'farming',
   P2E = 'play-to-earn',

@@ -18,5 +18,31 @@
     "tradingVolume24h": "하루 거래금액",
     "marketCap": "시가총액",
     "circulatingSupply": "유통량"
+  },
+  "tags": {
+    "utxo": "UTXO",
+    "evm-compatible": "EVM 플랫폼",
+    "fiat-backed": "법정통화 담보",
+    "usd-stable": "USD 스테이블",
+    "eur-stable": "EUR 스테이블",
+    "us-strategic-reserve": "미국 전략비축 자산",
+    "made-in-america": "미국 개발",
+    "made-in-korea": "한국 개발",
+    "mineable": "채굴 가능",
+    "farming": "파밍",
+    "play-to-earn": "P2E",
+    "tap-to-earn": "T2E",
+    "animal-meme": "동물 밈",
+    "ip-meme": "IP 밈",
+    "political-meme": "정치적 밈",
+    "celebrity-meme": "유명인 밈",
+    "web3": "WEB3",
+    "governance": "거버넌스",
+    "nft": "NFT",
+    "smart-contract": "스마트 계약",
+    "brc-20": "BRC-20",
+    "rune": "룬",
+    "bitcoin-forked": "비트코인 포크",
+    "ethereum-forked": "이더리움 포크"
   }
 }

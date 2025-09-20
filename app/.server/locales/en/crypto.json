@@ -18,5 +18,31 @@
     "tradingVolume24h": "Daily Trading Volume",
     "marketCap": "Market Cap",
     "circulatingSupply": "Circulating Supply"
+  },
+  "tags": {
+    "utxo": "UTXO",
+    "evm-compatible": "EVM Compatible",
+    "fiat-backed": "Fiat Backed",
+    "usd-stable": "USD Stable",
+    "eur-stable": "EUR Stable",
+    "us-strategic-reserve": "US Strategic Reserve",
+    "made-in-america": "Made in America",
+    "made-in-korea": "Made in Korea",
+    "mineable": "Mineable",
+    "farming": "Farming",
+    "play-to-earn": "P2E",
+    "tap-to-earn": "T2E",
+    "animal-meme": "Animal Meme",
+    "ip-meme": "IP Meme",
+    "political-meme": "Political Meme",
+    "celebrity-meme": "Celebrity Meme",
+    "web3": "Web3",
+    "governance": "Governance",
+    "nft": "NFT",
+    "smart-contract": "Smart Contract",
+    "brc-20": "BRC-20",
+    "rune": "Rune",
+    "bitcoin-forked": "Bitcoin Forked",
+    "ethereum-forked": "Ethereum Forked"
   }
 }
