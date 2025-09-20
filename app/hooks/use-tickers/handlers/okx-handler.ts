@@ -67,6 +67,7 @@ export const handleOkxMessage = (
         lastPriceChange: lastPriceChange.toNumber(),
         lastPriceChangePercent,
         volume24h,
+        volumeQuote24h: parseFloat(item.volCcy24h),
         time: parseInt(item.ts),
       },
       setter,
@@ -98,6 +99,7 @@ export const initOkxTickers = (
         lastPriceChange: t.lastPriceChange,
         lastPriceChangePercent: t.lastPriceChangePercent,
         volume24h: t.volume24h,
+        volumeQuote24h: t.volumeQuote24h,
         time: t.time ? new Date(t.time).getTime() : Date.now(),
       }))
       .reduce((acc, tk) => ({ ...acc, [tk.pair]: tk }), {}),

@@ -62,6 +62,7 @@ export const handleKrakenMessage = (
         lastPriceChange: item.change,
         lastPriceChangePercent: item.change_pct,
         volume24h: item.volume,
+        volumeQuote24h: Big(item.vwap).times(item.volume).toNumber(),
         time: new Date().getTime(),
       },
       setter,
@@ -93,6 +94,7 @@ export const initKrakenTickers = (
         lastPriceChange: t.lastPriceChange,
         lastPriceChangePercent: t.lastPriceChangePercent,
         volume24h: t.volume24h,
+        volumeQuote24h: t.volumeQuote24h,
         time: t.time ? new Date(t.time).getTime() : Date.now(),
       }))
       .reduce((acc, tk) => ({ ...acc, [tk.pair]: tk }), {}),

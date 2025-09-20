@@ -22,6 +22,7 @@ export interface Ticker {
   lastPriceChange?: number;
   lastPriceChangePercent: number;
   volume24h: number;
+  volumeQuote24h: number;
   time?: number;
 }
 

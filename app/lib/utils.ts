@@ -216,3 +216,24 @@ export const setSearchParam = (key: string, value?: string) => {
   }
   window.history.replaceState({}, '', url.toString());
 };
+
+// * 한국 숫자 단위로
+export const toKoreanNumber = (num: number, maxDecimals: number = 2) => {
+  if (num >= 1_0000_0000_0000) {
+    // 조
+    return toComma((num / 1_0000_0000_0000).toFixed(maxDecimals), 2, 2) + '조';
+  }
+  if (num >= 1_0000_0000) {
+    // 억
+    return toComma((num / 1_0000_0000).toFixed(maxDecimals), 2, 2) + '억';
+  }
+  if (num >= 1_0000) {
+    // 만
+    return toComma((num / 1_0000).toFixed(maxDecimals), 2, 2) + '만';
+  }
+  if (num >= 1000) {
+    // 천
+    return toComma((num / 1000).toFixed(maxDecimals), 2, 2) + '천';
+  }
+  return num.toString();
+};

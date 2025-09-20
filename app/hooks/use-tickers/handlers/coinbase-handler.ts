@@ -64,6 +64,7 @@ export const handleCoinbaseMessage = (
             lastPriceChange: Big(ticker.price).minus(prev.openPrice).toNumber(),
             lastPriceChangePercent: parseFloat(ticker.price_percent_chg_24_h),
             volume24h: parseFloat(ticker.volume_24_h),
+            volumeQuote24h: Big(ticker.volume_24_h).times(prev.openPrice).toNumber(),
             time: new Date(data.timestamp).getTime(),
           },
           setter,
@@ -97,6 +98,7 @@ export const initCoinbaseTickers = (
         lastPriceChange: t.lastPriceChange,
         lastPriceChangePercent: t.lastPriceChangePercent,
         volume24h: t.volume24h,
+        volumeQuote24h: t.volumeQuote24h,
         time: t.time ? new Date(t.time).getTime() : Date.now(),
       }))
       .reduce((acc, tk) => ({ ...acc, [tk.pair]: tk }), {}),

@@ -168,7 +168,13 @@ export default function CollectionsPage() {
       ) {
         return;
       }
-      setAssetStats((prev) => [...prev, ...data.items]);
+      setAssetStats((prev) => {
+        const newStats = [...prev, ...data.items].filter(
+          (item, index, self) =>
+            index === self.findIndex((t) => t.asset.symbol === item.asset.symbol),
+        );
+        return newStats;
+      });
       setCursor(data.cursor || null);
     } else {
       setCursor(null);

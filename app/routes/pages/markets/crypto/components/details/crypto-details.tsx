@@ -21,8 +21,11 @@ import type { ClientAssetStat } from '../../../types/crypto';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import CryptoChart from './components/crypto-chart';
 import CryptoChartExchange from './components/crypto-chart-exchange';
+import CryptoDesc from './components/crypto-desc';
 import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
+import CryptoInsights from './components/crypto-insights';
+import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
 
 interface Props {
@@ -263,6 +266,9 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           thd={thd}
           frt={frt}
         />
+        <CryptoInsights />
+        <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
+        <CryptoDesc crypto={crypto} />
       </div>
 
       {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}

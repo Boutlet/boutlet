@@ -67,6 +67,7 @@ export const handleBinanceMessage = (
           lastPriceChange: parseFloat(item.p),
           lastPriceChangePercent: parseFloat(item.P),
           volume24h: parseFloat(item.v),
+          volumeQuote24h: parseFloat(item.q),
           time: item.E,
         },
         setter,
@@ -98,6 +99,7 @@ export const initBinanceTickers = (
         lastPriceChange: t.lastPriceChange,
         lastPriceChangePercent: t.lastPriceChangePercent,
         volume24h: t.volume24h,
+        volumeQuote24h: t.volumeQuote24h,
         time: t.time ? new Date(t.time).getTime() : Date.now(),
       }))
       .reduce((acc, tk) => ({ ...acc, [tk.pair]: tk }), {}),

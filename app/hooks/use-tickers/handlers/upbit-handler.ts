@@ -62,6 +62,7 @@ export const handleUpbitMessage = (
       lastPriceChange: data.signed_change_price,
       lastPriceChangePercent: data.signed_change_rate * 100,
       volume24h: data.acc_trade_volume_24h,
+      volumeQuote24h: data.acc_trade_price_24h,
       time: data.timestamp,
     },
     setter,
@@ -91,6 +92,7 @@ export const initUpbitTickers = (
         lastPriceChange: t.lastPriceChange,
         lastPriceChangePercent: t.lastPriceChangePercent,
         volume24h: t.volume24h,
+        volumeQuote24h: t.volumeQuote24h,
         time: t.time ? new Date(t.time).getTime() : Date.now(),
       }))
       .reduce((acc, tk) => ({ ...acc, [tk.pair]: tk }), {}),
