@@ -23,7 +23,7 @@ export default memo(function CryptoPriceStat({ value }: Props) {
       {currency === Currency.KRW && language === Language.KO ? (
         <span className="tracking-tight tabular-nums">
           {toKoreanNumber(valueFiat)}
-          <span>원</span>
+          {/* <span>원</span> */}
         </span>
       ) : (
         <span className="tabular-nums">

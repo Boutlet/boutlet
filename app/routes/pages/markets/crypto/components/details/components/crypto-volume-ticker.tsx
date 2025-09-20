@@ -27,16 +27,16 @@ export default memo(function CryptoVolumeTicker({
   const symbol = useMemo(() => (currency === Currency.KRW ? '₩' : '$'), [currency]);
 
   return (
-    <div className="flex items-center gap-0.5 text-[13px] leading-[13px]">
+    <div className="flex items-center gap-1 text-[11px] leading-[11px] @2xl:text-[14px] @2xl:leading-[14px]">
       <ExchangeIcon
-        className="size-3.5 shrink-0 text-foreground/70"
+        className="size-3 shrink-0 text-foreground/70 @2xl:size-3.5"
         exchange={exchange as Exchange}
       />
       <p className="text-foreground/80">
         {currency === Currency.KRW && language === Language.KO ? (
           <span className="tracking-tight tabular-nums">
             {toKoreanNumber(volumeFiat)}
-            <span>원</span>
+            {/* <span>원</span> */}
           </span>
         ) : (
           <span className="tabular-nums">

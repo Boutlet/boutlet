@@ -21,9 +21,9 @@ export default memo(function CryptoVolumeAll({ volumeUsd24h }: Props) {
   return (
     <p className="text-base font-medium text-foreground/90">
       {currency === Currency.KRW && language === Language.KO ? (
-        <span className="tracking-tight tabular-nums">
+        <span className="tabular-nums">
           {toKoreanNumber(volumeFiat)}
-          <span>원</span>
+          {/* <span>원</span> */}
         </span>
       ) : (
         <span className="tabular-nums">

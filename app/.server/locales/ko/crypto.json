@@ -13,5 +13,10 @@
     "minimumExchanges": "최소 1개 이상의 거래소를 설정해야 합니다.",
     "applyToastTitle": "거래소 설정",
     "applyToastDesc": " 순서로 변경했습니다."
+  },
+  "details": {
+    "tradingVolume24h": "하루 거래금액",
+    "marketCap": "시가총액",
+    "circulatingSupply": "유통량"
   }
 }

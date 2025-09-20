@@ -358,6 +358,13 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
             </BlurFadeIn>
           </Tabs>
         </div>
+
+        {/* @4xl미만 코인추가정보 디스플레이 */}
+        <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
+          <CryptoInsights />
+          <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
+          <CryptoDesc crypto={crypto} />
+        </div>
       </ScrollArea>
     </div>
   );

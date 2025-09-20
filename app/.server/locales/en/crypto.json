@@ -13,5 +13,10 @@
     "minimumExchanges": "At least one exchange is required.",
     "applyToastTitle": "Exchange Settings",
     "applyToastDesc": "Now ordered as "
+  },
+  "details": {
+    "tradingVolume24h": "Daily Trading Volume",
+    "marketCap": "Market Cap",
+    "circulatingSupply": "Circulating Supply"
   }
 }
