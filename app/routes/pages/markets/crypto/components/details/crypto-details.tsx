@@ -8,7 +8,6 @@ import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in'
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import SocialArticle from '~/components/ui/social-block-renderer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
@@ -29,6 +28,7 @@ import CryptoDesc from './components/crypto-desc';
 import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
 import CryptoInsights from './components/crypto-insights';
+import CryptoNews from './components/crypto-news';
 import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
 
@@ -251,6 +251,9 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     }
   }, [chartExchanges]);
 
+  // * 하단 탭
+  const [detailsTab, setDetailsTab] = useState<'news'>('news');
+
   // * 뉴스
   const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
   const { fetcher } = useEasyFetcher<typeof socialListLoader>((data) => {
@@ -355,7 +358,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
             <BlurFadeIn>
               {fst && fst.exchange !== 'trading-view' && (
-                <TabsContent value="chart" className="pb-8" key="details">
+                <TabsContent value="chart" className="pb-8" key="chart">
                   <BlurFadeInContent opacityDuration={0.7} filterDuration={0.75}>
                     {fst && (
                       <CryptoChart
@@ -371,7 +374,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                   </BlurFadeInContent>
                 </TabsContent>
               )}
-              <TabsContent value="trading-view" className="pb-8" key="activities">
+              <TabsContent value="trading-view" className="pb-8" key="trading-view">
                 <BlurFadeInContent opacityDuration={1} filterDuration={1.05}>
                   <div className="h-100">
                     <TradingViewWidget
@@ -387,11 +390,27 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           </Tabs>
         </div>
 
-        <div>
-          {/* 뉴스 */}
-          {cryptoNews && cryptoNews.length > 0 && (
-            <SocialArticle structure={cryptoNews[0].structure} />
-          )}
+        {/* 하단 뉴스, ... 탭 */}
+        <div className="min-w-0 @4xl:mt-1">
+          <Tabs defaultValue="news" value={detailsTab} onValueChange={setDetailsTab}>
+            <div className="flex w-full items-center justify-between gap-4 @4xl:items-end">
+              <TabsList className="z-10">
+                <TabsTrigger value="news">관련 기사</TabsTrigger>
+              </TabsList>
+            </div>
+
+            <BlurFadeIn>
+              <TabsContent value="news" className="pb-8" key="news">
+                {cryptoNews && cryptoNews.length > 0 && (
+                  <BlurFadeInContent>
+                    <div className="pt-1.5 pb-8">
+                      <CryptoNews news={cryptoNews} />
+                    </div>
+                  </BlurFadeInContent>
+                )}
+              </TabsContent>
+            </BlurFadeIn>
+          </Tabs>
         </div>
 
         {/* @4xl미만 코인추가정보 디스플레이 */}

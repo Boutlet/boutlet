@@ -1,5 +1,7 @@
 import type { ObjectId } from 'mongoose';
 
+import AssetModel from '~/.server/db/mongoose/models/asset';
+import AssetStatModel from '~/.server/db/mongoose/models/asset-stat';
 import SocialModel, { type Social } from '~/.server/db/mongoose/models/social';
 import { MeiliIndex, search } from '~/.server/lib/meilisearch';
 import { OrderBy, type SocialType } from '~/common/constants';
@@ -139,6 +141,19 @@ export const searchSocials = async ({
           })
           .sort(mongoSort as any)
           .lean<Lean<Social[]>>();
+  await AssetStatModel().populate(result, {
+    path: 'relatedAssetStats',
+    model: AssetStatModel(),
+    select: '_id asset',
+    options: {
+      lean: true,
+      populate: {
+        path: 'asset',
+        model: AssetModel(),
+        options: { lean: true },
+      },
+    },
+  });
 
   return {
     items: result,

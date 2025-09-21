@@ -1,0 +1,135 @@
+import { memo } from 'react';
+
+import type { Language } from '~/common/config';
+import type { ClientSocial } from '~/common/types';
+import Ai from '~/components/svg/ai-sparkle.svg?react';
+import { Avatar } from '~/components/ui/avatar';
+import { Button } from '~/components/ui/button';
+import LazyImage from '~/components/ui/lazy-image';
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components/ui/preview-card';
+import { SvgRenderer } from '~/components/ui/svg-renderer';
+import { useLanguage } from '~/hooks/use-language';
+import { getTimeAgo } from '~/lib/date';
+import { cn } from '~/lib/utils';
+import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
+
+interface CryptoNewsProps {
+  news: ClientSocial[];
+}
+
+export default memo(function CryptoNews({ news }: CryptoNewsProps) {
+  const [language] = useLanguage();
+
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      {news.map((item) => (
+        <CryptoNewsItem key={item.id} item={item} language={language} />
+      ))}
+    </div>
+  );
+});
+
+interface CryptoNewsItemProps {
+  item: ClientSocial;
+  language: Language;
+  onClick?: (social: ClientSocial) => void;
+  className?: string;
+}
+
+const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemProps) => {
+  // const { t } = useRootLoaderData();
+
+  return (
+    <Button
+      variant="outline"
+      onClick={() => onClick?.(item)}
+      className={cn(
+        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-5 pr-4 pl-3 hover:bg-accent/70',
+        className,
+      )}
+    >
+      {item.thumbnail ? (
+        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md">
+          <LazyImage src={item.thumbnail} />
+        </div>
+      ) : item.relatedAssetStats.length > 0 ? (
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden">
+          <CryptoAvatars cryptos={item.relatedAssetStats as ClientAssetStat[]} />
+        </div>
+      ) : null}
+      <div className="shrink-1 grow-1 space-y-2.5 overflow-hidden pl-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="truncate overflow-hidden text-[15px] leading-[15px] font-medium whitespace-nowrap">
+            {item.title}
+          </p>
+          <p className="text-[12px] leading-[12px] text-muted-foreground">
+            {getTimeAgo(item.publishedAt, language)}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <PreviewCard delay={200} closeDelay={0}>
+            <PreviewCardTrigger
+              render={(props) => (
+                <div className="flex items-center gap-1.5 overflow-hidden" {...props}>
+                  <Ai className="size-3 text-foreground/60" />
+                  <p className="truncate pt-0.5 text-[12px] leading-[12px] font-normal text-foreground/80">
+                    {item.aiSummary}
+                  </p>
+                </div>
+              )}
+            />
+            <PreviewCardContent className="w-80 bg-background p-5">
+              <h6 className="mb-2 flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                <Ai className="size-3 text-foreground/60" />
+                AI 기사 요약
+              </h6>
+              <p className="text-accent-foreground">{item.aiSummary}</p>
+            </PreviewCardContent>
+          </PreviewCard>
+        </div>
+      </div>
+    </Button>
+  );
+};
+
+interface Props {
+  cryptos: ClientAssetStat[];
+}
+
+const CryptoAvatars = ({ cryptos }: Props) => {
+  return (
+    <div className="isolate inline-flex -space-x-[11px] t:-space-x-[9.5px]">
+      {cryptos.slice(0, 4).map((crypto, i) => (
+        <div
+          key={i}
+          className={cn('relative rounded-full object-contain')}
+          style={{ zIndex: cryptos.length - i }}
+        >
+          {crypto.asset.avatarSvg ? (
+            <SvgRenderer
+              svg={crypto.asset.avatarSvg}
+              className={cn(
+                'overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!',
+                { 'size-8.5': cryptos.length === 1 },
+                { 'size-6': cryptos.length === 2 },
+                { 'size-5': cryptos.length === 3 },
+                { 'size-4': cryptos.length === 4 },
+              )}
+            />
+          ) : (
+            <Avatar
+              src={crypto.asset.avatar.medium}
+              fallback={crypto.asset.symbol.substring(0, 2)}
+              className="size-4!"
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
