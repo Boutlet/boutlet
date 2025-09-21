@@ -11,11 +11,13 @@ export enum MeiliIndex {
   ASSETS = 'assets',
   COLLECTIONS = 'collections',
   COLLECTIBLES = 'collectibles',
+  SOCIAL = 'socials',
 }
 
 export const assetIndex = meili.index(MeiliIndex.ASSETS);
 export const collectionIndex = meili.index(MeiliIndex.COLLECTIONS);
 export const collectibleIndex = meili.index(MeiliIndex.COLLECTIBLES);
+export const socialIndex = meili.index(MeiliIndex.SOCIAL);
 
 // 검색 결과 인터페이스 (searchMongoose와 동일)
 interface SearchResult<T> {

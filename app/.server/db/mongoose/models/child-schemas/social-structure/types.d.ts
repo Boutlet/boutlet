@@ -1,0 +1,115 @@
+export type InlineMark =
+  | { bold?: true; italic?: true; underline?: true; strike?: true; code?: true }
+  | undefined;
+
+export type InlineNode =
+  | { type: 'text'; text: string; mark?: InlineMark }
+  | { type: 'link'; href: string; title?: string; children: InlineNode[] }
+  | { type: 'br' };
+
+// 공통 Resource (이미지/비디오/파일 등)
+export interface Resource {
+  url: string; // 원본/저장소 URL(예: S3/CloudFront)
+  width?: number;
+  height?: number;
+  mime?: string; // 'image/webp', 'video/mp4' 등
+  sizeBytes?: number;
+  durationSec?: number; // 비디오
+  posterUrl?: string; // 비디오 썸네일
+  variants?: Array<{ url: string; width?: number; height?: number; mime?: string }>;
+  meta?: Record<string, unknown>; // EXIF, codec 등
+}
+
+export interface ImageBlock {
+  type: 'image';
+  resource: Resource;
+  alt?: string;
+  caption?: InlineNode[]; // 리치 캡션
+  align?: 'start' | 'center' | 'end' | 'stretch';
+}
+
+export interface VideoBlock {
+  type: 'video';
+  resource: Resource; // HLS/DASH/MP4 등
+  caption?: InlineNode[];
+  autoplay?: boolean;
+  loop?: boolean;
+  muted?: boolean;
+  controls?: boolean;
+}
+
+export interface ParagraphBlock {
+  type: 'paragraph';
+  children: InlineNode[]; // 텍스트/링크/인라인코드 등
+}
+
+export interface HeadingBlock {
+  type: 'heading';
+  level: 1 | 2 | 3 | 4 | 5 | 6;
+  children: InlineNode[];
+  id?: string; // 앵커 ID
+}
+
+export interface QuoteBlock {
+  type: 'quote';
+  children: InlineNode[]; // 인용 본문
+  cite?: string; // 출처 표시
+}
+
+export interface CodeBlock {
+  type: 'code';
+  language?: string; // 'ts','js','bash'...
+  code: string;
+  filename?: string;
+}
+
+export interface ListItem {
+  children: InlineNode[];
+}
+
+export interface ListBlock {
+  type: 'list';
+  ordered?: boolean;
+  start?: number; // 1기본
+  tight?: boolean; // 줄간격
+  items: ListItem[];
+}
+
+export interface DividerBlock {
+  type: 'divider';
+}
+
+export interface HtmlBlock {
+  type: 'html';
+  html: string; // sanitize된 HTML fragment
+}
+
+export interface TableBlock {
+  type: 'table';
+  headers?: string[];
+  rows: string[][];
+  caption?: InlineNode[];
+}
+
+export interface EmbedBlock {
+  type: 'embed';
+  provider: string;
+  url?: string;
+  html?: string; // oEmbed로 받은 sanitize된 HTML
+  title?: string;
+  width?: number;
+  height?: number;
+}
+
+export type ContentBlock =
+  | ParagraphBlock
+  | HeadingBlock
+  | QuoteBlock
+  | ListBlock
+  | CodeBlock
+  | ImageBlock
+  | VideoBlock
+  | DividerBlock
+  | HtmlBlock
+  | TableBlock
+  | EmbedBlock;

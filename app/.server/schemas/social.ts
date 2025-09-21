@@ -1,0 +1,52 @@
+import type { FromSchema } from 'json-schema-to-ts';
+
+import { OrderBy, SocialType } from '~/common/constants';
+
+export const socialsLoaderSchema = {
+  type: 'object',
+  properties: {
+    cursor: {
+      type: 'string',
+      description: '다음 페이지 커서',
+    },
+    orderBy: {
+      type: 'string',
+      enum: [OrderBy.DESC, OrderBy.ASC],
+      description: '정렬 기준',
+    },
+    limit: {
+      type: 'number',
+      minimum: 1,
+      maximum: 100,
+      description: '페이지당 아이템 수',
+    },
+    keyword: {
+      type: 'string',
+      description: '검색 키워드',
+    },
+    types: {
+      type: 'array',
+      items: {
+        type: 'string',
+        enum: Object.values(SocialType),
+      },
+      description: '소셜 타입 필터링',
+    },
+    lang: {
+      type: 'string',
+      description: '언어 필터링 (예: en, ko)',
+      enum: ['en', 'ko'],
+    },
+    symbols: {
+      type: 'array',
+      items: {
+        type: 'string',
+      },
+      description: '심볼 필터링',
+    },
+  },
+  required: ['orderBy'],
+  additionalProperties: false,
+} as const;
+
+export type SocialsLoaderSchema = FromSchema<typeof socialsLoaderSchema>;

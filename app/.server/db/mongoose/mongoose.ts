@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-types */
 /* eslint-disable no-var */
 import type { Schema } from 'mongoose';
 import mongoose from 'mongoose';
@@ -24,7 +23,7 @@ const connectionOptions = {
 // TODO: DB에 따라 enum 설정
 export enum MongoDB {
   Warehouse = 'warehouse',
-  Stage = 'stage',
+  Social = 'social',
 }
 
 // TODO: 기본 DB 설정
@@ -36,17 +35,16 @@ export const connections = {
     `${MONGODB_URI}/${MongoDB.Warehouse}`,
     connectionOptions,
   ),
-  [MongoDB.Stage]: mongoose.createConnection(
-    `${MONGODB_URI}/${MongoDB.Stage}`,
+  [MongoDB.Social]: mongoose.createConnection(
+    `${MONGODB_URI}/${MongoDB.Social}`,
     connectionOptions,
   ),
 };
 
 // * 모델 생성 함수
 export const generateModel = <T>(dbs: MongoDB[], modelName: string, schema: Schema) => {
-  const models: { [key in MongoDB]?: mongoose.Model<T> } & {
-    getModel?: (db?: MongoDB) => mongoose.Model<T, {}, {}, {}, T, any>;
-  } = {};
+  const models: Record<MongoDB, mongoose.Model<T> | undefined> = {} as any;
+
   dbs.forEach((db) => {
     if (!connections[db]) {
       throw new Error(`Connection for ${db} does not exist.`);
@@ -54,18 +52,13 @@ export const generateModel = <T>(dbs: MongoDB[], modelName: string, schema: Sche
     models[db] =
       connections[db].models[modelName] || connections[db].model<T>(modelName, schema);
   });
-  models.getModel = (db: MongoDB = DEFAULT_DB) => {
+
+  const getModel = (db: MongoDB = DEFAULT_DB): mongoose.Model<T> => {
     if (!models[db]) {
       throw new Error(`Model for ${modelName} in ${db} does not exist.`);
     }
-    return models[db];
+    return models[db]!;
   };
-  return models;
-};
 
-// * ObjectId를 숫자형으로 변환하는 함수
-export const objectIdToNumber = (objectId: string) => {
-  const timestamp = parseInt(objectId.substring(0, 8), 16);
-  const sequence = parseInt(objectId.substring(18, 24), 16);
-  return timestamp * 1000000 + sequence;
+  return { ...models, getModel };
 };

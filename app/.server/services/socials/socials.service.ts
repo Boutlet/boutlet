@@ -1,0 +1,156 @@
+import type { ObjectId } from 'mongoose';
+
+import SocialModel, { type Social } from '~/.server/db/mongoose/models/social';
+import { MeiliIndex, search } from '~/.server/lib/meilisearch';
+import { OrderBy, type SocialType } from '~/common/constants';
+import type { Lean } from '~/common/types';
+
+interface SearchSocialArgs {
+  types?: SocialType[];
+  lang?: 'en' | 'ko';
+  orderBy?: OrderBy;
+  limit?: number;
+  keyword?: string;
+  symbols?: string[];
+  categories?: string[];
+  tags?: string[];
+  visibility?: boolean;
+  status?: 'draft' | 'published' | 'archived';
+  cursor?: string | null;
+  select?: string[];
+}
+
+export const searchSocials = async ({
+  types,
+  lang,
+  orderBy,
+  limit,
+  keyword,
+  symbols,
+  categories,
+  tags,
+  visibility = true,
+  status = 'published',
+  cursor,
+  select,
+}: SearchSocialArgs) => {
+  const sort = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+        return ['publishedAt:desc', 'id:asc'];
+      case OrderBy.ASC:
+        return ['publishedAt:asc', 'id:asc'];
+      default:
+        return ['id:asc'];
+    }
+  })();
+
+  const filter = (() => {
+    const filters: string[] = [];
+    switch (orderBy) {
+    }
+    if (types && types.length > 0) {
+      filters.push(`type IN [${types.map((t) => `"${t}"`).join(', ')}]`);
+    }
+    if (lang) {
+      filters.push(`lang = "${lang}"`);
+    }
+    if (symbols && symbols.length > 0) {
+      filters.push(
+        `relatedSymbols IN [${symbols.map((s) => `"${s}"`).join(', ')}] OR aiRelatedSymbols IN [${symbols.map((s) => `"${s}"`).join(', ')}]`,
+      );
+    }
+    if (categories && categories.length > 0) {
+      filters.push(`categories IN [${categories.map((c) => `"${c}"`).join(', ')}]`);
+    }
+    if (tags && tags.length > 0) {
+      filters.push(`tags IN [${tags.map((t) => `"${t}"`).join(', ')}]`);
+    }
+    if (visibility !== undefined) {
+      filters.push(`visibility = ${visibility}`);
+    }
+    if (status) {
+      filters.push(`status = "${status}"`);
+    }
+    return filters;
+  })();
+
+  const attributesToRetrieve = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+      case OrderBy.ASC:
+        return [
+          '_id',
+          'id',
+          'type',
+          'lang',
+          'relatedSymbols',
+          'aiRelatedSymbols',
+          'categories',
+          'tags',
+          'publishedAt',
+        ];
+      default:
+        return [
+          '_id',
+          'id',
+          'type',
+          'lang',
+          'relatedSymbols',
+          'aiRelatedSymbols',
+          'categories',
+          'tags',
+        ];
+    }
+  })();
+
+  const searchResult = await search(MeiliIndex.SOCIAL, {
+    query: keyword,
+    sort,
+    filter,
+    limit,
+    cursor,
+    attributesToRetrieve,
+  });
+
+  const mongoSort = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+        return { publishedAt: -1, _id: 1 };
+      case OrderBy.ASC:
+        return { publishedAt: 1, _id: 1 };
+      default:
+        return { _id: 1 };
+    }
+  })();
+
+  const result =
+    select && select.length > 0
+      ? await SocialModel()
+          .find({
+            _id: { $in: searchResult.items.map((item) => item._id) },
+          })
+          .select(select.join(' '))
+          .sort(mongoSort as any)
+          .lean<Lean<Social[]>>()
+      : await SocialModel()
+          .find({
+            _id: { $in: searchResult.items.map((item) => item._id) },
+          })
+          .sort(mongoSort as any)
+          .lean<Lean<Social[]>>();
+
+  return {
+    items: result,
+    cursor: searchResult.cursor,
+  };
+};
+
+export const findSocialById = async (_id: string | ObjectId) => {
+  const social = await SocialModel()
+    .findOne({
+      _id,
+    })
+    .lean<Lean<Social>>();
+  return social;
+};

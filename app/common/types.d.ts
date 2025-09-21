@@ -1,5 +1,11 @@
 import type { ObjectId } from 'mongoose';
 
+import type { useRootLoaderData } from '~/hooks/use-root-loader-data';
+import type { useToast } from '~/hooks/use-toast';
+import type { useWaitForStatus } from '~/hooks/use-wait-for-status';
+import type { useWebSocket } from '~/hooks/use-websoket';
+import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
+
 // * 서버 예외 반환 타입
 export interface ServerException {
   message?: string; // 에러 메시지
@@ -22,6 +28,10 @@ export type Toast = ReturnType<typeof useToast>;
 export type WaitFor = ReturnType<typeof useWaitForStatus>['waitFor'];
 export type Translation = ReturnType<typeof useRootLoaderData>['t'];
 export type Language = ReturnType<typeof useRootLoaderData>['language'];
+export type ClientSocial = Exclude<
+  Awaited<ReturnType<typeof socialListLoader>>,
+  Response
+>['items'][number];
 
 // * Serialized 직렬화 타입 추론
 // NOTE: React Router 프레임워크가 처리하는 Serialize 타입 추론을 단순화 시킨 버전

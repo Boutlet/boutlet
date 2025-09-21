@@ -116,6 +116,20 @@ export enum AssetTag {
   ETHEREUM_FORK = 'ethereum-forked',
 }
 
+export enum SocialType {
+  POST = 'post',
+  NOTE = 'note',
+  ARTICLE = 'article',
+  NEWS = 'news',
+  X = 'x', // Twitter
+  REDDIT = 'reddit',
+  FACEBOOK = 'facebook',
+  INSTAGRAM = 'instagram',
+  YOUTUBE = 'youtube',
+  TELEGRAM = 'telegram',
+  DISCORD = 'discord',
+}
+
 // * 법정 자산 심볼
 export enum Fiat {
   USD = Asset.USD,

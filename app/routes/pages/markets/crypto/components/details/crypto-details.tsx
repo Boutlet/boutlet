@@ -2,20 +2,24 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Currency } from '~/common/config';
-import { Exchange, ExchangeType } from '~/common/constants';
+import { Exchange, ExchangeType, OrderBy, SocialType } from '~/common/constants';
+import type { ClientSocial } from '~/common/types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import SocialArticle from '~/components/ui/social-block-renderer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
+import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
 import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerStore } from '~/hooks/use-tickers/types/types';
 import { getPriceScale } from '~/lib/price-scale';
-import { cn } from '~/lib/utils';
+import { cn, formatQuery } from '~/lib/utils';
+import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 
 import type { ClientAssetStat } from '../../../types/crypto';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
@@ -247,6 +251,30 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     }
   }, [chartExchanges]);
 
+  // * 뉴스
+  const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
+  const { fetcher } = useEasyFetcher<typeof socialListLoader>((data) => {
+    if (data.message) return console.error(data.message);
+    if (data.items) {
+      setCryptoNews(data.items as unknown as ClientSocial[]);
+    }
+  });
+  useEffect(() => {
+    const query = formatQuery({
+      orderBy: OrderBy.DESC,
+      types: [SocialType.NEWS],
+      symbols: [crypto.asset.symbol],
+      lang: language,
+    });
+    setTimeout(() => {
+      fetcher.load(`/api/socials?${query}`);
+    }, 10);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crypto]);
+  useEffect(() => {
+    // console.log('cryptoNews', cryptoNews);
+  }, [cryptoNews]);
+
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
       {/* @4xl이상: 좌측 코인기본정보 */}
@@ -357,6 +385,13 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
               </TabsContent>
             </BlurFadeIn>
           </Tabs>
+        </div>
+
+        <div>
+          {/* 뉴스 */}
+          {cryptoNews && cryptoNews.length > 0 && (
+            <SocialArticle structure={cryptoNews[0].structure} />
+          )}
         </div>
 
         {/* @4xl미만 코인추가정보 디스플레이 */}
