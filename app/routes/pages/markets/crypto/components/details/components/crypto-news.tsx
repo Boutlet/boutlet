@@ -25,7 +25,7 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
   const [language] = useLanguage();
 
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
       {news.map((item) => (
         <CryptoNewsItem key={item.id} item={item} language={language} />
       ))}
@@ -48,7 +48,7 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
       variant="outline"
       onClick={() => onClick?.(item)}
       className={cn(
-        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-5 pr-4 pl-3 hover:bg-accent/70',
+        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-5 pr-4 pl-3 hover:bg-accent/70 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
         className,
       )}
     >

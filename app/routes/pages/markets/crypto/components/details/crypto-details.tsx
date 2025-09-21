@@ -303,7 +303,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       </div>
 
       {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}
-      <ScrollArea className="h-[calc(100dvh-var(--header-m-h)-3rem-1px)] px-4 pt-0 pb-4 t:h-[calc(100vh-var(--header-t-h)-7rem)] d:h-[calc(100vh-var(--header-d-h)-4rem)] @2xl:mt-6 @2xl:pb-6 @4xl:pr-8 @4xl:pl-0 @6xl:pb-8 @8xl:pr-24">
+      <ScrollArea className="h-[calc(100dvh-var(--header-m-h)-3rem-1px)] px-4 pt-0 t:h-[calc(100vh-var(--header-t-h)-6rem)] d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24">
         {/* @4xl미만 코인기본정보 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
           <CryptoInfo
@@ -390,6 +390,12 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           </Tabs>
         </div>
 
+        {/* @4xl미만 코인스탯 디스플레이 */}
+        <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
+          <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
+          <CryptoDesc crypto={crypto} />
+        </div>
+
         {/* 하단 뉴스, ... 탭 */}
         <div className="min-w-0 @4xl:mt-1">
           <Tabs defaultValue="news" value={detailsTab} onValueChange={setDetailsTab}>
@@ -403,7 +409,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
               <TabsContent value="news" className="pb-8" key="news">
                 {cryptoNews && cryptoNews.length > 0 && (
                   <BlurFadeInContent>
-                    <div className="pt-1.5 pb-8">
+                    <div className="@container pt-1.5 pb-8">
                       <CryptoNews news={cryptoNews} />
                     </div>
                   </BlurFadeInContent>
@@ -415,9 +421,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* @4xl미만 코인추가정보 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
-          <CryptoInsights />
-          <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
-          <CryptoDesc crypto={crypto} />
+          {/*  */}
         </div>
       </ScrollArea>
     </div>
