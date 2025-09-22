@@ -58,9 +58,7 @@ export const searchSocials = async ({
       filters.push(`lang = "${lang}"`);
     }
     if (symbols && symbols.length > 0) {
-      filters.push(
-        `relatedSymbols IN [${symbols.map((s) => `"${s}"`).join(', ')}] OR aiRelatedSymbols IN [${symbols.map((s) => `"${s}"`).join(', ')}]`,
-      );
+      filters.push(`relatedSymbols IN [${symbols.map((s) => `"${s}"`).join(', ')}]`);
     }
     if (categories && categories.length > 0) {
       filters.push(`categories IN [${categories.map((c) => `"${c}"`).join(', ')}]`);

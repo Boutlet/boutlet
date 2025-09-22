@@ -300,6 +300,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const { observerTarget } = useObserver(
     cryptoNews,
     () => {
+      if (newsMoreLoading) return;
       const query = formatQuery({
         orderBy: OrderBy.DESC,
         types: [SocialType.NEWS],
@@ -452,7 +453,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                         news={cryptoNews}
                         observerTarget={observerTarget}
                         isNext={Boolean(cryptoNewsCursor)}
-                        isLoading={newsMoreLoading}
                       />
                     </div>
                   </BlurFadeInContent>

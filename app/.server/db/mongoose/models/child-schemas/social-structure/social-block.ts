@@ -1,5 +1,19 @@
 import { Schema } from 'mongoose';
 
+import {
+  codeBlockSchema,
+  dividerBlockSchema,
+  embedBlockSchema,
+  headingBlockSchema,
+  htmlBlockSchema,
+  imageBlockSchema,
+  listBlockSchema,
+  listItemSchema,
+  paragraphBlockSchema,
+  quoteBlockSchema,
+  tableBlockSchema,
+  videoBlockSchema,
+} from './schemas';
 import type { ParagraphBlock } from './types';
 
 export type SocialBlock<T = ParagraphBlock> = {
@@ -9,11 +23,27 @@ export type SocialBlock<T = ParagraphBlock> = {
   updatedAt: Date;
 } & T;
 
-export const socialBlockSchema = new Schema<SocialBlock>(
+const socialBlockSchema = new Schema<SocialBlock>(
   {
+    _id: { type: Schema.Types.ObjectId, auto: true },
     type: { type: String, required: true, index: true },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
   },
-  { _id: false, discriminatorKey: 'type' },
+  { discriminatorKey: 'type' },
 );
+
+socialBlockSchema.discriminator('paragraph', paragraphBlockSchema);
+socialBlockSchema.discriminator('heading', headingBlockSchema);
+socialBlockSchema.discriminator('quote', quoteBlockSchema);
+socialBlockSchema.discriminator('listItem', listItemSchema);
+socialBlockSchema.discriminator('list', listBlockSchema);
+socialBlockSchema.discriminator('code', codeBlockSchema);
+socialBlockSchema.discriminator('image', imageBlockSchema);
+socialBlockSchema.discriminator('video', videoBlockSchema);
+socialBlockSchema.discriminator('divider', dividerBlockSchema);
+socialBlockSchema.discriminator('html', htmlBlockSchema);
+socialBlockSchema.discriminator('table', tableBlockSchema);
+socialBlockSchema.discriminator('embed', embedBlockSchema);
+
+export { socialBlockSchema };
