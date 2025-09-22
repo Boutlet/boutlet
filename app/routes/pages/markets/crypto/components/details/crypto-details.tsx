@@ -255,12 +255,14 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const [detailsTab, setDetailsTab] = useState<'news'>('news');
 
   // * 뉴스
+  const [isInitializedNews, setIsInitializedNews] = useState(false);
   const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
   const { fetcher } = useEasyFetcher<typeof socialListLoader>((data) => {
     if (data.message) return console.error(data.message);
     if (data.items) {
       setCryptoNews(data.items as unknown as ClientSocial[]);
     }
+    setIsInitializedNews(true);
   });
   useEffect(() => {
     const query = formatQuery({
@@ -285,7 +287,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         <CryptoInfo
           t={t}
           crypto={crypto}
-          language={language}
           isBookmarked={isBookmarked}
           toggleBookmark={toggleBookmark}
         />
@@ -309,7 +310,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           <CryptoInfo
             t={t}
             crypto={crypto}
-            language={language}
             isBookmarked={isBookmarked}
             toggleBookmark={toggleBookmark}
           />
@@ -401,13 +401,13 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           <Tabs defaultValue="news" value={detailsTab} onValueChange={setDetailsTab}>
             <div className="flex w-full items-center justify-between gap-4 @4xl:items-end">
               <TabsList className="z-10">
-                <TabsTrigger value="news">관련 기사</TabsTrigger>
+                <TabsTrigger value="news">{`${t.words.related} ${t.words.articles}`}</TabsTrigger>
               </TabsList>
             </div>
 
             <BlurFadeIn>
               <TabsContent value="news" className="pb-8" key="news">
-                {cryptoNews && cryptoNews.length > 0 && (
+                {isInitializedNews && (
                   <BlurFadeInContent>
                     <div className="@container pt-1.5 pb-8">
                       <CryptoNews news={cryptoNews} />

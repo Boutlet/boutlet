@@ -12,6 +12,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
+import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
@@ -20,7 +21,6 @@ import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 interface Props {
   t: ReturnType<typeof useCryptoLoaderData>['t'];
   crypto: ClientAssetStat;
-  language: Language;
   isBookmarked: boolean;
   toggleBookmark: (
     base: string,
@@ -31,10 +31,10 @@ interface Props {
 export default memo(function CryptoInfo({
   t,
   crypto,
-  language,
   isBookmarked,
   toggleBookmark,
 }: Props) {
+  const [language] = useLanguage();
   const name =
     language === Language.KO
       ? crypto.asset.nameKo || crypto.asset.name

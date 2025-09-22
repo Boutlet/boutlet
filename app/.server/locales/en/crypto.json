@@ -17,7 +17,8 @@
   "details": {
     "tradingVolume24h": "Daily Trading Volume",
     "marketCap": "Market Cap",
-    "circulatingSupply": "Circulating Supply"
+    "circulatingSupply": "Circulating Supply",
+    "noArticles": "No articles found."
   },
   "tags": {
     "utxo": "UTXO",

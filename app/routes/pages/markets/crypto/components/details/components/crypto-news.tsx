@@ -17,11 +17,14 @@ import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
+import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
+
 interface CryptoNewsProps {
   news: ClientSocial[];
 }
 
 export default memo(function CryptoNews({ news }: CryptoNewsProps) {
+  const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
 
   return (
@@ -29,6 +32,11 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
       {news.map((item) => (
         <CryptoNewsItem key={item.id} item={item} language={language} />
       ))}
+      {news.length === 0 && (
+        <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
+          {t.details.noArticles}
+        </p>
+      )}
     </div>
   );
 });
@@ -41,7 +49,7 @@ interface CryptoNewsItemProps {
 }
 
 const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemProps) => {
-  // const { t } = useRootLoaderData();
+  const { t } = useCryptoLoaderData();
 
   return (
     <Button
@@ -84,9 +92,9 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
               )}
             />
             <PreviewCardContent className="w-80 bg-background p-5">
-              <h6 className="mb-2 flex items-center gap-1 text-xs font-normal text-muted-foreground">
+              <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
                 <Ai className="size-3 text-foreground/60" />
-                AI 기사 요약
+                <span className="pt-[1px]">{t.assistant.aiSummary}</span>
               </h6>
               <p className="text-accent-foreground">{item.aiSummary}</p>
             </PreviewCardContent>

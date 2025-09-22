@@ -5,7 +5,7 @@ import { validateSearchParams } from '../lib/utils';
 import { type SocialsLoaderSchema, socialsLoaderSchema } from '../schemas/social';
 import { findSocialById, searchSocials } from '../services/socials/socials.service';
 
-const DEFAULT_LIMIT = 40;
+const DEFAULT_LIMIT = 20;
 
 export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
   const { cursor, orderBy, limit, keyword, types, lang, symbols } =

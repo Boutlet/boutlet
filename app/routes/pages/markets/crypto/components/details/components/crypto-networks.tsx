@@ -46,7 +46,7 @@ export default memo(function CryptoNetworks({ asset }: Props) {
           </span>
         </div>
       )}
-      {asset.networks.length > 1 && asset.networks.length < 7 && (
+      {asset.networks.length > 1 && asset.networks.length < 6 && (
         <PreviewCard delay={200}>
           <PreviewCardTrigger
             render={(props) => (
