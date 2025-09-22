@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Currency } from '~/common/config';
@@ -316,6 +316,19 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     },
   );
 
+  // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!contentRef.current || !viewportRef.current) return;
+    const ro = new ResizeObserver(() => {
+      const v = viewportRef.current!;
+      v.dispatchEvent(new Event('scroll'));
+    });
+    ro.observe(contentRef.current);
+    return () => ro.disconnect();
+  }, []);
+
   // ? Debug
   useEffect(() => {}, []);
 
@@ -343,7 +356,10 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       </div>
 
       {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}
-      <ScrollArea className="h-[calc(100dvh-var(--header-m-h)-3rem-1px)] px-4 pt-0 t:h-[calc(100vh-var(--header-t-h)-6rem)] d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24">
+      <ScrollArea
+        ref={viewportRef}
+        className="h-[calc(100dvh-var(--header-m-h)-3rem-1px)] px-4 pt-0 t:h-[calc(100vh-var(--header-t-h)-6rem)] d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
+      >
         {/* @4xl미만 코인기본정보 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
           <CryptoInfo
@@ -436,7 +452,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         </div>
 
         {/* 하단 뉴스, ... 탭 */}
-        <div className="min-w-0 @4xl:mt-1">
+        <div ref={contentRef} className="min-w-0 @4xl:mt-1">
           <Tabs defaultValue="news" value={detailsTab} onValueChange={setDetailsTab}>
             <div className="flex w-full items-center justify-between gap-4 @4xl:items-end">
               <TabsList className="z-10">
