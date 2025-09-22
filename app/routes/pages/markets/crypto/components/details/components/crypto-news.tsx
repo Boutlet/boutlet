@@ -21,9 +21,17 @@ import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoNewsProps {
   news: ClientSocial[];
+  observerTarget: React.RefObject<HTMLDivElement>;
+  isNext: boolean;
+  isLoading: boolean;
 }
 
-export default memo(function CryptoNews({ news }: CryptoNewsProps) {
+export default memo(function CryptoNews({
+  news,
+  observerTarget,
+  isNext,
+  isLoading,
+}: CryptoNewsProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
 
@@ -32,6 +40,7 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
       {news.map((item) => (
         <CryptoNewsItem key={item.id} item={item} language={language} />
       ))}
+      {isNext && !isLoading && <div ref={observerTarget} />}
       {news.length === 0 && (
         <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
           {t.details.noArticles}

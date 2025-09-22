@@ -14,6 +14,7 @@ import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
+import useObserver from '~/hooks/use-observer';
 import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerStore } from '~/hooks/use-tickers/types/types';
 import { getPriceScale } from '~/lib/price-scale';
@@ -169,6 +170,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     [],
   );
 
+  // * 1 ~ 4번째 티커
   const fst = useMemo(() => {
     return tickerStores[0]
       ? selectTicker(tickerStores[0], crypto.asset.symbol, currency)
@@ -257,13 +259,17 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   // * 뉴스
   const [isInitializedNews, setIsInitializedNews] = useState(false);
   const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
-  const { fetcher } = useEasyFetcher<typeof socialListLoader>((data) => {
-    if (data.message) return console.error(data.message);
-    if (data.items) {
-      setCryptoNews(data.items as unknown as ClientSocial[]);
-    }
-    setIsInitializedNews(true);
-  });
+  const [cryptoNewsCursor, setCryptoNewsCursor] = useState<string | null>(null);
+  const { fetcher: newInitialFetcher } = useEasyFetcher<typeof socialListLoader>(
+    (data) => {
+      if (data.message) return console.error(data.message);
+      if (data.items) {
+        setCryptoNews(data.items as unknown as ClientSocial[]);
+        setCryptoNewsCursor(data.cursor || null);
+      }
+      setIsInitializedNews(true);
+    },
+  );
   useEffect(() => {
     const query = formatQuery({
       orderBy: OrderBy.DESC,
@@ -272,13 +278,45 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       lang: language,
     });
     setTimeout(() => {
-      fetcher.load(`/api/socials?${query}`);
+      newInitialFetcher.load(`/api/socials?${query}`);
     }, 10);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crypto]);
-  useEffect(() => {
-    // console.log('cryptoNews', cryptoNews);
-  }, [cryptoNews]);
+
+  // * 뉴스 무한스크롤
+  const { fetcher: newsMoreFetcher, isLoading: newsMoreLoading } = useEasyFetcher<
+    typeof socialListLoader
+  >((data) => {
+    if (data.message) return console.error(data.message);
+    if (data.items?.length > 0) {
+      document.startViewTransition(() =>
+        setCryptoNews((prev) => [...prev, ...(data.items as unknown as ClientSocial[])]),
+      );
+      setCryptoNewsCursor(data.cursor || null);
+    } else {
+      setCryptoNewsCursor(null);
+    }
+  });
+  const { observerTarget } = useObserver(
+    cryptoNews,
+    () => {
+      const query = formatQuery({
+        orderBy: OrderBy.DESC,
+        types: [SocialType.NEWS],
+        symbols: [crypto.asset.symbol],
+        lang: language,
+        cursor: cryptoNewsCursor,
+      });
+      newsMoreFetcher.load(`/api/socials?${query}`);
+    },
+    {
+      threshold: 1,
+      rootMargin: '50px',
+    },
+  );
+
+  // ? Debug
+  useEffect(() => {}, []);
 
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
@@ -410,7 +448,12 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                 {isInitializedNews && (
                   <BlurFadeInContent>
                     <div className="@container pt-1.5 pb-8">
-                      <CryptoNews news={cryptoNews} />
+                      <CryptoNews
+                        news={cryptoNews}
+                        observerTarget={observerTarget}
+                        isNext={Boolean(cryptoNewsCursor)}
+                        isLoading={newsMoreLoading}
+                      />
                     </div>
                   </BlurFadeInContent>
                 )}
