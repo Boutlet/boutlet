@@ -59,21 +59,15 @@ export default function MobileFeed({ social, setSocial }: Props) {
       >
         <div ref={contentRef}>
           <FeedHeader
-            className={cn(
-              'px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
-              {
-                'border-b': scrolled,
-              },
-            )}
+            className={cn('px-3 transition-[border-bottom] duration-75', {
+              'border-b': scrolled,
+            })}
             social={social}
             setSocial={setSocial}
           />
           {social && (
             <BlurFadeIn>
-              <BlurFadeInContent
-                className="px-5 pb-12 @xl:px-6 @2xl:px-8"
-                key={bts(social._id)}
-              >
+              <BlurFadeInContent className="px-5 pb-12" key={bts(social._id)}>
                 {social.provider.logoSvg && (
                   <div className="pt-2">
                     <a
