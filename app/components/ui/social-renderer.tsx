@@ -346,13 +346,21 @@ const BlockView: React.FC<{ block: ContentBlock }> = ({ block }) => {
 };
 
 // ===== Main Article Renderer =====
-export default function SocialArticle({ structure }: { structure: SocialStructure }) {
+interface Props {
+  structure: SocialStructure;
+  ref?: React.Ref<HTMLDivElement>;
+}
+
+export default function SocialRenderer({ structure, ref }: Props) {
   // NOTE: `structure.blocks`는 populate된 SocialBlock 문서 배열이라고 가정합니다.
   // 각 문서는 { type: 'paragraph' | 'heading' | ... , ...필드 } 형태.
   const blocks = (structure.blocks ?? []) as ContentBlock[];
 
   return (
-    <article className="prose prose-invert prose-headings:scroll-mt-24 mx-auto max-w-3xl">
+    <article
+      className="prose prose-invert prose-headings:scroll-mt-24 mx-auto max-w-3xl"
+      ref={ref}
+    >
       {structure.cover && (
         <div className="mb-6">
           <img

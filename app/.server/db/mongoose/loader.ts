@@ -4,6 +4,8 @@ import CollectionModel from './models/collection';
 import CollectionActivityModel from './models/collection-activity';
 import CollectionBoardModel from './models/collection-board';
 import ScrapIssueModel from './models/logs/scrap-issue';
+import SocialModel from './models/social';
+import SocialProviderModel from './models/social-provider';
 import ScrapHistoryModel from './models/stores/scrap-history';
 import ScrapStoreModel from './models/stores/scrap-store';
 import TickerModel from './models/ticker';
@@ -23,4 +25,7 @@ export const loadMongoose = () => {
   ScrapIssueModel();
   ScrapStoreModel();
   ScrapHistoryModel();
+  // social
+  SocialModel();
+  SocialProviderModel();
 };

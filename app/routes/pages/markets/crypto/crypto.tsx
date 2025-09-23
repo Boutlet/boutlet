@@ -45,16 +45,16 @@ export const loader = async (args: LoaderFunctionArgs) => {
   return control(cryptoLoader, args);
 };
 
-export const shouldRevalidate = (args: ShouldRevalidateFunctionArgs) => {
-  const currentDetails = args.currentUrl.searchParams.get('details');
-  const nextDetails = args.nextUrl.searchParams.get('details');
-  const noRevalidate = Boolean(
-    (currentDetails && !nextDetails) ||
-      (!currentDetails && nextDetails) ||
-      (currentDetails && nextDetails && currentDetails === nextDetails),
-  );
-  if (noRevalidate) return false;
-  return true;
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  const paramsToCheck = ['orderBy', 'keyword', 'networks', 'group'];
+  return paramsToCheck.some((key) => {
+    const currentVal = currentUrl.searchParams.get(key);
+    const nextVal = nextUrl.searchParams.get(key);
+    return currentVal !== nextVal;
+  });
 };
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
@@ -265,7 +265,8 @@ export default function CollectionsPage() {
       setCrypto(assetStat);
       setOpen(true);
       opened.current = true;
-      setQueries((params) => {
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
         params.set('details', bts(assetStat._id));
         return params;
       });
@@ -292,7 +293,8 @@ export default function CollectionsPage() {
       document.startViewTransition(() => setPaused(false));
     }
     if (!open && opened.current) {
-      setQueries((params) => {
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
         params.delete('details');
         return params;
       });

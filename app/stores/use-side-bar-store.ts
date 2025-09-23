@@ -10,6 +10,7 @@ export enum SideBarPosition {
 
 export enum SideBarTab {
   AI = 'ai',
+  FEED = 'feed',
   ALERT = 'alert',
   PROFILE = 'profile',
 }

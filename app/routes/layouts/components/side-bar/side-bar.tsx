@@ -1,10 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
 
+import type { ClientSocial } from '~/common/types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
+import Message from '~/components/svg/feed.svg?react';
+import MessageFill from '~/components/svg/feed-fill.svg?react';
 import { Kbd } from '~/components/ui/kbd';
 import {
   SideTab,
@@ -29,6 +32,7 @@ import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Ai from './ai/ai';
 import Alerts from './alerts/alerts';
+import Feed from './feed/feed';
 
 interface Props {
   tab: SideBarTab | null;
@@ -39,6 +43,8 @@ interface Props {
   isResizing: boolean;
   onResize: (e: MouseEvent) => void;
   ai: ReturnType<typeof useAi>;
+  social: ClientSocial | null;
+  setSocial: React.Dispatch<React.SetStateAction<ClientSocial | null>>;
 }
 
 export default function SideBar({
@@ -50,6 +56,8 @@ export default function SideBar({
   isResizing,
   onResize,
   ai,
+  social,
+  setSocial,
 }: Props) {
   const { t } = useRootLoaderData();
 
@@ -84,6 +92,9 @@ export default function SideBar({
               >
                 <SideTabPanel value={SideBarTab.AI} className="p-0">
                   <Ai ai={ai} />
+                </SideTabPanel>
+                <SideTabPanel value={SideBarTab.FEED} className="p-0">
+                  <Feed social={social} setSocial={setSocial} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts />
@@ -131,6 +142,27 @@ export default function SideBar({
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger
+                  onClick={() => onTabChange(SideBarTab.FEED)}
+                  render={(props) => (
+                    <SideTab value={SideBarTab.FEED} {...props}>
+                      {tab === SideBarTab.FEED ? (
+                        <MessageFill className="h-6 w-6 p-[1px] pb-[0px]" />
+                      ) : (
+                        <Message className="h-6 w-6 p-[1px] pb-[0px]" />
+                      )}
+                    </SideTab>
+                  )}
+                />
+                <TooltipContent
+                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                  className="flex items-center gap-2"
+                >
+                  <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
+                  <Kbd>F2</Kbd>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
                   onClick={() => onTabChange(SideBarTab.ALERT)}
                   render={(props) => (
                     <SideTab value={SideBarTab.ALERT} {...props}>
@@ -147,7 +179,7 @@ export default function SideBar({
                   className="flex items-center gap-2"
                 >
                   <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
-                  <Kbd>F2</Kbd>
+                  <Kbd>F3</Kbd>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

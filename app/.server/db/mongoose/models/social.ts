@@ -11,6 +11,7 @@ import type { SocialStructure } from './child-schemas/social-structure/social-st
 import socialStructureSchema from './child-schemas/social-structure/social-structure';
 import type { Collectible } from './collectible';
 import type { Collection } from './collection';
+import type { SocialProvider } from './social-provider';
 
 export interface Social extends Document {
   _id: Schema.Types.ObjectId;
@@ -38,7 +39,8 @@ export interface Social extends Document {
   urgency: number;
   scp?: boolean; // 스크랩 여부
   repost: boolean;
-  social?: Social;
+  social?: Social; // 원본 포스트 (repost인 경우)
+  provider?: SocialProvider;
   externalPost?: ExternalPost;
   aiSummary?: string; // AI 요약
   aiSummaryKo?: string; // AI 요약 (한국어)
@@ -71,7 +73,7 @@ export interface SearchableSocial {
   categories: string[];
   tags: string[];
   urgency?: number;
-  provider?: string;
+  provider?: string; // provider slug
   aiSummary?: string;
   aiRelatedSymbols?: string[];
   visibility?: boolean;
@@ -115,6 +117,7 @@ const socialSchema = new Schema<Social>({
   scp: { type: Boolean },
   repost: { type: Boolean, default: false },
   social: { type: Schema.Types.ObjectId, ref: 'Social' },
+  provider: { type: Schema.Types.ObjectId, ref: 'SocialProvider' },
   externalPost: { type: externalPostSchema },
   aiSummary: { type: String },
   aiSummaryKo: { type: String },

@@ -13,8 +13,9 @@ import {
 } from '~/components/ui/preview-card';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
+import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
-import { cn } from '~/lib/utils';
+import { bts, cn } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
@@ -32,11 +33,27 @@ export default memo(function CryptoNews({
 }: CryptoNewsProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
+  const [_, setQueries] = useQueries<{
+    feed?: string;
+  }>();
+  const handleClick = (social: ClientSocial) => {
+    setQueries(() => {
+      const params = new URLSearchParams(window.location.search);
+      params.set('feed', bts(social._id));
+      return params;
+    });
+  };
 
   return (
     <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
       {news.map((item) => (
-        <CryptoNewsItem key={item.id} item={item} language={language} />
+        <CryptoNewsItem
+          key={item.id}
+          item={item}
+          language={language}
+          onClick={handleClick}
+          className="cursor-pointer"
+        />
       ))}
       {isNext && <div ref={observerTarget} />}
       {news.length === 0 && (
