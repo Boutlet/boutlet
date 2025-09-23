@@ -53,6 +53,10 @@ export const discoverLoaderSchema = {
       type: 'string',
       description: '상세 다이얼로그용 아이템 ID',
     },
+    feed: {
+      type: 'string',
+      description: '피드 아이디',
+    },
   },
   required: [],
   additionalProperties: false,

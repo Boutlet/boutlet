@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { MotionHighlight } from '~/components/animate-ui/effects/motion-highlight';
 import {
@@ -10,11 +10,15 @@ import {
   NavigationMenuTrigger,
 } from '~/components/ui/navigation-menu';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { formatQuery } from '~/lib/utils';
 
 import { NAVIGATION_MENU } from '../data/navigation';
 
 export default function GlobalNavigation() {
   const { t } = useRootLoaderData();
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const feed = params.get('feed');
 
   return (
     <NavigationMenu
@@ -35,7 +39,18 @@ export default function GlobalNavigation() {
                       <NavigationMenuLink
                         className="p-4"
                         render={(props) => (
-                          <Link to={child.to} {...props}>
+                          <Link
+                            to={{
+                              pathname: child.to,
+                              search:
+                                '?' +
+                                formatQuery({
+                                  ...(child.query && child.query),
+                                  ...(feed && { feed }),
+                                }),
+                            }}
+                            {...props}
+                          >
                             <h3 className="m-0 mb-1 text-lg leading-5 font-medium">
                               {t.navigation[child.name]}
                             </h3>

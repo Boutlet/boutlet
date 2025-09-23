@@ -2,6 +2,7 @@
 interface NavigationMenuItem {
   name: string;
   to?: string;
+  query?: Record<string, string>;
   desc?: string;
   children?: NavigationMenuItem[];
 }
@@ -12,7 +13,10 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
     children: [
       {
         name: 'crypto',
-        to: '/markets/crypto?orderBy=volume',
+        to: '/markets/crypto',
+        query: {
+          orderBy: 'volume',
+        },
         desc: 'cryptoDesc',
       },
       {
@@ -27,7 +31,10 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
     children: [
       {
         name: 'discover',
-        to: '/collectibles/discover?orderBy=trending',
+        to: '/collectibles/discover',
+        query: {
+          orderBy: 'trending',
+        },
         desc: 'discoverDesc',
       },
       {

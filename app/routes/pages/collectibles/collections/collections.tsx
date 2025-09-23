@@ -72,7 +72,10 @@ export default function CollectionsPage() {
         `/api/collectibles/collectibles?collections=${bts(selected._id)}&limit=12&orderBy=trending`,
       );
       if (isInitialized) {
-        setQueries({ collection: bts(selected._id) });
+        setQueries((params) => {
+          params.set('collection', bts(selected._id));
+          return params;
+        });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

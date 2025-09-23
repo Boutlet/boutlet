@@ -12,6 +12,10 @@ export const collectionPageLoaderSchema = {
       type: 'string',
       description: '컬렉션 ID',
     },
+    feed: {
+      type: 'string',
+      description: '피드 아이디',
+    },
   },
   required: [],
   additionalProperties: false,
