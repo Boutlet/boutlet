@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
-import { Link } from 'react-router';
 
 import { collectionsPageLoader } from '~/.server/controllers/collections.controller';
 import { control } from '~/.server/lib/utils';
 import { OrderBy } from '~/common/constants';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
+import { Link } from '~/components/ui/link';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
+import useFeedParam from '~/hooks/use-feed-param';
 import useQueries from '~/hooks/use-queries';
 import { bts, formatQuery, shuffleArray } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
@@ -37,6 +38,7 @@ export default function CollectionsPage() {
   } = useLoaderData<typeof loader>();
   const [isInitialized, setIsInitialized] = useState(false);
   const [trendingCollections, setTrendingCollections] = useState<ClientCollection[]>([]);
+  const feed = useFeedParam();
 
   // * 초기화
   useEffect(() => {
@@ -98,11 +100,6 @@ export default function CollectionsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queries.collection]);
 
-  // ? debug
-  useEffect(() => {
-    // console.log('collectibles', collectibles);
-  }, [collectibles]);
-
   return (
     <div className="@container flex flex-col overflow-x-hidden pb-4">
       <section className="h-full space-y-10 bg-gradient-to-b from-primary/16 via-primary/8 via-35% to-background to-70% py-10">
@@ -133,6 +130,7 @@ export default function CollectionsPage() {
                       to={`/collectibles/discover?${formatQuery({
                         orderBy: OrderBy.TRENDING,
                         collections: [bts(collection._id)],
+                        ...(feed && { feed }),
                       })}`}
                     >
                       <Button variant="outline">{t.sideBar.ai.seeAllInDiscover}</Button>

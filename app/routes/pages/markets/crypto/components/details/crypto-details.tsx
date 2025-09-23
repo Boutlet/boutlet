@@ -329,9 +329,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     return () => ro.disconnect();
   }, []);
 
-  // ? Debug
-  useEffect(() => {}, []);
-
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
       {/* @4xl이상: 좌측 코인기본정보 */}

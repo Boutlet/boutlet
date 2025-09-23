@@ -1,10 +1,10 @@
-import { Link } from 'react-router';
-
 import { OrderBy } from '~/common/constants';
 import { Button } from '~/components/ui/button';
 import ChangeQuantity from '~/components/ui/change-quantity';
 import FiatValue from '~/components/ui/fiat-value';
 import ForexAvatar from '~/components/ui/forex-avatar';
+import { Link } from '~/components/ui/link';
+import useFeedParam from '~/hooks/use-feed-param';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
 import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
@@ -17,6 +17,7 @@ interface Props {
 
 export default function GlobalForexItem({ ticker, onClick, className }: Props) {
   const { t } = useRootLoaderData();
+  const feed = useFeedParam();
 
   return (
     <Link
@@ -27,6 +28,7 @@ export default function GlobalForexItem({ ticker, onClick, className }: Props) {
           formatQuery({
             orderBy: OrderBy.VOLUME,
             group: 'stablecoin',
+            ...(feed && { feed }),
           }),
       }}
     >

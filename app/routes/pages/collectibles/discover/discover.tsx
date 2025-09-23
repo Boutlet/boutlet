@@ -185,12 +185,6 @@ export default function DiscoverPage() {
 
   const isMobileOrTablet = useMobileOrTabletQuery();
 
-  // ? Debugging
-  useEffect(() => {
-    // console.log('initialDetails', initialDetails);
-    // console.log('details', details);
-  }, []);
-
   return (
     <div className="pb-8">
       <CollectibleHeader>

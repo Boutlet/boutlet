@@ -1,12 +1,12 @@
-import { Link } from 'react-router';
-
 import { Language } from '~/common/config';
 import { OrderBy } from '~/common/constants';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import ChangePercent from '~/components/ui/change-percent';
 import FiatValue from '~/components/ui/fiat-value';
+import { Link } from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
+import useFeedParam from '~/hooks/use-feed-param';
 import { useLanguage } from '~/hooks/use-language';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
@@ -28,12 +28,19 @@ export default function GlobalCryptoItem({
 }: Props) {
   const [language] = useLanguage();
   const name = language === Language.KO ? asset.nameKo || asset.name : asset.name;
+  const feed = useFeedParam();
 
   return (
     <Link
       to={{
         pathname: '/markets/crypto',
-        search: '?' + formatQuery({ orderBy, details: bts(assetStat._id) }),
+        search:
+          '?' +
+          formatQuery({
+            orderBy,
+            details: bts(assetStat._id),
+            ...(feed && { feed }),
+          }),
       }}
     >
       <Button

@@ -1,6 +1,5 @@
-import { Link } from 'react-router';
-
 import { Avatar } from '~/components/ui/avatar';
+import { Link } from '~/components/ui/link';
 import { LinkIconProject } from '~/components/ui/link-icon';
 import {
   Tooltip,
@@ -8,8 +7,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
+import useFeedParam from '~/hooks/use-feed-param';
 import { useMobileQuery } from '~/hooks/use-media-query';
-import { bts } from '~/lib/utils';
+import { bts, formatQuery } from '~/lib/utils';
 import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
 
 import useDiscoverLoaderData from '../../../hooks/use-discover-loader-data';
@@ -28,13 +28,22 @@ interface Props {
 export default function CollectibleDetailsHeader({ collectible }: Props) {
   const { t } = useDiscoverLoaderData();
   const isMobile = useMobileQuery();
+  const feed = useFeedParam();
 
   return (
     <div className="space-y-4">
       <div className="flex w-full flex-wrap items-center justify-between">
         <Link
           className="shrink-1"
-          to={`/collectibles/collections?collection=${bts(collectible?.collection?._id)}`}
+          to={{
+            pathname: '/collectibles/collections',
+            search:
+              '?' +
+              formatQuery({
+                collection: bts(collectible?.collection?._id),
+                ...(feed && { feed }),
+              }),
+          }}
         >
           <div className="flex items-center gap-[5px] t:gap-2">
             <Avatar

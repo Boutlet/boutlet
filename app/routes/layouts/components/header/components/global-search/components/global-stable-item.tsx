@@ -1,12 +1,12 @@
-import { Link } from 'react-router';
-
 import { Language } from '~/common/config';
 import { OrderBy } from '~/common/constants';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import ChangeQuantity from '~/components/ui/change-quantity';
 import FiatValue from '~/components/ui/fiat-value';
+import { Link } from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
+import useFeedParam from '~/hooks/use-feed-param';
 import { useLanguage } from '~/hooks/use-language';
 import { cn, formatQuery } from '~/lib/utils';
 import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
@@ -29,6 +29,7 @@ export default function GlobalStableItem({
 }: Props) {
   const [language] = useLanguage();
   const name = language === Language.KO ? asset.nameKo || asset.name : asset.name;
+  const feed = useFeedParam();
 
   return (
     <Link
@@ -39,6 +40,7 @@ export default function GlobalStableItem({
           formatQuery({
             orderBy: OrderBy.VOLUME,
             group: 'stablecoin',
+            ...(feed && { feed }),
           }),
       }}
     >

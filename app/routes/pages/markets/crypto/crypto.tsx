@@ -349,11 +349,6 @@ export default function CollectionsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
-  // ? Debug
-  useEffect(() => {
-    // console.log('bookmarks', bookmarks);
-  }, []);
-
   return (
     <div className="relative pb-8">
       <CryptoDetails

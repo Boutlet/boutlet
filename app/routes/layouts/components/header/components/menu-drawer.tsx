@@ -1,5 +1,4 @@
 import { HiOutlineMenu } from 'react-icons/hi';
-import { Link } from 'react-router';
 
 import {
   Accordion,
@@ -14,13 +13,17 @@ import {
   DrawerContent,
   DrawerTrigger,
 } from '~/components/ui/drawer';
+import { Link } from '~/components/ui/link';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import useFeedParam from '~/hooks/use-feed-param';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { formatQuery } from '~/lib/utils';
 
 import { NAVIGATION_MENU } from '../data/navigation';
 
 export default function MenuDrawer() {
   const { t } = useRootLoaderData();
+  const feed = useFeedParam();
 
   return (
     <Drawer direction="right">
@@ -45,7 +48,18 @@ export default function MenuDrawer() {
                       <li key={child.name} className="py-1.5">
                         <DrawerClose
                           render={(props) => (
-                            <Link to={child.to} {...props}>
+                            <Link
+                              to={{
+                                pathname: child.to,
+                                search:
+                                  '?' +
+                                  formatQuery({
+                                    ...(child.query && child.query),
+                                    ...(feed && { feed }),
+                                  }),
+                              }}
+                              {...props}
+                            >
                               <h3 className="m-0 mb-2 text-lg leading-5 font-medium">
                                 {t.navigation[child.name]}
                               </h3>

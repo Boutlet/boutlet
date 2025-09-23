@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router';
 
 import { CollectibleType, OrderBy, Timeframe } from '~/common/constants';
 import type { Network } from '~/common/network';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import FiatValue from '~/components/ui/fiat-value';
+import { Link } from '~/components/ui/link';
 import QuoteValue from '~/components/ui/quote-value';
+import useFeedParam from '~/hooks/use-feed-param';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery, toComma } from '~/lib/utils';
@@ -81,6 +82,7 @@ export const CommandCuratingItem = ({
   className,
 }: Props) => {
   const { t } = useRootLoaderData();
+  const feed = useFeedParam();
   const statInfo = useMemo(() => {
     switch (orderBy) {
       case OrderBy.FLOOR_PRICE: {
@@ -159,7 +161,12 @@ export const CommandCuratingItem = ({
     <Link
       to={{
         pathname: '/collectibles/collections',
-        search: '?' + formatQuery({ collection: collection.id }),
+        search:
+          '?' +
+          formatQuery({
+            collection: collection.id,
+            ...(feed && { feed }),
+          }),
       }}
     >
       <Button

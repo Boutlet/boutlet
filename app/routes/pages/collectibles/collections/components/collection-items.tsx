@@ -1,14 +1,15 @@
 /* eslint-disable react/jsx-indent */
 import { motion } from 'motion/react';
 import { useMemo } from 'react';
-import { Link } from 'react-router';
 
 import { CollectibleType, DataSource, OrderBy } from '~/common/constants';
 import { Button } from '~/components/ui/button';
 import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
 import LazyVideo from '~/components/ui/lazy-video';
+import { Link } from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
+import useFeedParam from '~/hooks/use-feed-param';
 import { bts, formatQuery } from '~/lib/utils';
 
 import type { ClientCollection } from '../../types/collections';
@@ -27,6 +28,7 @@ export default function CollectionItems({
   isLoading,
 }: CollectionItemsProps) {
   const { t } = useCollectionsLoaderData();
+  const feed = useFeedParam();
 
   return (
     <motion.div
@@ -58,6 +60,7 @@ export default function CollectionItems({
           to={`/collectibles/discover?${formatQuery({
             orderBy: OrderBy.TRENDING,
             collections: [bts(collection._id)],
+            ...(feed && { feed }),
           })}`}
         >
           <Button size="lg" className="cursor-pointer" variant="secondary">

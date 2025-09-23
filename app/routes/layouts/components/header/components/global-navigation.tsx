@@ -1,6 +1,5 @@
-import { Link, useLocation } from 'react-router';
-
 import { MotionHighlight } from '~/components/animate-ui/effects/motion-highlight';
+import { Link } from '~/components/ui/link';
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -9,6 +8,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from '~/components/ui/navigation-menu';
+import useFeedParam from '~/hooks/use-feed-param';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { formatQuery } from '~/lib/utils';
 
@@ -16,9 +16,7 @@ import { NAVIGATION_MENU } from '../data/navigation';
 
 export default function GlobalNavigation() {
   const { t } = useRootLoaderData();
-  const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const feed = params.get('feed');
+  const feed = useFeedParam();
 
   return (
     <NavigationMenu
