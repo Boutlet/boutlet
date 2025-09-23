@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/media-has-caption */
 import DOMPurify from 'dompurify';
-import React, { type JSX, memo } from 'react';
+import React, { type JSX, memo, useState } from 'react';
 
 import type { ClientSocial } from '~/common/types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
@@ -369,6 +369,8 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
   const structure = social.structure as SocialStructure;
   const blocks = (social.structure.blocks ?? []) as ContentBlock[];
 
+  const [open, setOpen] = useState(false);
+
   return (
     <article className={className} ref={ref}>
       {structure.cover && (
@@ -395,13 +397,14 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
           </time>
         )}
         {social.aiSummary && (
-          <PreviewCard delay={0} closeDelay={0}>
+          <PreviewCard delay={0} closeDelay={0} open={open} onOpenChange={setOpen}>
             <PreviewCardTrigger
               render={(props) => (
                 <Button
                   variant="outline"
                   size="xs"
                   className="hover:bg-transparent"
+                  onClick={() => setOpen(!open)}
                   {...props}
                 >
                   <Ai className="size-3 text-foreground/60" />

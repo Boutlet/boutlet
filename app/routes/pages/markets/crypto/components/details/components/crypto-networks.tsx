@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 
 import { AssetType } from '~/common/constants';
 import NetworkIcon from '~/components/ui/network-icon';
@@ -19,6 +19,7 @@ interface Props {
 export default memo(function CryptoNetworks({ asset }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
+  const [open, setOpen] = useState(false);
 
   return (
     <div
@@ -47,8 +48,9 @@ export default memo(function CryptoNetworks({ asset }: Props) {
         </div>
       )}
       {asset.networks.length > 1 && asset.networks.length < 6 && (
-        <PreviewCard delay={200}>
+        <PreviewCard delay={200} open={open} onOpenChange={setOpen}>
           <PreviewCardTrigger
+            onClick={() => setOpen(!open)}
             render={(props) => (
               <div className="flex items-center gap-1" {...props}>
                 {asset.networks.map((network, i) => (
@@ -75,8 +77,9 @@ export default memo(function CryptoNetworks({ asset }: Props) {
         </PreviewCard>
       )}
       {asset.networks.length >= 6 && (
-        <PreviewCard delay={200}>
+        <PreviewCard delay={200} open={open} onOpenChange={setOpen}>
           <PreviewCardTrigger
+            onClick={() => setOpen(!open)}
             render={(props) => (
               <div className="flex items-center gap-1" {...props}>
                 {asset.networks.slice(0, 4).map((network, i) => (

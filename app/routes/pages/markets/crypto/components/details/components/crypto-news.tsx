@@ -83,20 +83,20 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
       variant="outline"
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-5 pr-4 pl-3 hover:bg-accent/70 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
+        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-4 pr-3 pl-2 hover:bg-accent/70 d:py-5 d:pr-4 d:pl-3 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
         className,
       )}
     >
       {item.thumbnail ? (
-        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md">
+        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md d:h-11 d:w-11">
           <LazyImage src={item.thumbnail} />
         </div>
       ) : item.relatedAssetStats.length > 0 ? (
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden d:h-11 d:w-11">
           <CryptoAvatars cryptos={item.relatedAssetStats as ClientAssetStat[]} />
         </div>
       ) : null}
-      <div className="shrink-1 grow-1 space-y-2.5 overflow-hidden pl-1">
+      <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="truncate overflow-hidden text-[15px] leading-[15px] font-medium whitespace-nowrap">
             {item.title}
@@ -110,9 +110,12 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
           <PreviewCard delay={200} closeDelay={0}>
             <PreviewCardTrigger
               render={(props) => (
-                <div className="flex items-center gap-1.5 overflow-hidden" {...props}>
-                  <Ai className="size-3 text-foreground/60" />
-                  <p className="truncate pt-0.5 text-[12px] leading-[12px] font-normal text-foreground/80">
+                <div
+                  className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5"
+                  {...props}
+                >
+                  <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
+                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[15px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[12px] d:leading-[12px]">
                     {item.aiSummary}
                   </p>
                 </div>
