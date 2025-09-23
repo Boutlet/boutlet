@@ -20,7 +20,7 @@ export default function MobileBarTab({
   return (
     <motion.button
       className={cn(
-        'flex h-9 items-center gap-2 overflow-hidden rounded-lg bg-background px-2.5 py-2 whitespace-nowrap transition-[background-color,color] duration-100',
+        'flex h-9 items-center gap-1.5 overflow-hidden rounded-lg bg-background px-2 py-2 whitespace-nowrap transition-[background-color,color] duration-100',
         {
           'bg-transparent text-muted-foreground/80': !active,
           'bg-accent text-accent-foreground/80': active,

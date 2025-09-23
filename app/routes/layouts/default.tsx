@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type LoaderFunctionArgs, Outlet } from 'react-router';
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
@@ -10,7 +10,7 @@ import useQueries from '~/hooks/use-queries';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
-import { cn } from '~/lib/utils';
+import { bts, cn } from '~/lib/utils';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Header from './components/header/header';
@@ -66,11 +66,20 @@ export default function DefaultLayout() {
     feed?: string;
   }>();
   useEffect(() => {
-    if (queries.feed && tab !== SideBarTab.FEED) {
+    if (queries.feed && tab !== null && tab !== SideBarTab.FEED) {
       handleTabChange(SideBarTab.FEED, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queries]);
+  // 피드 디테일 변경된 경우 피드 열기
+  const prevSocial = useRef<ClientSocial | null>(bts(social?._id ?? null));
+  useEffect(() => {
+    if (social && prevSocial.current !== bts(social._id) && tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED, false);
+    }
+    prevSocial.current = bts(social?._id ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [social]);
 
   const isDesktop = useDesktopQuery();
 
@@ -88,7 +97,13 @@ export default function DefaultLayout() {
           <Outlet />
         </main>
         {!isDesktop ? (
-          <MobileBar tab={tab} onTabChange={handleTabChange} ai={ai} />
+          <MobileBar
+            tab={tab}
+            onTabChange={handleTabChange}
+            ai={ai}
+            social={social}
+            setSocial={setSocial}
+          />
         ) : (
           <SideBar
             tab={tab}

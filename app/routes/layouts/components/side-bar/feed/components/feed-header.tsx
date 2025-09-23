@@ -29,7 +29,7 @@ export default function FeedHeader({ social, setSocial, className }: Props) {
     <div
       className={cn(
         'sticky top-0 z-10',
-        'flex items-center justify-between gap-4 bg-input/95 py-2 pr-4 pl-4 text-foreground d:bg-input',
+        'flex items-center justify-between gap-4 bg-input/95 px-2 py-2 text-foreground d:bg-input',
         className,
       )}
     >
@@ -37,7 +37,12 @@ export default function FeedHeader({ social, setSocial, className }: Props) {
         <div>
           <Tooltip>
             <TooltipTrigger>
-              <Button variant="ghost" size="icon-fit" onClick={handleBack}>
+              <Button
+                variant="ghost"
+                size="icon-fit"
+                onClick={handleBack}
+                className="text-foreground/40"
+              >
                 <IoArrowBackOutline />
               </Button>
             </TooltipTrigger>

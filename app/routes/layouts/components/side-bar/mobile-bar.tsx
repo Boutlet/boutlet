@@ -1,10 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react';
 
 import { Language } from '~/common/config';
+import type { ClientSocial } from '~/common/types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
+import Message from '~/components/svg/feed.svg?react';
+import MessageFill from '~/components/svg/feed-fill.svg?react';
 import Home from '~/components/svg/home.svg?react';
 import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
@@ -17,18 +20,27 @@ import { SideBarTab } from '~/stores/use-side-bar-store';
 
 import MobileAi from './ai/mobile-ai';
 import MobileAlerts from './alerts/mobile-alerts';
+import MobileFeed from './feed/mobile-feed';
 import MobileBarTab from './motion/mobile-bar-button';
 import MobileBarLayout from './motion/mobile-bar-layout';
 import MobileProfile from './profile/mobile-profile';
 
 const HOME_WIDTH = {
+  crypto: {
+    [Language.EN]: 90,
+    [Language.KO]: 94,
+  },
   discover: {
-    [Language.EN]: 100,
-    [Language.KO]: 84,
+    [Language.EN]: 98,
+    [Language.KO]: 80,
+  },
+  collections: {
+    [Language.EN]: 102,
+    [Language.KO]: 86,
   },
   default: {
-    [Language.EN]: 108,
-    [Language.KO]: 100,
+    [Language.EN]: 90,
+    [Language.KO]: 80,
   },
 };
 
@@ -36,9 +48,11 @@ interface Props {
   tab: SideBarTab | null;
   onTabChange: (tab: SideBarTab | null) => void;
   ai: ReturnType<typeof useAi>;
+  social: ClientSocial | null;
+  setSocial: React.Dispatch<React.SetStateAction<ClientSocial | null>>;
 }
 
-export default function MobileBar({ tab, onTabChange, ai }: Props) {
+export default function MobileBar({ tab, onTabChange, ai, social, setSocial }: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
 
@@ -69,6 +83,9 @@ export default function MobileBar({ tab, onTabChange, ai }: Props) {
             className="h-full will-change-[opacity,filter]"
           >
             {tab === SideBarTab.AI && <MobileAi ai={ai} />}
+            {tab === SideBarTab.FEED && (
+              <MobileFeed social={social} setSocial={setSocial} />
+            )}
             {tab === SideBarTab.ALERT && <MobileAlerts />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
           </motion.div>
@@ -102,8 +119,20 @@ export default function MobileBar({ tab, onTabChange, ai }: Props) {
           )}
         </MobileBarTab>
         <MobileBarTab
+          active={tab === SideBarTab.FEED}
+          activeWidth={language === Language.EN ? 84 : 76}
+          name={t.sideBar.feed.tooltip}
+          onClick={() => onTabChange(SideBarTab.FEED)}
+        >
+          {tab === SideBarTab.FEED ? (
+            <MessageFill className="h-6 w-6 p-[1px]" />
+          ) : (
+            <Message className="h-6 w-6 p-[1px]" />
+          )}
+        </MobileBarTab>
+        <MobileBarTab
           active={tab === SideBarTab.ALERT}
-          activeWidth={language === Language.EN ? 88 : 80}
+          activeWidth={language === Language.EN ? 86 : 78}
           name={t.sideBar.alerts.tooltip}
           onClick={() => onTabChange(SideBarTab.ALERT)}
         >
@@ -115,7 +144,7 @@ export default function MobileBar({ tab, onTabChange, ai }: Props) {
         </MobileBarTab>
         <MobileBarTab
           active={tab === SideBarTab.PROFILE}
-          activeWidth={language === Language.EN ? 96 : 80}
+          activeWidth={language === Language.EN ? 94 : 78}
           name={t.sideBar.profile.tooltip}
           onClick={() => onTabChange(SideBarTab.PROFILE)}
         >

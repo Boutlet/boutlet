@@ -59,9 +59,12 @@ export default function Feed({ social, setSocial }: Props) {
       >
         <div ref={contentRef}>
           <FeedHeader
-            className={cn('transition-[border-bottom] duration-75', {
-              'border-b': scrolled,
-            })}
+            className={cn(
+              'px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
+              {
+                'border-b': scrolled,
+              },
+            )}
             social={social}
             setSocial={setSocial}
           />
