@@ -16,9 +16,10 @@ const uniqSvgIds = (svg: string, prefix: string) => {
 interface Props {
   svg: string;
   className?: string;
+  replaceViewBox?: boolean;
 }
 
-export const SvgRenderer = ({ svg, className }: Props) => {
+export const SvgRenderer = ({ svg, className, replaceViewBox = true }: Props) => {
   const uid = useId();
 
   return (
@@ -28,9 +29,11 @@ export const SvgRenderer = ({ svg, className }: Props) => {
         className,
       )}
       dangerouslySetInnerHTML={{
-        __html: DOMPurify.sanitize(
-          uniqSvgIds(svg, uid).replace('<svg ', '<svg viewBox="0 0 56 56" '),
-        ),
+        __html: replaceViewBox
+          ? DOMPurify.sanitize(
+              uniqSvgIds(svg, uid).replace('<svg ', '<svg viewBox="0 0 56 56" '),
+            )
+          : DOMPurify.sanitize(uniqSvgIds(svg, uid)),
       }}
     />
   );

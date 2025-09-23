@@ -2,7 +2,9 @@ import { IoArrowBackOutline } from 'react-icons/io5';
 
 import type { ClientSocial } from '~/common/types';
 import { Button } from '~/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useQueries from '~/hooks/use-queries';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export default function FeedHeader({ social, setSocial, className }: Props) {
+  const { t } = useRootLoaderData();
   const [, setQueries] = useQueries<{ feed?: string }>();
   const handleBack = () => {
     setQueries(() => {
@@ -32,9 +35,14 @@ export default function FeedHeader({ social, setSocial, className }: Props) {
     >
       {social && (
         <div>
-          <Button variant="ghost" size="icon-fit" onClick={handleBack}>
-            <IoArrowBackOutline />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger>
+              <Button variant="ghost" size="icon-fit" onClick={handleBack}>
+                <IoArrowBackOutline />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t.sideBar.feed.goBack}</TooltipContent>
+          </Tooltip>
         </div>
       )}
     </div>

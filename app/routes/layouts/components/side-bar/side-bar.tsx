@@ -157,7 +157,7 @@ export default function SideBar({
                   side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
                   className="flex items-center gap-2"
                 >
-                  <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
+                  <b className="text-base font-semibold">{t.sideBar.feed.tooltip}</b>
                   <Kbd>F2</Kbd>
                 </TooltipContent>
               </Tooltip>

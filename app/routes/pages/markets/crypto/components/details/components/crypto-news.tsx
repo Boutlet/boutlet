@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import type { ClientSocial } from '~/common/types';
@@ -37,10 +38,12 @@ export default memo(function CryptoNews({
     feed?: string;
   }>();
   const handleClick = (social: ClientSocial) => {
-    setQueries(() => {
-      const params = new URLSearchParams(window.location.search);
-      params.set('feed', bts(social._id));
-      return params;
+    flushSync(() => {
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
+        params.set('feed', bts(social._id));
+        return params;
+      });
     });
   };
 
@@ -68,7 +71,7 @@ export default memo(function CryptoNews({
 interface CryptoNewsItemProps {
   item: ClientSocial;
   language: Language;
-  onClick?: (social: ClientSocial) => void;
+  onClick: (social: ClientSocial) => void;
   className?: string;
 }
 
@@ -78,7 +81,7 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
   return (
     <Button
       variant="outline"
-      onClick={() => onClick?.(item)}
+      onClick={() => onClick(item)}
       className={cn(
         'flex h-full w-full flex-row items-center gap-2 rounded-xl py-5 pr-4 pl-3 hover:bg-accent/70 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
         className,

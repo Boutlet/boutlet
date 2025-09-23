@@ -1,6 +1,14 @@
 /* eslint-disable jsx-a11y/media-has-caption */
 import DOMPurify from 'dompurify';
-import React, { type JSX } from 'react';
+import React, { type JSX, memo } from 'react';
+
+import type { ClientSocial } from '~/common/types';
+import Ai from '~/components/svg/ai-sparkle.svg?react';
+import { useLanguage } from '~/hooks/use-language';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+
+import { Button } from './button';
+import { PreviewCard, PreviewCardContent, PreviewCardTrigger } from './preview-card';
 
 // ===== Types matching your schemas (trimmed to what's needed here) =====
 export type Mark = {
@@ -347,20 +355,22 @@ const BlockView: React.FC<{ block: ContentBlock }> = ({ block }) => {
 
 // ===== Main Article Renderer =====
 interface Props {
-  structure: SocialStructure;
+  social: ClientSocial;
   ref?: React.Ref<HTMLDivElement>;
+  className?: string;
 }
 
-export default function SocialRenderer({ structure, ref }: Props) {
+export default memo(function SocialArticleRenderer({ social, ref, className }: Props) {
+  const { t } = useRootLoaderData();
+  const [language] = useLanguage();
+
   // NOTE: `structure.blocks`는 populate된 SocialBlock 문서 배열이라고 가정합니다.
   // 각 문서는 { type: 'paragraph' | 'heading' | ... , ...필드 } 형태.
-  const blocks = (structure.blocks ?? []) as ContentBlock[];
+  const structure = social.structure as SocialStructure;
+  const blocks = (social.structure.blocks ?? []) as ContentBlock[];
 
   return (
-    <article
-      className="prose prose-invert prose-headings:scroll-mt-24 mx-auto max-w-3xl"
-      ref={ref}
-    >
+    <article className={className} ref={ref}>
       {structure.cover && (
         <div className="mb-6">
           <img
@@ -372,22 +382,44 @@ export default function SocialRenderer({ structure, ref }: Props) {
       )}
 
       {structure.title && (
-        <h1 className="mb-2 text-4xl font-extrabold tracking-tight">{structure.title}</h1>
+        <h1 className="mb-2 text-3xl font-extrabold tracking-tight">{structure.title}</h1>
       )}
       {structure.excerpt && (
         <p className="-mt-1 mb-6 text-lg text-muted-foreground">{structure.excerpt}</p>
       )}
 
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        {structure.og?.publishedTime && (
-          <time dateTime={new Date(structure.og.publishedTime).toISOString()}>
-            {new Date(structure.og.publishedTime).toLocaleString()}
+      <div className="mt-4 flex items-center justify-between gap-2 text-sm text-muted-foreground">
+        {social.publishedAt && (
+          <time dateTime={new Date(social.publishedAt).toISOString()}>
+            {new Date(social.publishedAt).toLocaleString()}
           </time>
         )}
-        <span>•</span>
-        <time dateTime={new Date(structure.updatedAt).toISOString()}>
-          Updated {new Date(structure.updatedAt).toLocaleString()}
-        </time>
+        {social.aiSummary && (
+          <PreviewCard delay={0} closeDelay={0}>
+            <PreviewCardTrigger
+              render={(props) => (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="hover:bg-transparent"
+                  {...props}
+                >
+                  <Ai className="size-3 text-foreground/60" />
+                  <p className="truncate pt-0.5 text-[12px] leading-[12px] font-normal text-foreground/80">
+                    {t.assistant.aiSummary}
+                  </p>
+                </Button>
+              )}
+            />
+            <PreviewCardContent className="w-80 bg-background p-5">
+              <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
+                <Ai className="size-3 text-foreground/60" />
+                <span className="pt-[1px]">{t.assistant.aiSummary}</span>
+              </h6>
+              <p className="text-accent-foreground">{social.aiSummary}</p>
+            </PreviewCardContent>
+          </PreviewCard>
+        )}
       </div>
 
       <section className="mt-6 space-y-4">
@@ -395,9 +427,21 @@ export default function SocialRenderer({ structure, ref }: Props) {
           <BlockView key={idx} block={b} />
         ))}
       </section>
+
+      {social.externalPost && (
+        <div className="mt-8 text-right">
+          <a href={social.externalPost.link} target="_blank" rel="noreferrer noopener">
+            <Button variant="outline" size="sm" className="cursor-pointer">
+              {language === 'ko'
+                ? `${social.provider.nameKo}에서 보기`
+                : `See on ${social.provider.name}`}
+            </Button>
+          </a>
+        </div>
+      )}
     </article>
   );
-}
+});
 
 // ===== Example usage =====
 // <SocialArticle structure={yourPopulatedStructure} />

@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClientSocial } from '~/common/types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import SocialRenderer from '~/components/ui/social-renderer';
+import SocialArticleRenderer from '~/components/ui/social-renderer';
+import { SvgRenderer } from '~/components/ui/svg-renderer';
+import { useTheme } from '~/hooks/use-theme';
 // import useQueries from '~/hooks/use-queries';
 import { bts, cn } from '~/lib/utils';
 
@@ -18,6 +20,7 @@ export default function Feed({ social, setSocial }: Props) {
   // const [queries, setQueries] = useQueries<{
   //   feed?: string;
   // }>();
+  const [theme] = useTheme();
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -65,10 +68,29 @@ export default function Feed({ social, setSocial }: Props) {
           {social && (
             <BlurFadeIn>
               <BlurFadeInContent
-                className="px-5 pt-4 pb-12 @xl:px-6 @2xl:px-8"
+                className="px-5 pb-12 @xl:px-6 @2xl:px-8"
                 key={bts(social._id)}
               >
-                <SocialRenderer structure={social.structure} />
+                {social.provider.logoSvg && (
+                  <div className="pt-2">
+                    <a
+                      href={social.provider.baseUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <SvgRenderer
+                        svg={
+                          theme === 'light'
+                            ? social.provider.logoSvg
+                            : social.provider.logoDarkSvg
+                        }
+                        className="h-10 w-auto"
+                        replaceViewBox={false}
+                      />
+                    </a>
+                  </div>
+                )}
+                <SocialArticleRenderer social={social} />
               </BlurFadeInContent>
             </BlurFadeIn>
           )}

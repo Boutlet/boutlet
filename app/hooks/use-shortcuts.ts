@@ -49,9 +49,17 @@ export default function useShortcuts() {
       {
         key: 'F2',
         action: () => {
+          sideBar.handleTabChange(SideBarTab.FEED);
+        },
+        description: 'SideBar 피드 패널 열기',
+      },
+      // F3
+      {
+        key: 'F3',
+        action: () => {
           sideBar.handleTabChange(SideBarTab.ALERT);
         },
-        description: 'SideBar AI 패널 열기',
+        description: 'SideBar 알림 패널 열기',
       },
       // 슬래시(/)
       {
