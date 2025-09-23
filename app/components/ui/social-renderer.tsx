@@ -1,13 +1,20 @@
+/* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 /* eslint-disable jsx-a11y/media-has-caption */
 import DOMPurify from 'dompurify';
-import React, { type JSX, memo, useState } from 'react';
+import { XIcon } from 'lucide-react';
+import React, { type JSX, memo, useCallback, useState } from 'react';
 
 import type { ClientSocial } from '~/common/types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { Button } from './button';
+import { Dialog, DialogContent } from './dialog';
+import LazyImage from './lazy-image';
 import { PreviewCard, PreviewCardContent, PreviewCardTrigger } from './preview-card';
 
 // ===== Types matching your schemas (trimmed to what's needed here) =====
@@ -221,7 +228,10 @@ const Html: React.FC<{ block: HtmlBlock }> = ({ block }) => (
 
 const Divider: React.FC = () => <hr className="my-6 border-border" />;
 
-const ImageBlockView: React.FC<{ block: ImageBlock }> = ({ block }) => {
+const ImageBlockView: React.FC<{
+  block: ImageBlock;
+  onFullscreen: (url: string) => void;
+}> = ({ block, onFullscreen }) => {
   const { resource, alt, caption, align } = block;
   const alignClass =
     align === 'center'
@@ -251,10 +261,17 @@ const ImageBlockView: React.FC<{ block: ImageBlock }> = ({ block }) => {
             alt={alt ?? ''}
             className="absolute top-0 left-0 h-full w-full rounded-lg object-cover shadow"
             loading="lazy"
+            onClick={() => onFullscreen(src)}
           />
         </div>
       ) : (
-        <img src={src} alt={alt ?? ''} className="rounded-lg shadow" loading="lazy" />
+        <img
+          src={src}
+          alt={alt ?? ''}
+          className="rounded-lg shadow"
+          loading="lazy"
+          onClick={() => onFullscreen(src)}
+        />
       )}
       {caption && caption.length > 0 && (
         <figcaption className="mt-2 text-center text-sm text-muted-foreground">
@@ -326,7 +343,10 @@ const EmbedView: React.FC<{ block: EmbedBlock }> = ({ block }) => {
 };
 
 // ===== Block switch =====
-const BlockView: React.FC<{ block: ContentBlock }> = ({ block }) => {
+const BlockView: React.FC<{
+  block: ContentBlock;
+  onFullscreen: (url: string) => void;
+}> = ({ block, onFullscreen }) => {
   switch (block.type) {
     case 'paragraph':
       return <Paragraph block={block} />;
@@ -343,7 +363,7 @@ const BlockView: React.FC<{ block: ContentBlock }> = ({ block }) => {
     case 'divider':
       return <Divider />;
     case 'image':
-      return <ImageBlockView block={block} />;
+      return <ImageBlockView block={block} onFullscreen={onFullscreen} />;
     case 'video':
       return <VideoBlockView block={block} />;
     case 'embed':
@@ -369,7 +389,19 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
   const structure = social.structure as SocialStructure;
   const blocks = (social.structure.blocks ?? []) as ContentBlock[];
 
+  // AI 요약
   const [open, setOpen] = useState(false);
+
+  // 이미지 풀스크린
+  const { fullscreen, handleFullscreenChange } = useSideBarStore();
+  const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
+  const handleImageClick = useCallback(
+    (url: string) => {
+      setFullscreenSrc(url);
+      handleFullscreenChange(true);
+    },
+    [handleFullscreenChange],
+  );
 
   return (
     <article className={className} ref={ref}>
@@ -427,7 +459,7 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
 
       <section className="mt-6 space-y-4">
         {blocks.map((b, idx) => (
-          <BlockView key={idx} block={b} />
+          <BlockView key={idx} block={b} onFullscreen={handleImageClick} />
         ))}
       </section>
 
@@ -442,9 +474,42 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
           </a>
         </div>
       )}
+
+      {/* 이미지 풀스크린 */}
+      <Dialog open={fullscreen} onOpenChange={handleFullscreenChange}>
+        <DialogContent className="fixed top-0! left-0! translate-0! border-none! duration-75">
+          <div
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                handleFullscreenChange(false);
+              }
+            }}
+            className="fixed inset-0 z-200 flex h-dvh w-dvw items-center justify-center bg-black/90"
+            onClick={() => {
+              handleFullscreenChange(false);
+            }}
+          >
+            <Button
+              className="absolute top-4 right-4 text-muted-foreground hover:bg-muted-foreground/60"
+              variant="ghost"
+              size="icon-lg"
+            >
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </Button>
+            <div className="" onClick={(e) => e.stopPropagation()}>
+              <LazyImage
+                src={fullscreenSrc}
+                alt="fullscreen"
+                className="aspect-auto h-auto w-full object-contain! object-center select-none"
+              />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </article>
   );
 });
-
-// ===== Example usage =====
-// <SocialArticle structure={yourPopulatedStructure} />

@@ -39,6 +39,8 @@ interface SideBarStore {
   handleWidthChange: (value: number, fetch?: boolean) => void;
   handlePositionChange: (value: SideBarPosition, fetch?: boolean) => void;
   closeTab: (fetch?: boolean) => void;
+  fullscreen: boolean;
+  handleFullscreenChange: (value: boolean) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -66,4 +68,6 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
     set({ tab: null });
     if (fetch) debouncedFetchSideBar({ tab: null });
   },
+  fullscreen: false,
+  handleFullscreenChange: (value) => set({ fullscreen: value }),
 }));

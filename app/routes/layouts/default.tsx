@@ -6,7 +6,6 @@ import { DEFAULT_SIDE_PANEL_WIDTH } from '~/common/config';
 import type { ClientSocial } from '~/common/types';
 import useAi from '~/hooks/use-ai/use-ai';
 import { useDesktopQuery } from '~/hooks/use-media-query';
-import useQueries from '~/hooks/use-queries';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
@@ -61,16 +60,6 @@ export default function DefaultLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isResizing]);
 
-  // 피드 쿼리 있는 경우 피드 열기
-  const [queries] = useQueries<{
-    feed?: string;
-  }>();
-  useEffect(() => {
-    if (queries.feed && tab !== null && tab !== SideBarTab.FEED) {
-      handleTabChange(SideBarTab.FEED, false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queries]);
   // 피드 디테일 변경된 경우 피드 열기
   const prevSocial = useRef<ClientSocial | null>(bts(social?._id ?? null));
   useEffect(() => {

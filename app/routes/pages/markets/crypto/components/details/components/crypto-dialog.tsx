@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom';
 
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface CryptoDialogOverlayProps {
   onClick?: () => void;
@@ -68,15 +69,17 @@ export const CryptoDialog = ({
   }, [onClose]);
 
   // ESC 키로 닫기
+  const { fullscreen } = useSideBarStore(); // 사이드바 풀스크린 상태
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      if (fullscreen) return;
       if (e.key === 'Escape' && open) {
         e.stopPropagation();
         e.preventDefault();
         handleClose();
       }
     },
-    [open, handleClose],
+    [open, handleClose, fullscreen],
   );
   useEffect(() => {
     if (!open) return;
