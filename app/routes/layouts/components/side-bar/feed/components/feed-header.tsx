@@ -11,9 +11,10 @@ interface Props {
   social: ClientSocial | null;
   setSocial: React.Dispatch<React.SetStateAction<ClientSocial | null>>;
   className?: string;
+  children?: React.ReactNode;
 }
 
-export default function FeedHeader({ social, setSocial, className }: Props) {
+export default function FeedHeader({ social, setSocial, className, children }: Props) {
   const { t } = useRootLoaderData();
   const [, setQueries] = useQueries<{ feed?: string }>();
   const handleBack = () => {
@@ -33,7 +34,7 @@ export default function FeedHeader({ social, setSocial, className }: Props) {
         className,
       )}
     >
-      {social && (
+      {social ? (
         <div>
           <Tooltip>
             <TooltipTrigger>
@@ -49,6 +50,8 @@ export default function FeedHeader({ social, setSocial, className }: Props) {
             <TooltipContent>{t.sideBar.feed.goBack}</TooltipContent>
           </Tooltip>
         </div>
+      ) : (
+        children // NOTE: useTabs 에러로 인해 탭 리스트는 children으로 렌더링
       )}
     </div>
   );

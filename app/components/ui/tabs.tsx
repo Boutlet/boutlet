@@ -41,9 +41,12 @@ function Tabs({
 
 function TabsList({
   className,
+  indicatorClassName,
   children,
   ...props
-}: React.ComponentProps<typeof BaseTabs.List>) {
+}: React.ComponentProps<typeof BaseTabs.List> & {
+  indicatorClassName?: string;
+}) {
   const { variant } = useTabs();
 
   return (
@@ -57,7 +60,7 @@ function TabsList({
       {...props}
     >
       {children}
-      <TabIndicator />
+      <TabIndicator className={indicatorClassName} />
     </BaseTabs.List>
   );
 }
