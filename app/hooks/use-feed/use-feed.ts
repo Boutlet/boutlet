@@ -57,8 +57,8 @@ export default function useFeed() {
   }, [initialNews]);
 
   useEffect(() => {
-    // console.log('listScrollByTab', store.listScrollByTab);
-  }, [store.listScrollByTab]);
+    // console.log('scrollRef', store.scrollRef.current);
+  }, [store.scrollRef]);
 
   return store;
 }

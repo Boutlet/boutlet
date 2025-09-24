@@ -19,11 +19,21 @@ interface Props {
 
 export default memo(function Feed({ feed }: Props) {
   const { t } = useRootLoaderData();
-  const { feedTab, handleFeedTabChange, social, handleSocialChange, getListScroll } =
-    feed;
+  const {
+    feedTab,
+    handleFeedTabChange,
+    social,
+    setScrollRef,
+    handleSocialChange,
+    getListScroll,
+  } = feed;
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setScrollRef(scrollRef);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [scrolled, setScrolled] = useState(false);
   // 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const contentRef = useRef<HTMLDivElement>(null);

@@ -22,7 +22,9 @@ interface FeedStore {
   setNews: (value: ClientSocial[]) => void;
   addNews: (value: ClientSocial[]) => void;
 
-  // 스크롤 위치
+  // 스크롤
+  scrollRef: React.RefObject<HTMLDivElement>;
+  setScrollRef: (ref: React.RefObject<HTMLDivElement>) => void;
   listScrollByTab: ScrollByTab;
   setListScroll: (tab: FeedTab, top: number) => void;
   getListScroll: (tab: FeedTab) => number;
@@ -47,7 +49,9 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   setNews: (value) => set({ news: value }),
   addNews: (value) => set((state) => ({ news: [...state.news, ...value] })),
 
-  // 스크롤 위치
+  // 스크롤
+  scrollRef: { current: null },
+  setScrollRef: (ref) => set({ scrollRef: ref }),
   listScrollByTab: {},
   setListScroll: (tab, top) =>
     set((s) => ({
