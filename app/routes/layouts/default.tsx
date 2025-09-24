@@ -28,6 +28,8 @@ export default function DefaultLayout() {
     handleTabChange,
     handlePositionChange,
     handleWidthChange,
+    feedTab,
+    handleFeedTabChange,
     social,
     handleSocialChange,
   } = useSideBar();
@@ -78,6 +80,8 @@ export default function DefaultLayout() {
             isResizing={isResizing}
             onResize={handleMouseDown}
             ai={ai}
+            feedTab={feedTab}
+            onFeedTabChange={handleFeedTabChange}
             social={social}
             onSocialChange={handleSocialChange}
           />

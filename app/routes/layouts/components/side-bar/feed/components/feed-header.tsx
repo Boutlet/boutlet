@@ -35,12 +35,12 @@ export default function FeedHeader({
     <div
       className={cn(
         'sticky top-0 z-10',
-        'flex items-center justify-between gap-4 bg-input/95 px-2 py-2 text-foreground d:bg-input',
+        'box-content flex h-12 items-center justify-between gap-4 bg-input/95 px-2 text-foreground d:bg-input',
         className,
       )}
     >
       {social ? (
-        <div>
+        <div className="flex items-center gap-2">
           <Tooltip>
             <TooltipTrigger>
               <Button

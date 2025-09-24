@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { memo } from 'react';
 import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
 
 import type { ClientSocial } from '~/common/types';
@@ -28,7 +29,7 @@ import useAi from '~/hooks/use-ai/use-ai';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
+import { FeedTab, SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Ai from './ai/ai';
 import Alerts from './alerts/alerts';
@@ -43,11 +44,13 @@ interface Props {
   isResizing: boolean;
   onResize: (e: MouseEvent) => void;
   ai: ReturnType<typeof useAi>;
+  feedTab: FeedTab | null;
+  onFeedTabChange: (tab: FeedTab | null) => void;
   social: ClientSocial | null;
   onSocialChange: (social: ClientSocial | null) => void;
 }
 
-export default function SideBar({
+export default memo(function SideBar({
   tab,
   position,
   onTabChange,
@@ -56,6 +59,8 @@ export default function SideBar({
   isResizing,
   onResize,
   ai,
+  feedTab,
+  onFeedTabChange,
   social,
   onSocialChange,
 }: Props) {
@@ -94,7 +99,12 @@ export default function SideBar({
                   <Ai ai={ai} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.FEED} className="p-0">
-                  <Feed social={social} onSocialChange={onSocialChange} />
+                  <Feed
+                    tab={feedTab}
+                    onTabChange={onFeedTabChange}
+                    social={social}
+                    onSocialChange={onSocialChange}
+                  />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts />
@@ -239,4 +249,4 @@ export default function SideBar({
       </SideTabs>
     </section>
   );
-}
+});
