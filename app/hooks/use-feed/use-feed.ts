@@ -13,7 +13,7 @@ export default function useFeed() {
   const sideBarStore = useSideBarStore();
 
   // 피드 상세
-  const { social: socialPromise } = useDefaultLoaderData();
+  const { social: socialPromise, news: initialNews } = useDefaultLoaderData();
   const socialInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
     if (socialPromise instanceof Promise) {
@@ -40,6 +40,25 @@ export default function useFeed() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.social]);
+
+  // 뉴스
+  const newsInitialized = useRef(false); // useEffect 반복 실행 방지
+  useEffect(() => {
+    if (initialNews instanceof Promise) {
+      initialNews
+        .then((data) => {
+          if (!newsInitialized.current && data.items) {
+            store.setNews(data.items as ClientSocial[]);
+            newsInitialized.current = true;
+          }
+        })
+        .catch((error) => console.error(error));
+    }
+  }, [initialNews]);
+
+  useEffect(() => {
+    // console.log('listScrollByTab', store.listScrollByTab);
+  }, [store.listScrollByTab]);
 
   return store;
 }

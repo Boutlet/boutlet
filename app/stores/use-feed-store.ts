@@ -7,6 +7,8 @@ export enum FeedTab {
   NEWS = 'news',
 }
 
+type ScrollByTab = Partial<Record<FeedTab, number>>;
+
 // * Feed Store
 interface FeedStore {
   feedTab: FeedTab;
@@ -16,9 +18,18 @@ interface FeedStore {
   handleSocialChange: (value: ClientSocial | null) => void;
   fullscreen: boolean;
   handleFullscreenChange: (value: boolean) => void;
+  news: ClientSocial[];
+  setNews: (value: ClientSocial[]) => void;
+  addNews: (value: ClientSocial[]) => void;
+
+  // 스크롤 위치
+  listScrollByTab: ScrollByTab;
+  setListScroll: (tab: FeedTab, top: number) => void;
+  getListScroll: (tab: FeedTab) => number;
+  clearListScroll: (tab?: FeedTab) => void;
 }
 
-export const useFeedStore = create<FeedStore>((set) => ({
+export const useFeedStore = create<FeedStore>((set, get) => ({
   feedTab: FeedTab.NEWS,
   handleFeedTabChange: (value) => set({ feedTab: value }),
   social: null,
@@ -32,4 +43,22 @@ export const useFeedStore = create<FeedStore>((set) => ({
     }),
   fullscreen: false,
   handleFullscreenChange: (value) => set({ fullscreen: value }),
+  news: [],
+  setNews: (value) => set({ news: value }),
+  addNews: (value) => set((state) => ({ news: [...state.news, ...value] })),
+
+  // 스크롤 위치
+  listScrollByTab: {},
+  setListScroll: (tab, top) =>
+    set((s) => ({
+      listScrollByTab: { ...s.listScrollByTab, [tab]: top },
+    })),
+  getListScroll: (tab) => get().listScrollByTab[tab] ?? 0,
+  clearListScroll: (tab) =>
+    set((s) => {
+      if (!tab) return { listScrollByTab: {} };
+      const next = { ...s.listScrollByTab };
+      delete next[tab];
+      return { listScrollByTab: next };
+    }),
 }));
