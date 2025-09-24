@@ -1,10 +1,11 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import type { FeedType } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { restoreWithRaf, scrollToTopInstant } from '~/lib/scroll';
 import { bts, cn } from '~/lib/utils';
 import { FeedTab } from '~/stores/use-side-bar-store';
 
@@ -35,44 +36,15 @@ export default memo(function Feed({ feed }: Props) {
     ro.observe(contentRef.current);
     return () => ro.disconnect();
   }, []);
-  // 리스트 복귀시 스크롤 위치 복원
-  const restoreWithRaf = useCallback((el: HTMLElement, top: number) => {
-    const prevInline = el.style.scrollBehavior;
-    el.style.scrollBehavior = 'auto';
-    let tries = 0;
-    const tick = () => {
-      el.scrollTop = top;
-      if (Math.abs(el.scrollTop - top) < 1 || tries++ > 8) {
-        requestAnimationFrame(() => {
-          el.style.scrollBehavior = prevInline;
-        });
-        return;
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, []);
+  // 리스트 복귀시 스크롤 위치 복원, 상세 진입시 최상단으로
   useEffect(() => {
-    if (social || !scrollRef.current) return;
-    const top = getListScroll(feedTab);
-    restoreWithRaf(scrollRef.current, top);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [social]);
-  // 스크롤 위치 맨 위로
-  const scrollToTopInstant = useCallback((el: HTMLElement) => {
-    const prev = el.style.scrollBehavior;
-    el.style.scrollBehavior = 'auto';
-    // 레이아웃 변동 프레임을 건너뛰고 확실히 0으로 고정
-    requestAnimationFrame(() => {
-      el.scrollTop = 0;
-      requestAnimationFrame(() => {
-        el.style.scrollBehavior = prev;
-      });
-    });
-  }, []);
-  useEffect(() => {
-    if (!social || !scrollRef.current) return;
-    scrollToTopInstant(scrollRef.current);
+    if (!scrollRef.current) return;
+    if (social) {
+      scrollToTopInstant(scrollRef.current);
+    } else {
+      const top = getListScroll(feedTab);
+      restoreWithRaf(scrollRef.current, top);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [social]);
 
