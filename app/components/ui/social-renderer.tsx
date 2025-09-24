@@ -507,7 +507,7 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
                 <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
                   <span className="">{t.sideBar.feed.articles.relatedAssets}</span>
                 </h6>
-                <div className="grid grid-cols-1 gap-4">
+                <div className="grid max-h-[310px] grid-cols-1 gap-4 overflow-y-auto t:max-h-[470px]">
                   {relatedAssetStats.map((ras, i) =>
                     ras.asset.types.includes(AssetType.STABLE) ? (
                       <GlobalStableItem
