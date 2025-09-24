@@ -37,8 +37,6 @@ export default function useFeed() {
       sideBarStore.tab !== SideBarTab.FEED
     ) {
       sideBarStore.handleTabChange(SideBarTab.FEED, false);
-    } else if (!sideBarStore.tab) {
-      sideBarStore.handleTabChange(SideBarTab.FEED, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.social]);

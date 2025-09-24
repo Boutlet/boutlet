@@ -83,6 +83,7 @@ export default memo(function Feed({ feed }: Props) {
 
             {/* 피드 바디 */}
             <BlurFadeIn>
+              {/* 피드 상세 */}
               {social ? (
                 <BlurFadeInContent
                   className="px-5 pb-12 @xl:px-6 @2xl:px-8"
@@ -110,6 +111,7 @@ export default memo(function Feed({ feed }: Props) {
                   <SocialArticleRenderer social={social} />
                 </BlurFadeInContent>
               ) : (
+                /* 뉴스 */
                 <TabsContent value={FeedTab.NEWS}>
                   <BlurFadeInContent key={FeedTab.NEWS}>
                     <div className="h-[2000px]">{/* tetst */}</div>
