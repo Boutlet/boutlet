@@ -9,12 +9,17 @@ import { cn } from '~/lib/utils';
 
 interface Props {
   social: ClientSocial | null;
-  setSocial: React.Dispatch<React.SetStateAction<ClientSocial | null>>;
+  onSocialChange: (social: ClientSocial | null) => void;
   className?: string;
   children?: React.ReactNode;
 }
 
-export default function FeedHeader({ social, setSocial, className, children }: Props) {
+export default function FeedHeader({
+  social,
+  onSocialChange,
+  className,
+  children,
+}: Props) {
   const { t } = useRootLoaderData();
   const [, setQueries] = useQueries<{ feed?: string }>();
   const handleBack = () => {
@@ -23,7 +28,7 @@ export default function FeedHeader({ social, setSocial, className, children }: P
       params.delete('feed');
       return params;
     });
-    setSocial(null);
+    onSocialChange(null);
   };
 
   return (

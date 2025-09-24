@@ -44,7 +44,7 @@ interface Props {
   onResize: (e: MouseEvent) => void;
   ai: ReturnType<typeof useAi>;
   social: ClientSocial | null;
-  setSocial: React.Dispatch<React.SetStateAction<ClientSocial | null>>;
+  onSocialChange: (social: ClientSocial | null) => void;
 }
 
 export default function SideBar({
@@ -57,7 +57,7 @@ export default function SideBar({
   onResize,
   ai,
   social,
-  setSocial,
+  onSocialChange,
 }: Props) {
   const { t } = useRootLoaderData();
 
@@ -94,7 +94,7 @@ export default function SideBar({
                   <Ai ai={ai} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.FEED} className="p-0">
-                  <Feed social={social} setSocial={setSocial} />
+                  <Feed social={social} onSocialChange={onSocialChange} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts />

@@ -13,10 +13,10 @@ import FeedHeader from './components/feed-header';
 
 interface Props {
   social: ClientSocial | null;
-  setSocial: React.Dispatch<React.SetStateAction<ClientSocial | null>>;
+  onSocialChange: (social: ClientSocial | null) => void;
 }
 
-export default function MobileFeed({ social, setSocial }: Props) {
+export default function MobileFeed({ social, onSocialChange }: Props) {
   // const [queries, setQueries] = useQueries<{
   //   feed?: string;
   // }>();
@@ -63,7 +63,7 @@ export default function MobileFeed({ social, setSocial }: Props) {
               'border-b': scrolled,
             })}
             social={social}
-            setSocial={setSocial}
+            onSocialChange={onSocialChange}
           />
           {social && (
             <BlurFadeIn>

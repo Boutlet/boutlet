@@ -49,10 +49,16 @@ interface Props {
   onTabChange: (tab: SideBarTab | null) => void;
   ai: ReturnType<typeof useAi>;
   social: ClientSocial | null;
-  setSocial: React.Dispatch<React.SetStateAction<ClientSocial | null>>;
+  onSocialChange: (social: ClientSocial | null) => void;
 }
 
-export default function MobileBar({ tab, onTabChange, ai, social, setSocial }: Props) {
+export default function MobileBar({
+  tab,
+  onTabChange,
+  ai,
+  social,
+  onSocialChange,
+}: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
 
@@ -84,7 +90,7 @@ export default function MobileBar({ tab, onTabChange, ai, social, setSocial }: P
           >
             {tab === SideBarTab.AI && <MobileAi ai={ai} />}
             {tab === SideBarTab.FEED && (
-              <MobileFeed social={social} setSocial={setSocial} />
+              <MobileFeed social={social} onSocialChange={onSocialChange} />
             )}
             {tab === SideBarTab.ALERT && <MobileAlerts />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
