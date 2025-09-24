@@ -1,8 +1,8 @@
 import { IoArrowBackOutline } from 'react-icons/io5';
 
-import type { ClientSocial } from '~/common/types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';

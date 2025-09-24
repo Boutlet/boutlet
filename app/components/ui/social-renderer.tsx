@@ -7,16 +7,16 @@ import { XIcon } from 'lucide-react';
 import React, { type JSX, memo, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AssetType, OrderBy } from '~/common/constants';
-import type { ClientSocial } from '~/common/types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { useCurrency } from '~/hooks/use-currency';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import GlobalCryptoItem from '~/routes/layouts/components/header/components/global-search/components/global-crypto-item';
 import GlobalStableItem from '~/routes/layouts/components/header/components/global-search/components/global-stable-item';
 import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import { Avatar } from './avatar';
 import { Button } from './button';
@@ -426,7 +426,7 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
   const [openAiSummary, setOpenAiSummary] = useState(false);
 
   // 이미지 풀스크린
-  const { fullscreen, handleFullscreenChange } = useSideBarStore();
+  const { fullscreen, handleFullscreenChange } = useFeedStore();
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
   const handleImageClick = useCallback(
     (url: string) => {

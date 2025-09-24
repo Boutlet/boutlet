@@ -1,0 +1,10 @@
+import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
+
+import type useFeed from '../use-feed';
+
+export type FeedType = ReturnType<typeof useFeed>;
+
+export type ClientSocial = Exclude<
+  Awaited<ReturnType<typeof socialListLoader>>,
+  Response
+>['items'][number];

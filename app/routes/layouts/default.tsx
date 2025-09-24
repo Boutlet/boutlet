@@ -4,6 +4,7 @@ import { type LoaderFunctionArgs, Outlet } from 'react-router';
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { DEFAULT_SIDE_PANEL_WIDTH } from '~/common/config';
 import useAi from '~/hooks/use-ai/use-ai';
+import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
@@ -28,10 +29,6 @@ export default function DefaultLayout() {
     handleTabChange,
     handlePositionChange,
     handleWidthChange,
-    feedTab,
-    handleFeedTabChange,
-    social,
-    handleSocialChange,
   } = useSideBar();
   const { containerRef, isResizing, width, handleMouseDown } = useResizable(storedWidth, {
     min: DEFAULT_SIDE_PANEL_WIDTH,
@@ -39,7 +36,6 @@ export default function DefaultLayout() {
     position,
   });
   useShortcuts();
-  const ai = useAi();
   useEffect(() => {
     if (!isResizing && storedWidth !== width) {
       handleWidthChange(width);
@@ -47,6 +43,8 @@ export default function DefaultLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isResizing]);
 
+  const ai = useAi();
+  const feed = useFeed();
   const isDesktop = useDesktopQuery();
 
   return (
@@ -63,13 +61,7 @@ export default function DefaultLayout() {
           <Outlet />
         </main>
         {!isDesktop ? (
-          <MobileBar
-            tab={tab}
-            onTabChange={handleTabChange}
-            ai={ai}
-            social={social}
-            onSocialChange={handleSocialChange}
-          />
+          <MobileBar tab={tab} onTabChange={handleTabChange} ai={ai} feed={feed} />
         ) : (
           <SideBar
             tab={tab}
@@ -80,10 +72,7 @@ export default function DefaultLayout() {
             isResizing={isResizing}
             onResize={handleMouseDown}
             ai={ai}
-            feedTab={feedTab}
-            onFeedTabChange={handleFeedTabChange}
-            social={social}
-            onSocialChange={handleSocialChange}
+            feed={feed}
           />
         )}
       </div>

@@ -2,7 +2,6 @@ import { memo } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
-import type { ClientSocial } from '~/common/types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -13,6 +12,7 @@ import {
   PreviewCardTrigger,
 } from '~/components/ui/preview-card';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';

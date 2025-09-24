@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { memo } from 'react';
 
 import { Language } from '~/common/config';
-import type { ClientSocial } from '~/common/types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import Bell from '~/components/svg/bell.svg?react';
@@ -12,7 +12,8 @@ import Home from '~/components/svg/home.svg?react';
 import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
-import type useAi from '~/hooks/use-ai/use-ai';
+import type { AiType } from '~/hooks/use-ai/types/ai';
+import type { FeedType } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -47,18 +48,11 @@ const HOME_WIDTH = {
 interface Props {
   tab: SideBarTab | null;
   onTabChange: (tab: SideBarTab | null) => void;
-  ai: ReturnType<typeof useAi>;
-  social: ClientSocial | null;
-  onSocialChange: (social: ClientSocial | null) => void;
+  ai: AiType;
+  feed: FeedType;
 }
 
-export default function MobileBar({
-  tab,
-  onTabChange,
-  ai,
-  social,
-  onSocialChange,
-}: Props) {
+export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
 
@@ -89,9 +83,7 @@ export default function MobileBar({
             className="h-full will-change-[opacity,filter]"
           >
             {tab === SideBarTab.AI && <MobileAi ai={ai} />}
-            {tab === SideBarTab.FEED && (
-              <MobileFeed social={social} onSocialChange={onSocialChange} />
-            )}
+            {tab === SideBarTab.FEED && <MobileFeed feed={feed} />}
             {tab === SideBarTab.ALERT && <MobileAlerts />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
           </motion.div>
@@ -163,4 +155,4 @@ export default function MobileBar({
       </MobileBarLayout>
     </section>
   );
-}
+});

@@ -1,25 +1,21 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 
-import type { ClientSocial } from '~/common/types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SocialArticleRenderer from '~/components/ui/social-renderer';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
+import type { FeedType } from '~/hooks/use-feed/types/feed';
 import { useTheme } from '~/hooks/use-theme';
-// import useQueries from '~/hooks/use-queries';
 import { bts, cn } from '~/lib/utils';
 
 import FeedHeader from './components/feed-header';
 
 interface Props {
-  social: ClientSocial | null;
-  onSocialChange: (social: ClientSocial | null) => void;
+  feed: FeedType;
 }
 
-export default function MobileFeed({ social, onSocialChange }: Props) {
-  // const [queries, setQueries] = useQueries<{
-  //   feed?: string;
-  // }>();
+export default memo(function MobileFeed({ feed }: Props) {
+  const { social, handleSocialChange } = feed;
   const [theme] = useTheme();
 
   // * 스크롤
@@ -63,7 +59,7 @@ export default function MobileFeed({ social, onSocialChange }: Props) {
               'border-b': scrolled,
             })}
             social={social}
-            onSocialChange={onSocialChange}
+            onSocialChange={handleSocialChange}
           />
           {social && (
             <BlurFadeIn>
@@ -95,4 +91,4 @@ export default function MobileFeed({ social, onSocialChange }: Props) {
       </ScrollArea>
     </div>
   );
-}
+});

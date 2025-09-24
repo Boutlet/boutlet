@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { memo } from 'react';
 import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
 
-import type { ClientSocial } from '~/common/types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import Bell from '~/components/svg/bell.svg?react';
@@ -25,11 +24,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
-import useAi from '~/hooks/use-ai/use-ai';
+import type { AiType } from '~/hooks/use-ai/types/ai';
+import type { FeedType } from '~/hooks/use-feed/types/feed';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { FeedTab, SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
+import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Ai from './ai/ai';
 import Alerts from './alerts/alerts';
@@ -43,11 +43,8 @@ interface Props {
   panelWidth: number;
   isResizing: boolean;
   onResize: (e: MouseEvent) => void;
-  ai: ReturnType<typeof useAi>;
-  feedTab: FeedTab | null;
-  onFeedTabChange: (tab: FeedTab | null) => void;
-  social: ClientSocial | null;
-  onSocialChange: (social: ClientSocial | null) => void;
+  ai: AiType;
+  feed: FeedType;
 }
 
 export default memo(function SideBar({
@@ -59,10 +56,7 @@ export default memo(function SideBar({
   isResizing,
   onResize,
   ai,
-  feedTab,
-  onFeedTabChange,
-  social,
-  onSocialChange,
+  feed,
 }: Props) {
   const { t } = useRootLoaderData();
 
@@ -99,12 +93,7 @@ export default memo(function SideBar({
                   <Ai ai={ai} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.FEED} className="p-0">
-                  <Feed
-                    tab={feedTab}
-                    onTabChange={onFeedTabChange}
-                    social={social}
-                    onSocialChange={onSocialChange}
-                  />
+                  <Feed feed={feed} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts />

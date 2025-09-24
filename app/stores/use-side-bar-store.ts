@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 
-import type { ClientSocial } from '~/common/types';
-import { bts, debounce } from '~/lib/utils';
+import { debounce } from '~/lib/utils';
 
 // NOTE: prisma enum은 서버사이드에서만 사용 가능하므로 클라이언트 사이드에서 사용할 enum 별도 정의
 export enum SideBarPosition {
@@ -44,15 +43,6 @@ interface SideBarStore {
   handleWidthChange: (value: number, fetch?: boolean) => void;
   handlePositionChange: (value: SideBarPosition, fetch?: boolean) => void;
   closeTab: (fetch?: boolean) => void;
-
-  // Feed
-  feedTab: FeedTab;
-  handleFeedTabChange: (value: FeedTab) => void;
-  social: ClientSocial | null;
-  prevSocialId: string | null;
-  handleSocialChange: (value: ClientSocial | null) => void;
-  fullscreen: boolean;
-  handleFullscreenChange: (value: boolean) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -80,19 +70,4 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
     set({ tab: null });
     if (fetch) debouncedFetchSideBar({ tab: null });
   },
-
-  // Feed
-  feedTab: FeedTab.NEWS,
-  handleFeedTabChange: (value) => set({ feedTab: value }),
-  social: null,
-  prevSocialId: null,
-  handleSocialChange: (value) =>
-    set((prev) => {
-      return {
-        social: value,
-        prevSocialId: prev.social?._id ? bts(prev.social?._id) : null,
-      };
-    }),
-  fullscreen: false,
-  handleFullscreenChange: (value) => set({ fullscreen: value }),
 }));

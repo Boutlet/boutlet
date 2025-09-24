@@ -1,5 +1,5 @@
 import type { JsonValue } from '@prisma/client/runtime/library';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 
 import { Language } from '~/common/config';
 import JumpingText from '~/components/motion/jumping-text';
@@ -23,7 +23,7 @@ interface Props {
   ai: ReturnType<typeof useAi>;
 }
 
-export default function MobileAi({ ai }: Props) {
+export default memo(function MobileAi({ ai }: Props) {
   const { t } = useRootLoaderData();
   const {
     recentlyAiChats,
@@ -178,4 +178,4 @@ export default function MobileAi({ ai }: Props) {
       />
     </div>
   );
-}
+});

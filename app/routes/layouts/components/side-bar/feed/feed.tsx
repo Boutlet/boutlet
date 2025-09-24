@@ -1,11 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
 
-import type { ClientSocial } from '~/common/types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SocialArticleRenderer from '~/components/ui/social-renderer';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import type { FeedType } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useTheme } from '~/hooks/use-theme';
 // import useQueries from '~/hooks/use-queries';
@@ -15,15 +15,13 @@ import { FeedTab } from '~/stores/use-side-bar-store';
 import FeedHeader from './components/feed-header';
 
 interface Props {
-  tab: FeedTab | null;
-  onTabChange: (tab: FeedTab | null) => void;
-  social: ClientSocial | null;
-  onSocialChange: (social: ClientSocial | null) => void;
+  feed: FeedType;
 }
 
-export default memo(function Feed({ tab, onTabChange, social, onSocialChange }: Props) {
+export default memo(function Feed({ feed }: Props) {
   const { t } = useRootLoaderData();
   const [theme] = useTheme();
+  const { feedTab, handleFeedTabChange, social, handleSocialChange } = feed;
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -44,7 +42,7 @@ export default memo(function Feed({ tab, onTabChange, social, onSocialChange }: 
   // ? Debug
   useEffect(() => {
     // console.log('social', social);
-  }, [social]);
+  }, [feed]);
 
   return (
     <div className="@container flex h-full flex-col bg-input text-foreground">
@@ -60,7 +58,7 @@ export default memo(function Feed({ tab, onTabChange, social, onSocialChange }: 
           }
         }}
       >
-        <Tabs value={tab} onValueChange={onTabChange} variant="underline">
+        <Tabs value={feedTab} onValueChange={handleFeedTabChange} variant="underline">
           <div ref={contentRef}>
             {/* 피드 해더 */}
             <FeedHeader
@@ -71,7 +69,7 @@ export default memo(function Feed({ tab, onTabChange, social, onSocialChange }: 
                 },
               )}
               social={social}
-              onSocialChange={onSocialChange}
+              onSocialChange={handleSocialChange}
             >
               <TabsList
                 className="relative top-[6px]"

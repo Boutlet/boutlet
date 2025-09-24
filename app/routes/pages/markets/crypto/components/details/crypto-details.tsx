@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 
 import type { Currency } from '~/common/config';
 import { Exchange, ExchangeType, OrderBy, SocialType } from '~/common/constants';
-import type { ClientSocial } from '~/common/types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
@@ -13,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import { useTheme } from '~/hooks/use-theme';
