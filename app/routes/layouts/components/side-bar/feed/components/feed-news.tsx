@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
+import { OrderBy, SocialType } from '~/common/constants';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -11,13 +12,17 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from '~/components/ui/preview-card';
+import { Skeleton } from '~/components/ui/skeleton';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
+import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial, FeedType } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
+import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { bts, cn } from '~/lib/utils';
+import { bts, cn, formatQuery } from '~/lib/utils';
+import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 interface FeedNewsProps {
@@ -26,18 +31,18 @@ interface FeedNewsProps {
 }
 
 export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
-  // const { t } = useRootLoaderData();
+  const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const [_, setQueries] = useQueries<{
     feed?: string;
   }>();
 
-  const { news, setListScroll } = feed;
-
+  // 뉴스 클릭
+  const { feedTab, news, addNews, newsCursor, setNewsCursor, setListScroll } = feed;
   const handleClick = (social: ClientSocial) => {
     flushSync(() => {
       if (scrollRef.current) {
-        setListScroll(feed.feedTab, scrollRef.current.scrollTop);
+        setListScroll(feedTab, scrollRef.current.scrollTop);
       }
       setQueries(() => {
         const params = new URLSearchParams(window.location.search);
@@ -47,8 +52,42 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
     });
   };
 
+  // 뉴스 무한스크롤
+  const [isLoading, setIsLoading] = useState(false);
+  const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof socialListLoader>(
+    (data) => {
+      if (data.message) return console.error(data.message);
+      if (data.items?.length > 0) {
+        addNews(data.items as ClientSocial[]);
+        setNewsCursor(data.cursor || null);
+      } else {
+        setNewsCursor(null);
+      }
+      setIsLoading(false);
+    },
+  );
+  const { observerTarget } = useObserver(
+    news,
+    () => {
+      if (isLoading) return;
+      setIsLoading(true);
+      const query = formatQuery({
+        orderBy: OrderBy.DESC,
+        types: [SocialType.NEWS],
+        lang: language,
+        limit: 20,
+        cursor: newsCursor,
+      });
+      fetcher.load(`/api/socials?${query}`);
+    },
+    {
+      threshold: 1,
+      rootMargin: '50px',
+    },
+  );
+
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 py-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 px-4 py-4 @2xl:grid-cols-2">
       {news.map((item) => (
         <CryptoNewsItem
           key={item.id}
@@ -58,12 +97,14 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
           className="cursor-pointer"
         />
       ))}
-      {/* {isNext && <div ref={observerTarget} />}
+      {isLoading &&
+        Array.from({ length: 20 }).map((_, i) => <FeedNewsSkeleton key={i} />)}
+      {!isFetching && !isLoading && newsCursor && <div ref={observerTarget} />}
       {news.length === 0 && (
-        <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
-          "no news found"
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          {t.sideBar.feed.noNews}
         </p>
-      )} */}
+      )}
     </div>
   );
 });
@@ -169,5 +210,28 @@ const CryptoAvatars = ({ cryptos }: Props) => {
         </div>
       ))}
     </div>
+  );
+};
+
+const FeedNewsSkeleton = ({ className }: { className?: string }) => {
+  return (
+    <Button
+      variant="outline"
+      className={cn(
+        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-4 pr-3 pl-2 hover:bg-accent/70 d:py-5 d:pr-4 d:pl-3 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
+        className,
+      )}
+    >
+      <Skeleton className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full d:h-11 d:w-11" />
+      <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <Skeleton className="h-[15px] w-3/5" />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-[12px] w-1/4" />
+        </div>
+      </div>
+    </Button>
   );
 };

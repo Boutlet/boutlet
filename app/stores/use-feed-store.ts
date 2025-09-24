@@ -18,9 +18,13 @@ interface FeedStore {
   handleSocialChange: (value: ClientSocial | null) => void;
   fullscreen: boolean;
   handleFullscreenChange: (value: boolean) => void;
+
+  // 뉴스
   news: ClientSocial[];
   setNews: (value: ClientSocial[]) => void;
   addNews: (value: ClientSocial[]) => void;
+  newsCursor: string | null;
+  setNewsCursor: (value: string | null) => void;
 
   // 스크롤
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -45,9 +49,13 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   fullscreen: false,
   handleFullscreenChange: (value) => set({ fullscreen: value }),
+
+  // 뉴스
   news: [],
   setNews: (value) => set({ news: value }),
   addNews: (value) => set((state) => ({ news: [...state.news, ...value] })),
+  newsCursor: null,
+  setNewsCursor: (value) => set({ newsCursor: value }),
 
   // 스크롤
   scrollRef: { current: null },

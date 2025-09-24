@@ -49,6 +49,7 @@ export default function useFeed() {
         .then((data) => {
           if (!newsInitialized.current && data.items) {
             store.setNews(data.items as ClientSocial[]);
+            store.setNewsCursor(data.cursor || null);
             newsInitialized.current = true;
           }
         })
@@ -57,8 +58,8 @@ export default function useFeed() {
   }, [initialNews]);
 
   useEffect(() => {
-    // console.log('listScrollByTab', store.listScrollByTab);
-  }, [store.listScrollByTab]);
+    // console.log('store.newsCursor', store.newsCursor);
+  }, [store.newsCursor]);
 
   return store;
 }
