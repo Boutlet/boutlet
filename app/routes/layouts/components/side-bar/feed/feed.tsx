@@ -112,7 +112,7 @@ export default memo(function Feed({ feed }: Props) {
               ) : (
                 <TabsContent value={FeedTab.NEWS}>
                   <BlurFadeInContent key={FeedTab.NEWS}>
-                    <div className="h-[2000px]">tetst</div>
+                    <div className="h-[2000px]">{/* tetst */}</div>
                   </BlurFadeInContent>
                 </TabsContent>
               )}
