@@ -19,6 +19,7 @@ import { getTimeAgo } from '~/lib/date';
 import { bts, cn } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
@@ -38,11 +39,12 @@ export default memo(function CryptoNews({
   const [_, setQueries] = useQueries<{
     feed?: string;
   }>();
+  const { tab } = useSideBarStore();
   const { feedTab, social, scrollRef, setListScroll } = useFeedStore();
   const handleClick = (target: ClientSocial) => {
     flushSync(() => {
       // 피드 리스트 보는 중이였다면 스크롤 위치 저장
-      if (feedTab === FeedTab.NEWS && !social) {
+      if (tab === SideBarTab.FEED && feedTab === FeedTab.NEWS && !social) {
         setListScroll(feedTab, scrollRef.current.scrollTop);
       }
       setQueries(() => {

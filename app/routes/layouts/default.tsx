@@ -21,6 +21,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
 };
 
 export default function DefaultLayout() {
+  const sideBar = useSideBar();
   const {
     tab,
     width: storedWidth,
@@ -29,13 +30,13 @@ export default function DefaultLayout() {
     handleTabChange,
     handlePositionChange,
     handleWidthChange,
-  } = useSideBar();
+  } = sideBar;
   const { containerRef, isResizing, width, handleMouseDown } = useResizable(storedWidth, {
     min: DEFAULT_SIDE_PANEL_WIDTH,
     max: 840,
     position,
   });
-  useShortcuts();
+  useShortcuts(sideBar);
   useEffect(() => {
     if (!isResizing && storedWidth !== width) {
       handleWidthChange(width);
@@ -45,6 +46,7 @@ export default function DefaultLayout() {
 
   const ai = useAi();
   const feed = useFeed();
+
   const isDesktop = useDesktopQuery();
 
   return (

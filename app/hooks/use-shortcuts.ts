@@ -1,11 +1,9 @@
 import { useEffect, useMemo } from 'react';
 
 import { useGlobalSearchStore } from '~/stores/use-global-search-store';
-import {
-  SideBarPosition,
-  SideBarTab,
-  useSideBarStore,
-} from '~/stores/use-side-bar-store';
+import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
+
+import type useSideBar from './use-side-bar';
 
 interface Shortcut {
   shiftKey?: boolean;
@@ -17,9 +15,8 @@ interface Shortcut {
   description: string;
 }
 
-export default function useShortcuts() {
+export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
   const globalSearch = useGlobalSearchStore();
-  const sideBar = useSideBarStore();
 
   const shortcuts: Shortcut[] = useMemo(
     () => [
