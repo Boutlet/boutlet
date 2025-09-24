@@ -87,9 +87,9 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 py-4 @2xl:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 px-4 py-4">
       {news.map((item) => (
-        <CryptoNewsItem
+        <FeedNewsItem
           key={item.id}
           item={item}
           language={language}
@@ -109,14 +109,14 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
   );
 });
 
-interface CryptoNewsItemProps {
+interface FeedNewsItemProps {
   item: ClientSocial;
   language: Language;
   onClick: (social: ClientSocial) => void;
   className?: string;
 }
 
-const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemProps) => {
+const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps) => {
   const { t } = useRootLoaderData();
 
   return (
@@ -124,25 +124,61 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
       variant="outline"
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-4 pr-3 pl-2 hover:bg-accent/70 d:py-5 d:pr-4 d:pl-3 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
+        'flex h-full w-full flex-row items-center gap-3 rounded-xl bg-background hover:bg-accent/70',
+        'gap-1.5 py-4 pr-3.5 pl-2.5 @sm:gap-2.5 @sm:py-5 @sm:pr-4 @sm:pl-3 @lg:gap-3 @2xl:py-5.5 @2xl:pr-7 @2xl:pl-6 @3xl:gap-3.5 @3xl:py-6.5 @3xl:pr-8 @3xl:pl-7',
         className,
       )}
     >
       {item.thumbnail ? (
-        <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md d:h-11 d:w-11">
-          <LazyImage src={item.thumbnail} />
+        <div
+          className={cn(
+            'shrink-0 overflow-hidden rounded-md',
+            'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
+          )}
+        >
+          <PreviewCard delay={200} closeDelay={0}>
+            <PreviewCardTrigger>
+              <LazyImage src={item.thumbnail} />
+            </PreviewCardTrigger>
+            <PreviewCardContent className="w-80 overflow-hidden bg-background object-contain p-0">
+              <LazyImage
+                src={item.thumbnail}
+                className="aspect-auto h-auto max-w-full object-contain object-center select-none"
+              />
+            </PreviewCardContent>
+          </PreviewCard>
         </div>
       ) : item.relatedAssetStats.length > 0 ? (
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden d:h-11 d:w-11">
-          <CryptoAvatars cryptos={item.relatedAssetStats as ClientAssetStat[]} />
+        <div
+          className={cn(
+            'flex shrink-0 items-center justify-center overflow-hidden',
+            'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
+          )}
+        >
+          <FeedAvatars cryptos={item.relatedAssetStats as ClientAssetStat[]} />
         </div>
       ) : null}
-      <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="truncate overflow-hidden text-[15px] leading-[15px] font-medium whitespace-nowrap">
+      <div
+        className={cn(
+          'flex shrink-1 grow-1 flex-col justify-center overflow-hidden pl-1',
+          'h-12 gap-2 @sm:h-13 @sm:gap-3 @xl:h-14 @2xl:h-15',
+        )}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p
+            className={cn(
+              'truncate overflow-hidden font-medium whitespace-nowrap',
+              'text-[16px] leading-[16px] @sm:text-[17px] @sm:leading-[17px] @2xl:text-[18px] @2xl:leading-[18px] @3xl:text-[19px] @3xl:leading-[19px]',
+            )}
+          >
             {item.title}
           </p>
-          <p className="text-[12px] leading-[12px] text-muted-foreground">
+          <p
+            className={cn(
+              'text-muted-foreground',
+              'text-[12px] leading-[12px] text-muted-foreground @xl:text-[13px] @xl:leading-[13px] @2xl:text-[14px] @2xl:leading-[14px]',
+            )}
+          >
             {getTimeAgo(item.publishedAt, language)}
           </p>
         </div>
@@ -156,7 +192,7 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
                   {...props}
                 >
                   <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
-                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[15px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[12px] d:leading-[12px]">
+                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[15px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[13px] d:leading-[13px]">
                     {item.aiSummary}
                   </p>
                 </div>
@@ -180,31 +216,48 @@ interface Props {
   cryptos: ClientAssetStat[];
 }
 
-const CryptoAvatars = ({ cryptos }: Props) => {
+const FeedAvatars = ({ cryptos }: Props) => {
   return (
     <div className="isolate inline-flex -space-x-[11px] t:-space-x-[9.5px]">
       {cryptos.slice(0, 4).map((crypto, i) => (
         <div
           key={i}
           className={cn('relative rounded-full object-contain')}
-          style={{ zIndex: cryptos.length - i }}
+          style={{ zIndex: 4 - i }}
         >
           {crypto.asset.avatarSvg ? (
             <SvgRenderer
               svg={crypto.asset.avatarSvg}
               className={cn(
                 'overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!',
-                { 'size-8.5': cryptos.length === 1 },
-                { 'size-6': cryptos.length === 2 },
-                { 'size-5': cryptos.length === 3 },
-                { 'size-4': cryptos.length === 4 },
+                {
+                  'size-9 @sm:size-10 @xl:size-10.5 @2xl:size-11.5': cryptos.length === 1,
+                },
+                { 'size-6 @sm:size-7 @xl:size-8 @2xl:size-8.5': cryptos.length === 2 },
+                { 'size-5 @sm:size-5.5 @xl:size-6 @2xl:size-6.5': cryptos.length === 3 },
+                { 'size-4 @sm:size-4.5 @xl:size-5 @2xl:size-5.5': cryptos.length >= 4 },
               )}
             />
           ) : (
             <Avatar
               src={crypto.asset.avatar.medium}
               fallback={crypto.asset.symbol.substring(0, 2)}
-              className="size-4!"
+              className={cn(
+                {
+                  'size-9! @sm:size-10! @xl:size-10.5! @2xl:size-11.5!':
+                    cryptos.length === 1,
+                },
+                {
+                  'size-6! @sm:size-7! @xl:size-8! @2xl:size-8.5!': cryptos.length === 2,
+                },
+                {
+                  'size-5! @sm:size-5.5! @xl:size-6! @2xl:size-6.5!':
+                    cryptos.length === 3,
+                },
+                {
+                  'size-4! @sm:size-4.5! @xl:size-5! @2xl:size-5.5!': cryptos.length >= 4,
+                },
+              )}
             />
           )}
         </div>
@@ -218,11 +271,17 @@ const FeedNewsSkeleton = ({ className }: { className?: string }) => {
     <Button
       variant="outline"
       className={cn(
-        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-4 pr-3 pl-2 hover:bg-accent/70 d:py-5 d:pr-4 d:pl-3 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
+        'flex h-full w-full flex-row items-center gap-3 rounded-xl bg-background',
+        'gap-1.5 py-4 pr-3.5 pl-2.5 @sm:gap-2.5 @sm:py-5 @sm:pr-4 @sm:pl-3 @lg:gap-3 @2xl:py-5.5 @2xl:pr-7 @2xl:pl-6 @3xl:gap-3.5 @3xl:py-6.5 @3xl:pr-8 @3xl:pl-7',
         className,
       )}
     >
-      <Skeleton className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full d:h-11 d:w-11" />
+      <Skeleton
+        className={cn(
+          'flex shrink-0 items-center justify-center overflow-hidden rounded-full',
+          'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
+        )}
+      />
       <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <Skeleton className="h-[15px] w-3/5" />
