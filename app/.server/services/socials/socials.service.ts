@@ -173,7 +173,7 @@ export const findSocialById = async (_id: string | ObjectId) => {
     .populate({
       path: 'relatedAssetStats',
       model: AssetStatModel(),
-      select: '_id asset',
+      select: '_id asset lastPrice lastPriceChange lastPriceChangePercent',
       options: {
         lean: true,
         populate: {

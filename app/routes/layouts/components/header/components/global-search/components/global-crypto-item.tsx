@@ -85,13 +85,13 @@ export default function GlobalCryptoItem({
             <FiatValue
               className="block truncate text-sm leading-5 font-medium text-foreground"
               symbolClassName="text-xs"
-              value={assetStat.lastPrice}
+              value={assetStat.lastPrice ?? 0}
               priceScale={assetStat.priceScale || 100}
               quote="USD"
             />
             <ChangePercent
               className="mt-[2px]"
-              lastPriceChangePercent={assetStat.lastPriceChangePercent}
+              lastPriceChangePercent={assetStat.lastPriceChangePercent ?? 0}
             />
           </div>
         </div>

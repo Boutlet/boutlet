@@ -4,18 +4,26 @@
 /* eslint-disable jsx-a11y/media-has-caption */
 import DOMPurify from 'dompurify';
 import { XIcon } from 'lucide-react';
-import React, { type JSX, memo, useCallback, useState } from 'react';
+import React, { type JSX, memo, useCallback, useEffect, useMemo, useState } from 'react';
 
+import { AssetType, OrderBy } from '~/common/constants';
 import type { ClientSocial } from '~/common/types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
+import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import GlobalCryptoItem from '~/routes/layouts/components/header/components/global-search/components/global-crypto-item';
+import GlobalStableItem from '~/routes/layouts/components/header/components/global-search/components/global-stable-item';
+import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
+import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
+import { Avatar } from './avatar';
 import { Button } from './button';
 import { Dialog, DialogContent } from './dialog';
 import LazyImage from './lazy-image';
 import { PreviewCard, PreviewCardContent, PreviewCardTrigger } from './preview-card';
+import { SvgRenderer } from './svg-renderer';
 
 // ===== Types matching your schemas (trimmed to what's needed here) =====
 export type Mark = {
@@ -381,16 +389,41 @@ interface Props {
 }
 
 export default memo(function SocialArticleRenderer({ social, ref, className }: Props) {
-  const { t } = useRootLoaderData();
+  const { t, globalInit } = useRootLoaderData();
   const [language] = useLanguage();
+  const [currency] = useCurrency();
+
+  const [stableTickers, setStableTickers] = useState<ClientTicker[]>([]);
+  useEffect(() => {
+    if (!globalInit) return;
+    globalInit.stableTickers.then((data) => {
+      if (data.items && data.items.length > 0) {
+        setStableTickers(data.items);
+      }
+    });
+  }, [globalInit]);
+
+  const relatedAssetStats = useMemo(() => {
+    const map = new Map<string, ClientAssetStat>();
+    social.relatedAssetStats.forEach((ras) => {
+      if (!map.has(ras.asset.symbol)) {
+        map.set(ras.asset.symbol, ras as ClientAssetStat);
+      }
+    });
+    return Array.from(map.values());
+  }, [social.relatedAssetStats]);
 
   // NOTE: `structure.blocks`는 populate된 SocialBlock 문서 배열이라고 가정합니다.
   // 각 문서는 { type: 'paragraph' | 'heading' | ... , ...필드 } 형태.
   const structure = social.structure as SocialStructure;
   const blocks = (social.structure.blocks ?? []) as ContentBlock[];
 
-  // AI 요약
-  const [open, setOpen] = useState(false);
+  // 관련 코인 중복 제거
+  // const relatedAssetStats;
+
+  // 관련코인, AI 요약 프리뷰 토글
+  const [relatedCoins, setRelatedCoins] = useState(false);
+  const [openAiSummary, setOpenAiSummary] = useState(false);
 
   // 이미지 풀스크린
   const { fullscreen, handleFullscreenChange } = useSideBarStore();
@@ -416,48 +449,124 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
       )}
 
       {structure.title && (
-        <h1 className="mb-2 text-3xl font-extrabold tracking-tight">{structure.title}</h1>
+        <h1 className="mb-4 text-3xl font-extrabold tracking-tight">{structure.title}</h1>
       )}
       {structure.excerpt && (
         <p className="-mt-1 mb-6 text-lg text-muted-foreground">{structure.excerpt}</p>
       )}
 
-      <div className="mt-4 flex items-center justify-between gap-2 text-sm text-muted-foreground">
+      <div className="mt-4 flex items-start justify-between gap-2 text-sm text-muted-foreground t:items-center">
         {social.publishedAt && (
           <time dateTime={new Date(social.publishedAt).toISOString()}>
             {new Date(social.publishedAt).toLocaleString()}
           </time>
         )}
-        {social.aiSummary && (
-          <PreviewCard delay={0} closeDelay={0} open={open} onOpenChange={setOpen}>
-            <PreviewCardTrigger
-              render={(props) => (
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="hover:bg-transparent"
-                  onClick={() => setOpen(!open)}
-                  {...props}
-                >
+
+        <div className="flex flex-col-reverse items-end gap-2 t:flex-row t:items-center t:gap-3">
+          {relatedAssetStats.length > 0 && (
+            <PreviewCard
+              delay={50}
+              closeDelay={0}
+              open={relatedCoins}
+              onOpenChange={setRelatedCoins}
+            >
+              <PreviewCardTrigger
+                onClick={() => setRelatedCoins(!relatedCoins)}
+                render={(props) => (
+                  <div className="flex items-center gap-1 p-1" {...props}>
+                    {relatedAssetStats
+                      .slice(0, 5)
+                      .map((as, i) =>
+                        as.asset.avatarSvg ? (
+                          <SvgRenderer
+                            key={i}
+                            svg={as.asset.avatarSvg}
+                            className="size-5 overflow-hidden rounded-full"
+                          />
+                        ) : (
+                          <Avatar
+                            key={i}
+                            src={as.asset.avatar.small}
+                            fallback={as.asset.symbol.substring(0, 2)}
+                            className="size-5!"
+                          />
+                        ),
+                      )}
+                    {relatedAssetStats.length > 5 && (
+                      <span
+                        className="ml-[1px] text-[12px] leading-[12px] tracking-tighter text-foreground/80 select-none"
+                        {...props}
+                      >
+                        +{relatedAssetStats.length - 5}
+                      </span>
+                    )}
+                  </div>
+                )}
+              />
+              <PreviewCardContent>
+                <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
+                  <span className="">{t.sideBar.feed.articles.relatedAssets}</span>
+                </h6>
+                <div className="grid grid-cols-1 gap-4">
+                  {relatedAssetStats.map((ras, i) =>
+                    ras.asset.types.includes(AssetType.STABLE) ? (
+                      <GlobalStableItem
+                        key={i}
+                        asset={ras.asset as ClientAsset}
+                        assetStat={ras as ClientAssetStat}
+                        ticker={stableTickers.find(
+                          (t) => t.base === ras.asset.symbol && t.quote === currency,
+                        )}
+                      />
+                    ) : (
+                      <GlobalCryptoItem
+                        key={i}
+                        asset={ras.asset as ClientAsset}
+                        assetStat={ras as ClientAssetStat}
+                        orderBy={OrderBy.VOLUME}
+                      />
+                    ),
+                  )}
+                </div>
+              </PreviewCardContent>
+            </PreviewCard>
+          )}
+          {social.aiSummary && (
+            <PreviewCard
+              delay={50}
+              closeDelay={0}
+              open={openAiSummary}
+              onOpenChange={setOpenAiSummary}
+            >
+              <PreviewCardTrigger
+                render={(props) => (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className="hover:bg-transparent"
+                    onClick={() => setOpenAiSummary(!openAiSummary)}
+                    {...props}
+                  >
+                    <Ai className="size-3 text-foreground/60" />
+                    <p className="truncate pt-0.5 text-[12px] leading-[12px] font-normal text-foreground/80">
+                      {t.assistant.aiSummary}
+                    </p>
+                  </Button>
+                )}
+              />
+              <PreviewCardContent className="w-80 bg-background p-5">
+                <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
                   <Ai className="size-3 text-foreground/60" />
-                  <p className="truncate pt-0.5 text-[12px] leading-[12px] font-normal text-foreground/80">
-                    {t.assistant.aiSummary}
-                  </p>
-                </Button>
-              )}
-            />
-            <PreviewCardContent className="w-80 bg-background p-5">
-              <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
-                <Ai className="size-3 text-foreground/60" />
-                <span className="pt-[1px]">{t.assistant.aiSummary}</span>
-              </h6>
-              <p className="text-accent-foreground">{social.aiSummary}</p>
-            </PreviewCardContent>
-          </PreviewCard>
-        )}
+                  <span className="pt-[1px]">{t.assistant.aiSummary}</span>
+                </h6>
+                <p className="text-accent-foreground">{social.aiSummary}</p>
+              </PreviewCardContent>
+            </PreviewCard>
+          )}
+        </div>
       </div>
 
-      <section className="mt-6 space-y-4">
+      <section className="mt-8 space-y-6 t:mt-10">
         {blocks.map((b, idx) => (
           <BlockView key={idx} block={b} onFullscreen={handleImageClick} />
         ))}
@@ -504,7 +613,7 @@ export default memo(function SocialArticleRenderer({ social, ref, className }: P
               <LazyImage
                 src={fullscreenSrc}
                 alt="fullscreen"
-                className="aspect-auto h-auto w-full object-contain! object-center select-none"
+                className="aspect-auto h-auto max-w-full object-contain object-center select-none d:max-w-[90vw]"
               />
             </div>
           </div>
