@@ -1,5 +1,10 @@
-import { useEffect } from 'react';
-import { type LoaderFunctionArgs, Outlet } from 'react-router';
+import { useCallback, useEffect } from 'react';
+import {
+  type BlockerFunction,
+  type LoaderFunctionArgs,
+  Outlet,
+  useBlocker,
+} from 'react-router';
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
@@ -10,7 +15,7 @@ import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import { cn } from '~/lib/utils';
-import { SideBarPosition } from '~/stores/use-side-bar-store';
+import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Header from './components/header/header';
 import MobileBar from './components/side-bar/mobile-bar';
@@ -46,6 +51,28 @@ export default function DefaultLayout() {
 
   const ai = useAi();
   const feed = useFeed();
+
+  // 뒤로가기 컨트롤
+  const shouldBlock = useCallback<BlockerFunction>(
+    ({ historyAction }) => {
+      if (tab === SideBarTab.FEED && historyAction === 'POP') {
+        return true;
+      }
+    },
+    [tab],
+  );
+  const blocker = useBlocker(shouldBlock);
+  useEffect(() => {
+    if (tab === SideBarTab.FEED && blocker.state === 'blocked') {
+      if (feed.social) {
+        feed.handleSocialChange(null);
+        blocker.reset();
+      } else {
+        blocker.proceed();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocker]);
 
   const isDesktop = useDesktopQuery();
 
