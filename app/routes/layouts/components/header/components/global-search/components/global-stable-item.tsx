@@ -8,9 +8,11 @@ import { Link } from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import useFeedParam from '~/hooks/use-feed-param';
 import { useLanguage } from '~/hooks/use-language';
+import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import { cn, formatQuery } from '~/lib/utils';
 import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface Props {
   asset: ClientAsset;
@@ -30,6 +32,8 @@ export default function GlobalStableItem({
   const [language] = useLanguage();
   const name = language === Language.KO ? asset.nameKo || asset.name : asset.name;
   const feed = useFeedParam();
+  const { handleTabChange } = useSideBarStore();
+  const isMobileOrTablet = useMobileOrTabletQuery();
 
   return (
     <Link
@@ -42,6 +46,9 @@ export default function GlobalStableItem({
             group: 'stablecoin',
             ...(feed && { feed }),
           }),
+      }}
+      onClick={() => {
+        isMobileOrTablet && handleTabChange(null, true);
       }}
     >
       <Button

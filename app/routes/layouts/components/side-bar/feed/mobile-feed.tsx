@@ -2,27 +2,40 @@ import { memo, useEffect, useRef, useState } from 'react';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import SocialArticleRenderer from '~/components/ui/social-renderer';
-import { SvgRenderer } from '~/components/ui/svg-renderer';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import type { FeedType } from '~/hooks/use-feed/types/feed';
-import { useTheme } from '~/hooks/use-theme';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { restoreWithRaf, scrollToTopInstant } from '~/lib/scroll';
 import { bts, cn } from '~/lib/utils';
+import { FeedTab } from '~/stores/use-side-bar-store';
 
+import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
+import FeedNews from './components/feed-news';
 
 interface Props {
   feed: FeedType;
 }
 
 export default memo(function MobileFeed({ feed }: Props) {
-  const { social, handleSocialChange } = feed;
-  const [theme] = useTheme();
+  const { t } = useRootLoaderData();
+  const {
+    feedTab,
+    handleFeedTabChange,
+    social,
+    setScrollRef,
+    handleSocialChange,
+    getListScroll,
+  } = feed;
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setScrollRef(scrollRef);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [scrolled, setScrolled] = useState(false);
-
-  // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
+  // 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!contentRef.current || !scrollRef.current) return;
@@ -33,15 +46,26 @@ export default memo(function MobileFeed({ feed }: Props) {
     ro.observe(contentRef.current);
     return () => ro.disconnect();
   }, []);
+  // 리스트 복귀시 스크롤 위치 복원, 상세 진입시 최상단으로
+  useEffect(() => {
+    if (!scrollRef.current) return;
+    if (social) {
+      scrollToTopInstant(scrollRef.current);
+    } else {
+      const top = getListScroll(feedTab);
+      restoreWithRaf(scrollRef.current, top);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [social]);
 
   // ? Debug
   useEffect(() => {
     // console.log('social', social);
-  }, [social]);
+  }, [feed]);
 
   return (
     <div className="@container flex h-full flex-col bg-input text-foreground">
-      {/* 메세지 영역 */}
+      {/* 피드 영역 */}
       <ScrollArea
         ref={scrollRef}
         className="h-[calc(100dvh-48px)] shrink-1 grow-1"
@@ -53,41 +77,47 @@ export default memo(function MobileFeed({ feed }: Props) {
           }
         }}
       >
-        <div ref={contentRef}>
-          <FeedHeader
-            className={cn('px-3 transition-[border-bottom] duration-75', {
-              'border-b': scrolled,
-            })}
-            social={social}
-            onSocialChange={handleSocialChange}
-          />
-          {social && (
+        <Tabs value={feedTab} onValueChange={handleFeedTabChange} variant="underline">
+          <div ref={contentRef}>
+            {/* 피드 해더 */}
+            <FeedHeader
+              className={cn('px-3 transition-[border-bottom] duration-75', {
+                'border-b': scrolled,
+              })}
+              social={social}
+              onSocialChange={handleSocialChange}
+            >
+              <TabsList
+                className="relative top-[6px]"
+                indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+              >
+                <TabsTrigger value={FeedTab.NEWS} className="mb-2">
+                  {t.sideBar.feed.tabs.news}
+                </TabsTrigger>
+              </TabsList>
+            </FeedHeader>
+
+            {/* 피드 바디 */}
             <BlurFadeIn>
-              <BlurFadeInContent className="px-5 pb-12" key={bts(social._id)}>
-                {social.provider.logoSvg && (
-                  <div className="pt-2">
-                    <a
-                      href={social.provider.baseUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <SvgRenderer
-                        svg={
-                          theme === 'light'
-                            ? social.provider.logoSvg
-                            : social.provider.logoDarkSvg
-                        }
-                        className="h-10 w-auto"
-                        replaceViewBox={false}
-                      />
-                    </a>
-                  </div>
-                )}
-                <SocialArticleRenderer social={social} />
-              </BlurFadeInContent>
+              {/* 피드 상세 */}
+              {social ? (
+                <BlurFadeInContent
+                  className="px-5 pb-12 @xl:px-6 @2xl:px-8"
+                  key={bts(social._id)}
+                >
+                  <FeedDetails social={social} />
+                </BlurFadeInContent>
+              ) : (
+                /* 뉴스 */
+                <TabsContent value={FeedTab.NEWS}>
+                  <BlurFadeInContent key={FeedTab.NEWS}>
+                    <FeedNews feed={feed} scrollRef={scrollRef} />
+                  </BlurFadeInContent>
+                </TabsContent>
+              )}
             </BlurFadeIn>
-          )}
-        </div>
+          </div>
+        </Tabs>
       </ScrollArea>
     </div>
   );

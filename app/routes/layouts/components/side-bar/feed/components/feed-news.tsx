@@ -161,14 +161,14 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
       <div
         className={cn(
           'flex shrink-1 grow-1 flex-col justify-center overflow-hidden pl-1',
-          'h-12 gap-2 @sm:h-13 @sm:gap-3 @xl:h-14 @2xl:h-15',
+          'gap-2 d:h-12 @sm:gap-3 d:@sm:h-13 d:@xl:h-14 d:@2xl:h-15',
         )}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-1 @2xl:gap-2">
           <p
             className={cn(
               'truncate overflow-hidden font-medium whitespace-nowrap',
-              'text-[16px] leading-[16px] @sm:text-[17px] @sm:leading-[17px] @2xl:text-[18px] @2xl:leading-[18px] @3xl:text-[19px] @3xl:leading-[19px]',
+              'text-[16px] leading-[20px] d:leading-[16px] @sm:text-[17px] @sm:leading-[17px] @2xl:text-[18px] @2xl:leading-[18px] @3xl:text-[19px] @3xl:leading-[19px]',
             )}
           >
             {item.title}
@@ -192,7 +192,7 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
                   {...props}
                 >
                   <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
-                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[15px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[13px] d:leading-[13px]">
+                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[16px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[13px] d:leading-[13px]">
                     {item.aiSummary}
                   </p>
                 </div>
