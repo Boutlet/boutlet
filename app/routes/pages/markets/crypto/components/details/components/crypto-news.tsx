@@ -97,7 +97,17 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
     >
       {item.thumbnail ? (
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md d:h-11 d:w-11">
-          <LazyImage src={item.thumbnail} />
+          <PreviewCard delay={200} closeDelay={0}>
+            <PreviewCardTrigger>
+              <LazyImage src={item.thumbnail} />
+            </PreviewCardTrigger>
+            <PreviewCardContent className="w-80 overflow-hidden bg-background object-contain p-0">
+              <LazyImage
+                src={item.thumbnail}
+                className="aspect-auto h-auto max-w-full object-contain object-center select-none"
+              />
+            </PreviewCardContent>
+          </PreviewCard>
         </div>
       ) : item.relatedAssetStats.length > 0 ? (
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden d:h-11 d:w-11">
@@ -154,7 +164,7 @@ const CryptoAvatars = ({ cryptos }: Props) => {
         <div
           key={i}
           className={cn('relative rounded-full object-contain')}
-          style={{ zIndex: cryptos.length - i }}
+          style={{ zIndex: 4 - i }}
         >
           {crypto.asset.avatarSvg ? (
             <SvgRenderer
@@ -164,14 +174,19 @@ const CryptoAvatars = ({ cryptos }: Props) => {
                 { 'size-8.5': cryptos.length === 1 },
                 { 'size-6': cryptos.length === 2 },
                 { 'size-5': cryptos.length === 3 },
-                { 'size-4': cryptos.length === 4 },
+                { 'size-4': cryptos.length >= 4 },
               )}
             />
           ) : (
             <Avatar
               src={crypto.asset.avatar.medium}
               fallback={crypto.asset.symbol.substring(0, 2)}
-              className="size-4!"
+              className={cn(
+                { 'size-8.5!': cryptos.length === 1 },
+                { 'size-6!': cryptos.length === 2 },
+                { 'size-5!': cryptos.length === 3 },
+                { 'size-4!': cryptos.length >= 4 },
+              )}
             />
           )}
         </div>
