@@ -7,7 +7,7 @@ import { flushSync } from 'react-dom';
 
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utils';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 interface CryptoDialogOverlayProps {
   onClick?: () => void;
@@ -69,7 +69,7 @@ export const CryptoDialog = ({
   }, [onClose]);
 
   // ESC 키로 닫기
-  const { fullscreen } = useSideBarStore(); // 사이드바 풀스크린 상태
+  const { fullscreen } = useFeedStore();
   const onKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (fullscreen) return;
@@ -106,12 +106,12 @@ export const CryptoDialog = ({
       {open && (
         <>
           <CryptoDialogOverlay onClick={handleClose} />
-          <div className="sticky top-12 z-30 t:top-16">
+          <div className="sticky top-0 z-101 -mt-12 t:top-16 t:mt-0">
             <motion.div
               role="dialog"
               aria-modal="true"
               className={cn(
-                'h-[calc(100dvh-var(--header-m-h)-3rem)] w-full t:h-[calc(100vh-var(--header-t-h)-4rem)] t:w-[calc(100%-1rem)] d:h-[calc(100vh-var(--header-d-h)-1rem)]',
+                'h-[calc(100dvh-3rem)] w-full t:h-[calc(100vh-var(--header-t-h)-4rem)] t:w-[calc(100%-1rem)] d:h-[calc(100vh-var(--header-d-h)-1rem)]',
                 'absolute left-0 transform-gpu border-t bg-background shadow-2xl will-change-[opacity,transform] t:left-2 t:rounded-lg t:border',
               )}
               initial={dialogInitial}
@@ -125,7 +125,7 @@ export const CryptoDialog = ({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="absolute top-3 right-3 z-10 border bg-background text-muted-foreground opacity-60 hover:bg-transparent hover:text-foreground/80 hover:opacity-100 t:top-1 t:right-1 d:border-none d:bg-transparent"
+                  className="absolute top-3 right-3 z-10 border bg-background text-foreground/80 opacity-80 hover:bg-transparent hover:text-foreground/80 hover:opacity-100 t:top-1 t:right-1 d:border-none d:bg-transparent d:text-muted-foreground"
                   onClick={handleClose}
                 >
                   <XIcon />

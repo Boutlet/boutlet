@@ -59,7 +59,7 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
   return (
     <section
       className={cn(
-        'fixed bottom-0 left-0 z-200 h-12 w-full bg-background shadow-[0_-1px_5px_var(--border)] d:hidden dark:shadow-none',
+        'fixed bottom-0 left-0 z-200 box-content h-12 w-full bg-background shadow-[0_-1px_5px_var(--border)] d:hidden dark:shadow-none',
         { 'h-[100dvh]': tab },
       )}
     >
@@ -82,8 +82,8 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
             }}
             className="h-full will-change-[opacity,filter]"
           >
-            {tab === SideBarTab.AI && <MobileAi ai={ai} />}
             {tab === SideBarTab.FEED && <MobileFeed feed={feed} />}
+            {tab === SideBarTab.AI && <MobileAi ai={ai} />}
             {tab === SideBarTab.ALERT && <MobileAlerts />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
           </motion.div>
@@ -106,17 +106,6 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
           )}
         </MobileBarTab>
         <MobileBarTab
-          active={tab === SideBarTab.AI}
-          name={t.sideBar.ai.tooltip}
-          onClick={() => onTabChange(SideBarTab.AI)}
-        >
-          {tab === SideBarTab.AI ? (
-            <AiSparkleFill className="h-6 w-6 p-[1px]" />
-          ) : (
-            <AiSparkle className="h-6 w-6 p-[1px]" />
-          )}
-        </MobileBarTab>
-        <MobileBarTab
           active={tab === SideBarTab.FEED}
           activeWidth={language === Language.EN ? 84 : 76}
           name={t.sideBar.feed.tooltip}
@@ -126,6 +115,17 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
             <MessageFill className="h-6 w-6 p-[1px]" />
           ) : (
             <Message className="h-6 w-6 p-[1px]" />
+          )}
+        </MobileBarTab>
+        <MobileBarTab
+          active={tab === SideBarTab.AI}
+          name={t.sideBar.ai.tooltip}
+          onClick={() => onTabChange(SideBarTab.AI)}
+        >
+          {tab === SideBarTab.AI ? (
+            <AiSparkleFill className="h-6 w-6 p-[1px]" />
+          ) : (
+            <AiSparkle className="h-6 w-6 p-[1px]" />
           )}
         </MobileBarTab>
         <MobileBarTab
