@@ -15,7 +15,6 @@ import {
 } from '~/components/ui/drawer';
 import { Link } from '~/components/ui/link';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import useFeedParam from '~/hooks/use-feed-param';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { formatQuery } from '~/lib/utils';
 
@@ -23,7 +22,6 @@ import { NAVIGATION_MENU } from '../data/navigation';
 
 export default function MenuDrawer() {
   const { t } = useRootLoaderData();
-  const feed = useFeedParam();
 
   return (
     <Drawer direction="right">
@@ -51,12 +49,9 @@ export default function MenuDrawer() {
                             <Link
                               to={{
                                 pathname: child.to,
-                                search:
-                                  '?' +
-                                  formatQuery({
-                                    ...(child.query && child.query),
-                                    ...(feed && { feed }),
-                                  }),
+                                ...(child.query && {
+                                  search: '?' + formatQuery(child.query),
+                                }),
                               }}
                               {...props}
                             >

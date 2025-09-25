@@ -3,7 +3,6 @@ import { Button } from '~/components/ui/button';
 import FiatValue from '~/components/ui/fiat-value';
 import { Link } from '~/components/ui/link';
 import QuoteValue from '~/components/ui/quote-value';
-import useFeedParam from '~/hooks/use-feed-param';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { bts, cn, formatQuery, toComma } from '~/lib/utils';
 import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
@@ -16,7 +15,6 @@ interface Props {
 
 export const GlobalCollectionItem = ({ collection, onClick, className }: Props) => {
   const { t } = useRootLoaderData();
-  const feed = useFeedParam();
 
   return (
     <Link
@@ -26,7 +24,6 @@ export const GlobalCollectionItem = ({ collection, onClick, className }: Props) 
           '?' +
           formatQuery({
             collection: bts(collection._id),
-            ...(feed && { feed }),
           }),
       }}
     >

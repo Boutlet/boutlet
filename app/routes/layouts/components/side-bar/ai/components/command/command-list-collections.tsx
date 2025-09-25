@@ -7,7 +7,6 @@ import { Button } from '~/components/ui/button';
 import FiatValue from '~/components/ui/fiat-value';
 import { Link } from '~/components/ui/link';
 import QuoteValue from '~/components/ui/quote-value';
-import useFeedParam from '~/hooks/use-feed-param';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery, toComma } from '~/lib/utils';
@@ -82,7 +81,6 @@ export const CommandCuratingItem = ({
   className,
 }: Props) => {
   const { t } = useRootLoaderData();
-  const feed = useFeedParam();
   const statInfo = useMemo(() => {
     switch (orderBy) {
       case OrderBy.FLOOR_PRICE: {
@@ -165,7 +163,6 @@ export const CommandCuratingItem = ({
           '?' +
           formatQuery({
             collection: collection.id,
-            ...(feed && { feed }),
           }),
       }}
     >

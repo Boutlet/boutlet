@@ -8,7 +8,6 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from '~/components/ui/navigation-menu';
-import useFeedParam from '~/hooks/use-feed-param';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { formatQuery } from '~/lib/utils';
 
@@ -16,7 +15,6 @@ import { NAVIGATION_MENU } from '../data/navigation';
 
 export default function GlobalNavigation() {
   const { t } = useRootLoaderData();
-  const feed = useFeedParam();
 
   return (
     <NavigationMenu
@@ -40,12 +38,9 @@ export default function GlobalNavigation() {
                           <Link
                             to={{
                               pathname: child.to,
-                              search:
-                                '?' +
-                                formatQuery({
-                                  ...(child.query && child.query),
-                                  ...(feed && { feed }),
-                                }),
+                              ...(child.query && {
+                                search: '?' + formatQuery(child.query),
+                              }),
                             }}
                             {...props}
                           >

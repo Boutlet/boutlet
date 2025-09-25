@@ -49,7 +49,7 @@ export const shouldRevalidate = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) => {
-  const paramsToCheck = ['orderBy', 'keyword', 'networks', 'group'];
+  const paramsToCheck = ['orderBy', 'keyword', 'networks', 'group', 'details'];
   return paramsToCheck.some((key) => {
     const currentVal = currentUrl.searchParams.get(key);
     const nextVal = nextUrl.searchParams.get(key);
@@ -348,6 +348,14 @@ export default function CollectionsPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
+
+  // 상세 쿼리 변경된 경우
+  const prevDetails = useRef<string | null>(null);
+  useEffect(() => {
+    if (queries.details !== prevDetails.current) {
+      prevDetails.current = queries.details;
+    }
+  }, [queries.details]);
 
   return (
     <div className="relative pb-8">

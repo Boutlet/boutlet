@@ -8,7 +8,6 @@ import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in'
 import { Button } from '~/components/ui/button';
 import { Link } from '~/components/ui/link';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import useFeedParam from '~/hooks/use-feed-param';
 import useQueries from '~/hooks/use-queries';
 import { bts, formatQuery, shuffleArray } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
@@ -38,7 +37,6 @@ export default function CollectionsPage() {
   } = useLoaderData<typeof loader>();
   const [isInitialized, setIsInitialized] = useState(false);
   const [trendingCollections, setTrendingCollections] = useState<ClientCollection[]>([]);
-  const feed = useFeedParam();
 
   // * 초기화
   useEffect(() => {
@@ -127,11 +125,15 @@ export default function CollectionsPage() {
                   </div>
                   <div className="flex justify-center d:hidden">
                     <Link
-                      to={`/collectibles/discover?${formatQuery({
-                        orderBy: OrderBy.TRENDING,
-                        collections: [bts(collection._id)],
-                        ...(feed && { feed }),
-                      })}`}
+                      to={{
+                        pathname: '/collectibles/discover',
+                        search:
+                          '?' +
+                          formatQuery({
+                            orderBy: OrderBy.TRENDING,
+                            collections: [bts(selected._id)],
+                          }),
+                      }}
                     >
                       <Button variant="outline">{t.sideBar.ai.seeAllInDiscover}</Button>
                     </Link>

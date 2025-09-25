@@ -37,7 +37,7 @@ export default function Header() {
       )}
     >
       <div className="flex grow-1 items-center justify-between t:grow-0 t:gap-8">
-        <Link to="/" className="py-1.5 pr-2" reloadDocument>
+        <Link to={{ pathname: '/' }} className="py-1.5 pr-2" reloadDocument>
           <Logo className="h-6 w-auto text-brand t:h-6.5" />
         </Link>
         <div className="flex gap-2">

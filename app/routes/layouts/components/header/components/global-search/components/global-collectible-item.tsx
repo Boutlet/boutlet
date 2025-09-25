@@ -7,7 +7,6 @@ import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
 import LazyVideo from '~/components/ui/lazy-video';
 import { Link } from '~/components/ui/link';
-import useFeedParam from '~/hooks/use-feed-param';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
@@ -26,7 +25,6 @@ export const GlobalCollectibleItem = ({
   className,
 }: Props) => {
   const { t } = useRootLoaderData();
-  const feed = useFeedParam();
 
   const Content = useMemo(() => {
     // Ordinals inscription인 경우
@@ -91,7 +89,6 @@ export const GlobalCollectibleItem = ({
             collections: [bts(collectible.collection)],
             orderBy,
             details: bts(collectible._id),
-            ...(feed && { feed }),
           }),
       }}
     >

@@ -8,7 +8,6 @@ import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
 import LazyVideo from '~/components/ui/lazy-video';
 import { Link } from '~/components/ui/link';
-import useFeedParam from '~/hooks/use-feed-param';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
@@ -43,7 +42,6 @@ export const CommandCuratingGallery = ({ args, data }: CommandCuratingGalleryPro
   const { t } = useRootLoaderData();
   const isMobileOrTablet = useMobileOrTabletQuery();
   const { closeTab } = useSideBarStore();
-  const feed = useFeedParam();
 
   return (
     <div>
@@ -67,7 +65,6 @@ export const CommandCuratingGallery = ({ args, data }: CommandCuratingGalleryPro
               formatQuery({
                 ...(args ? args : {}),
                 ...(!args?.orderBy && { orderBy: OrderBy.TRENDING }),
-                ...(feed && { feed }),
               }),
           }}
           onClick={() => (isMobileOrTablet ? closeTab() : null)}
@@ -93,7 +90,6 @@ interface Props {
 
 export const CommandCuratingItem = ({ collectible, onClick, className }: Props) => {
   const { t } = useRootLoaderData();
-  const feed = useFeedParam();
 
   const Content = useMemo(() => {
     // Ordinals inscription인 경우
@@ -153,7 +149,6 @@ export const CommandCuratingItem = ({ collectible, onClick, className }: Props) 
             collections: [collectible.collectionId],
             orderBy: OrderBy.TRENDING,
             details: collectible.id,
-            ...(feed && { feed }),
           }),
       }}
     >

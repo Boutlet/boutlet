@@ -6,12 +6,9 @@ import ChangePercent from '~/components/ui/change-percent';
 import FiatValue from '~/components/ui/fiat-value';
 import { Link } from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
-import useFeedParam from '~/hooks/use-feed-param';
 import { useLanguage } from '~/hooks/use-language';
-import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface Props {
   orderBy: OrderBy;
@@ -30,9 +27,6 @@ export default function GlobalCryptoItem({
 }: Props) {
   const [language] = useLanguage();
   const name = language === Language.KO ? asset.nameKo || asset.name : asset.name;
-  const feed = useFeedParam();
-  const { handleTabChange } = useSideBarStore();
-  const isMobileOrTablet = useMobileOrTabletQuery();
 
   return (
     <Link
@@ -43,11 +37,7 @@ export default function GlobalCryptoItem({
           formatQuery({
             orderBy,
             details: bts(assetStat._id),
-            ...(feed && { feed }),
           }),
-      }}
-      onClick={() => {
-        isMobileOrTablet && handleTabChange(null, true);
       }}
     >
       <Button

@@ -9,7 +9,6 @@ import LazyImage from '~/components/ui/lazy-image';
 import LazyVideo from '~/components/ui/lazy-video';
 import { Link } from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
-import useFeedParam from '~/hooks/use-feed-param';
 import { bts, formatQuery } from '~/lib/utils';
 
 import type { ClientCollection } from '../../types/collections';
@@ -28,7 +27,6 @@ export default function CollectionItems({
   isLoading,
 }: CollectionItemsProps) {
   const { t } = useCollectionsLoaderData();
-  const feed = useFeedParam();
 
   return (
     <motion.div
@@ -57,11 +55,15 @@ export default function CollectionItems({
         transition={{ duration: 0.2 }}
       >
         <Link
-          to={`/collectibles/discover?${formatQuery({
-            orderBy: OrderBy.TRENDING,
-            collections: [bts(collection._id)],
-            ...(feed && { feed }),
-          })}`}
+          to={{
+            pathname: '/collectibles/discover',
+            search:
+              '?' +
+              formatQuery({
+                orderBy: OrderBy.TRENDING,
+                collections: [bts(collection._id)],
+              }),
+          }}
         >
           <Button size="lg" className="cursor-pointer" variant="secondary">
             {t.sideBar.ai.seeAllInDiscover}

@@ -7,7 +7,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
-import useFeedParam from '~/hooks/use-feed-param';
 import { useMobileQuery } from '~/hooks/use-media-query';
 import { bts, formatQuery } from '~/lib/utils';
 import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
@@ -28,7 +27,6 @@ interface Props {
 export default function CollectibleDetailsHeader({ collectible }: Props) {
   const { t } = useDiscoverLoaderData();
   const isMobile = useMobileQuery();
-  const feed = useFeedParam();
 
   return (
     <div className="space-y-4">
@@ -41,7 +39,6 @@ export default function CollectibleDetailsHeader({ collectible }: Props) {
               '?' +
               formatQuery({
                 collection: bts(collectible?.collection?._id),
-                ...(feed && { feed }),
               }),
           }}
         >

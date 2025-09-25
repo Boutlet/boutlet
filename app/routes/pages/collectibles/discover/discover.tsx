@@ -45,7 +45,14 @@ export const shouldRevalidate = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) => {
-  const paramsToCheck = ['orderBy', 'keyword', 'networks', 'categories', 'collections'];
+  const paramsToCheck = [
+    'orderBy',
+    'keyword',
+    'networks',
+    'categories',
+    'collections',
+    // 'details', // 두번 로드 문제 때문에 비활성화
+  ];
   return paramsToCheck.some((key) => {
     const currentVal = currentUrl.searchParams.get(key);
     const nextVal = nextUrl.searchParams.get(key);
