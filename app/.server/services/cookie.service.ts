@@ -13,7 +13,7 @@ import { isCurrency } from '~/hooks/use-currency';
 import { isLanguage } from '~/hooks/use-language';
 import { isTheme, type Theme } from '~/hooks/use-theme';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
-import { SideBarPosition, type SideBarTab } from '~/stores/use-side-bar-store';
+import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import { signCookie, verifySignedCookie } from '../lib/cookie';
 import { getAcceptLanguage } from '../lib/localization';
@@ -114,7 +114,7 @@ export const sideBarCookie = async (request: Request) => {
   const value = ((await sideBarCookie.parse(
     request.headers.get('Cookie'),
   )) as SideBarCookieValue) ?? {
-    tab: null,
+    tab: SideBarTab.FEED, // 피드 기본 탭
     width: DEFAULT_SIDE_PANEL_WIDTH,
     position: SideBarPosition.RIGHT,
   };
