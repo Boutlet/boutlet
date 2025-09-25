@@ -260,26 +260,30 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const [isInitializedNews, setIsInitializedNews] = useState(false);
   const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
   const [cryptoNewsCursor, setCryptoNewsCursor] = useState<string | null>(null);
-  const { fetcher: newInitialFetcher } = useEasyFetcher<typeof socialListLoader>(
-    (data) => {
-      if (data.message) return console.error(data.message);
-      if (data.items) {
-        setCryptoNews(data.items as unknown as ClientSocial[]);
-        setCryptoNewsCursor(data.cursor || null);
-      }
-      setIsInitializedNews(true);
-    },
-  );
+  const isNewsFetching = useRef(false);
+  const { fetcher: initialNewsFetcher, isLoading: initialNewsLoading } = useEasyFetcher<
+    typeof socialListLoader
+  >((data) => {
+    if (data.message) return console.error(data.message);
+    if (data.items) {
+      setCryptoNews(data.items as unknown as ClientSocial[]);
+      setCryptoNewsCursor(data.cursor || null);
+    }
+    setIsInitializedNews(true);
+    isNewsFetching.current = false;
+  });
   useEffect(() => {
+    if (initialNewsLoading || isNewsFetching.current) return;
+    isNewsFetching.current = true;
     const query = formatQuery({
       orderBy: OrderBy.DESC,
       types: [SocialType.NEWS],
       symbols: [crypto.asset.symbol],
       lang: language,
     });
-    setTimeout(() => {
-      newInitialFetcher.load(`/api/socials?${query}`);
-    }, 10);
+    requestAnimationFrame(() => {
+      initialNewsFetcher.load(`/api/socials?${query}`);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crypto]);
 

@@ -308,9 +308,11 @@ export default function CollectionsPage() {
   }, [open]);
   useEffect(() => {
     if (initialDetails && tickersInitialized) {
-      setCrypto(initialDetails);
-      handleOpen();
-      opened.current = true;
+      requestAnimationFrame(() => {
+        setCrypto(initialDetails);
+        handleOpen();
+        opened.current = true;
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDetails, tickersInitialized]);

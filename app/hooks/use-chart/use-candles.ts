@@ -39,21 +39,24 @@ export default function useCandles({
   });
 
   useEffect(() => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
     setIsLoading(true);
-    setTimeout(() => {
-      isFetchingRef.current = true;
+    requestAnimationFrame(() => {
       fetcher.load(
         `/api/exchanges/candles?${formatQuery({ exchange, base, quote, unit, limit })}`,
       );
-    }, 50);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [exchange, base, quote, unit, limit]);
 
   const crank = useCallback(() => {
     isFetchingRef.current = true;
-    fetcher.load(
-      `/api/exchanges/candles?${formatQuery({ exchange, base, quote, unit, limit })}`,
-    );
+    requestAnimationFrame(() => {
+      fetcher.load(
+        `/api/exchanges/candles?${formatQuery({ exchange, base, quote, unit, limit })}`,
+      );
+    });
   }, [fetcher, exchange, base, quote, unit, limit]);
 
   const candlesRef = useRef(candles);
