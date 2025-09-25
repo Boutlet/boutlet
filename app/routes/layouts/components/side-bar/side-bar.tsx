@@ -89,11 +89,11 @@ export default memo(function SideBar({
                 }}
                 className="h-full will-change-[opacity,filter]"
               >
-                <SideTabPanel value={SideBarTab.AI} className="p-0">
-                  <Ai ai={ai} />
-                </SideTabPanel>
                 <SideTabPanel value={SideBarTab.FEED} className="p-0">
                   <Feed feed={feed} />
+                </SideTabPanel>
+                <SideTabPanel value={SideBarTab.AI} className="p-0">
+                  <Ai ai={ai} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts />
@@ -120,27 +120,6 @@ export default memo(function SideBar({
             <TooltipProvider delay={200}>
               <Tooltip>
                 <TooltipTrigger
-                  onClick={() => onTabChange(SideBarTab.AI)}
-                  render={(props) => (
-                    <SideTab value={SideBarTab.AI} {...props}>
-                      {tab === SideBarTab.AI ? (
-                        <AiSparkleFill className="h-6 w-6 p-[1px]" />
-                      ) : (
-                        <AiSparkle className="h-6 w-6 p-[1px]" />
-                      )}
-                    </SideTab>
-                  )}
-                />
-                <TooltipContent
-                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
-                  className="flex items-center gap-2"
-                >
-                  <b className="text-base font-semibold">{t.sideBar.ai.tooltip}</b>
-                  <Kbd>␣</Kbd>
-                </TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger
                   onClick={() => onTabChange(SideBarTab.FEED)}
                   render={(props) => (
                     <SideTab value={SideBarTab.FEED} {...props}>
@@ -162,6 +141,29 @@ export default memo(function SideBar({
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger
+                  onClick={() => onTabChange(SideBarTab.AI)}
+                  render={(props) => (
+                    <SideTab value={SideBarTab.AI} {...props}>
+                      {tab === SideBarTab.AI ? (
+                        <AiSparkleFill className="h-6 w-6 p-[1px]" />
+                      ) : (
+                        <AiSparkle className="h-6 w-6 p-[1px]" />
+                      )}
+                    </SideTab>
+                  )}
+                />
+                <TooltipContent
+                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                  className="flex items-center gap-2"
+                >
+                  <b className="text-base font-semibold">{t.sideBar.ai.tooltip}</b>
+                  {/* <Kbd>␣</Kbd> */}
+                  <Kbd>F3</Kbd>
+                </TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger
                   onClick={() => onTabChange(SideBarTab.ALERT)}
                   render={(props) => (
                     <SideTab value={SideBarTab.ALERT} {...props}>
@@ -178,7 +180,7 @@ export default memo(function SideBar({
                   className="flex items-center gap-2"
                 >
                   <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
-                  <Kbd>F3</Kbd>
+                  <Kbd>F4</Kbd>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { type LoaderFunctionArgs, Outlet } from 'react-router';
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
-import { DEFAULT_SIDE_PANEL_WIDTH } from '~/common/config';
+import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
 import useAi from '~/hooks/use-ai/use-ai';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
@@ -32,8 +32,8 @@ export default function DefaultLayout() {
     handleWidthChange,
   } = sideBar;
   const { containerRef, isResizing, width, handleMouseDown } = useResizable(storedWidth, {
-    min: DEFAULT_SIDE_PANEL_WIDTH,
-    max: 840,
+    min: MIN_PANEL_WIDTH,
+    max: MAX_PANEL_WIDTH,
     position,
   });
   useShortcuts(sideBar);

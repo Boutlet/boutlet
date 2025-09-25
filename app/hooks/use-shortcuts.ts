@@ -34,14 +34,6 @@ export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
         action: () => sideBar.handlePositionChange(SideBarPosition.RIGHT),
         description: 'SideBar를 오른쪽 위치으로',
       },
-      // Space
-      {
-        key: ' ',
-        action: () => {
-          sideBar.handleTabChange(SideBarTab.AI);
-        },
-        description: 'SideBar AI 패널 열기',
-      },
       // F2
       {
         key: 'F2',
@@ -53,6 +45,14 @@ export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
       // F3
       {
         key: 'F3',
+        action: () => {
+          sideBar.handleTabChange(SideBarTab.AI);
+        },
+        description: 'SideBar AI 패널 열기',
+      },
+      // F4
+      {
+        key: 'F4',
         action: () => {
           sideBar.handleTabChange(SideBarTab.ALERT);
         },

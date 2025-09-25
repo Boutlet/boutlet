@@ -13,5 +13,7 @@ export enum Currency {
 }
 export const DEFAULT_CURRENCY = Currency.USD; // 기본 통화
 
-// * 사이드바 패널 기본(최소) 너비 (단위: px)
-export const DEFAULT_SIDE_PANEL_WIDTH = 360;
+// * 사이드바 패널 너비 (단위: px)
+export const MIN_PANEL_WIDTH = 360;
+export const MAX_PANEL_WIDTH = 840;
+export const DEFAULT_SIDE_PANEL_WIDTH = 460;
