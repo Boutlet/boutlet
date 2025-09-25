@@ -129,7 +129,7 @@ export const connectBinance = debounce(
       connectWsToastMessage(t, language, Exchange.BINANCE, ws.status),
     );
   },
-  500,
+  5_000,
   true,
 );
 

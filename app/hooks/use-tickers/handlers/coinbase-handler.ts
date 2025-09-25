@@ -134,7 +134,7 @@ export const connectCoinbase = debounce(
       connectWsToastMessage(t, language, Exchange.COINBASE, ws.status),
     );
   },
-  500,
+  5_000,
   true,
 );
 

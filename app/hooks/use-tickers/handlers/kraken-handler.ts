@@ -133,7 +133,7 @@ export const connectKraken = debounce(
       connectWsToastMessage(t, language, Exchange.KRAKEN, ws.status),
     );
   },
-  500,
+  5_000,
   true,
 );
 

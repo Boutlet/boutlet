@@ -130,7 +130,7 @@ export const connectBithumb = debounce(
       connectWsToastMessage(t, language, Exchange.BITHUMB, ws.status),
     );
   },
-  500,
+  5_000,
   true,
 );
 

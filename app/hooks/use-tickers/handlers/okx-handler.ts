@@ -129,7 +129,7 @@ export const connectOkx = debounce(
       connectWsToastMessage(t, language, Exchange.OKX, ws.status),
     );
   },
-  500,
+  5_000,
   true,
 );
 

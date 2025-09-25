@@ -130,7 +130,7 @@ export const connectUpbit = debounce(
       connectWsToastMessage(t, language, Exchange.UPBIT, ws.status),
     );
   },
-  500,
+  5_000,
   true,
 );
 
