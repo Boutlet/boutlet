@@ -265,11 +265,13 @@ export default function CollectionsPage() {
       setCrypto(assetStat);
       setOpen(true);
       opened.current = true;
-      setQueries(() => {
-        const params = new URLSearchParams(window.location.search);
-        params.set('details', bts(assetStat._id));
-        return params;
-      });
+      setTimeout(() => {
+        setQueries(() => {
+          const params = new URLSearchParams(window.location.search);
+          params.set('details', bts(assetStat._id));
+          return params;
+        });
+      }, 300); // page not found 방지용 딜레이
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [setQueries],
