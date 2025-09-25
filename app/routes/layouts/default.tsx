@@ -11,6 +11,7 @@ import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
 import useAi from '~/hooks/use-ai/use-ai';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import useQueries from '~/hooks/use-queries';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
@@ -54,6 +55,7 @@ export default function DefaultLayout() {
   const feed = useFeed();
 
   // 뒤로가기 컨트롤
+  const [, setQueries] = useQueries();
   const { open, handleClose } = useDetailsDialogStore();
   const shouldBlock = useCallback<BlockerFunction>(({ historyAction }) => {
     if (historyAction === 'POP') return true;
@@ -62,7 +64,13 @@ export default function DefaultLayout() {
   useEffect(() => {
     if (blocker.state === 'blocked') {
       if (tab === SideBarTab.FEED && feed.social) {
-        feed.handleSocialChange(null);
+        requestAnimationFrame(() => {
+          setQueries((params) => {
+            params.delete('feed');
+            return params;
+          });
+          feed.handleSocialChange(null);
+        });
         blocker.reset();
       } else if (open) {
         handleClose();
