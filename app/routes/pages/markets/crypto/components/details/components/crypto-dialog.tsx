@@ -2,10 +2,11 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { XIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 
 import { Button } from '~/components/ui/button';
+import { restoreWithRaf } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
@@ -44,29 +45,30 @@ export const CryptoDialog = ({
 
   // 다이얼로그 오픈 시 배경 스크롤 방지
   useEffect(() => {
-    const root = document.getElementById('root');
+    const root = getRoot();
     if (!root) return;
     if (open) flushSync(() => lockScrollRoot());
   }, [open]);
   useEffect(() => {
     return () => {
-      if (document) {
-        delete document.documentElement?.dataset?.baseUiScrollLocked;
-      }
-      const root = document.getElementById('root');
+      const root = getRoot();
       if (root) {
         root.classList.remove('scroll-locked');
-        root.classList.remove('scroll-jump');
       }
     };
   }, []);
 
   const handleClose = useCallback(() => {
-    flushSync(() => {
-      unlockScrollRoot();
-      onClose();
-    });
+    flushSync(() => onClose());
   }, [onClose]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setTimeout(() => {
+        unlockScrollRoot();
+      }, 10);
+    }
+  }, [open]);
 
   // ESC 키로 닫기
   const { fullscreen } = useFeedStore();
@@ -142,54 +144,23 @@ export const CryptoDialog = ({
 
 /* 사파리 스크롤 위치 저장 및 복구 */
 let savedScrollTop = 0;
-
-function getRoot(): HTMLElement | null {
+const getRoot = (): HTMLElement | null => {
   return document.getElementById('root');
-}
+};
 
 /** 잠금 */
-export function lockScrollRoot() {
+const lockScrollRoot = () => {
   const root = getRoot();
   if (!root) return;
-
   savedScrollTop = root.scrollTop;
   root.classList.add('scroll-locked');
-  root.classList.add('scroll-jump');
   document.documentElement.dataset.baseUiScrollLocked = 'true';
-}
+};
 
 /** 해제 */
-export function unlockScrollRoot() {
+const unlockScrollRoot = () => {
   const root = getRoot();
   if (!root) return;
-
   root.classList.remove('scroll-locked');
-  root.style.top = '';
-
-  // 다음 프레임에 스크롤 복원 (사파리 점프 방지)
-  requestAnimationFrame(() => {
-    root.scrollTop = savedScrollTop;
-    setTimeout(() => {
-      flushSync(() => {
-        root.scrollTop = savedScrollTop;
-      });
-    }, 5);
-    setTimeout(() => {
-      flushSync(() => {
-        root.scrollTop = savedScrollTop;
-      });
-    }, 10);
-    setTimeout(() => {
-      flushSync(() => {
-        root.scrollTop = savedScrollTop;
-      });
-    }, 15);
-    setTimeout(() => {
-      flushSync(() => {
-        root.scrollTop = savedScrollTop;
-        delete document.documentElement.dataset.baseUiScrollLocked;
-        root.classList.remove('scroll-jump');
-      });
-    }, 20);
-  });
-}
+  restoreWithRaf(root, savedScrollTop);
+};

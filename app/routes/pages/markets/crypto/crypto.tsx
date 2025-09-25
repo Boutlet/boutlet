@@ -265,13 +265,13 @@ export default function CollectionsPage() {
       setCrypto(assetStat);
       setOpen(true);
       opened.current = true;
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         setQueries(() => {
           const params = new URLSearchParams(window.location.search);
           params.set('details', bts(assetStat._id));
           return params;
         });
-      }, 300); // page not found 방지용 딜레이
+      });
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [setQueries],
@@ -341,9 +341,11 @@ export default function CollectionsPage() {
         return;
       }
       if (!bookMarkAsset && !asset) {
-        setTimeout(() => {
-          detailsFetcher.load(`/api/markets/asset-stats/${query.details}`);
-        }, 100); // page not found 방지용 딜레이
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            detailsFetcher.load(`/api/markets/asset-stats/${query.details}`);
+          }, 100); // page not found 방지용 딜레이
+        });
       }
     } else if (!query.details && open) {
       handleDetailsClose();

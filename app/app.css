@@ -63,10 +63,6 @@ body {
     width: 100%;
     scrollbar-gutter: stable;
   }
-  &.scroll-jump {
-    scroll-behavior: auto !important;
-    -webkit-overflow-scrolling: auto !important;
-  }
 }
 
 :root {
