@@ -217,7 +217,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     }
     return ts.map((tk) => tk.exchange) as Exchange[];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tickerStores.length, exchanges]);
+  }, [tickerStores.length, exchanges, crypto]);
   const [chartExchange, setChartExchange] = useState<Exchange | null>(
     fst?.exchange === 'trading-view' ? null : ((fst?.exchange as Exchange) ?? null),
   );
@@ -226,7 +226,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       setChartExchange(chartExchanges[0]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chartExchanges]);
+  }, [chartExchanges, crypto]);
   const handleExchangeChange = useCallback((value: Exchange) => {
     flushSync(() => setChartExchange(value));
   }, []);
@@ -242,7 +242,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       return [crypto.asset.symbol, 'USD'];
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chartExchange]);
+  }, [chartExchange, crypto]);
 
   const [chartTab, setChartTab] = useState<'chart' | 'trading-view'>('chart');
   useEffect(() => {
@@ -251,7 +251,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     } else {
       setChartTab('chart');
     }
-  }, [chartExchanges]);
+  }, [chartExchanges, crypto]);
 
   // * 하단 탭
   const [detailsTab, setDetailsTab] = useState<'news'>('news');
