@@ -34,13 +34,21 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     ? [
         { property: 'og:title', content: social.title },
         { property: 'og:description', content: social.content.substring(0, 160) || '' },
-        { property: 'og:image', content: social.thumbnail || '' },
+        {
+          property: 'og:image',
+          content:
+            social.thumbnail || 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+        },
         { property: 'twitter:title', content: social.title },
         {
           property: 'twitter:description',
           content: social.content.substring(0, 160) || '',
         },
-        { property: 'twitter:image', content: social.thumbnail || '' },
+        {
+          property: 'twitter:image',
+          content:
+            social.thumbnail || 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+        },
       ]
     : [];
 };
