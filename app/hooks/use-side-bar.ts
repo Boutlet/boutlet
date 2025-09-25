@@ -6,15 +6,19 @@ import type { loader } from '~/root';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
+import { useDesktopQuery } from './use-media-query';
+
 export default function useSideBar() {
   const { sideBar } = useRouteLoaderData<typeof loader>('root');
   const store = useSideBarStore();
   const initialized = useRef(false); // useEffect 반복 실행 방지
+  const isDesktop = useDesktopQuery();
 
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
-    store.handleTabChange(sideBar.tab, false);
+    // 초기값 설정 (데스크탑 아닌 경우 초기 탭 종료)
+    store.handleTabChange(isDesktop ? sideBar.tab : null, false);
     store.handleWidthChange(sideBar.width, false);
     store.handlePositionChange(sideBar.position, false);
   }, []);
