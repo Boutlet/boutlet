@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import {
   type BlockerFunction,
   type LoaderFunctionArgs,
+  type MetaFunction,
   Outlet,
   useBlocker,
 } from 'react-router';
@@ -25,6 +26,23 @@ import SideBar from './components/side-bar/side-bar';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return defaultLoader(args);
+};
+
+export const meta: MetaFunction<typeof loader> = ({ data }) => {
+  const { social } = data;
+  return social
+    ? [
+        { property: 'og:title', content: social.title },
+        { property: 'og:description', content: social.content.substring(0, 160) || '' },
+        { property: 'og:image', content: social.thumbnail || '' },
+        { property: 'twitter:title', content: social.title },
+        {
+          property: 'twitter:description',
+          content: social.content.substring(0, 160) || '',
+        },
+        { property: 'twitter:image', content: social.thumbnail || '' },
+      ]
+    : [];
 };
 
 export default function DefaultLayout() {

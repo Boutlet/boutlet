@@ -9,6 +9,7 @@ import { Button } from '~/components/ui/button';
 import { Link } from '~/components/ui/link';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import useQueries from '~/hooks/use-queries';
+import { mergeMeta } from '~/lib/meta';
 import { bts, formatQuery, shuffleArray } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
 import type { loader as collectionLoader } from '~/routes/apis/collectibles/collection';
@@ -24,9 +25,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   return control(collectionsPageLoader, args);
 };
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const { t } = data;
-  return [{ title: t.meta.title }, { name: 'description', content: t.meta.description }];
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
+  return mergeMeta({ t: data.t, matches });
 };
 
 export default function CollectionsPage() {

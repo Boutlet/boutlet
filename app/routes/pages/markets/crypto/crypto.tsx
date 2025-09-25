@@ -17,6 +17,7 @@ import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useTickers from '~/hooks/use-tickers/use-tickers';
+import { mergeMeta } from '~/lib/meta';
 import { bts, formatQuery } from '~/lib/utils';
 import type { loader as assetStatsLoader } from '~/routes/apis/markets/asset-stat-list';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
@@ -56,9 +57,8 @@ export const shouldRevalidate = ({
   });
 };
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const { t } = data;
-  return [{ title: t.meta.title }, { name: 'description', content: t.meta.description }];
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
+  return mergeMeta({ t: data.t, matches });
 };
 
 export default function CollectionsPage() {

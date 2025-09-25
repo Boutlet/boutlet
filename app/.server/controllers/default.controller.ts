@@ -17,7 +17,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   });
 
   return {
-    social: feed ? findSocialById(feed) : (null as ReturnType<typeof findSocialById>),
+    social: feed ? await findSocialById(feed) : null,
     news,
   };
 };

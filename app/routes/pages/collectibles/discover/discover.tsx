@@ -18,6 +18,7 @@ import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
+import { mergeMeta } from '~/lib/meta';
 import { bts, formatQuery, parseQuery } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
@@ -61,9 +62,8 @@ export const shouldRevalidate = ({
   });
 };
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const { t } = data;
-  return [{ title: t.meta.title }, { name: 'description', content: t.meta.description }];
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
+  return mergeMeta({ t: data.t, matches });
 };
 
 export default function DiscoverPage() {

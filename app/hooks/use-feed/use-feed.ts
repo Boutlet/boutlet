@@ -13,12 +13,12 @@ export default function useFeed() {
   const sideBarStore = useSideBarStore();
 
   // 피드 상세
-  const { social: socialPromise, news: initialNews } = useDefaultLoaderData();
+  const { social, news: initialNews } = useDefaultLoaderData();
   const socialInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
-    if (socialPromise instanceof Promise) {
+    if (social instanceof Promise) {
       socialInitialized.current = false;
-      socialPromise
+      social
         .then((data) => {
           if (!socialInitialized.current) {
             store.handleSocialChange(data as ClientSocial);
@@ -26,8 +26,11 @@ export default function useFeed() {
           }
         })
         .catch((error) => console.error(error));
+    } else {
+      store.handleSocialChange(social as ClientSocial);
+      socialInitialized.current = true;
     }
-  }, [socialPromise]);
+  }, [social]);
 
   // 피드 상세 변경된 경우 피드 열기
   useEffect(() => {
