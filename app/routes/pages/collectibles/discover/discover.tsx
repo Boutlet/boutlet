@@ -20,6 +20,7 @@ import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import { bts, formatQuery, parseQuery } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
+import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
 import type { ClientCollectible } from '../types/discover';
 import CollectibleDetails from './components/collectible-details/collectible-details';
@@ -118,11 +119,11 @@ export default function DiscoverPage() {
 
   // * 상세 다이얼로그
   const [details, setDetails] = useState<ClientCollectible | null>(null);
-  const [openDetails, setOpenDetails] = useState(false);
+  const { open, handleOpenChange, handleOpen, handleClose } = useDetailsDialogStore();
   const opened = useRef(false);
   const selectItem = (collectible: ClientCollectible) => {
     setDetails(collectible);
-    setOpenDetails(true);
+    handleOpen();
     opened.current = true;
     setQueries((params) => {
       params.set('details', bts(collectible._id));
@@ -130,17 +131,17 @@ export default function DiscoverPage() {
     });
   };
   useEffect(() => {
-    if (!openDetails && opened.current) {
+    if (!open && opened.current) {
       setQueries((params) => {
         params.delete('details');
         return params;
       });
     }
-  }, [openDetails]);
+  }, [open]);
   useEffect(() => {
     if (initialDetails) {
       setDetails(initialDetails);
-      setOpenDetails(true);
+      handleOpen();
       opened.current = true;
     }
   }, [initialDetails]);
@@ -148,14 +149,14 @@ export default function DiscoverPage() {
   const location = useLocation();
   useEffect(() => {
     const query = parseQuery(location.search);
-    if (query.details && !openDetails) {
+    if (query.details && !open) {
       const collectible = collectibles.find((item) => bts(item._id) === query.details);
       if (collectible) {
         selectItem(collectible);
-        setOpenDetails(true);
+        handleOpen();
       }
-    } else if (!query.details && openDetails) {
-      setOpenDetails(false);
+    } else if (!query.details && open) {
+      handleClose();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
@@ -227,14 +228,14 @@ export default function DiscoverPage() {
         </GridGallery>
         {isMobileOrTablet ? (
           <MobileCollectibleDetails
-            open={openDetails}
-            onOpenChange={setOpenDetails}
+            open={open}
+            onOpenChange={handleOpenChange}
             collectible={details}
           />
         ) : (
           <CollectibleDetails
-            open={openDetails}
-            onOpenChange={setOpenDetails}
+            open={open}
+            onOpenChange={handleOpenChange}
             collectible={details}
           />
         )}

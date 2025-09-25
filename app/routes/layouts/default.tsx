@@ -15,6 +15,7 @@ import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import { cn } from '~/lib/utils';
+import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Header from './components/header/header';
@@ -53,19 +54,18 @@ export default function DefaultLayout() {
   const feed = useFeed();
 
   // 뒤로가기 컨트롤
-  const shouldBlock = useCallback<BlockerFunction>(
-    ({ historyAction }) => {
-      if (tab === SideBarTab.FEED && historyAction === 'POP') {
-        return true;
-      }
-    },
-    [tab],
-  );
+  const { open, handleClose } = useDetailsDialogStore();
+  const shouldBlock = useCallback<BlockerFunction>(({ historyAction }) => {
+    if (historyAction === 'POP') return true;
+  }, []);
   const blocker = useBlocker(shouldBlock);
   useEffect(() => {
-    if (tab === SideBarTab.FEED && blocker.state === 'blocked') {
-      if (feed.social) {
+    if (blocker.state === 'blocked') {
+      if (tab === SideBarTab.FEED && feed.social) {
         feed.handleSocialChange(null);
+        blocker.reset();
+      } else if (open) {
+        handleClose();
         blocker.reset();
       } else {
         blocker.proceed();

@@ -7,7 +7,6 @@ import {
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
-import { useLocation } from 'react-router';
 
 import { cryptoLoader } from '~/.server/controllers/markets.controller';
 import { control } from '~/.server/lib/utils';
@@ -18,9 +17,9 @@ import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useTickers from '~/hooks/use-tickers/use-tickers';
-import { bts, formatQuery, parseQuery } from '~/lib/utils';
-import type { loader as assetStatLoader } from '~/routes/apis/markets/asset-stat';
+import { bts, formatQuery } from '~/lib/utils';
 import type { loader as assetStatsLoader } from '~/routes/apis/markets/asset-stat-list';
+import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
 import type { ClientAssetStat } from '../types/crypto';
 import type { ClientTicker } from '../types/exchanges';
@@ -257,13 +256,13 @@ export default function CollectionsPage() {
 
   // * 상세 다이얼로그
   const [crypto, setCrypto] = useState<ClientAssetStat | null>(null);
-  const [open, setOpen] = useState(false);
+  const { open, handleOpen, handleClose } = useDetailsDialogStore();
   const [paused, setPaused] = useState(false);
   const opened = useRef(false);
   const handleDetailsOpen = useCallback(
     (assetStat: ClientAssetStat) => {
       setCrypto(assetStat);
-      setOpen(true);
+      handleOpen();
       opened.current = true;
       requestAnimationFrame(() => {
         setQueries(() => {
@@ -272,19 +271,18 @@ export default function CollectionsPage() {
           return params;
         });
       });
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [setQueries],
+    [setQueries, handleOpen],
   );
   const handleDetailsClose = useCallback(() => {
     flushSync(() => document.startViewTransition(() => setPaused(false)));
     setTimeout(() => {
-      flushSync(() => setOpen(false));
+      flushSync(() => handleClose());
     }, 10);
     setTimeout(() => {
       setCrypto(null);
     }, 300);
-  }, []);
+  }, [handleClose]);
   const pauseTimeId = useRef<NodeJS.Timeout | null>(null);
   useEffect(() => {
     if (open) {
@@ -311,47 +309,11 @@ export default function CollectionsPage() {
   useEffect(() => {
     if (initialDetails && tickersInitialized) {
       setCrypto(initialDetails);
-      setOpen(true);
+      handleOpen();
       opened.current = true;
     }
-  }, [initialDetails, tickersInitialized]);
-  // 뒤로/앞으로 가기 스택에 따라 상세 다이얼로그 열기/닫기
-  const location = useLocation();
-  const { fetcher: detailsFetcher } = useEasyFetcher<typeof assetStatLoader>((data) => {
-    if (data.message) return console.error(data.message);
-    if (data) {
-      handleDetailsOpen(data);
-    }
-  });
-  useEffect(() => {
-    const query = parseQuery(location.search);
-    if (query.details && !open) {
-      if (initialDetails && query.details === bts(initialDetails._id)) {
-        handleDetailsOpen(initialDetails);
-        return;
-      }
-      const bookMarkAsset = bookmarkStats.find((stat) => bts(stat._id) === query.details);
-      if (bookMarkAsset) {
-        handleDetailsOpen(bookMarkAsset);
-        return;
-      }
-      const asset = assetStats.find((stat) => bts(stat._id) === query.details);
-      if (asset) {
-        handleDetailsOpen(asset);
-        return;
-      }
-      if (!bookMarkAsset && !asset) {
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            detailsFetcher.load(`/api/markets/asset-stats/${query.details}`);
-          }, 100); // page not found 방지용 딜레이
-        });
-      }
-    } else if (!query.details && open) {
-      handleDetailsClose();
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.search]);
+  }, [initialDetails, tickersInitialized]);
 
   return (
     <div className="relative pb-8">
