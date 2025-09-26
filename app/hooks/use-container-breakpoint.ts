@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 /** Tailwind 기본값 (px) — 자유롭게 교체 가능 */
 const DEFAULT_BREAKPOINTS = {
@@ -57,7 +57,7 @@ export function useContainerBreakpoints(options: Options = {}): Result {
     return { entries, names, values };
   }, [breakpoints]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ref.current) return;
 
     let frame = 0;

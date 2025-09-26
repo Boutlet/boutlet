@@ -18,7 +18,7 @@ export default function useChart({
   base,
   quote,
   unit: initialUnit,
-  limit = 125,
+  limit,
 }: UseChartArgs) {
   const [mode, setMode] = useState<ChartMode>('candle');
   const [unit, setUnit] = useState<CommonCandleUnit>(initialUnit);

@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggl
 import MotionCandleChart from '~/components/motion/chart';
 import CandleChart from '~/components/svg/links/candle-chart.svg?react';
 import LineChart from '~/components/svg/links/line-chart.svg?react';
+import { Skeleton } from '~/components/ui/skeleton';
 import {
   Tooltip,
   TooltipContent,
@@ -53,7 +54,7 @@ export default function CryptoChart({
   const { t } = useCryptoLoaderData();
   const { ref, width } = useContainerBreakpoints();
   const aspectRatio = useMemo(() => {
-    if (!width || width <= 0) return 3;
+    if (!width || width <= 0) return 0;
     if (width <= 425) return 1;
     if (width <= 678) return 2;
     if (width <= 1024) return 3;
@@ -61,6 +62,7 @@ export default function CryptoChart({
     return 5;
   }, [width]);
   const limit = useMemo(() => {
+    if (!aspectRatio || aspectRatio <= 0) return 0;
     if (aspectRatio === 1) return 50;
     if (aspectRatio === 2) return 100;
     if (aspectRatio === 3) return 150;
@@ -232,22 +234,26 @@ export default function CryptoChart({
           </ToggleGroup>
         </div>
       </div>
-      <MotionCandleChart
-        isLoading={isLoading}
-        candles={candles ?? []}
-        exchange={exchange as Exchange}
-        pair={`${base}/${quote}`}
-        mode={mode}
-        priceScale={ps}
-        aspectRatio={aspectRatio}
-        padding={
-          aspectRatio === 1
-            ? { top: 8, right: 2, bottom: 8, left: 4 }
-            : { top: 8, right: 4, bottom: 8, left: 8 }
-        }
-        axisR={axisR}
-        labelClassName={labelClassName}
-      />
+      {aspectRatio ? (
+        <MotionCandleChart
+          isLoading={isLoading}
+          candles={candles ?? []}
+          exchange={exchange as Exchange}
+          pair={`${base}/${quote}`}
+          mode={mode}
+          priceScale={ps}
+          aspectRatio={aspectRatio}
+          padding={
+            aspectRatio === 1
+              ? { top: 8, right: 2, bottom: 8, left: 4 }
+              : { top: 8, right: 4, bottom: 8, left: 8 }
+          }
+          axisR={axisR}
+          labelClassName={labelClassName}
+        />
+      ) : (
+        <Skeleton className="aspect-square h-auto w-full @2xl:aspect-2/1 @5xl:aspect-3/1" />
+      )}
     </div>
   );
 }

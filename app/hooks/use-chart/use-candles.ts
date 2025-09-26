@@ -23,7 +23,7 @@ export default function useCandles({
   base,
   quote,
   unit,
-  limit = 125,
+  limit,
 }: UseCandlesArgs) {
   const [isLoading, setIsLoading] = useState(false);
   const isFetchingRef = useRef(false);
@@ -37,15 +37,14 @@ export default function useCandles({
   }, []);
 
   useEffect(() => {
+    if (!limit) return;
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     setIsLoading(true);
     const query = formatQuery({ exchange, base, quote, unit, limit });
     fetchCandles(query)
       .then((data) => {
-        if (data.items) {
-          setCandles(data.items);
-        }
+        if (data.items) setCandles(data.items);
         setIsLoading(false);
         isFetchingRef.current = false;
       })
