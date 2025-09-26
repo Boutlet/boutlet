@@ -1,7 +1,7 @@
 import type { Document } from 'mongoose';
 import { Schema } from 'mongoose';
 
-import { SocialType } from '~/common/constants';
+import { ArticleType, LengthType, SocialType } from '~/common/constants';
 
 import { generateModel, MongoDB } from '../mongoose';
 import type { AssetStat } from './asset-stat';
@@ -23,6 +23,7 @@ export interface Social extends Document {
   type: SocialType;
   lang: 'en' | 'ko';
   title?: string;
+  titleKo?: string; // 한국어 제목
   preview?: string;
   content?: string;
   structure?: SocialStructure;
@@ -42,8 +43,13 @@ export interface Social extends Document {
   social?: Social; // 원본 포스트 (repost인 경우)
   provider?: SocialProvider;
   externalPost?: ExternalPost;
-  aiSummary?: string; // AI 요약
-  aiSummaryKo?: string; // AI 요약 (한국어)
+  articleType?: ArticleType; // 뉴스의 경우 기사 유형 (AI가 분류)
+  postType?: string; // 포스트 유형 (AI가 분류)
+  lengthType?: LengthType; // 포스트 길이 유형 (AI input 토큰 수로 분류)
+  aiSummary?: string; // AI 간단 요약
+  aiSummaryKo?: string; // AI 간단 요약 (한국어)
+  aiReview?: string; // AI 상세 요약 (lengthType이 long인 경우)
+  aiReviewKo?: string; // AI 상세 요약 (한국어)
   aiRelatedSymbols?: string[]; // AI 관련 심볼
   trendingScore: number;
   likeCount: number;
@@ -61,23 +67,26 @@ export interface Social extends Document {
 // MeiliSearch 인터페이스
 export interface SearchableSocial {
   _id: string;
-  id: number; // ObjectId의 숫자형
+  id?: number; // ObjectId의 숫자형
   authorId?: string;
   authorName?: string;
   authors?: string[];
-  type: SocialType;
-  lang: 'en' | 'ko';
+  type?: SocialType;
+  lang?: 'en' | 'ko';
   title?: string;
+  titleKo?: string; // 한국어 제목
   preview?: string;
-  relatedSymbols: string[];
-  categories: string[];
-  tags: string[];
+  relatedSymbols?: string[];
+  categories?: string[];
+  tags?: string[];
   urgency?: number;
   provider?: string; // provider slug
+  articleType?: ArticleType;
+  postType?: string;
   aiSummary?: string;
   aiRelatedSymbols?: string[];
   visibility?: boolean;
-  status: 'draft' | 'published' | 'archived';
+  status?: 'draft' | 'published' | 'archived';
   trendingScore?: number;
   trendedAt?: number;
   publishedAt?: number;
@@ -119,8 +128,13 @@ const socialSchema = new Schema<Social>({
   social: { type: Schema.Types.ObjectId, ref: 'Social' },
   provider: { type: Schema.Types.ObjectId, ref: 'SocialProvider' },
   externalPost: { type: externalPostSchema },
+  articleType: { type: String, enum: Object.values(ArticleType) },
+  postType: { type: String },
+  lengthType: { type: String, enum: Object.values(LengthType) },
   aiSummary: { type: String },
   aiSummaryKo: { type: String },
+  aiReview: { type: String },
+  aiReviewKo: { type: String },
   aiRelatedSymbols: { type: [String], default: [] },
   trendingScore: { type: Number, default: 0 },
   likeCount: { type: Number, default: 0 },

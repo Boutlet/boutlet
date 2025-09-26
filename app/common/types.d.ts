@@ -18,6 +18,7 @@ export interface ItemsData<T = any> {
   next?: string | null;
   nextOffset?: number;
   nextPage?: number;
+  cursor?: string | null;
   items: T[];
 }
 

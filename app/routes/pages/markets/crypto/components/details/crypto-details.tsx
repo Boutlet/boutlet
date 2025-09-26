@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import type { Currency } from '~/common/config';
 import { Exchange, ExchangeType, OrderBy, SocialType } from '~/common/constants';
+import type { ItemsData } from '~/common/types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
@@ -18,7 +19,7 @@ import useObserver from '~/hooks/use-observer';
 import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerStore } from '~/hooks/use-tickers/types/types';
 import { getPriceScale } from '~/lib/price-scale';
-import { cn, formatQuery } from '~/lib/utils';
+import { cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 
 import type { ClientAssetStat } from '../../../types/crypto';
@@ -261,19 +262,13 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
   const [cryptoNewsCursor, setCryptoNewsCursor] = useState<string | null>(null);
   const isNewsFetching = useRef(false);
-  const { fetcher: initialNewsFetcher, isLoading: initialNewsLoading } = useEasyFetcher<
-    typeof socialListLoader
-  >((data) => {
-    if (data.message) return console.error(data.message);
-    if (data.items) {
-      setCryptoNews(data.items as unknown as ClientSocial[]);
-      setCryptoNewsCursor(data.cursor || null);
-    }
-    setIsInitializedNews(true);
-    isNewsFetching.current = false;
-  });
+  // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
+  const fetchInitialNews = useCallback(async (query: string) => {
+    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials?${query}`);
+    return data;
+  }, []);
   useEffect(() => {
-    if (initialNewsLoading || isNewsFetching.current) return;
+    if (isNewsFetching.current) return;
     isNewsFetching.current = true;
     const query = formatQuery({
       orderBy: OrderBy.DESC,
@@ -281,9 +276,16 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       symbols: [crypto.asset.symbol],
       lang: language,
     });
-    requestAnimationFrame(() => {
-      initialNewsFetcher.load(`/api/socials?${query}`);
-    });
+    fetchInitialNews(query)
+      .then((data) => {
+        if (data.items) {
+          setCryptoNews(data.items as unknown as ClientSocial[]);
+          setCryptoNewsCursor(data.cursor || null);
+        }
+        setIsInitializedNews(true);
+        isNewsFetching.current = false;
+      })
+      .catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crypto]);
 

@@ -32,12 +32,12 @@ export default function useChart({
 
   const timeId = useRef<NodeJS.Timeout | null>(null);
   useEffect(() => {
-    if (timeId.current) clearTimeout(timeId.current);
-    timeId.current = setTimeout(() => {
+    if (timeId.current) clearInterval(timeId.current);
+    timeId.current = setInterval(() => {
       crank();
     }, 10_000);
     return () => {
-      if (timeId.current) clearTimeout(timeId.current);
+      if (timeId.current) clearInterval(timeId.current);
     };
   }, [crank]);
 

@@ -129,6 +129,18 @@ export enum SocialType {
   DISCORD = 'discord',
 }
 
+export enum ArticleType {
+  FACTUAL = 'factual', // 객관적 사실 전달
+  OPINION = 'opinion', // 기자 견해/분석
+  EDITORIAL = 'editorial', // 사설/칼럼
+  ADVERTORIAL = 'advertorial', // 광고성 기사
+}
+
+export enum LengthType {
+  SHORT = 'short',
+  LONG = 'long',
+}
+
 // * 법정 자산 심볼
 export enum Fiat {
   USD = Asset.USD,
