@@ -43,7 +43,7 @@ export interface Asset extends Document {
 // MeiliSearch 인터페이스
 export interface SearchableAsset {
   _id: string;
-  id: number; // ObjectId의 숫자형
+  id?: number; // ObjectId의 숫자형
   slug?: string;
   symbol?: string;
   name?: string;

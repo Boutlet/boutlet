@@ -81,6 +81,8 @@ export default function NetworkIcon({ network, className }: Props) {
     case 'bitcoin-cash':
     case 'hedera':
     case 'stacks':
+    case 'xdc':
+    case 'stellar':
       return (
         <div className={cn('relative', className)}>
           <NetworkSvg

@@ -57,4 +57,8 @@ export const NETWORKS_OPTIONS: { label: string; value: Network }[] = [
     label: Network.LINEA,
     value: Network.LINEA,
   },
+  {
+    label: Network.BSC,
+    value: Network.BSC,
+  },
 ];
