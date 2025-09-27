@@ -18,10 +18,6 @@ export const NETWORKS_OPTIONS: { label: string; value: Network }[] = [
     value: Network.SOLANA,
   },
   {
-    label: Network.POLYGON,
-    value: Network.POLYGON,
-  },
-  {
     label: Network.ARBITRUM,
     value: Network.ARBITRUM,
   },
@@ -46,16 +42,21 @@ export const NETWORKS_OPTIONS: { label: string; value: Network }[] = [
     value: Network.COSMOS,
   },
   {
-    label: Network.TRON,
-    value: Network.TRON,
-  },
-  {
     label: Network.SUI,
     value: Network.SUI,
   },
   {
     label: Network.LINEA,
     value: Network.LINEA,
+  },
+  {
+    label: Network.POLYGON,
+    value: Network.POLYGON,
+  },
+
+  {
+    label: Network.TRON,
+    value: Network.TRON,
   },
   {
     label: Network.BSC,
