@@ -38,6 +38,7 @@ export default function useForexTickers({ initialRates }: UseForexArgs) {
           lastPriceChange: item.lastPriceChange,
           lastPriceChangePercent: item.lastPriceChangePercent,
           volume24h: item.volume24h,
+          volumeQuote24h: item.volumeQuote24h,
           time: item.time?.getTime() ?? item.updatedAt.getTime(),
         };
       }
@@ -59,6 +60,7 @@ export default function useForexTickers({ initialRates }: UseForexArgs) {
           lastPriceChange: 0,
           lastPriceChangePercent: 0,
           volume24h: 0,
+          volumeQuote24h: 0,
           time: 0,
         };
       });
@@ -89,6 +91,7 @@ export default function useForexTickers({ initialRates }: UseForexArgs) {
             lastPriceChange: item.lastPriceChange,
             lastPriceChangePercent: item.lastPriceChangePercent,
             volume24h: item.volume24h,
+            volumeQuote24h: item.volumeQuote24h,
             time: item.time?.getTime() ?? item.updatedAt.getTime(),
           };
         }

@@ -1,5 +1,5 @@
 // import AssetModel, { type SearchableAsset } from '~/.server/db/mongoose/models/asset';
-// import { assetIndex, MeiliIndex, search } from '~/.server/lib/meilisearch';
+// import { assetIndex } from '~/.server/lib/meilisearch';
 import { env } from '~/.server/lib/utils';
 
 export const loader = async () => {
@@ -8,13 +8,13 @@ export const loader = async () => {
   }
 
   // const data = await AssetModel().findOneAndUpdate(
-  //   { symbol: '0G' },
+  //   { symbol: 'FDUSD' },
   //   {
   //     $set: {
   //       // types: ['native', 'token'],
   //       // descriptionKo:
   //       //   '비트코인 캐시(BCH)는 2017년 비트코인에서 분리되었습니다. 큰 블록 크기로 빠르고 저렴한 수수료 거래를 목표로 합니다.',
-  //       networks: ['0g'],
+  //       networks: ['ethereum', 'solana', 'arbitrum', 'sui', 'ton', 'bsc'],
   //       categories: ['layer-1', 'ai'],
   //       // tags: ['bitcoin-forked', 'utxo', 'mineable'],
   //     },

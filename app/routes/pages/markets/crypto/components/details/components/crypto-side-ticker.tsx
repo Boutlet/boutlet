@@ -51,8 +51,6 @@ export default memo(function CryptoSideTicker({
     isMounted.current = true;
   }, [diff]);
 
-  // const isStableCoin = crypto.asset.types.includes(AssetType.STABLE);
-
   return (
     <div
       className={cn('inline-flex items-start gap-[1px] @lg:gap-[2px]', {
