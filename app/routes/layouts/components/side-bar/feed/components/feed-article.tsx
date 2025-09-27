@@ -167,7 +167,7 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
         </div>
       </div>
 
-      <section className="mt-10 space-y-3.5 rounded-xl border bg-accent/85 px-4 py-5 t:mt-14 dark:bg-accent/60">
+      <section className="mt-10 space-y-3.5 rounded-xl border bg-accent/80 px-4 py-5 t:mt-14 dark:bg-accent/60">
         <h6 className="mb-2.5 flex items-center gap-1.5 text-[13px] font-medium tracking-tight text-muted-foreground/80">
           <Ai className="size-3 text-foreground/60" />
           <span className="pt-[1px]">{t.assistant.aiSummary}</span>
