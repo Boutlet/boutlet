@@ -11,7 +11,6 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import useForexTickers from '~/hooks/use-tickers/use-forex-tickers';
-import { cn } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
@@ -62,10 +61,10 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
   return (
     <div className="flex items-center justify-between">
       {/* 스테이블코인 전용 환율 티커 */}
-      <div className={cn('flex items-center gap-2')}>
+      <div className="flex items-center gap-1.5 pl-1 @lg:gap-2">
         <ForexAvatar base={forexTicker.base} quote={forexTicker.quote} size="xs" />
         <div className="shrink-1 truncate text-left">
-          <h3 className="flex items-center truncate text-sm font-medium tracking-tight text-foreground/80">
+          <h3 className="flex items-center truncate text-xs font-medium tracking-tight text-foreground/80 @lg:text-sm">
             <span>{`${forexTicker.base}/${forexTicker.quote} ${t.words.forex}`}</span>
             <Tooltip>
               <TooltipTrigger
