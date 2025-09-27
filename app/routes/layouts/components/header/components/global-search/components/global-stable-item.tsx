@@ -7,11 +7,12 @@ import FiatValue from '~/components/ui/fiat-value';
 import { Link } from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
-import { cn, formatQuery } from '~/lib/utils';
+import { bts, cn, formatQuery } from '~/lib/utils';
 import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 
 interface Props {
+  orderBy: OrderBy;
   asset: ClientAsset;
   assetStat: ClientAssetStat;
   ticker?: ClientTicker;
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export default function GlobalStableItem({
+  orderBy,
   asset,
   assetStat,
   ticker,
@@ -36,8 +38,8 @@ export default function GlobalStableItem({
         search:
           '?' +
           formatQuery({
-            orderBy: OrderBy.VOLUME,
-            group: 'stablecoin',
+            orderBy,
+            details: bts(assetStat._id),
           }),
       }}
     >

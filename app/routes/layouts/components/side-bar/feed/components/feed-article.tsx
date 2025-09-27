@@ -150,6 +150,7 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
                         ticker={stableTickers.find(
                           (t) => t.base === ras.asset.symbol && t.quote === currency,
                         )}
+                        orderBy={OrderBy.VOLUME}
                       />
                     ) : (
                       <GlobalCryptoItem

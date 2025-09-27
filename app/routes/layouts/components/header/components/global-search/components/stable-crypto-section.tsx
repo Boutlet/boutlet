@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { OrderBy } from '~/common/constants';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
@@ -64,6 +65,7 @@ export default function StableCryptoSection({
                     : null
               }
               onClick={onClose}
+              orderBy={OrderBy.VOLUME}
             />
           ))}
         <GlobalForexItem
