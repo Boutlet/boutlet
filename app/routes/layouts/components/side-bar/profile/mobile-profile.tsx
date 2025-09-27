@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 
@@ -14,6 +15,14 @@ export default function MobileProfile() {
   const [language, setLanguage] = useLanguage();
   const [theme, setTheme] = useTheme();
   const [currency, setCurrency] = useCurrency();
+
+  const prevLanguage = useRef(language);
+  useEffect(() => {
+    if (prevLanguage.current !== language && window) {
+      window.location.reload();
+    }
+    prevLanguage.current = language;
+  }, [language]);
 
   return (
     <div className="w-full">

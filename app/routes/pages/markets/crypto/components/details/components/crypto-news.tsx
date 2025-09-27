@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -85,6 +85,15 @@ interface CryptoNewsItemProps {
 
 const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemProps) => {
   const { t } = useCryptoLoaderData();
+  const relatedAssetStats = useMemo(() => {
+    const map = new Map<string, ClientAssetStat>();
+    item.relatedAssetStats.forEach((ras) => {
+      if (!map.has(ras.asset.symbol)) {
+        map.set(ras.asset.symbol, ras as ClientAssetStat);
+      }
+    });
+    return Array.from(map.values());
+  }, [item.relatedAssetStats]);
 
   return (
     <Button
@@ -109,9 +118,9 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
             </PreviewCardContent>
           </PreviewCard>
         </div>
-      ) : item.relatedAssetStats.length > 0 ? (
+      ) : relatedAssetStats.length > 0 ? (
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden d:h-11 d:w-11">
-          <CryptoAvatars cryptos={item.relatedAssetStats as ClientAssetStat[]} />
+          <CryptoAvatars cryptos={relatedAssetStats as ClientAssetStat[]} />
         </div>
       ) : null}
       <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">

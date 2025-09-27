@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
@@ -29,6 +29,14 @@ export default function Profile() {
   const [theme, setTheme] = useTheme();
   const [currency, setCurrency] = useCurrency();
   const [step, setStep] = useState<ProfileStep>('main');
+
+  const prevLanguage = useRef(language);
+  useEffect(() => {
+    if (prevLanguage.current !== language && window) {
+      window.location.reload();
+    }
+    prevLanguage.current = language;
+  }, [language]);
 
   return (
     <DropdownMenu

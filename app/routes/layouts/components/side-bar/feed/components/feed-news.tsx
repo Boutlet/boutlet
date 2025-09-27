@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -118,6 +118,15 @@ interface FeedNewsItemProps {
 
 const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps) => {
   const { t } = useRootLoaderData();
+  const relatedAssetStats = useMemo(() => {
+    const map = new Map<string, ClientAssetStat>();
+    item.relatedAssetStats.forEach((ras) => {
+      if (!map.has(ras.asset.symbol)) {
+        map.set(ras.asset.symbol, ras as ClientAssetStat);
+      }
+    });
+    return Array.from(map.values());
+  }, [item.relatedAssetStats]);
 
   return (
     <Button
@@ -148,14 +157,14 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
             </PreviewCardContent>
           </PreviewCard>
         </div>
-      ) : item.relatedAssetStats.length > 0 ? (
+      ) : relatedAssetStats.length > 0 ? (
         <div
           className={cn(
             'flex shrink-0 items-center justify-center overflow-hidden',
             'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
           )}
         >
-          <FeedAvatars cryptos={item.relatedAssetStats as ClientAssetStat[]} />
+          <FeedAvatars cryptos={relatedAssetStats as ClientAssetStat[]} />
         </div>
       ) : null}
       <div
