@@ -8,6 +8,8 @@ import SocialModel from './models/social';
 import SocialProviderModel from './models/social-provider';
 import ScrapHistoryModel from './models/stores/scrap-history';
 import ScrapStoreModel from './models/stores/scrap-store';
+import TgChannelModel from './models/tg-channel';
+import TgMessageModel from './models/tg-message';
 import TickerModel from './models/ticker';
 import TopAssetModel from './models/top-asset';
 import TopCollectionModel from './models/top-collection';
@@ -22,6 +24,8 @@ export const loadMongoose = () => {
   CollectionModel();
   CollectionActivityModel();
   CollectibleModel();
+  TgChannelModel();
+  TgMessageModel();
   ScrapIssueModel();
   ScrapStoreModel();
   ScrapHistoryModel();
