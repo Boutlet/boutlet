@@ -14,6 +14,7 @@ interface BlurFadeInContentProps {
   children: React.ReactNode;
   opacityDuration?: number;
   filterDuration?: number;
+  exitEffect?: boolean;
   className?: string;
   ref?: React.Ref<HTMLDivElement>;
 }
@@ -22,6 +23,7 @@ export const BlurFadeInContent = ({
   children,
   opacityDuration = 0.15,
   filterDuration = 0.22,
+  exitEffect = false,
   className,
   ref,
 }: BlurFadeInContentProps) => {
@@ -37,6 +39,18 @@ export const BlurFadeInContent = ({
           filter: { duration: filterDuration },
         },
       }}
+      exit={
+        exitEffect
+          ? {
+              opacity: 0,
+              filter: 'blur(5px)',
+              transition: {
+                opacity: { duration: opacityDuration },
+                filter: { duration: filterDuration },
+              },
+            }
+          : undefined
+      }
       className={cn('h-full will-change-[opacity,filter]', className)}
     >
       {children}

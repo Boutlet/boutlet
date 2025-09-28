@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuInfo } from 'react-icons/lu';
 
+import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import Send from '~/components/svg/send.svg?react';
 import { Button } from '~/components/ui/button';
 // import { Label } from '~/components/ui/label';
@@ -14,6 +15,7 @@ import { Separator } from '~/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import type { ClientAiChat } from '~/hooks/use-ai/types/ai';
 import { useClickAway } from '~/hooks/use-click-away';
+import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -31,6 +33,7 @@ export default function Prompt({
   submit /* , onModeChange */,
 }: Props) {
   const { t } = useRootLoaderData();
+  const [language] = useLanguage();
   const formRef = useRef<HTMLFormElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const [isComposing, setIsComposing] = useState(false); // IME 조합 상태
@@ -134,6 +137,29 @@ export default function Prompt({
     }
   });
 
+  // * placeholder 애니메이션
+  const placeholders = useMemo(() => {
+    return t.sideBar.ai.promptPlaceholder;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
+  const [index, setIndex] = useState(0);
+  const [show, setShow] = useState(true);
+  const HOLD_MS = 4000; // 각 placeholder가 화면에 머무는 시간
+  const GAP_MS = 600; // 사라졌다가 다시 나타나기까지의 공백 시간
+  useEffect(() => {
+    const t1 = setTimeout(() => {
+      setShow(false);
+    }, HOLD_MS);
+    const t2 = setTimeout(() => {
+      setIndex((i) => (i + 1) % placeholders.length);
+      setShow(true);
+    }, HOLD_MS + GAP_MS);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [index, placeholders]);
+
   return (
     <form
       ref={formRef}
@@ -146,6 +172,23 @@ export default function Prompt({
       )}
       onClick={handleClick}
     >
+      {/* 애니메이션 되는 placeholder */}
+      <div className="pointer-events-none absolute top-5.5 left-3.5 -translate-y-1/2 overflow-hidden text-muted-foreground">
+        {isEmpty && !isStreaming && (
+          <BlurFadeIn>
+            {show && (
+              <BlurFadeInContent
+                key={index}
+                filterDuration={0.27}
+                opacityDuration={0.19}
+                exitEffect
+              >
+                <span className="text-base md:text-sm">{placeholders[index]}</span>
+              </BlurFadeInContent>
+            )}
+          </BlurFadeIn>
+        )}
+      </div>
       <textarea
         name="prompt-text"
         ref={textAreaRef}
@@ -155,7 +198,6 @@ export default function Prompt({
         onCompositionEnd={() => setIsComposing(false)}
         onFocus={() => setIsFocused(true)}
         className="min-h-9 w-full resize-none text-base outline-none placeholder:text-muted-foreground md:text-sm"
-        placeholder={t.sideBar.ai.promptPlaceholder}
       />
       <div className="flex items-center justify-between">
         <div className="relative flex items-center">
