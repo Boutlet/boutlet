@@ -452,6 +452,9 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* @4xl미만 코인스탯 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
+          <CryptoInsights
+            name={language === 'ko' ? crypto.asset.nameKo : crypto.asset.name}
+          />
           <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
           <CryptoDesc crypto={crypto} />
         </div>
