@@ -1,5 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+import { AiChatMode } from '@prisma/client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouteLoaderData } from 'react-router';
 
 import { AiStreamType } from '~/common/constants';
@@ -10,6 +12,7 @@ import type { loader } from '~/root';
 import type { action as AiChatAction } from '~/routes/ai/ai-chat';
 import type { loader as AiChatListLoader } from '~/routes/ai/ai-chat-list';
 import type { loader as AiMessageListLoader } from '~/routes/ai/ai-message-list';
+import { useGlobalPromptStore } from '~/stores/use-global-prompt-store';
 
 import type { ClientAiChat, ClientAiMessage } from './types/ai';
 
@@ -120,6 +123,12 @@ export default function useAi() {
     async (text: string, mode: string, activeChatId?: string) => {
       if (isStreaming) return;
       setIsStreaming(true);
+      if (!activeChatId) {
+        flushSync(() => {
+          setAiMessages([]);
+          changeActiveAiChat(null);
+        });
+      }
       const query = formatQuery({
         aiChatId: activeChatId,
         mode,
@@ -259,6 +268,14 @@ export default function useAi() {
     },
     [isStreaming],
   );
+
+  // TODO: 임시 글로벌 프롬프트
+  const { setGlobalPrompt } = useGlobalPromptStore();
+  useEffect(() => {
+    setGlobalPrompt((text: string) => {
+      return submit(text, AiChatMode.agent);
+    });
+  }, [submit]);
 
   return {
     recentlyAiChats,
