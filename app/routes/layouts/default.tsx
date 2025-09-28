@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   type BlockerFunction,
   type LoaderFunctionArgs,
@@ -14,8 +14,10 @@ import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useQueries from '~/hooks/use-queries';
 import { useResizable } from '~/hooks/use-resizable';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
+import { useToast } from '~/hooks/use-toast';
 import { cn } from '~/lib/utils';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
@@ -107,6 +109,36 @@ export default function DefaultLayout() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocker]);
+
+  // AI 사용 가이드 알림 메세지
+  const { t, recentlyAiChats } = useRootLoaderData();
+  const toast = useToast();
+  const added = useRef(false);
+  useEffect(() => {
+    if (recentlyAiChats instanceof Promise) {
+      recentlyAiChats.then((chats) => {
+        if (chats.length === 0) {
+          if (added.current) return;
+          setTimeout(() => {
+            const id = toast.add({
+              title: t.sideBar.ai.firstChat.title,
+              description: t.sideBar.ai.firstChat.description,
+              timeout: 60_000,
+              actionProps: {
+                children: t.sideBar.ai.firstChat.startChat,
+                onClick: () => {
+                  toast.close(id);
+                  handleTabChange(SideBarTab.AI);
+                },
+              },
+            });
+          }, 10_000);
+          added.current = true;
+        }
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recentlyAiChats]);
 
   const isDesktop = useDesktopQuery();
 
