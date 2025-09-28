@@ -180,7 +180,7 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
 
       <section className="mt-10 line-clamp-5 space-y-4 [mask-image:linear-gradient(to_bottom,black,black_35%,transparent)] t:mt-14">
         {blocks.map((b, idx) => (
-          <div key={idx} className="text-sm text-foreground/80">
+          <div key={idx} className="text-sm text-foreground/80 select-none">
             <BlockView key={idx} block={b} onFullscreen={handleImageClick} />
           </div>
         ))}
