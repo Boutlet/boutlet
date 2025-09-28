@@ -1,5 +1,4 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { AiChatMode } from '@prisma/client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouteLoaderData } from 'react-router';
@@ -273,7 +272,7 @@ export default function useAi() {
   const { setGlobalPrompt } = useGlobalPromptStore();
   useEffect(() => {
     setGlobalPrompt((text: string) => {
-      return submit(text, AiChatMode.agent);
+      return submit(text, 'agent');
     });
   }, [submit]);
 

@@ -1902,9 +1902,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@prisma/client@npm:6.12.0":
-  version: 6.12.0
-  resolution: "@prisma/client@npm:6.12.0"
+"@prisma/client@npm:6.16.2":
+  version: 6.16.2
+  resolution: "@prisma/client@npm:6.16.2"
   peerDependencies:
     prisma: "*"
     typescript: ">=5.1.0"
@@ -1913,7 +1913,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/eabdfc89e9de0b31ae8997811d0ad36650d1f70b46d6852f05d53e963d3b6c3d6b7849bb720ed5df74f9e8173b659f6d4f8c7611ddca20cf68bb8f191cc9c8b3
+  checksum: 10c0/2d3356d18de6411dc61b701dfea2a4fc052913f7f7c6019d4cf477a2d391c7ca0adf1601f1d2b9030b5a1c2479b4d7d5b128e1b413218c1b12cd58f1091d2d1a
   languageName: node
   linkType: hard
 
@@ -4411,7 +4411,7 @@ __metadata:
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@floating-ui/react": "npm:^0.27.16"
     "@google/genai": "npm:^1.11.0"
-    "@prisma/client": "npm:6.12.0"
+    "@prisma/client": "npm:6.16.2"
     "@react-router/dev": "npm:^7.6.0"
     "@react-router/node": "npm:^7.6.0"
     "@react-router/serve": "npm:^7.6.0"
