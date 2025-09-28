@@ -19,6 +19,8 @@ interface SearchSocialArgs {
   tags?: string[];
   visibility?: boolean;
   status?: 'draft' | 'published' | 'archived';
+  from?: Date;
+  to?: Date;
   cursor?: string | null;
   select?: string[];
 }
@@ -34,6 +36,8 @@ export const searchSocials = async ({
   tags,
   visibility = true,
   status = 'published',
+  from,
+  to,
   cursor,
   select,
 }: SearchSocialArgs) => {
@@ -72,6 +76,12 @@ export const searchSocials = async ({
     }
     if (status) {
       filters.push(`status = "${status}"`);
+    }
+    if (from) {
+      filters.push(`publishedAt >= ${from.getTime()}`);
+    }
+    if (to) {
+      filters.push(`publishedAt <= ${to.getTime()}`);
     }
     return filters;
   })();

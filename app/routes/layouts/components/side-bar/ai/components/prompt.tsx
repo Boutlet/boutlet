@@ -3,14 +3,14 @@ import { LuInfo } from 'react-icons/lu';
 
 import Send from '~/components/svg/send.svg?react';
 import { Button } from '~/components/ui/button';
-import { Label } from '~/components/ui/label';
+// import { Label } from '~/components/ui/label';
 import {
   PreviewCard,
   PreviewCardContent,
   PreviewCardTrigger,
 } from '~/components/ui/preview-card';
 import { Separator } from '~/components/ui/separator';
-import { Switch } from '~/components/ui/switch';
+// import { Switch } from '~/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import type { ClientAiChat } from '~/hooks/use-ai/types/ai';
 import { useClickAway } from '~/hooks/use-click-away';
@@ -25,7 +25,11 @@ interface Props {
   submit: (content: string, mode: string, activeAiChat?: string) => void;
 }
 
-export default function Prompt({ activeChat, isStreaming, submit, onModeChange }: Props) {
+export default function Prompt({
+  activeChat,
+  isStreaming,
+  submit /* , onModeChange */,
+}: Props) {
   const { t } = useRootLoaderData();
   const formRef = useRef<HTMLFormElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -79,12 +83,12 @@ export default function Prompt({ activeChat, isStreaming, submit, onModeChange }
       setMode('agent');
     }
   }, [activeChat]);
-  const toggleModeChange = () => {
-    if (activeChat) {
-      onModeChange(activeChat.id, mode === 'chat' ? 'agent' : 'chat');
-    }
-    setMode((prev) => (prev === 'chat' ? 'agent' : 'chat'));
-  };
+  // const toggleModeChange = () => {
+  //   if (activeChat) {
+  //     onModeChange(activeChat.id, mode === 'chat' ? 'agent' : 'chat');
+  //   }
+  //   setMode((prev) => (prev === 'chat' ? 'agent' : 'chat'));
+  // };
 
   const isMobile = useMobileQuery();
 
@@ -156,16 +160,17 @@ export default function Prompt({ activeChat, isStreaming, submit, onModeChange }
       <div className="flex items-center justify-between">
         <div className="relative flex items-center">
           {/* Chat/Agent 모드 스위치 */}
-          <Label className="text-xs text-muted-foreground">
+          {/* ? 에이전트 모드 고정으로 사용 */}
+          {/* <Label className="text-xs text-muted-foreground">
             <Switch checked={mode === 'agent'} onCheckedChange={toggleModeChange} />
             {mode === 'chat' ? t.words.chat : t.words.agent}
-          </Label>
+          </Label> */}
 
           {/* 모델 정보 */}
           <PreviewCard delay={300}>
-            <PreviewCardTrigger className="absolute left-27 flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
+            <PreviewCardTrigger className="absolute left-0 flex items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground">
               {t.words.model}
-              <LuInfo className="h-3 w-3" />
+              <LuInfo className="h-2.5 w-2.5" />
             </PreviewCardTrigger>
             <PreviewCardContent className="w-68">
               <p className="text-xs text-muted-foreground/80">{t.sideBar.ai.modelDesc}</p>
