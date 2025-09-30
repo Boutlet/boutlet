@@ -1,0 +1,31 @@
+enum UserKind {
+  human
+  agent
+}
+
+model User {
+  id String @id @default(cuid())
+
+  // 사용자 정보
+  kind  UserKind @default(human)
+  email String   @db.VarChar(320)
+  name  String   @db.VarChar(100)
+
+  // 관리 필드
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  deletedAt DateTime? @db.Timestamptz
+
+  // 추가 메타데이터
+  metadata Json? @db.JsonB
+
+  // 릴레이션
+  visitors    Visitor[]
+  credentials UserCredential[]
+  aiChats     AiChat[]
+  aiUsage     AiUsage?
+
+  @@index([email])
+  @@map("users")
+}

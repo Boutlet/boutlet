@@ -18,7 +18,7 @@ enum AiChatStatus {
 model AiChat {
   id        String  @id @default(cuid())
   visitorId String?
-  // TODO: userId
+  userId    String?
 
   // 대화 메타데이터
   title        String?    @db.VarChar(200) // 대화 세션 제목
@@ -52,6 +52,7 @@ model AiChat {
 
   // 릴레이션
   visitor  Visitor?    @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  user     User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages AiMessage[]
 
   // 인덱스

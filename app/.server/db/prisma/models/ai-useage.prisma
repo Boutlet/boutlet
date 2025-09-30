@@ -7,7 +7,7 @@ enum AiPlanType {
 model AiUsage {
   id        String @id @default(cuid())
   visitorId String @unique
-  // TODO: userId
+  userId    String @unique
 
   // 누적 사용량
   totalChats    Int     @default(0) // 총 챗 세션 수
@@ -46,6 +46,7 @@ model AiUsage {
 
   // 릴레이션
   visitor Visitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([lastResetDate])
   @@index([isBlocked])

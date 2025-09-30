@@ -1,4 +1,6 @@
 import AssetModel from './models/asset';
+import AssetReferenceModel from './models/asset-reference';
+import AssetStatModel from './models/asset-stat';
 import CollectibleModel from './models/collectible';
 import CollectionModel from './models/collection';
 import CollectionActivityModel from './models/collection-activity';
@@ -19,6 +21,8 @@ export const loadMongoose = () => {
   TickerModel();
   TopAssetModel();
   AssetModel();
+  AssetStatModel();
+  AssetReferenceModel();
   TopCollectionModel();
   CollectionBoardModel();
   CollectionModel();

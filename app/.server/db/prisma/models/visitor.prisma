@@ -1,7 +1,8 @@
 model Visitor {
-  id          String @id @default(cuid())
-  fingerprint String @unique @db.VarChar(100) // 방문자 고유 식별자
-  name        String @db.VarChar(100) // 방문자 이름
+  id          String  @id @default(cuid())
+  userId      String? // 연결된 User ID (로그인한 사용자일 경우)
+  fingerprint String  @unique @db.VarChar(100) // 방문자 고유 식별자
+  name        String  @db.VarChar(100) // 방문자 이름 (게스트 이름 랜덤 부여)
 
   // 접속 정보
   ipAddress String @db.Inet
@@ -22,10 +23,10 @@ model Visitor {
 
   // 접속 패턴
   referrer      String? @db.Text
-  landingPage   String  @db.VarChar(500)
-  landingSearch String? @db.VarChar(500)
-  currentPage   String  @db.VarChar(500)
-  currentSearch String? @db.VarChar(500)
+  landingPage   String  @db.Text
+  landingSearch String? @db.Text
+  currentPage   String  @db.Text
+  currentSearch String? @db.Text
   visitCount    Int     @default(1)
   pageViews     Int     @default(1)
 
@@ -50,6 +51,7 @@ model Visitor {
   metadata Json? @db.JsonB
 
   // 릴레이션
+  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   aiChats AiChat[]
   aiUsage AiUsage?
 
