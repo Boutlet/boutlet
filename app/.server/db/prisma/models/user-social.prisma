@@ -1,0 +1,36 @@
+enum SocialStatus {
+  draft
+  published
+  archived
+}
+
+model UserSocial {
+  id     String @id @default(cuid())
+  userId String
+
+  // mongoDB 문서 아이디 (문서 구조체는 mongoDB에 저장)
+  docId String @unique @db.VarChar(100)
+
+  // 관리 필드
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  // 게시 정보 (mongoDB와 동기화 필요)
+  visibility  Boolean      @default(true) // 공개 여부
+  status      SocialStatus @default(draft) // 상태
+  publishedAt DateTime?    @db.Timestamptz
+
+  // 댓글 수
+  // TODO: 댓글 스키마 정의
+  commentCount Int @default(0)
+
+  // 메타데이터
+  metadata Json? @db.JsonB
+
+  // 릴레이션
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([docId])
+  @@map("user_socials")
+}

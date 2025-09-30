@@ -15,7 +15,7 @@ import type { SocialProvider } from './social-provider';
 
 export interface Social extends Document {
   _id: Schema.Types.ObjectId;
-  authorId?: string;
+  userId?: string; // PostgreSQL User ID
   authorName?: string;
   authors?: string[];
   updaterId?: string;
@@ -68,7 +68,7 @@ export interface Social extends Document {
 export interface SearchableSocial {
   _id: string;
   id?: number; // ObjectId의 숫자형
-  authorId?: string;
+  userId?: string;
   authorName?: string;
   authors?: string[];
   type?: SocialType;
@@ -94,7 +94,7 @@ export interface SearchableSocial {
 
 const socialSchema = new Schema<Social>({
   _id: { type: Schema.Types.ObjectId, auto: true },
-  authorId: { type: String },
+  userId: { type: String },
   authorName: { type: String },
   authors: { type: [String] },
   updaterId: { type: String },

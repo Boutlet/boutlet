@@ -79,4 +79,5 @@ model UserAccount {
   @@unique([namespace, network, chainId, address])
   @@index([userId])
   @@index([namespace, network])
+  @@map("user_accounts")
 }
