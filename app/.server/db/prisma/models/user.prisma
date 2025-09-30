@@ -23,6 +23,7 @@ model User {
   // 릴레이션
   visitors    Visitor[]
   credentials UserCredential[]
+  accounts    UserAccount[]
   aiChats     AiChat[]
   aiUsage     AiUsage?
 

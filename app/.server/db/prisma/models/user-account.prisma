@@ -1,0 +1,82 @@
+enum ChainNamespace {
+  EVM // Ethereum, Polygon, BSC, Base, Arbitrum, Optimism...
+  UTXO // Bitcoin, Litecoin...
+  SOLANA
+  COSMOS
+  TRON
+  APTOS
+  SUI
+  OTHER
+}
+
+enum AddressKind {
+  EOA // Externally Owned Account
+  CONTRACT // Smart contract address
+  BTC_P2PKH
+  BTC_P2SH
+  BTC_P2WPKH
+  BTC_P2WSH
+  BTC_P2TR
+  XPUB // UTXO 확장 공개키(선택)
+  OTHER
+}
+
+enum AddressVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum VerificationStatus {
+  NONE
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum VerificationMethod {
+  NONE
+  SIGN_MESSAGE // EVM personal_sign / BTC message sign 등
+  ONCHAIN_TX // 소액 송금/특정 메모/OP_RETURN 등
+  DNS_TXT // ENS/SNS/DNS TXT 검증 등
+  OTHER
+}
+
+model UserAccount {
+  id     String @id @default(cuid())
+  userId String
+
+  // 블록체인 정보
+  namespace ChainNamespace
+  network   String         @db.VarChar(100) // 체인 네트워크 아이디(예: 'ethereum', 'polygon', 'bitcoin', 'solana'...)
+  chainId   BigInt?        @db.BigInt // EVM 체인 ID (선택)
+
+  // 주소 정보
+  address         String      @db.VarChar(100) // 지갑 주소 (대소문자 구분 없이 소문자로 저장)
+  addressChecksum String?     @db.VarChar(100) // EVM 체크섬 주소 (대소문자 구분하여 저장)
+  kind            AddressKind
+
+  // 표시/관리
+  label      String?           @db.VarChar(100)
+  visibility AddressVisibility @default(PUBLIC)
+  isPrimary  Boolean           @default(false) // 사용자 기본 주소 여부
+  isActive   Boolean           @default(true)
+  createdAt  DateTime          @default(now()) @db.Timestamptz
+  updatedAt  DateTime          @updatedAt @db.Timestamptz
+
+  // 검증
+  verificationStatus VerificationStatus @default(NONE)
+  verificationMethod VerificationMethod @default(NONE)
+  verifiedAt         DateTime?          @db.Timestamptz
+  verificationProof  Json?              @db.JsonB // {nonce, sig, txHash, message, verifierVersion...}
+
+  // 메타데이터
+  metadata Json? @db.JsonB
+
+  // 릴레이션
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([namespace, network, chainId, address])
+  @@index([userId])
+  @@index([namespace, network])
+}
