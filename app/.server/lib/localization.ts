@@ -9,7 +9,7 @@ import { languageCookie } from '../services/cookie.service';
 export const getAcceptLanguage = (request: Request) => {
   const acceptLanguage = request.headers.get('accept-language');
   if (!acceptLanguage) {
-    return Language.KO; // 언어 없는 경우 (봇인 경우) 한국어 기본 값
+    return Language.EN; // 언어 없는 경우 (봇인 경우) 영어 기본 값
   }
   return (
     resolveAcceptLanguage(
