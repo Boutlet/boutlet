@@ -225,6 +225,14 @@ export const getPriceScale = (base: string, quote: string, priceScale = 100) => 
         default:
           return 10000;
       }
+    case 'XAN':
+      switch (quote) {
+        case 'KRW':
+          return 1000;
+        case 'USD':
+        default:
+          return 100000;
+      }
     default:
       return priceScale;
   }
