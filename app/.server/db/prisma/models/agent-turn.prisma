@@ -1,0 +1,60 @@
+enum AgentTurnStatus {
+  running
+  succeeded
+  failed
+  cancelled
+  skipped
+}
+
+model AgentTurn {
+  id      String @id @default(cuid())
+  agentId String
+
+  // 턴 정보
+  turnNumber Int @default(1) // 턴 번호 (1부터 시작)
+
+  // 입력 및 출력
+  attempts    Int           @default(0) // 프롬프트 시도 횟수
+  maxAttempts Int           @default(10) // 최대 시도 횟수 (안전 장치)
+  actions     AgentAction[] // 수행된 액션들
+  thoughts    Json?         @db.JsonB // 에이전트의 생각
+  usedTools   Json?         @db.JsonB // 사용된 도구 정보
+  messages    Json?         @db.JsonB // 인, 아웃 메세지
+
+  // 비용
+  inputTokens  Int     @default(0)
+  outputTokens Int     @default(0)
+  totalTokens  Int     @default(0)
+  cost         Decimal @default(0) @db.Decimal(10, 6)
+
+  // BullMQ
+  queueName String? @db.VarChar(100)
+  jobId     String? @db.VarChar(100)
+  jobKey    String? @db.VarChar(150)
+  jobData   Json?   @db.JsonB
+
+  // 실행 타이밍
+  startedAt  DateTime?       @db.Timestamptz
+  finishedAt DateTime?       @db.Timestamptz
+  status     AgentTurnStatus @default(running)
+
+  // 에러 관리
+  errorCount       Int       @default(0)
+  errorData        Json?     @db.JsonB
+  lastErrorMessage String?   @db.Text
+  lastErrorAt      DateTime? @db.Timestamptz
+
+  // 관리
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  // 메타데이터
+  metadata Json? @db.JsonB
+
+  // 릴레이션
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, turnNumber], map: "uniq_agent_turn")
+  @@index([agentId, status, startedAt])
+  @@map("agent_turns")
+}

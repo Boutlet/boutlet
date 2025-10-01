@@ -19,4 +19,5 @@ model AvatarEvent {
   avatar Avatar @relation(fields: [avatarId], references: [id], onDelete: Cascade)
 
   @@index([avatarId, createdAt])
+  @@map("avatar_events")
 }

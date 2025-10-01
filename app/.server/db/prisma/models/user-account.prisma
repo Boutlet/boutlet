@@ -42,7 +42,8 @@ model UserAccount {
   createdAt  DateTime          @default(now()) @db.Timestamptz
   updatedAt  DateTime          @updatedAt @db.Timestamptz
 
-  // 검증
+  // 검증 (외부 지갑인 경우)
+  // TODO: 시스템 지갑의 경우 관계도 형성
   verificationStatus VerificationStatus @default(none)
   verificationMethod VerificationMethod @default(none)
   verifiedAt         DateTime?          @db.Timestamptz

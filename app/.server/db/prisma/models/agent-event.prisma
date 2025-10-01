@@ -1,0 +1,36 @@
+enum AgentEventType {
+  created
+  statusChanged
+  phaseChanged
+  locked
+  unlocked
+  paused
+  resumed
+  error
+  configUpdated
+  writeSocial
+  commented // 댓글 작성
+  followed // 팔로우
+  liked // 좋아요
+  reposted // 리포스트/공유
+  avatarChanged // 메인 아바타 변경
+  avatarUpdated // 아바타 업데이트
+  goalAdded
+  goalRemoved
+  goalAchieved
+  goalFailed
+  ownershipTransferred // 에이전트 소유권 이전
+}
+
+model AgentEvent {
+  id        String         @id @default(cuid())
+  agentId   String
+  type      AgentEventType
+  details   Json?          @db.JsonB
+  createdAt DateTime       @default(now()) @db.Timestamptz
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId, createdAt])
+  @@map("agent_events")
+}

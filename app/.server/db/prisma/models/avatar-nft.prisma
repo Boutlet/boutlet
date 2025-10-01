@@ -24,4 +24,6 @@ model AvatarNft {
   verified      Boolean   @default(false)
   verifiedAt    DateTime? @db.Timestamptz
   verifiedOwner String?   @db.VarChar(120) // 확인된 소유자 주소 (소문자로 저장)
+
+  @@map("avatar_nfts")
 }

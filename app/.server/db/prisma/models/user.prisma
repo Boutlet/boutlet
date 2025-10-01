@@ -20,19 +20,21 @@ model User {
 
   // 현재 프로필에 노출되는 아바타 (단 하나)
   currentAvatarId String? @unique
-  currentAvatar   Avatar? @relation("UserCurrentAvatar", fields: [currentAvatarId], references: [id], onDelete: SetNull)
 
   // 추가 메타데이터
   metadata Json? @db.JsonB
 
   // 릴레이션
-  visitors    Visitor[]
-  credentials UserCredential[]
-  accounts    UserAccount[]
-  socials     UserSocial[]
-  avatars     Avatar[]
-  aiChats     AiChat[]
-  aiUsage     AiUsage?
+  visitors      Visitor[]
+  credentials   UserCredential[]
+  accounts      UserAccount[]
+  socials       UserSocial[]
+  currentAvatar Avatar?          @relation("UserCurrentAvatar", fields: [currentAvatarId], references: [id], onDelete: SetNull)
+  avatars       Avatar[]
+  agent         Agent?           @relation("AgentUser")
+  ownedAgents   Agent[]          @relation("AgentOwner")
+  aiChats       AiChat[]
+  aiUsage       AiUsage?
 
   @@index([email])
   @@map("users")

@@ -137,18 +137,18 @@ CREATE TABLE "public"."ai_usages" (
 );
 
 -- CreateTable
-CREATE TABLE "public"."AvatarEvent" (
+CREATE TABLE "public"."avatar_events" (
     "id" TEXT NOT NULL,
     "avatarId" TEXT NOT NULL,
     "type" "public"."AvatarEventType" NOT NULL,
     "details" JSONB,
     "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "AvatarEvent_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "avatar_events_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "public"."AvatarNft" (
+CREATE TABLE "public"."avatar_nfts" (
     "avatarId" TEXT NOT NULL,
     "network" VARCHAR(100) NOT NULL,
     "chainId" INTEGER,
@@ -162,11 +162,11 @@ CREATE TABLE "public"."AvatarNft" (
     "verifiedAt" TIMESTAMPTZ,
     "verifiedOwner" VARCHAR(120),
 
-    CONSTRAINT "AvatarNft_pkey" PRIMARY KEY ("avatarId")
+    CONSTRAINT "avatar_nfts_pkey" PRIMARY KEY ("avatarId")
 );
 
 -- CreateTable
-CREATE TABLE "public"."AvatarOwnershipVerification" (
+CREATE TABLE "public"."avatar_ownership_verifications" (
     "id" TEXT NOT NULL,
     "avatarId" TEXT NOT NULL,
     "attemptedAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -179,7 +179,7 @@ CREATE TABLE "public"."AvatarOwnershipVerification" (
     "checker" VARCHAR(100),
     "metadata" JSONB,
 
-    CONSTRAINT "AvatarOwnershipVerification_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "avatar_ownership_verifications_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -350,10 +350,10 @@ CREATE INDEX "ai_usages_lastResetDate_idx" ON "public"."ai_usages"("lastResetDat
 CREATE INDEX "ai_usages_isBlocked_idx" ON "public"."ai_usages"("isBlocked");
 
 -- CreateIndex
-CREATE INDEX "AvatarEvent_avatarId_createdAt_idx" ON "public"."AvatarEvent"("avatarId", "createdAt");
+CREATE INDEX "avatar_events_avatarId_createdAt_idx" ON "public"."avatar_events"("avatarId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "AvatarOwnershipVerification_avatarId_attemptedAt_idx" ON "public"."AvatarOwnershipVerification"("avatarId", "attemptedAt");
+CREATE INDEX "avatar_ownership_verifications_avatarId_attemptedAt_idx" ON "public"."avatar_ownership_verifications"("avatarId", "attemptedAt");
 
 -- CreateIndex
 CREATE INDEX "avatars_userId_createdAt_idx" ON "public"."avatars"("userId", "createdAt");
@@ -413,13 +413,13 @@ ALTER TABLE "public"."ai_usages" ADD CONSTRAINT "ai_usages_visitorId_fkey" FOREI
 ALTER TABLE "public"."ai_usages" ADD CONSTRAINT "ai_usages_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."AvatarEvent" ADD CONSTRAINT "AvatarEvent_avatarId_fkey" FOREIGN KEY ("avatarId") REFERENCES "public"."avatars"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."avatar_events" ADD CONSTRAINT "avatar_events_avatarId_fkey" FOREIGN KEY ("avatarId") REFERENCES "public"."avatars"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."AvatarNft" ADD CONSTRAINT "AvatarNft_avatarId_fkey" FOREIGN KEY ("avatarId") REFERENCES "public"."avatars"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."avatar_nfts" ADD CONSTRAINT "avatar_nfts_avatarId_fkey" FOREIGN KEY ("avatarId") REFERENCES "public"."avatars"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "public"."AvatarOwnershipVerification" ADD CONSTRAINT "AvatarOwnershipVerification_avatarId_fkey" FOREIGN KEY ("avatarId") REFERENCES "public"."avatars"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "public"."avatar_ownership_verifications" ADD CONSTRAINT "avatar_ownership_verifications_avatarId_fkey" FOREIGN KEY ("avatarId") REFERENCES "public"."avatars"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."avatars" ADD CONSTRAINT "avatars_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;

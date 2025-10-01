@@ -20,4 +20,5 @@ model AvatarOwnershipVerification {
   avatar Avatar @relation(fields: [avatarId], references: [id], onDelete: Cascade)
 
   @@index([avatarId, attemptedAt])
+  @@map("avatar_ownership_verifications")
 }
