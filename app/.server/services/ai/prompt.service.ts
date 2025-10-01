@@ -118,12 +118,6 @@ export const aiPromptStream = async ({
       ? (aiChat as AiChat & { messages: AiMessage[] }).messages
       : [];
 
-    // 활성화된 챗으로 설정
-    await tx.visitor.update({
-      where: { id: visitor.id },
-      data: { activeAiChatId: aiChat.id },
-    });
-
     // AI 질문 메시지 생성
     askMessage = await tx.aiMessage.create({
       data: {

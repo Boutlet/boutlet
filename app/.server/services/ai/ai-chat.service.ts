@@ -223,7 +223,8 @@ export const searchAiMessageList = async ({
 };
 
 // * AI 챗 세션을 활성화
-interface UpdateActiveAiChatArgs {
+// ? activeAiChatId 필드 deprecated
+/* interface UpdateActiveAiChatArgs {
   visitorId?: string;
   userId?: string;
   aiChatId: string;
@@ -244,7 +245,7 @@ export const updateActiveAiChat = async ({
     where: { id: visitorId },
     data: { activeAiChatId: aiChatId },
   });
-};
+}; */
 
 // * AI 챗 세션 업데이트
 interface UpdateAiChatArgs {
@@ -254,17 +255,14 @@ interface UpdateAiChatArgs {
 }
 
 export const updateAiChat = async ({ request, aiChatId, mode }: UpdateAiChatArgs) => {
-  const { id: visitorId, activeAiChatId } = await getVisitor(request);
+  const { id: visitorId } = await getVisitor(request);
   // TODO: userId도 체크
-  if (aiChatId !== activeAiChatId) {
-    await updateActiveAiChat({
-      visitorId,
-      aiChatId,
-    });
-  }
   if (mode) {
     return prisma.aiChat.update({
-      where: { id: aiChatId },
+      where: {
+        id: aiChatId,
+        ...(visitorId && { visitorId }),
+      },
       data: { mode },
     });
   }
@@ -277,14 +275,8 @@ interface DeleteAiChatArgs {
 }
 
 export const deleteAiChat = async ({ request, aiChatId }: DeleteAiChatArgs) => {
-  const { id: visitorId, activeAiChatId } = await getVisitor(request);
+  const { id: visitorId } = await getVisitor(request);
   // TODO: userId도 체크
-  if (aiChatId === activeAiChatId) {
-    await updateActiveAiChat({
-      visitorId,
-      aiChatId: null, // 활성화된 챗 세션을 해제
-    });
-  }
   return prisma.aiChat.update({
     where: {
       id: aiChatId,

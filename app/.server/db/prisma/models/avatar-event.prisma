@@ -1,0 +1,22 @@
+enum AvatarEventType {
+  created
+  updated
+  resized
+  verified
+  deleted
+  setAsCurrent
+  unsetAsCurrent
+}
+
+model AvatarEvent {
+  id        String          @id @default(cuid())
+  avatarId  String
+  type      AvatarEventType
+  details   Json?           @db.JsonB
+  createdAt DateTime        @default(now()) @db.Timestamptz
+
+  // 릴레이션
+  avatar Avatar @relation(fields: [avatarId], references: [id], onDelete: Cascade)
+
+  @@index([avatarId, createdAt])
+}

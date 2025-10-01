@@ -1,0 +1,49 @@
+enum AvatarKind {
+  upload
+  nft
+}
+
+model Avatar {
+  id     String @id @default(cuid())
+  userId String
+
+  kind      AvatarKind @default(upload)
+  title     String?    @db.VarChar(200) // 갤러리 표시용 캡션/제목
+  isPublic  Boolean    @default(true) // 갤러리 공개 여부
+  createdAt DateTime   @default(now()) @db.Timestamptz
+  updatedAt DateTime   @updatedAt @db.Timestamptz
+  deletedAt DateTime?  @db.Timestamptz
+
+  // 공통 메타(원본 기준)
+  originalKey      String? @db.VarChar(500) // S3 key (URL 대신 key 권장)
+  originalUrl      String? @db.Text // 캐싱/프록시 URL (선택)
+  contentType      String? @db.VarChar(100) // image/png 등 
+  width            Int? // 원본 이미지 크기
+  height           Int? // 원본 이미지 크기
+  bytes            Int? // 파일 크기 (바이트)
+  hash             String? @db.VarChar(128) // 중복 방지/무결성 (sha256)
+  blurhash         String? @db.VarChar(120) // 프리뷰용
+  dominantColorHex String? @db.VarChar(9) // #RRGGBB 또는 #RRGGBBAA
+
+  // 파생 이미지
+  smallKey  String? @db.VarChar(500) // S3 key 32*32
+  smallUrl  String? @db.Text // 캐싱/프록시 URL (선택)
+  mediumKey String? @db.VarChar(500) // S3 key 64*64
+  mediumUrl String? @db.Text // 캐싱/프록시 URL (선택)
+  largeKey  String? @db.VarChar(500) // S3 key 128*128
+  largeUrl  String? @db.Text // 캐싱/프록시 URL (선택)
+  xLargeKey String? @db.VarChar(500) // S3 key 256*256
+  xLargeUrl String? @db.Text // 캐싱/프록시 URL (선택)
+
+  // 릴레이션
+  usedAsCurrentBy User? @relation("UserCurrentAvatar") // 이 아바타를 현재 프로필로 사용하는 사용자
+  user            User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  nft           AvatarNft?
+  verifications AvatarOwnershipVerification[]
+  events        AvatarEvent[]
+
+  @@index([userId, createdAt])
+  @@index([hash])
+  @@map("avatars")
+}

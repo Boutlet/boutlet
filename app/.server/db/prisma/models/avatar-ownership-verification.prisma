@@ -1,0 +1,23 @@
+model AvatarOwnershipVerification {
+  id       String @id @default(cuid())
+  avatarId String
+
+  attemptedAt DateTime @default(now()) @db.Timestamptz
+  result      Boolean
+  owner       String?  @db.VarChar(120) // 확인된 소유자 (소문자)
+
+  // 검증
+  verificationStatus VerificationStatus @default(none)
+  verificationMethod VerificationMethod @default(none)
+  verifiedAt         DateTime?          @db.Timestamptz
+  verificationProof  Json?              @db.JsonB // {nonce, sig, txHash, message, verifierVersion...}
+  checker            String?            @db.VarChar(100) // 검증 수행자/시스템
+
+  // 메타데이터
+  metadata Json? @db.JsonB
+
+  // 릴레이션
+  avatar Avatar @relation(fields: [avatarId], references: [id], onDelete: Cascade)
+
+  @@index([avatarId, attemptedAt])
+}

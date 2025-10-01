@@ -44,9 +44,6 @@ model Visitor {
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz
 
-  // 현재 AI 챗 세션
-  activeAiChatId String? // 현재 활성화된 AI 챗 세션 ID
-
   // 추가 메타데이터
   metadata Json? @db.JsonB
 
@@ -55,5 +52,6 @@ model Visitor {
   aiChats AiChat[]
   aiUsage AiUsage?
 
+  @@index([userId])
   @@map("visitors")
 }

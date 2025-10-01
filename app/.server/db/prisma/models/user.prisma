@@ -10,26 +10,17 @@ model User {
   kind  UserKind @default(human)
   email String   @db.VarChar(320)
   name  String   @db.VarChar(100)
-
-  // 추가 정보
-  bio               String? @db.Text // 자기소개
-  avatar            String? @db.Text // original URL
-  avatarSm          String? @db.Text // small URL 32x32
-  avatarMd          String? @db.Text // medium URL 64x64
-  avatarLg          String? @db.Text // large URL 128x128
-  avatarXl          String? @db.Text // xLarge URL 256x256
-  avatarContentType String? @db.VarChar(100) // MIME type (예: image/png)
-  avatarIsNft       Boolean @default(false) // 아바타가 NFT인지 여부
-  avatarNetwork     String? @db.VarChar(100) // NFT 네트워크 아이디 (예: 'ethereum', 'polygon', 'bitcoin', 'solana'...)
-  avatarContract    String? @db.VarChar(100) // NFT 컨트랙트 주소 (ordinals의 경우 ordId)
-  avatarId          String? @db.VarChar(100) // NFT 토큰ID (ordinals의 경우 ordNumber)
-  avatarVerified    Boolean @default(false) // NFT 소유권 검증 여부
+  bio   String?  @db.Text // 자기소개
 
   // 관리 필드
   isActive  Boolean   @default(true)
   createdAt DateTime  @default(now()) @db.Timestamptz
   updatedAt DateTime  @updatedAt @db.Timestamptz
   deletedAt DateTime? @db.Timestamptz
+
+  // 현재 프로필에 노출되는 아바타 (단 하나)
+  currentAvatarId String? @unique
+  currentAvatar   Avatar? @relation("UserCurrentAvatar", fields: [currentAvatarId], references: [id], onDelete: SetNull)
 
   // 추가 메타데이터
   metadata Json? @db.JsonB
@@ -39,6 +30,7 @@ model User {
   credentials UserCredential[]
   accounts    UserAccount[]
   socials     UserSocial[]
+  avatars     Avatar[]
   aiChats     AiChat[]
   aiUsage     AiUsage?
 
