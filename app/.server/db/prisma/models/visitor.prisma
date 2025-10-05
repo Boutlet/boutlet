@@ -48,9 +48,9 @@ model Visitor {
   metadata Json? @db.JsonB
 
   // 릴레이션
-  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  aiChats AiChat[]
-  aiUsage AiUsage?
+  user    User?    @relation("VisitorHostUsers", fields: [userId], references: [id], onDelete: SetNull)
+  aiChats AiChat[] @relation("VisitorAiChats")
+  aiUsage AiUsage? @relation("VisitorAiUsage")
 
   @@index([userId])
   @@map("visitors")

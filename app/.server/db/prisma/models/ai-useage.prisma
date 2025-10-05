@@ -45,8 +45,8 @@ model AiUsage {
   updatedAt     DateTime  @updatedAt @db.Timestamptz
 
   // 릴레이션
-  visitor Visitor? @relation(fields: [visitorId], references: [id], onDelete: Cascade)
-  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visitor Visitor? @relation("VisitorAiUsage", fields: [visitorId], references: [id], onDelete: Cascade)
+  user    User?    @relation("UserAiUsage", fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([lastResetDate])
   @@index([isBlocked])

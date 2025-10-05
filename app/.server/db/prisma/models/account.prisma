@@ -20,7 +20,7 @@ enum VerificationMethod {
   other
 }
 
-model UserAccount {
+model Account {
   id     String @id @default(cuid())
   userId String
 
@@ -53,10 +53,10 @@ model UserAccount {
   metadata Json? @db.JsonB
 
   // 릴레이션
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation("UserAccounts", fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([namespace, network, chainId, address])
   @@index([userId])
   @@index([namespace, network])
-  @@map("user_accounts")
+  @@map("accounts")
 }

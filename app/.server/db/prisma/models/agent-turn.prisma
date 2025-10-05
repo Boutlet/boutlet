@@ -30,7 +30,6 @@ model AgentTurn {
   // BullMQ
   queueName String? @db.VarChar(100)
   jobId     String? @db.VarChar(100)
-  jobKey    String? @db.VarChar(150)
   jobData   Json?   @db.JsonB
 
   // 실행 타이밍
@@ -52,7 +51,7 @@ model AgentTurn {
   metadata Json? @db.JsonB
 
   // 릴레이션
-  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agent Agent @relation("AgentTurns", fields: [agentId], references: [id], onDelete: Cascade)
 
   @@unique([agentId, turnNumber], map: "uniq_agent_turn")
   @@index([agentId, status, startedAt])

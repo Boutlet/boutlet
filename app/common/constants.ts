@@ -118,15 +118,7 @@ export enum AssetTag {
 
 export enum SocialType {
   POST = 'post',
-  NOTE = 'note',
   NEWS = 'news',
-  X = 'x', // Twitter
-  REDDIT = 'reddit',
-  FACEBOOK = 'facebook',
-  INSTAGRAM = 'instagram',
-  YOUTUBE = 'youtube',
-  TELEGRAM = 'telegram',
-  DISCORD = 'discord',
 }
 
 export enum ArticleType {

@@ -1,0 +1,18 @@
+model SocialMention {
+  id              String   @id @default(cuid())
+  socialId        String
+  mentionedUserId String
+  // 어디서 발견됐는지(선택): title/body/meta 등
+  source          String?  @db.VarChar(20) // "title" | "body" | "summary" ...
+  // 본문 위치(선택): Mongo 내 offset 보관하려면
+  startOffset     Int?
+  endOffset       Int?
+  createdAt       DateTime @default(now()) @db.Timestamptz
+
+  social Social @relation("SocialMentions", fields: [socialId], references: [id], onDelete: Cascade)
+  user   User   @relation("SocialMentionedUsers", fields: [mentionedUserId], references: [id], onDelete: Cascade)
+
+  @@index([mentionedUserId])
+  @@index([socialId, createdAt])
+  @@map("social_mentions")
+}

@@ -1,0 +1,25 @@
+enum ShareTarget {
+  inApp // 서비스 내 재게시(피드 노출용)
+  external // 외부 플랫폼 공유(링크 복사, X/FB 등)
+}
+
+model SocialShare {
+  id        String      @id @default(cuid())
+  socialId  String // 원글
+  sharerId  String // 공유한 사용자
+  target    ShareTarget @default(inApp)
+  channel   String?     @db.VarChar(50) // external일 때 "x", "facebook", "telegram" 등
+  createdAt DateTime    @default(now()) @db.Timestamptz
+  metadata  Json?       @db.JsonB
+
+  social Social @relation("SocialShares", fields: [socialId], references: [id], onDelete: Cascade)
+  sharer User   @relation("SocialShareSharers", fields: [sharerId], references: [id], onDelete: Cascade)
+
+  // 정책 선택:
+  // 1) 유저당 동일 글 1회만 허용 → 아래 unique 사용
+  // 2) 여러 번 허용(로그 쌓기) → unique 제거하고 필요 시 일 단위 unique 등으로 바꾸기
+  @@unique([socialId, sharerId, target, channel], name: "uniq_social_share_per_user_target_channel")
+  @@index([sharerId])
+  @@index([socialId, createdAt])
+  @@map("social_shares")
+}

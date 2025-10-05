@@ -65,7 +65,7 @@ model AiMessage {
   metadata Json? @db.JsonB
 
   // 릴레이션
-  AiChat AiChat? @relation(fields: [aiChatId], references: [id], onDelete: Cascade)
+  AiChat AiChat? @relation("AiChatMessages", fields: [aiChatId], references: [id], onDelete: Cascade)
 
   @@map("ai_messages")
 }

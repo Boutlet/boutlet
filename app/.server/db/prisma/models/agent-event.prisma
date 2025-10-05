@@ -29,7 +29,7 @@ model AgentEvent {
   details   Json?          @db.JsonB
   createdAt DateTime       @default(now()) @db.Timestamptz
 
-  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agent Agent @relation("AgentEvents", fields: [agentId], references: [id], onDelete: Cascade)
 
   @@index([agentId, createdAt])
   @@map("agent_events")

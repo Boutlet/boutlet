@@ -25,16 +25,24 @@ model User {
   metadata Json? @db.JsonB
 
   // 릴레이션
-  visitors      Visitor[]
-  credentials   UserCredential[]
-  accounts      UserAccount[]
-  socials       UserSocial[]
-  currentAvatar Avatar?          @relation("UserCurrentAvatar", fields: [currentAvatarId], references: [id], onDelete: SetNull)
-  avatars       Avatar[]
-  agent         Agent?           @relation("AgentUser")
-  ownedAgents   Agent[]          @relation("AgentOwner")
-  aiChats       AiChat[]
-  aiUsage       AiUsage?
+  visitors        Visitor[]         @relation("VisitorHostUsers")
+  credentials     UserCredential[]  @relation("UserCredentials")
+  currentAvatar   Avatar?           @relation("UserCurrentAvatar", fields: [currentAvatarId], references: [id], onDelete: SetNull)
+  avatars         Avatar[]          @relation("UserAvatars")
+  agent           Agent?            @relation("AgentUser")
+  accounts        Account[]         @relation("UserAccounts")
+  ownedAgents     Agent[]           @relation("AgentOwner")
+  socials         Social[]          @relation("SocialAuthors")
+  socialReacts    SocialReaction[]  @relation("SocialReactionUsers")
+  socialMentions  SocialMention[]   @relation("SocialMentionedUsers")
+  socialFlags     SocialFlag[]      @relation("SocialFlagReporters")
+  socialShares    SocialShare[]     @relation("SocialShareSharers")
+  comments        Comment[]         @relation("CommentAuthors")
+  aiChats         AiChat[]          @relation("UserAiChats")
+  aiUsage         AiUsage?          @relation("UserAiUsage")
+  CommentReaction CommentReaction[] @relation("CommentReactionUser")
+  CommentFlag     CommentFlag[]     @relation("CommentFlagReporters")
+  CommentMention  CommentMention[]  @relation("CommentMentionedUsers")
 
   @@index([email])
   @@map("users")

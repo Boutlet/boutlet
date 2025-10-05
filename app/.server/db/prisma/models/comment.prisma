@@ -1,0 +1,57 @@
+enum CommentStatus {
+  active
+  pending // 필터링 대기(스팸/욕설 등)
+  hidden // 모더레이터에 의해 숨김
+  archived
+  deleted // 사용자/모더레이터에 의해 삭제(톰스톤 표시)
+}
+
+model Comment {
+  id String @id @default(cuid())
+
+  // 스레드 위치
+  socialId String
+  rootId   String? // 최상위 댓글 id(최상위면 자기 자신 id), 대댓글 정렬/페이징용
+  parentId String? // null 이면 최상위
+  depth    Int     @default(0) // 0 = 최상위, 1+ = 대댓글 깊이
+  path     String  @db.VarChar(2048) // materialized path: "0001.0003.0002" 같은 점 표기
+
+  // 내용(plain text 권장)
+  content String? @db.Text // deleted 시 null 로 두고 톰스톤 렌더링
+  lang    String? @db.VarChar(8) // "ko", "en", "ko-KR" 등 선택
+
+  // 작성자 (탈퇴 시 SetNull 로 익명 처리)
+  authorId String?
+  author   User?   @relation("CommentAuthors", fields: [authorId], references: [id], onDelete: SetNull)
+
+  // 상태/표시
+  status    CommentStatus @default(active)
+  isEdited  Boolean       @default(false)
+  editedAt  DateTime?     @db.Timestamptz
+  deletedAt DateTime?     @db.Timestamptz
+  metadata  Json?         @db.JsonB
+
+  // 집계(쓰기 경로에서 증감, 주기적 재검증 배치 권장)
+  replyCount Int @default(0)
+  likeCount  Int @default(0) // 대표 리액션만 캐싱, 상세는 Reaction 테이블에서 합산
+  // 필요 시: angryCount 등 개별 카운터를 추가하거나, 이벤트성 트리거로 채움
+
+  // 감사/관리
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  // 릴레이션
+  social   Social    @relation("SocialComments", fields: [socialId], references: [id], onDelete: Cascade)
+  parent   Comment?  @relation("CascadeComments", fields: [parentId], references: [id], onDelete: Cascade)
+  children Comment[] @relation("CascadeComments")
+
+  reactions CommentReaction[]
+  mentions  CommentMention[]
+  flags     CommentFlag[]
+
+  @@index([socialId, rootId, path]) // 스레드 단위 정렬/페이징 핵심
+  @@index([socialId, createdAt])
+  @@index([authorId])
+  @@index([status])
+  @@map("comments")
+}

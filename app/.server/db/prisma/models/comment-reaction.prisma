@@ -1,0 +1,14 @@
+model CommentReaction {
+  id        String       @id @default(cuid())
+  commentId String
+  userId    String
+  kind      ReactionKind
+  createdAt DateTime     @default(now()) @db.Timestamptz
+
+  comment Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User    @relation("CommentReactionUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId, kind], name: "uniq_reaction_per_kind")
+  @@index([userId])
+  @@map("comment_reactions")
+}

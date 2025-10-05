@@ -1,3 +1,6 @@
+import dayjs from 'dayjs';
+import timezone from 'dayjs/plugin/timezone';
+import utc from 'dayjs/plugin/utc';
 import type { ExtendedJSONSchema } from 'json-schema-to-ts';
 import type { ActionFunctionArgs, LoaderFunctionArgs, Params } from 'react-router';
 
@@ -6,6 +9,9 @@ import ajv from '~/lib/ajv';
 
 import { DeferredData } from './defer';
 import { AjvInvalidException, HttpException } from './exceptions';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 // * 환경변수 가져오기
 export const env = (name: string, defaultValue?: string) => {
@@ -124,4 +130,24 @@ export const control = async <T>(
       return toJson({ message: 'Unknown Error' }, { status: 500 });
     }
   }) as Promise<Response | (ToSerialized<T> & ToJson<ServerException>)>;
+};
+
+// * UTC 현재 시간
+export const getNowUtc = () => {
+  return dayjs().utc();
+};
+
+// * 타임존 현재 시간
+export const getNowTz = (tz: string) => {
+  return dayjs().tz(tz);
+};
+
+// * UTC 시간
+export const toUtc = (date: Date | string | number | dayjs.Dayjs) => {
+  return dayjs(date).utc();
+};
+
+// * 타임존 시간
+export const toTz = (date: Date | string | number | dayjs.Dayjs, tz: string) => {
+  return dayjs(date).tz(tz);
 };

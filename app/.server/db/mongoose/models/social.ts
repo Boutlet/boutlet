@@ -15,22 +15,25 @@ import type { SocialProvider } from './social-provider';
 
 export interface Social extends Document {
   _id: Schema.Types.ObjectId;
-  userId?: string; // PostgreSQL User ID
+  authorId?: string; // PostgreSQL User ID
   authorName?: string;
   authors?: string[];
   updaterId?: string;
   slug: string;
+  versionHash?: string; // 문서 버전 해시 (SHA-256)
   type: SocialType;
   lang: 'en' | 'ko';
   title?: string;
-  titleKo?: string; // 한국어 제목
+  titleKo?: string; // 한국어 제목 (lang이 en인 경우 AI가 번역)
   preview?: string;
-  content?: string;
-  structure?: SocialStructure;
+  content?: string; // 전체 텍스트
+  markdown?: string[]; // 마크다운 원문
+  structure?: SocialStructure; // 구조화된 문서
   thumbnail?: string; // medium, base
   thumbnailSm?: string;
   thumbnailLg?: string;
   relatedMarkets: string[];
+  relatedExchanges: string[];
   relatedSymbols: string[];
   relatedAssetStats: AssetStat[];
   relatedCollections?: Collection[];
@@ -47,9 +50,10 @@ export interface Social extends Document {
   postType?: string; // 포스트 유형 (AI가 분류)
   lengthType?: LengthType; // 포스트 길이 유형 (AI input 토큰 수로 분류)
   aiSummary?: string; // AI 간단 요약
-  aiSummaryKo?: string; // AI 간단 요약 (한국어)
+  aiSummaryKo?: string; // AI 간단 요약 (lang이 en인 경우 AI가 번역)
   aiReview?: string; // AI 상세 요약 (lengthType이 long인 경우)
-  aiReviewKo?: string; // AI 상세 요약 (한국어)
+  aiReviewKo?: string; // AI 상세 요약 (lang이 en인 경우 AI가 번역)
+  aiRelatedExchanges?: string[]; // AI 관련 거래소
   aiRelatedSymbols?: string[]; // AI 관련 심볼
   trendingScore: number;
   likeCount: number;
@@ -94,21 +98,24 @@ export interface SearchableSocial {
 
 const socialSchema = new Schema<Social>({
   _id: { type: Schema.Types.ObjectId, auto: true },
-  userId: { type: String },
+  authorId: { type: String },
   authorName: { type: String },
   authors: { type: [String] },
   updaterId: { type: String },
   slug: { type: String, required: true, unique: true },
+  versionHash: { type: String },
   type: { type: String, enum: Object.values(SocialType), required: true },
   lang: { type: String, enum: ['en', 'ko'], default: 'en' },
   title: { type: String },
   preview: { type: String },
   content: { type: String },
+  markdown: { type: [String] },
   structure: { type: socialStructureSchema },
   thumbnail: { type: String },
   thumbnailSm: { type: String },
   thumbnailLg: { type: String },
   relatedMarkets: { type: [String], default: [] },
+  relatedExchanges: { type: [String], default: [] },
   relatedSymbols: { type: [String], default: [] },
   relatedAssetStats: {
     type: [{ type: Schema.Types.ObjectId, ref: 'AssetStat' }],
@@ -135,6 +142,7 @@ const socialSchema = new Schema<Social>({
   aiSummaryKo: { type: String },
   aiReview: { type: String },
   aiReviewKo: { type: String },
+  aiRelatedExchanges: { type: [String], default: [] },
   aiRelatedSymbols: { type: [String], default: [] },
   trendingScore: { type: Number, default: 0 },
   likeCount: { type: Number, default: 0 },

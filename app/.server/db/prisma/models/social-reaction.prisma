@@ -1,0 +1,28 @@
+enum ReactionKind {
+  like // 👍
+  love // ❤️
+  laugh // 😂
+  wow // 😮
+  sad // 😢
+  angry // 😡
+  eyes // 👀
+  checked // ☑️
+  rocket // 🚀
+  moon // 🌕
+}
+
+model SocialReaction {
+  id        String       @id @default(cuid())
+  socialId  String
+  userId    String
+  kind      ReactionKind
+  createdAt DateTime     @default(now()) @db.Timestamptz
+
+  social Social @relation("SocialReactions", fields: [socialId], references: [id], onDelete: Cascade)
+  user   User   @relation("SocialReactionUsers", fields: [userId], references: [id], onDelete: Cascade)
+
+  // 한 유저가 같은 소셜에 같은 종류 리액션은 1개만
+  @@unique([socialId, userId, kind], name: "uniq_social_reaction_per_kind")
+  @@index([userId])
+  @@map("social_reactions")
+}

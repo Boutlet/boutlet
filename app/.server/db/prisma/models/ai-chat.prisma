@@ -51,9 +51,9 @@ model AiChat {
   metadata Json? @db.JsonB
 
   // 릴레이션
-  visitor  Visitor?    @relation(fields: [visitorId], references: [id], onDelete: Cascade)
-  user     User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages AiMessage[]
+  visitor  Visitor?    @relation("VisitorAiChats", fields: [visitorId], references: [id], onDelete: Cascade)
+  user     User?       @relation("UserAiChats", fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[] @relation("AiChatMessages")
 
   // 인덱스
   @@index([closedAt])
