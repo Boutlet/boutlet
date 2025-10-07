@@ -8,6 +8,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { AssetType, OrderBy } from '~/common/constants';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
+import { Badge } from '~/components/ui/badge';
 import type { ContentBlock } from '~/components/ui/block-view';
 import BlockView from '~/components/ui/block-view';
 import { Button } from '~/components/ui/button';
@@ -77,10 +78,41 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
     [handleFullscreenChange],
   );
 
+  // 제목
+  const title = useMemo(() => {
+    switch (language) {
+      case 'ja':
+        return social.titleJa ?? social.title;
+      case 'ko':
+        return social.titleKo ?? social.title;
+      default:
+        return social.title;
+    }
+  }, [language, social.title, social.titleJa, social.titleKo]);
+
+  // AI 요약
+  const summary = useMemo(() => {
+    switch (language) {
+      case 'ja':
+        return social.ref?.summaryJa ?? social.ref?.summary;
+      case 'ko':
+        return social.ref?.summaryKo ?? social.ref?.summary;
+      default:
+        return social.ref?.summary;
+    }
+  }, [language, social.ref?.summary, social.ref?.summaryKo, social.ref?.summaryJa]);
+
   return (
     <article className={className} ref={ref}>
       {social.title && (
-        <h1 className="mb-4 text-3xl font-extrabold tracking-tight">{social.title}</h1>
+        <h1 className="mb-4 text-3xl font-extrabold tracking-tight">
+          {title}
+          {social.title !== title && (
+            <Badge variant="outline" className="relative bottom-1 ml-2 px-1.5 py-1">
+              {t.sideBar.feed.articles.translated}
+            </Badge>
+          )}
+        </h1>
       )}
 
       <div className="mt-4 flex items-start justify-between gap-2 text-sm text-muted-foreground t:items-center">
@@ -171,16 +203,22 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
           <Ai className="size-3 text-foreground/60" />
           <span className="pt-[1px]">{t.assistant.aiSummary}</span>
         </h6>
-        {social.ref?.summary
-          .split('. ')
-          .map((t, i) => (
-            <p key={i}>
-              {t + (i < social.ref?.summary.split('. ').length - 1 ? '.' : '')}
-            </p>
-          ))}
+        {summary.split(language === 'ja' ? '。' : '. ').map((t, i) => (
+          <p key={i}>
+            {t +
+              (i < summary.split(language === 'ja' ? '。' : '. ').length - 1
+                ? language === 'ja'
+                  ? '。'
+                  : '.'
+                : '')}
+          </p>
+        ))}
       </section>
 
       <section className="mt-10 line-clamp-5 space-y-4 [mask-image:linear-gradient(to_bottom,black,black_35%,transparent)] t:mt-14">
+        {social.title && social.title !== title && (
+          <h1 className="mb-5 text-xl font-extrabold tracking-tight">{social.title}</h1>
+        )}
         {blocks.map((b, idx) => (
           <div key={idx} className="text-sm text-foreground/80 select-none">
             <BlockView key={idx} block={b} onFullscreen={handleImageClick} />

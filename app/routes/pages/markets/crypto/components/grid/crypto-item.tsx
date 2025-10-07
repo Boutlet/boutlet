@@ -292,19 +292,19 @@ const CryptoItemContent = memo(function CryptoItemContent({
           />
         </aside>
         {/* 이름&심볼, 가격 */}
-        <div className="flex w-full items-start justify-between">
+        <div className="flex w-full items-start justify-between gap-1">
           {/* 이름&심볼 */}
-          <div className="flex max-w-3/4 items-center gap-2.5">
+          <div className="flex max-w-3/4 shrink-1 items-center gap-2.5 overflow-hidden">
             {assetStat.asset.avatarSvg ? (
               <SvgRenderer
                 svg={assetStat.asset.avatarSvg}
-                className="size-8.5 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
+                className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
               />
             ) : (
               <Avatar
                 src={assetStat.asset.avatar.medium}
                 fallback={assetStat.asset.symbol.substring(0, 2)}
-                className="size-8.5!"
+                className="size-8.5! shrink-0"
               />
             )}
             <div className="shrink-1 truncate text-left">

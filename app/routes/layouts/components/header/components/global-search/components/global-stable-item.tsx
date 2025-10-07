@@ -52,21 +52,21 @@ export default function GlobalStableItem({
         variant="outline"
         onClick={onClick}
         className={cn(
-          'h-full w-full cursor-pointer items-start justify-between gap-0 rounded-xl border-1 bg-muted/40 p-3 transition-all duration-100 hover:bg-muted/90 dark:bg-muted/20 dark:hover:bg-muted/90',
+          'h-full w-full cursor-pointer items-start justify-between gap-1 rounded-xl border-1 bg-muted/40 p-3 transition-all duration-100 hover:bg-muted/90 dark:bg-muted/20 dark:hover:bg-muted/90',
           className,
         )}
       >
-        <div className="flex max-w-3/4 items-center gap-2.5">
+        <div className="flex max-w-3/4 items-center gap-2.5 overflow-hidden">
           {asset.avatarSvg ? (
             <SvgRenderer
               svg={asset.avatarSvg}
-              className="size-8.5 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
+              className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
             />
           ) : (
             <Avatar
               src={asset.avatar.small}
               fallback={asset.symbol.substring(0, 2)}
-              className="size-8.5!"
+              className="size-8.5! shrink-0"
             />
           )}
           <div className="shrink-1 truncate text-left">
