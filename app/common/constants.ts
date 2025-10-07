@@ -117,8 +117,44 @@ export enum AssetTag {
 }
 
 export enum SocialType {
-  POST = 'post',
-  NEWS = 'news',
+  POST = 'post', // 일반 포스트 (제목 + 본문)
+  MICRO = 'micro', // 짧은 포스트 (제목 X)
+  NEWS = 'news', // 뉴스 기사
+}
+
+export enum SocialLang {
+  EN = 'en',
+  KO = 'ko',
+  JA = 'ja',
+}
+
+export enum SocialCategory {
+  STABLECOIN = 'stablecoin',
+  AI = 'ai',
+  MEME = 'meme',
+  EXCHANGE = 'exchange',
+  DEFI = 'defi',
+  COLLECTIBLES = 'collectibles',
+  GAMING = 'gaming',
+  CREATIVE = 'creative',
+  POLITICAL = 'political',
+  TECHNICAL = 'technical',
+  FINANCIAL = 'financial',
+  ECONOMY = 'economy',
+  ANALYSIS = 'analysis',
+  ANNOUNCEMENT = 'announcement',
+  LISTING = 'listing',
+  DELISTING = 'delisting',
+  EVENTS = 'events',
+  LIFESTYLE = 'lifestyle',
+  GOOD_NEWS = 'goodNews',
+  BAD_NEWS = 'badNews',
+}
+
+export enum SocialStatus {
+  DRAFT = 'draft',
+  PUBLISHED = 'published',
+  ARCHIVED = 'archived',
 }
 
 export enum ArticleType {

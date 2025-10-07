@@ -12,6 +12,7 @@ export interface SocialProvider extends Document {
   slug: string;
   name: string;
   nameKo?: string;
+  nameJa?: string;
   baseUrl?: string;
   type: SocialType;
   categories: string[]; // ex) ['news', 'article']
@@ -29,6 +30,7 @@ const socialProviderSchema = new Schema<SocialProvider>({
   slug: { type: String, required: true, unique: true },
   name: { type: String, required: true },
   nameKo: { type: String },
+  nameJa: { type: String },
   baseUrl: { type: String },
   type: { type: String, enum: Object.values(SocialType), required: true },
   categories: { type: [String], default: [] },

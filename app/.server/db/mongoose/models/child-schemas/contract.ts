@@ -9,6 +9,7 @@ export interface Contract {
   address: string;
   contract?: ContractStandard | ContractCustom;
   extensions?: ContractExtension[];
+  decimals?: number;
 }
 
 const contractSchema = new Schema<Contract>(
@@ -21,6 +22,7 @@ const contractSchema = new Schema<Contract>(
       enum: [...Object.values(ContractStandard), ...Object.values(ContractCustom)],
     },
     extensions: { type: [String], enum: Object.values(ContractExtension) },
+    decimals: { type: Number },
   },
   { _id: false },
 );

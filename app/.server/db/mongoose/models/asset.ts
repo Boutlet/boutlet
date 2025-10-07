@@ -18,6 +18,7 @@ export interface Asset extends Document {
   symbol: string;
   name: string; // en
   nameKo?: string;
+  nameJa?: string;
   types: AssetType[];
   networks: Network[];
   contracts: Contract[];
@@ -29,6 +30,7 @@ export interface Asset extends Document {
   links: ExternalLink[];
   description?: string; // en
   descriptionKo?: string;
+  descriptionJa?: string;
   maxSupply?: number; // 최대 공급량
   visibility: boolean;
   assistant: boolean;
@@ -48,6 +50,7 @@ export interface SearchableAsset {
   symbol?: string;
   name?: string;
   nameKo?: string;
+  nameJa?: string;
   types?: AssetType[];
   networks?: Network[];
   contracts?: string[]; // contract addresses
@@ -83,6 +86,7 @@ const assetSchema = new Schema<Asset>({
   symbol: { type: String, required: true },
   name: { type: String, required: true },
   nameKo: { type: String },
+  nameJa: { type: String },
   types: { type: [String], enum: Object.values(AssetType), required: true },
   networks: { type: [String], enum: Object.values(Network), default: [] },
   contracts: { type: [contractSchema], default: [] },
@@ -94,6 +98,7 @@ const assetSchema = new Schema<Asset>({
   links: { type: [externalLinkSchema], default: [] },
   description: { type: String },
   descriptionKo: { type: String },
+  descriptionJa: { type: String },
   maxSupply: { type: Number },
   visibility: { type: Boolean, default: false },
   assistant: { type: Boolean, default: false },

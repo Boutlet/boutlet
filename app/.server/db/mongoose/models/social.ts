@@ -1,16 +1,18 @@
 import type { Document } from 'mongoose';
 import { Schema } from 'mongoose';
 
-import { ArticleType, LengthType, SocialType } from '~/common/constants';
+import type { ArticleType } from '~/common/constants';
+import { SocialLang, SocialStatus, SocialType } from '~/common/constants';
 
 import { generateModel, MongoDB } from '../mongoose';
-import type { AssetStat } from './asset-stat';
 import type { ExternalPost } from './child-schemas/external-post';
 import externalPostSchema from './child-schemas/external-post';
+import type { SocialImage } from './child-schemas/social-image';
+import socialImageSchema from './child-schemas/social-image';
+import type { SocialRef } from './child-schemas/social-ref';
+import socialRefSchema from './child-schemas/social-ref';
 import type { SocialStructure } from './child-schemas/social-structure/social-structure';
 import socialStructureSchema from './child-schemas/social-structure/social-structure';
-import type { Collectible } from './collectible';
-import type { Collection } from './collection';
 import type { SocialProvider } from './social-provider';
 
 export interface Social extends Document {
@@ -18,51 +20,31 @@ export interface Social extends Document {
   authorId?: string; // PostgreSQL User ID
   authorName?: string;
   authors?: string[];
-  updaterId?: string;
-  slug: string;
-  versionHash?: string; // 문서 버전 해시 (SHA-256)
+  updaterId?: string; // PostgreSQL User ID
   type: SocialType;
-  lang: 'en' | 'ko';
+  hash: string; // 콘텐츠 해시 (SHA-256)
+  versionHash?: string; // 문서 버전 해시 (SHA-256)
+  lang: SocialLang; // 원문 언어
   title?: string;
-  titleKo?: string; // 한국어 제목 (lang이 en인 경우 AI가 번역)
-  preview?: string;
+  titleKo?: string; // 한국어 제목 (AI가 번역, 선택적)
+  titleJa?: string; // 일본어 제목 (AI가 번역, 선택적)
+  preview?: string; // 간단 미리보기 텍스트
   content?: string; // 전체 텍스트
   markdown?: string[]; // 마크다운 원문
   structure?: SocialStructure; // 구조화된 문서
-  thumbnail?: string; // medium, base
-  thumbnailSm?: string;
-  thumbnailLg?: string;
-  relatedMarkets: string[];
-  relatedExchanges: string[];
-  relatedSymbols: string[];
-  relatedAssetStats: AssetStat[];
-  relatedCollections?: Collection[];
-  relatedCollectibles?: Collectible[];
+  thumbnail?: SocialImage;
+  ref?: SocialRef;
   categories: string[];
   tags: string[];
-  urgency: number;
-  scp?: boolean; // 스크랩 여부
   repost: boolean;
   social?: Social; // 원본 포스트 (repost인 경우)
-  provider?: SocialProvider;
-  externalPost?: ExternalPost;
-  articleType?: ArticleType; // 뉴스의 경우 기사 유형 (AI가 분류)
-  postType?: string; // 포스트 유형 (AI가 분류)
-  lengthType?: LengthType; // 포스트 길이 유형 (AI input 토큰 수로 분류)
-  aiSummary?: string; // AI 간단 요약
-  aiSummaryKo?: string; // AI 간단 요약 (lang이 en인 경우 AI가 번역)
-  aiReview?: string; // AI 상세 요약 (lengthType이 long인 경우)
-  aiReviewKo?: string; // AI 상세 요약 (lang이 en인 경우 AI가 번역)
-  aiRelatedExchanges?: string[]; // AI 관련 거래소
-  aiRelatedSymbols?: string[]; // AI 관련 심볼
-  trendingScore: number;
-  likeCount: number;
-  viewCount: number;
-  shareCount: number;
-  quoteCount: number;
+  provider?: SocialProvider; // 외부 제공자
+  externalPost?: ExternalPost; // 외부 원본 포스트
+  trendingScore?: number;
+  trendedAt?: Date;
   visibility: boolean;
-  status: 'draft' | 'published' | 'archived';
-  trendedAt: Date;
+  isTranslated: boolean; // AI 제목, 요약 번역 여부 (본문은 번역 X)
+  status: SocialStatus;
   publishedAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -72,25 +54,25 @@ export interface Social extends Document {
 export interface SearchableSocial {
   _id: string;
   id?: number; // ObjectId의 숫자형
-  userId?: string;
+  authorId?: string;
   authorName?: string;
   authors?: string[];
   type?: SocialType;
-  lang?: 'en' | 'ko';
+  lang?: SocialLang;
   title?: string;
   titleKo?: string; // 한국어 제목
-  preview?: string;
-  relatedSymbols?: string[];
+  titleJa?: string; // 일본어 제목
+  exchanges?: string[];
+  symbols?: string[];
+  keywords?: string[];
   categories?: string[];
   tags?: string[];
   urgency?: number;
   provider?: string; // provider slug
   articleType?: ArticleType;
-  postType?: string;
-  aiSummary?: string;
-  aiRelatedSymbols?: string[];
   visibility?: boolean;
-  status?: 'draft' | 'published' | 'archived';
+  isTranslated?: boolean;
+  status?: SocialStatus;
   trendingScore?: number;
   trendedAt?: number;
   publishedAt?: number;
@@ -102,60 +84,34 @@ const socialSchema = new Schema<Social>({
   authorName: { type: String },
   authors: { type: [String] },
   updaterId: { type: String },
-  slug: { type: String, required: true, unique: true },
-  versionHash: { type: String },
   type: { type: String, enum: Object.values(SocialType), required: true },
-  lang: { type: String, enum: ['en', 'ko'], default: 'en' },
+  hash: { type: String, required: true },
+  versionHash: { type: String },
+  lang: { type: String, enum: Object.values(SocialLang), required: true },
   title: { type: String },
+  titleKo: { type: String },
+  titleJa: { type: String },
   preview: { type: String },
   content: { type: String },
   markdown: { type: [String] },
   structure: { type: socialStructureSchema },
-  thumbnail: { type: String },
-  thumbnailSm: { type: String },
-  thumbnailLg: { type: String },
-  relatedMarkets: { type: [String], default: [] },
-  relatedExchanges: { type: [String], default: [] },
-  relatedSymbols: { type: [String], default: [] },
-  relatedAssetStats: {
-    type: [{ type: Schema.Types.ObjectId, ref: 'AssetStat' }],
-    default: [],
-  },
-  relatedCollections: {
-    type: [{ type: Schema.Types.ObjectId, ref: 'Collection' }],
-  },
-  relatedCollectibles: {
-    type: [{ type: Schema.Types.ObjectId, ref: 'Collectible' }],
-  },
+  thumbnail: { type: socialImageSchema },
+  ref: { type: socialRefSchema },
   categories: { type: [String], default: [] },
   tags: { type: [String], default: [] },
-  urgency: { type: Number, default: 0 },
-  scp: { type: Boolean },
   repost: { type: Boolean, default: false },
   social: { type: Schema.Types.ObjectId, ref: 'Social' },
   provider: { type: Schema.Types.ObjectId, ref: 'SocialProvider' },
   externalPost: { type: externalPostSchema },
-  articleType: { type: String, enum: Object.values(ArticleType) },
-  postType: { type: String },
-  lengthType: { type: String, enum: Object.values(LengthType) },
-  aiSummary: { type: String },
-  aiSummaryKo: { type: String },
-  aiReview: { type: String },
-  aiReviewKo: { type: String },
-  aiRelatedExchanges: { type: [String], default: [] },
-  aiRelatedSymbols: { type: [String], default: [] },
-  trendingScore: { type: Number, default: 0 },
-  likeCount: { type: Number, default: 0 },
-  viewCount: { type: Number, default: 0 },
-  shareCount: { type: Number, default: 0 },
-  quoteCount: { type: Number, default: 0 },
+  trendingScore: { type: Number },
+  trendedAt: { type: Date },
   visibility: { type: Boolean, default: true },
+  isTranslated: { type: Boolean, default: false },
   status: {
     type: String,
-    enum: ['draft', 'published', 'archived'],
-    default: 'draft',
+    enum: Object.values(SocialStatus),
+    default: SocialStatus.DRAFT,
   },
-  trendedAt: { type: Date, default: new Date(0) },
   publishedAt: { type: Date, required: true },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

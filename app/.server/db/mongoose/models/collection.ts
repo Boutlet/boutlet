@@ -1,7 +1,8 @@
 import type { Document } from 'mongoose';
 import { Schema } from 'mongoose';
 
-import { CollectibleType, type DataSource } from '~/common/constants';
+import type { DataSource } from '~/common/constants';
+import { CollectibleType } from '~/common/constants';
 import { Network } from '~/common/network';
 
 import { generateModel, MongoDB } from '../mongoose';

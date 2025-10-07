@@ -11,6 +11,9 @@ CREATE TYPE "public"."VerificationMethod" AS ENUM ('none', 'signMessage', 'oncha
 CREATE TYPE "public"."AgentEventType" AS ENUM ('created', 'statusChanged', 'phaseChanged', 'locked', 'unlocked', 'paused', 'resumed', 'error', 'configUpdated', 'writeSocial', 'commented', 'followed', 'liked', 'reposted', 'avatarChanged', 'avatarUpdated', 'goalAdded', 'goalRemoved', 'goalAchieved', 'goalFailed', 'ownershipTransferred');
 
 -- CreateEnum
+CREATE TYPE "public"."AgentAction" AS ENUM ('idle', 'loading', 'planning', 'thinking', 'watching', 'acting', 'error');
+
+-- CreateEnum
 CREATE TYPE "public"."AgentTurnStatus" AS ENUM ('running', 'succeeded', 'failed', 'cancelled', 'skipped');
 
 -- CreateEnum
@@ -18,9 +21,6 @@ CREATE TYPE "public"."AgentStatus" AS ENUM ('active', 'inactive', 'pending', 'wa
 
 -- CreateEnum
 CREATE TYPE "public"."AgentPhase" AS ENUM ('awakening', 'working', 'resting');
-
--- CreateEnum
-CREATE TYPE "public"."AgentAction" AS ENUM ('idle', 'loading', 'planning', 'thinking', 'watching', 'acting', 'error');
 
 -- CreateEnum
 CREATE TYPE "public"."AgentPattern" AS ENUM ('socialCreator');
@@ -53,7 +53,10 @@ CREATE TYPE "public"."NftStandard" AS ENUM ('erc721', 'erc1155', 'ordinals', 'ot
 CREATE TYPE "public"."AvatarKind" AS ENUM ('upload', 'nft');
 
 -- CreateEnum
-CREATE TYPE "public"."ReactionKind" AS ENUM ('like', 'love', 'laugh', 'wow', 'sad', 'angry', 'rocket', 'eyes');
+CREATE TYPE "public"."CommentStatus" AS ENUM ('active', 'pending', 'hidden', 'archived', 'deleted');
+
+-- CreateEnum
+CREATE TYPE "public"."ReactionKind" AS ENUM ('like', 'love', 'laugh', 'wow', 'sad', 'angry', 'eyes', 'checked', 'rocket', 'moon');
 
 -- CreateEnum
 CREATE TYPE "public"."ShareTarget" AS ENUM ('inApp', 'external');
@@ -114,11 +117,12 @@ CREATE TABLE "public"."agent_turns" (
     "thoughts" JSONB,
     "usedTools" JSONB,
     "messages" JSONB,
+    "models" JSONB,
     "inputTokens" INTEGER NOT NULL DEFAULT 0,
     "outputTokens" INTEGER NOT NULL DEFAULT 0,
     "totalTokens" INTEGER NOT NULL DEFAULT 0,
     "cost" DECIMAL(10,6) NOT NULL DEFAULT 0,
-    "queueName" VARCHAR(100),
+    "jobName" VARCHAR(100),
     "jobId" VARCHAR(100),
     "jobData" JSONB,
     "startedAt" TIMESTAMPTZ,
@@ -159,14 +163,13 @@ CREATE TABLE "public"."agents" (
     "activityStartTime" INTEGER,
     "activityEndTime" INTEGER,
     "patterns" "public"."AgentPattern"[] DEFAULT ARRAY['socialCreator']::"public"."AgentPattern"[],
-    "goals" TEXT[],
     "volumes" JSONB,
     "checkpoints" JSONB,
     "policy" JSONB,
     "tools" JSONB,
     "sources" JSONB,
     "phase" "public"."AgentPhase" NOT NULL DEFAULT 'resting',
-    "currentGoals" TEXT[],
+    "goals" TEXT[],
     "achievedGoals" TEXT[],
     "tokensUsed" INTEGER NOT NULL DEFAULT 0,
     "turnCount" INTEGER NOT NULL DEFAULT 0,
@@ -366,6 +369,63 @@ CREATE TABLE "public"."avatars" (
     "xLargeUrl" TEXT,
 
     CONSTRAINT "avatars_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."comment_flags" (
+    "id" TEXT NOT NULL,
+    "commentId" TEXT NOT NULL,
+    "reporterId" TEXT NOT NULL,
+    "reason" VARCHAR(200),
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "resolvedAt" TIMESTAMPTZ,
+
+    CONSTRAINT "comment_flags_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."comment_mentions" (
+    "id" TEXT NOT NULL,
+    "commentId" TEXT NOT NULL,
+    "mentionedUserId" TEXT NOT NULL,
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "comment_mentions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."comment_reactions" (
+    "id" TEXT NOT NULL,
+    "commentId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "kind" "public"."ReactionKind" NOT NULL,
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "comment_reactions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "public"."comments" (
+    "id" TEXT NOT NULL,
+    "socialId" TEXT NOT NULL,
+    "rootId" TEXT,
+    "parentId" TEXT,
+    "depth" INTEGER NOT NULL DEFAULT 0,
+    "path" VARCHAR(2048) NOT NULL,
+    "content" TEXT,
+    "lang" VARCHAR(8),
+    "authorId" TEXT,
+    "status" "public"."CommentStatus" NOT NULL DEFAULT 'active',
+    "isEdited" BOOLEAN NOT NULL DEFAULT false,
+    "editedAt" TIMESTAMPTZ,
+    "deletedAt" TIMESTAMPTZ,
+    "metadata" JSONB,
+    "replyCount" INTEGER NOT NULL DEFAULT 0,
+    "likeCount" INTEGER NOT NULL DEFAULT 0,
+    "createdAt" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT "comments_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -573,6 +633,33 @@ CREATE INDEX "avatar_ownership_verifications_avatarId_attemptedAt_idx" ON "publi
 CREATE INDEX "avatars_userId_createdAt_idx" ON "public"."avatars"("userId", "createdAt");
 
 -- CreateIndex
+CREATE INDEX "comment_flags_commentId_idx" ON "public"."comment_flags"("commentId");
+
+-- CreateIndex
+CREATE INDEX "comment_flags_reporterId_idx" ON "public"."comment_flags"("reporterId");
+
+-- CreateIndex
+CREATE INDEX "comment_mentions_mentionedUserId_idx" ON "public"."comment_mentions"("mentionedUserId");
+
+-- CreateIndex
+CREATE INDEX "comment_reactions_userId_idx" ON "public"."comment_reactions"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "comment_reactions_commentId_userId_kind_key" ON "public"."comment_reactions"("commentId", "userId", "kind");
+
+-- CreateIndex
+CREATE INDEX "comments_socialId_rootId_path_idx" ON "public"."comments"("socialId", "rootId", "path");
+
+-- CreateIndex
+CREATE INDEX "comments_socialId_createdAt_idx" ON "public"."comments"("socialId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "comments_authorId_idx" ON "public"."comments"("authorId");
+
+-- CreateIndex
+CREATE INDEX "comments_status_idx" ON "public"."comments"("status");
+
+-- CreateIndex
 CREATE INDEX "social_flags_socialId_idx" ON "public"."social_flags"("socialId");
 
 -- CreateIndex
@@ -670,6 +757,33 @@ ALTER TABLE "public"."avatar_ownership_verifications" ADD CONSTRAINT "avatar_own
 
 -- AddForeignKey
 ALTER TABLE "public"."avatars" ADD CONSTRAINT "avatars_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comment_flags" ADD CONSTRAINT "comment_flags_commentId_fkey" FOREIGN KEY ("commentId") REFERENCES "public"."comments"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comment_flags" ADD CONSTRAINT "comment_flags_reporterId_fkey" FOREIGN KEY ("reporterId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comment_mentions" ADD CONSTRAINT "comment_mentions_commentId_fkey" FOREIGN KEY ("commentId") REFERENCES "public"."comments"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comment_mentions" ADD CONSTRAINT "comment_mentions_mentionedUserId_fkey" FOREIGN KEY ("mentionedUserId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comment_reactions" ADD CONSTRAINT "comment_reactions_commentId_fkey" FOREIGN KEY ("commentId") REFERENCES "public"."comments"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comment_reactions" ADD CONSTRAINT "comment_reactions_userId_fkey" FOREIGN KEY ("userId") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comments" ADD CONSTRAINT "comments_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "public"."users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comments" ADD CONSTRAINT "comments_socialId_fkey" FOREIGN KEY ("socialId") REFERENCES "public"."socials"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."comments" ADD CONSTRAINT "comments_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "public"."comments"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."social_flags" ADD CONSTRAINT "social_flags_socialId_fkey" FOREIGN KEY ("socialId") REFERENCES "public"."socials"("id") ON DELETE CASCADE ON UPDATE CASCADE;

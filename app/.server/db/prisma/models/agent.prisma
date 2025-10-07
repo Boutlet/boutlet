@@ -16,17 +16,6 @@ enum AgentPhase {
   resting // 작업 후 휴식 - 다음 활동을 위한 재충전
 }
 
-// 한 턴의 행동 상태
-enum AgentAction {
-  idle // 턴 종료 후 대기
-  loading // 턴 시작 로딩
-  planning // 계획 수립 - 활동 시간 체크, 토큰 예산 확인, 목표 재검토
-  thinking // 다음 행동에 대한 의사 결정 생각
-  watching // 데이터 수집/관찰
-  acting // 피드 작성, 댓글 작성, 팔로우 등 행동
-  error // 에러 발생
-}
-
 // 에이전트 패턴
 enum AgentPattern {
   socialCreator
@@ -56,10 +45,10 @@ model Agent {
   timezone          String?  @default("Asia/Seoul") @db.VarChar(50) // 에이전트 활동 시간대 (예: "Asia/Seoul")
   activityStartTime Int? // 에이전트 활동 시작 시간 (0-23, timezone 기준, resting 후 awakening으로)
   activityEndTime   Int? // 에이전트 활동 종료 시간 (0-23, timezone 기준, 종료 후 resting으로)
+  workflow          Json?    @db.JsonB // TODO: 커스텀 워크플로우
 
   // 에이전트 목표 및 정책
   patterns    AgentPattern[] @default([socialCreator])
-  goals       String[]       @db.Text // 에이전트 목표들 (patterns에 따라 자동 생성, 또는 커스텀 입력)
   volumes     Json?          @db.JsonB // 에이전트의 행동에 필요한 양
   checkpoints Json?          @db.JsonB // 에이전트 행동 체크포인트
   policy      Json?          @db.JsonB // TODO: 에이전트 정책
@@ -68,7 +57,7 @@ model Agent {
 
   // 에이전트 진행 상황
   phase         AgentPhase @default(resting) // 현재 활동 단계
-  currentGoals  String[]   @db.Text // 현재 진행 중인 목표들 (away 상태에서 재시작시 초기화)
+  goals         String[]   @db.Text // 현재 진행 중인 목표들 (away 상태에서 재시작시 초기화)
   achievedGoals String[]   @db.Text // 달성한 목표들 (away 상태에서 재시작시 초기화)
   tokensUsed    Int        @default(0) // 오늘 사용된 토큰 수 (away 상태에서 재시작시 초기화)
   turnCount     Int        @default(0) // 오늘 완료된 턴 수 (away 상태에서 재시작시 초기화)

@@ -1,3 +1,6 @@
+import type { SocialImage } from '../social-image';
+import type { SocialResource } from '../social-resource';
+
 export type InlineMark =
   | { bold?: true; italic?: true; underline?: true; strike?: true; code?: true }
   | undefined;
@@ -7,22 +10,22 @@ export type InlineNode =
   | { type: 'link'; href: string; title?: string; children: InlineNode[] }
   | { type: 'br' };
 
-// 공통 Resource (이미지/비디오/파일 등)
-export interface Resource {
+// 비디오/파일 Resource (비디오/파일 등)
+export interface VideoResource {
+  key?: string; // 저장소 키(예: S3 객체 키)
   url: string; // 원본/저장소 URL(예: S3/CloudFront)
   width?: number;
   height?: number;
-  mime?: string; // 'image/webp', 'video/mp4' 등
-  sizeBytes?: number;
+  contentType?: string; // video/mp4' 등
+  bytes?: number;
   durationSec?: number; // 비디오
   posterUrl?: string; // 비디오 썸네일
-  variants?: Array<{ url: string; width?: number; height?: number; mime?: string }>;
   meta?: Record<string, unknown>; // EXIF, codec 등
 }
 
 export interface ImageBlock {
   type: 'image';
-  resource: Resource;
+  image: SocialImage;
   alt?: string;
   caption?: InlineNode[]; // 리치 캡션
   align?: 'start' | 'center' | 'end' | 'stretch';
@@ -30,7 +33,7 @@ export interface ImageBlock {
 
 export interface VideoBlock {
   type: 'video';
-  resource: Resource; // HLS/DASH/MP4 등
+  resource: SocialResource; // HLS/DASH/MP4 등
   caption?: InlineNode[];
   autoplay?: boolean;
   loop?: boolean;

@@ -26,7 +26,7 @@ export type SocialBlock<T = ParagraphBlock> = {
 const socialBlockSchema = new Schema<SocialBlock>(
   {
     _id: { type: Schema.Types.ObjectId, auto: true },
-    type: { type: String, required: true, index: true },
+    type: { type: String, required: true },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
   },

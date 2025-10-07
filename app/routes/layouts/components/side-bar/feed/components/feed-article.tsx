@@ -8,7 +8,7 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { AssetType, OrderBy } from '~/common/constants';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
-import type { ContentBlock, SocialStructure } from '~/components/ui/block-view';
+import type { ContentBlock } from '~/components/ui/block-view';
 import BlockView from '~/components/ui/block-view';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -52,17 +52,15 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
 
   const relatedAssetStats = useMemo(() => {
     const map = new Map<string, ClientAssetStat>();
-    social.relatedAssetStats.forEach((ras) => {
+    social.ref?.assetStats?.forEach((ras) => {
       if (!map.has(ras.asset.symbol)) {
         map.set(ras.asset.symbol, ras as ClientAssetStat);
       }
     });
     return Array.from(map.values());
-  }, [social.relatedAssetStats]);
+  }, [social.ref?.assetStats]);
 
-  // NOTE: `structure.blocks`는 populate된 SocialBlock 문서 배열이라고 가정합니다.
-  // 각 문서는 { type: 'paragraph' | 'heading' | ... , ...필드 } 형태.
-  const structure = social.structure as SocialStructure;
+  // 본문 블록
   const blocks = (social.structure.blocks ?? []) as ContentBlock[];
 
   // 관련코인 프리뷰 토글
@@ -81,8 +79,8 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
 
   return (
     <article className={className} ref={ref}>
-      {structure.title && (
-        <h1 className="mb-4 text-3xl font-extrabold tracking-tight">{structure.title}</h1>
+      {social.title && (
+        <h1 className="mb-4 text-3xl font-extrabold tracking-tight">{social.title}</h1>
       )}
 
       <div className="mt-4 flex items-start justify-between gap-2 text-sm text-muted-foreground t:items-center">
@@ -173,9 +171,13 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
           <Ai className="size-3 text-foreground/60" />
           <span className="pt-[1px]">{t.assistant.aiSummary}</span>
         </h6>
-        {social.aiSummary.split('. ').map((t, i) => (
-          <p key={i}>{t + (i < social.aiSummary.split('. ').length - 1 ? '.' : '')}</p>
-        ))}
+        {social.ref?.summary
+          .split('. ')
+          .map((t, i) => (
+            <p key={i}>
+              {t + (i < social.ref?.summary.split('. ').length - 1 ? '.' : '')}
+            </p>
+          ))}
       </section>
 
       <section className="mt-10 line-clamp-5 space-y-4 [mask-image:linear-gradient(to_bottom,black,black_35%,transparent)] t:mt-14">

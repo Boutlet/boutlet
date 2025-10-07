@@ -19,24 +19,44 @@ export type InlineNode =
   | { type: 'link'; href: string; title?: string; children?: InlineNode[] }
   | { type: 'br' };
 
-export type ResourceVariant = {
-  url: string;
-  width?: number;
+export interface SocialImage {
+  // 원본
+  isPublic: boolean; // 공개 여부
+  contentType: string;
+  originalKey?: string;
+  originalUrl?: string;
+  width?: number; // 최대 w1920
   height?: number;
-  mime?: string;
-};
+  bytes?: number;
+  hash: string;
+  blurhash?: string;
+  dominantColorHex?: string;
+  // 리사이즈
+  smallKey?: string; // w480
+  smallUrl?: string;
+  mediumKey?: string; // w720
+  mediumUrl?: string;
+  largeKey?: string; // w1080
+  largeUrl?: string;
+  xLargeKey?: string; // w1440
+  xLargeUrl?: string;
+  previewKey?: string; // w240
+  previewUrl?: string;
+}
 
-export type Resource = {
-  url: string;
+export interface SocialResource {
+  isPublic: boolean; // 공개 여부
+  contentType: string;
+  key?: string; // 저장소 키(예: S3 객체 키)
+  url: string; // 원본/저장소 URL(예: S3/CloudFront)
   width?: number;
   height?: number;
-  mime?: string;
-  sizeBytes?: number;
-  durationSec?: number;
-  posterUrl?: string;
-  variants?: ResourceVariant[];
-  meta?: any;
-};
+  bytes?: number;
+  durationSec?: number; // 비디오
+  posterKey?: string; // 비디오 썸네일 저장소 키(예: S3 객체 키)
+  posterUrl?: string; // 비디오 썸네일
+  meta?: Record<string, unknown>; // EXIF, codec 등
+}
 
 export type ParagraphBlock = { type: 'paragraph'; children: InlineNode[] };
 export type HeadingBlock = {
@@ -64,14 +84,14 @@ export type HtmlBlock = { type: 'html'; html: string };
 export type DividerBlock = { type: 'divider' };
 export type ImageBlock = {
   type: 'image';
-  resource: Resource;
+  image: SocialImage;
   alt?: string;
-  caption?: InlineNode[];
+  caption?: InlineNode[]; // 리치 캡션
   align?: 'start' | 'center' | 'end' | 'stretch';
 };
 export type VideoBlock = {
   type: 'video';
-  resource: Resource;
+  resource: SocialResource; // HLS/DASH/MP4 등
   caption?: InlineNode[];
   autoplay?: boolean;
   loop?: boolean;
@@ -101,20 +121,7 @@ export type ContentBlock =
   | EmbedBlock;
 
 export type SocialStructure = {
-  title?: string;
-  excerpt?: string;
-  cover?: Resource;
   blocks: ContentBlock[]; // populated SocialBlock docs (with discriminator fields)
-  textContent?: string;
-  fetchedAt: string | Date;
-  publishedAt?: string | Date;
-  updatedAt: string | Date;
-  og?: {
-    title?: string;
-    description?: string;
-    image?: Resource;
-    publishedTime?: string | Date;
-  };
 };
 
 // ===== Utility: Inline rendering =====
@@ -220,7 +227,7 @@ const ImageBlockView: React.FC<{
   block: ImageBlock;
   onFullscreen: (url: string) => void;
 }> = ({ block, onFullscreen }) => {
-  const { resource, alt, caption, align } = block;
+  const { image, alt, caption, align } = block;
   const alignClass =
     align === 'center'
       ? 'mx-auto'
@@ -230,13 +237,9 @@ const ImageBlockView: React.FC<{
           ? 'w-full'
           : '';
   // Choose the best variant if available (simple example: prefer largest width <= 1280)
-  const candidate =
-    resource.variants && resource.variants.length > 0
-      ? [...resource.variants].sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0]
-      : undefined;
-  const src = candidate?.url ?? resource.url;
-  const w = candidate?.width ?? resource.width;
-  const h = candidate?.height ?? resource.height;
+  const src = image?.mediumUrl ?? image.originalUrl;
+  const w = image?.width;
+  const h = image?.height;
   const ratio = w && h ? (h / w) * 100 : undefined;
 
   return (

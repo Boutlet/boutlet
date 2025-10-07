@@ -1,6 +1,8 @@
 import type { Document } from 'mongoose';
 import { Schema } from 'mongoose';
 
+import { ArticleType } from '~/common/constants';
+
 import { generateModel, MongoDB } from '../mongoose';
 import type { TgChannel } from './tg-channel';
 
@@ -34,6 +36,11 @@ export interface TgMessage extends Document {
   postAuthor?: string;
   groupedId?: string;
   restrictionReason?: any[];
+  // AI 분류
+  articleType?: ArticleType;
+  categories?: string[];
+  relatedSymbols?: string[];
+  // 메타
   createdAt: Date;
   updatedAt: Date;
 }
@@ -68,6 +75,11 @@ const tgMessageSchema = new Schema<TgMessage>({
   postAuthor: { type: String },
   groupedId: { type: String },
   restrictionReason: { type: [], default: [] },
+  // AI 분류
+  articleType: { type: String, enum: Object.values(ArticleType) },
+  categories: { type: [String] },
+  relatedSymbols: { type: [String] },
+  // 메타
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

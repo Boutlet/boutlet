@@ -151,7 +151,7 @@ export const searchSocials = async ({
           .sort(mongoSort as any)
           .lean<Lean<Social[]>>();
   await AssetStatModel().populate(result, {
-    path: 'relatedAssetStats',
+    path: 'ref.assetStats',
     model: AssetStatModel(),
     select: '_id asset',
     options: {
@@ -181,7 +181,7 @@ export const findSocialById = async (_id: string | ObjectId) => {
       _id,
     })
     .populate({
-      path: 'relatedAssetStats',
+      path: 'ref.assetStats',
       model: AssetStatModel(),
       select: '_id asset lastPrice lastPriceChange lastPriceChangePercent',
       options: {

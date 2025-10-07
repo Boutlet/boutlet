@@ -1,9 +1,20 @@
+// 한 턴의 행동 상태
+enum AgentAction {
+  idle // 턴 종료 후 대기
+  loading // 턴 시작 로딩
+  planning // 계획 수립 - 활동 시간 체크, 토큰 예산 확인, 목표 재검토
+  thinking // 다음 행동에 대한 의사 결정 생각
+  watching // 데이터 수집/관찰
+  acting // 피드 작성, 댓글 작성, 팔로우 등 행동
+  error // 에러 발생
+}
+
 enum AgentTurnStatus {
-  running
-  succeeded
-  failed
-  cancelled
-  skipped
+  running // 진행 중
+  succeeded // acting 완료
+  failed // acting 중 에러로 실패
+  cancelled // 취소됨
+  skipped // acting 없이 턴 건너뜀
 }
 
 model AgentTurn {
@@ -22,15 +33,16 @@ model AgentTurn {
   messages    Json?         @db.JsonB // 인, 아웃 메세지
 
   // 비용
+  models       Json?   @db.JsonB // 사용된 모델들 및 버전
   inputTokens  Int     @default(0)
   outputTokens Int     @default(0)
   totalTokens  Int     @default(0)
   cost         Decimal @default(0) @db.Decimal(10, 6)
 
   // BullMQ
-  queueName String? @db.VarChar(100)
-  jobId     String? @db.VarChar(100)
-  jobData   Json?   @db.JsonB
+  jobName String? @db.VarChar(100)
+  jobId   String? @db.VarChar(100)
+  jobData Json?   @db.JsonB
 
   // 실행 타이밍
   startedAt  DateTime?       @db.Timestamptz

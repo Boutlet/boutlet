@@ -1,5 +1,7 @@
 import { Schema } from 'mongoose';
 
+import socialImageSchema from '../social-image';
+import socialResourceSchema from '../social-resource';
 import type {
   CodeBlock,
   DividerBlock,
@@ -12,33 +14,9 @@ import type {
   ListItem,
   ParagraphBlock,
   QuoteBlock,
-  Resource,
   TableBlock,
   VideoBlock,
 } from './types';
-
-// 공통 리소스
-export const resourceSchema = new Schema<Resource>(
-  {
-    url: { type: String, required: true },
-    width: Number,
-    height: Number,
-    mime: String,
-    sizeBytes: Number,
-    durationSec: Number,
-    posterUrl: String,
-    variants: [
-      {
-        url: { type: String, required: true },
-        width: Number,
-        height: Number,
-        mime: String,
-      },
-    ],
-    meta: Schema.Types.Mixed,
-  },
-  { _id: false },
-);
 
 // Inline
 export const inlineNodeSchema = new Schema<InlineNode>(
@@ -100,7 +78,7 @@ export const codeBlockSchema = new Schema<CodeBlock>(
 );
 export const imageBlockSchema = new Schema<ImageBlock>(
   {
-    resource: { type: resourceSchema, required: true },
+    image: { type: socialImageSchema, required: true },
     alt: String,
     caption: { type: [inlineNodeSchema], default: [] },
     align: { type: String, enum: ['start', 'center', 'end', 'stretch'] },
@@ -109,7 +87,7 @@ export const imageBlockSchema = new Schema<ImageBlock>(
 );
 export const videoBlockSchema = new Schema<VideoBlock>(
   {
-    resource: { type: resourceSchema, required: true },
+    resource: { type: socialResourceSchema, required: true },
     caption: { type: [inlineNodeSchema], default: [] },
     autoplay: Boolean,
     loop: Boolean,
