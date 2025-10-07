@@ -147,11 +147,11 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
         >
           <PreviewCard delay={200} closeDelay={0}>
             <PreviewCardTrigger>
-              <LazyImage src={item.thumbnail?.originalUrl} />
+              <LazyImage src={item.thumbnail.smallUrl ?? item.thumbnail.originalUrl} />
             </PreviewCardTrigger>
             <PreviewCardContent className="w-80 overflow-hidden bg-background object-contain p-0">
               <LazyImage
-                src={item.thumbnail?.smallUrl}
+                src={item.thumbnail.smallUrl ?? item.thumbnail.originalUrl}
                 className="aspect-auto h-auto max-w-full object-contain object-center select-none"
               />
             </PreviewCardContent>

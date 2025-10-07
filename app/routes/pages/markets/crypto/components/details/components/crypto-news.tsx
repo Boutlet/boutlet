@@ -126,7 +126,11 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
       <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="truncate overflow-hidden text-[15px] leading-[15px] font-medium whitespace-nowrap">
-            {item.title}
+            {language === 'en'
+              ? item.title
+              : language === 'ko'
+                ? item.titleKo || item.title
+                : item.titleJa || item.title}
           </p>
           <p className="text-[12px] leading-[12px] text-muted-foreground">
             {getTimeAgo(item.publishedAt, language)}
@@ -143,7 +147,11 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
                 >
                   <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
                   <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[15px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[12px] d:leading-[12px]">
-                    {item.ref?.summary}
+                    {language === 'en'
+                      ? item.title
+                      : language === 'ko'
+                        ? item.titleKo || item.title
+                        : item.titleJa || item.title}
                   </p>
                 </div>
               )}
@@ -153,7 +161,13 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
                 <Ai className="size-3 text-foreground/60" />
                 <span className="pt-[1px]">{t.assistant.aiSummary}</span>
               </h6>
-              <p className="text-accent-foreground">{item.ref?.summary}</p>
+              <p className="text-accent-foreground">
+                {language === 'en'
+                  ? item.title
+                  : language === 'ko'
+                    ? item.titleKo || item.title
+                    : item.titleJa || item.title}
+              </p>
             </PreviewCardContent>
           </PreviewCard>
         </div>
