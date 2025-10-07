@@ -250,7 +250,12 @@ const CryptoItemContent = memo(function CryptoItemContent({
   frtLastPriceChangePercent,
   frtVolume24h,
 }: CryptoItemContentProps) {
-  const name = language === Language.KO ? assetStat.asset.nameKo : assetStat.asset.name;
+  const name =
+    language === 'en'
+      ? assetStat.asset.name
+      : language === 'ko'
+        ? assetStat.asset.nameKo
+        : assetStat.asset.nameJa;
 
   return (
     <Button

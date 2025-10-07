@@ -34,7 +34,11 @@ export default memo(function CryptoDesc({ crypto }: Props) {
         ))}
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        {language === 'ko' ? crypto.asset.descriptionKo : crypto.asset.description}
+        {language === 'en'
+          ? crypto.asset.description
+          : language === 'ko'
+            ? crypto.asset.descriptionKo
+            : crypto.asset.descriptionJa}
       </p>
     </div>
   );

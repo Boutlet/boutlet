@@ -36,9 +36,11 @@ export default memo(function CryptoInfo({
 }: Props) {
   const [language] = useLanguage();
   const name =
-    language === Language.KO
-      ? crypto.asset.nameKo || crypto.asset.name
-      : crypto.asset.name;
+    language === 'en'
+      ? crypto.asset.name
+      : language === 'ko'
+        ? crypto.asset.nameKo
+        : crypto.asset.nameJa;
   const [isFilled, setIsFilled] = useState(isBookmarked);
   const toggleIsFilled = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -53,16 +55,16 @@ export default memo(function CryptoInfo({
         {crypto.asset.avatarSvg ? (
           <SvgRenderer
             svg={crypto.asset.avatarSvg}
-            className="size-12 overflow-hidden rounded-full @2xl:size-15 [&>svg]:h-full! [&>svg]:w-full!"
+            className="size-12 shrink-0 overflow-hidden rounded-full @2xl:size-15 [&>svg]:h-full! [&>svg]:w-full!"
           />
         ) : (
           <Avatar
             src={crypto.asset.avatar.large}
             fallback={crypto.asset.symbol.substring(0, 2)}
-            className="size-12! @2xl:size-15!"
+            className="size-12! shrink-0 @2xl:size-15!"
           />
         )}
-        <div>
+        <div className="overflow-hidden">
           {/* 이름, 심볼, 북마크 */}
           <div className="mb-1 flex shrink-1 items-center gap-2 truncate">
             <h3

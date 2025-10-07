@@ -31,7 +31,11 @@ export default memo(function CryptoNetworks({ asset }: Props) {
         <div className="flex items-center gap-1">
           <NetworkIcon network={asset.slug} className="size-3.5 text-foreground/80" />
           <span className="text-[13px] leading-[13px]">
-            {language === 'ko' ? asset.nameKo : asset.name}
+            {language === 'en'
+              ? asset.name
+              : language === 'ko'
+                ? asset.nameKo
+                : asset.nameJa}
           </span>
         </div>
       )}
@@ -43,7 +47,11 @@ export default memo(function CryptoNetworks({ asset }: Props) {
           />
           <span className="text-[13px] leading-[13px] tracking-tight">
             {t.networks[asset.networks[0]] ??
-              (language === 'ko' ? asset.nameKo : asset.name)}
+              (language === 'en'
+                ? asset.name
+                : language === 'ko'
+                  ? asset.nameKo
+                  : asset.nameJa)}
           </span>
         </div>
       )}

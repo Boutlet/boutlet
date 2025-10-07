@@ -86,6 +86,13 @@ export default function MobileProfile() {
           >
             한국어
           </ToggleGroupItem>
+          <ToggleGroupItem
+            className="data-[pressed]:[&_svg]:text-foreground!"
+            size="sm"
+            value="ja"
+          >
+            日本語
+          </ToggleGroupItem>
         </ToggleGroup>
       </div>
       <div className="flex justify-between px-5 py-2">
