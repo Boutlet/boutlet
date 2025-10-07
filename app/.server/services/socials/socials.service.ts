@@ -63,7 +63,7 @@ export const searchSocials = async ({
       filters.push(`lang = "${lang}"`);
     }
     if (symbols && symbols.length > 0) {
-      filters.push(`relatedSymbols IN [${symbols.map((s) => `"${s}"`).join(', ')}]`);
+      filters.push(`symbols IN [${symbols.map((s) => `"${s}"`).join(', ')}]`);
     }
     if (categories && categories.length > 0) {
       filters.push(`categories IN [${categories.map((c) => `"${c}"`).join(', ')}]`);
@@ -90,28 +90,9 @@ export const searchSocials = async ({
     switch (orderBy) {
       case OrderBy.DESC:
       case OrderBy.ASC:
-        return [
-          '_id',
-          'id',
-          'type',
-          'lang',
-          'relatedSymbols',
-          'aiRelatedSymbols',
-          'categories',
-          'tags',
-          'publishedAt',
-        ];
+        return ['_id', 'id', 'type', 'lang', 'symbols', 'tags', 'publishedAt'];
       default:
-        return [
-          '_id',
-          'id',
-          'type',
-          'lang',
-          'relatedSymbols',
-          'aiRelatedSymbols',
-          'categories',
-          'tags',
-        ];
+        return ['_id', 'id', 'type', 'lang', 'symbols', 'categories', 'tags'];
     }
   })();
 
