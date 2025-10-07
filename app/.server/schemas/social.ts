@@ -1,5 +1,6 @@
 import type { FromSchema } from 'json-schema-to-ts';
 
+import { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
 
 export const socialsLoaderSchema = {
@@ -35,7 +36,7 @@ export const socialsLoaderSchema = {
     lang: {
       type: 'string',
       description: '언어 필터링 (예: en, ko)',
-      enum: ['en', 'ko'],
+      enum: Object.values(Language),
     },
     symbols: {
       type: 'array',

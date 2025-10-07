@@ -26,7 +26,12 @@ export default function GlobalCryptoItem({
   className,
 }: Props) {
   const [language] = useLanguage();
-  const name = language === Language.KO ? asset.nameKo || asset.name : asset.name;
+  const name =
+    language === 'en'
+      ? asset.name
+      : language === 'ko'
+        ? asset.nameKo || asset.name
+        : asset.nameJa || asset.name;
 
   return (
     <Link

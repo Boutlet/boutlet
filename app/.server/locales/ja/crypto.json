@@ -1,0 +1,49 @@
+{
+  "meta": {
+    "title": "暗号資産 | Boutlet",
+    "description": "AIが支えるデジタル資産情報プラットフォーム"
+  },
+  "noAdditionalMarket": "追加の市場情報はありません。",
+  "searchPlaceholder": "名前またはシンボルで検索",
+  "exchangeSettings": {
+    "trigger": "取引所",
+    "title": "取引所とティッカー設定",
+    "exchangeSortDesc1": "リアルタイム市場データを取得する取引所を追加してください。",
+    "exchangeSortDesc2": "最初に設定した取引所が基準市場になります。最大4つまで設定可能です。",
+    "minimumExchanges": "少なくとも1つの取引所を選択してください。",
+    "applyToastTitle": "取引所設定",
+    "applyToastDesc": "現在の順序："
+  },
+  "details": {
+    "tradingVolume24h": "24時間取引量",
+    "marketCap": "時価総額",
+    "circulatingSupply": "流通供給量",
+    "noArticles": "関連記事は見つかりませんでした。"
+  },
+  "tags": {
+    "utxo": "UTXO",
+    "evm-compatible": "EVM互換",
+    "fiat-backed": "法定通貨担保",
+    "usd-stable": "USDステーブル",
+    "eur-stable": "EURステーブル",
+    "us-strategic-reserve": "米国戦略準備資産",
+    "made-in-america": "米国発プロジェクト",
+    "made-in-korea": "韓国発プロジェクト",
+    "mineable": "マイニング可能",
+    "farming": "ファーミング",
+    "play-to-earn": "P2E",
+    "tap-to-earn": "T2E",
+    "animal-meme": "アニマル系ミーム",
+    "ip-meme": "IP系ミーム",
+    "political-meme": "政治系ミーム",
+    "celebrity-meme": "セレブ系ミーム",
+    "web3": "Web3",
+    "governance": "ガバナンス",
+    "nft": "NFT",
+    "smart-contract": "スマートコントラクト",
+    "brc-20": "BRC-20",
+    "rune": "ルーン",
+    "bitcoin-forked": "ビットコイン系フォーク",
+    "ethereum-forked": "イーサリアム系フォーク"
+  }
+}

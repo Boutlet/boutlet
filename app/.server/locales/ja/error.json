@@ -1,0 +1,5 @@
+{
+  "invalid": "{{value}} は有効な {{path}} ではありません",
+  "alreadyExists": "{{value}} はすでに存在しています",
+  "notFound": "{{value}} が見つかりません"
+}

@@ -5,12 +5,12 @@ import AssetStatModel from '~/.server/db/mongoose/models/asset-stat';
 import SocialModel, { type Social } from '~/.server/db/mongoose/models/social';
 import SocialProviderModel from '~/.server/db/mongoose/models/social-provider';
 import { MeiliIndex, search } from '~/.server/lib/meilisearch';
-import { OrderBy, type SocialType } from '~/common/constants';
+import { OrderBy, SocialLang, type SocialType } from '~/common/constants';
 import type { Lean } from '~/common/types';
 
 interface SearchSocialArgs {
   types?: SocialType[];
-  lang?: 'en' | 'ko';
+  lang?: string;
   orderBy?: OrderBy;
   limit?: number;
   keyword?: string;
@@ -60,7 +60,13 @@ export const searchSocials = async ({
       filters.push(`type IN [${types.map((t) => `"${t}"`).join(', ')}]`);
     }
     if (lang) {
-      filters.push(`lang = "${lang}"`);
+      if (lang === 'ja' || lang === 'ko') {
+        /* 일본어와 한국어의 경우 필터링 하지 않고, 번역 기사 제공 */
+      } else if (Object.values(SocialLang).includes(lang as SocialLang)) {
+        filters.push(`lang = "${lang}"`);
+      } else {
+        filters.push(`lang = "${SocialLang.EN}"`); // 기본값 영어
+      }
     }
     if (symbols && symbols.length > 0) {
       filters.push(`symbols IN [${symbols.map((s) => `"${s}"`).join(', ')}]`);

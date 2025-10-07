@@ -192,9 +192,11 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
         <div className="mt-4 text-center">
           <a href={social.externalPost.link} target="_blank" rel="noreferrer noopener">
             <Button variant="outline" size="sm" className="cursor-pointer">
-              {language === 'ko'
-                ? `${social.provider.nameKo}에서 원문 보기`
-                : `Read more ${social.provider.name}`}
+              {language === 'en'
+                ? `Read more ${social.provider.name}`
+                : language === 'ko'
+                  ? `${social.provider.nameKo}에서 원문 보기`
+                  : `${social.provider.nameJa}で見る`}
             </Button>
           </a>
         </div>

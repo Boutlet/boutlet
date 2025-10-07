@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 
+import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
 
 interface Props {
@@ -17,6 +18,8 @@ export default function MobileBarTab({
   onClick,
   children,
 }: Props) {
+  const [language] = useLanguage();
+
   return (
     <motion.button
       className={cn(
@@ -37,7 +40,10 @@ export default function MobileBarTab({
         initial={{ opacity: 0 }}
         animate={{ opacity: active ? 1 : 0 }}
         transition={{ duration: 0.1, delay: active ? 0.1 : 0 }}
-        className="grow-1 pr-1 text-center text-xs font-normal tracking-tighter text-muted-foreground/80"
+        className={cn(
+          'grow-1 pr-1 text-center text-xs font-normal tracking-tighter text-muted-foreground/80',
+          { 'text-[9px]': language === 'ja' },
+        )}
       >
         {name}
       </motion.span>

@@ -1,15 +1,17 @@
 // * 언어 설정
-export const LANGUAGES = ['en-US', 'ko-KR'] as const;
+export const LANGUAGES = ['en-US', 'ko-KR', 'ja-JP'] as const;
 export const DEFAULT_LANGUAGE = 'en-US'; // 기본 언어
 export enum Language {
   EN = 'en',
   KO = 'ko',
+  JA = 'ja',
 }
 
 // * 통화 설정
 export enum Currency {
   USD = 'USD',
   KRW = 'KRW',
+  JPY = 'JPY',
 }
 export const DEFAULT_CURRENCY = Currency.USD; // 기본 통화
 

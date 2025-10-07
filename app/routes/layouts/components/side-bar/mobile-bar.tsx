@@ -30,18 +30,22 @@ const HOME_WIDTH = {
   crypto: {
     [Language.EN]: 90,
     [Language.KO]: 94,
+    [Language.JA]: 94,
   },
   discover: {
     [Language.EN]: 98,
     [Language.KO]: 80,
+    [Language.JA]: 102,
   },
   collections: {
     [Language.EN]: 102,
     [Language.KO]: 86,
+    [Language.JA]: 102,
   },
   default: {
     [Language.EN]: 90,
     [Language.KO]: 80,
+    [Language.JA]: 90,
   },
 };
 
@@ -107,7 +111,7 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
         </MobileBarTab>
         <MobileBarTab
           active={tab === SideBarTab.FEED}
-          activeWidth={language === Language.EN ? 84 : 76}
+          activeWidth={language === 'en' ? 84 : language === 'ko' ? 76 : 84}
           name={t.sideBar.feed.tooltip}
           onClick={() => onTabChange(SideBarTab.FEED)}
         >
@@ -130,7 +134,7 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
         </MobileBarTab>
         <MobileBarTab
           active={tab === SideBarTab.ALERT}
-          activeWidth={language === Language.EN ? 86 : 78}
+          activeWidth={language === 'en' ? 86 : language === 'ko' ? 78 : 86}
           name={t.sideBar.alerts.tooltip}
           onClick={() => onTabChange(SideBarTab.ALERT)}
         >

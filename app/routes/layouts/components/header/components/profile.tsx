@@ -112,7 +112,11 @@ export default function Profile() {
                 {t.words.language}
                 <div className="flex items-center gap-1">
                   <span className="text-xs text-muted-foreground">
-                    {language === 'ko' ? '한국어' : 'English'}
+                    {language === 'en'
+                      ? 'English'
+                      : language === 'ko'
+                        ? '한국어'
+                        : '日本語'}
                   </span>
                   <MdOutlineChevronRight size={2} className="text-muted-foreground" />
                 </div>
@@ -146,6 +150,13 @@ export default function Profile() {
         {step === 'language' && (
           <DropdownMenuGroup>
             <DropdownMenuCheckMotionItem
+              onClick={() => setLanguage('en')}
+              checked={language === 'en'}
+              className="min-h-10"
+            >
+              <span>English</span>
+            </DropdownMenuCheckMotionItem>
+            <DropdownMenuCheckMotionItem
               onClick={() => setLanguage('ko')}
               checked={language === 'ko'}
               className="min-h-10"
@@ -153,11 +164,11 @@ export default function Profile() {
               <span>한국어</span>
             </DropdownMenuCheckMotionItem>
             <DropdownMenuCheckMotionItem
-              onClick={() => setLanguage('en')}
-              checked={language === 'en'}
+              onClick={() => setLanguage('ja')}
+              checked={language === 'ja'}
               className="min-h-10"
             >
-              <span>English</span>
+              <span>日本語</span>
             </DropdownMenuCheckMotionItem>
           </DropdownMenuGroup>
         )}
