@@ -60,9 +60,7 @@ export const searchSocials = async ({
       filters.push(`type IN [${types.map((t) => `"${t}"`).join(', ')}]`);
     }
     if (lang) {
-      if (lang === 'ja' || lang === 'ko') {
-        /* 일본어와 한국어의 경우 필터링 하지 않고, 번역 기사 제공 */
-      } else if (Object.values(SocialLang).includes(lang as SocialLang)) {
+      if (Object.values(SocialLang).includes(lang as SocialLang)) {
         filters.push(`lang = "${lang}"`);
       } else {
         filters.push(`lang = "${SocialLang.EN}"`); // 기본값 영어

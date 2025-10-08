@@ -25,7 +25,8 @@ export interface Social extends Document {
   hash: string; // 콘텐츠 해시 (SHA-256)
   versionHash?: string; // 문서 버전 해시 (SHA-256)
   lang: SocialLang; // 원문 언어
-  title?: string;
+  title?: string; // 원문 제목
+  titleEn?: string; // 영어 제목 (AI가 번역, 선택적)
   titleKo?: string; // 한국어 제목 (AI가 번역, 선택적)
   titleJa?: string; // 일본어 제목 (AI가 번역, 선택적)
   preview?: string; // 간단 미리보기 텍스트
@@ -59,9 +60,10 @@ export interface SearchableSocial {
   authors?: string[];
   type?: SocialType;
   lang?: SocialLang;
-  title?: string;
-  titleKo?: string; // 한국어 제목
-  titleJa?: string; // 일본어 제목
+  title?: string; // 원문 제목
+  titleEn?: string; // 영어 번역 제목
+  titleKo?: string; // 한국어 번역 제목
+  titleJa?: string; // 일본어 번역 제목
   exchanges?: string[];
   symbols?: string[];
   keywords?: string[];
@@ -85,10 +87,11 @@ const socialSchema = new Schema<Social>({
   authors: { type: [String] },
   updaterId: { type: String },
   type: { type: String, enum: Object.values(SocialType), required: true },
-  hash: { type: String, required: true },
+  hash: { type: String, required: true, unique: true },
   versionHash: { type: String },
   lang: { type: String, enum: Object.values(SocialLang), required: true },
   title: { type: String },
+  titleEn: { type: String },
   titleKo: { type: String },
   titleJa: { type: String },
   preview: { type: String },
