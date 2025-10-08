@@ -77,7 +77,7 @@ export default function CryptoItem({
               store[`${symbol}-KRW`]
             );
         }
-      } else {
+      } else if (currency === 'KRW') {
         // 통화 KRW일 때 우선순위
         switch (exchange) {
           case Exchange.COINBASE:
@@ -94,6 +94,34 @@ export default function CryptoItem({
               store[`${symbol}-USDT`] ??
               store[`${symbol}-USDC`] ??
               store[`${symbol}-USD`]
+            );
+        }
+      } else {
+        // 통화 JPY일 때 우선순위
+        switch (exchange) {
+          case Exchange.BITBANK:
+          case Exchange.COINCHECK:
+            return (
+              store[`${symbol}-JPY`] ??
+              store[`${symbol}-DAI`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USDT`]
+            );
+          case Exchange.COINBASE:
+          case Exchange.KRAKEN:
+            return (
+              store[`${symbol}-JPY`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USDT`]
+            );
+          default:
+            return (
+              store[`${symbol}-JPY`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-KRW`]
             );
         }
       }

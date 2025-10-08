@@ -191,6 +191,8 @@ export enum Exchange {
   COINONE = 'coinone',
   KRAKEN = 'kraken',
   OKX = 'okx',
+  BITBANK = 'bitbank',
+  COINCHECK = 'coincheck',
 }
 
 // * 거래 타입

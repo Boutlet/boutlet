@@ -127,6 +127,20 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
     });
     return Array.from(map.values());
   }, [item.ref.assetStats]);
+  const title = useMemo(() => {
+    if ((language as string) === (item.lang as string)) return item.title;
+    if (language === 'en') return item.titleEn || item.title;
+    if (language === 'ko') return item.titleKo || item.title;
+    if (language === 'ja') return item.titleJa || item.title;
+    return item.title;
+  }, [language, item]);
+  const summary = useMemo(() => {
+    if ((language as string) === (item.lang as string)) return item.ref.summary;
+    if (language === 'en') return item.ref.summaryEn || item.ref.summary;
+    if (language === 'ko') return item.ref.summaryKo || item.ref.summary;
+    if (language === 'ja') return item.ref.summaryJa || item.ref.summary;
+    return item.ref.summary;
+  }, [language, item]);
 
   return (
     <Button
@@ -180,11 +194,7 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
               'text-[16px] leading-[20px] d:leading-[16px] @sm:text-[17px] @sm:leading-[17px] @2xl:text-[18px] @2xl:leading-[18px] @3xl:text-[19px] @3xl:leading-[19px]',
             )}
           >
-            {language === 'en'
-              ? item.title
-              : language === 'ko'
-                ? item.titleKo || item.title
-                : item.titleJa || item.title}
+            {title}
           </p>
           <p
             className={cn(
@@ -206,11 +216,7 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
                 >
                   <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
                   <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[16px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[13px] d:leading-[13px]">
-                    {language === 'en'
-                      ? item.ref.summary
-                      : language === 'ko'
-                        ? item.ref.summaryKo || item.ref.summary
-                        : item.ref.summaryJa || item.ref.summary}
+                    {summary}
                   </p>
                 </div>
               )}
@@ -220,13 +226,7 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
                 <Ai className="size-3 text-foreground/60" />
                 <span className="pt-[1px]">{t.assistant.aiSummary}</span>
               </h6>
-              <p className="text-accent-foreground">
-                {language === 'en'
-                  ? item.ref.summary
-                  : language === 'ko'
-                    ? item.ref.summaryKo || item.ref.summary
-                    : item.ref.summaryJa || item.ref.summary}
-              </p>
+              <p className="text-accent-foreground">{summary}</p>
             </PreviewCardContent>
           </PreviewCard>
         </div>

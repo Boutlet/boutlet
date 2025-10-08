@@ -8,7 +8,7 @@ import { findSocialById, searchSocials } from '../services/socials/socials.servi
 const DEFAULT_LIMIT = 20;
 
 export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { cursor, orderBy, limit, keyword, types, /* lang,  */ symbols } =
+  const { cursor, orderBy, limit, keyword, types, lang, symbols } =
     validateSearchParams<SocialsLoaderSchema>(request, socialsLoaderSchema);
   return searchSocials({
     cursor,
@@ -16,7 +16,7 @@ export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
     limit: limit || DEFAULT_LIMIT,
     keyword,
     types,
-    // lang,
+    lang,
     symbols,
   });
 };

@@ -18,6 +18,7 @@ interface SearchSocialArgs {
   categories?: string[];
   tags?: string[];
   visibility?: boolean;
+  withTranslated?: boolean;
   status?: 'draft' | 'published' | 'archived';
   from?: Date;
   to?: Date;
@@ -35,6 +36,7 @@ export const searchSocials = async ({
   categories,
   tags,
   visibility = true,
+  withTranslated = true,
   status = 'published',
   from,
   to,
@@ -60,10 +62,14 @@ export const searchSocials = async ({
       filters.push(`type IN [${types.map((t) => `"${t}"`).join(', ')}]`);
     }
     if (lang) {
-      if (Object.values(SocialLang).includes(lang as SocialLang)) {
-        filters.push(`lang = "${lang}"`);
+      if (!withTranslated) {
+        if (Object.values(SocialLang).includes(lang as SocialLang)) {
+          filters.push(`lang = "${lang}"`);
+        } else {
+          filters.push(`lang = "${SocialLang.EN}"`); // 기본값 영어
+        }
       } else {
-        filters.push(`lang = "${SocialLang.EN}"`); // 기본값 영어
+        filters.push(`lang = "${lang}" OR (lang != "${lang}" AND isTranslated = true)`);
       }
     }
     if (symbols && symbols.length > 0) {

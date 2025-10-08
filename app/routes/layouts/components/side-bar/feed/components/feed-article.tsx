@@ -60,6 +60,20 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
     });
     return Array.from(map.values());
   }, [social.ref?.assetStats]);
+  const title = useMemo(() => {
+    if ((language as string) === (social.lang as string)) return social.title;
+    if (language === 'en') return social.titleEn || social.title;
+    if (language === 'ko') return social.titleKo || social.title;
+    if (language === 'ja') return social.titleJa || social.title;
+    return social.title;
+  }, [language, social]);
+  const summary = useMemo(() => {
+    if ((language as string) === (social.lang as string)) return social.ref.summary;
+    if (language === 'en') return social.ref.summaryEn || social.ref.summary;
+    if (language === 'ko') return social.ref.summaryKo || social.ref.summary;
+    if (language === 'ja') return social.ref.summaryJa || social.ref.summary;
+    return social.ref.summary;
+  }, [language, social]);
 
   // 본문 블록
   const blocks = (social.structure.blocks ?? []) as ContentBlock[];
@@ -77,30 +91,6 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
     },
     [handleFullscreenChange],
   );
-
-  // 제목
-  const title = useMemo(() => {
-    switch (language) {
-      case 'ja':
-        return social.titleJa ?? social.title;
-      case 'ko':
-        return social.titleKo ?? social.title;
-      default:
-        return social.title;
-    }
-  }, [language, social.title, social.titleJa, social.titleKo]);
-
-  // AI 요약
-  const summary = useMemo(() => {
-    switch (language) {
-      case 'ja':
-        return social.ref?.summaryJa ?? social.ref?.summary;
-      case 'ko':
-        return social.ref?.summaryKo ?? social.ref?.summary;
-      default:
-        return social.ref?.summary;
-    }
-  }, [language, social.ref?.summary, social.ref?.summaryKo, social.ref?.summaryJa]);
 
   return (
     <article className={className} ref={ref}>
