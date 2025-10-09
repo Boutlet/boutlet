@@ -26,10 +26,30 @@ export default function ForexItem({ className }: ForexItemProps) {
   const [language] = useLanguage();
   const [currency] = useCurrency();
 
-  const fst = currency === Currency.KRW ? tickers['USD-KRW'] : tickers['EUR-USD'];
-  const snd = currency === Currency.KRW ? tickers['EUR-KRW'] : tickers['JPY-USD'];
-  const thd = currency === Currency.KRW ? tickers['JPY-KRW'] : tickers['CNY-USD'];
-  const frt = currency === Currency.KRW ? tickers['CNY-KRW'] : tickers['KRW-USD'];
+  const fst =
+    currency === Currency.KRW
+      ? tickers['USD-KRW']
+      : currency === Currency.JPY
+        ? tickers['USD-JPY']
+        : tickers['EUR-USD'];
+  const snd =
+    currency === Currency.KRW
+      ? tickers['EUR-KRW']
+      : currency === Currency.JPY
+        ? tickers['EUR-JPY']
+        : tickers['JPY-USD'];
+  const thd =
+    currency === Currency.KRW
+      ? tickers['JPY-KRW']
+      : currency === Currency.JPY
+        ? tickers['KRW-JPY']
+        : tickers['CNY-USD'];
+  const frt =
+    currency === Currency.KRW
+      ? tickers['CNY-KRW']
+      : currency === Currency.JPY
+        ? tickers['CNY-JPY']
+        : tickers['KRW-USD'];
 
   useEffect(() => {
     setTimeout(() => {

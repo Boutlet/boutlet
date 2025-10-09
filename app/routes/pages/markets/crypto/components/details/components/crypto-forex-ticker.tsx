@@ -33,6 +33,12 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
         }
         return tickers['USD-KRW'];
       }
+      case Currency.JPY: {
+        if (crypto.asset.tags.includes(AssetTag.EUR_STABLE)) {
+          return tickers['EUR-JPY'];
+        }
+        return tickers['USD-JPY'];
+      }
       case Currency.USD: {
         if (crypto.asset.tags.includes(AssetTag.EUR_STABLE)) {
           return tickers['EUR-USD'];

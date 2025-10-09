@@ -27,6 +27,7 @@ export const getPriceScale = (base: string, quote: string, priceScale = 100) => 
       case 'MANA':
       case 'DAI':
       case 'APE':
+      case 'ASTR':
         return 10000;
       case 'SKY':
         return 100000;

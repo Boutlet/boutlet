@@ -14,7 +14,7 @@ export const getGlobalInitData = () => {
     withAsset: true,
   });
   const stableAssetStats = findAssetStats({
-    symbols: ['USDC', 'USDT', 'EURC'],
+    symbols: ['USDC', 'USDT', 'DAI', 'EURC'],
     withAsset: true,
   });
   const stableTickers = findTickers({
@@ -23,11 +23,13 @@ export const getGlobalInitData = () => {
       'USDC-USDT',
       'USDT-USD',
       'USDT-USDC',
-      'ERUC-USDC',
+      'EURC-USDC',
       'USDC-KRW',
       'USDT-KRW',
       'EUR-USD',
       'USD-KRW',
+      'USD-JPY',
+      'DAI-JPY',
     ],
   });
   const performanceAssetStats = searchAssetStats({
