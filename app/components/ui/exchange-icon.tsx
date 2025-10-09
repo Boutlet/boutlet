@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { DataSource, Exchange, ExchangeType } from '~/common/constants';
 import Binance from '~/components/svg/exchanges/binance.svg?react';
+import Bitbank from '~/components/svg/exchanges/bitbank.svg?react';
 import Bithumb from '~/components/svg/exchanges/bithumb.svg?react';
 import Coinbase from '~/components/svg/exchanges/coinbase.svg?react';
 import Coinone from '~/components/svg/exchanges/coinone.svg?react';
@@ -34,6 +35,8 @@ export const ExchangeIcon = ({ exchange, className }: ExchangeIconProps) => {
       return <Kraken className={className} />;
     case Exchange.OKX:
       return <Okx className={className} />;
+    case Exchange.BITBANK:
+      return <Bitbank className={className} />;
     case DataSource.TRADING_VIEW:
       return <TradingView className={className} />;
     default:

@@ -75,8 +75,10 @@ export const currencyCookie = async (request: Request) => {
   }
   if (!value) {
     const lang = getAcceptLanguage(request);
-    if (!lang || lang === Language.KO) {
+    if (lang === Language.KO) {
       value = Currency.KRW;
+    } else if (lang === Language.JA) {
+      value = Currency.JPY;
     } else {
       value = DEFAULT_CURRENCY;
     }
@@ -156,6 +158,15 @@ export const cryptoTickerCookie = async (request: Request) => {
           Exchange.COINBASE,
           Exchange.BINANCE,
           Exchange.BITHUMB,
+        ],
+      };
+    } else if (lang === Language.JA) {
+      value = {
+        exchanges: [
+          Exchange.BITBANK,
+          Exchange.COINBASE,
+          Exchange.BINANCE,
+          Exchange.UPBIT,
         ],
       };
     } else {

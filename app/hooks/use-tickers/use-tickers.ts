@@ -19,6 +19,13 @@ import {
   initBinanceWs,
 } from './handlers/binance-handler';
 import {
+  closeBitbank,
+  connectBitbank,
+  handleBitbankMessage,
+  initBitbankTickers,
+  initBitbankWs,
+} from './handlers/bitbank-handler';
+import {
   closeBithumb,
   connectBithumb,
   handleBithumbMessage,
@@ -54,6 +61,7 @@ import {
   initUpbitWs,
 } from './handlers/upbit-handler';
 import type { BinanceWsTicker } from './types/binance';
+import type { BitbankWsTicker } from './types/bitbank';
 import type { BithumbWsTicker } from './types/bithumb';
 import type { CoinbaseWsTicker } from './types/coinbase';
 import type { ExchangeSlot, ExchangeSlotStore, Ticker, TickerStore } from './types/types';
@@ -70,6 +78,7 @@ const UPBIT_WS_URL = 'wss://api.upbit.com/websocket/v1';
 const BITHUMB_WS_URL = 'wss://ws-api.bithumb.com/websocket/v1';
 const KRAKEN_WS_URL = 'wss://ws.kraken.com/v2';
 const OKX_WS_URL = 'wss://ws.okx.com:8443/ws/v5/public';
+const BITBANK_WS_URL = 'wss://stream.bitbank.cc/socket.io/?EIO=4&transport=websocket';
 
 const COMMON_WS_OPTIONS = {
   autoReconnect: true,
@@ -155,6 +164,13 @@ export default function useTickers() {
     (tickerStore: TickerStore) => setOkxTickers((prev) => ({ ...prev, ...tickerStore })),
     [setOkxTickers],
   );
+  // * Bitbank Tickers
+  const [bitbankTickers, setBitbankTickers] = useState<TickerStore>({});
+  const handleSetBitbankTickers = useCallback(
+    (tickerStore: TickerStore) =>
+      setBitbankTickers((prev) => ({ ...prev, ...tickerStore })),
+    [setBitbankTickers],
+  );
 
   // WS 초기화 함수 상태
   const [coinbaseInitialize, setCoinbaseInitialize] =
@@ -168,6 +184,8 @@ export default function useTickers() {
   const [krakenInitialize, setKrakenInitialize] =
     useState<(ws: WebSocket) => void | null>(null);
   const [okxInitialize, setOkxInitialize] =
+    useState<(ws: WebSocket) => void | null>(null);
+  const [bitbankInitialize, setBitbankInitialize] =
     useState<(ws: WebSocket) => void | null>(null);
 
   // 미들웨어 함수 상태
@@ -183,6 +201,8 @@ export default function useTickers() {
     useState<(ticker: Ticker) => void | null>(null);
   const [okxMiddleware, setOkxMiddleware] =
     useState<(ticker: Ticker) => void | null>(null);
+  const [bitbankMiddleware, setBitbankMiddleware] =
+    useState<(ticker: Ticker) => void | null>(null);
 
   // 미들웨어 설정 함수
   const setMiddleware = useCallback(
@@ -194,6 +214,7 @@ export default function useTickers() {
         setBithumbMiddleware(() => null);
         setKrakenMiddleware(() => null);
         setOkxMiddleware(() => null);
+        setBitbankMiddleware(() => null);
       }
       switch (exchange) {
         case Exchange.COINBASE:
@@ -213,6 +234,9 @@ export default function useTickers() {
           break;
         case Exchange.OKX:
           setOkxMiddleware(() => middleware);
+          break;
+        case Exchange.BITBANK:
+          setBitbankMiddleware(() => middleware);
           break;
         default:
           break;
@@ -393,6 +417,60 @@ export default function useTickers() {
   }, [okx.status, okx.error]);
   const { waitFor: waitForOkx } = useWaitForStatus(okx.status);
 
+  // * Bitbank WS
+  const bitbank = useWebSocket<string | object, string | number>(BITBANK_WS_URL, {
+    initialize: bitbankInitialize,
+    onMessage: (data) => {
+      // console.log('data', data);
+      // Ping 메시지에 대한 Pong 응답
+      if (data === 2) {
+        bitbank.send('3');
+        return;
+      }
+      // 연결됨 응답 시 구독 요청
+      if ((data as string).startsWith('40')) {
+        Object.values(bitbankTickers).forEach((tk, i) => {
+          const message =
+            '42' +
+            JSON.stringify([
+              'join-room',
+              `ticker_${tk.base.toLowerCase()}_${tk.quote.toLowerCase()}`,
+            ]);
+          setTimeout(() => bitbank.send(message), 100 * i);
+        });
+      }
+      if ((data as string).startsWith('42')) {
+        const [, payload] = (data as string).split('42');
+        if (payload && payload.startsWith('[') && payload.endsWith(']')) {
+          const [, tickerData] = JSON.parse(payload);
+          if (tickerData) {
+            // console.log('tickerData', tickerData);
+            handleBitbankMessage(
+              tickerData as BitbankWsTicker,
+              bitbankTickers,
+              handleSetBitbankTickers,
+              THROTTLE_DELAY,
+              bitbankMiddleware,
+            );
+          }
+        }
+      }
+    },
+    ...COMMON_WS_OPTIONS,
+  });
+  useEffect(() => {
+    if (bitbank.status === 'open') {
+      handleSetExchangeSlots(Exchange.BITBANK, { status: 'open' });
+    } else if (bitbank.status === 'closed') {
+      handleSetExchangeSlots(Exchange.BITBANK, { status: 'closed' });
+      if (bitbank.error) {
+        console.warn('bitbank closed with error', bitbank.error);
+        toast.add(disconnectedWsToastMessage(t, language, Exchange.BITBANK));
+      }
+    }
+  }, [bitbank.status, bitbank.error]);
+  const { waitFor: waitForBitbank } = useWaitForStatus(bitbank.status);
+
   // * 초기화 함수
   const initialize = useCallback((tickers: ClientTicker[]) => {
     // 거래소별 초기화 티커 목록
@@ -402,6 +480,7 @@ export default function useTickers() {
     const bithumbTks = tickers.filter((t) => t.exchange === Exchange.BITHUMB);
     const krakenTks = tickers.filter((t) => t.exchange === Exchange.KRAKEN);
     const okxTks = tickers.filter((t) => t.exchange === Exchange.OKX);
+    const bitbankTks = tickers.filter((t) => t.exchange === Exchange.BITBANK);
 
     // * Coinbase 초기화 함수 설정
     if (coinbaseTks.length > 0) {
@@ -432,6 +511,11 @@ export default function useTickers() {
     if (okxTks.length > 0) {
       initOkxTickers(okxTks, handleSetOkxTickers);
       setOkxInitialize(() => initOkxWs(okxTks));
+    }
+    // * Bitbank 초기화 함수 설정
+    if (bitbankTks.length > 0) {
+      initBitbankTickers(bitbankTks, handleSetBitbankTickers);
+      setBitbankInitialize(() => initBitbankWs());
     }
   }, []);
 
@@ -473,6 +557,12 @@ export default function useTickers() {
     } else if (!exchangeSlots[Exchange.OKX]?.slot && okx.status === 'open') {
       closeOkx(okx, toast, t, language);
     }
+    // * Bitbank WS 연결 제어
+    if (exchangeSlots[Exchange.BITBANK]?.slot && bitbank.status !== 'open') {
+      if (bitbankInitialize) connectBitbank(bitbank, toast, waitForBitbank, t, language);
+    } else if (!exchangeSlots[Exchange.BITBANK]?.slot && bitbank.status === 'open') {
+      closeBitbank(bitbank, toast, t, language);
+    }
   }, [
     exchangeSlots,
     coinbaseInitialize,
@@ -481,6 +571,7 @@ export default function useTickers() {
     bithumbInitialize,
     krakenInitialize,
     okxInitialize,
+    bitbankInitialize,
   ]);
 
   // * 활성화된 거래소 목록
@@ -542,6 +633,8 @@ export default function useTickers() {
         return krakenTickers;
       case Exchange.OKX:
         return okxTickers;
+      case Exchange.BITBANK:
+        return bitbankTickers;
       default:
         return null;
     }
@@ -562,5 +655,6 @@ export default function useTickers() {
     bithumbTickers,
     krakenTickers,
     okxTickers,
+    bitbankTickers,
   };
 }

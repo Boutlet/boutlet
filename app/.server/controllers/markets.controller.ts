@@ -27,6 +27,7 @@ const EXCHANGES = [
   Exchange.BITHUMB,
   Exchange.KRAKEN,
   Exchange.OKX,
+  Exchange.BITBANK,
 ];
 
 export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
@@ -46,7 +47,7 @@ export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
   });
   const tickers = findTickers({
     exchanges: EXCHANGES,
-    quotes: ['USD', 'KRW', 'USDT', 'USDC'],
+    quotes: ['USD', 'KRW', 'JPY', 'USDT', 'USDC'],
     lastPriceMin: 0.0000001,
   });
   const itemDetails = details ? await findAssetStatById(details, true) : null;

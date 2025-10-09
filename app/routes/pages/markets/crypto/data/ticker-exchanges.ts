@@ -9,4 +9,5 @@ export const TICKER_EXCHANGES: ExItem[] = [
   { id: '4', exchange: Exchange.BITHUMB },
   { id: '5', exchange: Exchange.KRAKEN },
   { id: '6', exchange: Exchange.OKX },
+  { id: '7', exchange: Exchange.BITBANK },
 ];

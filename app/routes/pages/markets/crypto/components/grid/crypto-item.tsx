@@ -51,6 +51,7 @@ export default function CryptoItem({
       (store) =>
         store[`${assetStat.asset.symbol}-USD`] ||
         store[`${assetStat.asset.symbol}-KRW`] ||
+        store[`${assetStat.asset.symbol}-JPY`] ||
         store[`${assetStat.asset.symbol}-USDT`] ||
         store[`${assetStat.asset.symbol}-USDC`],
     );
