@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 import { Language } from '~/common/config';
 import FillStar from '~/components/motion/icons/fill-star';
@@ -47,6 +47,10 @@ export default memo(function CryptoInfo({
     setIsFilled((prev) => !prev);
     toggleBookmark(crypto.asset.symbol, setIsFilled);
   };
+  const links = useMemo(() => {
+    if (language === 'en') return crypto.asset.links;
+    return crypto.asset.links.filter((link) => link.name !== 'reddit');
+  }, [crypto.asset.links, language]);
 
   return (
     <div>
@@ -107,7 +111,7 @@ export default memo(function CryptoInfo({
           {/* 링크 */}
           <div className="-ml-1.5 flex gap-0.5">
             <TooltipProvider delay={100}>
-              {crypto.asset.links.map((link) => (
+              {links.map((link) => (
                 <Tooltip key={link.name}>
                   <TooltipTrigger>
                     <LinkIconProject

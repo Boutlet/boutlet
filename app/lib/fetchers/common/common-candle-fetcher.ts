@@ -3,6 +3,8 @@ import type { ItemsData } from '~/common/types';
 
 import { fetchBinanceCandles } from '../binance/binanace-candle-fetcher';
 import { candleUnitToBinance } from '../binance/binance-util';
+import { fetchBitbankCandles } from '../bitbank/bitbank-candle-fetcher';
+import { candleUnitToBitbank } from '../bitbank/bitbank-util';
 import { fetchBithumbCandles } from '../bithumb/bithumb-candle-fetcher';
 import { candleUnitToBithumb, toBithumbMarket } from '../bithumb/bithumb-util';
 import { fetchCoinbaseV3Candles } from '../coinbase/coinbase-candle-fetcher';
@@ -172,6 +174,28 @@ export const fetchCommonCandle = async ({
         quoteVolume: parseFloat(candle[6]),
         timestamp: parseInt(candle[0], 10),
       }));
+      const result: ItemsData<CommonCandle> = {
+        items,
+      };
+      return result;
+    }
+    case Exchange.BITBANK: {
+      const bitbankType = candleUnitToBitbank(unit);
+      const data = await fetchBitbankCandles(
+        `${base.toLowerCase()}_${quote.toLowerCase()}`,
+        bitbankType,
+      );
+      const items: CommonCandle[] = data.items
+        .map((candle) => ({
+          type: ExchangeType.SPOT,
+          open: parseFloat(candle[0]),
+          high: parseFloat(candle[1]),
+          low: parseFloat(candle[2]),
+          close: parseFloat(candle[3]),
+          volume: parseFloat(candle[4]),
+          timestamp: candle[5],
+        }))
+        .slice(-limit);
       const result: ItemsData<CommonCandle> = {
         items,
       };

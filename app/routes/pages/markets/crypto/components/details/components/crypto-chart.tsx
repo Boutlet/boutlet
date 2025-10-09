@@ -17,6 +17,7 @@ import useChart from '~/hooks/use-chart/use-chart';
 import { useContainerBreakpoints } from '~/hooks/use-container-breakpoint';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import { binanceUnits } from '~/lib/fetchers/binance/binance-util';
+import { bitbankUnits } from '~/lib/fetchers/bitbank/bitbank-util';
 import { bithumbUnits } from '~/lib/fetchers/bithumb/bithumb-util';
 import { coinbaseV3Units } from '~/lib/fetchers/coinbase/coinbase-util';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
@@ -140,6 +141,8 @@ export default function CryptoChart({
         return krakenUnits;
       case Exchange.OKX:
         return okxUnits;
+      case Exchange.BITBANK:
+        return bitbankUnits;
       default:
         return [] as CommonCandleUnit[];
     }

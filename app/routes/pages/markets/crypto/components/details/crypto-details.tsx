@@ -121,6 +121,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       (store) =>
         store[`${crypto.asset.symbol}-USD`] ||
         store[`${crypto.asset.symbol}-KRW`] ||
+        store[`${crypto.asset.symbol}-JPY`] ||
         store[`${crypto.asset.symbol}-USDT`] ||
         store[`${crypto.asset.symbol}-USDC`],
     );

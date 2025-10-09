@@ -1,4 +1,39 @@
 export const getPriceScale = (base: string, quote: string, priceScale = 100) => {
+  // JPY 마켓
+  if (quote === 'JPY') {
+    switch (base) {
+      case 'BTC':
+      case 'ETH':
+      case 'BNB':
+        return 10;
+      case 'SOL':
+      case 'LTC':
+        return 100;
+      case 'CYBER':
+        return 1000;
+      case 'DOGE':
+      case 'XRP':
+      case 'ADA':
+      case 'LINK':
+      case 'AVAX':
+      case 'QTUM':
+      case 'XLM':
+      case 'DOT':
+      case 'ARB':
+      case 'OP':
+      case 'TRX':
+      case 'RENDER':
+      case 'BAT':
+      case 'MANA':
+      case 'DAI':
+      case 'APE':
+        return 10000;
+      case 'SKY':
+        return 100000;
+    }
+  }
+
+  // 공통
   switch (base) {
     case 'BTC':
     case 'ETH':

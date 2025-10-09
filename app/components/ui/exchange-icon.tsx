@@ -133,6 +133,9 @@ export const ExchangeIconExternal = ({
       case Exchange.OKX: {
         return `https://www.okx.com/trade-spot/${base}-${quote}`;
       }
+      case Exchange.BITBANK: {
+        return `https://app.bitbank.cc/trade/${base.toLowerCase()}_${quote.toLowerCase()}`;
+      }
       case Exchange.COINONE: {
         return `https://coinone.co.kr/exchange/trade/${base}-${quote}`;
       }
