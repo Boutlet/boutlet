@@ -52,9 +52,9 @@ export const handleBitbankMessage = (
   const prev = state[pair];
   if (!prev) return;
   const lastPrice = Big(data.message.data.last);
-  const lastPriceChange = Big(data.message.data.last).minus(prev.lastPrice || 0);
-  const lastPriceChangePercent = prev.lastPrice
-    ? lastPriceChange.div(prev.lastPrice).times(100).toNumber()
+  const lastPriceChange = Big(data.message.data.last).minus(prev.openPrice || 0);
+  const lastPriceChangePercent = prev.openPrice
+    ? lastPriceChange.div(prev.openPrice).times(100).toNumber()
     : 0;
   const volume24h = Big(data.message.data.vol);
   const volumeQuote24h = volume24h.times(data.message.data.open);
