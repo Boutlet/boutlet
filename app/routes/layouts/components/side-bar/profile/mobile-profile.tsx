@@ -118,6 +118,13 @@ export default function MobileProfile() {
           >
             KRW
           </ToggleGroupItem>
+          <ToggleGroupItem
+            className="data-[pressed]:[&_svg]:text-foreground!"
+            size="sm"
+            value="JPY"
+          >
+            JPY
+          </ToggleGroupItem>
         </ToggleGroup>
       </div>
     </div>

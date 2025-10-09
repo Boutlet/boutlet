@@ -28,11 +28,22 @@ export default memo(function FiatDecimalsValue({
   const [currency] = useCurrency();
   const [language] = useLanguage();
   const calcFiat = useCalcFiat();
+  const price = calcFiat(value, currency, quote);
   const minMax = decimalPlaces(
-    currency === Currency.KRW ? (priceScale < 100 ? 1 : priceScale / 100) : priceScale,
+    currency === Currency.KRW
+      ? priceScale < 100
+        ? 1
+        : priceScale / 100
+      : currency === Currency.JPY
+        ? price > 100_000
+          ? 1
+          : priceScale < 10
+            ? 1
+            : priceScale / 10
+        : priceScale,
   );
-  const price = toComma(calcFiat(value, currency, quote), minMax, minMax);
-  const [integerPart, decimalPart] = price.split('.');
+  const priceComma = toComma(price, minMax, minMax);
+  const [integerPart, decimalPart] = priceComma.split('.');
 
   return (
     <span className={cn('text-base', className)}>
@@ -41,6 +52,9 @@ export default memo(function FiatDecimalsValue({
       )}
       {currency === Currency.KRW && language !== Language.KO && (
         <span className={cn('pr-0.5 text-sm', symbolClassName)}>₩</span>
+      )}
+      {currency === Currency.JPY && (
+        <span className={cn('pr-0.5 text-sm', symbolClassName)}>¥</span>
       )}
       <span className={cn('tabular-nums', valueClassName)}>
         {integerPart}

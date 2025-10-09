@@ -34,10 +34,20 @@ export default memo(function FiatValueWithDiff({
   const [currency] = useCurrency();
   const [language] = useLanguage();
   const calcFiat = useCalcFiat();
-  const minMax = decimalPlaces(
-    currency === Currency.KRW ? (priceScale < 100 ? 1 : priceScale / 100) : priceScale,
-  );
   const price = calcFiat(value, currency, quote);
+  const minMax = decimalPlaces(
+    currency === Currency.KRW
+      ? priceScale < 100
+        ? 1
+        : priceScale / 100
+      : currency === Currency.JPY
+        ? price > 100_000
+          ? 1
+          : priceScale < 10
+            ? 1
+            : priceScale / 10
+        : priceScale,
+  );
   const basePrice = calcFiat(baseValue, currency, baseQuote);
   const diff = price - basePrice;
   const diffPercent = basePrice ? (diff / basePrice) * 100 : 0;
@@ -50,6 +60,9 @@ export default memo(function FiatValueWithDiff({
         )}
         {currency === Currency.KRW && language !== Language.KO && (
           <span className={cn('pr-0.5 text-sm', symbolClassName)}>₩</span>
+        )}
+        {currency === Currency.JPY && (
+          <span className={cn('pr-0.5 text-sm', symbolClassName)}>¥</span>
         )}
         <span className={cn('tabular-nums', valueClassName)}>
           {toComma(price, minMax, minMax)}

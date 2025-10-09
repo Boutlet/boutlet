@@ -47,6 +47,41 @@ export default function useCalcFiat() {
             price = value;
             break;
         }
+      } else if (currency === Currency.JPY) {
+        switch (quote) {
+          case 'USD':
+            price = value * rates.usdJpy;
+            break;
+          case 'EUR':
+            price = value * rates.eurJpy;
+            break;
+          case 'GBP':
+            price = value * rates.gbpJpy;
+            break;
+          case 'KRW':
+            price = value * rates.krwJpy;
+            break;
+          case 'CNY':
+            price = value * rates.cnyKrw;
+            break;
+          case 'BTC':
+          case 'WBTC':
+            price = value * rates.btcJpy;
+            break;
+          case 'ETH':
+          case 'WETH':
+          case 'BETH':
+            price = value * rates.ethJpy;
+            break;
+          case 'USDT':
+          case 'USDC':
+            price = value * rates.daiJpy; // 일본 거래소는 USDT, USDC 대신 DAI 사용
+            break;
+          case 'JPY':
+          default:
+            price = value;
+            break;
+        }
       } else {
         switch (quote) {
           case 'EUR':

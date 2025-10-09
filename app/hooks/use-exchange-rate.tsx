@@ -15,6 +15,11 @@ const DEFAULT_RATES = {
   gbpKrw: 1700,
   jpyKrw: 1.0,
   cnyKrw: 190,
+  usdJpy: 130,
+  eurJpy: 145,
+  gbpJpy: 160,
+  krwJpy: 0.0095,
+  cnyJpy: 19,
   btcUsd: 117000,
   ethUsd: 4800,
   usdtUsd: 0.999,
@@ -22,6 +27,9 @@ const DEFAULT_RATES = {
   usdcKrw: 1350,
   btcKrw: 160000000,
   ethKrw: 6600000,
+  daiJpy: 130,
+  btcJpy: 18000000,
+  ethJpy: 1300000,
 };
 
 type ExchangeRateContextType = {
@@ -36,6 +44,11 @@ type ExchangeRateContextType = {
     gbpKrw: number;
     jpyKrw: number;
     cnyKrw: number;
+    usdJpy: number;
+    eurJpy: number;
+    gbpJpy: number;
+    krwJpy: number;
+    cnyJpy: number;
     btcUsd: number;
     ethUsd: number;
     usdtUsd: number;
@@ -43,6 +56,9 @@ type ExchangeRateContextType = {
     usdcKrw: number;
     btcKrw: number;
     ethKrw: number;
+    daiJpy: number;
+    btcJpy: number;
+    ethJpy: number;
   };
   crank: () => void;
 };

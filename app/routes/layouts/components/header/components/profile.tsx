@@ -188,6 +188,13 @@ export default function Profile() {
             >
               <span>KRW</span>
             </DropdownMenuCheckMotionItem>
+            <DropdownMenuCheckMotionItem
+              className="min-h-10"
+              onClick={() => setCurrency(Currency.JPY)}
+              checked={currency === Currency.JPY}
+            >
+              <span>JPY</span>
+            </DropdownMenuCheckMotionItem>
           </DropdownMenuGroup>
         )}
       </DropdownMenuContent>

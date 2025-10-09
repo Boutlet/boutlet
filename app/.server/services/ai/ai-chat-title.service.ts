@@ -9,6 +9,8 @@ export const generateAiChatTitle = async (answerText: string, language?: Languag
     switch (language) {
       case Language.KO:
         return '이 대화내용의 적절한 제목을 30자 이내의 한국어로 짧게 생성해줘';
+      case Language.JA:
+        return 'この会話の内容に適したタイトルを30文字以内の日本語で短く生成してください';
       case Language.EN:
       default:
         return 'Generate a concise title for this conversation within 30 characters';

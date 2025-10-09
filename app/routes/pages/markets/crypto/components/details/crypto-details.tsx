@@ -137,17 +137,28 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
               store[`${symbol}-USD`] ??
               store[`${symbol}-USDC`] ??
               store[`${symbol}-USDT`] ??
-              store[`${symbol}-KRW`]
+              store[`${symbol}-KRW`] ??
+              store[`${symbol}-JPY`]
+            );
+          case Exchange.UPBIT:
+          case Exchange.BITHUMB:
+            return (
+              store[`${symbol}-KRW`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-JPY`]
             );
           default:
             return (
               store[`${symbol}-USD`] ??
               store[`${symbol}-USDT`] ??
               store[`${symbol}-USDC`] ??
-              store[`${symbol}-KRW`]
+              store[`${symbol}-KRW`] ??
+              store[`${symbol}-JPY`]
             );
         }
-      } else {
+      } else if (currency === 'KRW') {
         // 통화 KRW일 때 우선순위
         switch (exchange) {
           case Exchange.COINBASE:
@@ -156,14 +167,66 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
               store[`${symbol}-KRW`] ??
               store[`${symbol}-USD`] ??
               store[`${symbol}-USDC`] ??
-              store[`${symbol}-USDT`]
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-JPY`]
+            );
+          case Exchange.BITBANK:
+          case Exchange.COINCHECK:
+            return (
+              store[`${symbol}-JPY`] ??
+              store[`${symbol}-DAI`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-KRW`]
             );
           default:
             return (
               store[`${symbol}-KRW`] ??
               store[`${symbol}-USDT`] ??
               store[`${symbol}-USDC`] ??
-              store[`${symbol}-USD`]
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-JPY`]
+            );
+        }
+      } else {
+        // 통화 JPY일 때 우선순위
+        switch (exchange) {
+          case Exchange.BITBANK:
+          case Exchange.COINCHECK:
+            return (
+              store[`${symbol}-JPY`] ??
+              store[`${symbol}-DAI`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-KRW`]
+            );
+          case Exchange.COINBASE:
+          case Exchange.KRAKEN:
+            return (
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-JPY`] ??
+              store[`${symbol}-KRW`]
+            );
+          case Exchange.UPBIT:
+          case Exchange.BITHUMB:
+            return (
+              store[`${symbol}-KRW`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-JPY`]
+            );
+          default:
+            return (
+              store[`${symbol}-JPY`] ??
+              store[`${symbol}-USDT`] ??
+              store[`${symbol}-USDC`] ??
+              store[`${symbol}-USD`] ??
+              store[`${symbol}-KRW`]
             );
         }
       }
