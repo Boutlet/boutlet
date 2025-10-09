@@ -10,7 +10,7 @@ model Social {
 
   // mongoDB 문서 아이디 (문서 구조체는 mongoDB에 저장)
   docId       String @unique @db.VarChar(100)
-  slug        String @db.VarChar(100) // 문서 슬러그 (SHA-256)
+  hash        String @db.VarChar(100) // 문서 해시 (SHA-256)
   versionHash String @db.VarChar(100) // 문서 버전 해시 (SHA-256), 문서 변경시마다 갱신
 
   // 게시 정보 (mongoDB와 동기화 필요)
