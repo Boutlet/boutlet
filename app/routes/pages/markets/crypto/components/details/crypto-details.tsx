@@ -328,7 +328,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const isNewsFetching = useRef(false);
   // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
   const fetchInitialNews = useCallback(async (query: string) => {
-    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials?${query}`);
+    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials/news?${query}`);
     return data;
   }, []);
   useEffect(() => {

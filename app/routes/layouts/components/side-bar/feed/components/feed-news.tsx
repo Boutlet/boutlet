@@ -78,7 +78,7 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
         limit: 20,
         cursor: newsCursor,
       });
-      fetcher.load(`/api/socials?${query}`);
+      fetcher.load(`/api/socials/news?${query}`);
     },
     {
       threshold: 1,
@@ -120,13 +120,13 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
   const { t } = useRootLoaderData();
   const relatedAssetStats = useMemo(() => {
     const map = new Map<string, ClientAssetStat>();
-    item.ref.assetStats.forEach((ras) => {
+    item.ref?.assetStats?.forEach((ras) => {
       if (!map.has(ras.asset.symbol)) {
         map.set(ras.asset.symbol, ras as ClientAssetStat);
       }
     });
     return Array.from(map.values());
-  }, [item.ref.assetStats]);
+  }, [item.ref?.assetStats]);
   const title = useMemo(() => {
     if ((language as string) === (item.lang as string)) return item.title;
     if (language === 'en') return item.titleEn || item.title;
@@ -135,11 +135,11 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
     return item.title;
   }, [language, item]);
   const summary = useMemo(() => {
-    if ((language as string) === (item.lang as string)) return item.ref.summary;
-    if (language === 'en') return item.ref.summaryEn || item.ref.summary;
-    if (language === 'ko') return item.ref.summaryKo || item.ref.summary;
-    if (language === 'ja') return item.ref.summaryJa || item.ref.summary;
-    return item.ref.summary;
+    if ((language as string) === (item.lang as string)) return item.ref?.summary;
+    if (language === 'en') return item.ref?.summaryEn || item.ref?.summary;
+    if (language === 'ko') return item.ref?.summaryKo || item.ref?.summary;
+    if (language === 'ja') return item.ref?.summaryJa || item.ref?.summary;
+    return item.ref?.summary;
   }, [language, item]);
 
   return (

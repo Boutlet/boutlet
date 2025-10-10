@@ -4,11 +4,13 @@ import AssetModel from '~/.server/db/mongoose/models/asset';
 import AssetStatModel from '~/.server/db/mongoose/models/asset-stat';
 import SocialModel, { type Social } from '~/.server/db/mongoose/models/social';
 import SocialProviderModel from '~/.server/db/mongoose/models/social-provider';
+import prisma from '~/.server/db/prisma/prisma';
 import { MeiliIndex, search } from '~/.server/lib/meilisearch';
 import { OrderBy, SocialLang, type SocialType } from '~/common/constants';
 import type { Lean } from '~/common/types';
 
-interface SearchSocialArgs {
+// * 소셜 검색
+interface SearchSocialsArgs {
   types?: SocialType[];
   lang?: string;
   orderBy?: OrderBy;
@@ -42,7 +44,203 @@ export const searchSocials = async ({
   to,
   cursor,
   select,
-}: SearchSocialArgs) => {
+}: SearchSocialsArgs) => {
+  const sort = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+        return ['publishedAt:desc', 'id:asc'];
+      case OrderBy.ASC:
+        return ['publishedAt:asc', 'id:asc'];
+      default:
+        return ['id:asc'];
+    }
+  })();
+
+  const filter = (() => {
+    const filters: string[] = [];
+    switch (orderBy) {
+    }
+    if (types && types.length > 0) {
+      filters.push(`type IN [${types.map((t) => `"${t}"`).join(', ')}]`);
+    }
+    if (lang) {
+      if (!withTranslated) {
+        if (Object.values(SocialLang).includes(lang as SocialLang)) {
+          filters.push(`lang = "${lang}"`);
+        } else {
+          filters.push(`lang = "${SocialLang.EN}"`); // 기본값 영어
+        }
+      } else {
+        filters.push(`lang = "${lang}" OR (lang != "${lang}" AND isTranslated = true)`);
+      }
+    }
+    if (symbols && symbols.length > 0) {
+      filters.push(`symbols IN [${symbols.map((s) => `"${s}"`).join(', ')}]`);
+    }
+    if (categories && categories.length > 0) {
+      filters.push(`categories IN [${categories.map((c) => `"${c}"`).join(', ')}]`);
+    }
+    if (tags && tags.length > 0) {
+      filters.push(`tags IN [${tags.map((t) => `"${t}"`).join(', ')}]`);
+    }
+    if (visibility !== undefined) {
+      filters.push(`visibility = ${visibility}`);
+    }
+    if (status) {
+      filters.push(`status = "${status}"`);
+    }
+    if (from) {
+      filters.push(`publishedAt >= ${from.getTime()}`);
+    }
+    if (to) {
+      filters.push(`publishedAt <= ${to.getTime()}`);
+    }
+    return filters;
+  })();
+
+  const attributesToRetrieve = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+      case OrderBy.ASC:
+        return ['_id', 'id', 'postId', 'type', 'lang', 'symbols', 'tags', 'publishedAt'];
+      default:
+        return ['_id', 'id', 'postId', 'type', 'lang', 'symbols', 'categories', 'tags'];
+    }
+  })();
+
+  const searchResult = await search<{ _id: string; id: number; postId: string }>(
+    MeiliIndex.SOCIAL,
+    {
+      query: keyword,
+      sort,
+      filter,
+      limit,
+      cursor,
+      attributesToRetrieve,
+    },
+  );
+
+  const mongoSort = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+        return { publishedAt: -1, _id: 1 };
+      case OrderBy.ASC:
+        return { publishedAt: 1, _id: 1 };
+      default:
+        return { _id: 1 };
+    }
+  })();
+
+  const mongoResult =
+    select && select.length > 0
+      ? await SocialModel()
+          .find({
+            _id: { $in: searchResult.items.map((item) => item._id) },
+          })
+          .select(select.join(' '))
+          .sort(mongoSort as any)
+          .lean<Lean<Social[]>>()
+      : await SocialModel()
+          .find({
+            _id: { $in: searchResult.items.map((item) => item._id) },
+          })
+          .sort(mongoSort as any)
+          .lean<Lean<Social[]>>();
+  await AssetStatModel().populate(mongoResult, {
+    path: 'ref.assetStats',
+    model: AssetStatModel(),
+    select: '_id asset',
+    options: {
+      lean: true,
+      populate: {
+        path: 'asset',
+        model: AssetModel(),
+        options: { lean: true },
+      },
+    },
+  });
+  if (!mongoResult || mongoResult.length === 0) {
+    return {
+      items: [] as typeof merged,
+      cursor: null as string | null,
+    };
+  }
+  const pgOrderBy = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+        return { publishedAt: 'desc' };
+      case OrderBy.ASC:
+        return { publishedAt: 'asc' };
+      default:
+        return { publishedAt: 'desc' };
+    }
+  })();
+  // PG에서 postId로 정렬된 결과 가져오기
+  const pgResult = await prisma.social.findMany({
+    where: {
+      id: { in: searchResult.items.map((item) => item.postId) },
+    },
+    include: {
+      author: {
+        include: {
+          currentAvatar: true,
+        },
+      },
+    },
+    orderBy: pgOrderBy as any,
+  });
+
+  // 병합
+  const merged = pgResult.map((p) => {
+    const mongo = mongoResult.find((m) => p.docId === m._id.toString());
+    return {
+      ...p,
+      ...mongo,
+    };
+  });
+
+  return {
+    items: merged,
+    cursor: searchResult.cursor,
+  };
+};
+
+// * 뉴스 소셜 검색 (PG 데이터 제외)
+interface SearchNewsArgs {
+  types?: SocialType[];
+  lang?: string;
+  orderBy?: OrderBy;
+  limit?: number;
+  keyword?: string;
+  symbols?: string[];
+  categories?: string[];
+  tags?: string[];
+  visibility?: boolean;
+  withTranslated?: boolean;
+  status?: 'draft' | 'published' | 'archived';
+  from?: Date;
+  to?: Date;
+  cursor?: string | null;
+  select?: string[];
+}
+
+export const searchNews = async ({
+  types,
+  lang,
+  orderBy,
+  limit,
+  keyword,
+  symbols,
+  categories,
+  tags,
+  visibility = true,
+  withTranslated = true,
+  status = 'published',
+  from,
+  to,
+  cursor,
+  select,
+}: SearchNewsArgs) => {
   const sort = (() => {
     switch (orderBy) {
       case OrderBy.DESC:

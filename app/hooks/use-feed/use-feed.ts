@@ -6,14 +6,14 @@ import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
-import type { ClientSocial } from './types/feed';
+import type { ClientNews, ClientSocial } from './types/feed';
 
 export default function useFeed() {
   const store = useFeedStore();
   const sideBarStore = useSideBarStore();
 
   // 피드 상세
-  const { social, news: initialNews } = useDefaultLoaderData();
+  const { social, news: initialNews, posts: initialPosts } = useDefaultLoaderData();
   const socialInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
     if (social instanceof Promise) {
@@ -21,13 +21,13 @@ export default function useFeed() {
       social
         .then((data) => {
           if (!socialInitialized.current) {
-            store.handleSocialChange(data as ClientSocial);
+            store.handleSocialChange(data as ClientNews);
             socialInitialized.current = true;
           }
         })
         .catch((error) => console.error(error));
     } else {
-      store.handleSocialChange(social as ClientSocial);
+      store.handleSocialChange(social as unknown as ClientNews);
       socialInitialized.current = true;
     }
   }, [social]);
@@ -44,6 +44,22 @@ export default function useFeed() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.social]);
 
+  // 포스트
+  const postsInitialized = useRef(false); // useEffect 반복 실행 방지
+  useEffect(() => {
+    if (initialPosts instanceof Promise) {
+      initialPosts
+        .then((data) => {
+          if (!postsInitialized.current && data.items) {
+            store.setPosts(data.items as ClientSocial[]);
+            store.setPostsCursor(data.cursor || null);
+            postsInitialized.current = true;
+          }
+        })
+        .catch((error) => console.error(error));
+    }
+  }, [initialPosts]);
+
   // 뉴스
   const newsInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
@@ -51,7 +67,7 @@ export default function useFeed() {
       initialNews
         .then((data) => {
           if (!newsInitialized.current && data.items) {
-            store.setNews(data.items as ClientSocial[]);
+            store.setNews(data.items as unknown as ClientNews[]);
             store.setNewsCursor(data.cursor || null);
             newsInitialized.current = true;
           }
@@ -59,10 +75,6 @@ export default function useFeed() {
         .catch((error) => console.error(error));
     }
   }, [initialNews]);
-
-  useEffect(() => {
-    // console.log('store.newsCursor', store.newsCursor);
-  }, [store.newsCursor]);
 
   return store;
 }

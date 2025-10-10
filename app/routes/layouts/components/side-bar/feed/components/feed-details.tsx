@@ -1,3 +1,4 @@
+import { SocialType } from '~/common/constants';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useTheme } from '~/hooks/use-theme';
@@ -26,7 +27,7 @@ export default function FeedDetails({ social }: Props) {
           </a>
         </div>
       )}
-      <FeedArticle social={social} />
+      {social.type === SocialType.NEWS && <FeedArticle social={social} />}
     </div>
   );
 }

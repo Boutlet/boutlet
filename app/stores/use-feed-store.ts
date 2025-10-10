@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import type { ClientNews, ClientSocial } from '~/hooks/use-feed/types/feed';
 import { bts } from '~/lib/utils';
 
 export enum FeedTab {
@@ -19,10 +19,17 @@ interface FeedStore {
   fullscreen: boolean;
   handleFullscreenChange: (value: boolean) => void;
 
+  // 포스트
+  posts: ClientSocial[];
+  setPosts: (value: ClientSocial[]) => void;
+  addPosts: (value: ClientSocial[]) => void;
+  postsCursor: string | null;
+  setPostsCursor: (value: string | null) => void;
+
   // 뉴스
-  news: ClientSocial[];
-  setNews: (value: ClientSocial[]) => void;
-  addNews: (value: ClientSocial[]) => void;
+  news: ClientNews[];
+  setNews: (value: ClientNews[]) => void;
+  addNews: (value: ClientNews[]) => void;
   newsCursor: string | null;
   setNewsCursor: (value: string | null) => void;
 
@@ -49,6 +56,13 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   fullscreen: false,
   handleFullscreenChange: (value) => set({ fullscreen: value }),
+
+  // 포스트
+  posts: [],
+  setPosts: (value) => set({ posts: value }),
+  addPosts: (value) => set((state) => ({ posts: [...state.posts, ...value] })),
+  postsCursor: null,
+  setPostsCursor: (value) => set({ postsCursor: value }),
 
   // 뉴스
   news: [],

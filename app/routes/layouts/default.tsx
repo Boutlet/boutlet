@@ -34,17 +34,23 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const { social } = data;
   return social
     ? [
-        { property: 'og:title', content: social.title },
-        { property: 'og:description', content: social.content.substring(0, 160) || '' },
+        {
+          property: 'og:title',
+          content: social.title || social.content?.substring(0, 60) || '',
+        },
+        { property: 'og:description', content: social.content?.substring(0, 160) || '' },
         {
           property: 'og:image',
           content:
             social.thumbnail || 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
         },
-        { property: 'twitter:title', content: social.title },
+        {
+          property: 'twitter:title',
+          content: social.title || social.content?.substring(0, 60) || '',
+        },
         {
           property: 'twitter:description',
-          content: social.content.substring(0, 160) || '',
+          content: social.content?.substring(0, 160) || '',
         },
         {
           property: 'twitter:image',
