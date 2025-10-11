@@ -1,8 +1,8 @@
 // import AssetModel, { type SearchableAsset } from '~/.server/db/mongoose/models/asset';
-import SocialModel from '~/.server/db/mongoose/models/social';
-import prisma from '~/.server/db/prisma/prisma';
+// import SocialModel from '~/.server/db/mongoose/models/social';
 // import prisma from '~/.server/db/prisma/prisma';
-import { socialIndex } from '~/.server/lib/meilisearch';
+// import prisma from '~/.server/db/prisma/prisma';
+// import { socialIndex } from '~/.server/lib/meilisearch';
 // import prisma from '~/.server/db/prisma/prisma';
 import { env } from '~/.server/lib/utils';
 
@@ -11,7 +11,7 @@ export const loader = async () => {
     return {};
   }
 
-  await resetAgents();
+  // await resetAgents();
 
   // await assetIndex.deleteDocuments(
   //   meiliSocials.hits.map((s) => (s as { _id: string })._id),
@@ -77,34 +77,34 @@ export const loader = async () => {
   return { status: 'ok' };
 };
 
-export const resetSocials = async () => {
-  const meiliSocials = await socialIndex.search('', {
-    filter: `type = post`,
-    limit: 1000,
-  });
-  console.log('meiliSocials', meiliSocials.hits);
-  const socials = await SocialModel().find({
-    _id: { $in: meiliSocials.hits.map((s) => (s as { _id: string })._id) },
-  });
-  console.log('socials', socials.length);
+// const resetSocials = async () => {
+//   const meiliSocials = await socialIndex.search('', {
+//     filter: `type = post`,
+//     limit: 1000,
+//   });
+//   console.log('meiliSocials', meiliSocials.hits);
+//   const socials = await SocialModel().find({
+//     _id: { $in: meiliSocials.hits.map((s) => (s as { _id: string })._id) },
+//   });
+//   console.log('socials', socials.length);
 
-  for (const hit of meiliSocials.hits) {
-    await SocialModel().findOneAndDelete({ _id: hit._id });
-    await prisma.social.delete({
-      where: {
-        docId: hit._id,
-      },
-    });
-    await socialIndex.deleteDocuments([(hit as { _id: string })._id]);
-    console.log('delete', (hit as { _id: string })._id);
-    continue;
-  }
-};
+//   for (const hit of meiliSocials.hits) {
+//     await SocialModel().findOneAndDelete({ _id: hit._id });
+//     await prisma.social.delete({
+//       where: {
+//         docId: hit._id,
+//       },
+//     });
+//     await socialIndex.deleteDocuments([(hit as { _id: string })._id]);
+//     console.log('delete', (hit as { _id: string })._id);
+//     continue;
+//   }
+// };
 
-export const resetAgents = async () => {
-  await prisma.user.deleteMany({
-    where: {
-      kind: 'agent',
-    },
-  });
-};
+// const resetAgents = async () => {
+//   await prisma.user.deleteMany({
+//     where: {
+//       kind: 'agent',
+//     },
+//   });
+// };
