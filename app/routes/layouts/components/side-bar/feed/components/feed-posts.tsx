@@ -35,6 +35,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   // 뉴스 클릭
   const { feedTab, posts, addNews, newsCursor, setNewsCursor, setListScroll } = feed;
   const handleClick = (social: ClientSocial) => {
+    return null;
     flushSync(() => {
       if (scrollRef.current) {
         setListScroll(feedTab, scrollRef.current.scrollTop);
@@ -88,7 +89,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 px-4 py-4">
       {posts.map((item) => (
-        <FeedNewsItem
+        <FeedPostItem
           key={item.id}
           item={item}
           language={language}
@@ -108,14 +109,14 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   );
 });
 
-interface FeedNewsItemProps {
+interface FeedPostItemProps {
   item: ClientSocial;
   language: Language;
   onClick: (social: ClientSocial) => void;
   className?: string;
 }
 
-const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps) => {
+const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps) => {
   // const { t } = useRootLoaderData();
   const { blocks } = item.structure;
 
@@ -123,21 +124,24 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
     <div
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-col items-start gap-3 rounded-xl bg-background hover:bg-accent/70',
-        'gap-1.5 py-4 pr-3.5 pl-2.5 @sm:gap-2.5 @sm:py-5 @sm:pr-4 @sm:pl-3 @lg:gap-3 @2xl:py-5.5 @2xl:pr-7 @2xl:pl-6 @3xl:gap-3.5 @3xl:py-6.5 @3xl:pr-8 @3xl:pl-7',
+        'flex h-full w-full flex-col items-start rounded-xl bg-background hover:bg-accent/70',
+        'gap-2 px-4 py-5 @sm:gap-3 @sm:px-5 @sm:py-6 @lg:gap-4 @2xl:px-8 @2xl:py-7 @3xl:gap-5 @3xl:px-8.5 @3xl:py-8',
         className,
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         <Avatar src={item.author.currentAvatar.originalUrl} fallback="tt" />
-        <p
-          className={cn(
-            'text-muted-foreground',
-            'text-[12px] leading-[12px] text-muted-foreground @xl:text-[13px] @xl:leading-[13px] @2xl:text-[14px] @2xl:leading-[14px]',
-          )}
-        >
-          {getTimeAgo(item.publishedAt, language)}
-        </p>
+        <div className="flex flex-col gap-1">
+          <h4 className="text-sm font-semibold">{item.author.name}</h4>
+          <p
+            className={cn(
+              'text-muted-foreground',
+              'text-[12px] leading-[12px] text-muted-foreground @xl:text-[13px] @xl:leading-[13px] @2xl:text-[14px] @2xl:leading-[14px]',
+            )}
+          >
+            {getTimeAgo(item.publishedAt, language)}
+          </p>
+        </div>
       </div>
       <div
         className={cn(

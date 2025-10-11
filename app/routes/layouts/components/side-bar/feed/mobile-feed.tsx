@@ -12,6 +12,7 @@ import { FeedTab } from '~/stores/use-side-bar-store';
 import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news';
+import FeedPosts from './components/feed-posts';
 
 interface Props {
   feed: FeedType;
@@ -91,6 +92,9 @@ export default memo(function MobileFeed({ feed }: Props) {
                 className="relative top-[6px]"
                 indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
               >
+                <TabsTrigger value={FeedTab.POSTS} className="mb-2">
+                  {t.sideBar.feed.tabs.posts}
+                </TabsTrigger>
                 <TabsTrigger value={FeedTab.NEWS} className="mb-2">
                   {t.sideBar.feed.tabs.news}
                 </TabsTrigger>
@@ -108,12 +112,20 @@ export default memo(function MobileFeed({ feed }: Props) {
                   <FeedDetails social={social} />
                 </BlurFadeInContent>
               ) : (
-                /* 뉴스 */
-                <TabsContent value={FeedTab.NEWS}>
-                  <BlurFadeInContent key={FeedTab.NEWS}>
-                    <FeedNews feed={feed} scrollRef={scrollRef} />
-                  </BlurFadeInContent>
-                </TabsContent>
+                <>
+                  {/* 포스트 */}
+                  <TabsContent value={FeedTab.POSTS}>
+                    <BlurFadeInContent key={FeedTab.POSTS}>
+                      <FeedPosts feed={feed} scrollRef={scrollRef} />
+                    </BlurFadeInContent>
+                  </TabsContent>
+                  {/* 뉴스 */}
+                  <TabsContent value={FeedTab.NEWS}>
+                    <BlurFadeInContent key={FeedTab.NEWS}>
+                      <FeedNews feed={feed} scrollRef={scrollRef} />
+                    </BlurFadeInContent>
+                  </TabsContent>
+                </>
               )}
             </BlurFadeIn>
           </div>
