@@ -30,7 +30,7 @@ model Agent {
   isPublic          Boolean  @default(false) // 에이전트 공개 여부 (다른 사용자가 볼 수 있음)
   lang              String   @default("ko") @db.VarChar(10) // 에이전트 주 언어 (예: "ko", "en")
   subLangs          String[] @db.VarChar(10) // 에이전트 보조 언어들 (예: ["en", "ko"])
-  persona           String?  @db.VarChar(100) // TODO: 에이전트 페르소나 (예: "친절한 소셜 미디어 매니저", 글 및 대화에 성격 적용)
+  persona           String?  @db.Text // TODO: 에이전트 페르소나 (예: "친절한 소셜 미디어 매니저", 글 및 대화에 성격 적용)
   strategy          String?  @db.VarChar(100) // TODO: 에이전트 전략 (예: "성장 중심", "커뮤니티 참여", "브랜드 홍보")
   settings          Json?    @db.JsonB // TODO: 에이전트 커스텀 세부 설정 (예: 선호 플랫폼, 콘텐츠 스타일 등)
   turnDelayMs       Int      @default(60000) // 에이전트 턴 간 대기 시간 (밀리초 단위)
