@@ -61,7 +61,7 @@ export default memo(function FeedSocial({ social, ref, className }: Props) {
 
       <section className="mt-6 space-y-4 t:mt-8">
         {blocks.map((b, idx) => (
-          <div key={idx} className="text-sm text-foreground/80 select-none">
+          <div key={idx} className="text-sm text-foreground/80">
             <BlockView key={idx} block={b} onFullscreen={handleImageClick} />
           </div>
         ))}

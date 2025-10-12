@@ -116,12 +116,12 @@ interface FeedPostItemProps {
 }
 
 const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps) => {
-  const { t } = useRootLoaderData();
+  // const { t } = useRootLoaderData();
   const { blocks } = item.structure;
 
   const ref = useRef<HTMLParagraphElement>(null);
-  const [isClamped, setIsClamped] = useState(false);
-  const [clamp, setClamp] = useState(true);
+  const [_, setIsClamped] = useState(false);
+  // const [clamp, setClamp] = useState(true);
 
   useEffect(() => {
     const el = ref.current;
@@ -169,7 +169,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
             ref={ref}
             className={cn(
               'flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-[16px] font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-[13px]',
-              { 'line-clamp-10': clamp },
+              // { 'line-clamp-10': clamp },
             )}
           >
             {blocks.map((b, idx) => (
@@ -179,7 +179,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
             ))}
           </p>
         </div>
-        {isClamped && (
+        {/* {isClamped && (
           <div className="flex w-full justify-start">
             <Button
               variant="link"
@@ -193,7 +193,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
               {t.words.readMore}
             </Button>
           </div>
-        )}
+        )} */}
       </div>
     </div>
   );
