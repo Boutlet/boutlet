@@ -1,7 +1,7 @@
 /* eslint-disable react/no-unknown-property */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -35,7 +35,6 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   // 뉴스 클릭
   const { feedTab, posts, addNews, newsCursor, setNewsCursor, setListScroll } = feed;
   const handleClick = (social: ClientSocial) => {
-    return null;
     flushSync(() => {
       if (scrollRef.current) {
         setListScroll(feedTab, scrollRef.current.scrollTop);
@@ -117,14 +116,30 @@ interface FeedPostItemProps {
 }
 
 const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps) => {
-  // const { t } = useRootLoaderData();
+  const { t } = useRootLoaderData();
   const { blocks } = item.structure;
+
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [isClamped, setIsClamped] = useState(false);
+  const [clamp, setClamp] = useState(true);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new ResizeObserver(() => {
+      setIsClamped(el.scrollHeight > el.clientHeight);
+    });
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-col items-start rounded-xl bg-background hover:bg-accent/70',
+        'flex h-full w-full flex-col items-start rounded-xl bg-background shadow-xs hover:bg-transparent dark:shadow-none dark:hover:bg-background/60',
         'gap-2 px-4 py-5 @sm:gap-3 @sm:px-5 @sm:py-6 @lg:gap-4 @2xl:px-8 @2xl:py-7 @3xl:gap-5 @3xl:px-8.5 @3xl:py-8',
         className,
       )}
@@ -150,7 +165,13 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
         )}
       >
         <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
-          <p className="flex-1 truncate pt-0.5 text-[11px] leading-[16px] font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-[13px]">
+          <p
+            ref={ref}
+            className={cn(
+              'flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-[16px] font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-[13px]',
+              { 'line-clamp-10': clamp },
+            )}
+          >
             {blocks.map((b, idx) => (
               <div key={idx} className="text-sm text-foreground/80 select-none">
                 <BlockView key={idx} block={b} onFullscreen={() => null} />
@@ -158,6 +179,21 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
             ))}
           </p>
         </div>
+        {isClamped && (
+          <div className="flex w-full justify-start">
+            <Button
+              variant="link"
+              size="xs"
+              className="px-0 text-brand"
+              onClick={(e) => {
+                e.stopPropagation();
+                setClamp(false);
+              }}
+            >
+              {t.words.readMore}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

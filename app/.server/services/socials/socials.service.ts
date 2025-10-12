@@ -365,28 +365,46 @@ export const searchNews = async ({
 };
 
 export const findSocialById = async (_id: string | ObjectId) => {
-  const social = await SocialModel()
-    .findOne({
-      _id,
-    })
-    .populate({
-      path: 'ref.assetStats',
-      model: AssetStatModel(),
-      select: '_id asset lastPrice lastPriceChange lastPriceChangePercent',
-      options: {
-        lean: true,
-        populate: {
-          path: 'asset',
-          model: AssetModel(),
-          options: { lean: true },
+  const [socialDoc, pgSocial] = await Promise.all([
+    SocialModel()
+      .findOne({
+        _id,
+      })
+      .populate({
+        path: 'ref.assetStats',
+        model: AssetStatModel(),
+        select: '_id asset lastPrice lastPriceChange lastPriceChangePercent',
+        options: {
+          lean: true,
+          populate: {
+            path: 'asset',
+            model: AssetModel(),
+            options: { lean: true },
+          },
+        },
+      })
+      .populate({
+        path: 'provider',
+        model: SocialProviderModel(),
+        options: { lean: true },
+      })
+      .lean<Lean<Social>>(),
+    prisma.social.findFirst({
+      where: {
+        docId: _id.toString(),
+      },
+      include: {
+        author: {
+          include: {
+            currentAvatar: true,
+          },
         },
       },
-    })
-    .populate({
-      path: 'provider',
-      model: SocialProviderModel(),
-      options: { lean: true },
-    })
-    .lean<Lean<Social>>();
-  return social;
+    }),
+  ]);
+  const merged = {
+    ...socialDoc,
+    ...(pgSocial && { ...pgSocial }),
+  };
+  return merged;
 };

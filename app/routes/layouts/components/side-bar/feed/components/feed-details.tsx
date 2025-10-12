@@ -4,6 +4,7 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useTheme } from '~/hooks/use-theme';
 
 import FeedArticle from './feed-article';
+import FeedSocial from './feed-social';
 
 interface Props {
   social: ClientSocial;
@@ -14,7 +15,7 @@ export default function FeedDetails({ social }: Props) {
 
   return (
     <div>
-      {social.provider.logoSvg && (
+      {social.provider?.logoSvg && (
         <div className="pt-2">
           <a href={social.provider.baseUrl} target="_blank" rel="noopener noreferrer">
             <SvgRenderer
@@ -27,6 +28,7 @@ export default function FeedDetails({ social }: Props) {
           </a>
         </div>
       )}
+      {social.type === SocialType.POST && <FeedSocial social={social} />}
       {social.type === SocialType.NEWS && <FeedArticle social={social} />}
     </div>
   );
