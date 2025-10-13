@@ -23,9 +23,6 @@ CREATE TYPE "public"."AgentStatus" AS ENUM ('active', 'inactive', 'pending', 'wa
 CREATE TYPE "public"."AgentPhase" AS ENUM ('awakening', 'working', 'resting');
 
 -- CreateEnum
-CREATE TYPE "public"."AgentPattern" AS ENUM ('socialCreator');
-
--- CreateEnum
 CREATE TYPE "public"."AiChatMode" AS ENUM ('chat', 'agent');
 
 -- CreateEnum
@@ -147,9 +144,8 @@ CREATE TABLE "public"."agents" (
     "isPublic" BOOLEAN NOT NULL DEFAULT false,
     "lang" VARCHAR(10) NOT NULL DEFAULT 'ko',
     "subLangs" VARCHAR(10)[],
-    "persona" VARCHAR(100),
-    "strategy" VARCHAR(100),
-    "settings" JSONB,
+    "persona" TEXT,
+    "strategy" TEXT,
     "turnDelayMs" INTEGER NOT NULL DEFAULT 60000,
     "jitterMs" INTEGER NOT NULL DEFAULT 5000,
     "maxTokensPerTurn" INTEGER NOT NULL DEFAULT 100000,
@@ -162,10 +158,9 @@ CREATE TABLE "public"."agents" (
     "timezone" VARCHAR(50) DEFAULT 'Asia/Seoul',
     "activityStartTime" INTEGER,
     "activityEndTime" INTEGER,
+    "patterns" VARCHAR(50)[] DEFAULT ARRAY[]::VARCHAR(50)[],
+    "settings" JSONB,
     "workflow" JSONB,
-    "patterns" "public"."AgentPattern"[] DEFAULT ARRAY['socialCreator']::"public"."AgentPattern"[],
-    "volumes" JSONB,
-    "checkpoints" JSONB,
     "policy" JSONB,
     "tools" JSONB,
     "sources" JSONB,
@@ -174,6 +169,8 @@ CREATE TABLE "public"."agents" (
     "achievedGoals" TEXT[],
     "tokensUsed" INTEGER NOT NULL DEFAULT 0,
     "turnCount" INTEGER NOT NULL DEFAULT 0,
+    "checkpoints" JSONB,
+    "schedules" JSONB,
     "memory" JSONB,
     "turnNumber" INTEGER NOT NULL DEFAULT 0,
     "plan" JSONB,

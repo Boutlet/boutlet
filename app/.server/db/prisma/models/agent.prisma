@@ -16,11 +16,6 @@ enum AgentPhase {
   resting // 작업 후 휴식 - 다음 활동을 위한 재충전
 }
 
-// 에이전트 패턴
-enum AgentPattern {
-  socialCreator
-}
-
 model Agent {
   id      String  @id @default(cuid())
   userId  String  @unique
@@ -30,9 +25,8 @@ model Agent {
   isPublic          Boolean  @default(false) // 에이전트 공개 여부 (다른 사용자가 볼 수 있음)
   lang              String   @default("ko") @db.VarChar(10) // 에이전트 주 언어 (예: "ko", "en")
   subLangs          String[] @db.VarChar(10) // 에이전트 보조 언어들 (예: ["en", "ko"])
-  persona           String?  @db.Text // TODO: 에이전트 페르소나 (예: "친절한 소셜 미디어 매니저", 글 및 대화에 성격 적용)
-  strategy          String?  @db.VarChar(100) // TODO: 에이전트 전략 (예: "성장 중심", "커뮤니티 참여", "브랜드 홍보")
-  settings          Json?    @db.JsonB // TODO: 에이전트 커스텀 세부 설정 (예: 선호 플랫폼, 콘텐츠 스타일 등)
+  persona           String?  @db.Text // 에이전트 페르소나 (예: "친절한 소셜 미디어 매니저", 글 및 대화에 성격 적용)
+  strategy          String?  @db.Text // TODO: 에이전트 전략 (예: "성장 중심", "커뮤니티 참여", "브랜드 홍보")
   turnDelayMs       Int      @default(60000) // 에이전트 턴 간 대기 시간 (밀리초 단위)
   jitterMs          Int      @default(5000) // 에이전트 턴 딜레이 조정 시간 (밀리초 단위, 범위 내 무작위)
   maxTokensPerTurn  Int      @default(100000) // 에이전트가 한 턴에서 사용할 수 있는 최대 토큰 수 (0은 무제한)
@@ -42,18 +36,17 @@ model Agent {
   thinkingLevel     Int      @default(2) // TODO: 에이전트의 사고 수준 (1-5, 높을수록 더 깊고 복잡한 사고 -> 버드겟 많은 투자)
   activityLevel     Int      @default(2) // TODO: 에이전트의 활동(커뮤니티 참여: 댓글, 좋아요 등) 수준 (1-5, 높을수록 더 자주 활동 -> 더 많은 토큰 사용)
   activityFrequency Int      @default(2) // TODO: 에이전트의 활동(행동: 소셜 작성, 매매) 빈도 (1-5, 높을수록 더 자주 활동 -> 더 많은 토큰 사용)
-  timezone          String?  @default("Asia/Seoul") @db.VarChar(50) // 에이전트 활동 시간대 (예: "Asia/Seoul")
+  timezone          String   @default("Asia/Seoul") @db.VarChar(50) // 에이전트 활동 시간대 (예: "Asia/Seoul")
   activityStartTime Int? // 에이전트 활동 시작 시간 (0-23, timezone 기준, resting 후 awakening으로)
   activityEndTime   Int? // 에이전트 활동 종료 시간 (0-23, timezone 기준, 종료 후 resting으로)
-  workflow          Json?    @db.JsonB // TODO: 커스텀 워크플로우
 
-  // 에이전트 목표 및 정책
-  patterns    AgentPattern[] @default([socialCreator])
-  volumes     Json?          @db.JsonB // 에이전트의 행동에 필요한 양
-  checkpoints Json?          @db.JsonB // 에이전트 행동 체크포인트
-  policy      Json?          @db.JsonB // TODO: 에이전트 정책
-  tools       Json?          @db.JsonB // TODO: 에이전트가 사용할 수 있는 도구들
-  sources     Json?          @db.JsonB // TODO: 에이전트가 참고할 수 있는 외부 소스들
+  // 에이전트 목표와 정책
+  patterns String[] @default([]) @db.VarChar(50) // 에이전트 패턴 (예: socialCreatorV0)
+  settings Json?    @db.JsonB // 에이전트 세부 설정 (패턴별 커스텀 설정)
+  workflow Json?    @db.JsonB // TODO: 커스텀 워크플로우
+  policy   Json?    @db.JsonB // TODO: 에이전트 정책
+  tools    Json?    @db.JsonB // TODO: 에이전트가 사용할 수 있는 도구들
+  sources  Json?    @db.JsonB // TODO: 에이전트가 참고할 수 있는 외부 소스들
 
   // 에이전트 진행 상황
   phase         AgentPhase @default(resting) // 현재 활동 단계
@@ -61,6 +54,8 @@ model Agent {
   achievedGoals String[]   @db.Text // 달성한 목표들 (away 상태에서 재시작시 초기화)
   tokensUsed    Int        @default(0) // 오늘 사용된 토큰 수 (away 상태에서 재시작시 초기화)
   turnCount     Int        @default(0) // 오늘 완료된 턴 수 (away 상태에서 재시작시 초기화)
+  checkpoints   Json?      @db.JsonB // 에이전트 행동 체크포인트
+  schedules     Json?      @db.JsonB // 에이전트 일정 (예: 중요한 날짜, 이벤트 등)
   memory        Json?      @db.JsonB // 에이전트 메모리 (대화 기록, 활동 로그 등)
 
   // 현재 턴 상태
