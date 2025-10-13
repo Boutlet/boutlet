@@ -145,7 +145,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
       )}
     >
       <div className="flex items-center gap-2.5">
-        <Avatar src={item.author.currentAvatar.originalUrl} fallback="tt" />
+        <Avatar src={item.author.currentAvatar.largeUrl} fallback="tt" />
         <div className="flex flex-col gap-1">
           <h4 className="text-sm font-semibold">{item.author.name}</h4>
           <p

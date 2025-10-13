@@ -44,7 +44,7 @@ export default memo(function FeedSocial({ social, ref, className }: Props) {
     <article className={className} ref={ref}>
       <div className="mt-4 flex items-start justify-between gap-2 text-sm t:items-center">
         <div className="flex items-center gap-2.5">
-          <Avatar src={social.author.currentAvatar.originalUrl} fallback="tt" />
+          <Avatar src={social.author.currentAvatar.largeUrl} fallback="tt" />
           <div className="flex flex-col gap-1">
             <h4 className="text-sm font-semibold">{social.author.name}</h4>
             <p

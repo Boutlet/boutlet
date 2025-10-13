@@ -109,7 +109,7 @@ export default memo(function Feed({ feed }: Props) {
               {/* 피드 상세 */}
               {social ? (
                 <BlurFadeInContent
-                  className="px-5 pb-12 @xl:px-6 @2xl:px-8"
+                  className="px-5 pb-12 @md:px-7 @xl:px-8 @2xl:px-10"
                   key={bts(social._id)}
                 >
                   <FeedDetails social={social} />
