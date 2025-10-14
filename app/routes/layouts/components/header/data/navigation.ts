@@ -19,11 +19,11 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         },
         desc: 'cryptoDesc',
       },
-      {
+      /* {
         name: 'insights',
         to: '/markets/insights',
         desc: 'insightsDesc',
-      },
+      }, */
     ],
   },
   {

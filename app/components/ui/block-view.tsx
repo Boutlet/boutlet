@@ -4,6 +4,10 @@
 /* eslint-disable jsx-a11y/media-has-caption */
 import DOMPurify from 'dompurify';
 import React, { type JSX } from 'react';
+import { flushSync } from 'react-dom';
+
+import useQueries from '~/hooks/use-queries';
+import { cn } from '~/lib/utils';
 
 // ===== Types matching your schemas (trimmed to what's needed here) =====
 export type Mark = {
@@ -126,6 +130,19 @@ export type SocialStructure = {
 
 // ===== Utility: Inline rendering =====
 function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const [, setQueries] = useQueries<{
+    feed?: string;
+  }>();
+  const handleFeedLinkClick = (docId: string) => {
+    flushSync(() => {
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
+        params.set('feed', docId);
+        return params;
+      });
+    });
+  };
   if (!nodes || nodes.length === 0) return null;
   return nodes.map((n, i) => {
     if (n.type === 'text') {
@@ -142,6 +159,21 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
       return <React.Fragment key={i}>{withS}</React.Fragment>;
     }
     if (n.type === 'link') {
+      const isFeedLink = n.href.startsWith('/feed:');
+      if (isFeedLink) {
+        return (
+          <p
+            key={i}
+            className="line-clamp-1 cursor-pointer underline underline-offset-2 hover:opacity-80"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleFeedLinkClick(n.href.replace('/feed:', ''));
+            }}
+          >
+            {renderInline(n.children)}
+          </p>
+        );
+      }
       return (
         <a
           key={i}
@@ -196,7 +228,10 @@ const List: React.FC<{ block: ListBlock }> = ({ block }) => {
   const start = block.ordered ? (block.start ?? 1) : undefined;
   return (
     <Wrapper
-      className="ml-6 list-outside marker:text-muted-foreground"
+      className={cn('ml-4 list-outside marker:text-muted-foreground', {
+        'list-[circle]': !block.ordered,
+        'list-decimal': block.ordered,
+      })}
       start={start as any}
     >
       {block.items.map((it, idx) => (
