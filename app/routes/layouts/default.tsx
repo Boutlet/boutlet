@@ -47,7 +47,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
         },
         {
           property: 'twitter:card',
-          content: social.thumbnail ? 'summary_large_image' : 'summary',
+          content: social.thumbnail?.mediumUrl ? 'summary_large_image' : 'summary',
         },
         {
           property: 'twitter:site',
