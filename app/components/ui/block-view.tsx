@@ -7,7 +7,9 @@ import React, { type JSX } from 'react';
 import { flushSync } from 'react-dom';
 
 import useQueries from '~/hooks/use-queries';
-import { cn } from '~/lib/utils';
+import { cn, parseQuery } from '~/lib/utils';
+
+import TickerWidget from '../widget/ticker-widget';
 
 // ===== Types matching your schemas (trimmed to what's needed here) =====
 export type Mark = {
@@ -159,6 +161,7 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
       return <React.Fragment key={i}>{withS}</React.Fragment>;
     }
     if (n.type === 'link') {
+      // TODO: /feed 형태는 안쓸 예정이므로 추후 삭제
       const isFeedLink = n.href.startsWith('/feed:');
       if (isFeedLink) {
         return (
@@ -173,6 +176,34 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
             {renderInline(n.children)}
           </p>
         );
+      }
+      // * 위젯의 경우 별도 파싱 (widget:...)
+      const isWidget = n.href.startsWith('widget:');
+      if (isWidget) {
+        const command = n.href.replace('widget:', '');
+        const [widget, query] = command.split('?');
+        const params = parseQuery(query);
+        switch (widget) {
+          case 'feed': {
+            return (
+              <p
+                key={i}
+                className="line-clamp-1 cursor-pointer underline underline-offset-2 hover:opacity-80"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleFeedLinkClick(params.id as string);
+                }}
+              >
+                {renderInline(n.children)}
+              </p>
+            );
+          }
+          case 'ticker': {
+            return <TickerWidget key={i} symbol={params.symbol as string} />;
+          }
+          default:
+            return null;
+        }
       }
       return (
         <a

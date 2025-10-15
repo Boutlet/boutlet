@@ -86,6 +86,13 @@ export const assetStatsLoaderSchema = {
       type: 'string',
       description: '검색 키워드',
     },
+    symbols: {
+      type: 'array',
+      items: {
+        type: 'string',
+      },
+      description: '심볼 필터링',
+    },
     networks: {
       type: 'array',
       items: {

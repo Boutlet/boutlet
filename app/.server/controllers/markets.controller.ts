@@ -58,13 +58,14 @@ export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const assetStatsLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { cursor, orderBy, limit, keyword, networks, group } =
+  const { cursor, orderBy, limit, keyword, symbols, networks, group } =
     validateSearchParams<AssetStatsLoader>(request, assetStatsLoaderSchema);
   return searchAssetStats({
     cursor,
     orderBy,
     limit: limit || DEFAULT_LIMIT,
     keyword,
+    symbols,
     networks,
     group,
     withAsset: true,
