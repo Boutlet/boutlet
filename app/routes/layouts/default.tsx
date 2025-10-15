@@ -46,6 +46,14 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
             'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
         },
         {
+          property: 'og:locale',
+          content: social.lang,
+        },
+        {
+          property: 'og:type',
+          content: 'website',
+        },
+        {
           property: 'twitter:card',
           content: social.thumbnail?.mediumUrl ? 'summary_large_image' : 'summary',
         },
