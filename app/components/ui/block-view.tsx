@@ -228,8 +228,7 @@ const List: React.FC<{ block: ListBlock }> = ({ block }) => {
   const start = block.ordered ? (block.start ?? 1) : undefined;
   return (
     <Wrapper
-      className={cn('ml-4 list-outside marker:text-muted-foreground', {
-        'list-[circle]': !block.ordered,
+      className={cn('list-outside marker:text-muted-foreground', {
         'list-decimal': block.ordered,
       })}
       start={start as any}
