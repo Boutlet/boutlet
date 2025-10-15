@@ -36,9 +36,12 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     ? [
         {
           property: 'og:title',
-          content: social.title || social.content?.substring(0, 30) || '',
+          content: social.title || social.content?.substring(0, 30).trim() || '',
         },
-        { property: 'og:description', content: social.content?.substring(0, 160) || '' },
+        {
+          property: 'og:description',
+          content: social.content?.substring(0, 160).trim() || '',
+        },
         {
           property: 'og:image',
           content:
@@ -63,11 +66,11 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
         },
         {
           property: 'twitter:title',
-          content: social.title || social.content?.substring(0, 30) || '',
+          content: social.title || social.content?.substring(0, 30).trim() || '',
         },
         {
           property: 'twitter:description',
-          content: social.content?.substring(0, 160) || '',
+          content: social.content?.substring(0, 160).trim() || '',
         },
         {
           property: 'twitter:image',
