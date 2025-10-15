@@ -243,28 +243,6 @@ body {
   html[data-base-ui-scroll-locked] {
     scroll-behavior: auto;
   }
-  ul {
-    --marker: '•';
-    --marker-color: currentColor;
-    list-style: none;
-    padding-left: 1.25em;
-
-    li {
-      position: relative;
-    }
-    li::before {
-      content: var(--marker);
-      color: var(--marker-color);
-      position: absolute;
-      left: -1em;
-    }
-    & ul {
-      --marker: '○';
-      & ul {
-        --marker: '▪';
-      }
-    }
-  }
   .root {
     isolation: isolate;
     min-height: 100vh;
@@ -403,16 +381,23 @@ body {
   }
 
   .list-depth {
+    --marker: '•';
+    --marker-color: currentColor;
+    list-style: none;
+    padding-left: 1.25em;
+    li {
+      position: relative;
+    }
+    li::before {
+      content: var(--marker);
+      color: var(--marker-color);
+      position: absolute;
+      left: -1em;
+    }
     & ul {
-      list-style-type: disc;
+      --marker: '○';
       & ul {
-        list-style-type: circle;
-        & ul {
-          list-style-type: disc;
-          & ul {
-            list-style-type: circle;
-          }
-        }
+        --marker: '▪';
       }
     }
   }

@@ -229,6 +229,7 @@ const List: React.FC<{ block: ListBlock }> = ({ block }) => {
   return (
     <Wrapper
       className={cn('list-outside marker:text-muted-foreground', {
+        'list-depth': !block.ordered,
         'list-decimal': block.ordered,
       })}
       start={start as any}
