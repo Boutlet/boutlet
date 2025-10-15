@@ -42,7 +42,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
         {
           property: 'og:image',
           content:
-            social.thumbnail || 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+            social.thumbnail?.mediumUrl ||
+            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
         },
         {
           property: 'twitter:card',
@@ -63,7 +64,8 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
         {
           property: 'twitter:image',
           content:
-            social.thumbnail || 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+            social.thumbnail?.mediumUrl ||
+            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
         },
       ]
     : [];
