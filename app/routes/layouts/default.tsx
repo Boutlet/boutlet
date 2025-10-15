@@ -36,7 +36,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     ? [
         {
           property: 'og:title',
-          content: social.title || social.content?.substring(0, 60) || '',
+          content: social.title || social.content?.substring(0, 30) || '',
         },
         { property: 'og:description', content: social.content?.substring(0, 160) || '' },
         {
@@ -45,8 +45,16 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
             social.thumbnail || 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
         },
         {
+          property: 'twitter:card',
+          content: social.thumbnail ? 'summary_large_image' : 'summary',
+        },
+        {
+          property: 'twitter:site',
+          content: '@boutlet',
+        },
+        {
           property: 'twitter:title',
-          content: social.title || social.content?.substring(0, 60) || '',
+          content: social.title || social.content?.substring(0, 30) || '',
         },
         {
           property: 'twitter:description',
