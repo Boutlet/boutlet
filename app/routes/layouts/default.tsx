@@ -36,7 +36,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     ? [
         {
           property: 'og:title',
-          content: social.title || social.content?.substring(0, 30).trim() || '',
+          content: social.title || social.content?.substring(0, 60).trim() || '',
         },
         {
           property: 'og:description',
@@ -66,7 +66,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
         },
         {
           property: 'twitter:title',
-          content: social.title || social.content?.substring(0, 30).trim() || '',
+          content: social.title || social.content?.substring(0, 60).trim() || '',
         },
         {
           property: 'twitter:description',
