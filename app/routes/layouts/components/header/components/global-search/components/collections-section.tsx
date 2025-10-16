@@ -1,6 +1,5 @@
+import { GlobalCollectionItem } from '~/components/ui/global-collection-item';
 import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
-
-import { GlobalCollectionItem } from './global-collection-item';
 
 interface Props {
   title: string;

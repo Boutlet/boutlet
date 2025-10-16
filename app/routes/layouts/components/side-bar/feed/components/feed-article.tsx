@@ -13,6 +13,8 @@ import type { ContentBlock } from '~/components/ui/block-view';
 import BlockView from '~/components/ui/block-view';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
+import GlobalCryptoItem from '~/components/ui/global-crypto-item';
+import GlobalStableItem from '~/components/ui/global-stable-item';
 import LazyImage from '~/components/ui/lazy-image';
 import {
   PreviewCard,
@@ -24,8 +26,6 @@ import { useCurrency } from '~/hooks/use-currency';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import GlobalCryptoItem from '~/routes/layouts/components/header/components/global-search/components/global-crypto-item';
-import GlobalStableItem from '~/routes/layouts/components/header/components/global-search/components/global-stable-item';
 import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 import { useFeedStore } from '~/stores/use-feed-store';

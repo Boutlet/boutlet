@@ -16,7 +16,7 @@ interface Props {
   asset: ClientAsset;
   assetStat: ClientAssetStat;
   ticker?: ClientTicker;
-  onClick?: () => void;
+  onClick?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }
 

@@ -9,7 +9,7 @@ import { flushSync } from 'react-dom';
 import useQueries from '~/hooks/use-queries';
 import { cn, parseQuery } from '~/lib/utils';
 
-import TickerWidget from '../widget/ticker-widget';
+import TickerWidget from '../widgets/ticker-widget';
 
 // ===== Types matching your schemas (trimmed to what's needed here) =====
 export type Mark = {

@@ -1,7 +1,6 @@
 import type { OrderBy } from '~/common/constants';
+import { GlobalCollectibleItem } from '~/components/ui/global-collectible-item';
 import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
-
-import { GlobalCollectibleItem } from './global-collectible-item';
 
 interface Props {
   title: string;

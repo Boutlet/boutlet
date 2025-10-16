@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react';
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
+import { useEffect, useMemo, useState } from 'react';
 
-import { OrderBy } from '~/common/constants';
+import { AssetType, OrderBy } from '~/common/constants';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { formatQuery } from '~/lib/utils';
 import type { loader } from '~/routes/apis/markets/asset-stat-list';
-import GlobalCryptoItem from '~/routes/layouts/components/header/components/global-search/components/global-crypto-item';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
+
+import GlobalCryptoItem from '../ui/global-crypto-item';
+import GlobalStableItem from '../ui/global-stable-item';
 
 interface Props {
   symbol: string;
@@ -27,16 +31,26 @@ export default function TickerWidget({ symbol }: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol]);
+  const isStablecoin = useMemo(() => {
+    return crypto?.asset?.types?.includes(AssetType.STABLE) ? true : false;
+  }, [crypto]);
 
   return (
-    <div className="max-w-[250px]">
+    <div className="max-w-[250px]" onClick={(e) => e.stopPropagation()}>
       {crypto ? (
-        <GlobalCryptoItem
-          asset={crypto?.asset}
-          assetStat={crypto}
-          orderBy={OrderBy.VOLUME}
-          onClick={(e) => e.stopPropagation()}
-        />
+        isStablecoin ? (
+          <GlobalStableItem
+            asset={crypto?.asset}
+            assetStat={crypto}
+            orderBy={OrderBy.VOLUME}
+          />
+        ) : (
+          <GlobalCryptoItem
+            asset={crypto?.asset}
+            assetStat={crypto}
+            orderBy={OrderBy.VOLUME}
+          />
+        )
       ) : null}
     </div>
   );
