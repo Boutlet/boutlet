@@ -31,10 +31,10 @@ export default function GlobalStableItem({
   const [language] = useLanguage();
   const name =
     language === 'en'
-      ? asset.name
+      ? asset.name || 'Unknown'
       : language === 'ko'
-        ? asset.nameKo || asset.name
-        : asset.nameJa || asset.name;
+        ? asset.nameKo || asset.name || 'Unknown'
+        : asset.nameJa || asset.name || 'Unknown';
 
   return (
     <Link

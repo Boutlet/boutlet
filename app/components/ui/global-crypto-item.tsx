@@ -28,10 +28,10 @@ export default function GlobalCryptoItem({
   const [language] = useLanguage();
   const name =
     language === 'en'
-      ? asset.name
+      ? asset.name || 'Unknown'
       : language === 'ko'
-        ? asset.nameKo || asset.name
-        : asset.nameJa || asset.name;
+        ? asset.nameKo || asset.name || 'Unknown'
+        : asset.nameJa || asset.name || 'Unknown';
 
   return (
     <Link
@@ -71,10 +71,10 @@ export default function GlobalCryptoItem({
               className={cn('mb-[2px] truncate text-sm font-medium tracking-tight', {
                 'tracking-tighter':
                   language === Language.KO
-                    ? name?.length > 6 && name?.length < 10
-                    : name?.length > 8 && name?.length < 12,
+                    ? name.length > 6 && name.length < 10
+                    : name.length > 8 && name.length < 12,
                 'tracking-[-1px]':
-                  language === Language.KO ? name?.length >= 10 : name?.length >= 12,
+                  language === Language.KO ? name.length >= 10 : name.length >= 12,
               })}
             >
               {name}
