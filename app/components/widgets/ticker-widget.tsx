@@ -9,6 +9,7 @@ import type { loader } from '~/routes/apis/markets/asset-stat-list';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import GlobalCryptoItem from '../ui/global-crypto-item';
+import GlobalCryptoSkeleton from '../ui/global-crypto-skeleton';
 import GlobalStableItem from '../ui/global-stable-item';
 
 interface Props {
@@ -51,7 +52,9 @@ export default function TickerWidget({ symbol }: Props) {
             orderBy={OrderBy.VOLUME}
           />
         )
-      ) : null}
+      ) : (
+        <GlobalCryptoSkeleton />
+      )}
     </div>
   );
 }
