@@ -4,3 +4,4 @@ export type ErrorJson = typeof import('../locales/en/error.json');
 export type CryptoJson = typeof import('../locales/en/crypto.json');
 export type DiscoverJson = typeof import('../locales/en/discover.json');
 export type CollectionsJson = typeof import('../locales/en/collections.json');
+export type ExplorerJson = typeof import('../locales/en/explorer.json');
