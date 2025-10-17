@@ -21,7 +21,7 @@ export const findBqBitcoinLastBlock = async () => {
       LIMIT 1
     ) AS t;
   `;
-  const [rows] = await bigQuery.query({ query });
+  const [rows] = await bigQuery.query({ query, location: 'US' });
   const data = parseBqJson<BitcoinBlock>(rows);
   return data[0];
 };
