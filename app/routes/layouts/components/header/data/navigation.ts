@@ -44,4 +44,14 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
       },
     ],
   },
+  {
+    name: 'onchain',
+    children: [
+      {
+        name: 'explorer',
+        to: '/onchain/explorer',
+        desc: 'explorerDesc',
+      },
+    ],
+  },
 ] as const;

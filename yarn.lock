@@ -1805,6 +1805,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@mempool/mempool.js@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "@mempool/mempool.js@npm:3.0.0"
+  dependencies:
+    axios: "npm:1.7.4"
+    ws: "npm:^8.18.0"
+  checksum: 10c0/2bcf31be115af45113d5b8f0eba64abba0743f3598d30b42961c2859558e269cf069b4b85acac27998dc64b5e28fc1e3c0e14fe4875123db9252f7438d55cea6
+  languageName: node
+  linkType: hard
+
 "@mjackson/node-fetch-server@npm:^0.2.0":
   version: 0.2.0
   resolution: "@mjackson/node-fetch-server@npm:0.2.0"
@@ -4337,6 +4347,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"axios@npm:1.7.4":
+  version: 1.7.4
+  resolution: "axios@npm:1.7.4"
+  dependencies:
+    follow-redirects: "npm:^1.15.6"
+    form-data: "npm:^4.0.0"
+    proxy-from-env: "npm:^1.1.0"
+  checksum: 10c0/5ea1a93140ca1d49db25ef8e1bd8cfc59da6f9220159a944168860ad15a2743ea21c5df2967795acb15cbe81362f5b157fdebbea39d53117ca27658bab9f7f17
+  languageName: node
+  linkType: hard
+
 "axios@npm:^1.12.2":
   version: 1.12.2
   resolution: "axios@npm:1.12.2"
@@ -4531,6 +4552,7 @@ __metadata:
     "@floating-ui/react": "npm:^0.27.16"
     "@google-cloud/bigquery": "npm:^8.1.1"
     "@google/genai": "npm:^1.11.0"
+    "@mempool/mempool.js": "npm:^3.0.0"
     "@prisma/client": "npm:^6.16.2"
     "@react-router/dev": "npm:^7.6.0"
     "@react-router/node": "npm:^7.6.0"
@@ -7110,7 +7132,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"form-data@npm:^4.0.4":
+"form-data@npm:^4.0.0, form-data@npm:^4.0.4":
   version: 4.0.4
   resolution: "form-data@npm:4.0.4"
   dependencies:
