@@ -18,3 +18,13 @@ export const hydrateData = async <
     ...clientData,
   } as Awaited<ReturnType<S>> & Awaited<ReturnType<C>>;
 };
+
+/* 예시
+export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
+  return hydrateData<typeof loader, typeof exploreClientLoader>(
+    args,
+    exploreClientLoader,
+  );
+};
+clientLoader.hydrate = true as const;
+*/

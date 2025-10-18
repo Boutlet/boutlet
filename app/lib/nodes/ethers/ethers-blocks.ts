@@ -1,0 +1,23 @@
+import type { JsonRpcProvider } from 'ethers';
+
+export const evmLatestBlockNumber = async (provider: JsonRpcProvider) => {
+  const blockNumber = await provider.getBlockNumber();
+  return blockNumber;
+};
+
+export const evmGetBlock = async (
+  provider: JsonRpcProvider,
+  hashOrNumber: string | number,
+) => {
+  const block = await provider.getBlock(hashOrNumber);
+  return block;
+};
+
+export const evmLatestBlocks = async (provider: JsonRpcProvider) => {
+  const latestBlockNumber = await evmLatestBlockNumber(provider);
+  const promises = Array.from({ length: 10 }, (_, i) =>
+    evmGetBlock(provider, latestBlockNumber - i),
+  );
+  const blocks = await Promise.all(promises);
+  return blocks;
+};

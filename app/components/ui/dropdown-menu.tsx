@@ -30,9 +30,11 @@ function DropdownMenuPositioner({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  side = 'bottom',
   align = 'center',
   ...props
 }: React.ComponentProps<typeof BaseMenu.Popup> & {
+  side?: BaseMenu.Positioner.Props['side'];
   align?: BaseMenu.Positioner.Props['align'];
   sideOffset?: BaseMenu.Positioner.Props['sideOffset'];
 }) {
@@ -42,6 +44,7 @@ function DropdownMenuContent({
         className="z-200 max-h-[var(--available-height)]"
         sideOffset={sideOffset}
         align={align}
+        side={side}
       >
         <BaseMenu.Popup
           data-slot="dropdown-menu-content"

@@ -102,6 +102,10 @@ export const toJson = <T = any>(data: T, options?: ResponseInit) => {
   }) as unknown as ToJson<T>;
 };
 
+export const jsonify = <T = any>(data: T) => {
+  return JSON.parse(JSON.stringify(data)) as ToJson<T>;
+};
+
 // * JSON 타입 추론 지연 스트림 응답 생성
 // NOTE: Remix에서 defer 함수가 deprecated됨에 따라 기존 함수 대채 및 JSON 직렬화 타입 추론
 export const typedDefer = <T = any>(data: T, options?: ResponseInit) => {
