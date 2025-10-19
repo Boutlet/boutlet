@@ -1,0 +1,87 @@
+import { motion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import type { Network } from '~/common/network';
+import { calcEthBlockUtilization } from '~/lib/evm';
+import { cn } from '~/lib/utils';
+
+import type { ClientEvmBlock } from '../../../types/explorer';
+
+interface Props {
+  network: Network;
+  evmBlocks: ClientEvmBlock[];
+  className?: string;
+}
+
+export default function EvmBlocks({ network, evmBlocks, className }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [constraints, setConstraints] = useState({ left: 0, right: 0 });
+
+  // 컨테이너/콘텐츠 폭으로 drag 제약 계산
+  useEffect(() => {
+    if (!containerRef.current || !listRef.current) return;
+
+    const measure = () => {
+      const cw = containerRef.current!.clientWidth;
+      const sw = listRef.current!.scrollWidth;
+      const max = Math.max(0, sw - cw);
+      setConstraints({ left: -max, right: 0 });
+    };
+    measure();
+
+    const ro1 = new ResizeObserver(measure);
+    const ro2 = new ResizeObserver(measure);
+    ro1.observe(containerRef.current);
+    ro2.observe(listRef.current);
+    return () => {
+      ro1.disconnect();
+      ro2.disconnect();
+    };
+  }, []);
+
+  const utilGradient = useCallback(
+    (util: number) => {
+      const p = Math.max(0, Math.min(100, util));
+      // 아래쪽은 채움(보라→파랑), 그 위는 배경(어두운 회색)
+      return `linear-gradient(
+  to top,
+  color-mix(in oklab, var(--${network}) 80%, transparent) ${p}%,
+  color-mix(in oklab, var(--${network}) 5%, transparent) ${p}%
+)`;
+    },
+    [network],
+  );
+
+  return (
+    <div
+      ref={containerRef}
+      className={cn('relative w-full overflow-hidden py-2 select-none', className)}
+    >
+      <motion.ul
+        ref={listRef}
+        className="flex gap-3"
+        drag="x"
+        dragConstraints={constraints}
+        dragElastic={0.15}
+        dragTransition={{ power: 0.15, timeConstant: 280 }}
+      >
+        {evmBlocks.map((block, i) => (
+          <motion.li
+            key={i}
+            className="relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
+            animate={{
+              background: utilGradient(calcEthBlockUtilization(block)),
+            }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+          >
+            <p className="text-sm">#{block.number}</p>
+          </motion.li>
+        ))}
+      </motion.ul>
+
+      {/* (선택) 그라버 아이콘/힌트 */}
+      {/* <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-white/70 to-transparent dark:from-black/40" /> */}
+    </div>
+  );
+}

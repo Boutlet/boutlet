@@ -3,9 +3,12 @@ import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react
 
 import { explorerLoader } from '~/.server/controllers/onchain.controller';
 import { control } from '~/.server/lib/utils';
+import { Network } from '~/common/network';
 import { mergeMeta } from '~/lib/meta';
 
 import type { ClientBitcoinBlock } from '../types/explorer';
+import BitcoinSection from './components/bitcoin-section';
+import EvmSection from './components/evm-section';
 import ExplorerSearch from './components/explorer-search';
 
 export const loader = async (args: LoaderFunctionArgs) => {
@@ -80,6 +83,13 @@ export default function ExplorerPage() {
       <div className="flex w-full items-center justify-center px-6 py-10">
         <div className="w-full max-w-[700px]">
           <ExplorerSearch />
+        </div>
+      </div>
+      <div className="@container px-4">
+        <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2 @6xl:grid-cols-3 @12xl:grid-cols-4">
+          <BitcoinSection bitcoinBlocks={bitcoinBlocks} />
+          <EvmSection network={Network.ETHEREUM} evmBlocks={ethereumBlocks} />
+          <EvmSection network={Network.BASE} evmBlocks={baseBlocks} />
         </div>
       </div>
     </div>

@@ -73,7 +73,7 @@ export default function ExplorerSearch() {
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
       <div className="flex gap-3">
         <ExplorerNetwork />
         <h1 className="text-3xl font-medium tracking-tight text-foreground/80">
@@ -85,7 +85,7 @@ export default function ExplorerSearch() {
         role="presentation"
         onSubmit={handleSubmit}
         className={cn(
-          'relative flex h-auto w-full rounded-md border bg-input p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
+          'relative flex h-auto w-full rounded-md border bg-input px-3.5 py-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
           { 'border-ring ring-[4px] ring-ring/40': isFocused },
           'shadow-[0_-1px_5px_var(--border)]',
         )}
