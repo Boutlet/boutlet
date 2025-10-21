@@ -202,6 +202,8 @@ body {
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-bitcoin: var(--bitcoin);
+  --color-ethereum: var(--ethereum);
+  --color-base: var(--base);
 }
 
 @layer base {

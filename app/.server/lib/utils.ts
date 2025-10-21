@@ -102,6 +102,7 @@ export const toJson = <T = any>(data: T, options?: ResponseInit) => {
   }) as unknown as ToJson<T>;
 };
 
+// * JSON 직렬화 유틸리티
 export const jsonify = <T = any>(data: T) => {
   return JSON.parse(JSON.stringify(data)) as ToJson<T>;
 };

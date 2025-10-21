@@ -10,8 +10,11 @@ import {
   getBitcoinLatestBlocks,
   getBitcoinMempool,
   getBitcoinRecommendedFee,
-} from '../services/onchain/bitcoin.service';
-import { getEvmLatestBlocks, getEvmMempoolStatus } from '../services/onchain/evm.service';
+} from '../services/blockchain/bitcoin.service';
+import {
+  getEvmLatestBlocks,
+  getEvmMempoolStatus,
+} from '../services/blockchain/evm.service';
 
 export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinBlocks = getBitcoinLatestBlocks();

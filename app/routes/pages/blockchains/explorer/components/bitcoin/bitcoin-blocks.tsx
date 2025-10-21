@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Separator } from '~/components/ui/separator';
@@ -11,6 +11,8 @@ import type {
   ClientBitcoinBlock,
   EstimatedNextBitcoinBlock,
 } from '../../../types/explorer';
+import { getTimeAgo } from '~/lib/date';
+import useExplorerLoaderData from '../../hooks/use-explorer-loader-data';
 
 interface Props {
   bitcoinBlocks: ClientBitcoinBlock[];
@@ -23,6 +25,7 @@ export default function BitcoinBlocks({
   estimatedNextBitcoinBlock,
   className,
 }: Props) {
+  const { t } = useExplorerLoaderData();
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [constraints, setConstraints] = useState({ left: 0, right: 0 });
@@ -58,6 +61,23 @@ export default function BitcoinBlocks({
 )`;
   }, []);
 
+  /** 새 블록 등장 감지 */
+  const prevFirstHeight = useRef<number | null>(null);
+  const [justBornHeight, setJustBornHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const head = bitcoinBlocks?.[0]?.height ?? null;
+    const prev = prevFirstHeight.current;
+
+    // 마운트 이후, 헤드가 증가했다면 새 블록 등장
+    if (head && prev && head > prev) {
+      setJustBornHeight(head);
+      const t = setTimeout(() => setJustBornHeight(null), 1200); // 1.2s만 '신규' 표시
+      return () => clearTimeout(t);
+    }
+    prevFirstHeight.current = head;
+  }, [bitcoinBlocks]);
+
   const [language] = useLanguage();
   const timeAfter = useTimeAgo(
     new Date(
@@ -86,11 +106,17 @@ export default function BitcoinBlocks({
         dragConstraints={constraints}
         dragElastic={0.15}
         dragTransition={{ power: 0.15, timeConstant: 280 }}
+        /** 새 카드가 들어오면 나머지가 자연스럽게 "오른쪽으로" 밀리도록 레이아웃 애니메이션 */
+        layout
+        transition={{ layout: { type: 'spring', stiffness: 420, damping: 32 } }}
       >
         {estimatedNextBitcoinBlock && bitcoinBlocks.length > 0 && (
-          <li className="flex flex-col items-center gap-1">
+          <li className="flex flex-col items-center gap-1.5">
+            <p className="text-xs tracking-tight text-foreground/60 tabular-nums">
+              {t.words.next}
+            </p>
             <motion.div
-              className="relative flex h-[100px] max-w-[80px] min-w-[80px] animate-pulse list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
+              className="relative flex h-[100px] max-w-[75px] min-w-[75px] animate-pulse list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
               animate={{
                 background: utilGradient(estimatedNextBitcoinBlock.utilizationPct, true),
               }}
@@ -103,44 +129,78 @@ export default function BitcoinBlocks({
                 <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
               </p>
             </motion.div>
-            <p
-              className={cn(
-                'text-sm tracking-tight text-muted-foreground/60 tabular-nums',
-              )}
-            >
+            <p className="text-xs tracking-tight text-muted-foreground/80 tabular-nums">
               {timeAfter}
             </p>
           </li>
         )}
+
         <Separator orientation="vertical" className="mr-1 mb-5.5" />
-        {bitcoinBlocks.map((block, i) => (
-          <li key={i} className="flex flex-col items-center gap-1">
-            <motion.div
-              className={cn(
-                'relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
-                {
-                  'outline-2 outline-offset-2 outline-bitcoin/50': i === 0,
-                },
-              )}
-              animate={{
-                background: utilGradient(calcBlockUtilization(block).utilization),
-              }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
-            >
-              <p className="text-xs text-foreground/35">
-                {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
-                <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
-              </p>
-            </motion.div>
-            <p
-              className={cn('text-sm tracking-tight text-foreground/80 tabular-nums', {
-                'font-medium text-bitcoin': i === 0,
-              })}
-            >
-              {toComma(block.height)}
-            </p>
-          </li>
-        ))}
+
+        {/* 기존 map을 AnimatePresence로 감싸고, 각 아이템에 layout + key(높이/해시) 부여 */}
+        <AnimatePresence initial={false}>
+          {bitcoinBlocks.map((block, i) => {
+            const isHead = i === 0;
+            const isJustBorn = isHead && justBornHeight === block.height;
+
+            return (
+              <motion.li
+                key={block.height} // 고유 키 (가능하면 hash 사용)
+                className="flex flex-col items-center gap-1.5"
+                layout // 위치 변화(밀림) 애니메이션
+                /* 오래된 카드가 빠질 때를 대비한 exit (선택) */
+                exit={{ opacity: 0, scale: 0.95, y: 6, transition: { duration: 0.18 } }}
+              >
+                <p
+                  className={cn(
+                    'text-xs tracking-tight text-foreground/70 tabular-nums',
+                    {
+                      'font-medium text-bitcoin': isHead,
+                    },
+                  )}
+                >
+                  {toComma(block.height)}
+                </p>
+
+                {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
+                <motion.div
+                  className={cn(
+                    'relative flex h-[100px] max-w-[80px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                    { 'outline-2 outline-offset-1 outline-bitcoin/50': isHead },
+                  )}
+                  /* spawn 애니메이션 */
+                  initial={isJustBorn ? { opacity: 0, scale: 0.85, y: -10 } : false}
+                  animate={
+                    isJustBorn
+                      ? {
+                          opacity: 1,
+                          scale: 1,
+                          y: 0,
+                          transition: { type: 'spring', stiffness: 480, damping: 28 },
+                        }
+                      : {
+                          background: utilGradient(
+                            calcBlockUtilization(block).utilization,
+                          ),
+                        }
+                  }
+                  transition={
+                    !isJustBorn ? { duration: 0.45, ease: 'easeOut' } : undefined
+                  }
+                >
+                  <p className="text-xs text-foreground/35">
+                    {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
+                    <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
+                  </p>
+                </motion.div>
+
+                <p className="text-xs tracking-tight text-muted-foreground/80 tabular-nums">
+                  {getTimeAgo(new Date(block.timestamp * 1000), language)}
+                </p>
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
       </motion.ul>
     </div>
   );

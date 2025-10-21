@@ -13,9 +13,9 @@ export const evmGetBlock = async (
   return block;
 };
 
-export const evmLatestBlocks = async (provider: JsonRpcProvider) => {
+export const evmLatestBlocks = async (provider: JsonRpcProvider, limit: number = 10) => {
   const latestBlockNumber = await evmLatestBlockNumber(provider);
-  const promises = Array.from({ length: 10 }, (_, i) =>
+  const promises = Array.from({ length: limit }, (_, i) =>
     evmGetBlock(provider, latestBlockNumber - i),
   );
   const blocks = await Promise.all(promises);

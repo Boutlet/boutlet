@@ -5,6 +5,60 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 dayjs.extend(relativeTime);
 
+dayjs.locale('ko', {
+  relativeTime: {
+    future: '%s 후',
+    past: '%s 전',
+    s: '%d초', // ← 기본은 "몇 초"인데 숫자 표현으로 변경
+    m: '1분',
+    mm: '%d분',
+    h: '1시간',
+    hh: '%d시간',
+    d: '1일',
+    dd: '%d일',
+    M: '1개월',
+    MM: '%d개월',
+    y: '1년',
+    yy: '%d년',
+  },
+});
+
+dayjs.locale('en', {
+  relativeTime: {
+    future: 'in %s',
+    past: '%s ago',
+    s: '%d sec', // ← "a few seconds" → "%d seconds"
+    m: '1 min',
+    mm: '%d min',
+    h: '1 hour',
+    hh: '%d hours',
+    d: '1 day',
+    dd: '%d days',
+    M: '1 month',
+    MM: '%d months',
+    y: '1 year',
+    yy: '%d years',
+  },
+});
+
+dayjs.locale('ja', {
+  relativeTime: {
+    future: '%s後',
+    past: '%s前',
+    s: '%d秒', // ← "数秒" → "%d秒"
+    m: '1分',
+    mm: '%d分',
+    h: '1時間',
+    hh: '%d時間',
+    d: '1日',
+    dd: '%d日',
+    M: '1ヶ月',
+    MM: '%dヶ月',
+    y: '1年',
+    yy: '%d年',
+  },
+});
+
 type TimeAgoOptions = {
   /** 최소 단위 (기본: 'minute') */
   minUnit?: 'minute' | 'second';

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { estimateNextBlock } from '~/lib/bitcoin';
 
@@ -9,6 +9,7 @@ import type {
   ClientEvmBlock,
   ClientEvmMempoolStatus,
 } from '../../types/explorer';
+import { useSSE } from '~/hooks/use-sse';
 
 interface UseExplorerBoardArgs {
   initialBitcoinBlocks: Promise<{ items: ClientBitcoinBlock[] }>;
@@ -119,6 +120,38 @@ export const useExplorerBoard = ({
         });
     }
   }, [initialEthereumMempoolStatus]);
+
+  // * SSE 연결
+  const sseCallback = useCallback(
+    ({ data }: { data: { channel: string; items: any[]; ts: number } }) => {
+      console.log('data', data);
+      switch (data.channel) {
+        case 'bitcoin-latest-blocks':
+          setBitcoinBlocks(data.items);
+          break;
+        case 'ethereum-latest-blocks':
+          setEthereumBlocks(data.items);
+          break;
+        case 'base-latest-blocks':
+          setBaseBlocks(data.items);
+          break;
+        default:
+          break;
+      }
+    },
+    [],
+  );
+  const { readyState, messages } = useSSE<{ channel: string; items: any[]; ts: number }>(
+    '/blockchain/blocks',
+    sseCallback,
+  );
+  useEffect(() => {
+    if (readyState !== EventSource.CLOSED) return;
+    for (const message of messages) {
+      console.log('SSE Message:', message);
+      // Here you can add logic to update the state based on the message received
+    }
+  }, [readyState, messages]);
 
   // * 비트코인 다음 블록 크기 예상
   const estimatedNextBitcoinBlock = useMemo(() => {
