@@ -36,11 +36,6 @@ export default function ExplorerPage() {
     bitcoinMempool,
     bitcoinFee,
     ethereumMempoolStatus,
-    // loadingBitcoinBlocks,
-    // loadingEthereumBlocks,
-    // loadingBaseBlocks,
-    // loadingBitcoinMempool,
-    // loadingEthereumMempoolStatus,
     estimatedNextBitcoinBlock,
   } = useExplorerBoard({
     initialBitcoinBlocks,
@@ -80,12 +75,21 @@ export default function ExplorerPage() {
       <div className="@container px-4">
         <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2 @6xl:grid-cols-3 @12xl:grid-cols-4">
           <BitcoinSection
+            isLoading={!bitcoinBlocks.length}
             bitcoinBlocks={bitcoinBlocks}
             bitcoinFee={bitcoinFee}
             estimatedNextBitcoinBlock={estimatedNextBitcoinBlock}
           />
-          <EvmSection network={Network.ETHEREUM} evmBlocks={ethereumBlocks} />
-          <EvmSection network={Network.BASE} evmBlocks={baseBlocks} />
+          <EvmSection
+            isLoading={!ethereumBlocks.length}
+            network={Network.ETHEREUM}
+            evmBlocks={ethereumBlocks}
+          />
+          <EvmSection
+            isLoading={!baseBlocks.length}
+            network={Network.BASE}
+            evmBlocks={baseBlocks}
+          />
         </div>
       </div>
     </div>

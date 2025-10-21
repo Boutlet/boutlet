@@ -86,7 +86,7 @@ export default function BitcoinBlocks({
   return (
     <div
       ref={containerRef}
-      className={cn('relative w-full overflow-hidden py-2 select-none', className)}
+      className={cn('relative w-full overflow-hidden px-1 py-2 select-none', className)}
     >
       <motion.ul
         ref={listRef}
@@ -111,7 +111,7 @@ export default function BitcoinBlocks({
               }}
               transition={{ duration: 0.45, ease: 'easeOut' }}
             >
-              <p className="text-xs text-foreground/35">
+              <p className="text-xs text-foreground/40">
                 {estimatedNextBitcoinBlock.avgFeeRateNextBlock <= 1
                   ? 1
                   : estimatedNextBitcoinBlock.avgFeeRateNextBlock.toFixed(0)}
@@ -178,7 +178,7 @@ export default function BitcoinBlocks({
                         }
                   }
                 >
-                  <p className="text-xs text-foreground/35">
+                  <p className="text-xs text-foreground/40">
                     {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
                     <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
                   </p>

@@ -80,7 +80,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
   return (
     <div
       ref={containerRef}
-      className={cn('relative w-full overflow-hidden py-2 pl-1 select-none', className)}
+      className={cn('relative w-full overflow-hidden px-1 py-2 select-none', className)}
     >
       <motion.ul
         ref={listRef}
@@ -121,7 +121,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                 {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
                 <motion.div
                   className={cn(
-                    'relative flex h-[100px] max-w-[80px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                    'relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
                     { 'outline-ethereum/50': network === 'ethereum' },
                     { 'outline-base/50': network === 'base' },
                     { 'outline-2 outline-offset-1': isHead },
@@ -143,7 +143,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                         }
                   }
                 >
-                  <p className="text-[11px] text-foreground/35">
+                  <p className="text-[11px] text-foreground/40">
                     {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 4)}
                     <span className="ml-[1px] text-[10px] tracking-tighter">Gwei</span>
                   </p>
