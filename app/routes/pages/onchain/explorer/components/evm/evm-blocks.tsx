@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Network } from '~/common/network';
 import { calcEthBlockUtilization } from '~/lib/evm';
-import { cn } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 import type { ClientEvmBlock } from '../../../types/explorer';
 
@@ -67,16 +67,24 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
         dragTransition={{ power: 0.15, timeConstant: 280 }}
       >
         {evmBlocks.map((block, i) => (
-          <motion.li
-            key={i}
-            className="relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
-            animate={{
-              background: utilGradient(calcEthBlockUtilization(block)),
-            }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
-          >
-            <p className="text-sm">#{block.number}</p>
-          </motion.li>
+          <li key={i} className="flex flex-col items-center gap-1">
+            <motion.div
+              className="relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
+              animate={{
+                background: utilGradient(calcEthBlockUtilization(block)),
+              }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
+            >
+              {/* <p className="text-sm">#{block.height}</p> */}
+            </motion.div>
+            <p
+              className={cn('text-sm tracking-tight text-foreground/80 tabular-nums', {
+                'font-medium text-foreground': i === 0,
+              })}
+            >
+              {toComma(block.number)}
+            </p>
+          </li>
         ))}
       </motion.ul>
 

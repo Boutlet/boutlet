@@ -6,15 +6,27 @@ import { localize } from '../lib/localization';
 import { validateSearchParams } from '../lib/utils';
 import type { ExplorerJson } from '../locales/types';
 import { type OnchainLoader, onchainLoaderSchema } from '../schemas/onchain';
-import { findBitcoinLatestBlocks } from '../services/onchain/bitcoin.service';
-import { findEvmLatestBlocks } from '../services/onchain/evm.service';
+import {
+  getBitcoinLatestBlocks,
+  getBitcoinMempool,
+} from '../services/onchain/bitcoin.service';
+import { getEvmLatestBlocks, getEvmMempoolStatus } from '../services/onchain/evm.service';
 
 export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
-  const bitcoinBlocks = findBitcoinLatestBlocks();
-  const ethereumBlocks = findEvmLatestBlocks(Network.ETHEREUM);
-  const baseBlocks = findEvmLatestBlocks(Network.BASE);
+  const bitcoinBlocks = getBitcoinLatestBlocks();
+  const ethereumBlocks = getEvmLatestBlocks(Network.ETHEREUM);
+  const baseBlocks = getEvmLatestBlocks(Network.BASE);
+  const bitcoinMempool = getBitcoinMempool();
+  const ethereumMempoolStatus = getEvmMempoolStatus(Network.ETHEREUM);
   const t = await localize<ExplorerJson>(request, 'explorer');
-  return { t, bitcoinBlocks, ethereumBlocks, baseBlocks };
+  return {
+    t,
+    bitcoinBlocks,
+    ethereumBlocks,
+    baseBlocks,
+    bitcoinMempool,
+    ethereumMempoolStatus,
+  };
 };
 
 export const onchainLoader = async ({ request }: LoaderFunctionArgs) => {

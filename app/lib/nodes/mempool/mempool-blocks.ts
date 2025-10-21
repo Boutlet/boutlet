@@ -1,6 +1,13 @@
+import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
+
 import { mempool } from './mempool';
 
 const { bitcoin } = mempool;
+
+export const bitcoinMempool = async () => {
+  const mempoolData = (await bitcoin.mempool.getMempool()) as unknown as Mempool;
+  return mempoolData;
+};
 
 export const bitcoinLatestBlockHeight = async (skip: number = 0) => {
   const blocksTipHeight = await bitcoin.blocks.getBlocksTipHeight();

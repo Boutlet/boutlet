@@ -1,4 +1,5 @@
 import type { loader } from '../explorer/explorer';
+import type { useExplorerBoard } from '../explorer/hooks/use-explorer-board';
 
 export type ClientBitcoinBlock = Awaited<
   Exclude<Awaited<ReturnType<typeof loader>>, Response>['bitcoinBlocks']
@@ -7,3 +8,13 @@ export type ClientBitcoinBlock = Awaited<
 export type ClientEvmBlock = Awaited<
   Exclude<Awaited<ReturnType<typeof loader>>, Response>['ethereumBlocks']
 >['items'][number];
+
+export type ClientBitcoinMempool = Awaited<
+  Exclude<Awaited<ReturnType<typeof loader>>, Response>['bitcoinMempool']
+>;
+
+export type ClientEvmMempoolStatus = { pending: string; queued: string };
+
+export type EstimatedNextBitcoinBlock = ReturnType<
+  typeof useExplorerBoard
+>['estimatedNextBitcoinBlock'];

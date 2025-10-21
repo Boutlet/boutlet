@@ -7,7 +7,17 @@ import type { ToJson } from '~/common/types';
 import { serverEvmProvider } from '~/lib/nodes/ethers/ethers.server';
 import { evmLatestBlocks } from '~/lib/nodes/ethers/ethers-blocks';
 
-export const findEvmLatestBlocks = async (
+export const getEvmMempoolStatus = async (network: Network) => {
+  const cacheKey = `${network}:mempool-status`;
+  const cached = await getRedisJson(cacheKey, RedisDB.CACHE);
+  if (cached) return cached;
+  const provider = serverEvmProvider(network);
+  const status = await provider.send('txpool_status', []);
+  await setRedisJson(cacheKey, status, { db: RedisDB.CACHE, expire: 5 });
+  return status;
+};
+
+export const getEvmLatestBlocks = async (
   network: Network,
 ): Promise<{ items: ToJson<Block>[] }> => {
   const cacheKey = `${network}:latest-blocks`;
