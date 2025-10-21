@@ -13,6 +13,10 @@ export type ClientBitcoinMempool = Awaited<
   Exclude<Awaited<ReturnType<typeof loader>>, Response>['bitcoinMempool']
 >;
 
+export type ClientBitcoinFee = Awaited<
+  Exclude<Awaited<ReturnType<typeof loader>>, Response>['bitcoinFee']
+>;
+
 export type ClientEvmMempoolStatus = { pending: string; queued: string };
 
 export type EstimatedNextBitcoinBlock = ReturnType<

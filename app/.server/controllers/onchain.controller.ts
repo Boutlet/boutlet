@@ -9,6 +9,7 @@ import { type OnchainLoader, onchainLoaderSchema } from '../schemas/onchain';
 import {
   getBitcoinLatestBlocks,
   getBitcoinMempool,
+  getBitcoinRecommendedFee,
 } from '../services/onchain/bitcoin.service';
 import { getEvmLatestBlocks, getEvmMempoolStatus } from '../services/onchain/evm.service';
 
@@ -17,6 +18,7 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   const ethereumBlocks = getEvmLatestBlocks(Network.ETHEREUM);
   const baseBlocks = getEvmLatestBlocks(Network.BASE);
   const bitcoinMempool = getBitcoinMempool();
+  const bitcoinFee = getBitcoinRecommendedFee();
   const ethereumMempoolStatus = getEvmMempoolStatus(Network.ETHEREUM);
   const t = await localize<ExplorerJson>(request, 'explorer');
   return {
@@ -25,6 +27,7 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
     ethereumBlocks,
     baseBlocks,
     bitcoinMempool,
+    bitcoinFee,
     ethereumMempoolStatus,
   };
 };

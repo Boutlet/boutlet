@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { estimateNextBlockFromMempool } from '~/lib/bitcoin';
+import { estimateNextBlock } from '~/lib/bitcoin';
 
 import type {
   ClientBitcoinBlock,
+  ClientBitcoinFee,
   ClientBitcoinMempool,
   ClientEvmBlock,
   ClientEvmMempoolStatus,
@@ -14,6 +15,7 @@ interface UseExplorerBoardArgs {
   initialEthereumBlocks: Promise<{ items: ClientEvmBlock[] }>;
   initialBaseBlocks: Promise<{ items: ClientEvmBlock[] }>;
   initialBitcoinMempool: Promise<ClientBitcoinMempool>;
+  initialBitcoinFee: Promise<ClientBitcoinFee>;
   initialEthereumMempoolStatus: Promise<ClientEvmMempoolStatus>;
 }
 
@@ -22,6 +24,7 @@ export const useExplorerBoard = ({
   initialEthereumBlocks,
   initialBaseBlocks,
   initialBitcoinMempool,
+  initialBitcoinFee,
   initialEthereumMempoolStatus,
 }: UseExplorerBoardArgs) => {
   // * 데이터 및 초기화
@@ -29,12 +32,14 @@ export const useExplorerBoard = ({
   const [ethereumBlocks, setEthereumBlocks] = useState<ClientEvmBlock[]>([]);
   const [baseBlocks, setBaseBlocks] = useState<ClientEvmBlock[]>([]);
   const [bitcoinMempool, setBitcoinMempool] = useState<ClientBitcoinMempool | null>(null);
+  const [bitcoinFee, setBitcoinFee] = useState<ClientBitcoinFee | null>(null);
   const [ethereumMempoolStatus, setEthereumMempoolStatus] =
     useState<ClientEvmMempoolStatus | null>(null);
   const initializedBitcoinBlocks = useRef(false);
   const initializedEthereumBlocks = useRef(false);
   const initializedBaseBlocks = useRef(false);
   const initializedBitcoinMempool = useRef(false);
+  const initializedBitcoinFee = useRef(false);
   const initializedEthereumMempoolStatus = useRef(false);
   useEffect(() => {
     if (initialBitcoinBlocks instanceof Promise && !initializedBitcoinBlocks.current) {
@@ -88,6 +93,18 @@ export const useExplorerBoard = ({
     }
   }, [initialBitcoinMempool]);
   useEffect(() => {
+    if (initialBitcoinFee instanceof Promise && !initializedBitcoinFee.current) {
+      initialBitcoinFee
+        .then((fee) => {
+          setBitcoinFee(fee);
+          initializedBitcoinFee.current = true;
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    }
+  }, [initialBitcoinFee]);
+  useEffect(() => {
     if (
       initialEthereumMempoolStatus instanceof Promise &&
       !initializedEthereumMempoolStatus.current
@@ -106,7 +123,7 @@ export const useExplorerBoard = ({
   // * 비트코인 다음 블록 크기 예상
   const estimatedNextBitcoinBlock = useMemo(() => {
     if (!bitcoinMempool || !bitcoinBlocks || !bitcoinBlocks.length) return null;
-    return estimateNextBlockFromMempool(bitcoinMempool, bitcoinBlocks);
+    return estimateNextBlock(bitcoinMempool, bitcoinBlocks);
   }, [bitcoinMempool, bitcoinBlocks]);
 
   return {
@@ -114,11 +131,13 @@ export const useExplorerBoard = ({
     ethereumBlocks,
     baseBlocks,
     bitcoinMempool,
+    bitcoinFee,
     ethereumMempoolStatus,
     loadingBitcoinBlocks: !initializedBitcoinBlocks.current,
     loadingEthereumBlocks: !initializedEthereumBlocks.current,
     loadingBaseBlocks: !initializedBaseBlocks.current,
     loadingBitcoinMempool: !initializedBitcoinMempool.current,
+    loadingBitcoinFee: !initializedBitcoinFee.current,
     loadingEthereumMempoolStatus: !initializedEthereumMempoolStatus.current,
     estimatedNextBitcoinBlock,
   };

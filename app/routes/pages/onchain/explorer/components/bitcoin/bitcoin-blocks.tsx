@@ -49,11 +49,11 @@ export default function BitcoinBlocks({
     };
   }, []);
 
-  const utilGradient = useCallback((util: number) => {
+  const utilGradient = useCallback((util: number, isEstimated?: boolean) => {
     const p = Math.max(0, Math.min(100, util));
     return `linear-gradient(
   to top,
-  color-mix(in oklab, var(--bitcoin) 80%, transparent) ${p}%,
+  color-mix(in oklab, var(--bitcoin) ${isEstimated ? '60' : '80'}%, transparent) ${p}%,
   color-mix(in oklab, var(--bitcoin) 5%, transparent) ${p}%
 )`;
   }, []);
@@ -90,13 +90,16 @@ export default function BitcoinBlocks({
         {estimatedNextBitcoinBlock && bitcoinBlocks.length > 0 && (
           <li className="flex flex-col items-center gap-1">
             <motion.div
-              className="relative flex h-[100px] max-w-[85px] min-w-[85px] animate-pulse list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
+              className="relative flex h-[100px] max-w-[80px] min-w-[80px] animate-pulse list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
               animate={{
-                background: utilGradient(estimatedNextBitcoinBlock.utilizationPct),
+                background: utilGradient(estimatedNextBitcoinBlock.utilizationPct, true),
               }}
               transition={{ duration: 0.45, ease: 'easeOut' }}
             >
-              {/* <p className="text-sm">#{block.height}</p> */}
+              <p className="text-xs text-foreground/35">
+                {estimatedNextBitcoinBlock.avgFeeRateNextBlock.toFixed(0)}
+                <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
+              </p>
             </motion.div>
             <p
               className={cn(
@@ -107,7 +110,7 @@ export default function BitcoinBlocks({
             </p>
           </li>
         )}
-        <Separator orientation="vertical" className="mx-1 mb-5.5" />
+        <Separator orientation="vertical" className="mr-1 mb-5.5" />
         {bitcoinBlocks.map((block, i) => (
           <li key={i} className="flex flex-col items-center gap-1">
             <motion.div
@@ -122,7 +125,10 @@ export default function BitcoinBlocks({
               }}
               transition={{ duration: 0.45, ease: 'easeOut' }}
             >
-              {/* <p className="text-sm">#{block.height}</p> */}
+              <p className="text-xs text-foreground/35">
+                {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
+                <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
+              </p>
             </motion.div>
             <p
               className={cn('text-sm tracking-tight text-foreground/80 tabular-nums', {
@@ -134,9 +140,6 @@ export default function BitcoinBlocks({
           </li>
         ))}
       </motion.ul>
-
-      {/* (선택) 그라버 아이콘/힌트 */}
-      {/* <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-white/70 to-transparent dark:from-black/40" /> */}
     </div>
   );
 }

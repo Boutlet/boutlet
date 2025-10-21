@@ -9,13 +9,20 @@ export const bitcoinMempool = async () => {
   return mempoolData;
 };
 
+export const bitcoinRecommendedFee = async () => {
+  const fee = await bitcoin.fees.getFeesRecommended();
+  return fee;
+};
+
 export const bitcoinLatestBlockHeight = async (skip: number = 0) => {
   const blocksTipHeight = await bitcoin.blocks.getBlocksTipHeight();
   return blocksTipHeight - skip;
 };
 
-export const bitcoinBlocks = async (startHeight: number) => {
-  const blocks = await bitcoin.blocks.getBlocks({ start_height: startHeight });
+export const bitcoinBlocks = async (startHeight?: number) => {
+  const blocks = await bitcoin.blocks.getBlocks({
+    ...(startHeight && { start_height: startHeight }),
+  });
   return blocks;
 };
 

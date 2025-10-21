@@ -62,7 +62,7 @@ export function estimateNextBlockTimestamp(
   return Math.round(lastTime + medianInterval);
 }
 
-export function estimateNextBlockFromMempool(mempool: Mempool, blocks: Block[]) {
+export function estimateNextBlock(mempool: Mempool, blocks: Block[]) {
   // mempool summary + fee histogram
   const { count, vsize, total_fee, fee_histogram } = mempool;
 

@@ -25,6 +25,7 @@ export default function ExplorerPage() {
     ethereumBlocks: initialEthereumBlocks,
     baseBlocks: initialBaseBlocks,
     bitcoinMempool: initialBitcoinMempool,
+    bitcoinFee: initialBitcoinFee,
     ethereumMempoolStatus: initialEthereumMempoolStatus,
   } = useLoaderData<typeof loader>();
 
@@ -33,6 +34,7 @@ export default function ExplorerPage() {
     ethereumBlocks,
     baseBlocks,
     bitcoinMempool,
+    bitcoinFee,
     ethereumMempoolStatus,
     // loadingBitcoinBlocks,
     // loadingEthereumBlocks,
@@ -45,6 +47,7 @@ export default function ExplorerPage() {
     initialEthereumBlocks,
     initialBaseBlocks,
     initialBitcoinMempool,
+    initialBitcoinFee,
     initialEthereumMempoolStatus,
   });
 
@@ -54,6 +57,7 @@ export default function ExplorerPage() {
     console.log('Ethereum Blocks:', ethereumBlocks);
     console.log('Base Blocks:', baseBlocks);
     console.log('Bitcoin Mempool:', bitcoinMempool);
+    console.log('Bitcoin Fee:', bitcoinFee);
     console.log('Ethereum Mempool Status:', ethereumMempoolStatus);
     console.log('Estimated Next Bitcoin Block:', estimatedNextBitcoinBlock);
   }, [
@@ -61,6 +65,7 @@ export default function ExplorerPage() {
     ethereumBlocks,
     baseBlocks,
     bitcoinMempool,
+    bitcoinFee,
     ethereumMempoolStatus,
     estimatedNextBitcoinBlock,
   ]);
@@ -76,6 +81,7 @@ export default function ExplorerPage() {
         <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2 @6xl:grid-cols-3 @12xl:grid-cols-4">
           <BitcoinSection
             bitcoinBlocks={bitcoinBlocks}
+            bitcoinFee={bitcoinFee}
             estimatedNextBitcoinBlock={estimatedNextBitcoinBlock}
           />
           <EvmSection network={Network.ETHEREUM} evmBlocks={ethereumBlocks} />

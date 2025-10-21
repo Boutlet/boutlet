@@ -1,10 +1,16 @@
 import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
+import type { FeesRecommended } from '@mempool/mempool.js/lib/interfaces/bitcoin/fees';
 import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
 
 import { getRedisJson, RedisDB, setRedisJson } from '~/.server/lib/redis';
-import { bitcoinLatestBlocks, bitcoinMempool } from '~/lib/nodes/mempool/mempool-blocks';
+import {
+  bitcoinLatestBlocks,
+  bitcoinMempool,
+  bitcoinRecommendedFee,
+} from '~/lib/nodes/mempool/mempool-blocks';
 
 const mempoolCacheKey = `bitcoin:mempool`;
+const recommendedFeeCacheKey = `bitcoin:recommended-fee`;
 const latestBlocksCacheKey = `bitcoin:latest-blocks`;
 
 export const getBitcoinMempool = async () => {
@@ -12,6 +18,17 @@ export const getBitcoinMempool = async () => {
   if (cached) return cached;
   const data = await bitcoinMempool();
   await setRedisJson(mempoolCacheKey, data, { db: RedisDB.CACHE, expire: 10 });
+  return data;
+};
+
+export const getBitcoinRecommendedFee = async () => {
+  const cached = await getRedisJson<FeesRecommended>(
+    recommendedFeeCacheKey,
+    RedisDB.CACHE,
+  );
+  if (cached) return cached;
+  const data = await bitcoinRecommendedFee();
+  await setRedisJson(recommendedFeeCacheKey, data, { db: RedisDB.CACHE, expire: 10 });
   return data;
 };
 
