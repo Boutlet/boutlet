@@ -53,13 +53,13 @@ export default function ExplorerPage() {
 
   // ? Debug
   useEffect(() => {
-    console.log('Bitcoin Blocks:', bitcoinBlocks);
-    console.log('Ethereum Blocks:', ethereumBlocks);
-    console.log('Base Blocks:', baseBlocks);
-    console.log('Bitcoin Mempool:', bitcoinMempool);
-    console.log('Bitcoin Fee:', bitcoinFee);
-    console.log('Ethereum Mempool Status:', ethereumMempoolStatus);
-    console.log('Estimated Next Bitcoin Block:', estimatedNextBitcoinBlock);
+    // console.log('Bitcoin Blocks:', bitcoinBlocks);
+    // console.log('Ethereum Blocks:', ethereumBlocks);
+    // console.log('Base Blocks:', baseBlocks);
+    // console.log('Bitcoin Mempool:', bitcoinMempool);
+    // console.log('Bitcoin Fee:', bitcoinFee);
+    // console.log('Ethereum Mempool Status:', ethereumMempoolStatus);
+    // console.log('Estimated Next Bitcoin Block:', estimatedNextBitcoinBlock);
   }, [
     bitcoinBlocks,
     ethereumBlocks,

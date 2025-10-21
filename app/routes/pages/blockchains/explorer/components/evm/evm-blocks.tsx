@@ -96,10 +96,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
         <AnimatePresence initial={false}>
           {evmBlocks.map((block, i) => {
             const isHead = i === 0;
-            const isJustBorn =
-              isHead &&
-              beforeHeadNumber.current !== null &&
-              block.number > beforeHeadNumber.current;
+            const isJustBorn = isHead && beforeHeadNumber.current !== null;
 
             return (
               <motion.li
