@@ -140,16 +140,9 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                           background: utilGradient(calcEvmBlockUtilization(block)),
                         }
                       : {
+                          transition: { duration: 0.45, ease: 'easeOut' },
                           background: utilGradient(calcEvmBlockUtilization(block)),
                         }
-                  }
-                  transition={
-                    isJustBorn
-                      ? {
-                          duration: 0.4,
-                          scale: { type: 'spring', visualDuration: 0.4, bounce: 0.5 },
-                        }
-                      : { duration: 0.45, ease: 'easeOut' }
                   }
                 >
                   {/* <p className="text-xs text-foreground/35">

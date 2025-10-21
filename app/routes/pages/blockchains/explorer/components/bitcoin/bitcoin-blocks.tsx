@@ -130,14 +130,11 @@ export default function BitcoinBlocks({
         <AnimatePresence initial={false}>
           {bitcoinBlocks.map((block, i) => {
             const isHead = i === 0;
-            const isJustBorn =
-              isHead &&
-              beforeHeadHeight.current !== null &&
-              block.height > beforeHeadHeight.current;
+            const isJustBorn = isHead && beforeHeadHeight.current !== null;
 
             return (
               <motion.li
-                key={block.height} // 고유 키 (가능하면 hash 사용)
+                key={block.id} // 고유 키 (가능하면 hash 사용)
                 className="flex flex-col items-center gap-1.5"
                 layout // 위치 변화(밀림) 애니메이션
                 /* 오래된 카드가 빠질 때를 대비한 exit (선택) */
@@ -174,18 +171,11 @@ export default function BitcoinBlocks({
                           ),
                         }
                       : {
+                          transition: { duration: 0.45, ease: 'easeOut' },
                           background: utilGradient(
                             calcBlockUtilization(block).utilization,
                           ),
                         }
-                  }
-                  transition={
-                    isJustBorn
-                      ? {
-                          duration: 0.4,
-                          scale: { type: 'spring', visualDuration: 0.4, bounce: 0.5 },
-                        }
-                      : { duration: 0.45, ease: 'easeOut' }
                   }
                 >
                   <p className="text-xs text-foreground/35">
