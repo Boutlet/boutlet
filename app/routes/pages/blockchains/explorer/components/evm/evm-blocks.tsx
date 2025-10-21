@@ -17,9 +17,38 @@ interface Props {
 }
 
 export default function EvmBlocks({ network, evmBlocks, className }: Props) {
+  const [language] = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [constraints, setConstraints] = useState({ left: 0, right: 0 });
+
+  // * 마우스 오버시 블록 크랭크 일시정지
+  const [mouseOver, setMouseOver] = useState(false);
+  const [stopCrank, setStopCrank] = useState(false);
+  const timeRef = useRef<NodeJS.Timeout | null>(null);
+  const [blocks, setBlocks] = useState<ClientEvmBlock[]>(evmBlocks);
+  useEffect(() => {
+    if (stopCrank) return;
+    setBlocks(evmBlocks);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [evmBlocks]);
+  useEffect(() => {
+    if (mouseOver) {
+      setStopCrank(true);
+      if (timeRef.current) clearTimeout(timeRef.current);
+    } else {
+      timeRef.current = setTimeout(() => {
+        document.startViewTransition(() => {
+          setBlocks(evmBlocks);
+          setStopCrank(false);
+        });
+      }, 500);
+    }
+    return () => {
+      if (timeRef.current) clearTimeout(timeRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mouseOver]);
 
   // 컨테이너/콘텐츠 폭으로 drag 제약 계산
   useEffect(() => {
@@ -61,26 +90,12 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
     beforeHeadNumber.current = evmBlocks[0].number;
   }, [evmBlocks]);
 
-  const [language] = useLanguage();
-  // const timeAfter = useTimeAgo(
-  //   new Date(
-  //     estimatedNextBitcoinBlock
-  //       ? estimatedNextBitcoinBlock.timestampNextBlock * 1000
-  //       : bitcoinBlocks[0]
-  //         ? bitcoinBlocks[0].timestamp * 1000
-  //         : Date.now(),
-  //   ),
-  //   language,
-  //   {
-  //     minUnit: 'minute',
-  //     forceFutureLabel: true,
-  //   },
-  // );
-
   return (
     <div
       ref={containerRef}
       className={cn('relative w-full overflow-hidden px-1 py-2 select-none', className)}
+      onMouseEnter={() => setMouseOver(true)}
+      onMouseLeave={() => setMouseOver(false)}
     >
       <motion.ul
         ref={listRef}
@@ -95,7 +110,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
       >
         {/* 기존 map을 AnimatePresence로 감싸고, 각 아이템에 layout + key(높이/해시) 부여 */}
         <AnimatePresence initial={false}>
-          {evmBlocks.map((block, i) => {
+          {blocks.map((block, i) => {
             const isHead = i === 0;
             const isJustBorn = isHead && beforeHeadNumber.current !== null;
 
