@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Network } from '~/common/network';
-import { Separator } from '~/components/ui/separator';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import { calcEvmBlockUtilization } from '~/lib/evm';
@@ -55,21 +54,10 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
     [network],
   );
 
-  /** 새 블록 등장 감지 */
-  const prevFirstNumber = useRef<number | null>(null);
-  const [justBornNumber, setJustBornNumber] = useState<number | null>(null);
-
+  const beforeHeadNumber = useRef<number | null>(null);
   useEffect(() => {
-    const head = evmBlocks?.[0]?.number ?? null;
-    const prev = prevFirstNumber.current;
-
-    // 마운트 이후, 헤드가 증가했다면 새 블록 등장
-    if (head && prev && head > prev) {
-      setJustBornNumber(head);
-      const t = setTimeout(() => setJustBornNumber(null), 1200); // 1.2s만 '신규' 표시
-      return () => clearTimeout(t);
-    }
-    prevFirstNumber.current = head;
+    if (evmBlocks.length === 0) return;
+    beforeHeadNumber.current = evmBlocks[0].number;
   }, [evmBlocks]);
 
   const [language] = useLanguage();
@@ -91,7 +79,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
   return (
     <div
       ref={containerRef}
-      className={cn('relative w-full overflow-hidden py-2 select-none', className)}
+      className={cn('relative w-full overflow-hidden py-2 pl-1 select-none', className)}
     >
       <motion.ul
         ref={listRef}
@@ -104,40 +92,18 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
         layout
         transition={{ layout: { type: 'spring', stiffness: 420, damping: 32 } }}
       >
-        {/* {estimatedNextBitcoinBlock && bitcoinBlocks.length > 0 && (
-          <li className="flex flex-col items-center gap-1.5">
-            <p className="text-xs tracking-tight text-foreground/60 tabular-nums">다음</p>
-            <motion.div
-              className="relative flex h-[100px] max-w-[75px] min-w-[75px] animate-pulse list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
-              animate={{
-                background: utilGradient(estimatedNextBitcoinBlock.utilizationPct, true),
-              }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
-            >
-              <p className="text-xs text-foreground/35">
-                {estimatedNextBitcoinBlock.avgFeeRateNextBlock <= 1
-                  ? 1
-                  : estimatedNextBitcoinBlock.avgFeeRateNextBlock.toFixed(0)}
-                <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
-              </p>
-            </motion.div>
-            <p className="text-xs tracking-tight text-muted-foreground/80 tabular-nums">
-              {timeAfter}
-            </p>
-          </li>
-        )} */}
-
-        <Separator orientation="vertical" className="mr-1 mb-5.5" />
-
         {/* 기존 map을 AnimatePresence로 감싸고, 각 아이템에 layout + key(높이/해시) 부여 */}
         <AnimatePresence initial={false}>
           {evmBlocks.map((block, i) => {
             const isHead = i === 0;
-            const isJustBorn = isHead && justBornNumber === block.number;
+            const isJustBorn =
+              isHead &&
+              beforeHeadNumber.current !== null &&
+              block.number > beforeHeadNumber.current;
 
             return (
               <motion.li
-                key={block.number} // 고유 키 (가능하면 hash 사용)
+                key={block.hash} // 고유 키 (가능하면 hash 사용)
                 className="flex flex-col items-center gap-1.5"
                 layout // 위치 변화(밀림) 애니메이션
                 /* 오래된 카드가 빠질 때를 대비한 exit (선택) */
@@ -171,13 +137,19 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                           scale: 1,
                           y: 0,
                           transition: { type: 'spring', stiffness: 480, damping: 28 },
+                          background: utilGradient(calcEvmBlockUtilization(block)),
                         }
                       : {
                           background: utilGradient(calcEvmBlockUtilization(block)),
                         }
                   }
                   transition={
-                    !isJustBorn ? { duration: 0.45, ease: 'easeOut' } : undefined
+                    isJustBorn
+                      ? {
+                          duration: 0.4,
+                          scale: { type: 'spring', visualDuration: 0.4, bounce: 0.5 },
+                        }
+                      : { duration: 0.45, ease: 'easeOut' }
                   }
                 >
                   {/* <p className="text-xs text-foreground/35">

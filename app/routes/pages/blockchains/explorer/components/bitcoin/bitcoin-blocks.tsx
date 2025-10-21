@@ -61,21 +61,10 @@ export default function BitcoinBlocks({
 )`;
   }, []);
 
-  /** 새 블록 등장 감지 */
-  const prevFirstHeight = useRef<number | null>(null);
-  const [justBornHeight, setJustBornHeight] = useState<number | null>(null);
-
+  const beforeHeadHeight = useRef<number | null>(null);
   useEffect(() => {
-    const head = bitcoinBlocks?.[0]?.height ?? null;
-    const prev = prevFirstHeight.current;
-
-    // 마운트 이후, 헤드가 증가했다면 새 블록 등장
-    if (head && prev && head > prev) {
-      setJustBornHeight(head);
-      const t = setTimeout(() => setJustBornHeight(null), 1200); // 1.2s만 '신규' 표시
-      return () => clearTimeout(t);
-    }
-    prevFirstHeight.current = head;
+    if (bitcoinBlocks.length === 0) return;
+    beforeHeadHeight.current = bitcoinBlocks[0].height;
   }, [bitcoinBlocks]);
 
   const [language] = useLanguage();
@@ -141,7 +130,10 @@ export default function BitcoinBlocks({
         <AnimatePresence initial={false}>
           {bitcoinBlocks.map((block, i) => {
             const isHead = i === 0;
-            const isJustBorn = isHead && justBornHeight === block.height;
+            const isJustBorn =
+              isHead &&
+              beforeHeadHeight.current !== null &&
+              block.height > beforeHeadHeight.current;
 
             return (
               <motion.li
@@ -177,6 +169,9 @@ export default function BitcoinBlocks({
                           scale: 1,
                           y: 0,
                           transition: { type: 'spring', stiffness: 480, damping: 28 },
+                          background: utilGradient(
+                            calcBlockUtilization(block).utilization,
+                          ),
                         }
                       : {
                           background: utilGradient(
@@ -185,7 +180,12 @@ export default function BitcoinBlocks({
                         }
                   }
                   transition={
-                    !isJustBorn ? { duration: 0.45, ease: 'easeOut' } : undefined
+                    isJustBorn
+                      ? {
+                          duration: 0.4,
+                          scale: { type: 'spring', visualDuration: 0.4, bounce: 0.5 },
+                        }
+                      : { duration: 0.45, ease: 'easeOut' }
                   }
                 >
                   <p className="text-xs text-foreground/35">
