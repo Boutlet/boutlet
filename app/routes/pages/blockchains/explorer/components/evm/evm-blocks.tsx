@@ -1,3 +1,4 @@
+import { formatUnits } from 'ethers';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -142,10 +143,10 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                         }
                   }
                 >
-                  {/* <p className="text-xs text-foreground/35">
-                    {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
-                    <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
-                  </p> */}
+                  <p className="text-[11px] text-foreground/35">
+                    {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 4)}
+                    <span className="ml-[1px] text-[10px] tracking-tighter">Gwei</span>
+                  </p>
                 </motion.div>
 
                 <p
