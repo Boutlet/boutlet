@@ -97,7 +97,9 @@ export default function BitcoinBlocks({
               transition={{ duration: 0.45, ease: 'easeOut' }}
             >
               <p className="text-xs text-foreground/35">
-                {estimatedNextBitcoinBlock.avgFeeRateNextBlock.toFixed(0)}
+                {estimatedNextBitcoinBlock.avgFeeRateNextBlock <= 1
+                  ? 1
+                  : estimatedNextBitcoinBlock.avgFeeRateNextBlock.toFixed(0)}
                 <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
               </p>
             </motion.div>

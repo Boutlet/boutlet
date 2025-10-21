@@ -5,7 +5,7 @@ import { Network } from '~/common/network';
 import { localize } from '../lib/localization';
 import { validateSearchParams } from '../lib/utils';
 import type { ExplorerJson } from '../locales/types';
-import { type OnchainLoader, onchainLoaderSchema } from '../schemas/onchain';
+import { type BlockchainLoader, blockchainLoaderSchema } from '../schemas/blockchain';
 import {
   getBitcoinLatestBlocks,
   getBitcoinMempool,
@@ -32,7 +32,10 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   };
 };
 
-export const onchainLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { keyword } = validateSearchParams<OnchainLoader>(request, onchainLoaderSchema);
+export const blockchainLoader = async ({ request }: LoaderFunctionArgs) => {
+  const { keyword } = validateSearchParams<BlockchainLoader>(
+    request,
+    blockchainLoaderSchema,
+  );
   return { keyword };
 };

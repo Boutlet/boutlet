@@ -1,6 +1,6 @@
 import type { FromSchema } from 'json-schema-to-ts';
 
-export const onchainLoaderSchema = {
+export const blockchainLoaderSchema = {
   type: 'object',
   properties: {
     keyword: {
@@ -12,4 +12,4 @@ export const onchainLoaderSchema = {
   additionalProperties: false,
 } as const;
 
-export type OnchainLoader = FromSchema<typeof onchainLoaderSchema>;
+export type BlockchainLoader = FromSchema<typeof blockchainLoaderSchema>;

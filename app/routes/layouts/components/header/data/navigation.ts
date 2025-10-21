@@ -45,11 +45,11 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
     ],
   },
   {
-    name: 'onchain',
+    name: 'blockchains',
     children: [
       {
         name: 'explorer',
-        to: '/onchain/explorer',
+        to: '/blockchains/explorer',
         desc: 'explorerDesc',
       },
     ],
