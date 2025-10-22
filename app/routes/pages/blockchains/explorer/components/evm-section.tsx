@@ -5,6 +5,7 @@ import { toComma } from '~/lib/utils';
 import type { ClientEvmBlock } from '../../types/explorer';
 import useExplorerLoaderData from '../hooks/use-explorer-loader-data';
 import BlocksSkeleton from './blocks-skeleton';
+import ChainInfoSkeleton from './chain-info-skeleton';
 import EvmBlocks from './evm/evm-blocks';
 
 interface Props {
@@ -27,19 +28,15 @@ export default function EvmSection({ isLoading, network, evmBlocks }: Props) {
           {t.networks[network]}
         </h2>
       </div>
-      {isLoading ? null : (
+      {isLoading ? (
+        <ChainInfoSkeleton />
+      ) : (
         <div className="mb-6 px-3">
-          <div className="mt-5 flex justify-between gap-4">
+          <div className="flex justify-between gap-4">
             <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">마지막 블록</p>
-              <p className="font-medium tabular-nums">{toComma(evmBlocks[0]?.number)}</p>
-            </div>
-            <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">평균 TPS</p>
-              <p className="font-medium tabular-nums">{toComma(evmBlocks[0]?.number)}</p>
-            </div>
-            <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">중간 수수료</p>
+              <p className="text-[13px] text-foreground/60">
+                {t.blockchains.latestBlock}
+              </p>
               <p className="font-medium tabular-nums">{toComma(evmBlocks[0]?.number)}</p>
             </div>
           </div>
