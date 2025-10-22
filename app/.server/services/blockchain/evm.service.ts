@@ -60,6 +60,7 @@ export const getEvmLatestBlocks = async (
     latestBlockNumberCacheKey,
     RedisDB.CACHE,
   );
+  // 최신 블록 넘버가 없으면 가져와서 캐시에 저장하고, 블록 보충
   if (!latestBlockNumber) {
     const blockNumber = await evmLatestBlockNumber(provider);
     await setRedisJson(latestBlockNumberCacheKey, blockNumber, {
@@ -83,4 +84,6 @@ export const getEvmLatestBlocks = async (
     ]);
     return jsonify(blocks);
   }
+
+  return jsonify(blocks);
 };
