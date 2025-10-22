@@ -3,12 +3,21 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Network } from '~/common/network';
+import CopyCheck from '~/components/motion/icons/copy-check';
+import { Button } from '~/components/ui/button';
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components/ui/preview-card';
+import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import { calcEvmBlockUtilization } from '~/lib/evm';
 import { cn, toComma } from '~/lib/utils';
 
 import type { ClientEvmBlock } from '../../../types/explorer';
+import useExplorerLoaderData from '../../hooks/use-explorer-loader-data';
 
 interface Props {
   network: Network;
@@ -17,6 +26,7 @@ interface Props {
 }
 
 export default function EvmBlocks({ network, evmBlocks, className }: Props) {
+  const { t } = useExplorerLoaderData();
   const [language] = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -49,6 +59,9 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mouseOver]);
+
+  // 복사
+  const { copy, isCopied } = useClipboard(1500);
 
   // 컨테이너/콘텐츠 폭으로 drag 제약 계산
   useEffect(() => {
@@ -113,68 +126,146 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
           {blocks.map((block, i) => {
             const isHead = i === 0;
             const isJustBorn = isHead && beforeHeadNumber.current !== null;
+            const gasUsedPercent = (block.gasUsed / block.gasLimit) * 100;
 
             return (
-              <motion.li
-                key={block.hash} // 고유 키 (가능하면 hash 사용)
-                className="flex flex-col items-center gap-1.5"
-                layout // 위치 변화(밀림) 애니메이션
-                /* 오래된 카드가 빠질 때를 대비한 exit (선택) */
-                exit={{ opacity: 0, scale: 0.95, y: 6, transition: { duration: 0.18 } }}
-              >
-                <p
-                  className={cn(
-                    'text-xs tracking-tight text-foreground/70 tabular-nums',
-                    { 'text-ethereum': network === 'ethereum' && isHead },
-                    { 'text-[var(--base)]': network === 'base' && isHead },
-                    { 'font-medium': isHead },
-                  )}
+              <PreviewCard key={block.hash} delay={250} closeDelay={100}>
+                <motion.li
+                  key={block.hash} // 고유 키 (가능하면 hash 사용)
+                  className="flex flex-col items-center gap-1.5"
+                  layout // 위치 변화(밀림) 애니메이션
+                  /* 오래된 카드가 빠질 때를 대비한 exit (선택) */
+                  exit={{ opacity: 0, scale: 0.95, y: 6, transition: { duration: 0.18 } }}
                 >
-                  {toComma(block.number)}
-                </p>
-
-                {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
-                <motion.div
-                  className={cn(
-                    'relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
-                    { 'outline-ethereum/50': network === 'ethereum' },
-                    { 'outline-base/50': network === 'base' },
-                    { 'outline-2 outline-offset-1': isHead },
-                  )}
-                  /* spawn 애니메이션 */
-                  initial={isJustBorn ? { opacity: 0, scale: 0.85, y: -10 } : false}
-                  animate={
-                    isJustBorn
-                      ? {
-                          opacity: 1,
-                          scale: 1,
-                          y: 0,
-                          transition: { type: 'spring', stiffness: 480, damping: 28 },
-                          background: utilGradient(calcEvmBlockUtilization(block)),
-                        }
-                      : {
-                          transition: { duration: 0.45, ease: 'easeOut' },
-                          background: utilGradient(calcEvmBlockUtilization(block)),
-                        }
-                  }
-                >
-                  <p className="text-[11px] text-foreground/40">
-                    {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 4)}
-                    <span className="ml-[1px] text-[10px] tracking-tighter">Gwei</span>
+                  <p
+                    className={cn(
+                      'text-xs tracking-tight text-foreground/70 tabular-nums',
+                      { 'text-ethereum': network === 'ethereum' && isHead },
+                      { 'text-[var(--base)]': network === 'base' && isHead },
+                      { 'font-medium': isHead },
+                    )}
+                  >
+                    {toComma(block.number)}
                   </p>
-                </motion.div>
 
-                <p
-                  className={cn(
-                    'text-xs tracking-tight text-muted-foreground/80 tabular-nums',
-                    { 'tracking-tighter': language === 'en' },
-                  )}
-                >
-                  {getTimeAgo(new Date(block.timestamp * 1000), language, {
-                    minUnit: 'second',
-                  })}
-                </p>
-              </motion.li>
+                  {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
+                  <PreviewCardTrigger>
+                    <motion.div
+                      className={cn(
+                        'relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                        { 'outline-ethereum/50': network === 'ethereum' },
+                        { 'outline-base/50': network === 'base' },
+                        { 'outline-2 outline-offset-1': isHead },
+                      )}
+                      /* spawn 애니메이션 */
+                      initial={isJustBorn ? { opacity: 0, scale: 0.85, y: -10 } : false}
+                      animate={
+                        isJustBorn
+                          ? {
+                              opacity: 1,
+                              scale: 1,
+                              y: 0,
+                              transition: { type: 'spring', stiffness: 480, damping: 28 },
+                              background: utilGradient(calcEvmBlockUtilization(block)),
+                            }
+                          : {
+                              transition: { duration: 0.45, ease: 'easeOut' },
+                              background: utilGradient(calcEvmBlockUtilization(block)),
+                            }
+                      }
+                    >
+                      <p className="text-[11px] text-foreground/40">
+                        {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 4)}
+                        <span className="ml-[1px] text-[10px] tracking-tighter">
+                          Gwei
+                        </span>
+                      </p>
+                    </motion.div>
+                  </PreviewCardTrigger>
+                  {/* 블록 프리뷰 */}
+                  <PreviewCardContent className="grid min-w-70 auto-rows-[16px] grid-cols-[minmax(auto,1fr)_2fr] items-center gap-2.5 p-3.5">
+                    {/* 번호 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.number}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(block.number)}
+                    </p>
+                    {/* 해시 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.hash}
+                    </p>
+                    <div className="flex items-center gap-0.5">
+                      <p className="text-xs text-foreground tabular-nums">
+                        {block.hash.substring(0, 12)}...
+                      </p>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => copy(block.hash)}
+                      >
+                        <CopyCheck className="" isCopied={isCopied} />
+                      </Button>
+                    </div>
+                    {/* 트랜잭션 수 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.transactions}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(block.transactions.length)}
+                    </p>
+                    {/* 가스 사용량 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.gasUsed}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(block.gasUsed)}
+                      <span
+                        className={cn('ml-1 text-[11px] text-foreground/70', {
+                          'text-positive/80': gasUsedPercent > 50,
+                          'text-negative/80': gasUsedPercent < 50,
+                        })}
+                      >
+                        ({toComma(gasUsedPercent, 2)}%)
+                      </span>
+                    </p>
+                    {/* 가스 한도 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.gasLimit}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(block.gasLimit)}
+                    </p>
+                    {/* Base fee per gas */}
+                    <p className="text-[10.5px] tracking-tighter text-foreground/70">
+                      {t.blockchains.baseFeePerGas}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 6)}
+                      <span className="ml-0.5 tracking-tight">Gwei</span>
+                    </p>
+                    {/* 생성시간 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.timestamp}
+                    </p>
+                    <time className="text-xs text-foreground tabular-nums">
+                      {new Date(block.timestamp * 1000).toLocaleString(language)}
+                    </time>
+                  </PreviewCardContent>
+
+                  {/* 카드 하단: 타임스탬프 */}
+                  <p
+                    className={cn(
+                      'text-xs tracking-tight text-muted-foreground/80 tabular-nums',
+                      { 'tracking-tighter': language === 'en' },
+                    )}
+                  >
+                    {getTimeAgo(new Date(block.timestamp * 1000), language, {
+                      minUnit: 'second',
+                    })}
+                  </p>
+                </motion.li>
+              </PreviewCard>
             );
           })}
         </AnimatePresence>
