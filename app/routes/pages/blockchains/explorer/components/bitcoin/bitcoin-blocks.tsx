@@ -1,17 +1,25 @@
-import { motion, AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import CopyCheck from '~/components/motion/icons/copy-check';
+import { Button } from '~/components/ui/button';
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components/ui/preview-card';
 import { Separator } from '~/components/ui/separator';
+import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { useTimeAgo } from '~/hooks/use-time-ago';
 import { calcBlockUtilization } from '~/lib/bitcoin';
+import { getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 
 import type {
   ClientBitcoinBlock,
   EstimatedNextBitcoinBlock,
 } from '../../../types/explorer';
-import { getTimeAgo } from '~/lib/date';
 import useExplorerLoaderData from '../../hooks/use-explorer-loader-data';
 
 interface Props {
@@ -58,6 +66,9 @@ export default function BitcoinBlocks({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mouseOver]);
+
+  // 복사
+  const { copy, isCopied } = useClipboard(1500);
 
   // 컨테이너/콘텐츠 폭으로 drag 제약 계산
   useEffect(() => {
@@ -161,63 +172,144 @@ export default function BitcoinBlocks({
           {blocks.map((block, i) => {
             const isHead = i === 0;
             const isJustBorn = isHead && beforeHeadHeight.current !== null;
+            const sizeMb = block.size / (1024 * 1024);
+            const weight = calcBlockUtilization(block);
+            const reward = block.extras.reward / 1e8;
 
             return (
-              <motion.li
-                key={block.id} // 고유 키 (가능하면 hash 사용)
-                className="flex flex-col items-center gap-1.5"
-                layout // 위치 변화(밀림) 애니메이션
-                /* 오래된 카드가 빠질 때를 대비한 exit (선택) */
-                exit={{ opacity: 0, scale: 0.95, y: 6, transition: { duration: 0.18 } }}
-              >
-                <p
-                  className={cn(
-                    'text-xs tracking-tight text-foreground/70 tabular-nums',
-                    {
-                      'font-medium text-bitcoin': isHead,
-                    },
-                  )}
+              <PreviewCard key={block.id} delay={250} closeDelay={100}>
+                <motion.li
+                  key={block.id} // 고유 키 (가능하면 hash 사용)
+                  className="flex flex-col items-center gap-1.5"
+                  layout // 위치 변화(밀림) 애니메이션
+                  /* 오래된 카드가 빠질 때를 대비한 exit (선택) */
+                  exit={{ opacity: 0, scale: 0.95, y: 6, transition: { duration: 0.18 } }}
                 >
-                  {toComma(block.height)}
-                </p>
-
-                {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
-                <motion.div
-                  className={cn(
-                    'relative flex h-[100px] max-w-[80px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
-                    { 'outline-2 outline-offset-1 outline-bitcoin/50': isHead },
-                  )}
-                  /* spawn 애니메이션 */
-                  initial={isJustBorn ? { opacity: 0, scale: 0.85, y: -10 } : false}
-                  animate={
-                    isJustBorn
-                      ? {
-                          opacity: 1,
-                          scale: 1,
-                          y: 0,
-                          transition: { type: 'spring', stiffness: 480, damping: 28 },
-                          background: utilGradient(
-                            calcBlockUtilization(block).utilization,
-                          ),
-                        }
-                      : {
-                          transition: { duration: 0.45, ease: 'easeOut' },
-                          background: utilGradient(
-                            calcBlockUtilization(block).utilization,
-                          ),
-                        }
-                  }
-                >
-                  <p className="text-xs text-foreground/40">
-                    {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
-                    <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
+                  <p
+                    className={cn(
+                      'text-xs tracking-tight text-foreground/70 tabular-nums',
+                      {
+                        'font-medium text-bitcoin': isHead,
+                      },
+                    )}
+                  >
+                    {toComma(block.height)}
                   </p>
-                </motion.div>
 
-                <p className="text-xs tracking-tight text-muted-foreground/80 tabular-nums">
-                  {getTimeAgo(new Date(block.timestamp * 1000), language)}
-                </p>
-              </motion.li>
+                  {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
+                  <PreviewCardTrigger>
+                    <motion.div
+                      className={cn(
+                        'relative flex h-[100px] max-w-[80px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                        { 'outline-2 outline-offset-1 outline-bitcoin/50': isHead },
+                      )}
+                      /* spawn 애니메이션 */
+                      initial={isJustBorn ? { opacity: 0, scale: 0.85, y: -10 } : false}
+                      animate={
+                        isJustBorn
+                          ? {
+                              opacity: 1,
+                              scale: 1,
+                              y: 0,
+                              transition: { type: 'spring', stiffness: 480, damping: 28 },
+                              background: utilGradient(weight.utilization),
+                            }
+                          : {
+                              transition: { duration: 0.45, ease: 'easeOut' },
+                              background: utilGradient(weight.utilization),
+                            }
+                      }
+                    >
+                      <p className="text-xs text-foreground/40">
+                        {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
+                        <span className="ml-[1px] text-[11px] tracking-tighter">
+                          sat/vB
+                        </span>
+                      </p>
+                    </motion.div>
+                  </PreviewCardTrigger>
+                  {/* 블록 프리뷰 */}
+                  <PreviewCardContent className="grid min-w-70 auto-rows-[16px] grid-cols-[minmax(auto,1fr)_2fr] items-center gap-2.5 p-3.5">
+                    {/* 높이 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.height}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(block.height)}
+                    </p>
+                    {/* 아이디 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.id}
+                    </p>
+                    <div className="flex items-center gap-0.5">
+                      <p className="text-xs text-foreground tabular-nums">
+                        ...{block.id.substring(block.id.length - 12)}
+                      </p>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => copy(block.id)}
+                      >
+                        <CopyCheck className="" isCopied={isCopied} />
+                      </Button>
+                    </div>
+                    {/* 트랜잭션 수 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.transactions}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(block.tx_count)}
+                    </p>
+                    {/* 사이즈 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.size}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(sizeMb, 2)}
+                      <span className="ml-0.5 text-[11px] tracking-tight">MB</span>
+                    </p>
+                    {/* 가상크기 사용량 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.weight}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(weight.vSize)}
+                      <span className="ml-0.5 text-[11px] tracking-tight">vB</span>
+                      <span className="ml-1 text-foreground/70">
+                        ({toComma(weight.utilization, 2)}%)
+                      </span>
+                    </p>
+                    {/* 평균 수수료 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.avgFee}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate)}
+                      <span className="ml-0.5 text-[11px] tracking-tight">sat/vB</span>
+                    </p>
+                    {/* 블록 보상 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.rewards}
+                    </p>
+                    <p className="text-xs text-foreground tabular-nums">
+                      {toComma(reward, 4)}
+                      <span className="ml-0.5 text-[11px] tracking-tight">BTC</span>
+                    </p>
+                    {/* 생성시간 */}
+                    <p className="text-xs tracking-tight text-foreground/70">
+                      {t.blockchains.timestamp}
+                    </p>
+                    <time className="text-xs text-foreground tabular-nums">
+                      {new Date(block.timestamp * 1000).toLocaleString(language)}
+                    </time>
+                  </PreviewCardContent>
+
+                  {/* 카드 하단: 타임스탬프 */}
+                  <p className="text-xs tracking-tight text-muted-foreground/80 tabular-nums">
+                    {getTimeAgo(new Date(block.timestamp * 1000), language)}
+                  </p>
+                </motion.li>
+              </PreviewCard>
             );
           })}
         </AnimatePresence>
