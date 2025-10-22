@@ -23,11 +23,11 @@ export const getEvmLatestBlocks = async (
   let expire: number;
   switch (network) {
     case Network.BASE:
-      expire = 1;
+      expire = 20;
       break;
     case Network.ETHEREUM:
     default:
-      expire = 3;
+      expire = 150;
       break;
   }
   const latestBlocksCacheKey = `${network}:latest-blocks`;
@@ -67,25 +67,20 @@ export const getEvmLatestBlocks = async (
       expire,
     });
     latestBlockNumber = blockNumber;
-  }
-
-  // 블록 넘버 비교하여 동일하면 캐시 블록 리턴, 다르면 최신 블록 다시 가져와서 캐싱 후 리턴
-  if (blocks.items[0].number === latestBlockNumber) {
+    let diff = latestBlockNumber - blocks.items[0].number;
+    if (diff > 30) diff = 30; // 최대 30개 블록까지만 보충
+    const evmBlocks = await evmLatestBlocks(provider, diff);
+    blocks = {
+      items: [...evmBlocks, ...blocks.items].slice(0, 30), // 최신 30개 블록만 유지
+      ts: Date.now(),
+    };
+    await Promise.all([
+      setRedisJson(latestBlockNumberCacheKey, blocks.items[0].number, {
+        db: RedisDB.CACHE,
+        expire,
+      }),
+      setRedisJson(latestBlocksCacheKey, blocks, { db: RedisDB.CACHE }),
+    ]);
     return jsonify(blocks);
   }
-  let diff = latestBlockNumber - blocks.items[0].number;
-  if (diff > 10) diff = 10; // 최대 10개 블록까지만 보충
-  const evmBlocks = await evmLatestBlocks(provider, diff);
-  blocks = {
-    items: [...evmBlocks, ...blocks.items].slice(0, 10), // 최신 10개 블록만 유지
-    ts: Date.now(),
-  };
-  await Promise.all([
-    setRedisJson(latestBlockNumberCacheKey, blocks.items[0].number, {
-      db: RedisDB.CACHE,
-      expire,
-    }),
-    setRedisJson(latestBlocksCacheKey, blocks, { db: RedisDB.CACHE }),
-  ]);
-  return jsonify(blocks);
 };
