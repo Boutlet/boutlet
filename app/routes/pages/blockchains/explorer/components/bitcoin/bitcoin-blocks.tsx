@@ -59,7 +59,7 @@ export default function BitcoinBlocks({
           setBlocks(bitcoinBlocks);
           setStopCrank(false);
         });
-      }, 500);
+      }, 200);
     }
     return () => {
       if (timeRef.current) clearTimeout(timeRef.current);
@@ -177,7 +177,7 @@ export default function BitcoinBlocks({
             const reward = block.extras.reward / 1e8;
 
             return (
-              <PreviewCard key={block.id} delay={250} closeDelay={100}>
+              <PreviewCard key={block.id} delay={250} closeDelay={200}>
                 <motion.li
                   key={block.id} // 고유 키 (가능하면 hash 사용)
                   className="flex flex-col items-center gap-1.5"

@@ -52,7 +52,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
           setBlocks(evmBlocks);
           setStopCrank(false);
         });
-      }, 500);
+      }, 200);
     }
     return () => {
       if (timeRef.current) clearTimeout(timeRef.current);
@@ -129,7 +129,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
             const gasUsedPercent = (block.gasUsed / block.gasLimit) * 100;
 
             return (
-              <PreviewCard key={block.hash} delay={250} closeDelay={100}>
+              <PreviewCard key={block.hash} delay={250} closeDelay={200}>
                 <motion.li
                   key={block.hash} // 고유 키 (가능하면 hash 사용)
                   className="flex flex-col items-center gap-1.5"
