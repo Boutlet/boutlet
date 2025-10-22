@@ -90,8 +90,8 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
       const p = Math.max(0, Math.min(100, util));
       return `linear-gradient(
   to top,
-  color-mix(in oklab, var(--${network}) ${isEstimated ? '60' : '80'}%, transparent) ${p}%,
-  color-mix(in oklab, var(--${network}) 5%, transparent) ${p}%
+  color-mix(in oklab, var(--${network === 'base' ? 'base-net' : network}) ${isEstimated ? '60' : '80'}%, transparent) ${p}%,
+  color-mix(in oklab, var(--${network === 'base' ? 'base-net' : network}) 5%, transparent) ${p}%
 )`;
     },
     [network],
@@ -141,7 +141,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                     className={cn(
                       'text-xs tracking-tight text-foreground/70 tabular-nums',
                       { 'text-ethereum': network === 'ethereum' && isHead },
-                      { 'text-[var(--base)]': network === 'base' && isHead },
+                      { 'text-base-net': network === 'base' && isHead },
                       { 'font-medium': isHead },
                     )}
                   >
@@ -154,7 +154,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       className={cn(
                         'relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
                         { 'outline-ethereum/50': network === 'ethereum' },
-                        { 'outline-base/50': network === 'base' },
+                        { 'outline-base-net/50': network === 'base' },
                         { 'outline-2 outline-offset-1': isHead },
                       )}
                       /* spawn 애니메이션 */
