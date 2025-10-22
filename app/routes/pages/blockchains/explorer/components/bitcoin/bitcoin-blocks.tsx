@@ -125,7 +125,7 @@ export default function BitcoinBlocks({
   return (
     <div
       ref={containerRef}
-      className={cn('relative w-full overflow-hidden px-1 py-2 select-none', className)}
+      className={cn('relative w-full overflow-hidden py-2 pr-1 select-none', className)}
       onMouseEnter={() => setMouseOver(true)}
       onMouseLeave={() => setMouseOver(false)}
     >
