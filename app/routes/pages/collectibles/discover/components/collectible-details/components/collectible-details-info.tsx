@@ -35,7 +35,7 @@ export default function CollectibleDetailsInfo({
       <div className="space-y-2 px-2">
         <div className="flex justify-between">
           <h6 className="text-sm tracking-tight text-secondary-foreground">
-            {t.words.blockchain}
+            {t.words.networks}
           </h6>
           <div className="flex items-center gap-2">
             <NetworkIcon className="size-4" network={collectible.network} />
