@@ -22,8 +22,8 @@ export default function EvmSection({ isLoading, network, evmBlocks }: Props) {
   const tps = useEvmTps(evmBlocks);
 
   return (
-    <section className="rounded-xl bg-muted/30 p-2 shadow-sm dark:border dark:shadow-none">
-      <div className="mb-4 p-2">
+    <section className="@container rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
+      <div className="mb-4 p-3 @md:px-4">
         <h2 className="flex items-center gap-1.5 text-xl font-medium">
           <NetworkIcon
             network={network}
@@ -35,7 +35,7 @@ export default function EvmSection({ isLoading, network, evmBlocks }: Props) {
       {isLoading ? (
         <ChainInfoSkeleton />
       ) : (
-        <div className="mb-6 px-3">
+        <div className="mb-8 px-4 @md:px-7 @lg:px-10">
           <div className="flex justify-between gap-4">
             {/* 마지막 블록 */}
             <div className="flex flex-col items-end space-y-0.5">
