@@ -56,7 +56,7 @@ export default function ExplorerPage() {
   }, [bitcoinDifficulty]);
 
   return (
-    <div className="relative pb-8">
+    <div className="relative pb-16">
       <div className="flex w-full items-center justify-center px-6 py-10">
         <div className="w-full max-w-[700px]">
           <ExplorerSearch />
