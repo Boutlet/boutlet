@@ -28,6 +28,7 @@ export default function ExplorerPage() {
     bitcoinFee: initialBitcoinFee,
     bitcoinHashrates: promiseBitcoinHashrates,
     bitcoinDifficulty: promiseBitcoinDifficulty,
+    ethereumApr: promiseEthereumApr,
   } = useLoaderData<typeof loader>();
 
   const {
@@ -38,6 +39,7 @@ export default function ExplorerPage() {
     bitcoinHashrates,
     bitcoinDifficulty,
     estimatedNextBitcoinBlock,
+    ethereumApr,
   } = useExplorerBoard({
     initialBitcoinBlocks,
     initialEthereumBlocks,
@@ -46,6 +48,7 @@ export default function ExplorerPage() {
     initialBitcoinFee,
     promiseBitcoinHashrates,
     promiseBitcoinDifficulty,
+    promiseEthereumApr,
   });
 
   // ? Debug
@@ -76,9 +79,10 @@ export default function ExplorerPage() {
             estimatedNextBitcoinBlock={estimatedNextBitcoinBlock}
           />
           <EvmSection
-            isLoading={!ethereumBlocks.length}
+            isLoading={!ethereumBlocks.length || !ethereumApr}
             network={Network.ETHEREUM}
             evmBlocks={ethereumBlocks}
+            ethereumApr={ethereumApr}
           />
           <EvmSection
             isLoading={!baseBlocks.length}

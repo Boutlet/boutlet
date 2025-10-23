@@ -9,6 +9,7 @@ import type {
   ClientBitcoinFee,
   ClientBitcoinHashrates,
   ClientBitcoinMempool,
+  ClientEthereumApr,
   ClientEvmBlock,
 } from '../../types/explorer';
 
@@ -20,6 +21,7 @@ interface UseExplorerBoardArgs {
   initialBitcoinFee: Promise<ClientBitcoinFee>;
   promiseBitcoinHashrates: Promise<ClientBitcoinHashrates>;
   promiseBitcoinDifficulty: Promise<ClientBitcoinDifficulty>;
+  promiseEthereumApr: Promise<ClientEthereumApr>;
 }
 
 export const useExplorerBoard = ({
@@ -30,6 +32,7 @@ export const useExplorerBoard = ({
   initialBitcoinFee,
   promiseBitcoinHashrates,
   promiseBitcoinDifficulty,
+  promiseEthereumApr,
 }: UseExplorerBoardArgs) => {
   // * 데이터 및 초기화
   const [bitcoinBlocks, setBitcoinBlocks] = useState<ClientBitcoinBlock[]>([]);
@@ -41,6 +44,7 @@ export const useExplorerBoard = ({
     null,
   );
   const [bitcoinDifficulty, setBitcoinDifficulty] = useState<ClientBitcoinDifficulty>([]);
+  const [ethereumApr, setEthereumApr] = useState<ClientEthereumApr | null>(null);
   const initializedBitcoinBlocks = useRef(false);
   const initializedEthereumBlocks = useRef(false);
   const initializedBaseBlocks = useRef(false);
@@ -142,6 +146,17 @@ export const useExplorerBoard = ({
         });
     }
   }, [promiseBitcoinDifficulty]);
+  useEffect(() => {
+    if (promiseEthereumApr instanceof Promise) {
+      promiseEthereumApr
+        .then((apr) => {
+          setEthereumApr(apr);
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    }
+  }, [promiseEthereumApr]);
 
   // * SSE 연결
   const sseCallback = useCallback(
@@ -181,6 +196,7 @@ export const useExplorerBoard = ({
     bitcoinFee,
     bitcoinHashrates,
     bitcoinDifficulty,
+    ethereumApr,
     estimatedNextBitcoinBlock,
   };
 };

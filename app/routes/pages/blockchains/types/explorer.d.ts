@@ -27,6 +27,10 @@ export type ClientBitcoinDifficulty = Awaited<
 
 export type ClientEvmMempoolStatus = { pending: string; queued: string };
 
+export type ClientEthereumApr = Awaited<
+  Exclude<Awaited<ReturnType<typeof loader>>, Response>['ethereumApr']
+>;
+
 export type EstimatedNextBitcoinBlock = ReturnType<
   typeof useExplorerBoard
 >['estimatedNextBitcoinBlock'];

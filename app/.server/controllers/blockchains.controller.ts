@@ -6,6 +6,7 @@ import { localize } from '../lib/localization';
 import { validateSearchParams } from '../lib/utils';
 import type { ExplorerJson } from '../locales/types';
 import { type BlockchainLoader, blockchainLoaderSchema } from '../schemas/blockchain';
+import { getLidoApr } from '../services/blockchain/beacon.service';
 import {
   getBitcoinDifficulty,
   getBitcoinHashrate,
@@ -23,6 +24,7 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinFee = getBitcoinRecommendedFee();
   const bitcoinHashrates = getBitcoinHashrate();
   const bitcoinDifficulty = getBitcoinDifficulty();
+  const ethereumApr = getLidoApr();
   const t = await localize<ExplorerJson>(request, 'explorer');
   return {
     t,
@@ -33,6 +35,7 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
     bitcoinFee,
     bitcoinHashrates,
     bitcoinDifficulty,
+    ethereumApr,
   };
 };
 
