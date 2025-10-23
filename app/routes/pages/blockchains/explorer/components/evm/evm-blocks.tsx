@@ -129,7 +129,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
             const gasUsedPercent = (block.gasUsed / block.gasLimit) * 100;
 
             return (
-              <PreviewCard key={block.hash} delay={250} closeDelay={200}>
+              <PreviewCard key={block.hash} delay={200} closeDelay={200}>
                 <motion.li
                   key={block.hash} // 고유 키 (가능하면 hash 사용)
                   className="flex flex-col items-center gap-1.5"
@@ -139,7 +139,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                 >
                   <p
                     className={cn(
-                      'text-xs tracking-tight text-foreground/70 tabular-nums',
+                      'text-xs tracking-tight text-foreground/60 tabular-nums',
                       { 'text-ethereum': network === 'ethereum' && isHead },
                       { 'text-base-net': network === 'base' && isHead },
                       { 'font-medium': isHead },
@@ -185,14 +185,14 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                   {/* 블록 프리뷰 */}
                   <PreviewCardContent className="grid min-w-70 auto-rows-[16px] grid-cols-[minmax(auto,1fr)_2fr] items-center gap-2.5 p-3.5">
                     {/* 번호 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.number}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(block.number)}
                     </p>
                     {/* 해시 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.hash}
                     </p>
                     <div className="flex items-center gap-0.5">
@@ -208,20 +208,20 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       </Button>
                     </div>
                     {/* 트랜잭션 수 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.transactions}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(block.transactions.length)}
                     </p>
                     {/* 가스 사용량 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.gasUsed}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(block.gasUsed)}
                       <span
-                        className={cn('ml-1 text-[11px] text-foreground/70', {
+                        className={cn('ml-1 text-[11px] text-foreground/60', {
                           'text-positive/80': gasUsedPercent > 50,
                           'text-negative/80': gasUsedPercent < 50,
                         })}
@@ -230,14 +230,14 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       </span>
                     </p>
                     {/* 가스 한도 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.gasLimit}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(block.gasLimit)}
                     </p>
                     {/* Base fee per gas */}
-                    <p className="text-[10.5px] tracking-tighter text-foreground/70">
+                    <p className="text-[10.5px] tracking-tighter text-foreground/60">
                       {t.blockchains.baseFeePerGas}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
@@ -245,7 +245,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       <span className="ml-0.5 tracking-tight">Gwei</span>
                     </p>
                     {/* 생성시간 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.timestamp}
                     </p>
                     <time className="text-xs text-foreground tabular-nums">

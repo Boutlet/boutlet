@@ -1,19 +1,25 @@
 import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
 import type { FeesRecommended } from '@mempool/mempool.js/lib/interfaces/bitcoin/fees';
 import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
+import Big from 'big.js';
 
 import { getRedisJson, RedisDB, setRedisJson } from '~/.server/lib/redis';
 import { jsonify } from '~/.server/lib/utils';
 import type { ToJson } from '~/common/types';
 import {
+  bitcoinDifficulty,
+  bitcoinHashrate,
   bitcoinLatestBlockHeight,
   bitcoinLatestBlocks,
   bitcoinMempool,
   bitcoinRecommendedFee,
 } from '~/lib/nodes/mempool/mempool-blocks';
+import type { MempoolHashrate } from '~/lib/nodes/mempool/types/mempool-hash-rate';
 
 const mempoolCacheKey = `bitcoin:mempool`;
 const recommendedFeeCacheKey = `bitcoin:recommended-fee`;
+const hashRateCacheKey = 'bitcoin:hash-rate';
+const difficultyCacheKey = 'bitcoin:difficulty';
 const latestBlocksCacheKey = 'bitcoin:latest-blocks';
 const latestBlockHeightCacheKey = 'bitcoin:latest-block-height';
 
@@ -34,6 +40,70 @@ export const getBitcoinRecommendedFee = async () => {
   const data = await bitcoinRecommendedFee();
   await setRedisJson(recommendedFeeCacheKey, data, { db: RedisDB.CACHE, expire: 10 });
   return data;
+};
+
+interface BitcoinHashrate extends MempoolHashrate {
+  currentHashratePerZh: number;
+  hashratePerZhChange24h: number;
+  hashratePerZhChangePercent24h: number;
+}
+
+export const getBitcoinHashrate = async () => {
+  const cached = await getRedisJson<BitcoinHashrate>(hashRateCacheKey, RedisDB.CACHE);
+  if (cached) return cached;
+  const data = await bitcoinHashrate();
+  const currentHashrate = Big(data.currentHashrate);
+  const prevAvgHashrate = data.hashrates[data.hashrates.length - 1].avgHashrate;
+  const hashrateChange24h = currentHashrate.minus(prevAvgHashrate);
+  const currentHashratePerZh = currentHashrate.div(1e21).round(8, Big.roundDown);
+  const hashratePerZhChange24h = hashrateChange24h.div(1e21).round(8, Big.roundDown);
+  const hashratePerZhChangePercent24h = prevAvgHashrate
+    ? hashrateChange24h.div(prevAvgHashrate).mul(100).round(4, Big.roundDown)
+    : 0;
+  const result: BitcoinHashrate = {
+    ...data,
+    currentHashratePerZh: currentHashratePerZh.toNumber(),
+    hashratePerZhChange24h: hashratePerZhChange24h.toNumber(),
+    hashratePerZhChangePercent24h: hashratePerZhChangePercent24h.toNumber(),
+  };
+  await setRedisJson(hashRateCacheKey, result, { db: RedisDB.CACHE, expire: 300 });
+  return result;
+};
+
+interface BitcoinDifficulty {
+  timestamp: number;
+  height: number;
+  difficulty: number;
+  adjustment: number;
+  changePercent: number;
+}
+
+export const getBitcoinDifficulty = async () => {
+  const cached = await getRedisJson<BitcoinDifficulty[]>(
+    difficultyCacheKey,
+    RedisDB.CACHE,
+  );
+  if (cached) return cached;
+  const data = await bitcoinDifficulty();
+  const result: BitcoinDifficulty[] = data.map(
+    ([timestamp, height, difficulty, adjustment]) => {
+      const changePercent = adjustment
+        ? Big(adjustment - 1)
+            .mul(100)
+            .round(4, Big.roundDown)
+            .toNumber()
+        : 0;
+      return {
+        timestamp,
+        height,
+        difficulty,
+        adjustment,
+        changePercent,
+      };
+    },
+  );
+  await setRedisJson(difficultyCacheKey, result, { db: RedisDB.CACHE, expire: 3_600 });
+  return result;
 };
 
 export const getBitcoinLatestBlocks = async (): Promise<{

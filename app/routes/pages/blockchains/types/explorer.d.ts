@@ -17,6 +17,14 @@ export type ClientBitcoinFee = Awaited<
   Exclude<Awaited<ReturnType<typeof loader>>, Response>['bitcoinFee']
 >;
 
+export type ClientBitcoinHashrates = Awaited<
+  Exclude<Awaited<ReturnType<typeof loader>>, Response>['bitcoinHashrates']
+>;
+
+export type ClientBitcoinDifficulty = Awaited<
+  Exclude<Awaited<ReturnType<typeof loader>>, Response>['bitcoinDifficulty']
+>;
+
 export type ClientEvmMempoolStatus = { pending: string; queued: string };
 
 export type EstimatedNextBitcoinBlock = ReturnType<

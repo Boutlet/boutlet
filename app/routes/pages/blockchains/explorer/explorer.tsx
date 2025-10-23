@@ -26,16 +26,17 @@ export default function ExplorerPage() {
     baseBlocks: initialBaseBlocks,
     bitcoinMempool: initialBitcoinMempool,
     bitcoinFee: initialBitcoinFee,
-    ethereumMempoolStatus: initialEthereumMempoolStatus,
+    bitcoinHashrates: promiseBitcoinHashrates,
+    bitcoinDifficulty: promiseBitcoinDifficulty,
   } = useLoaderData<typeof loader>();
 
   const {
     bitcoinBlocks,
     ethereumBlocks,
     baseBlocks,
-    bitcoinMempool,
     bitcoinFee,
-    ethereumMempoolStatus,
+    bitcoinHashrates,
+    bitcoinDifficulty,
     estimatedNextBitcoinBlock,
   } = useExplorerBoard({
     initialBitcoinBlocks,
@@ -43,27 +44,14 @@ export default function ExplorerPage() {
     initialBaseBlocks,
     initialBitcoinMempool,
     initialBitcoinFee,
-    initialEthereumMempoolStatus,
+    promiseBitcoinHashrates,
+    promiseBitcoinDifficulty,
   });
 
   // ? Debug
   useEffect(() => {
-    // console.log('Bitcoin Blocks:', bitcoinBlocks);
-    // console.log('Ethereum Blocks:', ethereumBlocks);
-    // console.log('Base Blocks:', baseBlocks);
-    // console.log('Bitcoin Mempool:', bitcoinMempool);
-    // console.log('Bitcoin Fee:', bitcoinFee);
-    // console.log('Ethereum Mempool Status:', ethereumMempoolStatus);
-    // console.log('Estimated Next Bitcoin Block:', estimatedNextBitcoinBlock);
-  }, [
-    bitcoinBlocks,
-    ethereumBlocks,
-    baseBlocks,
-    bitcoinMempool,
-    bitcoinFee,
-    ethereumMempoolStatus,
-    estimatedNextBitcoinBlock,
-  ]);
+    // console.log('bitcoinDifficulty', bitcoinDifficulty);
+  }, [bitcoinDifficulty]);
 
   return (
     <div className="relative pb-8">
@@ -75,9 +63,16 @@ export default function ExplorerPage() {
       <div className="@container px-4">
         <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2 @6xl:grid-cols-3 @12xl:grid-cols-4">
           <BitcoinSection
-            isLoading={!bitcoinBlocks.length}
+            isLoading={
+              !bitcoinBlocks.length ||
+              !bitcoinFee ||
+              !bitcoinHashrates ||
+              !bitcoinDifficulty.length
+            }
             bitcoinBlocks={bitcoinBlocks}
             bitcoinFee={bitcoinFee}
+            bitcoinHashrates={bitcoinHashrates}
+            bitcoinDifficulty={bitcoinDifficulty}
             estimatedNextBitcoinBlock={estimatedNextBitcoinBlock}
           />
           <EvmSection

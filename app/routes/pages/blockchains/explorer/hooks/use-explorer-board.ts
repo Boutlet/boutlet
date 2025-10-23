@@ -5,10 +5,11 @@ import { estimateNextBlock } from '~/lib/bitcoin';
 
 import type {
   ClientBitcoinBlock,
+  ClientBitcoinDifficulty,
   ClientBitcoinFee,
+  ClientBitcoinHashrates,
   ClientBitcoinMempool,
   ClientEvmBlock,
-  ClientEvmMempoolStatus,
 } from '../../types/explorer';
 
 interface UseExplorerBoardArgs {
@@ -17,7 +18,8 @@ interface UseExplorerBoardArgs {
   initialBaseBlocks: Promise<{ items: ClientEvmBlock[] }>;
   initialBitcoinMempool: Promise<ClientBitcoinMempool>;
   initialBitcoinFee: Promise<ClientBitcoinFee>;
-  initialEthereumMempoolStatus: Promise<ClientEvmMempoolStatus>;
+  promiseBitcoinHashrates: Promise<ClientBitcoinHashrates>;
+  promiseBitcoinDifficulty: Promise<ClientBitcoinDifficulty>;
 }
 
 export const useExplorerBoard = ({
@@ -26,7 +28,8 @@ export const useExplorerBoard = ({
   initialBaseBlocks,
   initialBitcoinMempool,
   initialBitcoinFee,
-  initialEthereumMempoolStatus,
+  promiseBitcoinHashrates,
+  promiseBitcoinDifficulty,
 }: UseExplorerBoardArgs) => {
   // * 데이터 및 초기화
   const [bitcoinBlocks, setBitcoinBlocks] = useState<ClientBitcoinBlock[]>([]);
@@ -34,14 +37,16 @@ export const useExplorerBoard = ({
   const [baseBlocks, setBaseBlocks] = useState<ClientEvmBlock[]>([]);
   const [bitcoinMempool, setBitcoinMempool] = useState<ClientBitcoinMempool | null>(null);
   const [bitcoinFee, setBitcoinFee] = useState<ClientBitcoinFee | null>(null);
-  const [ethereumMempoolStatus, setEthereumMempoolStatus] =
-    useState<ClientEvmMempoolStatus | null>(null);
+  const [bitcoinHashrates, setBitcoinHashrates] = useState<ClientBitcoinHashrates | null>(
+    null,
+  );
+  const [bitcoinDifficulty, setBitcoinDifficulty] = useState<ClientBitcoinDifficulty>([]);
   const initializedBitcoinBlocks = useRef(false);
   const initializedEthereumBlocks = useRef(false);
   const initializedBaseBlocks = useRef(false);
   const initializedBitcoinMempool = useRef(false);
   const initializedBitcoinFee = useRef(false);
-  const initializedEthereumMempoolStatus = useRef(false);
+  const initializedBitcoinHashrates = useRef(false);
   useEffect(() => {
     if (initialBitcoinBlocks instanceof Promise && !initializedBitcoinBlocks.current) {
       initialBitcoinBlocks
@@ -113,19 +118,30 @@ export const useExplorerBoard = ({
   }, [initialBitcoinFee]);
   useEffect(() => {
     if (
-      initialEthereumMempoolStatus instanceof Promise &&
-      !initializedEthereumMempoolStatus.current
+      promiseBitcoinHashrates instanceof Promise &&
+      !initializedBitcoinHashrates.current
     ) {
-      initialEthereumMempoolStatus
-        .then((status) => {
-          setEthereumMempoolStatus(status);
-          initializedEthereumMempoolStatus.current = true;
+      promiseBitcoinHashrates
+        .then((hashrates) => {
+          setBitcoinHashrates(hashrates);
+          initializedBitcoinHashrates.current = true;
         })
         .catch((error) => {
           console.error(error);
         });
     }
-  }, [initialEthereumMempoolStatus]);
+  }, [promiseBitcoinHashrates]);
+  useEffect(() => {
+    if (promiseBitcoinDifficulty instanceof Promise) {
+      promiseBitcoinDifficulty
+        .then((difficulty) => {
+          setBitcoinDifficulty(difficulty);
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    }
+  }, [promiseBitcoinDifficulty]);
 
   // * SSE 연결
   const sseCallback = useCallback(
@@ -163,7 +179,8 @@ export const useExplorerBoard = ({
     baseBlocks,
     bitcoinMempool,
     bitcoinFee,
-    ethereumMempoolStatus,
+    bitcoinHashrates,
+    bitcoinDifficulty,
     estimatedNextBitcoinBlock,
   };
 };

@@ -7,14 +7,13 @@ import { validateSearchParams } from '../lib/utils';
 import type { ExplorerJson } from '../locales/types';
 import { type BlockchainLoader, blockchainLoaderSchema } from '../schemas/blockchain';
 import {
+  getBitcoinDifficulty,
+  getBitcoinHashrate,
   getBitcoinLatestBlocks,
   getBitcoinMempool,
   getBitcoinRecommendedFee,
 } from '../services/blockchain/bitcoin.service';
-import {
-  getEvmLatestBlocks,
-  getEvmMempoolStatus,
-} from '../services/blockchain/evm.service';
+import { getEvmLatestBlocks } from '../services/blockchain/evm.service';
 
 export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinBlocks = getBitcoinLatestBlocks();
@@ -22,7 +21,8 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   const baseBlocks = getEvmLatestBlocks(Network.BASE);
   const bitcoinMempool = getBitcoinMempool();
   const bitcoinFee = getBitcoinRecommendedFee();
-  const ethereumMempoolStatus = getEvmMempoolStatus(Network.ETHEREUM);
+  const bitcoinHashrates = getBitcoinHashrate();
+  const bitcoinDifficulty = getBitcoinDifficulty();
   const t = await localize<ExplorerJson>(request, 'explorer');
   return {
     t,
@@ -31,7 +31,8 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
     baseBlocks,
     bitcoinMempool,
     bitcoinFee,
-    ethereumMempoolStatus,
+    bitcoinHashrates,
+    bitcoinDifficulty,
   };
 };
 

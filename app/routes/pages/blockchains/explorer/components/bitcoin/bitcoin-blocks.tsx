@@ -177,7 +177,7 @@ export default function BitcoinBlocks({
             const reward = block.extras.reward / 1e8;
 
             return (
-              <PreviewCard key={block.id} delay={250} closeDelay={200}>
+              <PreviewCard key={block.id} delay={200} closeDelay={200}>
                 <motion.li
                   key={block.id} // 고유 키 (가능하면 hash 사용)
                   className="flex flex-col items-center gap-1.5"
@@ -231,14 +231,14 @@ export default function BitcoinBlocks({
                   {/* 블록 프리뷰 */}
                   <PreviewCardContent className="grid min-w-70 auto-rows-[16px] grid-cols-[minmax(auto,1fr)_2fr] items-center gap-2.5 p-3.5">
                     {/* 높이 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.height}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(block.height)}
                     </p>
                     {/* 아이디 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.id}
                     </p>
                     <div className="flex items-center gap-0.5">
@@ -254,14 +254,14 @@ export default function BitcoinBlocks({
                       </Button>
                     </div>
                     {/* 트랜잭션 수 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.transactions}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(block.tx_count)}
                     </p>
                     {/* 사이즈 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.size}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
@@ -269,18 +269,18 @@ export default function BitcoinBlocks({
                       <span className="ml-0.5 text-[11px] tracking-tight">MB</span>
                     </p>
                     {/* 가상크기 사용량 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.weight}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(weight.vSize)}
                       <span className="ml-0.5 text-[11px] tracking-tight">vB</span>
-                      <span className="ml-1 text-foreground/70">
+                      <span className="ml-1 text-foreground/60">
                         ({toComma(weight.utilization, 2)}%)
                       </span>
                     </p>
                     {/* 평균 수수료 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.avgFee}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
@@ -288,7 +288,7 @@ export default function BitcoinBlocks({
                       <span className="ml-0.5 text-[11px] tracking-tight">sat/vB</span>
                     </p>
                     {/* 블록 보상 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.rewards}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
@@ -296,7 +296,7 @@ export default function BitcoinBlocks({
                       <span className="ml-0.5 text-[11px] tracking-tight">BTC</span>
                     </p>
                     {/* 생성시간 */}
-                    <p className="text-xs tracking-tight text-foreground/70">
+                    <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.timestamp}
                     </p>
                     <time className="text-xs text-foreground tabular-nums">

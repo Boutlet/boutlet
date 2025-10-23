@@ -1,8 +1,14 @@
 import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
 
+import { fetchJson } from '~/lib/utils';
+
 import { mempool } from './mempool';
+import type { MempoolDifficulty } from './types/mempool-diffculty';
+import type { MempoolHashrate } from './types/mempool-hash-rate';
 
 const { bitcoin } = mempool;
+
+const MEMPOOL_API_URL = 'https://mempool.space/api/v1';
 
 export const bitcoinMempool = async () => {
   const mempoolData = (await bitcoin.mempool.getMempool()) as unknown as Mempool;
@@ -12,6 +18,20 @@ export const bitcoinMempool = async () => {
 export const bitcoinRecommendedFee = async () => {
   const fee = await bitcoin.fees.getFeesRecommended();
   return fee;
+};
+
+export const bitcoinHashrate = async (interval: string = '3d') => {
+  const hashrate = await fetchJson<MempoolHashrate>(
+    `${MEMPOOL_API_URL}/mining/hashrate/${interval}`,
+  );
+  return hashrate;
+};
+
+export const bitcoinDifficulty = async (interval: string = '6m') => {
+  const difficulty = await fetchJson<MempoolDifficulty>(
+    `${MEMPOOL_API_URL}/mining/difficulty-adjustments/${interval}`,
+  );
+  return difficulty;
 };
 
 export const bitcoinLatestBlockHeight = async (skip: number = 0) => {
