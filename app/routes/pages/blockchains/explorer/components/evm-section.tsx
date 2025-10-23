@@ -1,8 +1,11 @@
+import { formatUnits } from 'ethers';
+
 import type { Network } from '~/common/network';
 import NetworkIcon from '~/components/ui/network-icon';
 import { toComma } from '~/lib/utils';
 
-import type { ClientEthereumApr, ClientEvmBlock } from '../../types/explorer';
+import type { ClientEvmBlock } from '../../types/explorer';
+import { useEvmTps } from '../hooks/use-evm-tps';
 import useExplorerLoaderData from '../hooks/use-explorer-loader-data';
 import BlocksSkeleton from './blocks-skeleton';
 import ChainInfoSkeleton from './chain-info-skeleton';
@@ -12,16 +15,11 @@ interface Props {
   isLoading: boolean;
   network: Network;
   evmBlocks: ClientEvmBlock[];
-  ethereumApr?: ClientEthereumApr;
 }
 
-export default function EvmSection({
-  isLoading,
-  network,
-  evmBlocks,
-  ethereumApr,
-}: Props) {
+export default function EvmSection({ isLoading, network, evmBlocks }: Props) {
   const { t } = useExplorerLoaderData();
+  const tps = useEvmTps(evmBlocks);
 
   return (
     <section className="rounded-xl bg-muted/30 p-2 shadow-sm dark:border dark:shadow-none">
@@ -46,20 +44,23 @@ export default function EvmSection({
               </p>
               <p className="font-medium tabular-nums">{toComma(evmBlocks[0]?.number)}</p>
             </div>
-            {/* 이더리움 APR */}
-            {ethereumApr && (
-              <div className="flex flex-col items-end space-y-0.5">
-                <p className="text-[13px] text-foreground/60">
-                  {t.blockchains.stakingApr}
+            {/* TPS */}
+            <div className="flex flex-col items-end space-y-0.5">
+              <p className="text-[13px] text-foreground/60">{t.blockchains.tps}</p>
+              <p className="font-medium tabular-nums">{toComma(tps, 0)}</p>
+            </div>
+            {/* Base Fee Per Gas */}
+            <div className="flex flex-col items-end space-y-0.5">
+              <p className="text-[13px] text-foreground/60">
+                {t.blockchains.baseFeePerGas}
+              </p>
+              <div className="flex items-baseline">
+                <p className="font-medium tabular-nums">
+                  {toComma(formatUnits(evmBlocks[0].baseFeePerGas, 'gwei'), 4)}
                 </p>
-                <div className="flex items-baseline">
-                  <p className="font-medium tabular-nums">
-                    {toComma(ethereumApr.apr, 2)}
-                  </p>
-                  <span className="ml-[1px] text-[15px]">%</span>
-                </div>
+                <span className="ml-0.5 text-[15px]">Gwei</span>
               </div>
-            )}
+            </div>
           </div>
         </div>
       )}

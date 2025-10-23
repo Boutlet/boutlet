@@ -39,7 +39,6 @@ export default function ExplorerPage() {
     bitcoinHashrates,
     bitcoinDifficulty,
     estimatedNextBitcoinBlock,
-    ethereumApr,
   } = useExplorerBoard({
     initialBitcoinBlocks,
     initialEthereumBlocks,
@@ -79,10 +78,9 @@ export default function ExplorerPage() {
             estimatedNextBitcoinBlock={estimatedNextBitcoinBlock}
           />
           <EvmSection
-            isLoading={!ethereumBlocks.length || !ethereumApr}
+            isLoading={!ethereumBlocks.length}
             network={Network.ETHEREUM}
             evmBlocks={ethereumBlocks}
-            ethereumApr={ethereumApr}
           />
           <EvmSection
             isLoading={!baseBlocks.length}
