@@ -15,6 +15,8 @@
   --container-10xl: 104rem;
   --container-11xl: 112rem;
   --container-12xl: 120rem;
+  --container-13xl: 128rem;
+  --container-14xl: 136rem;
 
   @keyframes rounded-top-animation {
     0% {

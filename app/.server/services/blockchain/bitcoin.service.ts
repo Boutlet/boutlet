@@ -8,6 +8,7 @@ import { jsonify } from '~/.server/lib/utils';
 import type { ToJson } from '~/common/types';
 import {
   bitcoinDifficulty,
+  bitcoinDifficultyAdjustment,
   bitcoinHashrate,
   bitcoinLatestBlockHeight,
   bitcoinLatestBlocks,
@@ -66,7 +67,7 @@ export const getBitcoinHashrate = async () => {
     hashratePerZhChange24h: hashratePerZhChange24h.toNumber(),
     hashratePerZhChangePercent24h: hashratePerZhChangePercent24h.toNumber(),
   };
-  await setRedisJson(hashRateCacheKey, result, { db: RedisDB.CACHE, expire: 300 });
+  await setRedisJson(hashRateCacheKey, result, { db: RedisDB.CACHE, expire: 600 });
   return result;
 };
 
@@ -76,33 +77,29 @@ interface BitcoinDifficulty {
   difficulty: number;
   adjustment: number;
   changePercent: number;
+  nextHeight: number;
+  nextEstimatedDate: number;
+  nextEstimatedChangePercent: number;
 }
 
 export const getBitcoinDifficulty = async () => {
-  const cached = await getRedisJson<BitcoinDifficulty[]>(
-    difficultyCacheKey,
-    RedisDB.CACHE,
-  );
+  const cached = await getRedisJson<BitcoinDifficulty>(difficultyCacheKey, RedisDB.CACHE);
   if (cached) return cached;
-  const data = await bitcoinDifficulty();
-  const result: BitcoinDifficulty[] = data.map(
-    ([timestamp, height, difficulty, adjustment]) => {
-      const changePercent = adjustment
-        ? Big(adjustment - 1)
-            .mul(100)
-            .round(4, Big.roundDown)
-            .toNumber()
-        : 0;
-      return {
-        timestamp,
-        height,
-        difficulty,
-        adjustment,
-        changePercent,
-      };
-    },
-  );
-  await setRedisJson(difficultyCacheKey, result, { db: RedisDB.CACHE, expire: 3_600 });
+  const [difficulty, adjustment] = await Promise.all([
+    bitcoinDifficulty(),
+    bitcoinDifficultyAdjustment(),
+  ]);
+  const result: BitcoinDifficulty = {
+    timestamp: difficulty[0][0],
+    height: difficulty[0][1],
+    difficulty: difficulty[0][2],
+    adjustment: difficulty[0][3],
+    changePercent: adjustment.previousRetarget,
+    nextHeight: adjustment.nextRetargetHeight,
+    nextEstimatedDate: adjustment.estimatedRetargetDate,
+    nextEstimatedChangePercent: adjustment.difficultyChange,
+  };
+  await setRedisJson(difficultyCacheKey, result, { db: RedisDB.CACHE, expire: 600 });
   return result;
 };
 

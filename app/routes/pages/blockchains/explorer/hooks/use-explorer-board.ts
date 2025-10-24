@@ -43,7 +43,8 @@ export const useExplorerBoard = ({
   const [bitcoinHashrates, setBitcoinHashrates] = useState<ClientBitcoinHashrates | null>(
     null,
   );
-  const [bitcoinDifficulty, setBitcoinDifficulty] = useState<ClientBitcoinDifficulty>([]);
+  const [bitcoinDifficulty, setBitcoinDifficulty] =
+    useState<ClientBitcoinDifficulty | null>(null);
   const [ethereumApr, setEthereumApr] = useState<ClientEthereumApr | null>(null);
   const initializedBitcoinBlocks = useRef(false);
   const initializedEthereumBlocks = useRef(false);

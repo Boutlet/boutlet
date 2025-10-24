@@ -2,6 +2,8 @@ import numbro from 'numbro';
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import NetworkIcon from '~/components/ui/network-icon';
+import { useLanguage } from '~/hooks/use-language';
+import { getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 
 import type {
@@ -9,9 +11,12 @@ import type {
   ClientBitcoinDifficulty,
   ClientBitcoinFee,
   ClientBitcoinHashrates,
+  ClientBitcoinMempool,
   EstimatedNextBitcoinBlock,
 } from '../../types/explorer';
+import { useBitcoinAvgBlockTime } from '../hooks/use-bitcoin-avg-block-time';
 import useExplorerLoaderData from '../hooks/use-explorer-loader-data';
+import { formatAverageBlockTime } from '../utils/utils';
 import BitcoinBlocks from './bitcoin/bitcoin-blocks';
 import BlocksSkeleton from './blocks-skeleton';
 import ChainInfoSkeleton from './chain-info-skeleton';
@@ -22,18 +27,22 @@ interface Props {
   bitcoinFee?: ClientBitcoinFee;
   bitcoinHashrates?: ClientBitcoinHashrates;
   bitcoinDifficulty?: ClientBitcoinDifficulty;
+  bitcoinMempool?: ClientBitcoinMempool;
   estimatedNextBitcoinBlock?: EstimatedNextBitcoinBlock;
 }
 
 export default function BitcoinSection({
   isLoading,
   bitcoinBlocks,
-  // bitcoinFee,
+  bitcoinFee,
   bitcoinHashrates,
   bitcoinDifficulty,
+  bitcoinMempool,
   estimatedNextBitcoinBlock,
 }: Props) {
   const { t } = useExplorerLoaderData();
+  const [language] = useLanguage();
+  const avgBlockTime = useBitcoinAvgBlockTime(bitcoinBlocks, 10);
 
   return (
     <section className="@container rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
@@ -46,7 +55,7 @@ export default function BitcoinSection({
       {isLoading ? (
         <ChainInfoSkeleton />
       ) : (
-        <div className="mb-8 px-4 @md:px-7 @lg:px-10">
+        <div className="mb-10 px-4 @sm:px-5 @md:px-6 @lg:px-7 @xl:px-10">
           <div className="flex justify-between gap-4">
             {/* 마지막 블록 */}
             <div className="flex flex-col items-end space-y-0.5">
@@ -86,30 +95,78 @@ export default function BitcoinSection({
             {/* 난이도 */}
             <div className="flex flex-col items-end space-y-0.5">
               <p className="text-[13px] text-foreground/60">{t.blockchains.difficulty}</p>
-              <div className="relative flex flex-col items-end">
-                <p className="text-base font-medium tabular-nums">
-                  {numbro(bitcoinDifficulty[0].difficulty)
-                    .format({ average: true, mantissa: 2 })
-                    .toUpperCase()}
-                </p>
+              <p className="text-base font-medium tabular-nums">
+                {numbro(bitcoinDifficulty.difficulty)
+                  .format({ average: true, mantissa: 2 })
+                  .toUpperCase()}
+              </p>
+            </div>
+            {/* 난이도 조정 */}
+            <div className="flex flex-col items-end space-y-0.5">
+              <p className="text-[13px] tracking-tight text-foreground/60">
+                {t.blockchains.difficultyRetarget}
+              </p>
+              <div className="relative flex items-baseline justify-end gap-0.5">
                 <div
-                  className={cn('absolute top-5.5 flex items-center', {
-                    'text-positive': bitcoinDifficulty[0].changePercent > 0,
-                    'text-negative': bitcoinDifficulty[0].changePercent < 0,
+                  className={cn('flex items-center', {
+                    'text-positive': bitcoinDifficulty.nextEstimatedChangePercent > 0,
+                    'text-negative': bitcoinDifficulty.nextEstimatedChangePercent < 0,
                   })}
                 >
-                  {bitcoinDifficulty[0].changePercent >= 0 ? (
+                  {bitcoinDifficulty.nextEstimatedChangePercent >= 0 ? (
                     <FaCaretUp className="size-2" />
                   ) : (
                     <FaCaretDown className="size-2" />
                   )}
-                  <p className="ml-0.5 text-[10px] tabular-nums">
-                    {toComma(bitcoinDifficulty[0].changePercent, 2)}
+                  <p className="ml-0.5 text-base font-medium tabular-nums">
+                    {toComma(bitcoinDifficulty.nextEstimatedChangePercent, 2)}
                   </p>
-                  <span className="text-[9px]">%</span>
+                  <span className="text-sm">%</span>
                 </div>
+                <p className="text-xs font-medium tracking-tight">
+                  ({getTimeAgo(new Date(bitcoinDifficulty.nextEstimatedDate), language)})
+                </p>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {isLoading ? (
+        <p>Loading...</p>
+      ) : (
+        <div className="mb-8 flex items-center justify-between gap-4 px-4 @sm:px-4.5 @md:px-5.5 @lg:px-6.5 @xl:px-9.5">
+          {/* 평균 블록 시간 */}
+          <div className="flex flex-col items-end space-y-0.5">
+            <p className="text-[13px] tracking-tight text-foreground/60">
+              {t.blockchains.avgBlockTime}
+            </p>
+            <p className="text-base font-medium tabular-nums">
+              {formatAverageBlockTime(avgBlockTime, language)}
+            </p>
+          </div>
+          {/* 대기 트랜잭션 */}
+          <div className="flex flex-col items-end space-y-0.5">
+            <p className="text-[13px] tracking-tight text-foreground/60">
+              {t.blockchains.pendingTxs}
+            </p>
+            <p className="text-base font-medium tabular-nums">
+              {toComma(bitcoinMempool.count, 0)}
+            </p>
+          </div>
+          {/* 전송 수수료 */}
+          <div className="flex flex-col items-end space-y-0.5">
+            <p className="text-[13px] tracking-tight text-foreground/60">최적</p>
+            <p>
+              {toComma(bitcoinFee.halfHourFee, 0)}
+              <span className="ml-[1px] text-[13px]">sat/vB</span>
+            </p>
+          </div>
+          <div className="flex flex-col items-end space-y-0.5">
+            <p className="text-[13px] tracking-tight text-foreground/60">빠름</p>
+            <p>
+              {toComma(bitcoinFee.fastestFee, 0)}
+              <span className="ml-[1px] text-[13px]">sat/vB</span>
+            </p>
           </div>
         </div>
       )}

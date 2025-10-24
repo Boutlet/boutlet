@@ -38,6 +38,7 @@ export default function ExplorerPage() {
     bitcoinFee,
     bitcoinHashrates,
     bitcoinDifficulty,
+    bitcoinMempool,
     estimatedNextBitcoinBlock,
   } = useExplorerBoard({
     initialBitcoinBlocks,
@@ -56,25 +57,27 @@ export default function ExplorerPage() {
   }, [bitcoinDifficulty]);
 
   return (
-    <div className="relative pb-20">
+    <div className="relative pb-30">
       <div className="flex w-full items-center justify-center px-6 py-10">
         <div className="w-full max-w-[700px]">
           <ExplorerSearch />
         </div>
       </div>
       <div className="@container px-4">
-        <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2 @7xl:grid-cols-3 @12xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-2 @9xl:grid-cols-3">
           <BitcoinSection
             isLoading={
               !bitcoinBlocks.length ||
               !bitcoinFee ||
               !bitcoinHashrates ||
-              !bitcoinDifficulty.length
+              !bitcoinDifficulty ||
+              !bitcoinMempool
             }
             bitcoinBlocks={bitcoinBlocks}
             bitcoinFee={bitcoinFee}
             bitcoinHashrates={bitcoinHashrates}
             bitcoinDifficulty={bitcoinDifficulty}
+            bitcoinMempool={bitcoinMempool}
             estimatedNextBitcoinBlock={estimatedNextBitcoinBlock}
           />
           <EvmSection
