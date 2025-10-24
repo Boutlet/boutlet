@@ -40,6 +40,7 @@ export default function ExplorerPage() {
     bitcoinDifficulty,
     bitcoinMempool,
     estimatedNextBitcoinBlock,
+    ethereumApr,
   } = useExplorerBoard({
     initialBitcoinBlocks,
     initialEthereumBlocks,
@@ -53,8 +54,8 @@ export default function ExplorerPage() {
 
   // ? Debug
   useEffect(() => {
-    // console.log('bitcoinDifficulty', bitcoinDifficulty);
-  }, [bitcoinDifficulty]);
+    // console.log('ethereumBlocks', ethereumBlocks);
+  }, [ethereumBlocks]);
 
   return (
     <div className="relative pb-30">
@@ -64,7 +65,7 @@ export default function ExplorerPage() {
         </div>
       </div>
       <div className="@container px-4">
-        <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-2 @9xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-2 @7xl:grid-cols-3">
           <BitcoinSection
             isLoading={
               !bitcoinBlocks.length ||
@@ -84,6 +85,7 @@ export default function ExplorerPage() {
             isLoading={!ethereumBlocks.length}
             network={Network.ETHEREUM}
             evmBlocks={ethereumBlocks}
+            stakingApr={ethereumApr}
           />
           <EvmSection
             isLoading={!baseBlocks.length}

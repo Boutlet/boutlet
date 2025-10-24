@@ -45,7 +45,7 @@ export default function BitcoinSection({
   const avgBlockTime = useBitcoinAvgBlockTime(bitcoinBlocks, 10);
 
   return (
-    <section className="@container rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
+    <section className="@container flex flex-col rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
       <div className="mb-4 p-3 @md:px-4">
         <h2 className="flex items-center gap-1.5 text-xl font-medium">
           <NetworkIcon network="bitcoin" className="size-6 text-bitcoin" />
@@ -55,7 +55,7 @@ export default function BitcoinSection({
       {isLoading ? (
         <ChainInfoSkeleton />
       ) : (
-        <div className="mb-10 px-4 @sm:px-5 @md:px-6 @lg:px-7 @xl:px-10">
+        <div className="mb-11 px-3 @md:px-6 @lg:px-7 @xl:px-10">
           <div className="flex justify-between gap-4">
             {/* 마지막 블록 */}
             <div className="flex flex-col items-end space-y-0.5">
@@ -132,9 +132,9 @@ export default function BitcoinSection({
         </div>
       )}
       {isLoading ? (
-        <p>Loading...</p>
+        <ChainInfoSkeleton />
       ) : (
-        <div className="mb-8 flex items-center justify-between gap-4 px-4 @sm:px-4.5 @md:px-5.5 @lg:px-6.5 @xl:px-9.5">
+        <div className="mb-8 flex grow-1 justify-between gap-4 px-3 @md:px-6 @lg:px-7 @xl:px-10">
           {/* 평균 블록 시간 */}
           <div className="flex flex-col items-end space-y-0.5">
             <p className="text-[13px] tracking-tight text-foreground/60">
@@ -155,18 +155,27 @@ export default function BitcoinSection({
           </div>
           {/* 전송 수수료 */}
           <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">최적</p>
-            <p>
-              {toComma(bitcoinFee.halfHourFee, 0)}
-              <span className="ml-[1px] text-[13px]">sat/vB</span>
+            <p className="text-[13px] tracking-tight text-foreground/60">
+              {t.blockchains.txFee}
             </p>
-          </div>
-          <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">빠름</p>
-            <p>
-              {toComma(bitcoinFee.fastestFee, 0)}
-              <span className="ml-[1px] text-[13px]">sat/vB</span>
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-xs tracking-tight text-foreground/60">
+                {t.blockchains.best}
+              </p>
+              <p className="text-sm font-medium tabular-nums">
+                {toComma(bitcoinFee.halfHourFee, 0)}
+                <span className="ml-[1px] text-[13px]">sat/vB</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <p className="text-xs tracking-tight text-foreground/60">
+                {t.blockchains.high}
+              </p>
+              <p className="text-sm font-medium tabular-nums">
+                {toComma(bitcoinFee.fastestFee, 0)}
+                <span className="ml-[1px] text-[13px]">sat/vB</span>
+              </p>
+            </div>
           </div>
         </div>
       )}
