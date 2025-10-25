@@ -8,7 +8,7 @@ import { toComma } from '~/lib/utils';
 import type { ClientEthereumApr, ClientEvmBlock } from '../../types/explorer';
 import { useEvmAvgBlockTime } from '../hooks/use-evm-avg-block-time';
 import { useEvmAvgNetworkLoad } from '../hooks/use-evm-avg-network-load';
-import { toBlockLikeArray, useEip1559FeeRecommendation } from '../hooks/use-evm-best-fee';
+import { useEvmBestFee } from '../hooks/use-evm-best-fee';
 import { useEvmTps } from '../hooks/use-evm-tps';
 import useExplorerLoaderData from '../hooks/use-explorer-loader-data';
 import { formatAverageBlockTime } from '../utils/utils';
@@ -29,9 +29,8 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
   const tps = useEvmTps(evmBlocks);
   const avgBlockTime = useEvmAvgBlockTime(evmBlocks, 10);
   const avgNetworkLoad = useEvmAvgNetworkLoad(evmBlocks, 10);
-  const bestFee = useEip1559FeeRecommendation(toBlockLikeArray(evmBlocks), {
-    lookback: 10,
-    simulateSteps: 2,
+  const bestFee = useEvmBestFee(evmBlocks, {
+    maxBlocks: 10,
   });
 
   return (
@@ -120,7 +119,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
                 {t.blockchains.maxFee}
               </p>
               <p className="text-sm font-medium tabular-nums">
-                {toComma(formatUnits(bestFee.maxFeePerGasWei, 'gwei'), 4, 4)}
+                {toComma(bestFee.maxFeePerGasGwei, 4, 4)}
                 <span className="ml-[1px] text-[13px]">Gwei</span>
               </p>
             </div>
@@ -129,7 +128,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
                 {t.blockchains.priority}
               </p>
               <p className="text-sm font-medium tabular-nums">
-                {toComma(formatUnits(bestFee.maxPriorityFeePerGasWei, 'gwei'), 4, 4)}
+                {toComma(bestFee.priorityFeePerGasGwei, 4, 4)}
                 <span className="ml-[1px] text-[13px]">Gwei</span>
               </p>
             </div>
