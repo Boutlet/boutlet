@@ -186,5 +186,6 @@ export function useEvmBestFee(
       usedBlocks: used.length,
     };
     // 객체 안정성: 외부에서 매번 새 옵션 객체를 넘긴다면 필요시 deps 최적화
-  }, [blocks, opts]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(blocks), JSON.stringify(opts)]);
 }
