@@ -3,6 +3,7 @@ import { formatUnits } from 'ethers';
 import type { Network } from '~/common/network';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import { toComma } from '~/lib/utils';
 
 import type { ClientEthereumApr, ClientEvmBlock } from '../../types/explorer';
@@ -32,6 +33,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
   const bestFee = useEvmBestFee(evmBlocks, {
     maxBlocks: 10,
   });
+  const isMobile = useMobileQuery();
 
   return (
     <section className="@container flex flex-col rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
@@ -47,19 +49,19 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
       {isLoading ? (
         <ChainInfoSkeleton />
       ) : (
-        <div className="mb-11 grow-1 px-3 @md:px-6 @lg:px-7 @xl:px-10">
+        <div className="mb-11 grow-1 px-2 @sm:px-3 @md:px-6 @lg:px-7 @xl:px-10">
           <div className="flex justify-between gap-4">
             {/* 마지막 블록 */}
             <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">
+              <p className="text-[11px] text-foreground/60 @sm:text-[13px]">
                 {t.blockchains.latestBlock}
               </p>
               <p className="font-medium tabular-nums">{toComma(evmBlocks[0]?.number)}</p>
             </div>
             {/* APR */}
-            {stakingApr && (
+            {!isMobile && stakingApr && (
               <div className="flex flex-col items-end space-y-0.5">
-                <p className="text-[13px] text-foreground/60">
+                <p className="text-[11px] text-foreground/60 @sm:text-[13px]">
                   {t.blockchains.stakingApr}
                 </p>
                 <p className="font-medium tabular-nums">
@@ -70,12 +72,16 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
             )}
             {/* TPS */}
             <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">{t.blockchains.tps}</p>
+              <p className="text-[11px] text-foreground/60 @sm:text-[13px]">
+                {t.blockchains.tps}
+              </p>
               <p className="font-medium tabular-nums">{toComma(tps, 0)}</p>
             </div>
             {/* Base Fee Per Gas */}
             <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">{t.blockchains.baseFee}</p>
+              <p className="text-[11px] text-foreground/60 @sm:text-[13px]">
+                {t.blockchains.baseFee}
+              </p>
               <div className="flex items-baseline">
                 <p className="font-medium tabular-nums">
                   {toComma(formatUnits(evmBlocks[0].baseFeePerGas, 'gwei'), 4)}
@@ -89,10 +95,10 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
       {isLoading ? (
         <ChainInfoSkeleton />
       ) : (
-        <div className="mb-8 flex grow-1 justify-between gap-4 px-3 @md:px-6 @lg:px-7 @xl:px-10">
+        <div className="mb-8 flex grow-1 justify-between gap-4 px-2 @sm:px-3 @md:px-6 @lg:px-7 @xl:px-10">
           {/* 평균 블록 시간 */}
           <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">
+            <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-[13px]">
               {t.blockchains.avgBlockTime}
             </p>
             <p className="text-base font-medium tabular-nums">
@@ -101,7 +107,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
           </div>
           {/* 네트워크 혼잡도 */}
           <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">
+            <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-[13px]">
               {t.blockchains.networkLoad}
             </p>
             <p className="text-base font-medium tabular-nums">
@@ -111,11 +117,11 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
           </div>
           {/* 전송 수수료 */}
           <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">
+            <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-[13px]">
               {t.blockchains.bestGas}
             </p>
             <div className="flex items-center gap-2">
-              <p className="text-xs tracking-tight text-foreground/60">
+              <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-xs">
                 {t.blockchains.maxFee}
               </p>
               <p className="text-sm font-medium tabular-nums">
@@ -124,7 +130,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <p className="text-xs tracking-tight text-foreground/60">
+              <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-xs">
                 {t.blockchains.priority}
               </p>
               <p className="text-sm font-medium tabular-nums">

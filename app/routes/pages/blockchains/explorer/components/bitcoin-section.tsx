@@ -3,6 +3,7 @@ import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import { getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 
@@ -43,6 +44,7 @@ export default function BitcoinSection({
   const { t } = useExplorerLoaderData();
   const [language] = useLanguage();
   const avgBlockTime = useBitcoinAvgBlockTime(bitcoinBlocks, 10);
+  const isMobile = useMobileQuery();
 
   return (
     <section className="@container flex flex-col rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
@@ -55,11 +57,11 @@ export default function BitcoinSection({
       {isLoading ? (
         <ChainInfoSkeleton />
       ) : (
-        <div className="mb-11 px-3 @md:px-6 @lg:px-7 @xl:px-10">
+        <div className="mb-11 px-2 @sm:px-3 @md:px-6 @lg:px-7 @xl:px-10">
           <div className="flex justify-between gap-4">
             {/* 마지막 블록 */}
             <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">
+              <p className="text-[11px] text-foreground/60 @sm:text-[13px]">
                 {t.blockchains.latestBlock}
               </p>
               <p className="text-base font-medium tabular-nums">
@@ -68,7 +70,9 @@ export default function BitcoinSection({
             </div>
             {/* 해시레이트 */}
             <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">{t.blockchains.hashrate}</p>
+              <p className="text-[11px] text-foreground/60 @sm:text-[13px]">
+                {t.blockchains.hashrate}
+              </p>
               <div className="relative flex flex-col items-end">
                 <p className="text-base font-medium tabular-nums">
                   {toComma(bitcoinHashrates.currentHashratePerZh, 3)}
@@ -94,7 +98,9 @@ export default function BitcoinSection({
             </div>
             {/* 난이도 */}
             <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] text-foreground/60">{t.blockchains.difficulty}</p>
+              <p className="text-[11px] text-foreground/60 @sm:text-[13px]">
+                {t.blockchains.difficulty}
+              </p>
               <p className="text-base font-medium tabular-nums">
                 {numbro(bitcoinDifficulty.difficulty)
                   .format({ average: true, mantissa: 2 })
@@ -102,42 +108,45 @@ export default function BitcoinSection({
               </p>
             </div>
             {/* 난이도 조정 */}
-            <div className="flex flex-col items-end space-y-0.5">
-              <p className="text-[13px] tracking-tight text-foreground/60">
-                {t.blockchains.difficultyRetarget}
-              </p>
-              <div className="relative flex items-baseline justify-end gap-0.5">
-                <div
-                  className={cn('flex items-center', {
-                    'text-positive': bitcoinDifficulty.nextEstimatedChangePercent > 0,
-                    'text-negative': bitcoinDifficulty.nextEstimatedChangePercent < 0,
-                  })}
-                >
-                  {bitcoinDifficulty.nextEstimatedChangePercent >= 0 ? (
-                    <FaCaretUp className="size-2" />
-                  ) : (
-                    <FaCaretDown className="size-2" />
-                  )}
-                  <p className="ml-0.5 text-base font-medium tabular-nums">
-                    {toComma(bitcoinDifficulty.nextEstimatedChangePercent, 2)}
-                  </p>
-                  <span className="text-sm">%</span>
-                </div>
-                <p className="text-xs font-medium tracking-tight">
-                  ({getTimeAgo(new Date(bitcoinDifficulty.nextEstimatedDate), language)})
+            {!isMobile && (
+              <div className="flex flex-col items-end space-y-0.5">
+                <p className="text-[13px] tracking-tight text-foreground/60">
+                  {t.blockchains.difficultyRetarget}
                 </p>
+                <div className="relative flex items-baseline justify-end gap-0.5">
+                  <div
+                    className={cn('flex items-center', {
+                      'text-positive': bitcoinDifficulty.nextEstimatedChangePercent > 0,
+                      'text-negative': bitcoinDifficulty.nextEstimatedChangePercent < 0,
+                    })}
+                  >
+                    {bitcoinDifficulty.nextEstimatedChangePercent >= 0 ? (
+                      <FaCaretUp className="size-2" />
+                    ) : (
+                      <FaCaretDown className="size-2" />
+                    )}
+                    <p className="ml-0.5 text-base font-medium tabular-nums">
+                      {toComma(bitcoinDifficulty.nextEstimatedChangePercent, 2)}
+                    </p>
+                    <span className="text-sm">%</span>
+                  </div>
+                  <p className="text-xs font-medium tracking-tight">
+                    ({getTimeAgo(new Date(bitcoinDifficulty.nextEstimatedDate), language)}
+                    )
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}
       {isLoading ? (
         <ChainInfoSkeleton />
       ) : (
-        <div className="mb-8 flex grow-1 justify-between gap-4 px-3 @md:px-6 @lg:px-7 @xl:px-10">
+        <div className="mb-8 flex grow-1 justify-between gap-4 px-2 @sm:px-3 @md:px-6 @lg:px-7 @xl:px-10">
           {/* 평균 블록 시간 */}
           <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">
+            <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-[13px]">
               {t.blockchains.avgBlockTime}
             </p>
             <p className="text-base font-medium tabular-nums">
@@ -146,7 +155,7 @@ export default function BitcoinSection({
           </div>
           {/* 대기 트랜잭션 */}
           <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">
+            <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-[13px]">
               {t.blockchains.pendingTxs}
             </p>
             <p className="text-base font-medium tabular-nums">
@@ -155,11 +164,11 @@ export default function BitcoinSection({
           </div>
           {/* 전송 수수료 */}
           <div className="flex flex-col items-end space-y-0.5">
-            <p className="text-[13px] tracking-tight text-foreground/60">
+            <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-[13px]">
               {t.blockchains.txFee}
             </p>
             <div className="flex items-center gap-2">
-              <p className="text-xs tracking-tight text-foreground/60">
+              <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-xs">
                 {t.blockchains.best}
               </p>
               <p className="text-sm font-medium tabular-nums">
@@ -168,7 +177,7 @@ export default function BitcoinSection({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <p className="text-xs tracking-tight text-foreground/60">
+              <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-xs">
                 {t.blockchains.high}
               </p>
               <p className="text-sm font-medium tabular-nums">
