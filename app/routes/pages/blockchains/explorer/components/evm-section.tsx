@@ -47,7 +47,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
         </h2>
       </div>
       {isLoading ? (
-        <ChainInfoSkeleton />
+        <ChainInfoSkeleton className="mb-11" />
       ) : (
         <div className="mb-11 grow-1 px-2 @sm:px-3 @md:px-6 @lg:px-7 @xl:px-10">
           <div className="flex justify-between gap-4">
@@ -93,7 +93,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
         </div>
       )}
       {isLoading ? (
-        <ChainInfoSkeleton />
+        <ChainInfoSkeleton className="mb-8 h-[63.5px]" />
       ) : (
         <div className="mb-8 flex grow-1 justify-between gap-4 px-2 @sm:px-3 @md:px-6 @lg:px-7 @xl:px-10">
           {/* 평균 블록 시간 */}
