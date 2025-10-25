@@ -6,13 +6,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useClickAway } from '~/hooks/use-click-away';
 // import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
-import ExplorerNetwork from './filters/explorer-network';
+// import ExplorerNetwork from './filters/explorer-network';
+import useExplorerLoaderData from '../hooks/use-explorer-loader-data';
 
 export default function ExplorerSearch() {
-  const { t } = useRootLoaderData();
+  const { t } = useExplorerLoaderData();
   // const [language] = useLanguage();
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -75,9 +75,9 @@ export default function ExplorerSearch() {
   return (
     <div className="space-y-3.5">
       <div className="flex gap-3">
-        <ExplorerNetwork />
+        {/* <ExplorerNetwork /> */}
         <h1 className="text-3xl font-medium tracking-tight text-foreground/80">
-          Blockchain Explorer
+          {t.explorer.title}
         </h1>
       </div>
       <form

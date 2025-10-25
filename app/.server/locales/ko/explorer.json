@@ -2,5 +2,8 @@
   "meta": {
     "title": "탐색 | 바울렛",
     "description": "AI와 함께하는 차세대 디지털 자산 정보 플랫폼, 바울렛"
+  },
+  "explorer": {
+    "title": "블록체인 탐색"
   }
 }

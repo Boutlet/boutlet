@@ -59,7 +59,7 @@ export default function ExplorerPage() {
 
   return (
     <div className="relative pb-30">
-      <div className="flex w-full items-center justify-center px-6 py-10">
+      <div className="flex w-full items-center justify-center px-6 py-10 md:pt-15 md:pb-25">
         <div className="w-full max-w-[700px]">
           <ExplorerSearch />
         </div>

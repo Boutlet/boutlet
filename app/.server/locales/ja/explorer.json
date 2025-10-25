@@ -2,5 +2,8 @@
   "meta": {
     "title": "エクスプローラー | Boutlet",
     "description": "AIが支えるデジタル資産情報プラットフォーム"
+  },
+  "explorer": {
+    "title": "ブロックチェーンエクスプローラー"
   }
 }
