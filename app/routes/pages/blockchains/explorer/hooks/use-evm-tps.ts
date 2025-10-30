@@ -8,7 +8,7 @@ export const useEvmTps = (evmBlocks: ClientEvmBlock[]) => {
     if (valid.length < 2) return 0;
 
     const totalTx = evmBlocks.reduce(
-      (acc, block) => acc + Number(block.transactions?.length ?? 0),
+      (acc, block) => acc + Number(block?.transactions?.length ?? 0),
       0,
     );
     const firstTs = Number(valid[0].timestamp);

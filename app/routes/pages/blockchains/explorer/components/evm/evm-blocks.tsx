@@ -212,7 +212,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       {t.blockchains.transactions}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
-                      {toComma(block.transactions?.length ?? 0)}
+                      {toComma(block?.transactions?.length ?? 0)}
                     </p>
                     {/* 가스 사용량 */}
                     <p className="text-xs tracking-tight text-foreground/60">
