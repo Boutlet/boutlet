@@ -8,9 +8,10 @@ import type { ClientEvmBlock } from '../../types/explorer';
 export function useEvmAvgBlockTime(blocks: ClientEvmBlock[], limit = 10) {
   const averageBlockTime = useMemo(() => {
     if (!blocks || blocks.length < 2) return null;
+    const filteredBlocks = blocks.filter((b) => b && b.number && b.timestamp);
 
     // 최신순 배열이므로, 상위 limit개만 사용
-    const limited = blocks.slice(0, limit);
+    const limited = filteredBlocks.slice(0, limit);
 
     // height 기준 오름차순으로 정렬 (오래된 → 최신)
     const sorted = [...limited].sort((a, b) => (a?.number ?? 0) - (b?.number ?? 0));
