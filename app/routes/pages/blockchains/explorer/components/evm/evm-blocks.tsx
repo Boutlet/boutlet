@@ -126,7 +126,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
           {blocks.map((block, i) => {
             const isHead = i === 0;
             const isJustBorn = isHead && beforeHeadNumber.current !== null;
-            const gasUsedPercent = (block.gasUsed / block.gasLimit) * 100;
+            const gasUsedPercent = ((block?.gasUsed ?? 0) / (block?.gasLimit ?? 1)) * 100;
 
             return (
               <PreviewCard key={block.hash} delay={200} closeDelay={200}>
@@ -219,7 +219,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       {t.blockchains.gasUsed}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
-                      {toComma(block.gasUsed)}
+                      {toComma(block?.gasUsed ?? 0)}
                       <span
                         className={cn('ml-1 text-[11px] text-foreground/60', {
                           'text-positive/80': gasUsedPercent > 50,
