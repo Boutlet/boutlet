@@ -13,12 +13,12 @@ export function useEvmAvgBlockTime(blocks: ClientEvmBlock[], limit = 10) {
     const limited = blocks.slice(0, limit);
 
     // height 기준 오름차순으로 정렬 (오래된 → 최신)
-    const sorted = [...limited].sort((a, b) => a.number - b.number);
+    const sorted = [...limited].sort((a, b) => (a?.number ?? 0) - (b?.number ?? 0));
 
     // 인접 블록 간 timestamp 차이 계산
     const intervals: number[] = [];
     for (let i = 1; i < sorted.length; i++) {
-      const diff = sorted[i].timestamp - sorted[i - 1].timestamp;
+      const diff = (sorted[i]?.timestamp ?? 0) - (sorted[i - 1]?.timestamp ?? 0);
       if (diff > 0) intervals.push(diff);
     }
 
