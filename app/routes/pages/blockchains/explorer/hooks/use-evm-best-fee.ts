@@ -124,7 +124,7 @@ export function useEvmBestFee(
     const lastBaseWei = toBigIntWei(last.baseFeePerGas);
 
     // 평균 사용률
-    const ratios = used.map((b) => ratio(b.gasUsed, b.gasLimit));
+    const ratios = used.map((b) => ratio(b.gasUsed ?? 0, b.gasLimit ?? 1));
     const avgUsage = ratios.reduce((a, b) => a + b, 0) / ratios.length;
 
     // 간단한 추세(최근 3개 평균 - 그 이전 3개 평균)
