@@ -4,7 +4,8 @@ import type { ClientEvmBlock } from '../../types/explorer';
 
 export const useEvmTps = (evmBlocks: ClientEvmBlock[]) => {
   return useMemo(() => {
-    const valid = evmBlocks.filter(Boolean) as NonNullable<(typeof evmBlocks)[number]>[];
+    const valid =
+      evmBlocks?.filter(Boolean) ?? ([] as NonNullable<(typeof evmBlocks)[number]>[]);
     if (valid.length < 2) return 0;
 
     const totalTx = evmBlocks.reduce(
