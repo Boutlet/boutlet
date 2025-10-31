@@ -102,6 +102,8 @@ export function useEvmBestFee(
 ): EvmFeeRecommendation | null {
   return useMemo(() => {
     if (!blocks?.length) return null;
+    const filteredBlocks = blocks.filter((b) => b && b.gasUsed && b.gasLimit);
+    if (filteredBlocks.length === 0) return null;
 
     const maxBlocks = opts.maxBlocks ?? 10;
 
@@ -118,13 +120,13 @@ export function useEvmBestFee(
       });
 
     // 최신 블록이 배열의 마지막이라고 가정 (필요 시 정렬)
-    const used = blocks.slice(-maxBlocks);
+    const used = filteredBlocks.slice(-maxBlocks);
     const last = used[used.length - 1];
 
     const lastBaseWei = toBigIntWei(last.baseFeePerGas);
 
     // 평균 사용률
-    const ratios = used.map((b) => ratio(b.gasUsed ?? 0, b.gasLimit ?? 1));
+    const ratios = used.map((b) => ratio(b?.gasUsed ?? 0, b?.gasLimit ?? 1));
     const avgUsage = ratios.reduce((a, b) => a + b, 0) / ratios.length;
 
     // 간단한 추세(최근 3개 평균 - 그 이전 3개 평균)
