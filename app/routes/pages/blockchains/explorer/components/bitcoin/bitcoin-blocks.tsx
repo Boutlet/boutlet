@@ -123,6 +123,8 @@ export default function BitcoinBlocks({
     },
   );
 
+  if (!bitcoinBlocks || bitcoinBlocks.length === 0) return null;
+
   return (
     <div
       ref={containerRef}

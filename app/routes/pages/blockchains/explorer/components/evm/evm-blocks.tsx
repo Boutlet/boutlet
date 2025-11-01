@@ -103,6 +103,8 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
     beforeHeadNumber.current = evmBlocks[0].number;
   }, [evmBlocks]);
 
+  if (!evmBlocks || evmBlocks.length === 0) return null;
+
   return (
     <div
       ref={containerRef}
