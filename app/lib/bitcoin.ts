@@ -108,3 +108,15 @@ export function estimateNextBlock(mempool: Mempool, blocks: Block[]) {
     timestampNextBlock,
   };
 }
+
+export const toBtc = (sats: number | bigint): number => {
+  const satsNum = typeof sats === 'bigint' ? Number(sats) : sats;
+  return Number((satsNum / 1e8).toFixed(8));
+};
+
+export function calcSatPerVb(fee: number, weight: number): number {
+  if (weight <= 0) throw new Error('Weight must be greater than 0');
+  const vSize = Math.ceil(weight / 4);
+  const satPerVb = fee / vSize;
+  return Math.round(satPerVb * 100) / 100;
+}

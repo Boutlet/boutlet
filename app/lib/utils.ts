@@ -237,3 +237,10 @@ export const toKoreanNumber = (num: number, maxDecimals: number = 2) => {
   }
   return num.toString();
 };
+
+// * 문자열 줄이기
+export const truncateString = (str: string, maxLength: number) => {
+  if (str.length <= maxLength) return str;
+  const half = Math.floor((maxLength - 3) / 2);
+  return str.slice(0, half) + '...' + str.slice(str.length - half);
+};

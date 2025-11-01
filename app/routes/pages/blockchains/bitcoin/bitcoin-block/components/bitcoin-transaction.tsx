@@ -1,0 +1,134 @@
+import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
+import { MdAccessTime } from 'react-icons/md';
+
+import CopyCheck from '~/components/motion/icons/copy-check';
+import { Button } from '~/components/ui/button';
+import useClipboard from '~/hooks/use-clipboard';
+import { useLanguage } from '~/hooks/use-language';
+import { calcSatPerVb, toBtc } from '~/lib/bitcoin';
+import { getTimeAgo } from '~/lib/date';
+import { toComma } from '~/lib/utils';
+
+import BitcoinAddress from './bitcoin-address';
+
+interface Props {
+  tx: Tx;
+}
+
+export default function BitcoinTransaction({ tx }: Props) {
+  const [language] = useLanguage();
+  const { copy, isCopied } = useClipboard(1500);
+  const isCoinbase = tx.vin.length > 0 && tx.vin[0].is_coinbase;
+  const totalOutput = tx.vout.reduce((sum, output) => sum + output.value, 0);
+
+  return (
+    <div className="rounded-lg border">
+      {/* 해더 */}
+      <div className="flex items-center justify-between bg-accent/40 px-5 py-4">
+        <h3 className="flex items-center gap-1.5">
+          <p className="tracking-tight">{tx.txid}</p>
+          <Button variant="ghost" size="icon-xs" onClick={() => copy(tx.txid)}>
+            <CopyCheck className="text-foreground/70" isCopied={isCopied} />
+          </Button>
+        </h3>
+        <time className="flex items-center gap-1.5 text-sm text-foreground/70">
+          <MdAccessTime />
+          <p className="flex items-center">
+            <span>{getTimeAgo(new Date(tx.status.block_time * 1000), language)}</span>
+            <span className="ml-1">
+              ({new Date(tx.status.block_time * 1000).toLocaleString(language)})
+            </span>
+          </p>
+        </time>
+      </div>
+      {/* 전송내역 */}
+      <div className="px-5 pt-8 pb-10">
+        <div className="grid grid-cols-2 gap-14">
+          {/* vin */}
+          <div>
+            <h4 className="mb-3 text-sm font-medium text-muted-foreground">From</h4>
+            {isCoinbase ? (
+              <p>Coinbase Transaction (Newly Generated Coins)</p>
+            ) : (
+              <ul className="space-y-2">
+                {tx.vin.map((input, index) => (
+                  <li key={index} className="flex justify-between">
+                    <BitcoinAddress address={input.prevout.scriptpubkey_address} />
+                    <p className="text-sm">
+                      <span className="font-medium">
+                        {toComma(toBtc(input.prevout.value), 8, 8)}
+                      </span>
+                      <span className="ml-0.5 text-xs text-foreground/70">BTC</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {/* vout */}
+          <div>
+            <h4 className="mb-3 text-sm font-medium text-muted-foreground">To</h4>
+            <ul className="space-y-2">
+              {tx.vout.map((output, index) =>
+                output.scriptpubkey_address ? (
+                  <li key={index} className="flex justify-between">
+                    <BitcoinAddress address={output.scriptpubkey_address} />
+                    <p className="text-sm">
+                      <span className="font-medium">
+                        {toComma(toBtc(output.value), 8, 8)}
+                      </span>
+                      <span className="ml-0.5 text-xs text-foreground/70">BTC</span>
+                    </p>
+                  </li>
+                ) : (
+                  <li key={index} className="flex justify-between">
+                    <p className="text-sm">OP_RETURN</p>
+                    <p className="text-sm">
+                      <span className="font-medium">
+                        {toComma(toBtc(output.value), 8, 8)}
+                      </span>
+                      <span className="ml-0.5 text-xs text-foreground/70">BTC</span>
+                    </p>
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
+        </div>
+      </div>
+      {/* 푸터 */}
+      <div className="flex items-center justify-between border-t px-5 py-4">
+        {/* 수수료 */}
+        <div className="flex items-center gap-4">
+          {tx.fee > 0 && (
+            <>
+              <div className="flex items-baseline gap-1">
+                <p className="text-sm text-muted-foreground">Fee:</p>
+                <p className="text-sm">
+                  <span className="font-medium">{toComma(toBtc(tx.fee), 8, 8)}</span>
+                  <span className="ml-0.5 text-xs text-foreground/70">BTC</span>
+                </p>
+              </div>
+              <div className="flex items-baseline gap-1">
+                <p className="text-sm text-muted-foreground">Rate:</p>
+                <p className="text-sm">
+                  <span className="font-medium">
+                    {toComma(calcSatPerVb(tx.fee, tx.weight), 1)}
+                  </span>
+                  <span className="ml-0.5 text-xs text-foreground/70">sat/vB</span>
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+        {/* 전송 수량 */}
+        <div>
+          <p className="text-sm">
+            <span className="font-medium">{toComma(toBtc(totalOutput), 8, 8)}</span>
+            <span className="ml-0.5 text-xs text-foreground/70">BTC</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

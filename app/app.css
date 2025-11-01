@@ -10,13 +10,13 @@
   --animate-rounded-bottom-animation: rounded-bottom-animation 0.3s ease-in-out forwards;
 
   /* * 컨테이너쿼리 breakpoint */
-  --container-8xl: 88rem;
-  --container-9xl: 96rem;
-  --container-10xl: 104rem;
-  --container-11xl: 112rem;
-  --container-12xl: 120rem;
-  --container-13xl: 128rem;
-  --container-14xl: 136rem;
+  --container-8xl: 88rem; /* 1408px */
+  --container-9xl: 96rem; /* 1536px */
+  --container-10xl: 104rem; /* 1664px */
+  --container-11xl: 112rem; /* 1792px */
+  --container-12xl: 120rem; /* 1920px */
+  --container-13xl: 128rem; /* 2048px */
+  --container-14xl: 136rem; /* 2176px */
 
   @keyframes rounded-top-animation {
     0% {

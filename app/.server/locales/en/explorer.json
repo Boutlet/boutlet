@@ -4,6 +4,8 @@
     "description": "Digital asset information platform powered by AI, Boutlet"
   },
   "explorer": {
-    "title": "Blockchain Explorer"
+    "title": "Blockchain Explorer",
+    "searchPlaceholder": "Block, Transaction, Address",
+    "bestFee": "Best Fee"
   }
 }

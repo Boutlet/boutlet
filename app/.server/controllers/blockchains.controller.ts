@@ -3,9 +3,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { Network } from '~/common/network';
 
 import { localize } from '../lib/localization';
-import { validateSearchParams } from '../lib/utils';
 import type { ExplorerJson } from '../locales/types';
-import { type BlockchainLoader, blockchainLoaderSchema } from '../schemas/blockchain';
 import { getLidoApr } from '../services/blockchain/beacon.service';
 import {
   getBitcoinDifficulty,
@@ -40,9 +38,6 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const blockchainLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { keyword } = validateSearchParams<BlockchainLoader>(
-    request,
-    blockchainLoaderSchema,
-  );
-  return { keyword };
+  const t = await localize<ExplorerJson>(request, 'explorer');
+  return { t };
 };

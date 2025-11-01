@@ -1,0 +1,95 @@
+import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
+import Big from 'big.js';
+import { MdAccessTime } from 'react-icons/md';
+
+import CopyCheck from '~/components/motion/icons/copy-check';
+import { Button } from '~/components/ui/button';
+import useClipboard from '~/hooks/use-clipboard';
+import { useLanguage } from '~/hooks/use-language';
+import { calcBlockUtilization } from '~/lib/bitcoin';
+import { getTimeAgo } from '~/lib/date';
+import { toComma } from '~/lib/utils';
+
+interface Props {
+  block: Block;
+  className?: string;
+}
+
+export default function BitcoinBlockInfo({ block, className }: Props) {
+  const [language] = useLanguage();
+  const { copy, isCopied } = useClipboard(1500);
+  const weight = calcBlockUtilization(block);
+  const sizeMb = block.size / (1024 * 1024);
+
+  return (
+    <div className={className}>
+      <h2 className="flex gap-3 text-2xl font-medium">
+        <span className="text-foreground/70">Block</span>
+        <span>{toComma(block.height)}</span>
+      </h2>
+      <div className="my-4 grid grid-cols-[1fr_3fr] gap-4 rounded-xl border p-5">
+        {/* Hash */}
+        <div>
+          <p className="text-foreground/70">Hash:</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <p className="tracking-tight">{block.id}</p>
+          <Button variant="ghost" size="icon-xs" onClick={() => copy(block.id)}>
+            <CopyCheck className="text-foreground/70" isCopied={isCopied} />
+          </Button>
+        </div>
+        {/* Timestamp */}
+        <div>
+          <p className="text-foreground/70">Timestamp:</p>
+        </div>
+        <time className="flex items-center gap-1.5">
+          <MdAccessTime />
+          <p className="flex items-center">
+            <span>{getTimeAgo(new Date(block.timestamp * 1000), language)}</span>
+            <span className="ml-1.5">
+              ({new Date(block.timestamp * 1000).toLocaleString(language)})
+            </span>
+          </p>
+        </time>
+        {/* Transactions Count */}
+        <div>
+          <p className="text-foreground/70">Transactions:</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <p>{toComma(block.tx_count)}</p>
+        </div>
+        {/* Block Size */}
+        <div>
+          <p className="text-foreground/70">Block Size:</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <p>
+            <span>{toComma(sizeMb, 4)}</span>
+            <span className="ml-1 text-sm text-foreground/80">MB</span>
+          </p>
+        </div>
+        {/* Block Weight */}
+        <div>
+          <p className="text-foreground/70">Block Weight:</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <p>
+            <span>{toComma(block.weight)}</span>
+            <span className="ml-1 text-sm text-foreground/80">WU</span>
+            <span className="ml-2">({toComma(weight.utilization, 2)}%)</span>
+          </p>
+        </div>
+        {/* Reward */}
+        <div>
+          <p className="text-foreground/70">Rewards:</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <p>
+            <span>{toComma(Big(block.extras.reward).div(1e8).toNumber(), 4)}</span>
+            <span className="ml-1 text-sm text-foreground/80">BTC</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

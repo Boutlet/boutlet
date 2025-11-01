@@ -4,6 +4,8 @@
     "description": "AI와 함께하는 차세대 디지털 자산 정보 플랫폼, 바울렛"
   },
   "explorer": {
-    "title": "블록체인 탐색"
+    "title": "블록체인 탐색",
+    "searchPlaceholder": "블록, 트랜잭션, 주소",
+    "bestFee": "최적 수수료"
   }
 }

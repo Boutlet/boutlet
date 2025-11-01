@@ -4,6 +4,8 @@
     "description": "AIが支えるデジタル資産情報プラットフォーム"
   },
   "explorer": {
-    "title": "ブロックチェーンエクスプローラー"
+    "title": "ブロックチェーンエクスプローラー",
+    "searchPlaceholder": "ブロック, トランザクション, アドレス",
+    "bestFee": "最適手数料"
   }
 }

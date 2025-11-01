@@ -1,4 +1,5 @@
 import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
+import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
 
 import { fetchJson } from '~/lib/utils';
 
@@ -60,4 +61,19 @@ export const bitcoinLatestBlocks = async () => {
   const latestHeight = await bitcoinLatestBlockHeight();
   const blocks = await bitcoinBlocks(latestHeight);
   return blocks;
+};
+
+export const bitcoinBlockByHash = async (hash: string) => {
+  const block = await bitcoin.blocks.getBlock({ hash });
+  return block;
+};
+
+export const bitcoinBlockByHeight = async (height: number) => {
+  const blocks = await bitcoin.blocks.getBlocks({ start_height: height });
+  return blocks[0];
+};
+
+export const bitcoinBlockTxs = async (hash: string) => {
+  const txs = await bitcoin.blocks.getBlockTxs({ hash });
+  return txs as unknown as Tx[];
 };
