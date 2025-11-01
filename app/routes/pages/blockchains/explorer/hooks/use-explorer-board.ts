@@ -88,7 +88,7 @@ export const useExplorerBoard = ({
         .then(({ items }) => {
           if (!items) return;
           document.startViewTransition(() => {
-            setBaseBlocks(items);
+            setBaseBlocks(items.filter((block) => !!block && block.number));
           });
           initializedBaseBlocks.current = true;
         })
