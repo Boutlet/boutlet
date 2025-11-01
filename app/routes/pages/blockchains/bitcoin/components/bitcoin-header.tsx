@@ -43,16 +43,19 @@ export default function BitcoinHeader() {
         { 'shadow-sm': scrollY > 12, 'd:border-b dark:border-b': scrollY > 12 },
       )}
     >
-      <div className="flex w-full flex-wrap items-center justify-between">
-        <div className="flex items-center gap-1">
-          <NetworkIcon network="bitcoin" className="size-6 text-bitcoin" />
-          <Link to={{ pathname: '/blockchains/explorer' }}>
+      <div className="flex w-full flex-col flex-wrap justify-between gap-2 t:flex-row t:items-center">
+        <div className="flex items-center justify-between gap-4 t:justify-start">
+          <Link
+            to={{ pathname: '/blockchains/explorer' }}
+            className="flex items-center gap-1"
+          >
+            <NetworkIcon network="bitcoin" className="size-6 text-bitcoin" />
             <h1 className="text-lg font-semibold">
               <span className="text-bitcoin/80">{t.networks.bitcoin}</span>
               <span className="ml-1 text-foreground/60">{t.navigation.explorer}</span>
             </h1>
           </Link>
-          <div className="ml-4 flex items-center gap-1.5 rounded-full bg-muted/50 px-3 py-1.5">
+          <div className="flex items-center gap-1.5 rounded-full bg-muted/50 px-3 py-1.5">
             <p className="text-xs text-foreground/60">{t.explorer.bestFee}:</p>
             <p className="text-sm">
               {isLoadingFee && <Skeleton className="h-4 w-10" />}
@@ -68,7 +71,7 @@ export default function BitcoinHeader() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <BitcoinSearch className="min-w-90" />
+          <BitcoinSearch className="w-full t:min-w-90" />
         </div>
       </div>
     </aside>

@@ -41,19 +41,21 @@ export default function BitcoinTransactionsInfo({ txCount, txs, className }: Pro
 
   return (
     <div className={className}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col justify-between gap-3 t:flex-row t:items-center">
         <h2 className="flex gap-3 text-2xl font-medium">
           <span className="text-foreground/70">{t.explorer.transactions}</span>
           <span>{toComma(txCount)}</span>
         </h2>
-        <BitcoinTransactionsPagination
-          currentPage={parseInt(queries.page) ?? 1}
-          totalPages={totalPages}
-          onPageChange={handlePageChange}
-        />
+        <div className="flex justify-end">
+          <BitcoinTransactionsPagination
+            currentPage={parseInt(queries.page) ?? 1}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        </div>
       </div>
       <BlurFadeIn>
-        <BlurFadeInContent key={txs?.[0].txid}>
+        <BlurFadeInContent key={txs?.[0]?.txid ?? ''}>
           <div className="my-4 space-y-7">
             {txs.length === 0 && <p>{t.explorer.noTransactions}</p>}
             {txs.length > 0 && txs.map((tx, i) => <BitcoinTransaction key={i} tx={tx} />)}

@@ -5,9 +5,10 @@ import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import { calcSatPerVb, toBtc } from '~/lib/bitcoin';
 import { getTimeAgo } from '~/lib/date';
-import { toComma } from '~/lib/utils';
+import { toComma, truncateString } from '~/lib/utils';
 
 import useBitcoinLayoutLoaderData from '../../hooks/use-bitcoin-layout-loader-data';
 import BitcoinAddress from './bitcoin-address';
@@ -22,13 +23,16 @@ export default function BitcoinTransaction({ tx }: Props) {
   const { copy, isCopied } = useClipboard(1500);
   const isCoinbase = tx.vin.length > 0 && tx.vin[0].is_coinbase;
   const totalOutput = tx.vout.reduce((sum, output) => sum + output.value, 0);
+  const isMobile = useMobileQuery();
 
   return (
     <div className="rounded-lg border">
       {/* 해더 */}
-      <div className="flex items-center justify-between bg-accent/40 px-5 py-4">
+      <div className="flex flex-col justify-between gap-1 bg-accent/40 px-5 py-4 t:flex-row t:items-center">
         <h3 className="flex items-center gap-1.5">
-          <p className="tracking-tight">{tx.txid}</p>
+          <p className="tracking-tight">
+            {isMobile ? truncateString(tx.txid, 32) : tx.txid}
+          </p>
           <Button variant="ghost" size="icon-xs" onClick={() => copy(tx.txid)}>
             <CopyCheck className="text-foreground/70" isCopied={isCopied} />
           </Button>
@@ -45,7 +49,7 @@ export default function BitcoinTransaction({ tx }: Props) {
       </div>
       {/* 전송내역 */}
       <div className="px-5 pt-8 pb-10">
-        <div className="grid grid-cols-2 gap-14">
+        <div className="grid grid-cols-1 gap-14 t:grid-cols-2">
           {/* vin */}
           <div>
             <h4 className="mb-3 text-sm font-medium text-muted-foreground">
@@ -117,15 +121,17 @@ export default function BitcoinTransaction({ tx }: Props) {
                   <span className="ml-0.5 text-xs text-foreground/70">BTC</span>
                 </p>
               </div>
-              <div className="flex items-baseline gap-1">
-                <p className="text-sm text-muted-foreground">{t.explorer.rate}:</p>
-                <p className="text-sm">
-                  <span className="font-medium">
-                    {toComma(calcSatPerVb(tx.fee, tx.weight), 1)}
-                  </span>
-                  <span className="ml-0.5 text-xs text-foreground/70">sat/vB</span>
-                </p>
-              </div>
+              {!isMobile && (
+                <div className="flex items-baseline gap-1">
+                  <p className="text-sm text-muted-foreground">{t.explorer.rate}:</p>
+                  <p className="text-sm">
+                    <span className="font-medium">
+                      {toComma(calcSatPerVb(tx.fee, tx.weight), 1)}
+                    </span>
+                    <span className="ml-0.5 text-xs text-foreground/70">sat/vB</span>
+                  </p>
+                </div>
+              )}
             </>
           )}
         </div>
