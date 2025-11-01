@@ -6,6 +6,22 @@
   "explorer": {
     "title": "Blockchain Explorer",
     "searchPlaceholder": "Block, Transaction, Address",
-    "bestFee": "Best Fee"
+    "bestFee": "Best Fee",
+    "block": "Block",
+    "hash": "Hash",
+    "height": "Height",
+    "timestamp": "Timestamp",
+    "transactions": "Transactions",
+    "miner": "Miner",
+    "size": "Block Size",
+    "weight": "Block Weight",
+    "rewards": "Block Rewards",
+    "from": "From",
+    "to": "To",
+    "coinbase": "Coinbase",
+    "newlyGeneratedCoins": "Newly Generated Coins",
+    "fee": "Fee",
+    "rate": "Rate",
+    "noTransactions": "No transactions found."
   }
 }

@@ -6,6 +6,22 @@
   "explorer": {
     "title": "블록체인 탐색",
     "searchPlaceholder": "블록, 트랜잭션, 주소",
-    "bestFee": "최적 수수료"
+    "bestFee": "최적 수수료",
+    "block": "블록",
+    "hash": "해시",
+    "height": "높이",
+    "timestamp": "타임스탬프",
+    "transactions": "트랜잭션",
+    "miner": "채굴자",
+    "size": "블록 크기",
+    "weight": "블록 무게",
+    "rewards": "블록 보상",
+    "from": "보냄",
+    "to": "받음",
+    "coinbase": "코인베이스",
+    "newlyGeneratedCoins": "새로 생성된 코인",
+    "fee": "수수료",
+    "rate": "비율",
+    "noTransactions": "트랜잭션을 찾을 수 없습니다."
   }
 }

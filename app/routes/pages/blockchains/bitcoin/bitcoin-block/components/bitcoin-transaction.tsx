@@ -9,6 +9,7 @@ import { calcSatPerVb, toBtc } from '~/lib/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { toComma } from '~/lib/utils';
 
+import useBitcoinLayoutLoaderData from '../../hooks/use-bitcoin-layout-loader-data';
 import BitcoinAddress from './bitcoin-address';
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function BitcoinTransaction({ tx }: Props) {
+  const { t } = useBitcoinLayoutLoaderData();
   const [language] = useLanguage();
   const { copy, isCopied } = useClipboard(1500);
   const isCoinbase = tx.vin.length > 0 && tx.vin[0].is_coinbase;
@@ -46,9 +48,13 @@ export default function BitcoinTransaction({ tx }: Props) {
         <div className="grid grid-cols-2 gap-14">
           {/* vin */}
           <div>
-            <h4 className="mb-3 text-sm font-medium text-muted-foreground">From</h4>
+            <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+              {t.explorer.from}
+            </h4>
             {isCoinbase ? (
-              <p>Coinbase Transaction (Newly Generated Coins)</p>
+              <p>
+                {t.explorer.coinbase} ({t.explorer.newlyGeneratedCoins})
+              </p>
             ) : (
               <ul className="space-y-2">
                 {tx.vin.map((input, index) => (
@@ -67,7 +73,9 @@ export default function BitcoinTransaction({ tx }: Props) {
           </div>
           {/* vout */}
           <div>
-            <h4 className="mb-3 text-sm font-medium text-muted-foreground">To</h4>
+            <h4 className="mb-3 text-sm font-medium text-muted-foreground">
+              {t.explorer.to}
+            </h4>
             <ul className="space-y-2">
               {tx.vout.map((output, index) =>
                 output.scriptpubkey_address ? (
@@ -103,14 +111,14 @@ export default function BitcoinTransaction({ tx }: Props) {
           {tx.fee > 0 && (
             <>
               <div className="flex items-baseline gap-1">
-                <p className="text-sm text-muted-foreground">Fee:</p>
+                <p className="text-sm text-muted-foreground">{t.explorer.fee}:</p>
                 <p className="text-sm">
                   <span className="font-medium">{toComma(toBtc(tx.fee), 8, 8)}</span>
                   <span className="ml-0.5 text-xs text-foreground/70">BTC</span>
                 </p>
               </div>
               <div className="flex items-baseline gap-1">
-                <p className="text-sm text-muted-foreground">Rate:</p>
+                <p className="text-sm text-muted-foreground">{t.explorer.rate}:</p>
                 <p className="text-sm">
                   <span className="font-medium">
                     {toComma(calcSatPerVb(tx.fee, tx.weight), 1)}

@@ -6,6 +6,22 @@
   "explorer": {
     "title": "ブロックチェーンエクスプローラー",
     "searchPlaceholder": "ブロック, トランザクション, アドレス",
-    "bestFee": "最適手数料"
+    "bestFee": "最適手数料",
+    "block": "ブロック",
+    "hash": "ハッシュ",
+    "height": "高さ",
+    "timestamp": "タイムスタンプ",
+    "transactions": "トランザクション",
+    "miner": "マイナー",
+    "size": "ブロックサイズ",
+    "weight": "ブロックウェイト",
+    "rewards": "ブロック報酬",
+    "from": "送信元",
+    "to": "送信先",
+    "coinbase": "コインベース",
+    "newlyGeneratedCoins": "新規生成コイン",
+    "fee": "手数料",
+    "rate": "レート",
+    "noTransactions": "トランザクションが見つかりません。"
   }
 }
