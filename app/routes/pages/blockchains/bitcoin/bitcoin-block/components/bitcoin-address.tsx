@@ -6,10 +6,15 @@ import { cn, truncateString } from '~/lib/utils';
 
 interface Props {
   address: string;
+  mobileTruncateLength?: number;
   className?: string;
 }
 
-export default function BitcoinAddress({ address, className }: Props) {
+export default function BitcoinAddress({
+  address,
+  mobileTruncateLength = 16,
+  className,
+}: Props) {
   const { copy, isCopied } = useClipboard(1500);
   const isMobile = useMobileQuery();
 
@@ -17,7 +22,7 @@ export default function BitcoinAddress({ address, className }: Props) {
     <p className={cn('flex items-center gap-1.5 text-sm tracking-tight', className)}>
       <span>
         {isMobile
-          ? truncateString(address, 28)
+          ? truncateString(address, mobileTruncateLength)
           : address.length > 40
             ? truncateString(address, 40)
             : address}

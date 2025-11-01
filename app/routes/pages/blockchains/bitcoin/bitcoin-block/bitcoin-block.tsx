@@ -10,6 +10,7 @@ import {
 import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { bitcoinBlockClientLoader } from '~/client/bitcoin.client';
+import { Skeleton } from '~/components/ui/skeleton';
 import useQueries from '~/hooks/use-queries';
 import { hydrateData } from '~/lib/hydrate';
 import { bitcoinBlockTxs } from '~/lib/nodes/mempool/mempool-blocks';
@@ -65,6 +66,7 @@ export default function BitcoinBlockPage() {
   }, [promiseBlock]);
   useEffect(() => {
     if (block && block.tx_count && startIndex !== null) {
+      setIsLoadingTxs(true);
       bitcoinBlockTxs(block.id, startIndex)
         .then((data) => {
           setTxs(data);
@@ -87,13 +89,27 @@ export default function BitcoinBlockPage() {
 
   return (
     <div className="space-y-12">
-      {isLoadingBlock && <p>Loading block...</p>}
+      {isLoadingBlock && (
+        <div>
+          <Skeleton className="mb-4 h-8 w-1/3" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      )}
       {!isLoadingBlock && block && <BitcoinBlockInfo block={block} />}
-      {isLoadingTxs && !isLoadingBlock && <p>Loading transactions...</p>}
+      {isLoadingTxs && (
+        <div>
+          <Skeleton className="mb-4 h-8 w-1/3" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      )}
       {!isLoadingTxs && !isLoadingBlock && block && (
         <BitcoinTransactionsInfo txCount={block.tx_count} txs={txs} />
       )}
-      {!isLoadingBlock && !block && <p>Block not found.</p>}
+      {!isLoadingBlock && !block && (
+        <div>
+          <p>Failed to load block data.</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -37,7 +37,8 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     getAllExchangeRates(),
   ]);
   const pathName = new URL(request.url).pathname;
-  const pageName = pathName.split('/').pop();
+  const pathSplits = pathName.split('/');
+  const pageName = pathSplits[2] ?? pathSplits[1] ?? 'home';
   return data(
     {
       // sync 데이터

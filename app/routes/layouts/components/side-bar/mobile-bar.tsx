@@ -42,6 +42,11 @@ const HOME_WIDTH = {
     [Language.KO]: 86,
     [Language.JA]: 102,
   },
+  explorer: {
+    [Language.EN]: 90,
+    [Language.KO]: 80,
+    [Language.JA]: 102,
+  },
   default: {
     [Language.EN]: 90,
     [Language.KO]: 80,
