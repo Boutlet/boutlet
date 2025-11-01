@@ -10,6 +10,7 @@ import {
 import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { bitcoinBlockClientLoader } from '~/client/bitcoin.client';
+import useQueries from '~/hooks/use-queries';
 import { hydrateData } from '~/lib/hydrate';
 import { bitcoinBlockTxs } from '~/lib/nodes/mempool/mempool-blocks';
 
@@ -34,6 +35,19 @@ export default function BitcoinBlockPage() {
   const [isLoadingBlock, setIsLoadingBlock] = useState(true);
   const [txs, setTxs] = useState<Tx[]>([]);
   const [isLoadingTxs, setIsLoadingTxs] = useState(true);
+  const [startIndex, setStartIndex] = useState<number | null>(null);
+  const [queries] = useQueries<{ page?: string }>();
+
+  useEffect(() => {
+    if (queries.page) {
+      const page = parseInt(queries.page);
+      if (!isNaN(page) && page > 0) {
+        setStartIndex((page - 1) * 25);
+      } else {
+        setStartIndex(0);
+      }
+    }
+  }, [queries.page]);
 
   useEffect(() => {
     if (promiseBlock && promiseBlock instanceof Promise && isLoadingBlock) {
@@ -50,8 +64,8 @@ export default function BitcoinBlockPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseBlock]);
   useEffect(() => {
-    if (block && block.tx_count) {
-      bitcoinBlockTxs(block.id)
+    if (block && block.tx_count && startIndex !== null) {
+      bitcoinBlockTxs(block.id, startIndex)
         .then((data) => {
           setTxs(data);
           setIsLoadingTxs(false);
@@ -63,7 +77,7 @@ export default function BitcoinBlockPage() {
     } else {
       setIsLoadingTxs(false);
     }
-  }, [block]);
+  }, [block, startIndex]);
 
   // ? Debug
   useEffect(() => {

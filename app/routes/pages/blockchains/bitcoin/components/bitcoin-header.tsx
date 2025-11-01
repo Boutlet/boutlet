@@ -1,6 +1,7 @@
 import type { FeesRecommended } from '@mempool/mempool.js/lib/interfaces/bitcoin/fees';
 import { useEffect, useState } from 'react';
 
+import { Link } from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useScrollY } from '~/hooks/use-scroll';
@@ -45,10 +46,12 @@ export default function BitcoinHeader() {
       <div className="flex w-full flex-wrap items-center justify-between">
         <div className="flex items-center gap-1">
           <NetworkIcon network="bitcoin" className="size-6 text-bitcoin" />
-          <h1 className="text-lg font-semibold">
-            <span className="text-bitcoin/80">{t.networks.bitcoin}</span>
-            <span className="ml-1 text-foreground/60">{t.navigation.explorer}</span>
-          </h1>
+          <Link to={{ pathname: '/blockchains/explorer' }}>
+            <h1 className="text-lg font-semibold">
+              <span className="text-bitcoin/80">{t.networks.bitcoin}</span>
+              <span className="ml-1 text-foreground/60">{t.navigation.explorer}</span>
+            </h1>
+          </Link>
           <div className="ml-4 flex items-center gap-1.5 rounded-full bg-muted/50 px-3 py-1.5">
             <p className="text-xs text-foreground/60">{t.explorer.bestFee}:</p>
             <p className="text-sm">

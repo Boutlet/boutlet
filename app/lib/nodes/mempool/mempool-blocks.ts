@@ -73,7 +73,10 @@ export const bitcoinBlockByHeight = async (height: number) => {
   return blocks[0];
 };
 
-export const bitcoinBlockTxs = async (hash: string) => {
-  const txs = await bitcoin.blocks.getBlockTxs({ hash });
+export const bitcoinBlockTxs = async (hash: string, startIndex?: number) => {
+  const txs = await bitcoin.blocks.getBlockTxs({
+    hash,
+    ...(startIndex && { start_index: startIndex }),
+  });
   return txs as unknown as Tx[];
 };
