@@ -58,7 +58,7 @@ export const useExplorerBoard = ({
         .then(({ items }) => {
           if (!items) return;
           document.startViewTransition(() => {
-            setBitcoinBlocks(items);
+            setBitcoinBlocks(items.filter((block) => !!block && block.height));
           });
           initializedBitcoinBlocks.current = true;
         })
@@ -73,7 +73,7 @@ export const useExplorerBoard = ({
         .then(({ items }) => {
           if (!items) return;
           document.startViewTransition(() => {
-            setEthereumBlocks(items);
+            setEthereumBlocks(items.filter((block) => !!block && block.number));
           });
           initializedEthereumBlocks.current = true;
         })
