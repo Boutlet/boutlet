@@ -164,13 +164,13 @@ export const useExplorerBoard = ({
     ({ data }: { data: { channel: string; items: any[]; ts: number } }) => {
       switch (data.channel) {
         case 'bitcoin-latest-blocks':
-          setBitcoinBlocks(data.items);
+          setBitcoinBlocks(data.items.filter((block) => !!block && block.height));
           break;
         case 'ethereum-latest-blocks':
-          setEthereumBlocks(data.items);
+          setEthereumBlocks(data.items.filter((block) => !!block && block.number));
           break;
         case 'base-latest-blocks':
-          setBaseBlocks(data.items);
+          setBaseBlocks(data.items.filter((block) => !!block && block.number));
           break;
         default:
           break;
