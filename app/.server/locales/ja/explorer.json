@@ -23,5 +23,10 @@
     "fee": "手数料",
     "rate": "レート",
     "noTransactions": "トランザクションが見つかりません。"
+  },
+  "errors": {
+    "blockNotFound": "ブロックが見つかりません。",
+    "txNotFound": "トランザクションが見つかりません。",
+    "addressNotFound": "アドレスが見つかりません。"
   }
 }

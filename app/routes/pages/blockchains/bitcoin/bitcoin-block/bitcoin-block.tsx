@@ -1,6 +1,6 @@
 import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
 import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
@@ -16,7 +16,12 @@ import { hydrateData } from '~/lib/hydrate';
 import { bitcoinBlockTxs } from '~/lib/nodes/mempool/mempool-blocks';
 
 import BitcoinBlockInfo from './components/bitcoin-block-info';
+import BitcoinBlockInfoSkeleton from './components/bitcoin-block-info-skeleton';
+import BitcoinTransactionSkeleton from './components/bitcoin-transaction-skeleton';
 import BitcoinTransactionsInfo from './components/bitcoin-transactions-info';
+import BitcoinTransactionsInfoHeader from './components/bitcoin-transactions-info-header';
+
+const TXS_PAGE_SIZE = 25;
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return control(blockchainLoader, args);
@@ -31,14 +36,30 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
 clientLoader.hydrate = true as const;
 
 export default function BitcoinBlockPage() {
-  const { block: promiseBlock } = useLoaderData<typeof clientLoader>();
+  const { t, block: promiseBlock } = useLoaderData<typeof clientLoader>();
   const [block, setBlock] = useState<Block | null>(null);
   const [isLoadingBlock, setIsLoadingBlock] = useState(true);
   const [txs, setTxs] = useState<Tx[]>([]);
   const [isLoadingTxs, setIsLoadingTxs] = useState(true);
   const [startIndex, setStartIndex] = useState<number | null>(null);
-  const [queries] = useQueries<{ page?: string }>();
+  const [queries, setQueries] = useQueries<{ page?: string }>();
 
+  // * 페이지네이션
+  const currentPage = useMemo(() => {
+    return queries.page ? parseInt(queries.page) : 1;
+  }, [queries.page]);
+  const totalPages = useMemo(() => {
+    return block ? Math.ceil(block.tx_count / TXS_PAGE_SIZE) : 1;
+  }, [block]);
+  useEffect(() => {
+    if (!queries.page) {
+      setQueries((params) => {
+        params.set('page', '1');
+        return params;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (queries.page) {
       const page = parseInt(queries.page);
@@ -49,7 +70,14 @@ export default function BitcoinBlockPage() {
       }
     }
   }, [queries.page]);
+  const handlePageChange = (page: number) => {
+    setQueries((params) => {
+      params.set('page', page.toString());
+      return params;
+    });
+  };
 
+  // * 데이터 로드
   useEffect(() => {
     if (promiseBlock && promiseBlock instanceof Promise && isLoadingBlock) {
       promiseBlock
@@ -89,25 +117,34 @@ export default function BitcoinBlockPage() {
 
   return (
     <div className="space-y-12">
-      {isLoadingBlock && (
-        <div>
-          <Skeleton className="mb-4 h-8 w-1/3" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      )}
+      {isLoadingBlock && <BitcoinBlockInfoSkeleton />}
       {!isLoadingBlock && block && <BitcoinBlockInfo block={block} />}
-      {isLoadingTxs && (
-        <div>
-          <Skeleton className="mb-4 h-8 w-1/3" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      )}
-      {!isLoadingTxs && !isLoadingBlock && block && (
-        <BitcoinTransactionsInfo txCount={block.tx_count} txs={txs} />
-      )}
+      <div className="space-y-5">
+        {(isLoadingBlock || isLoadingTxs) && <Skeleton className="h-8 w-1/4" />}
+        {!isLoadingBlock && block && (
+          <BitcoinTransactionsInfoHeader
+            txCount={block.tx_count}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        )}
+        {(isLoadingBlock || isLoadingTxs) &&
+          Array.from({ length: TXS_PAGE_SIZE }).map((_, i) => (
+            <BitcoinTransactionSkeleton key={i} />
+          ))}
+        {!isLoadingTxs && !isLoadingBlock && block && (
+          <BitcoinTransactionsInfo
+            txs={txs}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
+        )}
+      </div>
       {!isLoadingBlock && !block && (
-        <div>
-          <p>Failed to load block data.</p>
+        <div className="flex h-[150px] w-full items-center justify-center">
+          <p className="text-sm text-foreground/70">{t.errors.blockNotFound}</p>
         </div>
       )}
     </div>

@@ -23,5 +23,10 @@
     "fee": "Fee",
     "rate": "Rate",
     "noTransactions": "No transactions found."
+  },
+  "errors": {
+    "blockNotFound": "Block not found.",
+    "txNotFound": "Transaction not found.",
+    "addressNotFound": "Address not found."
   }
 }

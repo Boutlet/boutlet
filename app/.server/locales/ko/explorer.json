@@ -23,5 +23,10 @@
     "fee": "수수료",
     "rate": "비율",
     "noTransactions": "트랜잭션을 찾을 수 없습니다."
+  },
+  "errors": {
+    "blockNotFound": "블록을 찾을 수 없습니다.",
+    "txNotFound": "트랜잭션을 찾을 수 없습니다.",
+    "addressNotFound": "주소를 찾을 수 없습니다."
   }
 }
