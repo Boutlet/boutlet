@@ -82,8 +82,10 @@ export default function BitcoinBlockPage() {
     if (promiseBlock && promiseBlock instanceof Promise && isLoadingBlock) {
       promiseBlock
         .then((data) => {
-          setBlock(data);
-          setIsLoadingBlock(false);
+          document.startViewTransition(() => {
+            setBlock(data);
+            setIsLoadingBlock(false);
+          });
         })
         .catch((error) => {
           console.error('Error loading block:', error);
@@ -97,8 +99,10 @@ export default function BitcoinBlockPage() {
       setIsLoadingTxs(true);
       bitcoinBlockTxs(block.id, startIndex)
         .then((data) => {
-          setTxs(data);
-          setIsLoadingTxs(false);
+          document.startViewTransition(() => {
+            setTxs(data);
+            setIsLoadingTxs(false);
+          });
         })
         .catch((error) => {
           console.error('Error loading block transactions:', error);
@@ -120,7 +124,7 @@ export default function BitcoinBlockPage() {
       {isLoadingBlock && <BitcoinBlockInfoSkeleton />}
       {!isLoadingBlock && block && <BitcoinBlockInfo block={block} />}
       <div className="space-y-5">
-        {(isLoadingBlock || isLoadingTxs) && <Skeleton className="h-8 w-1/4" />}
+        {isLoadingBlock && <Skeleton className="h-8 w-1/4" />}
         {!isLoadingBlock && block && (
           <BitcoinTransactionsInfoHeader
             txCount={block.tx_count}
