@@ -80,3 +80,8 @@ export const bitcoinBlockTxs = async (hash: string, startIndex?: number) => {
   });
   return txs as unknown as Tx[];
 };
+
+export const bitcoinTxById = async (txid: string) => {
+  const tx = await bitcoin.transactions.getTx({ txid });
+  return tx;
+};

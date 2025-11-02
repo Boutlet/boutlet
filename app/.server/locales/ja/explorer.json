@@ -25,7 +25,15 @@
     "newlyGeneratedCoins": "新規生成コイン",
     "fee": "手数料",
     "rate": "レート",
-    "noTransactions": "トランザクションが見つかりません。"
+    "noTransactions": "トランザクションが見つかりません。",
+    "transactionDetails": "トランザクション詳細",
+    "txid": "トランザクションID",
+    "confirmed": "確認済み",
+    "unconfirmed": "未確認",
+    "txWeight": "トランザクションウェイト",
+    "txSize": "トランザクションサイズ",
+    "feeRate": "手数料率",
+    "transfers": "転送履歴"
   },
   "errors": {
     "blockNotFound": "ブロックが見つかりません。",

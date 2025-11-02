@@ -3,14 +3,15 @@ import { MdAccessTime } from 'react-icons/md';
 
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
+import { Link } from '~/components/ui/link';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { calcSatPerVb, toBtc } from '~/lib/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { toComma, truncateString } from '~/lib/utils';
 
+import BitcoinAddress from '../../components/bitcoin-address';
 import useBitcoinLayoutLoaderData from '../../hooks/use-bitcoin-layout-loader-data';
-import BitcoinAddress from './bitcoin-address';
 
 interface Props {
   tx: Tx;
@@ -28,10 +29,12 @@ export default function BitcoinTransaction({ tx }: Props) {
       {/* 해더 */}
       <div className="flex flex-col justify-between gap-1 bg-accent/40 px-5 py-4 @4xl:flex-row @4xl:items-center">
         <h3 className="flex items-center gap-1.5">
-          <p className="tracking-tight break-all">
-            <span className="@2xl:hidden">{truncateString(tx.txid, 32)}</span>
-            <span className="hidden @2xl:inline">{tx.txid}</span>
-          </p>
+          <Link to={{ pathname: `/blockchains/explorer/bitcoin/txs/${tx.txid}` }}>
+            <p className="tracking-tight break-all text-bitcoin hover:underline dark:text-bitcoin/90">
+              <span className="@2xl:hidden">{truncateString(tx.txid, 32)}</span>
+              <span className="hidden @2xl:inline">{tx.txid}</span>
+            </p>
+          </Link>
           <Button variant="ghost" size="icon-xs" onClick={() => copy(tx.txid)}>
             <CopyCheck className="text-foreground/70" isCopied={isCopied} />
           </Button>

@@ -28,7 +28,7 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
     <BlurFadeIn>
       <BlurFadeInContent key={block.height}>
         <div className={className}>
-          <h2 className="flex gap-3 text-2xl font-medium">
+          <h2 className="flex gap-3 text-xl font-medium">
             <span className="text-foreground/70">{t.explorer.block}</span>
             <span>{toComma(block.height)}</span>
           </h2>

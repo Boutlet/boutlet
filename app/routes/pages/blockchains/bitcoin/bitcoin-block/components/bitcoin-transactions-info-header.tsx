@@ -27,7 +27,7 @@ export default function BitcoinTransactionsInfoHeader({
         className,
       )}
     >
-      <h2 className="flex gap-3 text-2xl font-medium">
+      <h2 className="flex gap-3 text-xl font-medium">
         <span className="text-foreground/70">{t.explorer.transactions}</span>
         <span>{toComma(txCount)}</span>
       </h2>

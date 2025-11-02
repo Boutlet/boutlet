@@ -25,7 +25,15 @@
     "newlyGeneratedCoins": "새로 생성된 코인",
     "fee": "수수료",
     "rate": "비율",
-    "noTransactions": "트랜잭션을 찾을 수 없습니다."
+    "noTransactions": "트랜잭션을 찾을 수 없습니다.",
+    "transactionDetails": "트랜잭션 세부정보",
+    "txid": "트랜잭션 ID",
+    "confirmed": "승인된 거래",
+    "unconfirmed": "미승인 거래",
+    "txWeight": "트랜잭션 무게",
+    "txSize": "트랜잭션 크기",
+    "feeRate": "수수료 비율",
+    "transfers": "전송내역"
   },
   "errors": {
     "blockNotFound": "블록을 찾을 수 없습니다.",

@@ -1,5 +1,6 @@
 import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
 import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
+import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
 
 type BtcBlock = {
   id: string;
@@ -16,6 +17,11 @@ export function calcBlockUtilization(block: BtcBlock) {
     vSize, // 가상 크기 (vbytes)
     utilization: Number(utilization.toFixed(2)), // 0~100%
   };
+}
+
+export function calcTxVSize(tx: Tx) {
+  const vSize = Math.ceil(tx.weight / 4);
+  return vSize;
 }
 
 export function estimateNextBlockTimestamp(

@@ -25,7 +25,15 @@
     "newlyGeneratedCoins": "Newly Generated Coins",
     "fee": "Fee",
     "rate": "Rate",
-    "noTransactions": "No transactions found."
+    "noTransactions": "No transactions found.",
+    "transactionDetails": "Transaction Details",
+    "txid": "Transaction ID",
+    "confirmed": "Confirmed",
+    "unconfirmed": "Unconfirmed",
+    "txWeight": "Transaction Weight",
+    "txSize": "Transaction Size",
+    "feeRate": "Fee Rate",
+    "transfers": "Transfers"
   },
   "errors": {
     "blockNotFound": "Block not found.",
