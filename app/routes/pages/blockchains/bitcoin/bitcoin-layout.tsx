@@ -56,7 +56,7 @@ export default function BitcoinBlockPage() {
   }, [recommendedFee]);
 
   return (
-    <div className="@container relative pb-8">
+    <div className="@container relative pb-24 t:pb-8">
       <BitcoinHeader />
       <div className="flex justify-center">
         <div className="w-full px-4 py-8 @5xl:max-w-[1024px]">
