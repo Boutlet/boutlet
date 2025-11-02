@@ -23,7 +23,7 @@ export default function BitcoinTransactionsInfoHeader({
   return (
     <div
       className={cn(
-        'flex flex-col justify-between gap-3 t:flex-row t:items-center',
+        'flex flex-col justify-between gap-3 @2xl:flex-row @2xl:items-center',
         className,
       )}
     >

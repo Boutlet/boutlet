@@ -6,7 +6,6 @@ import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
-import { useMobileQuery } from '~/hooks/use-media-query';
 import { calcBlockUtilization, toBtc } from '~/lib/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { toComma, truncateString } from '~/lib/utils';
@@ -24,7 +23,6 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
   const { copy, isCopied } = useClipboard(1500);
   const weight = calcBlockUtilization(block);
   const sizeMb = block.size / (1024 * 1024);
-  const isMobile = useMobileQuery();
 
   return (
     <BlurFadeIn>
@@ -34,21 +32,22 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
             <span className="text-foreground/70">{t.explorer.block}</span>
             <span>{toComma(block.height)}</span>
           </h2>
-          <div className="my-4 grid grid-cols-1 gap-1 rounded-xl border p-5 t:grid-cols-[1fr_3fr] t:gap-4">
+          <div className="my-4 grid grid-cols-1 gap-1 rounded-xl border p-5 @4xl:grid-cols-[1fr_3fr] @4xl:gap-4">
             {/* Hash */}
             <div>
               <p className="text-foreground/70">{t.explorer.hash}</p>
             </div>
             <div className="flex items-center gap-1.5">
               <p className="tracking-tight">
-                {isMobile ? truncateString(block.id, 32) : block.id}
+                <span className="@2xl:hidden">{truncateString(block.id, 32)}</span>
+                <span className="hidden @2xl:inline">{block.id}</span>
               </p>
               <Button variant="ghost" size="icon-xs" onClick={() => copy(block.id)}>
                 <CopyCheck className="text-foreground/70" isCopied={isCopied} />
               </Button>
             </div>
             {/* Timestamp */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.timestamp}</p>
             </div>
             <time className="flex items-center gap-1.5">
@@ -61,14 +60,14 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
               </p>
             </time>
             {/* Transactions Count */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.transactions}</p>
             </div>
             <div className="flex items-center gap-2">
               <p>{toComma(block.tx_count)}</p>
             </div>
             {/* Block Size */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.size}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -78,7 +77,7 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
               </p>
             </div>
             {/* Block Weight */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.weight}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -88,7 +87,7 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
               </p>
             </div>
             {/* Block Usage */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.usage}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -99,7 +98,7 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
               </p>
             </div>
             {/* Avg Fee */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.avgFeeRate}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -111,7 +110,7 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
               </p>
             </div>
             {/* Total Fee */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.totalFee}</p>
             </div>
             <div className="flex items-center gap-2">
@@ -121,7 +120,7 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
               </p>
             </div>
             {/* Reward */}
-            <div className="mt-4 t:mt-0">
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.rewards}</p>
             </div>
             <div className="flex items-center gap-2">

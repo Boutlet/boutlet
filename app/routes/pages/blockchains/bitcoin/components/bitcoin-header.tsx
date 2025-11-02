@@ -53,23 +53,23 @@ export default function BitcoinHeader() {
         { 'shadow-sm': scrollY > 12, 'd:border-b dark:border-b': scrollY > 12 },
       )}
     >
-      <div className="flex w-full flex-col flex-wrap justify-between gap-2 t:flex-row t:items-center">
-        <div className="flex items-center justify-between gap-4 t:justify-start">
+      <div className="flex w-full flex-col flex-wrap justify-between gap-2 @2xl:flex-row @2xl:items-center">
+        <div className="flex items-center justify-between gap-4 @13xl:xl:justify-start">
           <Link
             to={{ pathname: '/blockchains/explorer' }}
             className="flex items-center gap-1"
           >
             <NetworkIcon
               network="bitcoin"
-              className="size-4 shrink-0 text-bitcoin t:size-6"
+              className="size-4 shrink-0 text-bitcoin @xl:size-6"
             />
-            <h1 className="text-base font-semibold t:text-lg">
+            <h1 className="text-base font-semibold @xl:text-lg">
               <span className="text-bitcoin/80">{t.networks.bitcoin}</span>
               <span className="ml-1 text-foreground/60">{t.navigation.explorer}</span>
             </h1>
           </Link>
           <div className="flex items-center gap-1.5 rounded-full bg-muted/50 px-3 py-1.5">
-            <p className="hidden text-xs text-foreground/60 t:block">
+            <p className="hidden text-xs text-foreground/60 @3xl:block">
               {t.explorer.bestFee}:
             </p>
             <p className="text-sm">
@@ -84,7 +84,7 @@ export default function BitcoinHeader() {
               )}
             </p>
             <Separator orientation="vertical" className="mx-1 h-4" />
-            <p className="hidden text-xs text-foreground/60 t:block">BTC:</p>
+            <p className="hidden text-xs text-foreground/60 @3xl:block">BTC:</p>
             <p className="text-sm">
               {isLoadingFee && <Skeleton className="h-4 w-10" />}
               {!isLoadingFee && recommendedFee && (
@@ -110,7 +110,7 @@ export default function BitcoinHeader() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <BitcoinSearch className="w-full t:min-w-90" />
+          <BitcoinSearch className="w-full @2xl:min-w-70 @4xl:min-w-90" />
         </div>
       </div>
     </aside>
