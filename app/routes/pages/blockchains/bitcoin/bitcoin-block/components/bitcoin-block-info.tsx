@@ -1,5 +1,4 @@
 import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
-import Big from 'big.js';
 import { MdAccessTime } from 'react-icons/md';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
@@ -8,7 +7,7 @@ import { Button } from '~/components/ui/button';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
-import { calcBlockUtilization } from '~/lib/bitcoin';
+import { calcBlockUtilization, toBtc } from '~/lib/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { toComma, truncateString } from '~/lib/utils';
 
@@ -86,7 +85,39 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
               <p>
                 <span>{toComma(block.weight)}</span>
                 <span className="ml-1 text-sm text-foreground/80">WU</span>
+              </p>
+            </div>
+            {/* Block Usage */}
+            <div className="mt-4 t:mt-0">
+              <p className="text-foreground/70">{t.explorer.usage}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <p>
+                <span>{toComma(weight.vSize)}</span>
+                <span className="ml-1 text-sm text-foreground/80">vB</span>
                 <span className="ml-2">({toComma(weight.utilization, 2)}%)</span>
+              </p>
+            </div>
+            {/* Avg Fee */}
+            <div className="mt-4 t:mt-0">
+              <p className="text-foreground/70">{t.explorer.avgFeeRate}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <p>
+                <span>
+                  {toComma(block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate)}
+                </span>
+                <span className="ml-1 text-sm text-foreground/80">sat/vB</span>
+              </p>
+            </div>
+            {/* Total Fee */}
+            <div className="mt-4 t:mt-0">
+              <p className="text-foreground/70">{t.explorer.totalFee}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <p>
+                <span>{toComma(toBtc(block.extras.totalFees), 8)}</span>
+                <span className="ml-1 text-sm text-foreground/80">BTC</span>
               </p>
             </div>
             {/* Reward */}
@@ -95,7 +126,7 @@ export default function BitcoinBlockInfo({ block, className }: Props) {
             </div>
             <div className="flex items-center gap-2">
               <p>
-                <span>{toComma(Big(block.extras.reward).div(1e8).toNumber(), 4)}</span>
+                <span>{toComma(toBtc(block.extras.reward), 8)}</span>
                 <span className="ml-1 text-sm text-foreground/80">BTC</span>
               </p>
             </div>

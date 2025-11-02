@@ -12,6 +12,7 @@ import Profile from './components/profile';
 const NO_MOBILE_BORDER_PATHNAMES: readonly string[] = [
   '/markets/crypto',
   '/collectibles/discover',
+  '/blockchains/explorer/bitcoin',
 ] as const;
 const CUSTOM_CLASSNAMES = {
   '/collectibles/collections':
@@ -30,7 +31,8 @@ export default function Header() {
         'transition-[border-bottom] duration-75',
         {
           'shadow-sm dark:border-b dark:shadow-none':
-            !NO_MOBILE_BORDER_PATHNAMES.includes(pathName) && scrollY > 8,
+            !NO_MOBILE_BORDER_PATHNAMES.filter((p) => pathName.indexOf(p) !== -1)
+              .length && scrollY > 8,
           'bg-background/95! d:bg-background!': scrollY > 8,
         },
         CUSTOM_CLASSNAMES[pathName],

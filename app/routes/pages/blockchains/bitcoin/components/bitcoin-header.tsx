@@ -1,11 +1,16 @@
 import type { FeesRecommended } from '@mempool/mempool.js/lib/interfaces/bitcoin/fees';
 import { useEffect, useState } from 'react';
 
+import { Currency, Language } from '~/common/config';
 import { Link } from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
+import { Separator } from '~/components/ui/separator';
 import { Skeleton } from '~/components/ui/skeleton';
+import useCalcFiat from '~/hooks/use-calc-fiat';
+import { useCurrency } from '~/hooks/use-currency';
+import { useLanguage } from '~/hooks/use-language';
 import { useScrollY } from '~/hooks/use-scroll';
-import { cn } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 import useBitcoinLayoutLoaderData from '../hooks/use-bitcoin-layout-loader-data';
 import BitcoinSearch from './bitcoin-search';
@@ -33,6 +38,11 @@ export default function BitcoinHeader() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseRecommendedFee]);
 
+  // 가격
+  const [language] = useLanguage();
+  const [currency] = useCurrency();
+  const calcFiat = useCalcFiat();
+
   const scrollY = useScrollY();
 
   return (
@@ -49,14 +59,19 @@ export default function BitcoinHeader() {
             to={{ pathname: '/blockchains/explorer' }}
             className="flex items-center gap-1"
           >
-            <NetworkIcon network="bitcoin" className="size-6 text-bitcoin" />
-            <h1 className="text-lg font-semibold">
+            <NetworkIcon
+              network="bitcoin"
+              className="size-4 shrink-0 text-bitcoin t:size-6"
+            />
+            <h1 className="text-base font-semibold t:text-lg">
               <span className="text-bitcoin/80">{t.networks.bitcoin}</span>
               <span className="ml-1 text-foreground/60">{t.navigation.explorer}</span>
             </h1>
           </Link>
           <div className="flex items-center gap-1.5 rounded-full bg-muted/50 px-3 py-1.5">
-            <p className="text-xs text-foreground/60">{t.explorer.bestFee}:</p>
+            <p className="hidden text-xs text-foreground/60 t:block">
+              {t.explorer.bestFee}:
+            </p>
             <p className="text-sm">
               {isLoadingFee && <Skeleton className="h-4 w-10" />}
               {!isLoadingFee && recommendedFee && (
@@ -65,6 +80,30 @@ export default function BitcoinHeader() {
                     {recommendedFee.halfHourFee}
                   </span>
                   <span className="ml-0.5 text-xs text-foreground/80">sat/vB</span>
+                </span>
+              )}
+            </p>
+            <Separator orientation="vertical" className="mx-1 h-4" />
+            <p className="hidden text-xs text-foreground/60 t:block">BTC:</p>
+            <p className="text-sm">
+              {isLoadingFee && <Skeleton className="h-4 w-10" />}
+              {!isLoadingFee && recommendedFee && (
+                <span>
+                  {currency === Currency.USD && (
+                    <span className="mr-0.5 text-xs text-foreground/80">$</span>
+                  )}
+                  {currency === Currency.KRW && language !== Language.KO && (
+                    <span className="mr-0.5 text-xs text-foreground/80">₩</span>
+                  )}
+                  {currency === Currency.JPY && (
+                    <span className="mr-0.5 text-xs text-foreground/80">¥</span>
+                  )}
+                  <span className="font-medium tracking-tight text-foreground">
+                    {toComma(calcFiat(1, currency, 'BTC'))}
+                  </span>
+                  {currency === Currency.KRW && language === Language.KO && (
+                    <span className="ml-0.5 text-xs text-foreground/80">원</span>
+                  )}
                 </span>
               )}
             </p>

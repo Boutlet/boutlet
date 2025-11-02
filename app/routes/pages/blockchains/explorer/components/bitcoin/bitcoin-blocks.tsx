@@ -13,7 +13,7 @@ import { Separator } from '~/components/ui/separator';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { useTimeAgo } from '~/hooks/use-time-ago';
-import { calcBlockUtilization } from '~/lib/bitcoin';
+import { calcBlockUtilization, toBtc } from '~/lib/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 
@@ -175,7 +175,7 @@ export default function BitcoinBlocks({
             const isJustBorn = isHead && beforeHeadHeight.current !== null;
             const sizeMb = block.size / (1024 * 1024);
             const weight = calcBlockUtilization(block);
-            const reward = block.extras.reward / 1e8;
+            const reward = toBtc(block.extras.reward);
 
             return (
               <PreviewCard key={block.id} delay={200} closeDelay={200}>
