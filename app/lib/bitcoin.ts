@@ -1,6 +1,8 @@
+import type { AddressTxsUtxo } from '@mempool/mempool.js/lib/interfaces/bitcoin/addresses';
 import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
 import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
 import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
+import { address, networks } from 'bitcoinjs-lib';
 
 type BtcBlock = {
   id: string;
@@ -125,4 +127,111 @@ export function calcSatPerVb(fee: number, weight: number): number {
   const vSize = Math.ceil(weight / 4);
   const satPerVb = fee / vSize;
   return Math.round(satPerVb * 100) / 100;
+}
+
+export const calcSatsFromUtxos = (utxos: AddressTxsUtxo[]): number => {
+  return utxos.reduce((acc, utxo) => acc + Number(utxo.value), 0);
+};
+
+type AddrType = 'P2PKH' | 'P2SH' | 'P2WPKH' | 'P2WSH' | 'P2TR' | 'Unknown';
+type Net = 'mainnet' | 'testnet' | 'regtest' | 'unknown';
+
+export function detectBitcoinAddress(addr: string): {
+  type: AddrType;
+  network: Net;
+  encoding: 'base58' | 'bech32' | 'unknown';
+  hrp?: string; // bc / tb / bcrt
+  witnessVersion?: number; // for bech32
+} {
+  // 1) Base58Check (legacy)
+  try {
+    const { version } = address.fromBase58Check(addr);
+    if (version === networks.bitcoin.pubKeyHash) {
+      return { type: 'P2PKH', network: 'mainnet', encoding: 'base58' };
+    }
+    if (version === networks.bitcoin.scriptHash) {
+      return { type: 'P2SH', network: 'mainnet', encoding: 'base58' };
+    }
+    if (version === networks.testnet.pubKeyHash) {
+      return { type: 'P2PKH', network: 'testnet', encoding: 'base58' };
+    }
+    if (version === networks.testnet.scriptHash) {
+      return { type: 'P2SH', network: 'testnet', encoding: 'base58' };
+    }
+    if (version === networks.regtest?.pubKeyHash) {
+      return { type: 'P2PKH', network: 'regtest', encoding: 'base58' };
+    }
+    if (version === networks.regtest?.scriptHash) {
+      return { type: 'P2SH', network: 'regtest', encoding: 'base58' };
+    }
+    return { type: 'Unknown', network: 'unknown', encoding: 'base58' };
+  } catch {
+    /* not base58 */
+  }
+
+  // 2) bech32 / bech32m (SegWit)
+  try {
+    const { version, data, prefix } = address.fromBech32(addr);
+    const progLen = data.length; // bytes
+    const network: Net =
+      prefix === 'bc'
+        ? 'mainnet'
+        : prefix === 'tb'
+          ? 'testnet'
+          : prefix === 'bcrt'
+            ? 'regtest'
+            : 'unknown';
+
+    // v0 rules
+    if (version === 0) {
+      if (progLen === 20)
+        return {
+          type: 'P2WPKH',
+          network,
+          encoding: 'bech32',
+          hrp: prefix,
+          witnessVersion: version,
+        };
+      if (progLen === 32)
+        return {
+          type: 'P2WSH',
+          network,
+          encoding: 'bech32',
+          hrp: prefix,
+          witnessVersion: version,
+        };
+      return {
+        type: 'Unknown',
+        network,
+        encoding: 'bech32',
+        hrp: prefix,
+        witnessVersion: version,
+      };
+    }
+
+    // v1 (bech32m) Taproot
+    if (version === 1 && progLen === 32) {
+      return {
+        type: 'P2TR',
+        network,
+        encoding: 'bech32',
+        hrp: prefix,
+        witnessVersion: version,
+      };
+    }
+
+    // future versions
+    return {
+      type: 'Unknown',
+      network,
+      encoding: 'bech32',
+      hrp: prefix,
+      witnessVersion: version,
+    };
+  } catch {
+    /* not bech32 */
+  }
+
+  // 3) unknown
+  return { type: 'Unknown', network: 'unknown', encoding: 'unknown' };
 }

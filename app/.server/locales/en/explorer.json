@@ -26,6 +26,7 @@
     "fee": "Fee",
     "rate": "Rate",
     "noTransactions": "No transactions found.",
+    "noTransactionsYet": "No transactions yet.",
     "transactionDetails": "Transaction Details",
     "txid": "Transaction ID",
     "confirmed": "Confirmed",
@@ -33,7 +34,13 @@
     "txWeight": "Transaction Weight",
     "txSize": "Transaction Size",
     "feeRate": "Fee Rate",
-    "transfers": "Transfers"
+    "transfers": "Transfers",
+    "addressDetails": "Address Details",
+    "address": "Address",
+    "addressType": "Address Type",
+    "balance": "Balance",
+    "totalReceived": "Total Received",
+    "totalSent": "Total Sent"
   },
   "errors": {
     "blockNotFound": "Block not found.",

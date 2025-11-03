@@ -26,6 +26,7 @@
     "fee": "手数料",
     "rate": "レート",
     "noTransactions": "トランザクションが見つかりません。",
+    "noTransactionsYet": "まだトランザクションがありません。",
     "transactionDetails": "トランザクション詳細",
     "txid": "トランザクションID",
     "confirmed": "確認済み",
@@ -33,7 +34,13 @@
     "txWeight": "トランザクションウェイト",
     "txSize": "トランザクションサイズ",
     "feeRate": "手数料率",
-    "transfers": "転送履歴"
+    "transfers": "転送履歴",
+    "addressDetails": "アドレス詳細",
+    "address": "アドレス",
+    "addressType": "アドレスの種類",
+    "balance": "残高",
+    "totalReceived": "総受取額",
+    "totalSent": "総送付額"
   },
   "errors": {
     "blockNotFound": "ブロックが見つかりません。",

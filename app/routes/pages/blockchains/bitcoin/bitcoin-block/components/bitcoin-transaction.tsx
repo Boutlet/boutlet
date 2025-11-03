@@ -65,7 +65,7 @@ export default function BitcoinTransaction({ tx }: Props) {
               <ul className="space-y-2">
                 {tx.vin.map((input, index) => (
                   <li key={index} className="flex justify-between">
-                    <BitcoinAddress address={input.prevout.scriptpubkey_address} />
+                    <BitcoinAddress address={input.prevout.scriptpubkey_address} isLink />
                     <p className="text-sm">
                       <span className="font-medium">
                         {toComma(toBtc(input.prevout.value), 8, 8)}
@@ -86,7 +86,7 @@ export default function BitcoinTransaction({ tx }: Props) {
               {tx.vout.map((output, index) =>
                 output.scriptpubkey_address ? (
                   <li key={index} className="flex justify-between">
-                    <BitcoinAddress address={output.scriptpubkey_address} />
+                    <BitcoinAddress address={output.scriptpubkey_address} isLink />
                     <p className="text-sm">
                       <span className="font-medium">
                         {toComma(toBtc(output.value), 8, 8)}

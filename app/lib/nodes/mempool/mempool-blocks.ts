@@ -85,3 +85,21 @@ export const bitcoinTxById = async (txid: string) => {
   const tx = await bitcoin.transactions.getTx({ txid });
   return tx;
 };
+
+export const bitcoinAddressById = async (address: string) => {
+  const addressData = await bitcoin.addresses.getAddress({ address });
+  return addressData;
+};
+
+export const bitcoinAddressTxs = async (address: string, afterTxid?: string) => {
+  const txs = await bitcoin.addresses.getAddressTxs({
+    address,
+    ...(afterTxid && { after_txid: afterTxid }),
+  });
+  return txs;
+};
+
+export const bitcoinAddressUtxos = async (address: string) => {
+  const utxos = await bitcoin.addresses.getAddressTxsUtxo({ address });
+  return utxos;
+};

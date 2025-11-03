@@ -246,7 +246,7 @@ export default function BitcoinBlocks({
                     </p>
                     {/* 아이디 */}
                     <p className="text-xs tracking-tight text-foreground/60">
-                      {t.blockchains.id}
+                      {t.blockchains.hash}
                     </p>
                     <div className="flex items-center gap-0.5">
                       <p className="text-xs text-foreground tabular-nums">

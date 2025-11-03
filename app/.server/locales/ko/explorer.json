@@ -26,6 +26,7 @@
     "fee": "수수료",
     "rate": "비율",
     "noTransactions": "트랜잭션을 찾을 수 없습니다.",
+    "noTransactionsYet": "아직 트랜잭션이 없습니다.",
     "transactionDetails": "트랜잭션 세부정보",
     "txid": "트랜잭션 ID",
     "confirmed": "승인된 거래",
@@ -33,7 +34,13 @@
     "txWeight": "트랜잭션 무게",
     "txSize": "트랜잭션 크기",
     "feeRate": "수수료 비율",
-    "transfers": "전송내역"
+    "transfers": "전송내역",
+    "addressDetails": "주소 세부정보",
+    "address": "주소",
+    "addressType": "주소 유형",
+    "balance": "잔액",
+    "totalReceived": "총 받은 금액",
+    "totalSent": "총 보낸 금액"
   },
   "errors": {
     "blockNotFound": "블록을 찾을 수 없습니다.",
