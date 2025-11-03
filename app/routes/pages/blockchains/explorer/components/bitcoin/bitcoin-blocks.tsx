@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
@@ -11,6 +11,7 @@ import {
 } from '~/components/ui/preview-card';
 import { Separator } from '~/components/ui/separator';
 import useClipboard from '~/hooks/use-clipboard';
+import useFeedParam from '~/hooks/use-feed-param';
 import { useLanguage } from '~/hooks/use-language';
 import { useTimeAgo } from '~/hooks/use-time-ago';
 import { calcBlockUtilization, toBtc } from '~/lib/bitcoin';
@@ -36,6 +37,9 @@ export default function BitcoinBlocks({
 }: Props) {
   const { t } = useExplorerLoaderData();
   const [language] = useLanguage();
+  const navigate = useNavigate();
+  const draggingRef = useRef(false);
+  const feed = useFeedParam();
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [constraints, setConstraints] = useState({ left: 0, right: 0 });
@@ -137,7 +141,14 @@ export default function BitcoinBlocks({
         dragConstraints={constraints}
         dragElastic={0.15}
         dragTransition={{ power: 0.15, timeConstant: 280 }}
-        /** 새 카드가 들어오면 나머지가 자연스럽게 "오른쪽으로" 밀리도록 레이아웃 애니메이션 */
+        onDragStart={() => {
+          draggingRef.current = true;
+        }}
+        onDragEnd={() => {
+          setTimeout(() => {
+            draggingRef.current = false;
+          }, 0);
+        }}
         layout
         transition={{ layout: { type: 'spring', stiffness: 420, damping: 32 } }}
       >
@@ -199,41 +210,50 @@ export default function BitcoinBlocks({
 
                   {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
                   <PreviewCardTrigger>
-                    <Link to={`/blockchains/explorer/bitcoin/blocks/${block.height}`}>
-                      <motion.div
-                        className={cn(
-                          'relative flex h-[100px] max-w-[80px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
-                          { 'outline-2 outline-offset-1 outline-bitcoin/50': isHead },
-                        )}
-                        /* spawn 애니메이션 */
-                        initial={isJustBorn ? { opacity: 0, scale: 0.85, y: -10 } : false}
-                        animate={
-                          isJustBorn
-                            ? {
-                                opacity: 1,
-                                scale: 1,
-                                y: 0,
-                                transition: {
-                                  type: 'spring',
-                                  stiffness: 480,
-                                  damping: 28,
-                                },
-                                background: utilGradient(weight.utilization),
-                              }
-                            : {
-                                transition: { duration: 0.45, ease: 'easeOut' },
-                                background: utilGradient(weight.utilization),
-                              }
+                    <motion.div
+                      className={cn(
+                        'relative flex h-[100px] max-w-[80px] min-w-[85px] cursor-pointer list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                        { 'outline-2 outline-offset-1 outline-bitcoin/50': isHead },
+                      )}
+                      /* spawn 애니메이션 */
+                      initial={isJustBorn ? { opacity: 0, scale: 0.85, y: -10 } : false}
+                      animate={
+                        isJustBorn
+                          ? {
+                              opacity: 1,
+                              scale: 1,
+                              y: 0,
+                              transition: {
+                                type: 'spring',
+                                stiffness: 480,
+                                damping: 28,
+                              },
+                              background: utilGradient(weight.utilization),
+                            }
+                          : {
+                              transition: { duration: 0.45, ease: 'easeOut' },
+                              background: utilGradient(weight.utilization),
+                            }
+                      }
+                      onClick={(e) => {
+                        if (draggingRef.current) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          return;
                         }
-                      >
-                        <p className="text-xs text-foreground/40">
-                          {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
-                          <span className="ml-[1px] text-[11px] tracking-tighter">
-                            sat/vB
-                          </span>
-                        </p>
-                      </motion.div>
-                    </Link>
+                        navigate({
+                          pathname: `/blockchains/explorer/bitcoin/blocks/${block.height}`,
+                          search: feed ? `?feed=${feed}` : '',
+                        });
+                      }}
+                    >
+                      <p className="text-xs text-foreground/40">
+                        {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
+                        <span className="ml-[1px] text-[11px] tracking-tighter">
+                          sat/vB
+                        </span>
+                      </p>
+                    </motion.div>
                   </PreviewCardTrigger>
                   {/* 블록 프리뷰 */}
                   <PreviewCardContent className="grid min-w-70 auto-rows-[16px] grid-cols-[minmax(auto,1fr)_2fr] items-center gap-2.5 p-3.5">

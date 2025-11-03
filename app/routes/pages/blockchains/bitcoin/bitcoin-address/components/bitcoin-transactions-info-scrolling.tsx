@@ -65,7 +65,7 @@ export default function BitcoinTransactionsInfoScrolling({
         <span>{toComma(txCount)}</span>
       </h2>
       <BlurFadeIn>
-        <BlurFadeInContent key={txs?.[0]?.txid ?? ''}>
+        <BlurFadeInContent key={`${address}-${txs?.[0]?.txid ?? ''}`}>
           <div className="my-4 space-y-7">
             {txs.length === 0 && (
               <p className="py-8 text-center text-muted-foreground">
@@ -76,8 +76,8 @@ export default function BitcoinTransactionsInfoScrolling({
           </div>
         </BlurFadeInContent>
         {additionalTxs.map((additionalTxsBatch) => (
-          <BlurFadeInContent key={additionalTxsBatch?.[0]?.txid ?? ''}>
-            <AdditionalTxs additionalTxs={additionalTxsBatch} />
+          <BlurFadeInContent key={`${address}-${additionalTxsBatch?.[0]?.txid ?? ''}`}>
+            <AdditionalTxs address={address} additionalTxs={additionalTxsBatch} />
           </BlurFadeInContent>
         ))}
       </BlurFadeIn>
@@ -87,9 +87,15 @@ export default function BitcoinTransactionsInfoScrolling({
   );
 }
 
-const AdditionalTxs = ({ additionalTxs }: { additionalTxs: Tx[] }) => {
+const AdditionalTxs = ({
+  address,
+  additionalTxs,
+}: {
+  address: string;
+  additionalTxs: Tx[];
+}) => {
   return (
-    <BlurFadeInContent key={additionalTxs?.[0]?.txid ?? ''}>
+    <BlurFadeInContent key={`${address}-${additionalTxs?.[0]?.txid ?? ''}`}>
       <div className="my-7 space-y-7">
         {additionalTxs.length > 0 &&
           additionalTxs.map((tx, i) => <BitcoinTransaction key={i} tx={tx} />)}
