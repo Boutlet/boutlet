@@ -26,6 +26,7 @@ export default function SearchInput({ onChange, className, ...props }: Props) {
         currentTarget: ref.current,
       } as BaseUIEvent<React.ChangeEvent<HTMLInputElement>>;
       onChange(syntheticEvent);
+      ref.current.focus();
     }
   };
 

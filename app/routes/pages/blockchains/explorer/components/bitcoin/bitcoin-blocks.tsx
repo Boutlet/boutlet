@@ -14,7 +14,7 @@ import useClipboard from '~/hooks/use-clipboard';
 import useFeedParam from '~/hooks/use-feed-param';
 import { useLanguage } from '~/hooks/use-language';
 import { useTimeAgo } from '~/hooks/use-time-ago';
-import { calcBlockUtilization, toBtc } from '~/lib/bitcoin';
+import { calcBlockUtilization, toBtc } from '~/lib/bitcoin/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 

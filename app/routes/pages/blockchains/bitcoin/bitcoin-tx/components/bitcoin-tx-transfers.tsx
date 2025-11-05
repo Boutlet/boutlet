@@ -1,7 +1,7 @@
 import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
-import { calcSatPerVb, toBtc } from '~/lib/bitcoin';
+import { calcSatPerVb, toBtc } from '~/lib/bitcoin/bitcoin';
 import { toComma } from '~/lib/utils';
 
 import BitcoinAddress from '../../components/bitcoin-address';

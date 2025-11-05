@@ -6,7 +6,7 @@ import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import useClipboard from '~/hooks/use-clipboard';
-import { detectBitcoinAddress, toBtc } from '~/lib/bitcoin';
+import { detectBitcoinAddress, toBtc } from '~/lib/bitcoin/bitcoin';
 import { toComma, truncateString } from '~/lib/utils';
 
 import useBitcoinLayoutLoaderData from '../../hooks/use-bitcoin-layout-loader-data';

@@ -6,7 +6,7 @@ import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
-import { calcBlockUtilization, toBtc } from '~/lib/bitcoin';
+import { calcBlockUtilization, toBtc } from '~/lib/bitcoin/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { toComma, truncateString } from '~/lib/utils';
 

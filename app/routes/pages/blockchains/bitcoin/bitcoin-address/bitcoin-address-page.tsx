@@ -13,7 +13,7 @@ import {
 import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { bitcoinAddressClientLoader } from '~/client/bitcoin.client';
-import { calcSatsFromUtxos } from '~/lib/bitcoin';
+import { calcSatsFromUtxos } from '~/lib/bitcoin/bitcoin';
 import { hydrateData } from '~/lib/hydrate';
 
 import BitcoinAddressInfo from './components/bitcoin-address-info';

@@ -79,7 +79,7 @@ export default function BitcoinBlockPage() {
 
   // * 데이터 로드
   useEffect(() => {
-    if (promiseBlock && promiseBlock instanceof Promise && isLoadingBlock) {
+    if (promiseBlock && promiseBlock instanceof Promise) {
       promiseBlock
         .then((data) => {
           document.startViewTransition(() => {

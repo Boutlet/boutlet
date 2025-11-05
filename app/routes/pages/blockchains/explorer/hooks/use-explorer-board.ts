@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useSSE } from '~/hooks/use-sse';
-import { estimateNextBlock } from '~/lib/bitcoin';
+import { estimateNextBlock } from '~/lib/bitcoin/bitcoin';
 
 import type {
   ClientBitcoinBlock,

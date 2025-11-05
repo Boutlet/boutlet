@@ -6,7 +6,7 @@ import { Button } from '~/components/ui/button';
 import { Link } from '~/components/ui/link';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
-import { calcSatPerVb, toBtc } from '~/lib/bitcoin';
+import { calcSatPerVb, toBtc } from '~/lib/bitcoin/bitcoin';
 import { getTimeAgo } from '~/lib/date';
 import { toComma, truncateString } from '~/lib/utils';
 

@@ -244,3 +244,9 @@ export const truncateString = (str: string, maxLength: number) => {
   const half = Math.floor((maxLength - 3) / 2);
   return str.slice(0, half) + '...' + str.slice(str.length - half);
 };
+
+// * 콤마형 숫자 숫자만 남기기
+export const sanitizeNumber = (value: string): string => {
+  if (!/^[\d,]+$/.test(value)) return value;
+  return value.replace(/,/g, '');
+};
