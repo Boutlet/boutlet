@@ -99,6 +99,10 @@ export default function BitcoinBlockPage() {
       setIsLoadingTxs(true);
       bitcoinBlockTxs(block.id, startIndex)
         .then((data) => {
+          if (txs[0]?.txid === data[0]?.txid) {
+            setIsLoadingTxs(false);
+            return;
+          }
           document.startViewTransition(() => {
             setTxs(data);
             setIsLoadingTxs(false);
@@ -111,6 +115,7 @@ export default function BitcoinBlockPage() {
     } else {
       setIsLoadingTxs(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [block, startIndex]);
 
   // ? Debug
