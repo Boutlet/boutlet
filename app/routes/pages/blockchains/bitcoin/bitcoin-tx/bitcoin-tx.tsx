@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
+  type MetaFunction,
   useLoaderData,
 } from 'react-router';
 
@@ -10,6 +11,7 @@ import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { bitcoinTxClientLoader } from '~/client/bitcoin.client';
 import { hydrateData } from '~/lib/hydrate';
+import { mergeMeta } from '~/lib/meta';
 
 import BitcoinTxInfo from './components/bitcoin-tx-info';
 import BitcoinTxInfoSkeleton from './components/bitcoin-tx-info-skeleton';
@@ -27,6 +29,10 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   );
 };
 clientLoader.hydrate = true as const;
+
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
+  return mergeMeta({ t: data.t, matches });
+};
 
 export default function BitcoinTx() {
   const { tx: promiseTx } = useLoaderData<typeof clientLoader>();

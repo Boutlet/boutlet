@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
+  type MetaFunction,
   useLoaderData,
 } from 'react-router';
 
@@ -13,6 +14,7 @@ import { bitcoinBlockClientLoader } from '~/client/bitcoin.client';
 import { Skeleton } from '~/components/ui/skeleton';
 import useQueries from '~/hooks/use-queries';
 import { hydrateData } from '~/lib/hydrate';
+import { mergeMeta } from '~/lib/meta';
 import { bitcoinBlockTxs } from '~/lib/nodes/mempool/mempool-blocks';
 
 import BitcoinBlockInfo from './components/bitcoin-block-info';
@@ -34,6 +36,10 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   );
 };
 clientLoader.hydrate = true as const;
+
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
+  return mergeMeta({ t: data.t, matches });
+};
 
 export default function BitcoinBlockPage() {
   const { t, block: promiseBlock } = useLoaderData<typeof clientLoader>();

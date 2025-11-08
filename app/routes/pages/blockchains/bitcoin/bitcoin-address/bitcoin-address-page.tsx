@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
+  type MetaFunction,
   useLoaderData,
 } from 'react-router';
 
@@ -15,6 +16,7 @@ import { control } from '~/.server/lib/utils';
 import { bitcoinAddressClientLoader } from '~/client/bitcoin.client';
 import { calcSatsFromUtxos } from '~/lib/bitcoin/bitcoin';
 import { hydrateData } from '~/lib/hydrate';
+import { mergeMeta } from '~/lib/meta';
 
 import BitcoinAddressInfo from './components/bitcoin-address-info';
 import BitcoinAddressInfoSkeleton from './components/bitcoin-address-info-skeleton';
@@ -31,6 +33,10 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   );
 };
 clientLoader.hydrate = true as const;
+
+export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
+  return mergeMeta({ t: data.t, matches });
+};
 
 export default function BitcoinAddressPage() {
   const {
@@ -96,14 +102,6 @@ export default function BitcoinAddressPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseTxs]);
-
-  // ? Debug
-  // useEffect(() => {
-  //   console.log('addressInfo', addressInfo);
-  //   console.log('utxos', utxos);
-  //   console.log('balanceSats', balanceSats);
-  //   console.log('txs', txs);
-  // }, [addressInfo, utxos, balanceSats, txs]);
 
   return (
     <div className="space-y-12">

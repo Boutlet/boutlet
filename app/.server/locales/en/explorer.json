@@ -7,6 +7,8 @@
     "title": "Blockchain Explorer",
     "searchPlaceholder": "Block, Transaction, Address",
     "bestFee": "Best Fee",
+    "fastFee": "Fast Fee",
+    "latestTransactions": "Latest Transactions",
     "block": "Block",
     "hash": "Hash",
     "height": "Height",

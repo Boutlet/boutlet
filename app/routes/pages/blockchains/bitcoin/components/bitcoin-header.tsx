@@ -56,7 +56,7 @@ export default function BitcoinHeader() {
       <div className="flex w-full flex-col flex-wrap justify-between gap-2 @2xl:flex-row @2xl:items-center">
         <div className="flex items-center justify-between gap-4 @13xl:xl:justify-start">
           <Link
-            to={{ pathname: '/blockchains/explorer' }}
+            to={{ pathname: '/blockchains/explorer/bitcoin' }}
             className="flex items-center gap-1"
           >
             <NetworkIcon

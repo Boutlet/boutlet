@@ -7,6 +7,8 @@
     "title": "블록체인 탐색",
     "searchPlaceholder": "블록, 트랜잭션, 주소",
     "bestFee": "최적 수수료",
+    "fastFee": "빠른 수수료",
+    "latestTransactions": "최근 트랜잭션",
     "block": "블록",
     "hash": "해시",
     "height": "높이",

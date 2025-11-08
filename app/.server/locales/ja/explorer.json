@@ -7,6 +7,8 @@
     "title": "ブロックチェーンエクスプローラー",
     "searchPlaceholder": "ブロック, トランザクション, アドレス",
     "bestFee": "最適手数料",
+    "fastFee": "高速手数料",
+    "latestTransactions": "最新のトランザクション",
     "block": "ブロック",
     "hash": "ハッシュ",
     "height": "高さ",

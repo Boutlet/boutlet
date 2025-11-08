@@ -26,7 +26,7 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
 };
 clientLoader.hydrate = true as const;
 
-export default function BitcoinBlockPage() {
+export default function BitcoinLayout() {
   const { recommendedFee: promiseRecommendedFee } = useLoaderData<typeof clientLoader>();
   const [recommendedFee, setRecommendedFee] = useState<FeesRecommended | null>(null);
   const [isLoadingFee, setIsLoadingFee] = useState(true);

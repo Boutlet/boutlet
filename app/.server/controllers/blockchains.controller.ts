@@ -41,3 +41,20 @@ export const blockchainLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize<ExplorerJson>(request, 'explorer');
   return { t };
 };
+
+export const bitcoinLoader = async ({ request }: LoaderFunctionArgs) => {
+  const bitcoinBlocks = getBitcoinLatestBlocks();
+  const bitcoinMempool = getBitcoinMempool();
+  const bitcoinFee = getBitcoinRecommendedFee();
+  const bitcoinHashrates = getBitcoinHashrate();
+  const bitcoinDifficulty = getBitcoinDifficulty();
+  const t = await localize<ExplorerJson>(request, 'explorer');
+  return {
+    t,
+    bitcoinBlocks,
+    bitcoinMempool,
+    bitcoinFee,
+    bitcoinHashrates,
+    bitcoinDifficulty,
+  };
+};
