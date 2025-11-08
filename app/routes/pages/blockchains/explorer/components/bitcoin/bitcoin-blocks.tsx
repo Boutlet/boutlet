@@ -189,9 +189,8 @@ export default function BitcoinBlocks({
             const reward = toBtc(block.extras.reward);
 
             return (
-              <PreviewCard key={block.id} delay={200} closeDelay={200}>
+              <PreviewCard key={`${block.height}-${i}`} delay={200} closeDelay={200}>
                 <motion.li
-                  key={block.id} // 고유 키 (가능하면 hash 사용)
                   className="flex flex-col items-center gap-1.5"
                   layout // 위치 변화(밀림) 애니메이션
                   /* 오래된 카드가 빠질 때를 대비한 exit (선택) */

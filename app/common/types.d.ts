@@ -22,6 +22,12 @@ export interface ItemsData<T = any> {
   items: T[];
 }
 
+// * SSE Hub 데이터 타입
+export interface SseHubData<T = any> {
+  topic: string;
+  data: T;
+}
+
 // * 타입 유틸리티
 export type TickerWs = ReturnType<typeof useWebSocket>;
 export type Toast = ReturnType<typeof useToast>;

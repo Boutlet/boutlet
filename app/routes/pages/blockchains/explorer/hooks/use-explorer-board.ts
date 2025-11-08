@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import type { SseHubData } from '~/common/types';
 import { useSSE } from '~/hooks/use-sse';
 import { estimateNextBlock } from '~/lib/bitcoin/bitcoin';
 
@@ -161,16 +162,16 @@ export const useExplorerBoard = ({
 
   // * SSE 연결
   const sseCallback = useCallback(
-    ({ data }: { data: { channel: string; items: any[]; ts: number } }) => {
-      switch (data.channel) {
+    ({ data }: { data: SseHubData<{ items: any[]; ts: number }> }) => {
+      switch (data.topic) {
         case 'bitcoin-latest-blocks':
-          setBitcoinBlocks(data.items.filter((block) => !!block && block.height));
+          setBitcoinBlocks(data.data.items.filter((block) => !!block && block.height));
           break;
         case 'ethereum-latest-blocks':
-          setEthereumBlocks(data.items.filter((block) => !!block && block.number));
+          setEthereumBlocks(data.data.items.filter((block) => !!block && block.number));
           break;
         case 'base-latest-blocks':
-          setBaseBlocks(data.items.filter((block) => !!block && block.number));
+          setBaseBlocks(data.data.items.filter((block) => !!block && block.number));
           break;
         default:
           break;
@@ -178,10 +179,7 @@ export const useExplorerBoard = ({
     },
     [],
   );
-  useSSE<{ channel: string; items: any[]; ts: number }>(
-    '/blockchain/blocks',
-    sseCallback,
-  );
+  useSSE<SseHubData<{ items: any[]; ts: number }>>('/blockchain/blocks', sseCallback);
 
   // * 비트코인 다음 블록 크기 예상
   const estimatedNextBitcoinBlock = useMemo(() => {
