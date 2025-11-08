@@ -52,6 +52,11 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         to: '/blockchains/explorer',
         desc: 'explorerDesc',
       },
+      {
+        name: 'bitcoin',
+        to: '/blockchains/explorer/bitcoin',
+        desc: 'bitcoinDesc',
+      },
     ],
   },
 ] as const;
