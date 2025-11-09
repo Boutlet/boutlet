@@ -1,4 +1,5 @@
 import { formatUnits } from 'ethers';
+import { AnimateNumber } from 'motion-plus/react';
 
 import { Separator } from '~/components/ui/separator';
 import { toComma } from '~/lib/utils';
@@ -22,7 +23,7 @@ export default function EvmInfo({ evmBlocks, stakingApr }: Props) {
       <div className="flex flex-col items-end space-y-0.5">
         <p className="text-sm text-foreground/60">{t.blockchains.latestBlock}</p>
         <p className="text-3xl font-medium tabular-nums">
-          {toComma(evmBlocks[0]?.number)}
+          <AnimateNumber>{evmBlocks[0]?.number}</AnimateNumber>
         </p>
       </div>
       <Separator orientation="vertical" />

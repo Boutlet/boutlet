@@ -1,3 +1,4 @@
+import { AnimateNumber } from 'motion-plus/react';
 import numbro from 'numbro';
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
@@ -33,7 +34,7 @@ export default function BitcoinInfo({
       <div className="flex flex-col items-end space-y-0.5">
         <p className="text-sm text-foreground/60">{t.blockchains.latestBlock}</p>
         <p className="text-3xl font-medium tabular-nums">
-          {toComma(bitcoinBlocks[0]?.height)}
+          <AnimateNumber>{bitcoinBlocks[0]?.height}</AnimateNumber>
         </p>
       </div>
       <Separator orientation="vertical" />
