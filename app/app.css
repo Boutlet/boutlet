@@ -153,7 +153,7 @@ body {
   --input: oklch(0.21 0.019 262.68);
   --ring: oklch(0.785 0.02 262.68);
   --bitcoin: oklch(0.7523 0.1663 62.59);
-  --ethereum: oklch(0.47103 0.11177 274.491);
+  --ethereum: oklch(53.13% 0.10262 275.718);
   --base-net: oklch(0.5282 0.2628 262.87);
 }
 

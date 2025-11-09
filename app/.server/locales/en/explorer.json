@@ -44,8 +44,15 @@
     "totalReceived": "Total Received",
     "totalSent": "Total Sent",
     "baseFee": "Base Fee",
-    "maxFee": "Max Fee",
-    "priority": "Priority"
+    "bestMaxFee": "Best Max Fee",
+    "bestPriority": "Best Priority"
+  },
+  "evmTxKinds": {
+    "CONTRACT_CREATION": "Contract Creation",
+    "ETH_TRANSFER": "ETH Transfer",
+    "NONCE_BUMP": "Nonce Bump",
+    "CONTRACT_CALL_LIKELY": "Contract Call",
+    "UNKNOWN": "Unknown"
   },
   "errors": {
     "blockNotFound": "Block not found.",

@@ -21,3 +21,11 @@ export const evmLatestBlocks = async (provider: JsonRpcProvider, limit: number =
   const blocks = await Promise.all(promises);
   return blocks;
 };
+
+export const evmBlockWithTransactions = async (
+  provider: JsonRpcProvider,
+  hashOrNumber: string | number,
+) => {
+  const block = await provider.getBlock(hashOrNumber, true);
+  return block;
+};

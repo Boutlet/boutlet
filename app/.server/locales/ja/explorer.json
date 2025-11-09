@@ -44,8 +44,15 @@
     "totalReceived": "総受取額",
     "totalSent": "総送付額",
     "baseFee": "基本手数料",
-    "maxFee": "最大手数料",
-    "priority": "優先手数料"
+    "bestMaxFee": "最適最大手数料",
+    "bestPriority": "最適優先手数料"
+  },
+  "evmTxKinds": {
+    "CONTRACT_CREATION": "コントラクト作成",
+    "ETH_TRANSFER": "ETH転送",
+    "NONCE_BUMP": "ノンスバンプ",
+    "CONTRACT_CALL_LIKELY": "コントラクト呼び出し",
+    "UNKNOWN": "不明"
   },
   "errors": {
     "blockNotFound": "ブロックが見つかりません。",

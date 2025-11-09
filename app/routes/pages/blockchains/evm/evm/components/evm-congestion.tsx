@@ -45,7 +45,7 @@ export default function EvmCongestion({ evmBlocks }: Props) {
       {!isMobile && <Separator orientation="vertical" />}
       {/* Max Fee Per Gas */}
       <div className="flex flex-col items-end space-y-0.5">
-        <p className="text-sm text-foreground/60">{t.explorer.maxFee}</p>
+        <p className="text-sm text-foreground/60">{t.explorer.bestMaxFee}</p>
         <p className="text-xl font-medium tabular-nums">
           {toComma(bestFee.maxFeePerGasGwei, 4, 4)}
           <span className="ml-0.5 text-base">Gwei</span>
@@ -53,7 +53,7 @@ export default function EvmCongestion({ evmBlocks }: Props) {
       </div>
       {/* 빠른 수수료 */}
       <div className="flex flex-col items-end space-y-0.5">
-        <p className="text-sm text-foreground/60">{t.explorer.priority}</p>
+        <p className="text-sm text-foreground/60">{t.explorer.bestPriority}</p>
         <p className="text-xl font-medium tabular-nums">
           {toComma(bestFee.priorityFeePerGasGwei, 4, 4)}
           <span className="ml-0.5 text-base">Gwei</span>

@@ -1,12 +1,17 @@
+import type { TransactionResponse } from 'ethers';
+import { useEffect, useMemo, useState } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
 
 import { evmLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { Skeleton } from '~/components/ui/skeleton';
 import { mergeMeta } from '~/lib/meta';
+import { evmProviderFromPools } from '~/lib/nodes/ethers/ethers';
+import { evmBlockWithTransactions } from '~/lib/nodes/ethers/ethers-blocks';
 
 import BlocksSkeleton from '../../explorer/components/blocks-skeleton';
 import EvmBlocks from '../../explorer/components/evm/evm-blocks';
+import EvmLatestTxs from '../components/evm-latest-txs';
 import EvmCongestion from './components/evm-congestion';
 import EvmInfo from './components/evm-info';
 import { useEvmBoard } from './hooks/use-evm-board';
@@ -34,6 +39,40 @@ export default function EvmPage() {
 
   const isLoading = !evmBlocks.length;
 
+  const latestBlock = useMemo(() => evmBlocks[0], [evmBlocks]);
+  const [txs, setTxs] = useState<TransactionResponse[]>([]);
+  const [isLoadingTxs, setIsLoadingTxs] = useState(true);
+  useEffect(() => {
+    if (latestBlock && latestBlock.transactions && latestBlock.transactions.length) {
+      setIsLoadingTxs(true);
+      evmProviderFromPools(network).then((provider) => {
+        evmBlockWithTransactions(provider, latestBlock.number)
+          .then((data) => {
+            if (txs[0]?.hash === data.prefetchedTransactions[0]?.hash) {
+              setIsLoadingTxs(false);
+              return;
+            }
+            document.startViewTransition(() => {
+              setTxs(data.prefetchedTransactions);
+              setIsLoadingTxs(false);
+            });
+          })
+          .catch((error) => {
+            console.error('Error loading block transactions:', error);
+            setIsLoadingTxs(false);
+          });
+      });
+    } else {
+      setIsLoadingTxs(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latestBlock]);
+
+  // ? Debug
+  useEffect(() => {
+    // console.log('txs', txs);
+  }, [txs]);
+
   return (
     <div>
       <div>
@@ -55,6 +94,14 @@ export default function EvmPage() {
           )}
           {!isLoading && <EvmInfo evmBlocks={evmBlocks} stakingApr={ethereumApr} />}
           {!isLoading && <EvmCongestion evmBlocks={evmBlocks} />}
+          {!isLoading && (
+            <EvmLatestTxs
+              network={network}
+              isLoading={isLoadingTxs}
+              latestBlock={latestBlock}
+              txs={txs}
+            />
+          )}
         </div>
       </div>
     </div>
