@@ -14,13 +14,12 @@ import { getTimeAgo } from '~/lib/date';
 import { classifyTxSync } from '~/lib/evm/evm';
 import { toComma, truncateString } from '~/lib/utils';
 
-import type { ClientEvmBlock } from '../../types/explorer';
 import useEvmLoaderData from '../evm/hooks/use-evm-loader-data';
 
 interface Props {
   network: string;
   isLoading: boolean;
-  latestBlock: ClientEvmBlock;
+  blockTimestamp: number;
   txs: TransactionResponse[];
   onRefresh: () => void;
 }
@@ -28,7 +27,7 @@ interface Props {
 export default function EvmLatestTxs({
   network,
   isLoading,
-  latestBlock,
+  blockTimestamp,
   txs,
   onRefresh,
 }: Props) {
@@ -84,10 +83,10 @@ export default function EvmLatestTxs({
           <MdAccessTime />
           <p className="flex items-center">
             <span key={timeKey}>
-              {getTimeAgo(new Date(latestBlock.timestamp * 1000), language)}
+              {getTimeAgo(new Date(blockTimestamp * 1000), language)}
             </span>
             <span className="ml-1 hidden @lg:inline">
-              ({new Date(latestBlock.timestamp * 1000).toLocaleString(language)})
+              ({new Date(blockTimestamp * 1000).toLocaleString(language)})
             </span>
           </p>
         </time>
@@ -103,7 +102,7 @@ export default function EvmLatestTxs({
             ))}
           </div>
         ) : (
-          <BlurFadeInContent key={latestBlock.number} className="px-4 py-4.5 @lg:px-6">
+          <BlurFadeInContent key={blockTimestamp} className="px-4 py-4.5 @lg:px-6">
             {txs.map((tx) => (
               <div key={tx.hash} className="flex justify-between gap-4 py-2">
                 <Link

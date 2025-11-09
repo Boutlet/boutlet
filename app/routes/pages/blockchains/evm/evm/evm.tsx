@@ -41,10 +41,14 @@ export default function EvmPage() {
 
   const latestBlock = useMemo(() => evmBlocks[0], [evmBlocks]);
   const [latestTxsBlockNumber, setLatestTxsBlockNumber] = useState<number | null>(null);
+  const [latestTxsBlockTimestamp, setLatestTxsBlockTimestamp] = useState<number | null>(
+    null,
+  );
   const initializedLatestTxsBlockNumber = useRef(false);
   useEffect(() => {
     if (latestBlock && !initializedLatestTxsBlockNumber.current) {
       setLatestTxsBlockNumber(latestBlock.number);
+      setLatestTxsBlockTimestamp(latestBlock.timestamp);
       initializedLatestTxsBlockNumber.current = true;
     }
   }, [latestBlock]);
@@ -80,6 +84,7 @@ export default function EvmPage() {
     if (latestBlock) {
       if (latestBlock.number === latestTxsBlockNumber) return;
       setLatestTxsBlockNumber(latestBlock.number);
+      setLatestTxsBlockTimestamp(latestBlock.timestamp);
     }
   };
 
@@ -113,7 +118,7 @@ export default function EvmPage() {
             <EvmLatestTxs
               network={network}
               isLoading={isLoadingTxs}
-              latestBlock={latestBlock}
+              blockTimestamp={latestTxsBlockTimestamp ?? 0}
               txs={txs}
               onRefresh={handleRefreshTxs}
             />
