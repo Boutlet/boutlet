@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Network } from '~/common/network';
 import type { SseHubData } from '~/common/types';
@@ -20,16 +20,14 @@ export const useEvmBoard = ({
   // * 데이터 및 초기화
   const [evmBlocks, setEvmBlocks] = useState<ClientEvmBlock[]>([]);
   const [ethereumApr, setEthereumApr] = useState<ClientEthereumApr | null>(null);
-  const initializedEvmBlocks = useRef(false);
   useEffect(() => {
-    if (initialEvmBlocks instanceof Promise && !initializedEvmBlocks.current) {
+    if (initialEvmBlocks instanceof Promise) {
       initialEvmBlocks
         .then(({ items }) => {
           if (!items) return;
           document.startViewTransition(() => {
             setEvmBlocks(items.filter((block) => !!block && block.number));
           });
-          initializedEvmBlocks.current = true;
         })
         .catch((error) => {
           console.error(error);
@@ -66,6 +64,12 @@ export const useEvmBoard = ({
     `/blockchain/blocks?network=${network}`,
     sseCallback,
   );
+
+  // * 네트워크 변경 시 초기화
+  useEffect(() => {
+    setEvmBlocks([]);
+    setEthereumApr(null);
+  }, [network]);
 
   return {
     evmBlocks,

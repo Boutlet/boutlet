@@ -88,13 +88,22 @@ export default function EvmPage() {
     }
   };
 
+  // * 네트워크 변경 시 초기화
+  useEffect(() => {
+    setTxs([]);
+    setIsLoadingTxs(true);
+    setLatestTxsBlockNumber(null);
+    setLatestTxsBlockTimestamp(null);
+    initializedLatestTxsBlockNumber.current = false;
+  }, [network]);
+
   // ? Debug
   useEffect(() => {
     // console.log('txs', txs);
   }, [txs]);
 
   return (
-    <div>
+    <div key={network}>
       <div>
         {evmBlocks.length ? (
           <EvmBlocks network={network} evmBlocks={evmBlocks} className="pl-4 @lg:pl-8" />
