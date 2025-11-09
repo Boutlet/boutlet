@@ -45,7 +45,12 @@
     "totalSent": "総送付額",
     "baseFee": "基本手数料",
     "bestMaxFee": "最適最大手数料",
-    "bestPriority": "最適優先手数料"
+    "bestPriority": "最適優先手数料",
+    "gasUsed": "使用済みガス",
+    "gasLimit": "ガスリミット",
+    "baseFeePerGas": "ガスあたりの基本手数料",
+    "burntFees": "焼却手数料",
+    "contract": "コントラクト"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "コントラクト作成",

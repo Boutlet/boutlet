@@ -20,11 +20,8 @@ export default function BitcoinHeader() {
   const [recommendedFee, setRecommendedFee] = useState<FeesRecommended | null>(null);
   const [isLoadingFee, setIsLoadingFee] = useState(true);
   useEffect(() => {
-    if (
-      promiseRecommendedFee &&
-      promiseRecommendedFee instanceof Promise &&
-      isLoadingFee
-    ) {
+    setIsLoadingFee(true);
+    if (promiseRecommendedFee && promiseRecommendedFee instanceof Promise) {
       promiseRecommendedFee
         .then((data) => {
           setRecommendedFee(data);

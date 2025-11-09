@@ -45,7 +45,12 @@
     "totalSent": "Total Sent",
     "baseFee": "Base Fee",
     "bestMaxFee": "Best Max Fee",
-    "bestPriority": "Best Priority"
+    "bestPriority": "Best Priority",
+    "gasUsed": "Gas Used",
+    "gasLimit": "Gas Limit",
+    "baseFeePerGas": "Base Fee Per Gas",
+    "burntFees": "Burnt Fees",
+    "contract": "Contract"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "Contract Creation",

@@ -37,9 +37,10 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   };
 };
 
-export const blockchainLoader = async ({ request }: LoaderFunctionArgs) => {
+export const blockchainLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const network = params.network;
   const t = await localize<ExplorerJson>(request, 'explorer');
-  return { t };
+  return { t, network };
 };
 
 export const bitcoinLayoutLoader = async ({ request }: LoaderFunctionArgs) => {
