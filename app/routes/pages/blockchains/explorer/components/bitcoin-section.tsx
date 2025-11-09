@@ -133,7 +133,7 @@ export default function BitcoinSection({
                       <FaCaretDown className="size-2" />
                     )}
                     <p className="ml-0.5 text-base font-medium tabular-nums">
-                      {toComma(bitcoinDifficulty.nextEstimatedChangePercent, 2)}
+                      {toComma(Math.abs(bitcoinDifficulty.nextEstimatedChangePercent), 2)}
                     </p>
                     <span className="text-sm">%</span>
                   </div>
