@@ -43,7 +43,9 @@
     "balance": "Balance",
     "totalReceived": "Total Received",
     "totalSent": "Total Sent",
-    "baseFee": "Base Fee"
+    "baseFee": "Base Fee",
+    "maxFee": "Max Fee",
+    "priority": "Priority"
   },
   "errors": {
     "blockNotFound": "Block not found.",

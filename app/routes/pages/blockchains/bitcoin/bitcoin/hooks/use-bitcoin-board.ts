@@ -12,7 +12,7 @@ import type {
   ClientBitcoinMempool,
 } from '../../../types/explorer';
 
-interface UseExplorerBoardArgs {
+interface UseBitcoinBoardArgs {
   initialBitcoinBlocks: Promise<{ items: ClientBitcoinBlock[] }>;
   initialBitcoinMempool: Promise<ClientBitcoinMempool>;
   initialBitcoinFee: Promise<ClientBitcoinFee>;
@@ -26,7 +26,7 @@ export const useBitcoinBoard = ({
   initialBitcoinFee,
   promiseBitcoinHashrates,
   promiseBitcoinDifficulty,
-}: UseExplorerBoardArgs) => {
+}: UseBitcoinBoardArgs) => {
   // * 데이터 및 초기화
   const [bitcoinBlocks, setBitcoinBlocks] = useState<ClientBitcoinBlock[]>([]);
   const [bitcoinMempool, setBitcoinMempool] = useState<ClientBitcoinMempool | null>(null);

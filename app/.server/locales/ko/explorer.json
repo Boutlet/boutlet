@@ -43,7 +43,9 @@
     "balance": "잔액",
     "totalReceived": "총 받은 금액",
     "totalSent": "총 보낸 금액",
-    "baseFee": "기본 수수료"
+    "baseFee": "기본 수수료",
+    "maxFee": "최대 수수료",
+    "priority": "우선 수수료"
   },
   "errors": {
     "blockNotFound": "블록을 찾을 수 없습니다.",

@@ -1,12 +1,12 @@
 import { type LoaderFunctionArgs, Outlet } from 'react-router';
 
-import { evmLoader } from '~/.server/controllers/blockchains.controller';
+import { evmLayoutLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 
 import EvmHeader from './components/evm-header';
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  return control(evmLoader, args);
+  return control(evmLayoutLoader, args);
 };
 
 export default function EvmLayout() {

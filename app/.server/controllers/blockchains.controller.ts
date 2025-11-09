@@ -88,7 +88,7 @@ export const evmLoader = async ({ request, params }: LoaderFunctionArgs) => {
     redirect('/blockchains/explorer');
   }
   const evmBlocks = getEvmLatestBlocks(network as Network);
-  const ethereumApr = getLidoApr();
+  const ethereumApr = network === 'ethereum' ? getLidoApr() : null;
   const t = await localize<ExplorerJson>(request, 'explorer');
   return {
     t,
