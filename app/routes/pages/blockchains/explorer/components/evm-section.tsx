@@ -1,6 +1,9 @@
 import { formatUnits } from 'ethers';
+import { FaArrowRight } from 'react-icons/fa';
 
 import type { Network } from '~/common/network';
+import { Button } from '~/components/ui/button';
+import { Link } from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
@@ -37,7 +40,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
 
   return (
     <section className="@container flex flex-col rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
-      <div className="mb-4 p-3 @md:px-4">
+      <div className="mb-4 flex items-center justify-between p-3 @md:px-4">
         <h2 className="flex items-center gap-1.5 text-xl font-medium">
           <NetworkIcon
             network={network}
@@ -45,6 +48,11 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
           />
           {t.networks[network]}
         </h2>
+        <Link to={{ pathname: `/blockchains/explorer/${network}` }}>
+          <Button variant="ghost" size="icon-sm-fit" className="text-foreground/80">
+            <FaArrowRight />
+          </Button>
+        </Link>
       </div>
       {isLoading ? (
         <ChainInfoSkeleton className="mb-11" />

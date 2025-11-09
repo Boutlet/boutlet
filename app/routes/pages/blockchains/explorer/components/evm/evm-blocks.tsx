@@ -1,6 +1,7 @@
 import { formatUnits } from 'ethers';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import type { Network } from '~/common/network';
 import CopyCheck from '~/components/motion/icons/copy-check';
@@ -11,9 +12,10 @@ import {
   PreviewCardTrigger,
 } from '~/components/ui/preview-card';
 import useClipboard from '~/hooks/use-clipboard';
+import useFeedParam from '~/hooks/use-feed-param';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
-import { calcEvmBlockUtilization } from '~/lib/evm';
+import { calcEvmBlockUtilization } from '~/lib/evm/evm';
 import { cn, toComma } from '~/lib/utils';
 
 import type { ClientEvmBlock } from '../../../types/explorer';
@@ -28,6 +30,9 @@ interface Props {
 export default function EvmBlocks({ network, evmBlocks, className }: Props) {
   const { t } = useExplorerLoaderData();
   const [language] = useLanguage();
+  const navigate = useNavigate();
+  const draggingRef = useRef(false);
+  const feed = useFeedParam();
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [constraints, setConstraints] = useState({ left: 0, right: 0 });
@@ -117,7 +122,14 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
         dragConstraints={constraints}
         dragElastic={0.15}
         dragTransition={{ power: 0.15, timeConstant: 280 }}
-        /** 새 카드가 들어오면 나머지가 자연스럽게 "오른쪽으로" 밀리도록 레이아웃 애니메이션 */
+        onDragStart={() => {
+          draggingRef.current = true;
+        }}
+        onDragEnd={() => {
+          setTimeout(() => {
+            draggingRef.current = false;
+          }, 0);
+        }}
         layout
         transition={{ layout: { type: 'spring', stiffness: 420, damping: 32 } }}
       >
@@ -151,7 +163,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                   <PreviewCardTrigger>
                     <motion.div
                       className={cn(
-                        'relative flex h-[100px] max-w-[85px] min-w-[85px] list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                        'relative flex h-[100px] max-w-[85px] min-w-[85px] cursor-pointer list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
                         { 'outline-ethereum/50': network === 'ethereum' },
                         { 'outline-base-net/50': network === 'base' },
                         { 'outline-2 outline-offset-1': isHead },
@@ -172,6 +184,17 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                               background: utilGradient(calcEvmBlockUtilization(block)),
                             }
                       }
+                      onClick={(e) => {
+                        if (draggingRef.current) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          return;
+                        }
+                        navigate({
+                          pathname: `/blockchains/explorer/${network}/blocks/${block.number}`,
+                          search: feed ? `?feed=${feed}` : '',
+                        });
+                      }}
                     >
                       <p className="text-[11px] text-foreground/40">
                         {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 4)}

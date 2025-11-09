@@ -42,7 +42,8 @@
     "addressType": "Address Type",
     "balance": "Balance",
     "totalReceived": "Total Received",
-    "totalSent": "Total Sent"
+    "totalSent": "Total Sent",
+    "baseFee": "Base Fee"
   },
   "errors": {
     "blockNotFound": "Block not found.",

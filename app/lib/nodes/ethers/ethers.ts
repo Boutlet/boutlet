@@ -2,6 +2,7 @@ import CryptoJS from 'crypto-js';
 import { JsonRpcProvider } from 'ethers';
 
 import { Network } from '~/common/network';
+import { getEvmRpcUrls, setEvmRpcStatus } from '~/lib/evm/evm-pools';
 
 const { AES, enc } = CryptoJS;
 
@@ -40,4 +41,29 @@ export const evmProvider = (network: Network) => {
   const provider = EVM_PROVIDERS[network];
   if (!provider) throw new Error(`EVM provider not found for network: ${network}`);
   return provider;
+};
+
+const liveEvmProviders: { [key in Network]?: JsonRpcProvider } = {};
+
+export const evmProviderFromPools = async (network: Network) => {
+  if (liveEvmProviders[network]) {
+    return liveEvmProviders[network]!;
+  }
+  const urls = getEvmRpcUrls(network);
+  for (const url of urls) {
+    try {
+      const provider = new JsonRpcProvider(url, {
+        name: EVM_NETWORKS[network]!,
+        chainId: EVM_CHAIN_ID[network]!,
+      });
+      // 간단한 요청으로 연결 테스트
+      await provider.getBlockNumber();
+      liveEvmProviders[network] = provider;
+      return provider;
+    } catch (error) {
+      console.warn(`EVM RPC URL failed: ${url}`, error);
+      setEvmRpcStatus(network, url, 0); // 사용 불가로 표시
+      continue;
+    }
+  }
 };

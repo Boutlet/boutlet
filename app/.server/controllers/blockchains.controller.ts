@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from 'react-router';
+import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { Network } from '~/common/network';
 
@@ -42,6 +42,15 @@ export const blockchainLoader = async ({ request }: LoaderFunctionArgs) => {
   return { t };
 };
 
+export const bitcoinLayoutLoader = async ({ request }: LoaderFunctionArgs) => {
+  const recommendedFee = getBitcoinRecommendedFee();
+  const t = await localize<ExplorerJson>(request, 'explorer');
+  return {
+    t,
+    recommendedFee,
+  };
+};
+
 export const bitcoinLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinBlocks = getBitcoinLatestBlocks();
   const bitcoinMempool = getBitcoinMempool();
@@ -56,5 +65,35 @@ export const bitcoinLoader = async ({ request }: LoaderFunctionArgs) => {
     bitcoinFee,
     bitcoinHashrates,
     bitcoinDifficulty,
+  };
+};
+
+export const evmLayoutLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const { network } = params;
+  if (!network || !(network in Network)) {
+    redirect('/blockchains/explorer');
+  }
+  const evmBlocks = getEvmLatestBlocks(network as Network);
+  const t = await localize<ExplorerJson>(request, 'explorer');
+  return {
+    t,
+    network: network as Network,
+    evmBlocks,
+  };
+};
+
+export const evmLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const { network } = params;
+  if (!network || !(network in Network)) {
+    redirect('/blockchains/explorer');
+  }
+  const evmBlocks = getEvmLatestBlocks(network as Network);
+  const ethereumApr = getLidoApr();
+  const t = await localize<ExplorerJson>(request, 'explorer');
+  return {
+    t,
+    network: network as Network,
+    evmBlocks,
+    ethereumApr,
   };
 };

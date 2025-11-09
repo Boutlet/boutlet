@@ -42,7 +42,8 @@
     "addressType": "アドレスの種類",
     "balance": "残高",
     "totalReceived": "総受取額",
-    "totalSent": "総送付額"
+    "totalSent": "総送付額",
+    "baseFee": "基本手数料"
   },
   "errors": {
     "blockNotFound": "ブロックが見つかりません。",
