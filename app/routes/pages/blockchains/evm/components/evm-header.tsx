@@ -22,7 +22,8 @@ export default function EvmHeader() {
   const [isLoadingBlocks, setIsLoadingBlocks] = useState(true);
 
   useEffect(() => {
-    if (promiseEvmBlocks && promiseEvmBlocks instanceof Promise && isLoadingBlocks) {
+    setIsLoadingBlocks(true);
+    if (promiseEvmBlocks && promiseEvmBlocks instanceof Promise) {
       promiseEvmBlocks
         .then((data) => {
           if (data.items) {
@@ -36,12 +37,7 @@ export default function EvmHeader() {
         });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ? Debug
-  useEffect(() => {
-    // console.log('evmBlocks', evmBlocks);
-  }, [evmBlocks]);
+  }, [promiseEvmBlocks]);
 
   const bestFee = useEvmBestFee(evmBlocks, {
     maxBlocks: 10,
@@ -56,6 +52,7 @@ export default function EvmHeader() {
 
   return (
     <aside
+      key={network}
       className={cn(
         'sticky top-[var(--header-m-h)] z-10 t:top-[var(--header-t-h)] d:top-[var(--header-d-h)]',
         '@container bg-background/95 px-4 py-2 transition-[border-bottom] duration-75 t:py-3 d:bg-background d:shadow-none dark:shadow-none',
