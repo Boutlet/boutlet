@@ -1,5 +1,5 @@
 import type { TransactionResponse } from 'ethers';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
 
 import { evmLoader } from '~/.server/controllers/blockchains.controller';
@@ -40,13 +40,21 @@ export default function EvmPage() {
   const isLoading = !evmBlocks.length;
 
   const latestBlock = useMemo(() => evmBlocks[0], [evmBlocks]);
+  const [latestTxsBlockNumber, setLatestTxsBlockNumber] = useState<number | null>(null);
+  const initializedLatestTxsBlockNumber = useRef(false);
+  useEffect(() => {
+    if (latestBlock && !initializedLatestTxsBlockNumber.current) {
+      setLatestTxsBlockNumber(latestBlock.number);
+      initializedLatestTxsBlockNumber.current = true;
+    }
+  }, [latestBlock]);
   const [txs, setTxs] = useState<TransactionResponse[]>([]);
   const [isLoadingTxs, setIsLoadingTxs] = useState(true);
   useEffect(() => {
-    if (latestBlock && latestBlock.transactions && latestBlock.transactions.length) {
+    if (latestTxsBlockNumber) {
       setIsLoadingTxs(true);
       evmProviderFromPools(network).then((provider) => {
-        evmBlockWithTransactions(provider, latestBlock.number)
+        evmBlockWithTransactions(provider, latestTxsBlockNumber)
           .then((data) => {
             if (txs[0]?.hash === data.prefetchedTransactions[0]?.hash) {
               setIsLoadingTxs(false);
@@ -66,7 +74,14 @@ export default function EvmPage() {
       setIsLoadingTxs(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latestBlock]);
+  }, [latestTxsBlockNumber]);
+
+  const handleRefreshTxs = () => {
+    if (latestBlock) {
+      if (latestBlock.number === latestTxsBlockNumber) return;
+      setLatestTxsBlockNumber(latestBlock.number);
+    }
+  };
 
   // ? Debug
   useEffect(() => {
@@ -100,6 +115,7 @@ export default function EvmPage() {
               isLoading={isLoadingTxs}
               latestBlock={latestBlock}
               txs={txs}
+              onRefresh={handleRefreshTxs}
             />
           )}
         </div>

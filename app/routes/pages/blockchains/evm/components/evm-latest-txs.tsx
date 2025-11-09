@@ -1,8 +1,11 @@
 import { formatUnits, type TransactionResponse } from 'ethers';
+import { useEffect, useState } from 'react';
+import { LuRefreshCw } from 'react-icons/lu';
 import { MdAccessTime } from 'react-icons/md';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import { Link } from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
@@ -19,9 +22,16 @@ interface Props {
   isLoading: boolean;
   latestBlock: ClientEvmBlock;
   txs: TransactionResponse[];
+  onRefresh: () => void;
 }
 
-export default function EvmLatestTxs({ network, isLoading, latestBlock, txs }: Props) {
+export default function EvmLatestTxs({
+  network,
+  isLoading,
+  latestBlock,
+  txs,
+  onRefresh,
+}: Props) {
   const { t } = useEvmLoaderData();
   const [language] = useLanguage();
   const isMobile = useMobileQuery();
@@ -42,14 +52,40 @@ export default function EvmLatestTxs({ network, isLoading, latestBlock, txs }: P
     return <Badge variant={variant()}>{t.evmTxKinds[kind]}</Badge>;
   };
 
+  // 타임키 (시간 리렌더링용)
+  const [timeKey, setTimeKey] = useState(Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeKey(Date.now());
+    }, 1_000); // 1초마다 갱신
+    return () => {
+      clearInterval(interval);
+    };
+  }, []);
+
   return (
     <section className="rounded-xl border bg-muted/20 dark:bg-muted/30">
       <div className="flex items-center justify-between border-b px-4 py-4.5 @lg:px-6">
-        <h3 className="text-base text-foreground/70">{t.explorer.latestTransactions}</h3>
+        <div className="flex items-center gap-1.5">
+          <h3 className="text-base text-foreground/70">
+            {t.explorer.latestTransactions}
+          </h3>
+          <Button
+            variant="ghost"
+            size="icon-sm-fit"
+            className="text-foreground/90"
+            onClick={onRefresh}
+            disabled={isLoading}
+          >
+            <LuRefreshCw />
+          </Button>
+        </div>
         <time className="flex items-center gap-1.5 text-sm text-foreground/70">
           <MdAccessTime />
           <p className="flex items-center">
-            <span>{getTimeAgo(new Date(latestBlock.timestamp * 1000), language)}</span>
+            <span key={timeKey}>
+              {getTimeAgo(new Date(latestBlock.timestamp * 1000), language)}
+            </span>
             <span className="ml-1 hidden @lg:inline">
               ({new Date(latestBlock.timestamp * 1000).toLocaleString(language)})
             </span>

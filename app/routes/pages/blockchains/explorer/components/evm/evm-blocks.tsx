@@ -108,6 +108,17 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
     beforeHeadNumber.current = evmBlocks[0].number;
   }, [evmBlocks]);
 
+  // 타임키 (시간 리렌더링용)
+  const [timeKey, setTimeKey] = useState(Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeKey(Date.now());
+    }, 1_000); // 1초마다 갱신
+    return () => {
+      clearInterval(interval);
+    };
+  }, []);
+
   return (
     <div
       ref={containerRef}
@@ -277,6 +288,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
 
                   {/* 카드 하단: 타임스탬프 */}
                   <p
+                    key={`${block.number}-${timeKey}`}
                     className={cn(
                       'text-xs tracking-tight text-muted-foreground/80 tabular-nums',
                       { 'tracking-tighter': language === 'en' },
