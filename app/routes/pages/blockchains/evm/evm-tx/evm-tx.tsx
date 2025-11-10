@@ -125,13 +125,15 @@ export default function EvmTx() {
         <EvmTxInfo network={network} tx={tx} receipt={receipt} block={block} />
       )}
       {!isLoading && tx && <EvmTxTransfers network={network} tx={tx} />}
-      {!isLoading && receipt && erc20Transfers && (
-        <EvmTxTokenTransfers
-          network={network}
-          erc20Transfers={erc20Transfers}
-          erc721Transfers={erc721Transfers}
-        />
-      )}
+      {!isLoading &&
+        receipt &&
+        (erc20Transfers.length > 0 || erc721Transfers.length > 0) && (
+          <EvmTxTokenTransfers
+            network={network}
+            erc20Transfers={erc20Transfers}
+            erc721Transfers={erc721Transfers}
+          />
+        )}
     </div>
   );
 }

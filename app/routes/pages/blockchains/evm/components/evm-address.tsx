@@ -32,10 +32,14 @@ export default function EvmAddress({
             pathname: `/blockchains/explorer/${network}/addresses/${address}`,
           }}
         >
-          <span className={`text-${network} hover:underline @3xl:hidden`}>
+          <span
+            className={`text-${network === 'base' ? 'base-net' : network} hover:underline @3xl:hidden`}
+          >
             {truncateString(address, mobileTruncateLength)}
           </span>
-          <span className={`hidden text-${network} hover:underline @3xl:inline`}>
+          <span
+            className={`hidden text-${network === 'base' ? 'base-net' : network} hover:underline @3xl:inline`}
+          >
             {address.length > truncateLength
               ? truncateString(address, truncateLength)
               : address}

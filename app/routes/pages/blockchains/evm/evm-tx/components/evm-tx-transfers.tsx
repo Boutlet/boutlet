@@ -20,6 +20,18 @@ interface Props {
 export default function EvmTxTransfers({ network, tx, className }: Props) {
   const { t } = useEvmTxLoaderData();
   const txClass = classifyTxSync(tx);
+  const txClassVariant = useMemo(() => {
+    switch (txClass) {
+      case 'ETH_TRANSFER':
+        return 'success';
+      case 'NONCE_BUMP':
+        return 'warning';
+      case 'CONTRACT_CALL_LIKELY':
+        return 'info';
+      default:
+        return 'outline';
+    }
+  }, [txClass]);
   const txMethod = decodeTxMethod(tx);
   const toLabel = useMemo(() => {
     switch (txClass) {
@@ -35,8 +47,11 @@ export default function EvmTxTransfers({ network, tx, className }: Props) {
   return (
     <BlurFadeIn>
       <BlurFadeInContent key={tx.hash} className={className}>
-        <h2 className="flex gap-3 text-xl font-medium">
+        <h2 className="flex items-center gap-2.5 text-xl font-medium">
           <span className="text-foreground/70">{t.explorer.transfers}</span>
+          <Badge variant={txClassVariant}>
+            {t.evmTxKinds[txClass] ?? t.evmTxKinds.UNKNOWN}
+          </Badge>
         </h2>
         <div className="mt-4 rounded-lg border">
           {/* 전송내역 */}
