@@ -29,3 +29,13 @@ export const evmBlockWithTransactions = async (
   const block = await provider.getBlock(hashOrNumber, true);
   return block;
 };
+
+export const evmTransaction = async (provider: JsonRpcProvider, hash: string) => {
+  const transaction = await provider.getTransaction(hash);
+  return transaction;
+};
+
+export const evmTxReceipt = async (provider: JsonRpcProvider, hash: string) => {
+  const receipt = await provider.getTransactionReceipt(hash);
+  return receipt;
+};

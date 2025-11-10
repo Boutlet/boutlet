@@ -27,7 +27,7 @@ export default function EvmBlockInfo({ block, className }: Props) {
     100;
   const burntFees = block.baseFeePerGas
     ? Big(block.baseFeePerGas.toString()).times(block.gasUsed.toString()).toString()
-    : Big(0).toString();
+    : '0';
 
   return (
     <BlurFadeIn>

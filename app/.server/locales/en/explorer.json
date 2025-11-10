@@ -26,6 +26,7 @@
     "coinbase": "Coinbase",
     "newlyGeneratedCoins": "Newly Generated Coins",
     "fee": "Fee",
+    "txFee": "Tx Fee",
     "rate": "Rate",
     "noTransactions": "No transactions found.",
     "noTransactionsYet": "No transactions yet.",
@@ -44,13 +45,19 @@
     "totalReceived": "Total Received",
     "totalSent": "Total Sent",
     "baseFee": "Base Fee",
+    "baseFeeShort": "Base",
+    "maxFeeShort": "Max",
+    "maxPriorityShort": "Priority",
     "bestMaxFee": "Best Max Fee",
     "bestPriority": "Best Priority",
+    "gasPrice": "Gas Price",
     "gasUsed": "Gas Used",
     "gasLimit": "Gas Limit",
     "baseFeePerGas": "Base Fee Per Gas",
     "burntFees": "Burnt Fees",
-    "contract": "Contract"
+    "contract": "Contract",
+    "transfer": "Transfer",
+    "tokenTransfers": "Token Transfers"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "Contract Creation",

@@ -26,6 +26,7 @@
     "coinbase": "コインベース",
     "newlyGeneratedCoins": "新規生成コイン",
     "fee": "手数料",
+    "txFee": "トランザクション手数料",
     "rate": "レート",
     "noTransactions": "トランザクションが見つかりません。",
     "noTransactionsYet": "まだトランザクションがありません。",
@@ -44,13 +45,19 @@
     "totalReceived": "総受取額",
     "totalSent": "総送付額",
     "baseFee": "基本手数料",
+    "baseFeeShort": "基本",
+    "maxFeeShort": "最大",
+    "maxPriorityShort": "優先",
     "bestMaxFee": "最適最大手数料",
     "bestPriority": "最適優先手数料",
+    "gasPrice": "ガス価格",
     "gasUsed": "使用済みガス",
     "gasLimit": "ガスリミット",
     "baseFeePerGas": "ガスあたりの基本手数料",
     "burntFees": "焼却手数料",
-    "contract": "コントラクト"
+    "contract": "コントラクト",
+    "transfer": "転送",
+    "tokenTransfers": "トークン転送履歴"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "コントラクト作成",

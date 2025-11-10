@@ -10,6 +10,7 @@ interface Props {
   address: string;
   isLink?: boolean;
   mobileTruncateLength?: number;
+  truncateLength?: number;
   className?: string;
 }
 
@@ -18,6 +19,7 @@ export default function EvmAddress({
   address,
   isLink = false,
   mobileTruncateLength = 16,
+  truncateLength = 48,
   className,
 }: Props) {
   const { copy, isCopied } = useClipboard(1500);
@@ -34,7 +36,9 @@ export default function EvmAddress({
             {truncateString(address, mobileTruncateLength)}
           </span>
           <span className={`hidden text-${network} hover:underline @3xl:inline`}>
-            {address.length > 48 ? truncateString(address, 48) : address}
+            {address.length > truncateLength
+              ? truncateString(address, truncateLength)
+              : address}
           </span>
         </Link>
       ) : (
@@ -43,7 +47,9 @@ export default function EvmAddress({
             {truncateString(address, mobileTruncateLength)}
           </span>
           <span className="hidden @3xl:inline">
-            {address.length > 48 ? truncateString(address, 48) : address}
+            {address.length > truncateLength
+              ? truncateString(address, truncateLength)
+              : address}
           </span>
         </>
       )}

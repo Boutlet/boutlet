@@ -26,6 +26,7 @@
     "coinbase": "코인베이스",
     "newlyGeneratedCoins": "새로 생성된 코인",
     "fee": "수수료",
+    "txFee": "전송 수수료",
     "rate": "비율",
     "noTransactions": "트랜잭션을 찾을 수 없습니다.",
     "noTransactionsYet": "아직 트랜잭션이 없습니다.",
@@ -44,13 +45,19 @@
     "totalReceived": "총 받은 금액",
     "totalSent": "총 보낸 금액",
     "baseFee": "기본 수수료",
+    "baseFeeShort": "기본",
+    "maxFeeShort": "최대",
+    "maxPriorityShort": "우선",
     "bestMaxFee": "최적 최대 수수료",
     "bestPriority": "최적 우선 수수료",
+    "gasPrice": "가스비",
     "gasUsed": "사용된 가스",
     "gasLimit": "가스 한도",
     "baseFeePerGas": "가스당 기본 수수료",
     "burntFees": "소각된 수수료",
-    "contract": "계약"
+    "contract": "계약",
+    "transfer": "전송",
+    "tokenTransfers": "토큰 전송내역"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "계약 생성",
