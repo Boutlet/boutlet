@@ -4,6 +4,7 @@ import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
   type MetaFunction,
+  type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
@@ -15,6 +16,7 @@ import { hydrateData } from '~/lib/hydrate';
 import { mergeMeta } from '~/lib/meta';
 import { evmGetBlock } from '~/lib/nodes/ethers/ethers-blocks';
 import { withEvmProviderRetry } from '~/lib/nodes/ethers/ethers-retry';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import EvmTxInfo from './components/evm-tx-info';
 import EvmTxInfoSkeleton from './components/evm-tx-info-skeleton';
@@ -30,6 +32,13 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   return hydrateData<typeof loader, typeof evmTxClientLoader>(args, evmTxClientLoader);
 };
 clientLoader.hydrate = true as const;
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
+};
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });

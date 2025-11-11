@@ -1,12 +1,24 @@
-import { type LoaderFunctionArgs, Outlet } from 'react-router';
+import {
+  type LoaderFunctionArgs,
+  Outlet,
+  type ShouldRevalidateFunctionArgs,
+} from 'react-router';
 
 import { evmLayoutLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import EvmHeader from './components/evm-header';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return control(evmLayoutLoader, args);
+};
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
 };
 
 export default function EvmLayout() {

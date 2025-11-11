@@ -3,6 +3,7 @@ import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
   type MetaFunction,
+  type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
@@ -14,6 +15,7 @@ import { evmAddressClientLoader } from '~/client/evm.client';
 import { Skeleton } from '~/components/ui/skeleton';
 import { hydrateData } from '~/lib/hydrate';
 import { mergeMeta } from '~/lib/meta';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import EvmAddressInfo from './components/evm-address-info';
 import EvmTransactionsInfoScrolling, {
@@ -31,6 +33,13 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   );
 };
 clientLoader.hydrate = true as const;
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
+};
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });
@@ -66,7 +75,7 @@ export default function EvmAddressPage() {
         });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [promiseWalletHistory]);
   useEffect(() => {
     if (promiseWalletStats && promiseWalletStats instanceof Promise) {
       promiseWalletStats
@@ -86,7 +95,7 @@ export default function EvmAddressPage() {
         });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [promiseWalletStats]);
 
   const isContract = useMemo(() => {
     return code && code !== '0x' && code !== '0x0';

@@ -1,12 +1,24 @@
-import { type LoaderFunctionArgs, Outlet } from 'react-router';
+import {
+  type LoaderFunctionArgs,
+  Outlet,
+  type ShouldRevalidateFunctionArgs,
+} from 'react-router';
 
 import { bitcoinLayoutLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import BitcoinHeader from './components/bitcoin-header';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return control(bitcoinLayoutLoader, args);
+};
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
 };
 
 export default function BitcoinFullWidthLayout() {

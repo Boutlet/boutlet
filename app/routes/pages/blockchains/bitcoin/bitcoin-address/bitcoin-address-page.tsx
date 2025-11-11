@@ -8,6 +8,7 @@ import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
   type MetaFunction,
+  type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
@@ -17,6 +18,7 @@ import { bitcoinAddressClientLoader } from '~/client/bitcoin.client';
 import { calcSatsFromUtxos } from '~/lib/bitcoin/bitcoin';
 import { hydrateData } from '~/lib/hydrate';
 import { mergeMeta } from '~/lib/meta';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import BitcoinAddressInfo from './components/bitcoin-address-info';
 import BitcoinAddressInfoSkeleton from './components/bitcoin-address-info-skeleton';
@@ -33,6 +35,13 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   );
 };
 clientLoader.hydrate = true as const;
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
+};
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });

@@ -1,6 +1,11 @@
 import type { TransactionResponse } from 'ethers';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
+import {
+  type LoaderFunctionArgs,
+  type MetaFunction,
+  type ShouldRevalidateFunctionArgs,
+  useLoaderData,
+} from 'react-router';
 
 import { evmLoader } from '~/.server/controllers/blockchains.controller';
 import { control } from '~/.server/lib/utils';
@@ -8,6 +13,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { mergeMeta } from '~/lib/meta';
 import { evmProviderFromPools } from '~/lib/nodes/ethers/ethers';
 import { evmBlockWithTransactions } from '~/lib/nodes/ethers/ethers-blocks';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import BlocksSkeleton from '../../explorer/components/blocks-skeleton';
 import EvmBlocks from '../../explorer/components/evm/evm-blocks';
@@ -18,6 +24,13 @@ import { useEvmBoard } from './hooks/use-evm-board';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return control(evmLoader, args);
+};
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
 };
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {

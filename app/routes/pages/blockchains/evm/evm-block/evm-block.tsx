@@ -4,6 +4,7 @@ import {
   type ClientLoaderFunctionArgs,
   type LoaderFunctionArgs,
   type MetaFunction,
+  type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
@@ -14,6 +15,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import useQueries from '~/hooks/use-queries';
 import { hydrateData } from '~/lib/hydrate';
 import { mergeMeta } from '~/lib/meta';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import EvmTransactionSkeleton from '../components/evm-transaction-skeleton';
 import EvmTransactionsInfo from '../components/evm-transactions-info';
@@ -34,6 +36,13 @@ export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   );
 };
 clientLoader.hydrate = true as const;
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
+};
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });

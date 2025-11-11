@@ -250,3 +250,16 @@ export const sanitizeNumber = (value: string): string => {
   if (!/^[\d,]+$/.test(value)) return value;
   return value.replace(/,/g, '');
 };
+
+// * Should Revalidate 유틸
+export const shouldRevalidateBySearchParams = (
+  currentUrl: URL,
+  nextUrl: URL,
+  paramsToCheck: string[],
+): boolean => {
+  return paramsToCheck.some((key) => {
+    const currentVal = currentUrl.searchParams.get(key);
+    const nextVal = nextUrl.searchParams.get(key);
+    return currentVal !== nextVal;
+  });
+};

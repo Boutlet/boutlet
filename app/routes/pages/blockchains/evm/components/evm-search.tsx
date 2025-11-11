@@ -1,5 +1,6 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
+import type { Block, TransactionResponse } from 'ethers';
 import { XIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,23 +12,20 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useClickAway } from '~/hooks/use-click-away';
 import { useDebounce } from '~/hooks/use-debounce';
 import { useRecentSearches } from '~/hooks/use-recent-search';
-import {
-  type BitcoinOnchainSearchResult,
-  searchBitcoin,
-} from '~/lib/bitcoin/bitcoin-search';
+import { searchEvm, type SearchEvmResult } from '~/lib/evm/evm-search';
 import { cn, truncateString } from '~/lib/utils';
 
-import useBlockchainLoaderData from '../../hooks/use-blockchain-loader-data';
+import useEvmLayoutLoaderData from '../hooks/use-evm-layout-loader-data';
 
 interface Props {
   className?: string;
 }
 
 export default function EvmSearch({ className }: Props) {
-  const { t } = useBlockchainLoaderData();
+  const { t, network } = useEvmLayoutLoaderData();
   const [text, setText] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [results, setResults] = useState<BitcoinOnchainSearchResult>(null);
+  const [results, setResults] = useState<SearchEvmResult | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   useClickAway<HTMLDivElement>(wrapperRef, () => {
@@ -48,9 +46,9 @@ export default function EvmSearch({ className }: Props) {
     setIsFocused(false);
   };
 
-  // * 비트코인 검색
+  // * EVM 검색
   const searches = useRecentSearches({
-    scope: 'blockchains/explorer/bitcoin',
+    scope: `blockchains/explorer/${network}`,
     maxItems: 24,
     normalizer: (s) => s.trim(),
   });
@@ -62,13 +60,13 @@ export default function EvmSearch({ className }: Props) {
     setResults(null);
     setIsSearching(true);
     try {
-      const result = await searchBitcoin(keyword);
-      if (result.type && result.type !== 'unknown') {
+      const result = await searchEvm(network, keyword);
+      if (result.type !== 'unknown') {
         searches.add(keyword);
       }
       setResults(result);
     } catch (e) {
-      console.error('Error searching Bitcoin onchain data:', e);
+      console.error(`Error searching ${network} onchain data:`, e);
       setResults(null);
     } finally {
       setIsSearching(false);
@@ -134,7 +132,7 @@ export default function EvmSearch({ className }: Props) {
 }
 
 const Searching = () => {
-  const { t } = useBlockchainLoaderData();
+  const { t } = useEvmLayoutLoaderData();
 
   return (
     <div className="space-y-4">
@@ -154,7 +152,7 @@ interface RecentSearchesProps {
 }
 
 const RecentSearches = ({ searches, directedSearch }: RecentSearchesProps) => {
-  const { t } = useBlockchainLoaderData();
+  const { t } = useEvmLayoutLoaderData();
 
   return (
     <div className="space-y-2">
@@ -187,34 +185,35 @@ const RecentSearches = ({ searches, directedSearch }: RecentSearchesProps) => {
 };
 
 interface SearchResultsProps {
-  results: BitcoinOnchainSearchResult;
+  results: SearchEvmResult;
   onClose: () => void;
 }
 
 const SearchResults = ({ results, onClose }: SearchResultsProps) => {
-  const { t } = useBlockchainLoaderData();
-  const titleWorkKey = useMemo(() => {
+  const { t, network } = useEvmLayoutLoaderData();
+  const titleWordKey = useMemo(() => {
     switch (results.type) {
-      case 'block':
-      case 'height':
+      case 'block-number':
+      case 'block-hash':
         return 'block';
-      case 'tx':
+      case 'transaction':
         return 'transaction';
       case 'address':
         return 'address';
-      case 'unknown':
+      case 'contract':
+        return 'contract';
       default:
-        return null;
+        return '';
     }
-  }, [results]);
+  }, [results.type]);
 
   const ResultDetails = useMemo(() => {
     switch (results.type) {
-      case 'block':
+      case 'block-number':
         return (
           <Link
             to={{
-              pathname: `/blockchains/explorer/bitcoin/blocks/${results.block.height}`,
+              pathname: `/blockchains/explorer/${network}/blocks/${(results.data as Block).number}`,
             }}
             onClick={onClose}
           >
@@ -222,17 +221,19 @@ const SearchResults = ({ results, onClose }: SearchResultsProps) => {
               variant="ghost"
               className="h-auto w-full grow-1 cursor-pointer justify-start py-1"
             >
-              <p className="text-left text-base break-all whitespace-normal text-bitcoin dark:text-bitcoin/90">
-                {results.block.id}
+              <p
+                className={`text-left text-base break-all whitespace-normal text-${network === 'base' ? 'base-net' : network}`}
+              >
+                {(results.data as Block).number}
               </p>
             </Button>
           </Link>
         );
-      case 'height':
+      case 'block-hash':
         return (
           <Link
             to={{
-              pathname: `/blockchains/explorer/bitcoin/blocks/${results.block.height}`,
+              pathname: `/blockchains/explorer/${network}/blocks/${(results.data as Block).number}`,
             }}
             onClick={onClose}
           >
@@ -240,17 +241,19 @@ const SearchResults = ({ results, onClose }: SearchResultsProps) => {
               variant="ghost"
               className="h-auto w-full grow-1 cursor-pointer justify-start py-1"
             >
-              <p className="text-left text-base break-all whitespace-normal text-bitcoin dark:text-bitcoin/90">
-                {results.block.height}
+              <p
+                className={`text-left text-base break-all whitespace-normal text-${network === 'base' ? 'base-net' : network}`}
+              >
+                {(results.data as Block).hash}
               </p>
             </Button>
           </Link>
         );
-      case 'tx':
+      case 'transaction':
         return (
           <Link
             to={{
-              pathname: `/blockchains/explorer/bitcoin/txs/${results.tx.txid}`,
+              pathname: `/blockchains/explorer/${network}/txs/${(results.data as TransactionResponse).hash}`,
             }}
             onClick={onClose}
           >
@@ -258,17 +261,20 @@ const SearchResults = ({ results, onClose }: SearchResultsProps) => {
               variant="ghost"
               className="h-auto w-full grow-1 cursor-pointer justify-start py-1"
             >
-              <p className="text-left text-base break-all whitespace-normal text-bitcoin dark:text-bitcoin/90">
-                {results.tx.txid}
+              <p
+                className={`text-left text-base break-all whitespace-normal text-${network === 'base' ? 'base-net' : network}`}
+              >
+                {(results.data as TransactionResponse).hash}
               </p>
             </Button>
           </Link>
         );
       case 'address':
+      case 'contract':
         return (
           <Link
             to={{
-              pathname: `/blockchains/explorer/bitcoin/addresses/${results.address.address}`,
+              pathname: `/blockchains/explorer/${network}/addresses/${results.data as string}`,
             }}
             onClick={onClose}
           >
@@ -276,8 +282,10 @@ const SearchResults = ({ results, onClose }: SearchResultsProps) => {
               variant="ghost"
               className="h-auto w-full grow-1 cursor-pointer justify-start py-1"
             >
-              <p className="text-left text-base break-all whitespace-normal text-bitcoin dark:text-bitcoin/90">
-                {results.address.address}
+              <p
+                className={`text-left text-base break-all whitespace-normal text-${network === 'base' ? 'base-net' : network}`}
+              >
+                {results.data as string}
               </p>
             </Button>
           </Link>
@@ -288,15 +296,15 @@ const SearchResults = ({ results, onClose }: SearchResultsProps) => {
 
   return (
     <div className="space-y-2">
-      {!titleWorkKey && (
+      {!ResultDetails && (
         <p className="flex items-center justify-center p-4 text-sm text-muted-foreground">
           {t.header.global.noResults}
         </p>
       )}
-      {titleWorkKey && ResultDetails && (
+      {ResultDetails && (
         <>
           <h4 className="ml-6 text-sm text-foreground/70">
-            {t.blockchains[titleWorkKey]}
+            {t.blockchains[titleWordKey]}
           </h4>
           <div className="space-y-2 rounded-xl bg-accent/50 p-2">{ResultDetails}</div>
         </>
