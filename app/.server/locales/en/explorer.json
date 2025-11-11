@@ -57,7 +57,9 @@
     "burntFees": "Burnt Fees",
     "contract": "Contract",
     "transfer": "Transfer",
-    "tokenTransfers": "Token Transfers"
+    "tokenTransfers": "Token Transfers",
+    "eoa": "EOA",
+    "txCount": "Tx Count"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "Contract Creation",

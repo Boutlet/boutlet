@@ -47,20 +47,20 @@ export default function EvmTxTransfers({ network, tx, className }: Props) {
   return (
     <BlurFadeIn>
       <BlurFadeInContent key={tx.hash} className={className}>
-        <h2 className="flex items-center gap-2.5 text-xl font-medium">
+        <h2 className="text-xl font-medium">
           <span className="text-foreground/70">{t.explorer.transfers}</span>
-          <Badge variant={txClassVariant}>
-            {t.evmTxKinds[txClass] ?? t.evmTxKinds.UNKNOWN}
-          </Badge>
         </h2>
         <div className="mt-4 rounded-lg border">
           {/* 전송내역 */}
-          <div className="px-5 pt-8 pb-10">
+          <div className="px-5 pt-6 pb-7">
             <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-3 @4xl:gap-14">
               {/* From */}
               <div>
-                <h4 className="mb-1 text-sm leading-[22px] font-medium text-muted-foreground @4xl:mb-4">
+                <h4 className="mb-1 flex items-center gap-2 text-sm leading-[22px] font-medium text-muted-foreground @4xl:mb-4">
                   {t.explorer.from}
+                  <Badge variant={txClassVariant}>
+                    {t.evmTxKinds[txClass] ?? t.evmTxKinds.UNKNOWN}
+                  </Badge>
                 </h4>
                 <EvmAddress
                   network={network}
@@ -75,7 +75,7 @@ export default function EvmTxTransfers({ network, tx, className }: Props) {
                 <h4 className="mb-1 flex items-center gap-2 text-sm leading-[22px] font-medium text-muted-foreground @4xl:mb-4">
                   {toLabel}
                   {txMethod.kind === 'call' && (
-                    <Badge variant={txMethod.functionName ? 'secondary' : 'outline'}>
+                    <Badge variant="secondary">
                       {txMethod.functionName || txMethod.selector}
                     </Badge>
                   )}

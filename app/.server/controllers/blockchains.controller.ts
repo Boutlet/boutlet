@@ -3,7 +3,12 @@ import { type LoaderFunctionArgs, redirect } from 'react-router';
 import { Network } from '~/common/network';
 
 import { localize } from '../lib/localization';
+import { validateSearchParams } from '../lib/utils';
 import type { ExplorerJson } from '../locales/types';
+import {
+  type EvmWalletHistoryLoader,
+  evmWalletHistoryLoaderSchema,
+} from '../schemas/blockchain';
 import { getLidoApr } from '../services/blockchain/beacon.service';
 import {
   getBitcoinDifficulty,
@@ -13,6 +18,10 @@ import {
   getBitcoinRecommendedFee,
 } from '../services/blockchain/bitcoin.service';
 import { getEvmLatestBlocks } from '../services/blockchain/evm.service';
+import {
+  moralisWalletHistory,
+  moralisWalletStats,
+} from '../services/moralis/moralis-wallet.service';
 
 export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinBlocks = getBitcoinLatestBlocks();
@@ -97,4 +106,46 @@ export const evmLoader = async ({ request, params }: LoaderFunctionArgs) => {
     evmBlocks,
     ethereumApr,
   };
+};
+
+export const evmAddressLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const { network, address } = params;
+  if (!network || !address) {
+    redirect('/blockchains/explorer');
+  }
+  const t = await localize<ExplorerJson>(request, 'explorer');
+  const walletHistory = moralisWalletHistory({
+    address,
+    network: network as Network,
+  });
+  const walletStats = moralisWalletStats({
+    address,
+    network: network as Network,
+  });
+  return {
+    t,
+    network: network as Network,
+    address,
+    walletHistory,
+    walletStats,
+  };
+};
+
+export const evmWalletHistoryLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const { network, address } = params;
+  if (!network || !address) {
+    throw new Error('Invalid network or address');
+  }
+  const { order, limit, cursor } = validateSearchParams<EvmWalletHistoryLoader>(
+    request,
+    evmWalletHistoryLoaderSchema,
+  );
+  const walletHistory = await moralisWalletHistory({
+    address,
+    network: network as Network,
+    order,
+    limit,
+    cursor,
+  });
+  return walletHistory;
 };

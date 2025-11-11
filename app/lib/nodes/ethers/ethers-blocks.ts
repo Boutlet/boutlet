@@ -39,3 +39,18 @@ export const evmTxReceipt = async (provider: JsonRpcProvider, hash: string) => {
   const receipt = await provider.getTransactionReceipt(hash);
   return receipt;
 };
+
+export const evmBalance = async (provider: JsonRpcProvider, address: string) => {
+  const balance = await provider.getBalance(address);
+  return balance;
+};
+
+export const evmCode = async (provider: JsonRpcProvider, address: string) => {
+  const code = await provider.getCode(address);
+  return code;
+};
+
+export const evmTransactionCount = async (provider: JsonRpcProvider, address: string) => {
+  const txCount = await provider.getTransactionCount(address, 'latest');
+  return txCount;
+};

@@ -57,7 +57,9 @@
     "burntFees": "焼却手数料",
     "contract": "コントラクト",
     "transfer": "転送",
-    "tokenTransfers": "トークン転送履歴"
+    "tokenTransfers": "トークン転送履歴",
+    "eoa": "EOA",
+    "txCount": "トランザクション数"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "コントラクト作成",

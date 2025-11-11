@@ -1,5 +1,6 @@
 import { Block, formatUnits, type TransactionResponse } from 'ethers';
 import { useMemo } from 'react';
+import { MdAccessTime } from 'react-icons/md';
 
 import type { Network } from '~/common/network';
 import CopyCheck from '~/components/motion/icons/copy-check';
@@ -7,6 +8,8 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Link } from '~/components/ui/link';
 import useClipboard from '~/hooks/use-clipboard';
+import { useLanguage } from '~/hooks/use-language';
+import { getTimeAgo } from '~/lib/date';
 import { decodeTxMethod } from '~/lib/evm/decode-tx-methd';
 import { classifyTxSync } from '~/lib/evm/evm';
 import { toComma, truncateString } from '~/lib/utils';
@@ -22,6 +25,7 @@ interface Props {
 
 export default function EvmTransaction({ network, block, tx }: Props) {
   const { t } = useEvmLayoutLoaderData();
+  const [language] = useLanguage();
   const { copy, isCopied } = useClipboard(1500);
   const txClass = classifyTxSync(tx);
   const txClassVariant = useMemo(() => {
@@ -65,17 +69,26 @@ export default function EvmTransaction({ network, block, tx }: Props) {
             <CopyCheck className="text-foreground/70" isCopied={isCopied} />
           </Button>
         </h3>
-        <Badge variant={txClassVariant}>
-          {t.evmTxKinds[txClass] ?? t.evmTxKinds.UNKNOWN}
-        </Badge>
+        <time className="flex items-center gap-1.5 text-sm text-foreground/70">
+          <MdAccessTime />
+          <p className="flex items-center">
+            <span>{getTimeAgo(new Date(block.timestamp * 1000), language)}</span>
+            <span className="ml-1">
+              ({new Date(block.timestamp * 1000).toLocaleString(language)})
+            </span>
+          </p>
+        </time>
       </div>
       {/* 전송내역 */}
       <div className="px-5 pt-8 pb-10">
         <div className="grid grid-cols-2 gap-8 @4xl:grid-cols-2 @4xl:gap-14">
           {/* From */}
           <div>
-            <h4 className="mb-3 text-sm leading-[22px] font-medium text-muted-foreground">
+            <h4 className="mb-3 flex items-center gap-2 text-sm leading-[22px] font-medium text-muted-foreground">
               {t.explorer.from}
+              <Badge variant={txClassVariant}>
+                {t.evmTxKinds[txClass] ?? t.evmTxKinds.UNKNOWN}
+              </Badge>
             </h4>
             <EvmAddress network={network} address={tx.from} isLink />
           </div>
@@ -101,15 +114,6 @@ export default function EvmTransaction({ network, block, tx }: Props) {
       <div className="flex items-center justify-between gap-8 border-t px-5 py-4">
         {/* 수수료 */}
         <div className="hidden items-center gap-4 @xl:flex">
-          <div className="flex items-baseline gap-1">
-            <p className="text-sm text-muted-foreground">{t.explorer.baseFee}:</p>
-            <p className="text-sm">
-              <span className="font-medium">
-                {toComma(formatUnits(block.baseFeePerGas ?? 0, 'gwei'), 9, 9)}
-              </span>
-              <span className="ml-0.5 text-xs text-foreground/70">Gwei</span>
-            </p>
-          </div>
           <div className="flex items-baseline gap-1">
             <p className="text-sm text-muted-foreground">{t.explorer.gasLimit}:</p>
             <p className="text-sm">

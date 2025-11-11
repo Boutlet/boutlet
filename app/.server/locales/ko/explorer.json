@@ -57,7 +57,9 @@
     "burntFees": "소각된 수수료",
     "contract": "계약",
     "transfer": "전송",
-    "tokenTransfers": "토큰 전송내역"
+    "tokenTransfers": "토큰 전송내역",
+    "eoa": "EOA",
+    "txCount": "트랜잭션 수"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "계약 생성",

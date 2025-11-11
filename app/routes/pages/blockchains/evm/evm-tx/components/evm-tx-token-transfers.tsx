@@ -59,7 +59,7 @@ export default function EvmTxTokenTransfers({
         </h2>
         <div className="mt-4 rounded-lg border">
           {/* 전송내역 */}
-          <div className="px-5 pt-8 pb-10">
+          <div className="px-5 pt-6 pb-7">
             <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-3">
               {/* From */}
               <div className="hidden @4xl:block">
