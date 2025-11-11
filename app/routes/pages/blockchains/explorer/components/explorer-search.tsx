@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FiSearch } from 'react-icons/fi';
 
+import { Network } from '~/common/network';
+import VerticalTicker from '~/components/motion/vertical-ticker';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useClickAway } from '~/hooks/use-click-away';
-// import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 
-// import ExplorerNetwork from './filters/explorer-network';
 import useExplorerLoaderData from '../hooks/use-explorer-loader-data';
+import SearchTickerItem from './search-ticker-item';
 
 export default function ExplorerSearch() {
   const { t } = useExplorerLoaderData();
-  // const [language] = useLanguage();
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [isComposing, setIsComposing] = useState(false); // IME 조합 상태
@@ -72,35 +72,46 @@ export default function ExplorerSearch() {
     }
   });
 
+  // * 티커 아이템
+  const tickerItems = useMemo(() => {
+    return [Network.BITCOIN, Network.ETHEREUM, Network.BASE].map((network) => (
+      <SearchTickerItem key={network} network={network} />
+    ));
+  }, []);
+
   return (
     <div className="space-y-3.5">
-      <div className="flex gap-3">
-        {/* <ExplorerNetwork /> */}
-        <h1 className="text-3xl font-medium tracking-tight text-foreground/80">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-medium tracking-tight text-foreground/80 @lg:text-3xl">
           {t.explorer.title}
         </h1>
+        <VerticalTicker
+          className="h-8 shrink-0 @lg:h-9"
+          items={tickerItems}
+          intervalMs={2_500}
+        />
       </div>
       <form
         ref={formRef}
         role="presentation"
         onSubmit={handleSubmit}
         className={cn(
-          'relative flex h-auto w-full rounded-md border bg-input px-3.5 py-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
+          'relative flex h-auto w-full rounded-md border bg-input p-2 pl-2.5 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none @lg:px-3.5 @lg:py-3',
           { 'border-ring ring-[4px] ring-ring/40': isFocused },
-          'shadow-[0_-1px_5px_var(--border)]',
         )}
         onClick={handleClick}
       >
         <input
           name="prompt-text"
           ref={inputRef}
-          // onInput={handleInput}
           onKeyDown={handleKeyDown}
           onCompositionStart={() => setIsComposing(true)}
           onCompositionEnd={() => setIsComposing(false)}
           onFocus={() => setIsFocused(true)}
           className="min-h-9 w-full resize-none text-base outline-none placeholder:text-muted-foreground md:text-lg"
-          placeholder="tokens / txs / blocks / addresses..."
+          placeholder={
+            isMobile ? t.explorer.searchPlaceholder : t.explorer.searchPlaceholderLong
+          }
         />
         <div>
           <Tooltip delay={300}>

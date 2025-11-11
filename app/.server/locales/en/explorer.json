@@ -5,7 +5,10 @@
   },
   "explorer": {
     "title": "Blockchain Explorer",
-    "searchPlaceholder": "Block, Transaction, Address",
+    "titleShortLine1": "Blockchain",
+    "titleShortLine2": "Explorer",
+    "searchPlaceholderLong": "Search by Block, Transaction, Address On-Chain Data",
+    "searchPlaceholder": "Search by Block, Transaction, Address",
     "bestFee": "Best Fee",
     "fastFee": "Fast Fee",
     "latestTransactions": "Latest Transactions",

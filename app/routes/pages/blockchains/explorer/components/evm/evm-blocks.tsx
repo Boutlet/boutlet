@@ -270,8 +270,8 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       {toComma(block.gasLimit)}
                     </p>
                     {/* Base fee per gas */}
-                    <p className="text-[10.5px] tracking-tighter text-foreground/60">
-                      {t.blockchains.baseFeePerGas}
+                    <p className="text-xs tracking-tight text-foreground/60">
+                      {t.blockchains.baseFee}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
                       {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 6)}

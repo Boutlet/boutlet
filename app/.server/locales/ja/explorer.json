@@ -5,7 +5,10 @@
   },
   "explorer": {
     "title": "ブロックチェーンエクスプローラー",
-    "searchPlaceholder": "ブロック, トランザクション, アドレス",
+    "titleShortLine1": "ブロックチェーン",
+    "titleShortLine2": "エクスプローラー",
+    "searchPlaceholderLong": "ブロック, トランザクション, アドレス オンチェーンデータ検索",
+    "searchPlaceholder": "ブロック, トランザクション, アドレス 検索",
     "bestFee": "最適手数料",
     "fastFee": "高速手数料",
     "latestTransactions": "最新のトランザクション",

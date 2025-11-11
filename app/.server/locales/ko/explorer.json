@@ -5,7 +5,10 @@
   },
   "explorer": {
     "title": "블록체인 탐색",
-    "searchPlaceholder": "블록, 트랜잭션, 주소",
+    "titleShortLine1": "블록체인",
+    "titleShortLine2": "탐색",
+    "searchPlaceholderLong": "블록, 트랜잭션, 주소 등으로 온체인 데이터를 검색하세요",
+    "searchPlaceholder": "블록, 트랜잭션, 주소 검색",
     "bestFee": "최적 수수료",
     "fastFee": "빠른 수수료",
     "latestTransactions": "최근 트랜잭션",

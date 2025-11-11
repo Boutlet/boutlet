@@ -163,7 +163,7 @@ export default function BitcoinSection({
           {/* 대기 트랜잭션 */}
           <div className="flex flex-col items-end space-y-0.5">
             <p className="text-[11px] tracking-tight text-foreground/60 @sm:text-[13px]">
-              {t.blockchains.pendingTxs}
+              {isMobile ? t.blockchains.pendingTxsShort : t.blockchains.pendingTxs}
             </p>
             <p className="text-base font-medium tabular-nums">
               {toComma(bitcoinMempool.count, 0)}
