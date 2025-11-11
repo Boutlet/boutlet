@@ -109,9 +109,7 @@ export default function ExplorerSearch() {
           onCompositionEnd={() => setIsComposing(false)}
           onFocus={() => setIsFocused(true)}
           className="min-h-9 w-full resize-none text-base outline-none placeholder:text-muted-foreground md:text-lg"
-          placeholder={
-            isMobile ? t.explorer.searchPlaceholder : t.explorer.searchPlaceholderLong
-          }
+          placeholder={t.explorer.searchPlaceholder}
         />
         <div>
           <Tooltip delay={300}>
