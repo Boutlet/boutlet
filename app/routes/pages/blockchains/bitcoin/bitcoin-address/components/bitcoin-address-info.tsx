@@ -56,7 +56,7 @@ export default function BitcoinAddressInfo({
               </Button>
             </div>
             {/* Address Type */}
-            <div>
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.addressType}</p>
             </div>
             <div>
@@ -66,7 +66,7 @@ export default function BitcoinAddressInfo({
               </Badge>
             </div>
             {/* Balance */}
-            <div>
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.balance}</p>
             </div>
             <div>
@@ -76,7 +76,7 @@ export default function BitcoinAddressInfo({
               </p>
             </div>
             {/* Total Received */}
-            <div>
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.totalReceived}</p>
             </div>
             <div>
@@ -86,7 +86,7 @@ export default function BitcoinAddressInfo({
               </p>
             </div>
             {/* Total Sent */}
-            <div>
+            <div className="mt-4 @4xl:mt-0">
               <p className="text-foreground/70">{t.explorer.totalSent}</p>
             </div>
             <div>
