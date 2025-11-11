@@ -18,18 +18,18 @@ export default function EvmInfo({ evmBlocks, stakingApr }: Props) {
   const tps = useEvmTps(evmBlocks);
 
   return (
-    <section className="flex flex-wrap justify-between gap-6 rounded-xl border bg-muted/20 px-9 pt-9.5 pb-10 dark:bg-muted/30">
+    <section className="flex flex-wrap justify-around gap-6 rounded-xl border bg-muted/20 px-6 pt-8 pb-9 @lg:justify-between @lg:px-9 @lg:pt-9.5 @lg:pb-10 dark:bg-muted/30">
       {/* 마지막 블록 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex min-w-full flex-col items-center space-y-0.5 @lg:min-w-auto @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.latestBlock}</p>
         <p className="text-3xl font-medium tabular-nums">
           <AnimateNumber>{evmBlocks[0]?.number}</AnimateNumber>
         </p>
       </div>
-      <Separator orientation="vertical" />
+      <Separator orientation="vertical" className="hidden @lg:block" />
       {/* APR */}
       {stakingApr && (
-        <div className="flex flex-col items-end space-y-0.5">
+        <div className="flex flex-col items-center space-y-0.5 @lg:items-end">
           <p className="text-sm text-foreground/60">{t.blockchains.stakingApr}</p>
           <p className="text-xl font-medium tabular-nums">
             {toComma(stakingApr.apr, 2)}
@@ -38,12 +38,12 @@ export default function EvmInfo({ evmBlocks, stakingApr }: Props) {
         </div>
       )}
       {/* TPS */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex flex-col items-center space-y-0.5 @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.tps}</p>
         <p className="text-xl font-medium tabular-nums">{toComma(tps, 0)}</p>
       </div>
       {/* Base Fee Per Gas */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex flex-col items-center space-y-0.5 @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.baseFee}</p>
         <p className="text-xl font-medium tabular-nums">
           {toComma(formatUnits(evmBlocks[0].baseFeePerGas, 'gwei'), 4)}

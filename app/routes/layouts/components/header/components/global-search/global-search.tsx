@@ -35,7 +35,7 @@ export default function GlobalSearch() {
         onClick={() => handleOpenChange(true)}
         leadingIcon={<FiSearch className="h-4 w-4 text-muted-foreground" />}
         trailingIcon={<Kbd className="text-foreground">/</Kbd>}
-        className="hidden w-64 t:flex"
+        className="hidden w-58 t:flex @2xl:w-64"
       />
 
       {/* 다이얼로그 */}

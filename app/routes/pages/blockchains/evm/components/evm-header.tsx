@@ -71,7 +71,7 @@ export default function EvmHeader() {
                 `size-4 shrink-0 text-${network === 'base' ? 'base-net' : network} @xl:size-6`,
               )}
             />
-            <h1 className="text-base font-semibold @xl:text-lg">
+            <h1 className="text-sm font-semibold @xl:text-lg">
               <span
                 className={cn(
                   `text-${network === 'base' ? 'base-net' : network} dark:text-${network === 'base' ? 'base-net' : network}/90`,

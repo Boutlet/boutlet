@@ -29,16 +29,16 @@ export default function BitcoinCongestion({
   const isMobile = useMobileQuery();
 
   return (
-    <section className="flex flex-wrap justify-between gap-6 rounded-xl border bg-muted/20 px-9 pt-9.5 pb-10 dark:bg-muted/30">
+    <section className="flex flex-wrap justify-around gap-6 rounded-xl border bg-muted/20 px-6 pt-8 pb-9 @lg:justify-between @lg:px-9 @lg:pt-9.5 @lg:pb-10 dark:bg-muted/30">
       {/* 평균 블록 시간 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex min-w-[40%] flex-col items-center space-y-0.5 @lg:min-w-auto @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.avgBlockTime}</p>
         <p className="text-xl font-medium tabular-nums">
           {formatAverageBlockTime(avgBlockTime, language)}
         </p>
       </div>
       {/* 대기 트랜잭션 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex min-w-[40%] flex-col items-center space-y-0.5 @lg:min-w-auto @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.pendingTxs}</p>
         <p className="text-xl font-medium tabular-nums">
           {toComma(bitcoinMempool.count, 0)}
@@ -46,7 +46,7 @@ export default function BitcoinCongestion({
       </div>
       {!isMobile && <Separator orientation="vertical" />}
       {/* 최적 수수료 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex min-w-[40%] flex-col items-center space-y-0.5 @lg:min-w-auto @lg:items-end">
         <p className="text-sm text-foreground/60">{t.explorer.bestFee}</p>
         <p className="text-xl font-medium tabular-nums">
           {toComma(bitcoinFee.halfHourFee, 0)}
@@ -54,7 +54,7 @@ export default function BitcoinCongestion({
         </p>
       </div>
       {/* 빠른 수수료 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex min-w-[40%] flex-col items-center space-y-0.5 @lg:min-w-auto @lg:items-end">
         <p className="text-sm text-foreground/60">{t.explorer.fastFee}</p>
         <p className="text-xl font-medium tabular-nums">
           {toComma(bitcoinFee.fastestFee, 0)}

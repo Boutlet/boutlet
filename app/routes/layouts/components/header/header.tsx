@@ -12,7 +12,9 @@ import Profile from './components/profile';
 const NO_MOBILE_BORDER_PATHNAMES: readonly string[] = [
   '/markets/crypto',
   '/collectibles/discover',
-  '/blockchains/explorer/bitcoin',
+  '/blockchains/explorer',
+  '/blockchains/explorer',
+  '/blockchains/explorer',
 ] as const;
 const CUSTOM_CLASSNAMES = {
   '/collectibles/collections':

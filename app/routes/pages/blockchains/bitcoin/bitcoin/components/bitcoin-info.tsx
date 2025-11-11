@@ -29,17 +29,17 @@ export default function BitcoinInfo({
   const [language] = useLanguage();
 
   return (
-    <section className="flex flex-wrap justify-between gap-6 rounded-xl border bg-muted/20 px-9 pt-9.5 pb-10 dark:bg-muted/30">
+    <section className="flex flex-wrap justify-around gap-6 rounded-xl border bg-muted/20 px-6 pt-8 pb-9 @lg:justify-between @lg:px-9 @lg:pt-9.5 @lg:pb-10 dark:bg-muted/30">
       {/* 마지막 블록 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex min-w-full flex-col items-center space-y-0.5 @lg:min-w-auto @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.latestBlock}</p>
         <p className="text-3xl font-medium tabular-nums">
           <AnimateNumber>{bitcoinBlocks[0]?.height}</AnimateNumber>
         </p>
       </div>
-      <Separator orientation="vertical" />
+      <Separator orientation="vertical" className="hidden @lg:block" />
       {/* 해시레이트 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex flex-col items-center space-y-0.5 @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.hashrate}</p>
         <div className="relative flex flex-col items-end">
           <p className="text-xl font-medium tabular-nums">
@@ -47,7 +47,7 @@ export default function BitcoinInfo({
             <span className="ml-0.5 text-base">ZH/s</span>
           </p>
           <div
-            className={cn('absolute top-7 flex items-center', {
+            className={cn('absolute top-6 flex items-center @lg:top-7', {
               'text-positive': bitcoinHashrates.hashratePerZhChangePercent24h > 0,
               'text-negative': bitcoinHashrates.hashratePerZhChangePercent24h < 0,
             })}
@@ -65,7 +65,7 @@ export default function BitcoinInfo({
         </div>
       </div>
       {/* 난이도 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex flex-col items-center space-y-0.5 @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.difficulty}</p>
         <p className="text-xl font-medium tabular-nums">
           {numbro(bitcoinDifficulty.difficulty)
@@ -74,7 +74,7 @@ export default function BitcoinInfo({
         </p>
       </div>
       {/* 난이도 조정 */}
-      <div className="flex flex-col items-end space-y-0.5">
+      <div className="flex flex-col items-center space-y-0.5 @lg:items-end">
         <p className="text-sm text-foreground/60">{t.blockchains.difficultyRetarget}</p>
         <div className="relative flex items-center justify-end gap-1.5">
           <div
@@ -93,7 +93,7 @@ export default function BitcoinInfo({
             </p>
             <span className="text-sm">%</span>
           </div>
-          <p className="text-lg font-medium tracking-tight">
+          <p className="text-sm font-medium tracking-tight @lg:text-lg">
             ({getTimeAgo(new Date(bitcoinDifficulty.nextEstimatedDate), language)})
           </p>
         </div>

@@ -60,7 +60,7 @@ export default function BitcoinHeader() {
               network="bitcoin"
               className="size-4 shrink-0 text-bitcoin @xl:size-6"
             />
-            <h1 className="text-base font-semibold @xl:text-lg">
+            <h1 className="text-sm font-semibold @xl:text-lg">
               <span className="text-bitcoin dark:text-bitcoin/90">
                 {t.networks.bitcoin}
               </span>
