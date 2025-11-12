@@ -188,7 +188,7 @@ export default memo(function SideBar({
           </SideTabList>
 
           {/* 툴바 이동 */}
-          <ToggleGroup className="mb-4" defaultValue={[position]} toggleMultiple={false}>
+          <ToggleGroup className="mb-4" defaultValue={[position]} multiple={false}>
             <TooltipProvider delay={200}>
               <Tooltip>
                 <Toggle

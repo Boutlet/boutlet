@@ -5,6 +5,7 @@ import { MdAccessTime } from 'react-icons/md';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
+import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
@@ -40,7 +41,10 @@ export default function EvmBlockInfo({ block, className }: Props) {
           <div className="my-4 grid grid-cols-1 gap-1 rounded-xl border p-5 @4xl:grid-cols-[1fr_3fr] @4xl:gap-4">
             {/* Hash */}
             <div>
-              <p className="text-foreground/70">{t.explorer.hash}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.hash}</QuestionTooltip>
+                {t.explorer.hash}
+              </p>
             </div>
             <div className="flex items-center gap-1.5">
               <p className="tracking-tight">
@@ -53,7 +57,10 @@ export default function EvmBlockInfo({ block, className }: Props) {
             </div>
             {/* Timestamp */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.timestamp}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.timestamp}</QuestionTooltip>
+                {t.explorer.timestamp}
+              </p>
             </div>
             <time className="flex items-center gap-1.5">
               <MdAccessTime />
@@ -66,14 +73,20 @@ export default function EvmBlockInfo({ block, className }: Props) {
             </time>
             {/* Transactions Count */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.transactions}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.transactionCount}</QuestionTooltip>
+                {t.explorer.transactions}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>{toComma(block.transactions.length)}</p>
             </div>
             {/* Gas Used */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.gasUsed}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.gasUsed}</QuestionTooltip>
+                {t.explorer.gasUsed}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>
@@ -85,14 +98,20 @@ export default function EvmBlockInfo({ block, className }: Props) {
             </div>
             {/* Gas Limit */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.gasLimit}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.gasLimit}</QuestionTooltip>
+                {t.explorer.gasLimit}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>{toComma(block.gasLimit.toString(), 0)}</p>
             </div>
             {/* Base Fee Per Gas */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.baseFeePerGas}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.baseFeePerGas}</QuestionTooltip>
+                {t.explorer.baseFeePerGas}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>
@@ -102,7 +121,10 @@ export default function EvmBlockInfo({ block, className }: Props) {
             </div>
             {/* Burnt Fees */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.burntFees}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.burntFees}</QuestionTooltip>
+                {t.explorer.burntFees}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>

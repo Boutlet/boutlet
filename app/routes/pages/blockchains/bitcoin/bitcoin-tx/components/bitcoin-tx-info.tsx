@@ -6,6 +6,7 @@ import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Link } from '~/components/ui/link';
+import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { calcSatPerVb, calcTxVSize, toBtc } from '~/lib/bitcoin/bitcoin';
@@ -34,7 +35,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
           <div className="my-4 grid grid-cols-1 gap-1 rounded-xl border p-5 @4xl:grid-cols-[1fr_3fr] @4xl:gap-4">
             {/* TXID */}
             <div>
-              <p className="text-foreground/70">{t.explorer.txid}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txid}</QuestionTooltip>
+                {t.explorer.txid}
+              </p>
             </div>
             <div className="flex items-center gap-1.5">
               <p className="tracking-tight">
@@ -49,7 +53,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
             {tx.status.block_time && (
               <>
                 <div className="mt-4 @4xl:mt-0">
-                  <p className="text-foreground/70">{t.explorer.timestamp}</p>
+                  <p className="flex items-center gap-1 text-foreground/70">
+                    <QuestionTooltip>{t.tooltips.txTimestamp}</QuestionTooltip>
+                    {t.explorer.timestamp}
+                  </p>
                 </div>
                 <time className="flex items-center gap-1.5">
                   <MdAccessTime />
@@ -66,7 +73,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
             )}
             {/* Block */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.block}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txBlockHeight}</QuestionTooltip>
+                {t.explorer.block}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               {tx.status.block_height && (
@@ -88,7 +98,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
             </div>
             {/* Weight */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.txWeight}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txWeight}</QuestionTooltip>
+                {t.explorer.txWeight}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>
@@ -98,7 +111,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
             </div>
             {/* Size */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.txSize}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txSize}</QuestionTooltip>
+                {t.explorer.txSize}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>
@@ -108,7 +124,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
             </div>
             {/* vSize */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.usage}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txUsage}</QuestionTooltip>
+                {t.explorer.usage}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>
@@ -118,7 +137,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
             </div>
             {/* Fee */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.fee}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.powTxFee}</QuestionTooltip>
+                {t.explorer.fee}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>
@@ -128,7 +150,10 @@ export default function BitcoinTxInfo({ tx, className }: Props) {
             </div>
             {/* Fee Rate */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.feeRate}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txFeeRate}</QuestionTooltip>
+                {t.explorer.feeRate}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>

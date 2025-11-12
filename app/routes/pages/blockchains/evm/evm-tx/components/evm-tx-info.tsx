@@ -15,6 +15,7 @@ import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Link } from '~/components/ui/link';
+import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import { Skeleton } from '~/components/ui/skeleton';
 import useCalcFiat from '~/hooks/use-calc-fiat';
 import useClipboard from '~/hooks/use-clipboard';
@@ -64,9 +65,12 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
             <span className="text-foreground/70">{t.explorer.transactionDetails}</span>
           </h2>
           <div className="my-4 grid grid-cols-1 gap-1 rounded-xl border p-5 @4xl:grid-cols-[1fr_3fr] @4xl:gap-4">
-            {/* TXID */}
+            {/* TX Hash */}
             <div>
-              <p className="text-foreground/70">{t.explorer.hash}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txHash}</QuestionTooltip>
+                {t.explorer.hash}
+              </p>
             </div>
             <div className="flex items-center gap-1.5">
               <p className="tracking-tight">
@@ -79,7 +83,10 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
             </div>
             {/* Timestamp */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.timestamp}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txTimestamp}</QuestionTooltip>
+                {t.explorer.timestamp}
+              </p>
             </div>
             {block ? (
               <time className="flex items-center gap-1.5">
@@ -96,7 +103,10 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
             )}
             {/* Block */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.block}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.txBlockNumber}</QuestionTooltip>
+                {t.explorer.block}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               {receipt.status === 1 && (
@@ -120,7 +130,10 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
             </div>
             {/* Gas Usage */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.gasUsed}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.gasUsed}</QuestionTooltip>
+                {t.explorer.gasUsed}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>
@@ -132,14 +145,27 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
             </div>
             {/* Gas Limit */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.gasLimit}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.gasLimit}</QuestionTooltip>
+                {t.explorer.gasLimit}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <p>{toComma(tx.gasLimit.toString(), 0)}</p>
             </div>
-            {/* Base Fee Per Gas */}
+            {/* Gas Price */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.gasPrice}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>
+                  <p className="mb-1">{t.tooltips.gasPriceTitle}</p>
+                  <ul className="list-disc space-y-0.5 pl-3">
+                    <li>{t.tooltips.baseFee}</li>
+                    <li>{t.tooltips.maxFee}</li>
+                    <li>{t.tooltips.priorityFee}</li>
+                  </ul>
+                </QuestionTooltip>
+                {t.explorer.gasPrice}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <div className="flex flex-wrap gap-2">
@@ -172,7 +198,10 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
             </div>
             {/* TX Fee */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.txFee}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.evmTxFee}</QuestionTooltip>
+                {t.explorer.txFee}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <div className="flex items-baseline gap-1.5">
@@ -202,7 +231,10 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
             </div>
             {/* Burnt Fees */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.burntFees}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.burntFees}</QuestionTooltip>
+                {t.explorer.burntFees}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <div className="flex items-baseline gap-1.5">

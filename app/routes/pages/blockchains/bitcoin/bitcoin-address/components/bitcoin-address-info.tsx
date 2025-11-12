@@ -5,6 +5,7 @@ import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in'
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
+import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import { detectBitcoinAddress, toBtc } from '~/lib/bitcoin/bitcoin';
 import { toComma, truncateString } from '~/lib/utils';
@@ -38,7 +39,10 @@ export default function BitcoinAddressInfo({
           <div className="my-4 grid grid-cols-1 gap-1 rounded-xl border p-5 @4xl:grid-cols-[1fr_3fr] @4xl:gap-4">
             {/* Address */}
             <div>
-              <p className="text-foreground/70">{t.explorer.address}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.address}</QuestionTooltip>
+                {t.explorer.address}
+              </p>
             </div>
             <div className="flex items-center gap-1.5">
               <p className="tracking-tight">
@@ -57,7 +61,18 @@ export default function BitcoinAddressInfo({
             </div>
             {/* Address Type */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.addressType}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>
+                  <p className="mb-1">{t.tooltips.addressTypeTitle}</p>
+                  <ul className="list-disc space-y-0.5 pl-3">
+                    <li>{t.tooltips.P2PKH}</li>
+                    <li>{t.tooltips.P2SH}</li>
+                    <li>{t.tooltips.P2WPKH}</li>
+                    <li>{t.tooltips.P2WSH}</li>
+                  </ul>
+                </QuestionTooltip>
+                {t.explorer.addressType}
+              </p>
             </div>
             <div>
               <Badge variant="secondary" className="px-2 py-1">
@@ -67,7 +82,10 @@ export default function BitcoinAddressInfo({
             </div>
             {/* Balance */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.balance}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.utxoBalance}</QuestionTooltip>
+                {t.explorer.balance}
+              </p>
             </div>
             <div>
               <p>
@@ -77,7 +95,10 @@ export default function BitcoinAddressInfo({
             </div>
             {/* Total Received */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.totalReceived}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.totalReceived}</QuestionTooltip>
+                {t.explorer.totalReceived}
+              </p>
             </div>
             <div>
               <p>
@@ -87,7 +108,10 @@ export default function BitcoinAddressInfo({
             </div>
             {/* Total Sent */}
             <div className="mt-4 @4xl:mt-0">
-              <p className="text-foreground/70">{t.explorer.totalSent}</p>
+              <p className="flex items-center gap-1 text-foreground/70">
+                <QuestionTooltip>{t.tooltips.totalSent}</QuestionTooltip>
+                {t.explorer.totalSent}
+              </p>
             </div>
             <div>
               <p>
