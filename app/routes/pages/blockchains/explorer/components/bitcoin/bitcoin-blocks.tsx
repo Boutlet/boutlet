@@ -60,10 +60,8 @@ export default function BitcoinBlocks({
       if (timeRef.current) clearTimeout(timeRef.current);
     } else {
       timeRef.current = setTimeout(() => {
-        document.startViewTransition(() => {
-          setBlocks(bitcoinBlocks);
-          setStopCrank(false);
-        });
+        setBlocks(bitcoinBlocks);
+        setStopCrank(false);
       }, 200);
     }
     return () => {

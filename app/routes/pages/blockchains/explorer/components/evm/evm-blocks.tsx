@@ -53,10 +53,8 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
       if (timeRef.current) clearTimeout(timeRef.current);
     } else {
       timeRef.current = setTimeout(() => {
-        document.startViewTransition(() => {
-          setBlocks(evmBlocks);
-          setStopCrank(false);
-        });
+        setBlocks(evmBlocks);
+        setStopCrank(false);
       }, 200);
     }
     return () => {

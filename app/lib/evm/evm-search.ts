@@ -12,6 +12,7 @@ export type EvmKeywordType =
   | 'block-number'
   | 'block-hash'
   | 'transaction'
+  | 'hash'
   | 'unknown';
 
 /**
@@ -20,25 +21,17 @@ export type EvmKeywordType =
 export function classifyEvmKeyword(keyword: string): EvmKeywordType {
   const trimmed = keyword.trim();
 
-  // 1️⃣ 이더리움 주소 (0x + 40 hex)
-  if (/^0x[a-fA-F0-9]{40}$/.test(trimmed)) {
-    return 'address';
-  }
+  // 주소 (0x + 40 hex)
+  if (/^0x[a-f0-9]{40}$/.test(trimmed.toLowerCase())) return 'address';
 
-  // 2️⃣ 트랜잭션 해시 (0x + 64 hex)
-  if (/^0x[a-fA-F0-9]{64}$/.test(trimmed)) {
-    return 'transaction';
-  }
+  // 블록 번호 (정수)
+  if (/^\d+$/.test(trimmed)) return 'block-number';
 
-  // 3️⃣ 블록 번호 (정수)
-  if (/^\d+$/.test(trimmed)) {
-    return 'block-number';
-  }
+  // 해시 (0x + 64 hex)
+  if (/^0x[a-f0-9]{64}$/.test(trimmed.toLowerCase())) return 'hash';
 
-  // 4️⃣ 블록 해시 (0x + 64 hex, 일부 RPC에서 블록 해시로도 사용됨)
-  if (/^0x[a-fA-F0-9]{64}$/.test(trimmed)) {
-    return 'block-hash';
-  }
+  // ENS 이름 지원 (예: vitalik.eth)
+  // if (/\.eth$/.test(trimmed)) return 'address';
 
   return 'unknown';
 }
@@ -63,18 +56,20 @@ export const searchEvm = async (
         data: keyword,
       };
     }
-    if (type === 'transaction') {
+    if (type === 'hash') {
       const tx = await withEvmProviderRetry(network, evmTransaction, [keyword]);
       if (tx) {
-        return { type, data: tx };
+        return { type: 'transaction', data: tx };
       } else {
+        const block = await withEvmProviderRetry(network, evmGetBlock, [keyword]);
+        if (block) {
+          return { type: 'block-hash', data: block };
+        }
         return { type: 'unknown' };
       }
     }
-    if (type === 'block-number' || type === 'block-hash') {
-      const block = await withEvmProviderRetry(network, evmGetBlock, [
-        type === 'block-number' ? Number(keyword) : keyword,
-      ]);
+    if (type === 'block-number') {
+      const block = await withEvmProviderRetry(network, evmGetBlock, [Number(keyword)]);
       if (block) {
         return { type, data: block };
       } else {
