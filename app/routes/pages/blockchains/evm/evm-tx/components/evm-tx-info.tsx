@@ -99,7 +99,7 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
                 </p>
               </time>
             ) : (
-              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-6 w-32" />
             )}
             {/* Block */}
             <div className="mt-4 @4xl:mt-0">
@@ -176,7 +176,7 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
                     <span>Gwei</span>
                   </Badge>
                 ) : (
-                  <Skeleton className="h-5 w-34" />
+                  <Skeleton className="h-6 w-34" />
                 )}
                 {tx.maxFeePerGas && (
                   <Badge variant="outline">

@@ -18,6 +18,7 @@ import { mergeMeta } from '~/lib/meta';
 import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import EvmAddressInfo from './components/evm-address-info';
+import EvmAddressInfoSkeleton from './components/evm-address-info-skeleton';
 import EvmTransactionsInfoScrolling, {
   AdditionalHistorySkeleton,
 } from './components/evm-transactions-info-scrolling';
@@ -111,7 +112,8 @@ export default function EvmAddressPage() {
 
   return (
     <div className="space-y-12">
-      <EvmAddressInfo balance={balance} isContract={isContract} />
+      {isLoading && <EvmAddressInfoSkeleton />}
+      {!isLoading && <EvmAddressInfo balance={balance} isContract={isContract} />}
       {isLoading && (
         <div>
           <Skeleton className="mb-4 h-7 w-1/3" />

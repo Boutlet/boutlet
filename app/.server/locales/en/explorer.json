@@ -105,7 +105,7 @@
     "evmAddressTypeTitle": "Indicates the type of address, which is categorized into two forms:",
     "eoa": "EOA (Externally Owned Account): An externally controlled address managed by a private key, used to sign and send transactions.",
     "contractAddress": "Contract: A smart contract address deployed on the blockchain that executes its own code and responds to external calls.",
-    "evmBalance": "The total balance of the native digital asset used to pay transaction fees."
+    "evmBalance": "The total balance of the native digital asset used for transaction fees on the {{network}} blockchain."
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "Contract Creation",

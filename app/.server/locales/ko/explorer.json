@@ -105,7 +105,7 @@
     "evmAddressTypeTitle": "주소의 유형을 나타내며, 두 가지 형태로 구분됩니다.",
     "eoa": "EOA (Externally Owned Account): 개인이 제어하는 외부 소유 주소로, 개인 키로 트랜잭션을 서명하고 실행합니다.",
     "contractAddress": "계약 (Contract): 블록체인에 배포된 스마트 계약 주소로, 자체 코드를 실행하며 외부에서 호출되어 동작합니다.",
-    "evmBalance": "거래 수수료로 사용되는 기본 디지털자산(네이티브 코인)의 총 잔액입니다."
+    "evmBalance": "{{network}} 블록체인에서 거래 수수료로 사용되는 기본 디지털자산(네이티브 코인)의 총 잔액입니다."
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "계약 생성",

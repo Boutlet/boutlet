@@ -105,7 +105,7 @@
     "evmAddressTypeTitle": "アドレスタイプを示し、次の2種類に分類されます：",
     "eoa": "EOA（Externally Owned Account）: 個人の秘密鍵によって管理され、トランザクションの署名や送信を行う外部所有アカウントです。",
     "contractAddress": "Contract（コントラクト）: ブロックチェーン上にデプロイされたスマートコントラクトのアドレスで、独自のコードを実行し外部からの呼び出しに応答します。",
-    "evmBalance": "取引手数料の支払いに使用されるネイティブデジタル資産の総残高です。"
+    "evmBalance": "{{network}}ブロックチェーンで取引手数料に使用されるネイティブデジタル資産の総残高です。"
   },
   "evmTxKinds": {
     "CONTRACT_CREATION": "コントラクト作成",

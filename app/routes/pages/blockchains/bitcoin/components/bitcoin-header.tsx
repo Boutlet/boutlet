@@ -72,7 +72,7 @@ export default function BitcoinHeader() {
               {t.explorer.bestFee}:
             </p>
             <p className="text-sm">
-              {isLoadingFee && <Skeleton className="h-4 w-10" />}
+              {isLoadingFee && <Skeleton className="h-5 w-10" />}
               {!isLoadingFee && recommendedFee && (
                 <span>
                   <span className="font-medium text-foreground">
@@ -85,7 +85,7 @@ export default function BitcoinHeader() {
             <Separator orientation="vertical" className="mx-1 h-4" />
             <p className="hidden text-xs text-foreground/60 @3xl:block">BTC:</p>
             <p className="text-sm">
-              {isLoadingFee && <Skeleton className="h-4 w-10" />}
+              {isLoadingFee && <Skeleton className="h-5 w-14" />}
               {!isLoadingFee && recommendedFee && (
                 <span>
                   {currency === Currency.USD && (

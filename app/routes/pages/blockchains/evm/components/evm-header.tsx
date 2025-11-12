@@ -87,7 +87,7 @@ export default function EvmHeader() {
               {t.explorer.bestFee}:
             </p>
             <p className="text-sm">
-              {isLoadingBlocks && !bestFee && <Skeleton className="h-4 w-10" />}
+              {isLoadingBlocks && !bestFee && <Skeleton className="h-5 w-11" />}
               {!isLoadingBlocks && bestFee && (
                 <span>
                   <span className="font-medium text-foreground">
@@ -100,7 +100,7 @@ export default function EvmHeader() {
             <Separator orientation="vertical" className="mx-1 h-4" />
             <p className="hidden text-xs text-foreground/60 @3xl:block">ETH:</p>
             <p className="text-sm">
-              {isLoadingBlocks && <Skeleton className="h-4 w-10" />}
+              {isLoadingBlocks && <Skeleton className="h-5 w-11" />}
               {!isLoadingBlocks && (
                 <span>
                   {currency === Currency.USD && (
