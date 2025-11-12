@@ -168,7 +168,7 @@ const RecentSearches = ({ searches, directedSearch }: RecentSearchesProps) => {
               onClick={() => directedSearch(query)}
             >
               <p className="font-medium text-foreground/90">
-                {query.length > 32 ? truncateString(query, 16) : query}
+                {query.length > 24 ? truncateString(query, 24) : query}
               </p>
             </Button>
             <Button

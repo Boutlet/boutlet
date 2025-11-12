@@ -8,6 +8,7 @@ import { Link } from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Separator } from '~/components/ui/separator';
 import { Skeleton } from '~/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useQueries from '~/hooks/use-queries';
 import { useRecentSearches } from '~/hooks/use-recent-search';
 import {
@@ -84,32 +85,36 @@ export default function SearchResults({ searches }: Props) {
 
   return (
     <div>
-      <div className="max-w- w-full space-y-4">
+      <div className="w-full space-y-4">
         {isSearching && (
           <div>
-            <Skeleton className="mb-10 h-7 w-3/5" />
-            <div className="space-y-3">
-              <Skeleton className="h-6 w-4/5" />
-              <Skeleton className="h-6 w-1/2" />
-              <Skeleton className="h-6 w-3/4" />
-            </div>
+            <Skeleton className="mb-12 h-7 w-3/5" />
+            <Skeleton className="mt-6 h-7 w-32" />
+            <Skeleton className="mt-6 h-[86px] w-full" />
           </div>
         )}
         {!isSearching && (
           <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon-sm-fit"
-              className="text-foreground/80"
-              onClick={back}
-            >
-              <FaArrowLeft />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger>
+                <Button
+                  variant="ghost"
+                  size="icon-sm-fit"
+                  className="text-foreground/80"
+                  onClick={back}
+                >
+                  <FaArrowLeft />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t.words.goBack}</TooltipContent>
+            </Tooltip>
             <div className="inline-flex flex-wrap items-center gap-2">
               <pre className="text-sm break-all whitespace-break-spaces text-muted-foreground">
                 &#34;{queries.keyword}&#34;
               </pre>
-              <h1 className="text-xl font-medium text-foreground/85">검색 결과</h1>
+              <h1 className="text-xl font-medium text-foreground/85">
+                {t.words.searchResults}
+              </h1>
             </div>
           </div>
         )}

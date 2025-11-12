@@ -175,7 +175,7 @@ export default function ExplorerSearch({ searches, onSubmit }: Props) {
           </Tooltip>
         </div>
       </form>
-      <div className="absolute top-29 left-0 w-full">
+      <div className="absolute top-29 left-0 z-50 w-full">
         <AnimatePresence initial={false}>
           {isOpen && (
             <motion.div
@@ -219,7 +219,7 @@ const RecentSearches = ({ searches, directedSearch }: RecentSearchesProps) => {
               onClick={() => directedSearch(query)}
             >
               <p className="font-medium text-foreground/90">
-                {query.length > 32 ? truncateString(query, 16) : query}
+                {query.length > 32 ? truncateString(query, 32) : query}
               </p>
             </Button>
             <Button
