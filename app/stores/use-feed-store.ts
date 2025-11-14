@@ -20,7 +20,7 @@ interface FeedStore {
   handleFullscreenChange: (value: boolean) => void;
 
   // 포스트
-  posts: ClientSocial[];
+  posts: ClientSocial[]; // 초기 로드된 포스트
   setPosts: (value: ClientSocial[]) => void;
   addPosts: (value: ClientSocial[]) => void;
   postsCursor: string | null;

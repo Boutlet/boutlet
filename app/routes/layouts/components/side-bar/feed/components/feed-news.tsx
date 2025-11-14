@@ -97,9 +97,10 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
           className="cursor-pointer"
         />
       ))}
-      {isLoading &&
-        Array.from({ length: 20 }).map((_, i) => <FeedNewsSkeleton key={i} />)}
-      {!isFetching && !isLoading && newsCursor && <div ref={observerTarget} />}
+      {isLoading && <FeedNewsSkeleton />}
+      {!isFetching && !isLoading && newsCursor && (
+        <div ref={observerTarget} className="relative bottom-200" />
+      )}
       {news.length === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground">
           {t.sideBar.feed.noNews}
