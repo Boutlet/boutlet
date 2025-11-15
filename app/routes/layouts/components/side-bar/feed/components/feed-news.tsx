@@ -292,10 +292,9 @@ const FeedAvatars = ({ cryptos }: Props) => {
 
 const FeedNewsSkeleton = ({ className }: { className?: string }) => {
   return (
-    <Button
-      variant="outline"
+    <article
       className={cn(
-        'flex h-full w-full flex-row items-center gap-3 rounded-xl bg-background',
+        'flex h-full w-full flex-row items-center gap-3 rounded-xl border bg-background',
         'gap-1.5 py-4 pr-3.5 pl-2.5 @sm:gap-2.5 @sm:py-5 @sm:pr-4 @sm:pl-3 @lg:gap-3 @2xl:py-5.5 @2xl:pr-7 @2xl:pl-6 @3xl:gap-3.5 @3xl:py-6.5 @3xl:pr-8 @3xl:pl-7',
         className,
       )}
@@ -315,6 +314,6 @@ const FeedNewsSkeleton = ({ className }: { className?: string }) => {
           <Skeleton className="h-[12px] w-1/4" />
         </div>
       </div>
-    </Button>
+    </article>
   );
 };

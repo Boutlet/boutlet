@@ -4,13 +4,16 @@ export const EVM_RPC_POOLS: {
   [key in Network]?: string[];
 } = {
   [Network.ETHEREUM]: [
+    'https://ethereum-public.nodies.app',
     'https://ethereum-rpc.publicnode.com',
     'https://1rpc.io/holesky',
     'https://1.rpc.thirdweb.com/270af101d6657ef675e444818c5f628c',
   ],
   [Network.BASE]: [
-    'https://base-rpc.publicnode.com',
+    'https://mainnet.base.org',
+    'https://base-public.nodies.app',
     'https://1rpc.io/base',
+    'https://base-rpc.publicnode.com',
     'https://8453.rpc.thirdweb.com/270af101d6657ef675e444818c5f628c',
   ],
   [Network.ARBITRUM]: [
