@@ -51,14 +51,18 @@ export const useEvmBoard = ({
     ({ data }: { data: SseHubData<{ items: any[]; ts: number }> }) => {
       switch (data.topic) {
         case 'ethereum-latest-blocks':
+          if (network !== 'ethereum') return;
+          setEvmBlocks(data.data.items.filter((block) => !!block && block.number));
+          break;
         case 'base-latest-blocks':
+          if (network !== 'base') return;
           setEvmBlocks(data.data.items.filter((block) => !!block && block.number));
           break;
         default:
           break;
       }
     },
-    [],
+    [network],
   );
   useSSE<SseHubData<{ items: any[]; ts: number }>>(
     `/blockchain/blocks?network=${network}`,
