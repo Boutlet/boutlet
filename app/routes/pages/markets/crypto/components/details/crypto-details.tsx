@@ -291,10 +291,10 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         <CryptoInsights
           name={
             language === 'en'
-              ? crypto.asset.name
+              ? crypto.asset.name || 'Unknown'
               : language === 'ko'
-                ? crypto.asset.nameKo
-                : crypto.asset.nameJa
+                ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
+                : crypto.asset.nameJa || crypto.asset.name || 'Unknown'
           }
         />
         <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
