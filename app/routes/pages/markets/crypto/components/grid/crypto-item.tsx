@@ -203,8 +203,8 @@ const CryptoItemContent = memo(function CryptoItemContent({
     language === 'en'
       ? assetStat.asset.name || 'Unknown'
       : language === 'ko'
-        ? assetStat.asset.nameKo || 'Unknown'
-        : assetStat.asset.nameJa || 'Unknown';
+        ? assetStat.asset.nameKo || assetStat.asset.name || 'Unknown'
+        : assetStat.asset.nameJa || assetStat.asset.name || 'Unknown';
 
   return (
     <Button

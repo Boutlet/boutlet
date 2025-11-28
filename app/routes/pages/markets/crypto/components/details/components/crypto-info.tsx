@@ -37,10 +37,10 @@ export default memo(function CryptoInfo({
   const [language] = useLanguage();
   const name =
     language === 'en'
-      ? crypto.asset.name
+      ? crypto.asset.name || 'Unknown'
       : language === 'ko'
-        ? crypto.asset.nameKo
-        : crypto.asset.nameJa;
+        ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
+        : crypto.asset.nameJa || crypto.asset.name || 'Unknown';
   const [isFilled, setIsFilled] = useState(isBookmarked);
   const toggleIsFilled = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
