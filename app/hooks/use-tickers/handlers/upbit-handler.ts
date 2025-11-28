@@ -9,7 +9,7 @@ import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 
 import type { Ticker, TickerStore } from '../types/types';
 import type { UpbitWsTicker } from '../types/upbit';
-import { CONNECT_TIMEOUT } from '../use-tickers';
+import { CONNECT_TIMEOUT } from '../use-direct-tickers';
 import { closeWsToastMessage, connectWsToastMessage } from '../utils/toast-messages';
 
 let timeoutId: NodeJS.Timeout | null = null;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 
 import { Exchange } from '~/common/constants';
@@ -15,7 +15,7 @@ import {
 } from '~/components/ui/tooltip';
 import useChart from '~/hooks/use-chart/use-chart';
 import { useContainerBreakpoints } from '~/hooks/use-container-breakpoint';
-import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { TickerData } from '~/hooks/use-tickers/types/types';
 import { binanceUnits } from '~/lib/fetchers/binance/binance-util';
 import { bitbankUnits } from '~/lib/fetchers/bitbank/bitbank-util';
 import { bithumbUnits } from '~/lib/fetchers/bithumb/bithumb-util';
@@ -30,26 +30,21 @@ import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
   exchange: string;
-  // type?: ExchangeType;
   base: string;
   quote: string;
   unit: CommonCandleUnit;
   priceScale: number;
-  setMiddleware: (
-    exchange: Exchange,
-    middleware: (ticker: Ticker) => void,
-    allReset?: boolean,
-  ) => void;
+  ticker: TickerData;
   className?: string;
 }
 
-export default function CryptoChart({
+export default memo(function CryptoChart({
   exchange,
   base,
   quote,
   unit: initialUnit,
   priceScale,
-  setMiddleware,
+  ticker,
   className,
 }: Props) {
   const { t } = useCryptoLoaderData();
@@ -113,19 +108,9 @@ export default function CryptoChart({
   );
 
   useEffect(() => {
-    if (exchange && Object.values(Exchange).includes(exchange as Exchange)) {
-      setMiddleware(
-        exchange as Exchange,
-        (ticker) => {
-          if (ticker.base === base && ticker.quote === quote) {
-            updateCandles(ticker);
-          }
-        },
-        true,
-      );
-    }
+    updateCandles(ticker);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exchange, base, quote]);
+  }, [ticker]);
 
   const availableUnits = useMemo(() => {
     switch (exchange) {
@@ -259,4 +244,4 @@ export default function CryptoChart({
       )}
     </div>
   );
-}
+});

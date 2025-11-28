@@ -1,0 +1,141 @@
+import type { Currency } from '~/common/config';
+import { Exchange } from '~/common/constants';
+import type { TickerData, TickerDataStore } from '~/hooks/use-tickers/types/types';
+import { toMarket } from '~/lib/exchange';
+
+export const selectTicker = (
+  exchange: Exchange,
+  store: TickerDataStore,
+  symbol: string,
+  currency: Currency,
+) => {
+  if (!exchange || !store) return undefined;
+  if (currency === 'USD') {
+    // 통화 USD일 때 우선순위
+    switch (exchange) {
+      case Exchange.COINBASE:
+      case Exchange.KRAKEN:
+        return (
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'KRW').market] ??
+          store[toMarket(exchange, symbol, 'JPY').market]
+        );
+      case Exchange.UPBIT:
+      case Exchange.BITHUMB:
+        return (
+          store[toMarket(exchange, symbol, 'KRW').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'JPY').market]
+        );
+      default:
+        return (
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'KRW').market] ??
+          store[toMarket(exchange, symbol, 'JPY').market]
+        );
+    }
+  } else if (currency === 'KRW') {
+    // 통화 KRW일 때 우선순위
+    switch (exchange) {
+      case Exchange.COINBASE:
+      case Exchange.KRAKEN:
+        return (
+          store[toMarket(exchange, symbol, 'KRW').market] ??
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'JPY').market]
+        );
+      case Exchange.BITBANK:
+      case Exchange.COINCHECK:
+        return (
+          store[toMarket(exchange, symbol, 'JPY').market] ??
+          store[toMarket(exchange, symbol, 'DAI').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'KRW').market]
+        );
+      default:
+        return (
+          store[toMarket(exchange, symbol, 'KRW').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'JPY').market]
+        );
+    }
+  } else {
+    // 통화 JPY일 때 우선순위
+    switch (exchange) {
+      case Exchange.BITBANK:
+      case Exchange.COINCHECK:
+        return (
+          store[toMarket(exchange, symbol, 'JPY').market] ??
+          store[toMarket(exchange, symbol, 'DAI').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'KRW').market]
+        );
+      case Exchange.COINBASE:
+      case Exchange.KRAKEN:
+        return (
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'JPY').market] ??
+          store[toMarket(exchange, symbol, 'KRW').market]
+        );
+      case Exchange.UPBIT:
+      case Exchange.BITHUMB:
+        return (
+          store[toMarket(exchange, symbol, 'KRW').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'JPY').market]
+        );
+      default:
+        return (
+          store[toMarket(exchange, symbol, 'JPY').market] ??
+          store[toMarket(exchange, symbol, 'USDT').market] ??
+          store[toMarket(exchange, symbol, 'USDC').market] ??
+          store[toMarket(exchange, symbol, 'USD').market] ??
+          store[toMarket(exchange, symbol, 'KRW').market]
+        );
+    }
+  }
+};
+
+export const getTickers = (
+  exchanges: Exchange[],
+  store: TickerDataStore,
+  symbol: string,
+  currency: Currency,
+  canSelectAdditional?: boolean,
+) => {
+  const tickers: TickerData[] = [];
+  for (const ex of exchanges) {
+    const ticker = selectTicker(ex, store, symbol, currency);
+    if (ticker) {
+      tickers.push(ticker);
+    }
+  }
+  if (canSelectAdditional) {
+    for (const ex of Object.values(Exchange)) {
+      if (tickers.find((t) => t.exchange === ex)) continue;
+      const ticker = selectTicker(ex, store, symbol, currency);
+      if (ticker) {
+        tickers.push(ticker);
+      }
+    }
+  }
+  return tickers;
+};

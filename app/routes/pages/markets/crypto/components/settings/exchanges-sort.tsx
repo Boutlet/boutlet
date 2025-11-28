@@ -21,7 +21,7 @@ import { cn } from '~/lib/utils';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import SortableExchange from './sortable-exchange';
-import type { ExItem } from './ticker-settings-sheet';
+import { type ExItem, MAX_SLOTS } from './ticker-settings-sheet';
 
 interface Props {
   exItems: ExItem[];
@@ -88,7 +88,7 @@ export default function ExchangesSort({
                   blockHover={blockHover}
                 />
               ))}
-              {Array.from({ length: 4 - exItems.length }).map((_, i) => (
+              {Array.from({ length: MAX_SLOTS - exItems.length }).map((_, i) => (
                 <li
                   key={i}
                   className="grid aspect-square place-items-center rounded-xl border border-dashed"

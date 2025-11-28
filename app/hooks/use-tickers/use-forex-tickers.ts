@@ -1,7 +1,7 @@
 import Big from 'big.js';
 import { useEffect, useRef, useState } from 'react';
 
-import { Exchange, ExchangeType, SEC } from '~/common/constants';
+import { Exchange, SEC } from '~/common/constants';
 import clientCache from '~/lib/client-cache';
 import { toMarket } from '~/lib/exchange';
 import { formatQuery } from '~/lib/utils';
@@ -46,11 +46,11 @@ export default function useForexTickers({ initialRates }: UseForexArgs) {
       Object.entries(initialRates).forEach(([p, rate]) => {
         const base = p.slice(0, 3).toUpperCase();
         const quote = p.slice(3).toUpperCase();
-        const pair = `${base}-${quote}`;
+        const { market, exchange, type, pair } = toMarket(Exchange.FX_IDC, base, quote);
         rs[pair] = {
-          market: toMarket(Exchange.FX_IDC, pair, ExchangeType.SPOT),
-          exchange: Exchange.FX_IDC,
-          type: ExchangeType.SPOT,
+          market,
+          exchange,
+          type,
           pair,
           base,
           quote,

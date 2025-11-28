@@ -11,12 +11,13 @@ import { Button } from '~/components/ui/button';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
-import type { TickerStore } from '~/hooks/use-tickers/types/types';
+import type { TickerDataStore } from '~/hooks/use-tickers/types/types';
 import { getPriceScale } from '~/lib/price-scale';
 import { cn } from '~/lib/utils';
 
 import type { ClientAssetStat } from '../../../types/crypto';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
+import { getTickers } from '../../utils/select-ticker';
 import MainTicker from './main-ticker';
 import SideTicker from './side-ticker';
 
@@ -25,7 +26,7 @@ interface CryptoItemProps {
   onClick?: (assetStat: ClientAssetStat) => void;
   className?: string;
   exchanges: Exchange[];
-  getTickers: (exchange: Exchange) => TickerStore;
+  tickerStore: TickerDataStore;
   isBookmarked?: boolean;
   toggleBookmark: (
     base: string,
@@ -38,136 +39,20 @@ export default function CryptoItem({
   onClick,
   className,
   exchanges,
-  getTickers,
+  tickerStore,
   isBookmarked = false,
   toggleBookmark,
 }: CryptoItemProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
   const [currency] = useCurrency();
-  const tickerStores = exchanges
-    .map((e) => getTickers(e))
-    .filter(
-      (store) =>
-        store[`${assetStat.asset.symbol}-USD`] ||
-        store[`${assetStat.asset.symbol}-KRW`] ||
-        store[`${assetStat.asset.symbol}-JPY`] ||
-        store[`${assetStat.asset.symbol}-USDT`] ||
-        store[`${assetStat.asset.symbol}-USDC`],
-    );
-  const selectTicker = useCallback(
-    (store: TickerStore | undefined, symbol: string, currency: Currency) => {
-      if (!store) return undefined;
-      const exchange = Object.values(store)[0]?.exchange;
-      if (currency === 'USD') {
-        // 통화 USD일 때 우선순위
-        switch (exchange) {
-          case Exchange.COINBASE:
-          case Exchange.KRAKEN:
-            return (
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-KRW`] ??
-              store[`${symbol}-JPY`]
-            );
-          case Exchange.UPBIT:
-          case Exchange.BITHUMB:
-            return (
-              store[`${symbol}-KRW`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-JPY`]
-            );
-          default:
-            return (
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-KRW`] ??
-              store[`${symbol}-JPY`]
-            );
-        }
-      } else if (currency === 'KRW') {
-        // 통화 KRW일 때 우선순위
-        switch (exchange) {
-          case Exchange.COINBASE:
-          case Exchange.KRAKEN:
-            return (
-              store[`${symbol}-KRW`] ??
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-JPY`]
-            );
-          case Exchange.BITBANK:
-          case Exchange.COINCHECK:
-            return (
-              store[`${symbol}-JPY`] ??
-              store[`${symbol}-DAI`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-KRW`]
-            );
-          default:
-            return (
-              store[`${symbol}-KRW`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-JPY`]
-            );
-        }
-      } else {
-        // 통화 JPY일 때 우선순위
-        switch (exchange) {
-          case Exchange.BITBANK:
-          case Exchange.COINCHECK:
-            return (
-              store[`${symbol}-JPY`] ??
-              store[`${symbol}-DAI`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-KRW`]
-            );
-          case Exchange.COINBASE:
-          case Exchange.KRAKEN:
-            return (
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-JPY`] ??
-              store[`${symbol}-KRW`]
-            );
-          case Exchange.UPBIT:
-          case Exchange.BITHUMB:
-            return (
-              store[`${symbol}-KRW`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-JPY`]
-            );
-          default:
-            return (
-              store[`${symbol}-JPY`] ??
-              store[`${symbol}-USDT`] ??
-              store[`${symbol}-USDC`] ??
-              store[`${symbol}-USD`] ??
-              store[`${symbol}-KRW`]
-            );
-        }
-      }
-    },
-    [],
+  const [fst, snd, thd, frt] = getTickers(
+    exchanges,
+    tickerStore,
+    assetStat.asset.symbol,
+    currency,
+    true,
   );
-  const fst = selectTicker(tickerStores[0], assetStat.asset.symbol, currency);
-  const snd = selectTicker(tickerStores[1], assetStat.asset.symbol, currency);
-  const thd = selectTicker(tickerStores[2], assetStat.asset.symbol, currency);
-  const frt = selectTicker(tickerStores[3], assetStat.asset.symbol, currency);
   const priceScale = useMemo(() => {
     if (fst?.base && fst?.quote) {
       return getPriceScale(fst.base, fst.quote, assetStat?.priceScale ?? 100);

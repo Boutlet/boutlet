@@ -3,19 +3,20 @@ import { type Exchange, ExchangeType } from '~/common/constants';
 // * Market 슬러그 생성 및 관련 데이터 반환
 export const toMarket = (
   exchange: Exchange,
-  pair: string, // e.g. 'BTC-USD'
+  base: string,
+  quote: string,
   type: ExchangeType = ExchangeType.SPOT,
 ) => {
-  const exc = exchange.toLowerCase() as Exchange;
-  const ty = type.toLowerCase();
-  pair = pair.toUpperCase();
-  const pairSplit = pair.split('-');
-  if (pairSplit.length !== 2) {
-    throw new Error(`Invalid trading pair format: ${pair}`);
-  }
-  const base = pairSplit[0];
-  const quote = pairSplit[1];
-  return `${exc}:${ty}:${base}-${quote}`;
+  const exc = exchange.toLowerCase();
+  const pair = `${base}-${quote}`.toUpperCase();
+  return {
+    market: `${exc}:${type}:${base}-${quote}`,
+    exchange: exc,
+    type,
+    pair,
+    base: base.toUpperCase(),
+    quote: quote.toUpperCase(),
+  };
 };
 
 // * Market 파싱

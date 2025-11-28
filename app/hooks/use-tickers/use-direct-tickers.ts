@@ -1,3 +1,4 @@
+// NOTE: 초기 티커 구독 버전으로 브라우저에서 직접 거래소 WS에 연결
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -87,7 +88,7 @@ const COMMON_WS_OPTIONS = {
   backoffMaxMs: 10_000,
 };
 
-export default function useTickers() {
+export default function useDirectTickers() {
   const [tickerSettings, setTickerSettings] = useTickerSettings();
   const toast = useToast();
   const [language] = useLanguage();

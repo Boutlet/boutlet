@@ -1,4 +1,4 @@
-interface KrakenTickerMsg {
+export interface KrakenTickerMsg {
   channel: 'ticker';
   type: 'snapshot' | 'update';
   data: Array<{

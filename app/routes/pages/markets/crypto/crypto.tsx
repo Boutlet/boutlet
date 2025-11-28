@@ -16,7 +16,8 @@ import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
-import useTickers from '~/hooks/use-tickers/use-tickers';
+// import useDirectTickers from '~/hooks/use-tickers/use-direct-tickers';
+import useProxyTickers from '~/hooks/use-tickers/use-proxy-tickers';
 import { mergeMeta } from '~/lib/meta';
 import { bts, formatQuery } from '~/lib/utils';
 import type { loader as assetStatsLoader } from '~/routes/apis/markets/asset-stat-list';
@@ -61,7 +62,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });
 };
 
-export default function CollectionsPage() {
+export default function CryptoPage() {
   const {
     t: _t,
     crypto: promiseCrypto,
@@ -108,20 +109,25 @@ export default function CollectionsPage() {
     }
   }, [promiseTickers, tickersInitialized]);
 
-  const {
-    initialize,
-    exchanges,
-    changeExchanges,
-    setMiddleware,
-    bookmarks,
-    toggleBookmark,
-    getTickers,
-  } = useTickers();
-  useEffect(() => {
-    if (tickersInitialized && initialTickers.length > 0) {
-      initialize(initialTickers);
-    }
-  }, [tickersInitialized, initialTickers, initialize]);
+  // ? NOTE: 레거시 코드
+  // const {
+  //   initialize,
+  //   exchanges,
+  //   changeExchanges,
+  //   setMiddleware,
+  //   bookmarks,
+  //   toggleBookmark,
+  //   getTickers,
+  // } = useDirectTickers();
+  // useEffect(() => {
+  //   if (tickersInitialized && initialTickers.length > 0) {
+  //     initialize(initialTickers);
+  //   }
+  // }, [tickersInitialized, initialTickers, initialize]);
+
+  // * useDirectTickers 대신 프록시 형태 티커 사용
+  const { tickerStore, exchanges, changeExchanges, bookmarks, toggleBookmark } =
+    useProxyTickers(initialTickers);
 
   // * Exchange Rate Crank
   const { crank } = useExchangeRate();
@@ -325,8 +331,7 @@ export default function CollectionsPage() {
         crypto={crypto}
         exchanges={exchanges}
         setSettingsOpen={setSettingsOpen}
-        setMiddleware={setMiddleware}
-        getTickers={getTickers}
+        tickerStore={tickerStore}
         isBookmarked={crypto ? bookmarks.includes(crypto.asset.symbol) : false}
         toggleBookmark={toggleBookmark}
       />
@@ -375,7 +380,7 @@ export default function CollectionsPage() {
                 key={assetStat.asset.symbol}
                 assetStat={assetStat}
                 exchanges={exchanges}
-                getTickers={getTickers}
+                tickerStore={tickerStore}
                 isBookmarked={true}
                 toggleBookmark={toggleBookmark}
                 onClick={handleDetailsOpen}
@@ -386,7 +391,7 @@ export default function CollectionsPage() {
                 key={assetStat.asset.symbol}
                 assetStat={assetStat}
                 exchanges={exchanges}
-                getTickers={getTickers}
+                tickerStore={tickerStore}
                 toggleBookmark={toggleBookmark}
                 onClick={handleDetailsOpen}
               />

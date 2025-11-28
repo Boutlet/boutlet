@@ -10,7 +10,7 @@ import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 
 import type { BinanceWsTicker } from '../types/binance';
 import type { Ticker, TickerStore } from '../types/types';
-import { CONNECT_TIMEOUT } from '../use-tickers';
+import { CONNECT_TIMEOUT } from '../use-direct-tickers';
 import { parseBinanceSymbol } from '../utils/binance-utils';
 import { closeWsToastMessage, connectWsToastMessage } from '../utils/toast-messages';
 

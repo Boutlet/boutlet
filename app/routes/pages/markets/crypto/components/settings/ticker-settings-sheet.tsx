@@ -11,13 +11,14 @@ import {
   SheetTrigger,
 } from '~/components/ui/sheet';
 import { useLanguage } from '~/hooks/use-language';
-import { MAX_SLOTS } from '~/hooks/use-tickers/use-tickers';
 import { useToast } from '~/hooks/use-toast';
 
 import { TICKER_EXCHANGES } from '../../data/ticker-exchanges';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import ExchangesSort from './exchanges-sort';
 import TickerExchanges from './ticker-exchanges';
+
+export const MAX_SLOTS = 4;
 
 export interface ExItem {
   id: string;
