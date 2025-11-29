@@ -9,7 +9,7 @@
     "trigger": "Exchanges",
     "title": "Exchange And Ticker Settings",
     "exchangeSortDesc1": "Add the exchanges to fetch real-time market information.",
-    "exchangeSortDesc2": "The first exchange set will be the reference market. You can set up to 4 exchanges.",
+    "exchangeSortDesc2": "The first exchange set will be the reference market.",
     "minimumExchanges": "At least one exchange is required.",
     "applyToastTitle": "Exchange Settings",
     "applyToastDesc": "Now ordered as "

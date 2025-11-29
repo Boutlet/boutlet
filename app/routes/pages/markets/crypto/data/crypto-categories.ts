@@ -21,8 +21,8 @@ export const CRYPTO_CATEGORY_OPTIONS: { label: string; value: string }[] = [
     label: 'creative',
     value: 'creative',
   },
-  {
-    label: AssetCategory.MEME,
-    value: AssetCategory.MEME,
-  },
+  // {
+  //   label: AssetCategory.MEME,
+  //   value: AssetCategory.MEME,
+  // },
 ];

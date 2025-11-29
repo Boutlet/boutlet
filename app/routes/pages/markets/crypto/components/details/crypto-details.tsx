@@ -104,7 +104,13 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const [currency] = useCurrency();
 
   // * 1 ~ 4번째 티커
-  const tickers = getTickers(exchanges, tickerStore, crypto.asset.symbol, currency, true);
+  const tickers = getTickers(
+    exchanges,
+    tickerStore,
+    crypto.asset.symbol,
+    currency,
+    false,
+  );
   const fst = useMemo(() => {
     return (
       tickers[0] ??

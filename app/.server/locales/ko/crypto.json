@@ -9,7 +9,7 @@
     "trigger": "거래소",
     "title": "거래소·마켓 설정",
     "exchangeSortDesc1": "실시간 마켓 정보를 가져올 거래소를 설정하세요.",
-    "exchangeSortDesc2": "첫번째로 설정된 거래소부터 기준 마켓이 됩니다. 최대 4개까지 설정할 수 있습니다.",
+    "exchangeSortDesc2": "첫번째로 설정된 거래소부터 기준 마켓이 됩니다.",
     "minimumExchanges": "최소 1개 이상의 거래소를 설정해야 합니다.",
     "applyToastTitle": "거래소 설정",
     "applyToastDesc": " 순서로 변경했습니다."

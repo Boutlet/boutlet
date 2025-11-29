@@ -145,7 +145,7 @@ interface CryptoTickerCookieValue {
 
 export const cryptoTickerCookie = async (request: Request) => {
   const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.cryptoTicker;
+  const signedValue = cookies.cryptoTickerV1_1;
   let value: CryptoTickerCookieValue | null = null;
   if (signedValue) {
     value = JSON.parse(verifySignedCookie(signedValue, env('SESSION_SECRET')));
@@ -158,6 +158,9 @@ export const cryptoTickerCookie = async (request: Request) => {
           Exchange.COINBASE,
           Exchange.BINANCE,
           Exchange.BITHUMB,
+          Exchange.BITBANK,
+          Exchange.KRAKEN,
+          Exchange.OKX,
         ],
       };
     } else if (lang === Language.JA) {
@@ -167,11 +170,22 @@ export const cryptoTickerCookie = async (request: Request) => {
           Exchange.COINBASE,
           Exchange.BINANCE,
           Exchange.UPBIT,
+          Exchange.KRAKEN,
+          Exchange.OKX,
+          Exchange.BITHUMB,
         ],
       };
     } else {
       value = {
-        exchanges: [Exchange.COINBASE, Exchange.BINANCE, Exchange.UPBIT, Exchange.KRAKEN],
+        exchanges: [
+          Exchange.COINBASE,
+          Exchange.BINANCE,
+          Exchange.UPBIT,
+          Exchange.KRAKEN,
+          Exchange.BITBANK,
+          Exchange.OKX,
+          Exchange.BITHUMB,
+        ],
       };
     }
   }

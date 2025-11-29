@@ -9,7 +9,7 @@
     "trigger": "取引所",
     "title": "取引所とティッカー設定",
     "exchangeSortDesc1": "リアルタイム市場データを取得する取引所を追加してください。",
-    "exchangeSortDesc2": "最初に設定した取引所が基準市場になります。最大4つまで設定可能です。",
+    "exchangeSortDesc2": "最初に設定した取引所が基準市場になります。",
     "minimumExchanges": "少なくとも1つの取引所を選択してください。",
     "applyToastTitle": "取引所設定",
     "applyToastDesc": "現在の順序："
