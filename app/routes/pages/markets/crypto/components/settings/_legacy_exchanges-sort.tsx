@@ -21,7 +21,9 @@ import { cn } from '~/lib/utils';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import SortableExchange from './sortable-exchange';
-import { type ExItem, MAX_SLOTS } from './ticker-settings-sheet';
+import { type ExItem } from './ticker-settings-sheet';
+
+export const MAX_SLOTS = 4;
 
 interface Props {
   exItems: ExItem[];

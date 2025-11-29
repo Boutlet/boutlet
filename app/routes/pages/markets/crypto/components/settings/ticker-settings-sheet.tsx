@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import type { Exchange } from '~/common/constants';
+import { Exchange } from '~/common/constants';
 import { Button } from '~/components/ui/button';
 import {
   Sheet,
@@ -15,10 +15,19 @@ import { useToast } from '~/hooks/use-toast';
 
 import { TICKER_EXCHANGES } from '../../data/ticker-exchanges';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
-import ExchangesSort from './exchanges-sort';
+import ExchangesSortGrid from './exchanges-sort-grid';
 import TickerExchanges from './ticker-exchanges';
 
-export const MAX_SLOTS = 4;
+// TODO: 거래소 선택 옵션
+export const EXCHANGES = [
+  Exchange.COINBASE,
+  Exchange.BINANCE,
+  Exchange.UPBIT,
+  Exchange.BITBANK,
+  Exchange.KRAKEN,
+  Exchange.OKX,
+  Exchange.BITHUMB,
+] as const;
 
 export interface ExItem {
   id: string;
@@ -52,12 +61,17 @@ export default function TickerSettingsSheet({
   // 아이템 삭제 및 추가
   const remove = (exchange: Exchange) => {
     setExItems((prev) => prev.filter((it) => it.exchange !== exchange));
+    setAdditionalItems((prev) => [
+      ...prev,
+      TICKER_EXCHANGES.find((it) => it.exchange === exchange),
+    ]);
   };
   const add = (exchange: Exchange) => {
     if (exItems.find((it) => it.exchange === exchange)) return;
-    if (exItems.length >= MAX_SLOTS) return;
+    if (exItems.length >= EXCHANGES.length) return;
     const newItem = TICKER_EXCHANGES.find((it) => it.exchange === exchange);
     setExItems((prev) => [...prev, { ...newItem }]);
+    setAdditionalItems((prev) => prev.filter((it) => it.exchange !== exchange));
   };
   useEffect(() => {
     setAdditionalItems(
@@ -65,7 +79,8 @@ export default function TickerSettingsSheet({
         (ex) => exItems.find((it) => it.exchange === ex.exchange) === undefined,
       ),
     );
-  }, [exItems]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 적용
   const toast = useToast();
@@ -118,7 +133,7 @@ export default function TickerSettingsSheet({
             <p>{t.exchangeSettings.exchangeSortDesc1}</p>
             <p className="hidden t:block">{t.exchangeSettings.exchangeSortDesc2}</p>
           </SheetDescription>
-          <ExchangesSort
+          <ExchangesSortGrid
             className="mt-8"
             exItems={exItems}
             setExItems={setExItems}
