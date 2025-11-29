@@ -130,9 +130,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickers]);
-  const snd = tickers[1];
-  const thd = tickers[2];
-  const frt = tickers[3];
   const priceScale = useMemo(() => {
     if (fst?.base && fst?.quote) {
       return getPriceScale(fst.base, fst.quote, crypto.priceScale ?? 100);
@@ -286,14 +283,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           isBookmarked={isBookmarked}
           toggleBookmark={toggleBookmark}
         />
-        <CryptoTicker
-          crypto={crypto}
-          priceScale={priceScale}
-          fst={fst}
-          snd={snd}
-          thd={thd}
-          frt={frt}
-        />
+        <CryptoTicker crypto={crypto} priceScale={priceScale} tickers={tickers} />
         <CryptoInsights
           name={
             language === 'en'
@@ -303,7 +293,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                 : crypto.asset.nameJa || crypto.asset.name || 'Unknown'
           }
         />
-        <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
+        <CryptoStats crypto={crypto} tickers={tickers} />
         <CryptoDesc crypto={crypto} />
       </div>
 
@@ -320,14 +310,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
             isBookmarked={isBookmarked}
             toggleBookmark={toggleBookmark}
           />
-          <CryptoTicker
-            crypto={crypto}
-            priceScale={priceScale}
-            fst={fst}
-            snd={snd}
-            thd={thd}
-            frt={frt}
-          />
+          <CryptoTicker crypto={crypto} priceScale={priceScale} tickers={tickers} />
         </div>
 
         {/* 차트 및 트레이딩뷰 */}
@@ -406,7 +389,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                   : crypto.asset.nameJa
             }
           />
-          <CryptoStats crypto={crypto} fst={fst} snd={snd} thd={thd} frt={frt} />
+          <CryptoStats crypto={crypto} tickers={tickers} />
           <CryptoDesc crypto={crypto} />
         </div>
 

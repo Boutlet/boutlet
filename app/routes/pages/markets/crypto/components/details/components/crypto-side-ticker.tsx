@@ -11,22 +11,21 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import { cn } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
-  crypto: ClientAssetStat;
   baseTicker: Ticker;
   ticker: Ticker;
   priceScale: number;
+  className?: string;
 }
 
 export default memo(function CryptoSideTicker({
-  // crypto,
   baseTicker,
   ticker,
   priceScale,
+  className,
 }: Props) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
@@ -53,9 +52,13 @@ export default memo(function CryptoSideTicker({
 
   return (
     <div
-      className={cn('inline-flex items-start gap-[1px] @lg:gap-[2px]', {
-        '@lg:gap-[1px]': currency === Currency.KRW && language === Language.KO,
-      })}
+      className={cn(
+        'inline-flex items-start gap-[1px] @lg:gap-[2px]',
+        {
+          '@lg:gap-[1px]': currency === Currency.KRW && language === Language.KO,
+        },
+        className,
+      )}
     >
       <Tooltip>
         <TooltipTrigger>

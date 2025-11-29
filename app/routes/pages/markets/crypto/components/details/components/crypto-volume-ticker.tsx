@@ -7,18 +7,20 @@ import { ExchangeIcon } from '~/components/ui/exchange-icon';
 import useCalcFiat from '~/hooks/use-calc-fiat';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
-import { toKoreanNumber } from '~/lib/utils';
+import { cn, toKoreanNumber } from '~/lib/utils';
 
 interface Props {
   exchange: string;
   quote: string;
   volumeQuote24h: number;
+  className?: string;
 }
 
 export default memo(function CryptoVolumeTicker({
   exchange,
   quote,
   volumeQuote24h,
+  className,
 }: Props) {
   const [language] = useLanguage();
   const [currency] = useCurrency();
@@ -27,12 +29,17 @@ export default memo(function CryptoVolumeTicker({
   const symbol = useMemo(() => (currency === Currency.KRW ? '₩' : '$'), [currency]);
 
   return (
-    <div className="flex items-center gap-1 text-[11px] leading-[11px] @2xl:text-[14px] @2xl:leading-[14px]">
+    <div
+      className={cn(
+        'flex items-center gap-1 text-[11px] leading-[11px] @2xl:text-[14px] @2xl:leading-[14px]',
+        className,
+      )}
+    >
       <ExchangeIcon
         className="size-3 shrink-0 text-foreground/70 @2xl:size-3.5"
         exchange={exchange as Exchange}
       />
-      <p className="text-foreground/80">
+      <p className="break-keep text-foreground/80">
         {currency === Currency.KRW && language === Language.KO ? (
           <span className="tracking-tight tabular-nums">
             {toKoreanNumber(volumeFiat)}
