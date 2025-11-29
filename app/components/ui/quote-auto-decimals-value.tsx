@@ -21,7 +21,11 @@ export default memo(function QuoteAutoDecimalsValue({
   const prevQuote = useRef(quote);
   const [minMax, setMinMax] = useState(
     decimalPlaces(
-      quote === Currency.KRW ? (priceScale < 100 ? 1 : priceScale / 100) : priceScale,
+      quote === Currency.KRW || quote === Currency.JPY
+        ? priceScale < 100
+          ? 1
+          : priceScale / 100
+        : priceScale,
     ),
   );
   const commaValue = useMemo(() => {
@@ -37,7 +41,11 @@ export default memo(function QuoteAutoDecimalsValue({
     if (prevQuote.current !== quote) {
       setMinMax(
         decimalPlaces(
-          quote === Currency.KRW ? (priceScale < 100 ? 1 : priceScale / 100) : priceScale,
+          quote === Currency.KRW || quote === Currency.JPY
+            ? priceScale < 100
+              ? 1
+              : priceScale / 100
+            : priceScale,
         ),
       );
       prevQuote.current = quote;
@@ -47,7 +55,13 @@ export default memo(function QuoteAutoDecimalsValue({
 
   return (
     <span className={cn('text-base', className)}>
-      <span className={cn('tabular-nums')}>{commaValue}</span>
+      <span
+        className={cn('tracking-tight tabular-nums', {
+          'tracking-tighter': quote === Currency.JPY,
+        })}
+      >
+        {commaValue}
+      </span>
       <span className={cn('pl-0.5 text-sm', symbolClassName)}>{quote}</span>
     </span>
   );
