@@ -53,7 +53,7 @@ export default memo(function CryptoSideTicker({
   return (
     <div
       className={cn(
-        'inline-flex items-start gap-[1px] @lg:gap-[2px]',
+        'inline-flex w-full items-start justify-between gap-[1px] @lg:gap-[2px]',
         {
           '@lg:gap-[1px]': currency === Currency.KRW && language === Language.KO,
         },

@@ -1,8 +1,11 @@
 import { memo, useMemo } from 'react';
 
+import { Currency } from '~/common/config';
 import { AssetType } from '~/common/constants';
+import useCalcFiat from '~/hooks/use-calc-fiat';
+import { useCurrency } from '~/hooks/use-currency';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
-import { cn } from '~/lib/utils';
+import { cn, decimalPlaces } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import CryptoForexTicker from './crypto-forex-ticker';
@@ -19,6 +22,27 @@ export default memo(function CryptoTicker({ crypto, priceScale, tickers }: Props
   const isStableCoin = useMemo(() => {
     return crypto.asset.types.includes(AssetType.STABLE);
   }, [crypto.asset.types]);
+  const [currency] = useCurrency();
+  const calcFiat = useCalcFiat();
+  const price = calcFiat(tickers[0].lastPrice, currency, tickers[0].quote);
+  const minMax = decimalPlaces(
+    currency === Currency.KRW
+      ? priceScale < 100
+        ? 1
+        : priceScale / 100
+      : currency === Currency.JPY
+        ? price > 100_000
+          ? 1
+          : priceScale < 10
+            ? 1
+            : priceScale / 10
+        : priceScale,
+  );
+  const priceMinMax = price.toFixed(minMax);
+  const maxLength = Math.max(
+    priceMinMax.length,
+    ...tickers.map((ticker) => ticker.lastPrice.toString().length),
+  );
 
   return (
     <div className="space-y-5 rounded-xl border pt-2 pr-3 pb-4 pl-1.5 @lg:pt-3 @lg:pr-4 @lg:pb-4 @lg:pl-2.5">
@@ -27,16 +51,22 @@ export default memo(function CryptoTicker({ crypto, priceScale, tickers }: Props
         <CryptoMainTicker ticker={tickers[0]} crypto={crypto} priceScale={priceScale} />
       </div>
       {tickers.length > 1 && (
-        <div className="grid grid-cols-3 gap-x-6 gap-y-2">
+        <div
+          className={cn('grid grid-cols-3 gap-x-10 gap-y-2', {
+            'gap-x-9': maxLength === 5,
+            'gap-x-7': maxLength === 6,
+            'gap-x-5.5': maxLength === 7,
+            'gap-x-4': maxLength === 8,
+            'gap-x-3': maxLength >= 9,
+          })}
+        >
           {tickers.slice(1).map((ticker, i) => (
             <CryptoSideTicker
               key={i}
               baseTicker={tickers[0]}
               ticker={ticker}
               priceScale={priceScale}
-              className={cn('justify-self-start', {
-                'justify-self-end': i === 2 || i === 5,
-              })}
+              className="justify-self-end"
             />
           ))}
         </div>

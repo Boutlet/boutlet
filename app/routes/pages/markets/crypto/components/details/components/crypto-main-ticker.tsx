@@ -49,7 +49,7 @@ export default memo(function CryptoMainTicker({ crypto, ticker, priceScale }: Pr
   return (
     <div className="flex items-center justify-between">
       <div
-        className={cn('flex items-center gap-1', {
+        className={cn('flex items-center gap-1.5', {
           'gap-0!': currency === Currency.KRW && ticker.base === 'BTC',
         })}
       >
