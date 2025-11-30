@@ -52,13 +52,16 @@ export default memo(function CryptoTicker({ crypto, priceScale, tickers }: Props
       </div>
       {tickers.length > 1 && (
         <div
-          className={cn('grid grid-cols-3 gap-x-10 gap-y-2', {
-            'gap-x-9': maxLength === 5,
-            'gap-x-7': maxLength === 6,
-            'gap-x-5.5': maxLength === 7,
-            'gap-x-4': maxLength === 8,
-            'gap-x-3': maxLength >= 9,
-          })}
+          className={cn(
+            'grid grid-cols-[auto_1fr_auto] gap-y-2 d:grid-cols-3 d:gap-x-10',
+            {
+              'd:gap-x-9': maxLength === 5,
+              'd:gap-x-7': maxLength === 6,
+              'd:gap-x-5.5': maxLength === 7,
+              'd:gap-x-4': maxLength === 8,
+              'd:gap-x-3': maxLength >= 9,
+            },
+          )}
         >
           {tickers.slice(1).map((ticker, i) => (
             <CryptoSideTicker
@@ -66,7 +69,7 @@ export default memo(function CryptoTicker({ crypto, priceScale, tickers }: Props
               baseTicker={tickers[0]}
               ticker={ticker}
               priceScale={priceScale}
-              className="justify-self-end"
+              className="justify-center d:w-full d:justify-between d:justify-self-end"
             />
           ))}
         </div>
