@@ -1,14 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Cursor } from 'motion-plus/react';
-import React, {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
@@ -53,8 +45,8 @@ export default memo(function MotionCandleChart({
   aspectRatio = 2,
   className,
   labelClassName,
-  minCandleWidth = 6,
-  maxCandleWidth = 24,
+  minCandleWidth = 2,
+  maxCandleWidth = 16,
 }: Props) {
   const { t } = useRootLoaderData();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -119,15 +111,23 @@ export default memo(function MotionCandleChart({
   const minPerCandle = minCandleWidth + gap;
   const maxPerCandle = maxCandleWidth + gap;
 
-  // 보이는 영역에 꽉 채워서 그릴 때의 per-candle 크기
-  const fitPerCandle =
-    candles.length > 0 ? viewportInnerW / candles.length : viewportInnerW;
+  // ⬇️ 줌 상태용 perCandle state 추가
+  const [perCandle, setPerCandle] = useState<number | null>(null);
 
-  // 실제로 사용할 per-candle 크기
-  const perCandle = Math.min(maxPerCandle, Math.max(minPerCandle, fitPerCandle));
+  // 보이는 영역에 꽉 채워서 그릴 때의 기본 per-candle 크기
+  const fitPerCandle =
+    candles.length > 0 ? viewportInnerW / candles.length + 2 : viewportInnerW;
+
+  // 실제로 사용할 per-candle (state 또는 fitPerCandle를 clamp)
+  const effectivePerCandle = useMemo(() => {
+    const base = perCandle ?? fitPerCandle; // state가 없으면 기본값
+    if (!Number.isFinite(base)) return minPerCandle;
+    return Math.min(maxPerCandle, Math.max(minPerCandle, base));
+  }, [perCandle, fitPerCandle, minPerCandle, maxPerCandle]);
 
   // 캔들 개수 * perCandle 이 보이는 영역보다 크면 => overflow 발생
-  const contentInnerW = candles.length > 0 ? perCandle * candles.length : viewportInnerW;
+  const contentInnerW =
+    candles.length > 0 ? effectivePerCandle * candles.length : viewportInnerW;
 
   // 실제 SVG 전체 너비: 좌/우 패딩 + 오른쪽 축 여백까지 포함
   const svgWidth = contentInnerW + (padding.left ?? 0) + (padding.right ?? 0);
@@ -159,7 +159,7 @@ export default memo(function MotionCandleChart({
   );
 
   // Candle geometry
-  const barSpace = candles.length > 0 ? perCandle : 0;
+  const barSpace = candles.length > 0 ? effectivePerCandle : 0;
   const barWidth = Math.min(maxCandleWidth, Math.max(minCandleWidth, barSpace - gap));
 
   // Scales (simple linear)
@@ -250,8 +250,43 @@ export default memo(function MotionCandleChart({
     setDragging(false);
   };
 
+  // 마우스 휠 줌 인/아웃
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (!candles.length) return;
+
+      // 부모로 스크롤 전달 막기
+      e.preventDefault();
+      e.stopPropagation();
+
+      const direction = e.deltaY < 0 ? 1 : -1;
+      const zoomFactor = 0.05;
+
+      setPerCandle((prev) => {
+        const current = prev ?? fitPerCandle;
+        let next =
+          direction > 0 ? current * (1 + zoomFactor) : current * (1 - zoomFactor);
+
+        if (!Number.isFinite(next)) return current;
+        if (next < minPerCandle) next = minPerCandle;
+        if (next > maxPerCandle) next = maxPerCandle;
+        return next;
+      });
+    };
+
+    // ⬇️ 핵심: passive: false 로 등록해야 preventDefault가 먹음
+    el.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+    };
+  }, [candles.length, fitPerCandle, minPerCandle, maxPerCandle, setPerCandle]);
+
   // 렌더링시 스크롤 우측 초기화
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     if (!candles.length) return;
@@ -259,8 +294,13 @@ export default memo(function MotionCandleChart({
     // 레이아웃 계산 끝난 뒤에 스크롤
     requestAnimationFrame(() => {
       el.scrollLeft = el.scrollWidth;
+      setTimeout(() => {
+        if (el.scrollLeft !== el.scrollWidth) {
+          el.scrollLeft = el.scrollWidth;
+        }
+      }, 10);
     });
-  }, [candles.length, svgWidth, exchange]);
+  }, [candles.length, exchange]);
 
   return (
     <div
@@ -288,8 +328,8 @@ export default memo(function MotionCandleChart({
       <div
         ref={scrollRef}
         className={cn(
-          'scroll-hidden h-full w-full overflow-x-auto overflow-y-hidden',
-          dragging ? 'cursor-grabbing' : 'cursor-grab',
+          'scroll-hidden h-full w-full overflow-x-auto overflow-y-hidden overscroll-none',
+          dragging ? 'cursor-grabbing' : 'cursor-crosshair',
         )}
         style={{ paddingRight: AXIS_R }} // 우측 축만큼 여유 공간
         onPointerDown={onDragStart}
@@ -358,7 +398,7 @@ export default memo(function MotionCandleChart({
               fill="url(#areaGradient)"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.5 }}
             />
           )}
 
@@ -371,7 +411,7 @@ export default memo(function MotionCandleChart({
               strokeWidth={2}
               initial={{ pathLength: 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: 1.2, ease: 'easeInOut' }}
+              transition={{ duration: 1.0, ease: 'easeInOut' }}
             />
           )}
 
@@ -413,7 +453,7 @@ export default memo(function MotionCandleChart({
                       transformOrigin: `${wickX}px ${lowY}px`,
                     }}
                     animate={{ opacity: 1, scaleY: 1 }}
-                    transition={{ duration: 0.3, delay: i * 0.005 }}
+                    transition={{ duration: 0.25, delay: i * 0.0045 }}
                   />
 
                   {/* body */}
@@ -432,7 +472,7 @@ export default memo(function MotionCandleChart({
                       transformOrigin: `${cx}px ${bodyTop + bodyH}px`,
                     }}
                     animate={{ opacity: 1, scaleY: 1 }}
-                    transition={{ duration: 0.3, delay: i * 0.005 + 0.05 }}
+                    transition={{ duration: 0.25, delay: i * 0.0045 + 0.05 }}
                   />
                 </g>
               );

@@ -58,6 +58,13 @@ export default memo(function CryptoChart({
     if (width <= 1440) return 4;
     return 5;
   }, [width]);
+  const minCandleWidth = useMemo(() => {
+    if (width >= 1440) return 5;
+    if (width >= 1024) return 4;
+    if (width >= 678) return 2;
+    if (width >= 425) return 1;
+    return 0.5;
+  }, [width]);
   const {
     isLoading,
     candles,
@@ -260,6 +267,7 @@ export default memo(function CryptoChart({
               : { top: 8, right: 4, bottom: 8, left: 8 }
           }
           axisR={axisR}
+          minCandleWidth={minCandleWidth}
           labelClassName={labelClassName}
         />
       ) : (
