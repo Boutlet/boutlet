@@ -37,7 +37,6 @@ export default function useCandles({
   }, []);
 
   useEffect(() => {
-    if (!limit) return;
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     setIsLoading(true);

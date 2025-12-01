@@ -1,12 +1,20 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Cursor } from 'motion-plus/react';
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
-import { cn, decimalPlaces, toComma } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 import { ExchangeIcon } from '../ui/exchange-icon';
 import LoadingDotsJumping from './loading-dots-jumping';
@@ -20,13 +28,17 @@ interface Props {
   candles: CommonCandle[];
   exchange?: Exchange;
   pair?: string;
-  priceScale?: number;
+  minMax?: number;
   mode?: ChartMode;
   padding?: { top?: number; right?: number; bottom?: number; left?: number };
   axisR?: number; // 오른쪽 축 여백, default: 56
   aspectRatio?: number; // width / height, default: 2 = 2:1
   className?: string;
   labelClassName?: string; // 오른쪽 축 라벨 클래스
+  /** 각 캔들의 최소 너비(px) */
+  minCandleWidth?: number;
+  /** 각 캔들의 최대 너비(px) – 너무 적은 캔들일 때 과하게 커지는 것 방지 */
+  maxCandleWidth?: number;
 }
 
 export default memo(function MotionCandleChart({
@@ -34,19 +46,21 @@ export default memo(function MotionCandleChart({
   candles,
   exchange,
   pair,
-  priceScale = 100,
+  minMax = 2,
   mode = 'candle',
   padding = { top: 8, right: 8, bottom: 8, left: 8 },
   axisR = 56,
   aspectRatio = 2,
   className,
   labelClassName,
+  minCandleWidth = 6,
+  maxCandleWidth = 24,
 }: Props) {
   const { t } = useRootLoaderData();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null); // 전체 컨테이너 (크기 측정용)
+  const scrollRef = useRef<HTMLDivElement | null>(null); // 가로 스크롤 영역
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const minMax = useMemo(() => decimalPlaces(priceScale), [priceScale]);
   const formatNum = useCallback(
     (n: number) => {
       if (!isFinite(n)) return '-';
@@ -93,11 +107,35 @@ export default memo(function MotionCandleChart({
 
   const AXIS_R = axisR;
 
-  // Layout
-  const innerW = Math.max(
+  // 컨테이너에서 실제로 보이는 영역(inner viewport)
+  const viewportInnerW = Math.max(
     0,
-    width - (padding.left ?? 0) - (padding.right ?? 0) - AXIS_R, // ← 오른쪽 라벨 여백 제외
+    width - (padding.left ?? 0) - (padding.right ?? 0) - AXIS_R,
   );
+
+  const gap = 2; // 캔들 사이 간격(px)
+
+  // "한 캔들 + 간격" 당 최소 크기
+  const minPerCandle = minCandleWidth + gap;
+  const maxPerCandle = maxCandleWidth + gap;
+
+  // 보이는 영역에 꽉 채워서 그릴 때의 per-candle 크기
+  const fitPerCandle =
+    candles.length > 0 ? viewportInnerW / candles.length : viewportInnerW;
+
+  // 실제로 사용할 per-candle 크기
+  const perCandle = Math.min(maxPerCandle, Math.max(minPerCandle, fitPerCandle));
+
+  // 캔들 개수 * perCandle 이 보이는 영역보다 크면 => overflow 발생
+  const contentInnerW = candles.length > 0 ? perCandle * candles.length : viewportInnerW;
+
+  // 실제 SVG 전체 너비: 좌/우 패딩 + 오른쪽 축 여백까지 포함
+  const svgWidth = contentInnerW + (padding.left ?? 0) + (padding.right ?? 0);
+
+  // 이후 계산에서 사용할 innerW는 "컨텐츠 실제 차트 영역 너비"
+  const innerW = contentInnerW;
+
+  // Layout
   const innerH = Math.max(0, height - (padding.top ?? 0) - (padding.bottom ?? 0));
 
   // Domains
@@ -120,10 +158,15 @@ export default memo(function MotionCandleChart({
     [candles],
   );
 
+  // Candle geometry
+  const barSpace = candles.length > 0 ? perCandle : 0;
+  const barWidth = Math.min(maxCandleWidth, Math.max(minCandleWidth, barSpace - gap));
+
   // Scales (simple linear)
   const x = useCallback(
-    (i: number) => (i / Math.max(1, candles.length - 1)) * innerW + (padding.left ?? 0),
-    [candles.length, innerW, padding.left],
+    (i: number) =>
+      (padding.left ?? 0) + (candles.length > 0 ? barSpace * i + barSpace / 2 : 0),
+    [padding.left, candles.length, barSpace],
   );
   const y = useCallback(
     (v: number) => {
@@ -134,10 +177,6 @@ export default memo(function MotionCandleChart({
     },
     [innerH, minLow, maxHigh, padding.top],
   );
-
-  // Candle geometry
-  const barSpace = innerW / Math.max(1, candles.length);
-  const barWidth = Math.max(2, Math.min(24, barSpace * 0.7));
 
   // Line path from close values
   const linePath = useMemo(() => {
@@ -156,14 +195,6 @@ export default memo(function MotionCandleChart({
     () => (lastCandle != null ? y(lastCandle.close) : null),
     [lastCandle, y],
   );
-
-  // 라벨 충돌 방지: 상하 패딩 안으로 클램프 (선택)
-  // const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-  // const lastYClamped =
-  //   lastY == null
-  //     ? null
-  //     : clamp(lastY, (padding.top ?? 0) + 8, (padding.top ?? 0) + innerH - 8);
-  // const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
   const lastYClamped = lastY;
 
   // Mouse interaction
@@ -191,13 +222,50 @@ export default memo(function MotionCandleChart({
   // Grid lines (5 horizontals)
   const gridY = useMemo(() => Array.from({ length: 5 }, (_, i) => (i + 1) / 5), []);
 
+  // Drag Scroll
+  const isDraggingRef = useRef(false);
+  const dragStartXRef = useRef(0);
+  const dragScrollLeftRef = useRef(0);
+  const [dragging, setDragging] = useState(false);
+
+  const onDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!scrollRef.current) return;
+    isDraggingRef.current = true;
+    dragStartXRef.current = e.clientX;
+    dragScrollLeftRef.current = scrollRef.current.scrollLeft;
+    scrollRef.current.setPointerCapture?.(e.pointerId);
+    setDragging(true);
+  };
+
+  const onDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current || !scrollRef.current) return;
+    const dx = e.clientX - dragStartXRef.current;
+    scrollRef.current.scrollLeft = dragScrollLeftRef.current - dx;
+  };
+
+  const onDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!scrollRef.current) return;
+    isDraggingRef.current = false;
+    scrollRef.current.releasePointerCapture?.(e.pointerId);
+    setDragging(false);
+  };
+
+  // 렌더링시 스크롤 우측 초기화
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (!candles.length) return;
+
+    // 레이아웃 계산 끝난 뒤에 스크롤
+    requestAnimationFrame(() => {
+      el.scrollLeft = el.scrollWidth;
+    });
+  }, [candles.length, svgWidth, exchange]);
+
   return (
     <div
       ref={containerRef}
-      className={cn(
-        'relative h-full w-full overflow-visible bg-background select-none',
-        className,
-      )}
+      className={cn('relative h-full w-full bg-background select-none', className)}
     >
       {/* 로딩 오버레이 */}
       {isLoading && (
@@ -217,56 +285,297 @@ export default memo(function MotionCandleChart({
       )}
 
       {/* Chart */}
-      <svg
-        ref={svgRef}
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        className="overflow-visible"
-        onPointerMove={onPointerMove}
-        onPointerLeave={onLeave}
+      <div
+        ref={scrollRef}
+        className={cn(
+          'scroll-hidden h-full w-full overflow-x-auto overflow-y-hidden',
+          dragging ? 'cursor-grabbing' : 'cursor-grab',
+        )}
+        style={{ paddingRight: AXIS_R }} // 우측 축만큼 여유 공간
+        onPointerDown={onDragStart}
+        onPointerMove={onDragMove}
+        onPointerUp={onDragEnd}
+        onPointerLeave={onDragEnd}
       >
-        <defs>
-          <linearGradient id="areaGradient" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-brand)" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="var(--color-brand)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
+        <svg
+          ref={svgRef}
+          width={svgWidth} // ⬅︎ 여기서 svgWidth는 더 이상 AXIS_R을 포함하지 않게 변경
+          height={height}
+          viewBox={`0 0 ${svgWidth} ${height}`}
+          className="overflow-visible"
+          onPointerMove={onPointerMove}
+          onPointerLeave={onLeave}
+        >
+          <defs>
+            <linearGradient id="areaGradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-brand)" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--color-brand)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
 
-        {/* Grid + Right labels */}
-        {gridY.map((t, i) => {
-          // t: 0~1 (아래→위로 갈수록 t가 커지게 지정했으므로 그대로 사용)
-          const yy = (padding.top ?? 0) + (1 - t) * innerH;
+          {/* Grid (수평선만) */}
+          {gridY.map((t, i) => {
+            const yy = (padding.top ?? 0) + (1 - t) * innerH;
 
-          // y 스케일 역변환으로 가격 계산
-          const value = minLow + t * (maxHigh - minLow);
+            return (
+              <g key={i} pointerEvents="none">
+                <line
+                  x1={padding.left ?? 0}
+                  y1={yy}
+                  x2={(padding.left ?? 0) + innerW}
+                  y2={yy}
+                  stroke="var(--color-grid)"
+                  strokeWidth={1}
+                  strokeDasharray="5,5"
+                />
+              </g>
+            );
+          })}
 
-          return (
-            <g key={i} pointerEvents="none">
-              {/* 그리드 가로선 */}
+          {/* === Current Price Line (스크롤 영역) === */}
+          {lastYClamped != null && lastCandle && (
+            <g pointerEvents="none">
               <line
                 x1={padding.left ?? 0}
-                y1={yy}
+                y1={lastYClamped}
                 x2={(padding.left ?? 0) + innerW}
-                y2={yy}
-                stroke="var(--color-grid)"
+                y2={lastYClamped}
+                stroke={
+                  lastCandle.close >= lastCandle.open
+                    ? 'var(--color-positive)'
+                    : 'var(--color-negative)'
+                }
                 strokeWidth={1}
-                strokeDasharray="5,5"
+                strokeDasharray="2,4"
+              />
+            </g>
+          )}
+
+          {/* Area for line mode */}
+          {mode === 'line' && candles.length > 1 && (
+            <motion.path
+              d={`${linePath} L ${(padding.left ?? 0) + innerW},${(padding.top ?? 0) + innerH} L ${padding.left ?? 0},${(padding.top ?? 0) + innerH} Z`}
+              fill="url(#areaGradient)"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6 }}
+            />
+          )}
+
+          {/* Main line */}
+          {mode === 'line' && candles.length > 1 && (
+            <motion.path
+              d={linePath}
+              fill="none"
+              stroke="var(--color-brand)"
+              strokeWidth={2}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 1.2, ease: 'easeInOut' }}
+            />
+          )}
+
+          {/* Candles */}
+          {mode === 'candle' &&
+            candles.map((d, i) => {
+              const cx = x(i);
+              const openY = y(d?.open ?? 0);
+              const closeY = y(d?.close ?? 0);
+              const highY = y(d?.high ?? 0);
+              const lowY = y(d?.low ?? 0);
+              const up = (d?.close ?? 0) >= (d?.open ?? 0);
+              const bodyTop = Math.min(openY, closeY);
+              const bodyH = Math.max(2, Math.abs(closeY - openY));
+              const wickX = cx;
+
+              return (
+                <g key={i}>
+                  {/* hit area */}
+                  <rect
+                    x={cx - barSpace / 2}
+                    y={padding.top ?? 0}
+                    width={barSpace}
+                    height={innerH}
+                    fill="transparent"
+                  />
+
+                  {/* wick */}
+                  <motion.line
+                    x1={wickX}
+                    x2={wickX}
+                    y1={highY}
+                    y2={lowY}
+                    stroke={up ? 'var(--color-positive)' : 'var(--color-negative)'}
+                    strokeWidth={1}
+                    initial={{
+                      opacity: 0,
+                      scaleY: 0.65,
+                      transformOrigin: `${wickX}px ${lowY}px`,
+                    }}
+                    animate={{ opacity: 1, scaleY: 1 }}
+                    transition={{ duration: 0.3, delay: i * 0.005 }}
+                  />
+
+                  {/* body */}
+                  <motion.rect
+                    x={cx - barWidth / 2}
+                    y={bodyTop}
+                    width={barWidth}
+                    height={bodyH}
+                    rx={2}
+                    fill={up ? 'var(--color-positive)' : 'var(--color-negative)'}
+                    stroke={up ? 'var(--color-positive)' : 'var(--color-negative)'}
+                    strokeWidth={2}
+                    initial={{
+                      opacity: 0,
+                      scaleY: 0.65,
+                      transformOrigin: `${cx}px ${bodyTop + bodyH}px`,
+                    }}
+                    animate={{ opacity: 1, scaleY: 1 }}
+                    transition={{ duration: 0.3, delay: i * 0.005 + 0.05 }}
+                  />
+                </g>
+              );
+            })}
+
+          {/* Crosshair & hover column */}
+          <AnimatePresence>
+            {hoverIndex != null && (
+              <motion.rect
+                key="hover-col"
+                x={x(hoverIndex) - barSpace / 2}
+                y={padding.top ?? 0}
+                width={barSpace}
+                height={innerH}
+                fill="var(--color-foreground)"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.04 }}
+                exit={{ opacity: 0 }}
+              />
+            )}
+          </AnimatePresence>
+
+          {/* Points for line mode */}
+          {mode === 'line' &&
+            candles.map((d, i) => (
+              <motion.circle
+                key={i}
+                cx={x(i)}
+                cy={y(d.close ?? 0)}
+                r={3}
+                opacity={hoverIndex === i ? 1 : 0}
+                fill={cn('var(--color-background)')}
+                stroke="var(--color-brand)"
+                strokeWidth={1}
+                animate={
+                  hoverIndex === i ? { scale: 1.4, opacity: 1 } : { scale: 1, opacity: 0 }
+                }
+              />
+            ))}
+
+          {/* === Current Price Line & Connector === */}
+          {lastYClamped != null && (
+            <g pointerEvents="none">
+              <line
+                x1={padding.left ?? 0}
+                y1={lastYClamped}
+                x2={(padding.left ?? 0) + innerW}
+                y2={lastYClamped}
+                stroke={
+                  lastCandle.close >= lastCandle.open
+                    ? 'var(--color-positive)'
+                    : 'var(--color-negative)'
+                }
+                strokeWidth={1}
+                strokeDasharray="2,4"
               />
 
               {/* 오른쪽 축 미세 틱(선택) */}
               <line
                 x1={(padding.left ?? 0) + innerW}
-                y1={yy}
-                x2={(padding.left ?? 0) + innerW + 6}
-                y2={yy}
-                stroke="var(--color-grid)"
+                y1={lastYClamped}
+                x2={(padding.left ?? 0) + innerW + 10}
+                y2={lastYClamped}
+                stroke={
+                  lastCandle.close >= lastCandle.open
+                    ? 'var(--color-positive)'
+                    : 'var(--color-negative)'
+                }
                 strokeWidth={1}
               />
 
               {/* 라벨 텍스트 */}
+              {(() => {
+                // 오른쪽 패널 범위 계산
+                const rightPaneStart = (padding.left ?? 0) + innerW; // 차트 오른쪽 끝
+                const rightPaneEnd = width; // SVG 우측(패딩 안쪽)
+                const badgeX = rightPaneStart + 10; // 배지 시작 x
+                const badgeW = Math.max(0, rightPaneEnd - badgeX); // 배지 폭(남은 영역 전부)
+                const badgeH = 18; // 배지 높이
+                const badgeR = 4; // 배지 라운드
+                const up = (lastCandle.close ?? 0) >= (lastCandle.open ?? 0);
+                const textX = (padding.left ?? 0) + innerW + 12;
+                return (
+                  <g>
+                    {/* 배경 배지 */}
+                    <rect
+                      x={badgeX}
+                      y={lastYClamped - badgeH / 2}
+                      width={badgeW}
+                      height={badgeH}
+                      rx={badgeR}
+                      fill={up ? 'var(--color-positive)' : 'var(--color-negative)'}
+                      opacity={0.85}
+                    />
+
+                    {/* 라벨 텍스트 (오른쪽 정렬) */}
+                    <text
+                      x={textX}
+                      y={lastYClamped}
+                      dominantBaseline="middle"
+                      textAnchor="start"
+                      className={cn(
+                        'text-[11px] font-semibold tabular-nums',
+                        labelClassName,
+                      )}
+                      style={{ fill: 'var(--color-background)' }}
+                    >
+                      {formatNum(lastCandle.close ?? 0)}
+                    </text>
+                  </g>
+                );
+              })()}
+            </g>
+          )}
+        </svg>
+      </div>
+
+      {/* 우측에 고정되는 축 + 현재가 배지 */}
+      <svg
+        width={AXIS_R}
+        height={height}
+        viewBox={`0 0 ${AXIS_R} ${height}`}
+        className="pointer-events-none absolute inset-y-0 right-0 bg-background/80"
+      >
+        {/* 우측 고정 축 SVG 안 */}
+        {gridY.map((t, i) => {
+          const value = minLow + t * (maxHigh - minLow);
+          const yy = y(value); // 같은 y 스케일 재사용
+
+          return (
+            <g key={i} pointerEvents="none">
+              {/* 왼쪽에서 짧은 틱 */}
+              <line
+                x1={0}
+                y1={yy}
+                x2={6}
+                y2={yy}
+                stroke="var(--color-grid)"
+                strokeWidth={1}
+              />
+              {/* 라벨 */}
               <text
-                x={(padding.left ?? 0) + innerW + 12}
+                x={10}
                 y={yy}
                 dominantBaseline="middle"
                 textAnchor="start"
@@ -281,150 +590,14 @@ export default memo(function MotionCandleChart({
           );
         })}
 
-        {/* Area for line mode */}
-        {mode === 'line' && candles.length > 1 && (
-          <motion.path
-            d={`${linePath} L ${(padding.left ?? 0) + innerW},${(padding.top ?? 0) + innerH} L ${padding.left ?? 0},${(padding.top ?? 0) + innerH} Z`}
-            fill="url(#areaGradient)"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6 }}
-          />
-        )}
-
-        {/* Main line */}
-        {mode === 'line' && candles.length > 1 && (
-          <motion.path
-            d={linePath}
-            fill="none"
-            stroke="var(--color-brand)"
-            strokeWidth={2}
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 1.2, ease: 'easeInOut' }}
-          />
-        )}
-
-        {/* Candles */}
-        {mode === 'candle' &&
-          candles.map((d, i) => {
-            const cx = x(i);
-            const openY = y(d?.open ?? 0);
-            const closeY = y(d?.close ?? 0);
-            const highY = y(d?.high ?? 0);
-            const lowY = y(d?.low ?? 0);
-            const up = (d?.close ?? 0) >= (d?.open ?? 0);
-            const bodyTop = Math.min(openY, closeY);
-            const bodyH = Math.max(2, Math.abs(closeY - openY));
-            const wickX = cx;
-
-            return (
-              <g key={i}>
-                {/* hit area */}
-                <rect
-                  x={cx - barSpace / 2}
-                  y={padding.top ?? 0}
-                  width={barSpace}
-                  height={innerH}
-                  fill="transparent"
-                />
-
-                {/* wick */}
-                <motion.line
-                  x1={wickX}
-                  x2={wickX}
-                  y1={highY}
-                  y2={lowY}
-                  stroke={up ? 'var(--color-positive)' : 'var(--color-negative)'}
-                  strokeWidth={1}
-                  initial={{
-                    opacity: 0,
-                    scaleY: 0.65,
-                    transformOrigin: `${wickX}px ${lowY}px`,
-                  }}
-                  animate={{ opacity: 1, scaleY: 1 }}
-                  transition={{ duration: 0.3, delay: i * 0.005 }}
-                />
-
-                {/* body */}
-                <motion.rect
-                  x={cx - barWidth / 2}
-                  y={bodyTop}
-                  width={barWidth}
-                  height={bodyH}
-                  rx={2}
-                  fill={up ? 'var(--color-positive)' : 'var(--color-negative)'}
-                  stroke={up ? 'var(--color-positive)' : 'var(--color-negative)'}
-                  strokeWidth={2}
-                  initial={{
-                    opacity: 0,
-                    scaleY: 0.65,
-                    transformOrigin: `${cx}px ${bodyTop + bodyH}px`,
-                  }}
-                  animate={{ opacity: 1, scaleY: 1 }}
-                  transition={{ duration: 0.3, delay: i * 0.005 + 0.05 }}
-                />
-              </g>
-            );
-          })}
-
-        {/* Crosshair & hover column */}
-        <AnimatePresence>
-          {hoverIndex != null && (
-            <motion.rect
-              key="hover-col"
-              x={x(hoverIndex) - barSpace / 2}
-              y={padding.top ?? 0}
-              width={barSpace}
-              height={innerH}
-              fill="var(--color-foreground)"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.04 }}
-              exit={{ opacity: 0 }}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Points for line mode */}
-        {mode === 'line' &&
-          candles.map((d, i) => (
-            <motion.circle
-              key={i}
-              cx={x(i)}
-              cy={y(d.close ?? 0)}
-              r={3}
-              opacity={hoverIndex === i ? 1 : 0}
-              fill={cn('var(--color-background)')}
-              stroke="var(--color-brand)"
-              strokeWidth={1}
-              animate={
-                hoverIndex === i ? { scale: 1.4, opacity: 1 } : { scale: 1, opacity: 0 }
-              }
-            />
-          ))}
-
-        {/* === Current Price Line & Connector === */}
-        {lastYClamped != null && (
+        {/* 현재가 커넥터 + 배지 */}
+        {lastYClamped != null && lastCandle && (
           <g pointerEvents="none">
+            {/* 커넥터 (틱) */}
             <line
-              x1={padding.left ?? 0}
+              x1={0}
               y1={lastYClamped}
-              x2={(padding.left ?? 0) + innerW}
-              y2={lastYClamped}
-              stroke={
-                lastCandle.close >= lastCandle.open
-                  ? 'var(--color-positive)'
-                  : 'var(--color-negative)'
-              }
-              strokeWidth={1}
-              strokeDasharray="2,4"
-            />
-
-            {/* 오른쪽 축 미세 틱(선택) */}
-            <line
-              x1={(padding.left ?? 0) + innerW}
-              y1={lastYClamped}
-              x2={(padding.left ?? 0) + innerW + 10}
+              x2={10}
               y2={lastYClamped}
               stroke={
                 lastCandle.close >= lastCandle.open
@@ -434,47 +607,22 @@ export default memo(function MotionCandleChart({
               strokeWidth={1}
             />
 
-            {/* 라벨 텍스트 */}
-            {(() => {
-              // 오른쪽 패널 범위 계산
-              const rightPaneStart = (padding.left ?? 0) + innerW; // 차트 오른쪽 끝
-              const rightPaneEnd = width; // SVG 우측(패딩 안쪽)
-              const badgeX = rightPaneStart + 10; // 배지 시작 x
-              const badgeW = Math.max(0, rightPaneEnd - badgeX); // 배지 폭(남은 영역 전부)
-              const badgeH = 18; // 배지 높이
-              const badgeR = 4; // 배지 라운드
-              const up = (lastCandle.close ?? 0) >= (lastCandle.open ?? 0);
-              const textX = (padding.left ?? 0) + innerW + 12;
-              return (
-                <g>
-                  {/* 배경 배지 */}
-                  <rect
-                    x={badgeX}
-                    y={lastYClamped - badgeH / 2}
-                    width={badgeW}
-                    height={badgeH}
-                    rx={badgeR}
-                    fill={up ? 'var(--color-positive)' : 'var(--color-negative)'}
-                    opacity={0.85}
-                  />
-
-                  {/* 라벨 텍스트 (오른쪽 정렬) */}
-                  <text
-                    x={textX}
-                    y={lastYClamped}
-                    dominantBaseline="middle"
-                    textAnchor="start"
-                    className={cn(
-                      'text-[11px] font-semibold tabular-nums',
-                      labelClassName,
-                    )}
-                    style={{ fill: 'var(--color-background)' }}
-                  >
-                    {formatNum(lastCandle.close ?? 0)}
-                  </text>
-                </g>
-              );
-            })()}
+            {/* 배지 */}
+            <SvgBadgeText
+              x={10}
+              y={lastYClamped}
+              text={formatNum(lastCandle.close ?? 0)}
+              padX={3}
+              padY={1.5}
+              rx={4}
+              bg={
+                lastCandle.close >= lastCandle.open
+                  ? 'var(--color-positive)'
+                  : 'var(--color-negative)'
+              }
+              fg="var(--color-background)"
+              className={cn('font-semibold', labelClassName)}
+            />
           </g>
         )}
       </svg>

@@ -45,7 +45,7 @@ export const fetchCommonCandle = async ({
   base,
   quote,
   unit,
-  limit = 100,
+  limit = 300,
 }: FetchCommonCandleArgs) => {
   switch (exchange) {
     case Exchange.COINBASE: {

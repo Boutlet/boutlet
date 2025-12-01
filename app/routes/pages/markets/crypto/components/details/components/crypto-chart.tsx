@@ -1,6 +1,7 @@
-import { memo, useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
+import { Currency } from '~/common/config';
 import { Exchange } from '~/common/constants';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import MotionCandleChart from '~/components/motion/chart';
@@ -24,7 +25,7 @@ import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { krakenUnits } from '~/lib/fetchers/kraken/kraken-util';
 import { okxUnits } from '~/lib/fetchers/okx/okx-util';
 import { upbitUnits } from '~/lib/fetchers/upbit/upbit-utils';
-import { cn } from '~/lib/utils';
+import { cn, decimalPlaces, toComma } from '~/lib/utils';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
@@ -57,14 +58,6 @@ export default memo(function CryptoChart({
     if (width <= 1440) return 4;
     return 5;
   }, [width]);
-  const limit = useMemo(() => {
-    if (!aspectRatio || aspectRatio <= 0) return 0;
-    if (aspectRatio === 1) return 50;
-    if (aspectRatio === 2) return 100;
-    if (aspectRatio === 3) return 150;
-    if (aspectRatio === 4) return 175;
-    return 200;
-  }, [aspectRatio]);
   const {
     isLoading,
     candles,
@@ -78,34 +71,64 @@ export default memo(function CryptoChart({
     base,
     quote,
     unit: initialUnit,
-    limit,
   });
 
-  const [axisR, labelClassName] = useMemo(() => {
-    if (aspectRatio === 1) {
-      if (base === 'BTC') return [52, 'text-[7px]'];
-      if (base === 'ETH') return [44, 'text-[7px]'];
-      if (base === 'BNB') return [44, 'text-[7px]'];
-      if (priceScale > 100000000) return [52, 'text-[7px]'];
-      if (priceScale > 1000000) return [49, 'text-[7px]'];
-      if (priceScale > 10000) return [46, 'text-[8px]'];
-      return [42, 'text-[8px]'];
-    }
-    if (base === 'BTC') return [58, 'text-[9px]'];
-    if (base === 'ETH') return [54, 'text-[10px]'];
-    if (base === 'BNB') return [54, 'text-[10px]'];
-    if (priceScale > 100000000) return [60, 'text-[8px]'];
-    if (priceScale > 1000000) return [57, 'text-[9px]'];
-    if (priceScale > 10000) return [54, 'text-[10px]'];
-    if (priceScale > 100) return [50, 'text-[10px]'];
-    return quote === 'KRW'
-      ? ([46, 'text-[10px]'] as const)
-      : ([46, 'text-[11px]'] as const);
-  }, [aspectRatio, base, quote, priceScale]);
-  const ps = useMemo(
-    () => (quote === 'KRW' ? priceScale / 100 : priceScale),
-    [priceScale, quote],
+  const prevQuote = useRef(quote);
+  const [minMax, setMinMax] = useState(
+    decimalPlaces(
+      quote === Currency.KRW || quote === Currency.JPY
+        ? priceScale < 100
+          ? 1
+          : priceScale / 100
+        : priceScale,
+    ),
   );
+  const commaValue = useMemo(() => {
+    const comma = toComma(ticker.lastPrice, 8, 0);
+    const [_, decimalPart] = comma.split('.');
+    if (decimalPart) {
+      setMinMax((prev) => Math.max(prev, decimalPart.length));
+    }
+    return toComma(ticker.lastPrice, minMax, minMax);
+  }, [ticker.lastPrice, minMax]);
+
+  useEffect(() => {
+    if (prevQuote.current !== quote) {
+      setMinMax(
+        decimalPlaces(
+          quote === Currency.KRW || quote === Currency.JPY
+            ? priceScale < 100
+              ? 1
+              : priceScale / 100
+            : priceScale,
+        ),
+      );
+      prevQuote.current = quote;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote]);
+
+  const [axisR, setAxisR] = useState<null | number>(null);
+  const [labelClassName] = useState<string>('text-[9px] leading-[9px]');
+  useMemo(() => {
+    const maxLength = commaValue.length;
+    setAxisR(() => {
+      if (maxLength >= 10) {
+        return maxLength * 6 - 2;
+      }
+      if (maxLength >= 9) {
+        return maxLength * 6;
+      }
+      if (maxLength >= 8) {
+        return maxLength * 6.5 - maxLength * (1 / 3) + 2;
+      }
+      if (maxLength >= 5) {
+        return maxLength * 7.5 - maxLength * (1 / 3);
+      }
+      return maxLength * 8 + 5;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [commaValue, exchange]);
 
   useEffect(() => {
     updateCandles(ticker);
@@ -229,7 +252,7 @@ export default memo(function CryptoChart({
           exchange={exchange as Exchange}
           pair={`${base}/${quote}`}
           mode={mode}
-          priceScale={ps}
+          minMax={minMax}
           aspectRatio={aspectRatio}
           padding={
             aspectRatio === 1
