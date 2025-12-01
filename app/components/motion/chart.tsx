@@ -298,6 +298,11 @@ export default memo(function MotionCandleChart({
         if (el.scrollLeft !== el.scrollWidth) {
           el.scrollLeft = el.scrollWidth;
         }
+        setTimeout(() => {
+          if (el.scrollLeft !== el.scrollWidth) {
+            el.scrollLeft = el.scrollWidth;
+          }
+        }, 40);
       }, 10);
     });
   }, [candles.length, exchange]);
