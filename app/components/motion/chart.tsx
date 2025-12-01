@@ -228,26 +228,101 @@ export default memo(function MotionCandleChart({
   const dragScrollLeftRef = useRef(0);
   const [dragging, setDragging] = useState(false);
 
-  const onDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
+  // 🔍 Pinch Zoom
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartDistanceRef = useRef<number | null>(null);
+  const pinchStartPerCandleRef = useRef<number | null>(null);
+  const isPinchingRef = useRef(false);
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!scrollRef.current) return;
-    isDraggingRef.current = true;
-    dragStartXRef.current = e.clientX;
-    dragScrollLeftRef.current = scrollRef.current.scrollLeft;
+
+    // 포인터 등록
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     scrollRef.current.setPointerCapture?.(e.pointerId);
-    setDragging(true);
+
+    // 두 손가락이 되면 pinch 시작
+    if (activePointersRef.current.size === 2) {
+      isPinchingRef.current = true;
+      isDraggingRef.current = false;
+      setDragging(false);
+
+      const [p1, p2] = Array.from(activePointersRef.current.values());
+      const dx = p1.x - p2.x;
+      const dy = p1.y - p2.y;
+      const dist = Math.hypot(dx, dy);
+
+      pinchStartDistanceRef.current = dist;
+      pinchStartPerCandleRef.current = effectivePerCandle;
+      return;
+    }
+
+    // 한 손가락일 때만 drag 시작
+    if (activePointersRef.current.size === 1) {
+      isDraggingRef.current = true;
+      dragStartXRef.current = e.clientX;
+      dragScrollLeftRef.current = scrollRef.current.scrollLeft;
+      setDragging(true);
+    }
   };
 
-  const onDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current || !scrollRef.current) return;
-    const dx = e.clientX - dragStartXRef.current;
-    scrollRef.current.scrollLeft = dragScrollLeftRef.current - dx;
-  };
-
-  const onDragEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerMoveContainer = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!scrollRef.current) return;
-    isDraggingRef.current = false;
+
+    // 포인터 위치 갱신
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // 🔍 Pinch 중이면 줌 처리
+    if (isPinchingRef.current && activePointersRef.current.size >= 2) {
+      e.preventDefault();
+
+      const [p1, p2] = Array.from(activePointersRef.current.values());
+      const dx = p1.x - p2.x;
+      const dy = p1.y - p2.y;
+      const dist = Math.hypot(dx, dy);
+
+      const startDist = pinchStartDistanceRef.current ?? dist;
+      const startPer = pinchStartPerCandleRef.current ?? effectivePerCandle;
+
+      if (startDist <= 0) return;
+
+      const scale = dist / startDist;
+      let next = startPer * scale;
+
+      if (!Number.isFinite(next)) return;
+      if (next < minPerCandle) next = minPerCandle;
+      if (next > maxPerCandle) next = maxPerCandle;
+
+      setPerCandle(next);
+      return;
+    }
+
+    // ✋ pinch가 아니면 drag 처리
+    if (isDraggingRef.current) {
+      const dx = e.clientX - dragStartXRef.current;
+      scrollRef.current.scrollLeft = dragScrollLeftRef.current - dx;
+    }
+  };
+
+  const resetPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!scrollRef.current) return;
+
+    activePointersRef.current.delete(e.pointerId);
     scrollRef.current.releasePointerCapture?.(e.pointerId);
-    setDragging(false);
+
+    if (activePointersRef.current.size < 2) {
+      // pinch 종료
+      isPinchingRef.current = false;
+      pinchStartDistanceRef.current = null;
+      pinchStartPerCandleRef.current = null;
+    }
+
+    if (activePointersRef.current.size === 0) {
+      isDraggingRef.current = false;
+      setDragging(false);
+    }
   };
 
   // 마우스 휠 줌 인/아웃
@@ -328,13 +403,14 @@ export default memo(function MotionCandleChart({
       <div
         ref={scrollRef}
         className={cn(
-          'scroll-hidden h-full w-full overflow-x-auto overflow-y-hidden overscroll-none',
+          'scroll-hidden h-full w-full touch-none overflow-x-auto overflow-y-hidden overscroll-none',
           dragging ? 'cursor-grabbing' : 'cursor-crosshair',
         )}
-        onPointerDown={onDragStart}
-        onPointerMove={onDragMove}
-        onPointerUp={onDragEnd}
-        onPointerLeave={onDragEnd}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMoveContainer}
+        onPointerUp={resetPointer}
+        onPointerLeave={resetPointer}
+        onPointerCancel={resetPointer}
       >
         <div style={{ paddingRight: AXIS_R }} className="inline-block">
           <svg
