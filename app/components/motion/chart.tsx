@@ -138,6 +138,20 @@ export default memo(function MotionCandleChart({
   // Layout
   const innerH = Math.max(0, height - (padding.top ?? 0) - (padding.bottom ?? 0));
 
+  /** 가격 / 거래량 영역 비율 */
+  const PRICE_RATIO = 0.9;
+  const VOLUME_RATIO = 0.2; // 나머지 0.08 정도는 갭으로 사용
+
+  const priceInnerH = innerH * PRICE_RATIO;
+  const volumeInnerH = innerH * VOLUME_RATIO;
+  const panelGap = innerH - priceInnerH - volumeInnerH;
+
+  const priceTop = padding.top ?? 0;
+  const priceBottom = priceTop + priceInnerH;
+
+  const volumeTop = priceBottom + panelGap;
+  const volumeBottom = volumeTop + volumeInnerH;
+
   // Domains
   const minLow = useMemo(
     () =>
@@ -168,14 +182,15 @@ export default memo(function MotionCandleChart({
       (padding.left ?? 0) + (candles.length > 0 ? barSpace * i + barSpace / 2 : 0),
     [padding.left, candles.length, barSpace],
   );
+
   const y = useCallback(
     (v: number) => {
-      // invert for SVG
+      // invert for SVG (가격 영역만 사용)
       const t = (v - minLow) / Math.max(1e-9, maxHigh - minLow);
-      const yy = (1 - t) * innerH + (padding.top ?? 0);
+      const yy = (1 - t) * priceInnerH + priceTop;
       return yy;
     },
-    [innerH, minLow, maxHigh, padding.top],
+    [priceInnerH, minLow, maxHigh, priceTop],
   );
 
   // Line path from close values
@@ -307,6 +322,31 @@ export default memo(function MotionCandleChart({
     });
   }, [candles.length, exchange]);
 
+  // 볼륨
+  // Volume domain
+  const hasVolume = useMemo(
+    () => candles.some((c) => Number.isFinite(c.volume)),
+    [candles],
+  );
+
+  const maxVolume = useMemo(
+    () =>
+      hasVolume
+        ? Math.max(...candles.map((c) => (Number.isFinite(c.volume) ? c.volume : 0)), 1)
+        : 1,
+    [candles, hasVolume],
+  );
+
+  const yVolume = useCallback(
+    (v: number) => {
+      const ratio = Math.max(0, Math.min(1, v / maxVolume));
+      // 아래에서 위로 올라가야 하므로 ratio를 그대로 사용
+      const h = ratio * volumeInnerH;
+      return volumeBottom - h;
+    },
+    [maxVolume, volumeInnerH, volumeBottom],
+  );
+
   return (
     <div
       ref={containerRef}
@@ -360,7 +400,7 @@ export default memo(function MotionCandleChart({
 
             {/* Grid (수평선만) */}
             {gridY.map((t, i) => {
-              const yy = (padding.top ?? 0) + (1 - t) * innerH;
+              const yy = (padding.top ?? 0) + (1 - t) * priceInnerH;
 
               return (
                 <g key={i} pointerEvents="none">
@@ -467,7 +507,7 @@ export default memo(function MotionCandleChart({
                       y={bodyTop}
                       width={barWidth}
                       height={bodyH}
-                      rx={2}
+                      rx={1}
                       fill={up ? 'var(--color-positive)' : 'var(--color-negative)'}
                       stroke={up ? 'var(--color-positive)' : 'var(--color-negative)'}
                       strokeWidth={2}
@@ -482,6 +522,66 @@ export default memo(function MotionCandleChart({
                   </g>
                 );
               })}
+
+            {/* ===== Volume Bars (Bottom Panel) ===== */}
+            {mode === 'candle' && hasVolume && (
+              <g>
+                {/* 배경 영역 살짝 톤 다운 */}
+                <rect
+                  x={padding.left ?? 0}
+                  y={volumeTop}
+                  width={innerW}
+                  height={volumeInnerH}
+                  fill="transparent"
+                  opacity={0.6}
+                />
+
+                {/* 가로 기준선 하나 정도 (0선처럼) */}
+                {/* <line
+                  x1={padding.left ?? 0}
+                  y1={volumeBottom}
+                  x2={(padding.left ?? 0) + innerW}
+                  y2={volumeBottom}
+                  stroke="var(--color-grid)"
+                  strokeWidth={1}
+                  strokeDasharray="4,4"
+                  opacity={0.7}
+                /> */}
+
+                {candles.map((d, i) => {
+                  const cx = x(i);
+                  const up = (d?.close ?? 0) >= (d?.open ?? 0);
+                  const vol = Number.isFinite(d.volume) ? d.volume : 0;
+
+                  const barX = cx - barWidth / 2;
+                  const barY = yVolume(vol);
+                  const barH = Math.max(1, volumeBottom - barY);
+
+                  return (
+                    <motion.rect
+                      key={`vol-${i}`}
+                      x={barX}
+                      y={barY}
+                      width={barWidth}
+                      height={barH}
+                      rx={1}
+                      fill={
+                        up
+                          ? 'color-mix(in srgb, var(--color-positive) 20%, transparent)'
+                          : 'color-mix(in srgb, var(--color-negative) 20%, transparent)'
+                      }
+                      stroke="transparent"
+                      initial={{
+                        opacity: 0,
+                        scaleY: 0.2,
+                      }}
+                      animate={{ opacity: 0.9, scaleY: 1 }}
+                      transition={{ duration: 0.25, delay: i * 0.0045 }}
+                    />
+                  );
+                })}
+              </g>
+            )}
 
             {/* Crosshair & hover column */}
             <AnimatePresence>
