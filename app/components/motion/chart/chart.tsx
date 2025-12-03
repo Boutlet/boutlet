@@ -737,7 +737,11 @@ export default memo(function MotionCandleChart({
 
           {/* ⬇️ 여기 아래에 아바타 링크 버튼들 렌더 */}
           {postClusters && postClusters.length > 0 && (
-            <PostAvatarMarkers clusters={postClusters} volumeBottom={volumeBottom} />
+            <PostAvatarMarkers
+              clusters={postClusters}
+              volumeBottom={volumeBottom}
+              avatarSize={avatarSize}
+            />
           )}
         </div>
       </div>

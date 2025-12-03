@@ -273,7 +273,7 @@ export default memo(function CryptoChart({
           minCandleWidth={minCandleWidth}
           labelClassName={labelClassName}
           posts={posts}
-          avatarSize={24}
+          avatarSize={26}
         />
       ) : (
         <Skeleton className="aspect-square h-auto w-full @2xl:aspect-2/1 @5xl:aspect-3/1" />

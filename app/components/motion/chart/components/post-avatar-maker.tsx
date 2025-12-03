@@ -25,7 +25,7 @@ export default function PostAvatarMarkers({
   avatarSize = 24,
 }: PostAvatarMarkersProps) {
   if (!clusters.length) return null;
-  const baseTop = volumeBottom + 4; // 볼륨 막대 바로 아래쪽에 붙여서 배치
+  const baseTop = volumeBottom + 6; // 볼륨 막대 바로 아래쪽에 붙여서 배치
 
   return (
     <>
@@ -104,7 +104,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
           arrowClassName="fill-accent"
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <PostAvatarPreview cluster={cluster} />
+          <PostAvatarPreview cluster={cluster} close={() => setOpen(false)} />
         </PreviewCardContent>
       </PreviewCard>
     </div>

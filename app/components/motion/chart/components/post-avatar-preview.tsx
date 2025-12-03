@@ -17,10 +17,11 @@ import type { PostCluster } from '../chart';
 
 interface Props {
   cluster: PostCluster;
+  close: () => void;
   className?: string;
 }
 
-export default function PostAvatarPreview({ cluster, className }: Props) {
+export default function PostAvatarPreview({ cluster, close, className }: Props) {
   const [language] = useLanguage();
   const store = useFeedStore();
   const [_, setQueries] = useQueries<{
@@ -38,6 +39,7 @@ export default function PostAvatarPreview({ cluster, className }: Props) {
         return params;
       });
     });
+    close();
   };
 
   return (
