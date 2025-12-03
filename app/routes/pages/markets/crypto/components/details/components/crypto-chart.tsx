@@ -35,7 +35,8 @@ interface Props {
   exchange: string;
   base: string;
   quote: string;
-  unit: CommonCandleUnit;
+  initialUnit: CommonCandleUnit;
+  onUnitChange: (unit: CommonCandleUnit) => void;
   priceScale: number;
   ticker: TickerData;
   posts?: ClientSocial[];
@@ -46,7 +47,8 @@ export default memo(function CryptoChart({
   exchange,
   base,
   quote,
-  unit: initialUnit,
+  initialUnit,
+  onUnitChange,
   priceScale,
   ticker,
   posts,
@@ -183,7 +185,12 @@ export default memo(function CryptoChart({
           <ToggleGroup
             value={[unit]}
             defaultValue={['5m']}
-            onValueChange={(value) => flushSync(() => handleUnitChange(value[0]))}
+            onValueChange={(value) =>
+              flushSync(() => {
+                onUnitChange(value[0]);
+                handleUnitChange(value[0]);
+              })
+            }
             className={className}
             activeClassName="bg-secondary/80"
           >

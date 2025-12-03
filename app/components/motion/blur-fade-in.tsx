@@ -16,6 +16,7 @@ interface BlurFadeInContentProps {
   filterDuration?: number;
   exitEffect?: boolean;
   className?: string;
+  style?: React.CSSProperties;
   ref?: React.Ref<HTMLDivElement>;
 }
 
@@ -25,11 +26,13 @@ export const BlurFadeInContent = ({
   filterDuration = 0.22,
   exitEffect = false,
   className,
+  style,
   ref,
 }: BlurFadeInContentProps) => {
   return (
     <motion.div
       ref={ref}
+      style={style}
       initial={{ opacity: 0, filter: 'blur(5px)' }}
       animate={{
         opacity: 1,

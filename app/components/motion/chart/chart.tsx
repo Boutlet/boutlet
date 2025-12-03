@@ -22,11 +22,14 @@ export type ChartMode = 'line' | 'candle';
 export type PostMarker = {
   post: ClientSocial;
   cx: number;
+  ts: number;
 };
 
 export type PostCluster = {
   cx: number;
   posts: ClientSocial[];
+  startTs: number;
+  endTs: number;
 };
 
 // ====== Component ======
@@ -406,7 +409,7 @@ export default memo(function MotionCandleChart({
         }
       }
 
-      return { post, cx: x(bestIdx) };
+      return { post, cx: x(bestIdx), ts };
     });
 
     items.sort((a, b) => a.cx - b.cx);
@@ -421,10 +424,23 @@ export default memo(function MotionCandleChart({
       const last = clusters[clusters.length - 1];
       if (last && Math.abs(last.cx - item.cx) <= overlapThreshold) {
         last.posts.push(item.post);
+        last.startTs = Math.min(last.startTs, item.ts);
+        last.endTs = Math.max(last.endTs, item.ts);
       } else {
-        clusters.push({ cx: item.cx, posts: [item.post] });
+        clusters.push({
+          cx: item.cx,
+          posts: [item.post],
+          startTs: item.ts,
+          endTs: item.ts,
+        });
       }
     }
+
+    clusters.forEach((cluster) => {
+      cluster.posts.sort((a, b) => {
+        return +new Date(b.publishedAt) - +new Date(a.publishedAt);
+      });
+    });
 
     return clusters;
     // eslint-disable-next-line react-hooks/exhaustive-deps

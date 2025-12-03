@@ -22,8 +22,8 @@ interface SearchSocialsArgs {
   visibility?: boolean;
   withTranslated?: boolean;
   status?: 'draft' | 'published' | 'archived';
-  from?: Date;
-  to?: Date;
+  from?: number;
+  to?: number;
   cursor?: string | null;
   select?: string[];
 }
@@ -90,10 +90,10 @@ export const searchSocials = async ({
       filters.push(`status = "${status}"`);
     }
     if (from) {
-      filters.push(`publishedAt >= ${from.getTime()}`);
+      filters.push(`publishedAt >= ${from}`);
     }
     if (to) {
-      filters.push(`publishedAt <= ${to.getTime()}`);
+      filters.push(`publishedAt <= ${to}`);
     }
     return filters;
   })();

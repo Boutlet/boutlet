@@ -12,7 +12,7 @@ import {
 const DEFAULT_LIMIT = 20;
 
 export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { cursor, orderBy, limit, keyword, types, lang, symbols } =
+  const { cursor, orderBy, limit, keyword, types, lang, symbols, from, to } =
     validateSearchParams<SocialsLoaderSchema>(request, socialsLoaderSchema);
   return searchSocials({
     cursor,
@@ -22,6 +22,8 @@ export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
     types,
     lang,
     symbols,
+    ...(from && { from: Number(from) }),
+    ...(to && { to: Number(to) }),
   });
 };
 

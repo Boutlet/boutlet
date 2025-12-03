@@ -15,6 +15,7 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerDataStore } from '~/hooks/use-tickers/types/types';
+import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { getPriceScale } from '~/lib/price-scale';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';
 
@@ -227,6 +228,12 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crypto]);
 
+  // * 차트 유닛
+  const [unit, setUnit] = useState<CommonCandleUnit>('5m');
+  const handleUnitChange = useCallback((value: CommonCandleUnit) => {
+    setUnit(value);
+  }, []);
+
   // * 관련 포스트
   const [_, setIsInitializedPosts] = useState(false);
   const [cryptoPosts, setCryptoPosts] = useState<ClientSocial[]>([]);
@@ -237,14 +244,32 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     return data;
   }, []);
   useEffect(() => {
+    if (unit === '1d' || unit === '4h') {
+      setCryptoPosts([]);
+      return;
+    }
     if (isPostsFetching.current) return;
+    setIsInitializedPosts(false);
+    let limit = 100;
+    switch (unit) {
+      case '1h':
+      case '30m':
+      case '10m':
+        limit = 200;
+        break;
+      case '1m':
+      case '5m':
+      default:
+        limit = 100;
+        break;
+    }
     isPostsFetching.current = true;
     const query = formatQuery({
       orderBy: OrderBy.DESC,
       types: [SocialType.POST],
       symbols: [crypto.asset.symbol],
       lang: language,
-      limit: 200,
+      limit,
     });
     fetchInitialPosts(query)
       .then((data) => {
@@ -256,7 +281,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       })
       .catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crypto]);
+  }, [crypto, unit]);
 
   // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -352,7 +377,8 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                       exchange={chartExchange}
                       base={chartBase}
                       quote={chartQuote}
-                      unit="5m"
+                      initialUnit={unit}
+                      onUnitChange={handleUnitChange}
                       priceScale={priceScale}
                       ticker={chartTicker}
                       posts={cryptoPosts}

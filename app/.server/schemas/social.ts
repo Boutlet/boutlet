@@ -58,6 +58,18 @@ export const socialsLoaderSchema = {
       },
       description: '카테고리 필터링',
     },
+    select: {
+      type: 'string',
+      description: '선택적 필드 로딩',
+    },
+    from: {
+      type: 'string',
+      description: '시작 날짜 필터링',
+    },
+    to: {
+      type: 'string',
+      description: '종료 날짜 필터링',
+    },
   },
   required: ['orderBy'],
   additionalProperties: false,

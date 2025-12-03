@@ -1,5 +1,6 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
+import { motion } from 'motion/react';
 import { useState } from 'react';
 
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
@@ -25,9 +26,10 @@ export default function PostAvatarMarkers({
   volumeBottom,
   avatarSize = 24,
 }: PostAvatarMarkersProps) {
-  if (!clusters.length) return null;
-  const baseTop = volumeBottom + 6; // 볼륨 막대 바로 아래쪽에 붙여서 배치
+  const isMobileOrTablet = useMobileOrTabletQuery();
+  const baseTop = volumeBottom + (isMobileOrTablet ? 8 : 6);
 
+  if (!clusters.length) return null;
   return (
     <>
       {clusters.map((cluster, i) => (
@@ -41,7 +43,6 @@ interface PostItemProps {
   cluster: PostCluster;
   baseTop: number;
   avatarSize?: number;
-  className?: string;
 }
 
 const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
@@ -53,11 +54,20 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
   const isMobileOrTablet = useMobileOrTabletQuery();
 
   return (
-    <div
+    <motion.div
       className="pointer-events-auto absolute flex cursor-default items-center"
       style={{
         left: cluster.cx - totalWidth / 2,
         top: baseTop,
+      }}
+      initial={{ opacity: 0, filter: 'blur(5px)' }}
+      animate={{
+        opacity: 1,
+        filter: 'blur(0px)',
+        transition: {
+          opacity: { duration: 0.15 },
+          filter: { duration: 0.22 },
+        },
       }}
     >
       <PreviewCard delay={50} closeDelay={0} open={open} onOpenChange={setOpen}>
@@ -109,6 +119,6 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
           <PostAvatarPreview cluster={cluster} close={() => setOpen(false)} />
         </PreviewCardContent>
       </PreviewCard>
-    </div>
+    </motion.div>
   );
 };
