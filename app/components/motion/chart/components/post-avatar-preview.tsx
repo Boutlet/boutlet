@@ -73,7 +73,7 @@ const PostItem = ({ item, language, onClick, className }: FeedPostItemProps) => 
     <article
       className={cn(
         'flex h-full w-full cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs hover:bg-background/50 dark:bg-background/85 dark:shadow-none dark:hover:bg-background/50',
-        'gap-2 px-2.5 py-3 t:px-3.5 t:py-4',
+        'gap-2 px-3 py-3.5 t:px-3.5 t:py-4',
         className,
       )}
       onClick={() => onClick(item)}

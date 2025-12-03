@@ -5,6 +5,7 @@ import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
 import { cn, toComma } from '~/lib/utils';
@@ -376,6 +377,7 @@ export default memo(function MotionCandleChart({
   }, [candles]);
 
   // 포스트 클러스터
+  const isMobileOrTablet = useMobileOrTabletQuery();
   const postClusters = useMemo<PostCluster[]>(() => {
     if (!posts?.length || !candles.length || candleMinTs == null || candleMaxTs == null) {
       return [];
@@ -409,7 +411,10 @@ export default memo(function MotionCandleChart({
 
     items.sort((a, b) => a.cx - b.cx);
 
-    const overlapThreshold = Math.max(avatarSize * 2, effectivePerCandle * 0.8);
+    const overlapThreshold = Math.max(
+      avatarSize * (isMobileOrTablet ? 2.1 : 2),
+      effectivePerCandle * 0.8,
+    );
 
     const clusters: PostCluster[] = [];
     for (const item of items) {
@@ -423,7 +428,7 @@ export default memo(function MotionCandleChart({
 
     return clusters;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts, candles, x, effectivePerCandle, candleMinTs, candleMaxTs]);
+  }, [posts, candles, x, effectivePerCandle, candleMinTs, candleMaxTs, isMobileOrTablet]);
 
   return (
     <div

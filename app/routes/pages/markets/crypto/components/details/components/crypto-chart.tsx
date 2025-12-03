@@ -17,6 +17,7 @@ import {
 import useChart from '~/hooks/use-chart/use-chart';
 import { useContainerBreakpoints } from '~/hooks/use-container-breakpoint';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import type { TickerData } from '~/hooks/use-tickers/types/types';
 import { binanceUnits } from '~/lib/fetchers/binance/binance-util';
 import { bitbankUnits } from '~/lib/fetchers/bitbank/bitbank-util';
@@ -173,6 +174,8 @@ export default memo(function CryptoChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availableUnits]);
 
+  const isMobileOrTablet = useMobileOrTabletQuery();
+
   return (
     <div ref={ref} className={cn('@container w-full', className)}>
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -273,7 +276,7 @@ export default memo(function CryptoChart({
           minCandleWidth={minCandleWidth}
           labelClassName={labelClassName}
           posts={posts}
-          avatarSize={26}
+          avatarSize={isMobileOrTablet ? 32 : 26}
         />
       ) : (
         <Skeleton className="aspect-square h-auto w-full @2xl:aspect-2/1 @5xl:aspect-3/1" />

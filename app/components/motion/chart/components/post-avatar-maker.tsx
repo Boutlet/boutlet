@@ -2,6 +2,7 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState } from 'react';
 
+import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 
 import LazyImage from '../../../ui/lazy-image';
@@ -49,6 +50,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
   const extra = cluster.posts.length - visible.length;
   // 클러스터 전체를 감싸는 컨테이너 (겹침 offset 계산)
   const totalWidth = avatarSize + (visible.length - 1) * 8;
+  const isMobileOrTablet = useMobileOrTabletQuery();
 
   return (
     <div
@@ -74,7 +76,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
                     'absolute inline-flex items-center justify-center overflow-hidden rounded-full',
                   )}
                   style={{
-                    left: i * 8, // 살짝 겹치도록
+                    left: i * (isMobileOrTablet ? 12 : 9), // 살짝 겹치도록
                     zIndex: 20 - i,
                     width: avatarSize,
                     height: avatarSize,
@@ -89,7 +91,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
                 <p
                   className="absolute rounded-full bg-muted px-[2px] py-[1px] text-[10px] font-medium tracking-tight text-foreground/60"
                   style={{
-                    left: visible.length * 10,
+                    left: visible.length * (isMobileOrTablet ? 15 : 12),
                     zIndex: 20 + visible.length,
                   }}
                 >
@@ -100,7 +102,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
           )}
         />
         <PreviewCardContent
-          className="min-w-[90dvw] bg-accent p-3 pr-3 t:min-w-100 t:p-5 t:pr-3"
+          className="min-w-[calc(100dvw-10px)] bg-accent p-3.5 pr-3.5 t:min-w-100 t:p-5 t:pr-3"
           arrowClassName="fill-accent"
           onPointerDown={(e) => e.stopPropagation()}
         >
