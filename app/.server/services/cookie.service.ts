@@ -8,7 +8,7 @@ import {
   Language,
 } from '~/common/config';
 import { Exchange } from '~/common/constants';
-import type { ChartMode } from '~/components/motion/chart';
+import type { ChartMode } from '~/components/motion/chart/chart';
 import { isCurrency } from '~/hooks/use-currency';
 import { isLanguage } from '~/hooks/use-language';
 import { isTheme, type Theme } from '~/hooks/use-theme';

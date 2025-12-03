@@ -4,15 +4,29 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
 import { cn, toComma } from '~/lib/utils';
 
-import { ExchangeIcon } from '../ui/exchange-icon';
-import LoadingDotsJumping from './loading-dots-jumping';
+import { ExchangeIcon } from '../../ui/exchange-icon';
+import LoadingDotsJumping from '../loading-dots-jumping';
+import PostAvatarMarkers from './components/post-avatar-maker';
+import { SvgBadgeText } from './components/svg-badge-text';
 
 // ====== Types ======
 export type ChartMode = 'line' | 'candle';
+
+// 게시물 → 가장 가까운 캔들 인덱스(i) → x좌표(cx) 매핑
+export type PostMarker = {
+  post: ClientSocial;
+  cx: number;
+};
+
+export type PostCluster = {
+  cx: number;
+  posts: ClientSocial[];
+};
 
 // ====== Component ======
 interface Props {
@@ -31,6 +45,8 @@ interface Props {
   minCandleWidth?: number;
   /** 각 캔들의 최대 너비(px) – 너무 적은 캔들일 때 과하게 커지는 것 방지 */
   maxCandleWidth?: number;
+  posts?: ClientSocial[];
+  avatarSize?: number;
 }
 
 export default memo(function MotionCandleChart({
@@ -47,6 +63,8 @@ export default memo(function MotionCandleChart({
   labelClassName,
   minCandleWidth = 2,
   maxCandleWidth = 16,
+  posts,
+  avatarSize = 24,
 }: Props) {
   const { t } = useRootLoaderData();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -139,8 +157,8 @@ export default memo(function MotionCandleChart({
   const innerH = Math.max(0, height - (padding.top ?? 0) - (padding.bottom ?? 0));
 
   /** 가격 / 거래량 영역 비율 */
-  const PRICE_RATIO = 0.9;
-  const VOLUME_RATIO = 0.2; // 나머지 0.08 정도는 갭으로 사용
+  const PRICE_RATIO = 0.95; // 캔들 차트 영역
+  const VOLUME_RATIO = 0.2; // 거래량 차트 영역
 
   const priceInnerH = innerH * PRICE_RATIO;
   const volumeInnerH = innerH * VOLUME_RATIO;
@@ -347,6 +365,66 @@ export default memo(function MotionCandleChart({
     [maxVolume, volumeInnerH, volumeBottom],
   );
 
+  const candleMinTs = useMemo(() => {
+    if (!candles.length) return null;
+    return +new Date(candles[0].timestamp); // 정렬되어 있다고 가정
+  }, [candles]);
+
+  const candleMaxTs = useMemo(() => {
+    if (!candles.length) return null;
+    return +new Date(candles[candles.length - 1].timestamp);
+  }, [candles]);
+
+  // 포스트 클러스터
+  const postClusters = useMemo<PostCluster[]>(() => {
+    if (!posts?.length || !candles.length || candleMinTs == null || candleMaxTs == null) {
+      return [];
+    }
+
+    // 🔹 먼저 캔들 범위에 속하는 포스트만 남긴다
+    const inRangePosts = posts.filter((post) => {
+      const ts = +new Date(post.publishedAt);
+      return ts >= candleMinTs && ts <= candleMaxTs;
+    });
+
+    if (!inRangePosts.length) return [];
+
+    const items: PostMarker[] = inRangePosts.map((post) => {
+      const ts = +new Date(post.publishedAt);
+
+      // 여기서부터는 "캔들 범위 안에 있는 포스트들"만 들어온다
+      let bestIdx = 0;
+      let bestDiff = Infinity;
+      for (let i = 0; i < candles.length; i++) {
+        const cTs = +new Date(candles[i].timestamp);
+        const diff = Math.abs(cTs - ts);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestIdx = i;
+        }
+      }
+
+      return { post, cx: x(bestIdx) };
+    });
+
+    items.sort((a, b) => a.cx - b.cx);
+
+    const overlapThreshold = Math.max(avatarSize * 2, effectivePerCandle * 0.8);
+
+    const clusters: PostCluster[] = [];
+    for (const item of items) {
+      const last = clusters[clusters.length - 1];
+      if (last && Math.abs(last.cx - item.cx) <= overlapThreshold) {
+        last.posts.push(item.post);
+      } else {
+        clusters.push({ cx: item.cx, posts: [item.post] });
+      }
+    }
+
+    return clusters;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posts, candles, x, effectivePerCandle, candleMinTs, candleMaxTs]);
+
   return (
     <div
       ref={containerRef}
@@ -361,7 +439,7 @@ export default memo(function MotionCandleChart({
 
       {/* 거래소, 페어 */}
       {exchange && pair && hovered && (
-        <div className="absolute top-0 left-0 flex items-center gap-1 rounded-sm bg-background/85 px-1.5 py-1">
+        <div className="absolute top-0 left-0 z-20 flex items-center gap-1 rounded-sm bg-background/85 px-1.5 py-1">
           <ExchangeIcon exchange={exchange} className="size-3 text-muted-foreground" />
           <span className="text-xs tracking-tight text-muted-foreground">
             {pair.replace('-', '/')}
@@ -381,7 +459,10 @@ export default memo(function MotionCandleChart({
         onPointerUp={onDragEnd}
         onPointerLeave={onDragEnd}
       >
-        <div style={{ paddingRight: AXIS_R }} className="inline-block">
+        <div
+          style={{ paddingRight: AXIS_R }}
+          className="relative inline-block overflow-visible pb-8"
+        >
           <svg
             ref={svgRef}
             width={svgWidth} // ⬅︎ 여기서 svgWidth는 더 이상 AXIS_R을 포함하지 않게 변경
@@ -653,12 +734,17 @@ export default memo(function MotionCandleChart({
               </g>
             )}
           </svg>
+
+          {/* ⬇️ 여기 아래에 아바타 링크 버튼들 렌더 */}
+          {postClusters && postClusters.length > 0 && (
+            <PostAvatarMarkers clusters={postClusters} volumeBottom={volumeBottom} />
+          )}
         </div>
       </div>
 
       {/* 우측에 고정되는 축 + 현재가 배지 */}
       <div
-        className="pointer-events-none absolute inset-y-0 right-0 bg-background/80"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 bg-background/80"
         style={{ width: AXIS_R, height }}
       >
         <svg
@@ -800,74 +886,3 @@ export default memo(function MotionCandleChart({
     </div>
   );
 });
-
-type SvgBadgeTextProps = {
-  x: number;
-  y: number;
-  text: string | number;
-  className?: string;
-  padX?: number; // 가로 패딩(px)
-  padY?: number; // 세로 패딩(px)
-  bg?: string; // 배경색
-  fg?: string; // 텍스트 색
-  rx?: number; // 모서리 둥글기
-  stroke?: string; // 테두리색(옵션)
-  strokeWidth?: number; // 테두리 두께
-};
-
-export function SvgBadgeText({
-  x,
-  y,
-  text,
-  className,
-  padX = 6,
-  padY = 3,
-  bg = 'hsl(var(--muted))',
-  fg = 'hsl(var(--muted-foreground))',
-  rx = 6,
-  stroke,
-  strokeWidth = 1,
-}: SvgBadgeTextProps) {
-  const textRef = useRef<SVGTextElement>(null);
-  const [bbox, setBBox] = useState<DOMRect | null>(null);
-
-  // 텍스트 렌더 후 실제 크기 측정
-  useEffect(() => {
-    if (textRef.current) setBBox(textRef.current.getBBox());
-  }, [text, className, padX, padY, x, y]);
-
-  const rectProps = bbox && {
-    x: bbox.x - padX,
-    y: bbox.y - padY,
-    width: bbox.width + padX * 2,
-    height: bbox.height + padY * 2,
-  };
-
-  return (
-    <g pointerEvents="none">
-      {/* 배경 사각형 */}
-      {rectProps && (
-        <rect
-          {...rectProps}
-          rx={rx}
-          fill={bg}
-          stroke={stroke}
-          strokeWidth={stroke ? strokeWidth : 0}
-        />
-      )}
-
-      {/* 텍스트 (중앙 정렬 기준선) */}
-      <text
-        ref={textRef}
-        x={x}
-        y={y}
-        dominantBaseline="middle"
-        textAnchor="start"
-        fill={fg}
-        className={cn('text-[11px] tabular-nums', className)}
-      >
-        {String(text)}
-      </text>
-    </g>
-  );
-}

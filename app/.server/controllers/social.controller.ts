@@ -26,7 +26,7 @@ export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const newsListLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { cursor, orderBy, limit, keyword, types, lang, symbols } =
+  const { cursor, orderBy, limit, keyword, types, lang, symbols, urgency, categories } =
     validateSearchParams<SocialsLoaderSchema>(request, socialsLoaderSchema);
   return searchNews({
     cursor,
@@ -36,6 +36,8 @@ export const newsListLoader = async ({ request }: LoaderFunctionArgs) => {
     types,
     lang,
     symbols,
+    urgency,
+    categories,
   });
 };
 

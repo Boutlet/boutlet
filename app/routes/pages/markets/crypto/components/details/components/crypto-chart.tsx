@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { Currency } from '~/common/config';
 import { Exchange } from '~/common/constants';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
-import MotionCandleChart from '~/components/motion/chart';
+import MotionCandleChart from '~/components/motion/chart/chart';
 import CandleChart from '~/components/svg/links/candle-chart.svg?react';
 import LineChart from '~/components/svg/links/line-chart.svg?react';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -16,6 +16,7 @@ import {
 } from '~/components/ui/tooltip';
 import useChart from '~/hooks/use-chart/use-chart';
 import { useContainerBreakpoints } from '~/hooks/use-container-breakpoint';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import type { TickerData } from '~/hooks/use-tickers/types/types';
 import { binanceUnits } from '~/lib/fetchers/binance/binance-util';
 import { bitbankUnits } from '~/lib/fetchers/bitbank/bitbank-util';
@@ -36,6 +37,7 @@ interface Props {
   unit: CommonCandleUnit;
   priceScale: number;
   ticker: TickerData;
+  posts?: ClientSocial[];
   className?: string;
 }
 
@@ -46,6 +48,7 @@ export default memo(function CryptoChart({
   unit: initialUnit,
   priceScale,
   ticker,
+  posts,
   className,
 }: Props) {
   const { t } = useCryptoLoaderData();
@@ -269,6 +272,8 @@ export default memo(function CryptoChart({
           axisR={axisR}
           minCandleWidth={minCandleWidth}
           labelClassName={labelClassName}
+          posts={posts}
+          avatarSize={24}
         />
       ) : (
         <Skeleton className="aspect-square h-auto w-full @2xl:aspect-2/1 @5xl:aspect-3/1" />

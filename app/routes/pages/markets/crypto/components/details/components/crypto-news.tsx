@@ -25,8 +25,8 @@ import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoNewsProps {
   news: ClientSocial[];
-  observerTarget: React.RefObject<HTMLDivElement>;
-  isNext: boolean;
+  observerTarget?: React.RefObject<HTMLDivElement>;
+  isNext?: boolean;
 }
 
 export default memo(function CryptoNews({
@@ -66,7 +66,7 @@ export default memo(function CryptoNews({
           className="cursor-pointer"
         />
       ))}
-      {isNext && <div ref={observerTarget} />}
+      {observerTarget && isNext && <div ref={observerTarget} />}
       {news.length === 0 && (
         <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
           {t.details.noArticles}

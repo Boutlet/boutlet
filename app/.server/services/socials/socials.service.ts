@@ -215,6 +215,7 @@ interface SearchNewsArgs {
   symbols?: string[];
   categories?: string[];
   tags?: string[];
+  urgency?: number;
   visibility?: boolean;
   withTranslated?: boolean;
   status?: 'draft' | 'published' | 'archived';
@@ -233,6 +234,7 @@ export const searchNews = async ({
   symbols,
   categories,
   tags,
+  urgency,
   visibility = true,
   withTranslated = true,
   status = 'published',
@@ -291,6 +293,9 @@ export const searchNews = async ({
     if (to) {
       filters.push(`publishedAt <= ${to.getTime()}`);
     }
+    if (urgency) {
+      filters.push(`urgency >= ${urgency}`);
+    }
     return filters;
   })();
 
@@ -298,9 +303,9 @@ export const searchNews = async ({
     switch (orderBy) {
       case OrderBy.DESC:
       case OrderBy.ASC:
-        return ['_id', 'id', 'type', 'lang', 'symbols', 'tags', 'publishedAt'];
+        return ['_id', 'id', 'type', 'lang', 'symbols', 'tags', 'publishedAt', 'urgency'];
       default:
-        return ['_id', 'id', 'type', 'lang', 'symbols', 'categories', 'tags'];
+        return ['_id', 'id', 'type', 'lang', 'symbols', 'categories', 'tags', 'urgency'];
     }
   })();
 

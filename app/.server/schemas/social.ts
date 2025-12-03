@@ -18,7 +18,7 @@ export const socialsLoaderSchema = {
     limit: {
       type: 'number',
       minimum: 1,
-      maximum: 100,
+      maximum: 500,
       description: '페이지당 아이템 수',
     },
     keyword: {
@@ -44,6 +44,19 @@ export const socialsLoaderSchema = {
         type: 'string',
       },
       description: '심볼 필터링',
+    },
+    urgency: {
+      type: 'number',
+      minimum: 1,
+      maximum: 10,
+      description: '긴급도 필터링',
+    },
+    categories: {
+      type: 'array',
+      items: {
+        type: 'string',
+      },
+      description: '카테고리 필터링',
     },
   },
   required: ['orderBy'],

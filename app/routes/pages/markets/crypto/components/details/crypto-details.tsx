@@ -11,15 +11,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
-import useObserver from '~/hooks/use-observer';
 import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerDataStore } from '~/hooks/use-tickers/types/types';
 import { getPriceScale } from '~/lib/price-scale';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';
-import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 
 import type { ClientAssetStat } from '../../../types/crypto';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
@@ -198,7 +195,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   // * 뉴스
   const [isInitializedNews, setIsInitializedNews] = useState(false);
   const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
-  const [cryptoNewsCursor, setCryptoNewsCursor] = useState<string | null>(null);
   const isNewsFetching = useRef(false);
   // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
   const fetchInitialNews = useCallback(async (query: string) => {
@@ -208,17 +204,21 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   useEffect(() => {
     if (isNewsFetching.current) return;
     isNewsFetching.current = true;
+    const urgencyMin =
+      crypto.asset.symbol === 'BTC' ? 6 : crypto.asset.symbol === 'ETH' ? 5 : 3;
     const query = formatQuery({
       orderBy: OrderBy.DESC,
       types: [SocialType.NEWS],
       symbols: [crypto.asset.symbol],
       lang: language,
+      limit: 20,
+      categories: ['goodNews', 'badNews', 'events', 'announcement'],
+      urgency: urgencyMin,
     });
     fetchInitialNews(query)
       .then((data) => {
         if (data.items) {
           setCryptoNews(data.items as unknown as ClientSocial[]);
-          setCryptoNewsCursor(data.cursor || null);
         }
         setIsInitializedNews(true);
         isNewsFetching.current = false;
@@ -227,38 +227,36 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crypto]);
 
-  // * 뉴스 무한스크롤
-  const { fetcher: newsMoreFetcher, isLoading: newsMoreLoading } = useEasyFetcher<
-    typeof socialListLoader
-  >((data) => {
-    if (data.message) return console.error(data.message);
-    if (data.items?.length > 0) {
-      document.startViewTransition(() =>
-        setCryptoNews((prev) => [...prev, ...(data.items as unknown as ClientSocial[])]),
-      );
-      setCryptoNewsCursor(data.cursor || null);
-    } else {
-      setCryptoNewsCursor(null);
-    }
-  });
-  const { observerTarget } = useObserver(
-    cryptoNews,
-    () => {
-      if (newsMoreLoading) return;
-      const query = formatQuery({
-        orderBy: OrderBy.DESC,
-        types: [SocialType.NEWS],
-        symbols: [crypto.asset.symbol],
-        lang: language,
-        cursor: cryptoNewsCursor,
-      });
-      newsMoreFetcher.load(`/api/socials?${query}`);
-    },
-    {
-      threshold: 1,
-      rootMargin: '50px',
-    },
-  );
+  // * 관련 포스트
+  const [_, setIsInitializedPosts] = useState(false);
+  const [cryptoPosts, setCryptoPosts] = useState<ClientSocial[]>([]);
+  const isPostsFetching = useRef(false);
+  // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
+  const fetchInitialPosts = useCallback(async (query: string) => {
+    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials?${query}`);
+    return data;
+  }, []);
+  useEffect(() => {
+    if (isPostsFetching.current) return;
+    isPostsFetching.current = true;
+    const query = formatQuery({
+      orderBy: OrderBy.DESC,
+      types: [SocialType.POST],
+      symbols: [crypto.asset.symbol],
+      lang: language,
+      limit: 200,
+    });
+    fetchInitialPosts(query)
+      .then((data) => {
+        if (data.items) {
+          setCryptoPosts(data.items as unknown as ClientSocial[]);
+        }
+        setIsInitializedPosts(true);
+        isPostsFetching.current = false;
+      })
+      .catch(console.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crypto]);
 
   // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -357,6 +355,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                       unit="5m"
                       priceScale={priceScale}
                       ticker={chartTicker}
+                      posts={cryptoPosts}
                       className="relative"
                     />
                   </BlurFadeInContent>
@@ -407,11 +406,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                 {isInitializedNews && (
                   <BlurFadeInContent>
                     <div className="@container pt-1.5 pb-8">
-                      <CryptoNews
-                        news={cryptoNews}
-                        observerTarget={observerTarget}
-                        isNext={Boolean(cryptoNewsCursor)}
-                      />
+                      <CryptoNews news={cryptoNews} />
                     </div>
                   </BlurFadeInContent>
                 )}

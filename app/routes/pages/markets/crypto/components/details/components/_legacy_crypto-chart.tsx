@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { Exchange } from '~/common/constants';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
-import MotionCandleChart from '~/components/motion/chart';
+import MotionCandleChart from '~/components/motion/chart/chart';
 import CandleChart from '~/components/svg/links/candle-chart.svg?react';
 import LineChart from '~/components/svg/links/line-chart.svg?react';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -107,10 +107,6 @@ export default function CryptoChart({
       ? ([46, 'text-[10px]'] as const)
       : ([46, 'text-[11px]'] as const);
   }, [aspectRatio, base, quote, priceScale]);
-  const ps = useMemo(
-    () => (quote === 'KRW' ? priceScale / 100 : priceScale),
-    [priceScale, quote],
-  );
 
   useEffect(() => {
     if (exchange && Object.values(Exchange).includes(exchange as Exchange)) {
@@ -244,7 +240,6 @@ export default function CryptoChart({
           exchange={exchange as Exchange}
           pair={`${base}/${quote}`}
           mode={mode}
-          priceScale={ps}
           aspectRatio={aspectRatio}
           padding={
             aspectRatio === 1

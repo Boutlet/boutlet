@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { Exchange } from '~/common/constants';
-import type { ChartMode } from '~/components/motion/chart';
+import type { ChartMode } from '~/components/motion/chart/chart';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 
 import useCandles from './use-candles';
