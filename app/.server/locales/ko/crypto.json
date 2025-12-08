@@ -18,7 +18,8 @@
     "tradingVolume24h": "하루 거래금액",
     "marketCap": "시가총액",
     "circulatingSupply": "유통량",
-    "noArticles": "관련 기사가 없습니다."
+    "noArticles": "관련 기사가 없습니다.",
+    "dexCount": "{{n}}개의 DEX 마켓"
   },
   "tags": {
     "utxo": "UTXO",

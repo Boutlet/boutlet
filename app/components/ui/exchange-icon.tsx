@@ -8,7 +8,10 @@ import Coinbase from '~/components/svg/exchanges/coinbase.svg?react';
 import Coinone from '~/components/svg/exchanges/coinone.svg?react';
 import Kraken from '~/components/svg/exchanges/kraken.svg?react';
 import Okx from '~/components/svg/exchanges/okx.svg?react';
+import Orca from '~/components/svg/exchanges/orca.svg?react';
+import Raydium from '~/components/svg/exchanges/raydium.svg?react';
 import TradingView from '~/components/svg/exchanges/trading-view.svg?react';
+import Uniswap from '~/components/svg/exchanges/uniswap.svg?react';
 import Upbit from '~/components/svg/exchanges/upbit.svg?react';
 import { cn } from '~/lib/utils';
 
@@ -37,6 +40,12 @@ export const ExchangeIcon = ({ exchange, className }: ExchangeIconProps) => {
       return <Okx className={className} />;
     case Exchange.BITBANK:
       return <Bitbank className={className} />;
+    case Exchange.UNISWAP:
+      return <Uniswap className={className} />;
+    case Exchange.RAYDIUM:
+      return <Raydium className={className} />;
+    case Exchange.ORCA:
+      return <Orca className={className} />;
     case DataSource.TRADING_VIEW:
       return <TradingView className={className} />;
     default:

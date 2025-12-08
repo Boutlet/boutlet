@@ -18,7 +18,8 @@
     "tradingVolume24h": "Daily Trading Volume",
     "marketCap": "Market Cap",
     "circulatingSupply": "Circulating Supply",
-    "noArticles": "No articles found."
+    "noArticles": "No articles found.",
+    "dexCount": "{{n}} AMM DEXs"
   },
   "tags": {
     "utxo": "UTXO",

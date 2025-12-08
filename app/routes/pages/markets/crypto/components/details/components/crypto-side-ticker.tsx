@@ -74,7 +74,7 @@ export default memo(function CryptoSideTicker({
       <div className="flex flex-col items-end gap-[2px] @lg:gap-[3px]">
         <FiatDecimalsValue
           className={cn(
-            'mb-[2px] block truncate text-[12px] leading-[12px] text-foreground @lg:text-[14px] @lg:leading-[14px]',
+            'mb-[2px] block truncate text-[12px] leading-[12px] text-foreground/90 @lg:text-[14px] @lg:leading-[14px]',
             {
               'text-[11px] leading-[12px] tracking-tight @lg:text-[13px] @lg:leading-[14px]':
                 currency === Currency.KRW && ticker.base === 'ETH',

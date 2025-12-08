@@ -25,9 +25,10 @@ import { getTickers } from '../../utils/select-ticker';
 import CryptoChart from './components/crypto-chart';
 import CryptoChartExchange from './components/crypto-chart-exchange';
 import CryptoDesc from './components/crypto-desc';
+import CryptoDexInfo from './components/crypto-dex-info';
 import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
-import CryptoInsights from './components/crypto-insights';
+// import CryptoInsights from './components/crypto-insights';
 import CryptoNews from './components/crypto-news';
 import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
@@ -296,6 +297,18 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     return () => ro.disconnect();
   }, []);
 
+  // * DEX 여부
+  const isDex = useMemo(() => {
+    if (['BTC', 'ETH', 'SOL'].includes(crypto.asset.symbol)) {
+      return true;
+    }
+    return (
+      crypto.asset.contracts?.some((contract) =>
+        ['ethereum', 'base', 'arbitrum', 'polygon', 'solana'].includes(contract.network),
+      ) ?? false
+    );
+  }, [crypto]);
+
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
       {/* @4xl이상: 좌측 코인기본정보 */}
@@ -307,7 +320,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           toggleBookmark={toggleBookmark}
         />
         <CryptoTicker crypto={crypto} priceScale={priceScale} tickers={tickers} />
-        <CryptoInsights
+        {/* <CryptoInsights
           name={
             language === 'en'
               ? crypto.asset.name || 'Unknown'
@@ -315,8 +328,10 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                 ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
                 : crypto.asset.nameJa || crypto.asset.name || 'Unknown'
           }
-        />
+        /> */}
+        {isDex && <CryptoDexInfo asset={crypto.asset} ticker={tickers[0]} />}
         <CryptoStats crypto={crypto} tickers={tickers} />
+
         <CryptoDesc crypto={crypto} />
       </div>
 
@@ -405,7 +420,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* @4xl미만 코인스탯 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
-          <CryptoInsights
+          {/* <CryptoInsights
             name={
               language === 'en'
                 ? crypto.asset.name
@@ -413,13 +428,14 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                   ? crypto.asset.nameKo
                   : crypto.asset.nameJa
             }
-          />
+          /> */}
+          {isDex && <CryptoDexInfo asset={crypto.asset} ticker={tickers[0]} />}
           <CryptoStats crypto={crypto} tickers={tickers} />
           <CryptoDesc crypto={crypto} />
         </div>
 
         {/* 하단 뉴스, ... 탭 */}
-        <div ref={contentRef} className="min-w-0 @4xl:mt-1">
+        <div ref={contentRef} className="min-w-0">
           <Tabs defaultValue="news" value={detailsTab} onValueChange={setDetailsTab}>
             <div className="flex w-full items-center justify-between gap-4 @4xl:items-end">
               <TabsList className="z-10">

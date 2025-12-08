@@ -193,6 +193,9 @@ export enum Exchange {
   OKX = 'okx',
   BITBANK = 'bitbank',
   COINCHECK = 'coincheck',
+  UNISWAP = 'uniswap',
+  RAYDIUM = 'raydium',
+  ORCA = 'orca',
 }
 
 // * 거래 타입

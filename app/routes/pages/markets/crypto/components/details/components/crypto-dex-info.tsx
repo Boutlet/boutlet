@@ -1,0 +1,193 @@
+/* eslint-disable jsx-a11y/click-events-have-key-events */
+import { useEffect, useRef, useState } from 'react';
+import { IoIosSwap } from 'react-icons/io';
+
+import { Currency, Language } from '~/common/config';
+import DiffValue from '~/components/ui/diff-value';
+import { DragScroll } from '~/components/ui/drag-scroll';
+import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
+import NetworkIcon from '~/components/ui/network-icon';
+import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
+import { Skeleton } from '~/components/ui/skeleton';
+import { useCurrency } from '~/hooks/use-currency';
+import useDexScreener from '~/hooks/use-dex-screener/use-dex-screener';
+import { useLanguage } from '~/hooks/use-language';
+import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { DexScreenerPair } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
+import { cn, replaceT, toComma } from '~/lib/utils';
+import type { ClientAsset } from '~/routes/pages/markets/types/crypto';
+
+import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
+
+interface Props {
+  asset: ClientAsset;
+  ticker: Ticker;
+}
+
+export default function CryptoDexInfo({ asset, ticker }: Props) {
+  const { t } = useCryptoLoaderData();
+  const [currency] = useCurrency();
+  const [language] = useLanguage();
+  const { isInitialized, pairs } = useDexScreener(asset);
+  const handleClick = (pair: DexScreenerPair) => {
+    let url = '';
+    switch (pair.dexId) {
+      case 'uniswap':
+        url = `https://app.uniswap.org/explore/pools/${pair.chainId}/${pair.pairAddress}`;
+        break;
+      case 'raydium':
+        url = `https://raydium.io/swap/?inputMint=${pair.baseToken.address}&outputMint=${pair.quoteToken.address}`;
+        break;
+      case 'orca':
+        url = `https://www.orca.so/pools/${pair.pairAddress}`;
+        break;
+      default:
+        url = '';
+    }
+    if (url) {
+      window.open(url, '_blank');
+    }
+  };
+
+  return (
+    <div className="h-[161.5px] rounded-xl bg-muted/50 px-3 py-4">
+      {!isInitialized && (
+        <div>
+          <Skeleton className="mb-1.5 h-5 w-1/3 rounded-md" />
+          <div className="flex gap-3">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div className="h-[103.5px] w-[129.11px] rounded-xl border p-3" key={i}>
+                <Skeleton className="mb-1.5 h-5 w-4/5 rounded-md" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {isInitialized && pairs.length > 0 && (
+        <div>
+          <h3 className="mb-1.5 text-sm text-muted-foreground/90">
+            {replaceT(t.details.dexCount, { n: toComma(pairs.length) })}
+          </h3>
+          <DragScroll showScrollbar={false} className="">
+            {pairs.map((pair) => (
+              <DexItem
+                key={pair.pairAddress}
+                currency={currency}
+                language={language}
+                pair={pair}
+                ticker={ticker}
+                onClick={() => handleClick(pair)}
+              />
+            ))}
+          </DragScroll>
+        </div>
+      )}
+      {isInitialized && pairs.length === 0 && (
+        <div className="flex h-full items-center justify-center">
+          <p className="text-sm text-muted-foreground/70">DEX 마켓이 없습니다.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface DexItemProps {
+  currency: string;
+  language: string;
+  pair: DexScreenerPair;
+  ticker: Ticker;
+  onClick?: () => void;
+}
+
+const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) => {
+  const [color, setColor] = useState('');
+  const isMounted = useRef(false);
+  const fadeTimeout = useRef<number | null>(null);
+  const prevPrice = useRef<number>(parseFloat(pair.priceNative));
+  const [diff, setDiff] = useState(0);
+  useEffect(() => {
+    const currentPrice = parseFloat(pair.priceNative);
+    setDiff(currentPrice - prevPrice.current);
+    prevPrice.current = currentPrice;
+  }, [pair.priceNative]);
+
+  useEffect(() => {
+    if (isMounted && diff) {
+      if (fadeTimeout.current) {
+        window.clearTimeout(fadeTimeout.current);
+      }
+      setColor(diff > 0 ? 'up' : 'down');
+      fadeTimeout.current = window.setTimeout(() => {
+        setColor('');
+      }, 600);
+    } else {
+      setColor('');
+    }
+    isMounted.current = true;
+  }, [diff]);
+
+  return (
+    <div
+      className="cursor-pointer rounded-xl border bg-background p-3"
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+    >
+      <div className="mb-2 flex items-center gap-1.5">
+        <NetworkIcon
+          network={pair.chainId.toLowerCase()}
+          className="size-4 shrink-0 text-foreground/70"
+        />
+        <div className="flex items-center gap-1.5 text-xs font-bold text-foreground/70">
+          <p>{pair.baseToken.symbol}</p>
+          <IoIosSwap />
+          <p>{pair.quoteToken.symbol}</p>
+        </div>
+      </div>
+      <div className="flex flex-col items-end">
+        <FiatDecimalsValue
+          className={cn(
+            'mb-[8px] block truncate text-[13px] leading-[13px] text-foreground/90 @lg:text-[16px] @lg:leading-[16px]',
+          )}
+          valueClassName={cn('font-medium transition-colors duration-200 ease-out', {
+            'text-positive/80': color === 'up',
+            'text-negative/80': color === 'down',
+          })}
+          decimalsClassName={cn(
+            'text-[11px] leading-[11px] font-medium transition-colors duration-200 ease-out @lg:text-[14px] @lg:leading-[14px]',
+            {
+              'text-positive/80': color === 'up',
+              'text-negative/80': color === 'down',
+            },
+          )}
+          symbolClassName={cn(
+            'pr-[2px] text-[10px] leading-[10px] @lg:text-[12px] @lg:leading-[12px]',
+            {
+              'pr-0 pl-[1px]': currency === Currency.KRW && language === Language.KO,
+            },
+          )}
+          value={parseFloat(pair.priceNative)}
+          quote={pair.quoteToken.symbol === 'WETH' ? 'ETH' : pair.quoteToken.symbol}
+          priceScale={100}
+        />
+        <QuoteAutoDecimalsValue
+          className={cn(
+            'mb-[3px] block truncate text-[10px] leading-[10px] font-medium text-foreground/60 @lg:text-[12px] @lg:leading-[12px]',
+          )}
+          symbolClassName={cn('pr-[2px] text-[9px] @lg:text-[10px]')}
+          value={parseFloat(pair.priceNative)}
+          quote={pair.quoteToken.symbol}
+          priceScale={100}
+        />
+        <DiffValue
+          className="text-[9px] leading-[9px] text-foreground/60 @lg:text-[11px] @lg:leading-[11px]"
+          symbolClassName="text-[8px] @lg:text-[8px]"
+          value={parseFloat(pair.priceNative)}
+          quote={pair.quoteToken.symbol === 'WETH' ? 'ETH' : pair.quoteToken.symbol}
+          baseValue={ticker.lastPrice}
+          baseQuote={ticker.quote}
+        />
+      </div>
+    </div>
+  );
+};

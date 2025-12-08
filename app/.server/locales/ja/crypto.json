@@ -18,7 +18,8 @@
     "tradingVolume24h": "24時間取引量",
     "marketCap": "時価総額",
     "circulatingSupply": "流通供給量",
-    "noArticles": "関連記事は見つかりませんでした。"
+    "noArticles": "関連記事は見つかりませんでした。",
+    "dexCount": "{{n}} DEXマーケット"
   },
   "tags": {
     "utxo": "UTXO",
