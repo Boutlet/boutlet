@@ -94,6 +94,20 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
     });
     return Array.from(map.values());
   }, [item.ref?.assetStats]);
+  const title = useMemo(() => {
+    if ((language as string) === (item.lang as string)) return item.title;
+    if (language === 'en') return item.titleEn || item.title;
+    if (language === 'ko') return item.titleKo || item.title;
+    if (language === 'ja') return item.titleJa || item.title;
+    return item.title;
+  }, [language, item]);
+  const summary = useMemo(() => {
+    if ((language as string) === (item.lang as string)) return item.ref?.summary;
+    if (language === 'en') return item.ref?.summaryEn || item.ref?.summary;
+    if (language === 'ko') return item.ref?.summaryKo || item.ref?.summary;
+    if (language === 'ja') return item.ref?.summaryJa || item.ref?.summary;
+    return item.ref?.summary;
+  }, [language, item]);
 
   return (
     <Button
@@ -126,11 +140,7 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
       <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <p className="truncate overflow-hidden text-[15px] leading-[15px] font-medium whitespace-nowrap">
-            {language === 'en'
-              ? item.title
-              : language === 'ko'
-                ? item.titleKo || item.title
-                : item.titleJa || item.title}
+            {title}
           </p>
           <p className="text-[12px] leading-[12px] text-muted-foreground">
             {getTimeAgo(item.publishedAt, language)}
@@ -147,11 +157,7 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
                 >
                   <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
                   <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[15px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[12px] d:leading-[12px]">
-                    {language === 'en'
-                      ? item.title
-                      : language === 'ko'
-                        ? item.titleKo || item.title
-                        : item.titleJa || item.title}
+                    {summary}
                   </p>
                 </div>
               )}
@@ -161,13 +167,7 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
                 <Ai className="size-3 text-foreground/60" />
                 <span className="pt-[1px]">{t.assistant.aiSummary}</span>
               </h6>
-              <p className="text-accent-foreground">
-                {language === 'en'
-                  ? item.title
-                  : language === 'ko'
-                    ? item.titleKo || item.title
-                    : item.titleJa || item.title}
-              </p>
+              <p className="text-accent-foreground">{summary}</p>
             </PreviewCardContent>
           </PreviewCard>
         </div>
