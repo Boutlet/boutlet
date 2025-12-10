@@ -17,7 +17,7 @@ import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerDataStore } from '~/hooks/use-tickers/types/types';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { getPriceScale } from '~/lib/price-scale';
-import { cn, fetchJson, formatQuery } from '~/lib/utils';
+import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 
 import type { ClientAssetStat } from '../../../types/crypto';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
@@ -191,9 +191,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     }
   }, [chartExchanges, crypto]);
 
-  // * 하단 탭
-  const [detailsTab, setDetailsTab] = useState<'news'>('news');
-
   // * 뉴스
   const [isInitializedNews, setIsInitializedNews] = useState(false);
   const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
@@ -307,6 +304,23 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         ['ethereum', 'base', 'arbitrum', 'polygon', 'solana'].includes(contract.network),
       ) ?? false
     );
+  }, [crypto]);
+
+  // * 크립토 리서치
+  const checkCryptoResearch = useCallback(async (query: string) => {
+    const data = await fetchJson<ItemsData<ClientSocial>>(`/ai/research/crypto?${query}`);
+    return data;
+  }, []);
+  useEffect(() => {
+    const query = formatQuery({
+      assetId: bts(crypto.asset._id),
+    });
+    checkCryptoResearch(query)
+      .then((data) => {
+        console.log('data', data);
+      })
+      .catch(console.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crypto]);
 
   return (
@@ -436,25 +450,13 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* 하단 뉴스, ... 탭 */}
         <div ref={contentRef} className="min-w-0">
-          <Tabs defaultValue="news" value={detailsTab} onValueChange={setDetailsTab}>
-            <div className="flex w-full items-center justify-between gap-4 @4xl:items-end">
-              <TabsList className="z-10">
-                <TabsTrigger value="news">{`${t.words.related} ${t.words.articles}`}</TabsTrigger>
-              </TabsList>
-            </div>
-
-            <BlurFadeIn>
-              <TabsContent value="news" className="pb-8" key="news">
-                {isInitializedNews && (
-                  <BlurFadeInContent>
-                    <div className="@container pt-1.5 pb-8">
-                      <CryptoNews news={cryptoNews} />
-                    </div>
-                  </BlurFadeInContent>
-                )}
-              </TabsContent>
-            </BlurFadeIn>
-          </Tabs>
+          {isInitializedNews && (
+            <BlurFadeInContent>
+              <div className="@container pt-1.5 pb-8">
+                <CryptoNews news={cryptoNews} />
+              </div>
+            </BlurFadeInContent>
+          )}
         </div>
 
         {/* @4xl미만 코인추가정보 디스플레이 */}

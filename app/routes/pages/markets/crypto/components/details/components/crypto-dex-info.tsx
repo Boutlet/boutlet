@@ -10,7 +10,7 @@ import NetworkIcon from '~/components/ui/network-icon';
 import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useCurrency } from '~/hooks/use-currency';
-import useDexScreener from '~/hooks/use-dex-screener/use-dex-screener';
+import useDexScreener from '~/hooks/use-dex/use-dex-screener';
 import { useLanguage } from '~/hooks/use-language';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import type { DexScreenerPair } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
@@ -133,12 +133,12 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
       role="button"
       tabIndex={0}
     >
-      <div className="mb-2 flex items-center gap-1.5">
+      <div className="mb-2 flex items-center gap-[5px]">
         <NetworkIcon
           network={pair.chainId.toLowerCase()}
           className="size-4 shrink-0 text-foreground/70"
         />
-        <div className="flex items-center gap-1.5 text-xs font-bold text-foreground/70">
+        <div className="flex items-center gap-[5px] text-xs font-bold text-foreground/70">
           <p>{pair.baseToken.symbol}</p>
           <IoIosSwap />
           <p>{pair.quoteToken.symbol}</p>

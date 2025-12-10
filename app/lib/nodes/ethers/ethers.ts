@@ -45,11 +45,11 @@ export const evmProvider = (network: Network) => {
 
 const liveEvmProviders: { [key in Network]?: JsonRpcProvider } = {};
 
-export const evmProviderFromPools = async (network: Network) => {
+export const evmProviderFromPools = async (network: Network | string) => {
   if (liveEvmProviders[network]) {
     return liveEvmProviders[network]!;
   }
-  const urls = getEvmRpcUrls(network);
+  const urls = getEvmRpcUrls(network as Network);
   for (const url of urls) {
     try {
       const provider = new JsonRpcProvider(url, {
@@ -62,7 +62,7 @@ export const evmProviderFromPools = async (network: Network) => {
       return provider;
     } catch (error) {
       console.warn(`EVM RPC URL failed: ${url}`, error);
-      setEvmRpcStatus(network, url, 0); // 사용 불가로 표시
+      setEvmRpcStatus(network as Network, url, 0); // 사용 불가로 표시
       continue;
     }
   }

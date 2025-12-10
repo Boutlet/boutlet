@@ -117,9 +117,9 @@ export enum AssetTag {
 }
 
 export enum SocialType {
-  POST = 'post', // 일반 포스트 (제목 + 본문)
-  MICRO = 'micro', // 짧은 포스트 (제목 X)
+  POST = 'post', // 일반 포스트
   NEWS = 'news', // 뉴스 기사
+  RESEARCH = 'research', // 리서치 보고서
 }
 
 export enum SocialLang {
