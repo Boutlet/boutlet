@@ -30,6 +30,7 @@ import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
 // import CryptoInsights from './components/crypto-insights';
 import CryptoNews from './components/crypto-news';
+import CryptoResearches from './components/crypto-researches';
 import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
 
@@ -307,21 +308,54 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, [crypto]);
 
   // * 크립토 리서치
+  const isCheckedResearch = useRef(false);
   const checkCryptoResearch = useCallback(async (query: string) => {
     const data = await fetchJson<ItemsData<ClientSocial>>(`/ai/research/crypto?${query}`);
     return data;
   }, []);
   useEffect(() => {
+    if (isCheckedResearch.current) return;
+    isCheckedResearch.current = true;
     const query = formatQuery({
       assetId: bts(crypto.asset._id),
     });
-    checkCryptoResearch(query)
+    checkCryptoResearch(query).catch(console.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crypto]);
+  const [isInitializedResearches, setIsInitializedResearches] = useState(false);
+  const [cryptoResearches, setCryptoResearches] = useState<ClientSocial[]>([]);
+  const isResearchesFetching = useRef(false);
+  // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
+  const fetchInitialResearches = useCallback(async (query: string) => {
+    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials/news?${query}`);
+    return data;
+  }, []);
+  useEffect(() => {
+    if (isResearchesFetching.current) return;
+    setIsInitializedResearches(false);
+    isResearchesFetching.current = true;
+    const query = formatQuery({
+      orderBy: OrderBy.DESC,
+      types: [SocialType.RESEARCH],
+      symbols: [crypto.asset.symbol],
+      lang: language,
+      limit: 4,
+    });
+    fetchInitialResearches(query)
       .then((data) => {
-        console.log('data', data);
+        if (data.items) {
+          setCryptoResearches(data.items as unknown as ClientSocial[]);
+        }
+        setIsInitializedResearches(true);
+        isResearchesFetching.current = false;
       })
       .catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crypto]);
+  }, [crypto, unit]);
+
+  useEffect(() => {
+    // console.log('cryptoResearches', cryptoResearches);
+  }, [cryptoResearches]);
 
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
@@ -334,15 +368,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           toggleBookmark={toggleBookmark}
         />
         <CryptoTicker crypto={crypto} priceScale={priceScale} tickers={tickers} />
-        {/* <CryptoInsights
-          name={
-            language === 'en'
-              ? crypto.asset.name || 'Unknown'
-              : language === 'ko'
-                ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
-                : crypto.asset.nameJa || crypto.asset.name || 'Unknown'
-          }
-        /> */}
         {isDex && <CryptoDexInfo asset={crypto.asset} ticker={tickers[0]} />}
         <CryptoStats crypto={crypto} tickers={tickers} />
 
@@ -432,23 +457,25 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           </Tabs>
         </div>
 
+        {/* 리서치 리포트 */}
+        <div ref={contentRef} className="min-w-0">
+          {isInitializedResearches && (
+            <BlurFadeInContent>
+              <div className="@container pt-1.5 pb-8">
+                <CryptoResearches researches={cryptoResearches} />
+              </div>
+            </BlurFadeInContent>
+          )}
+        </div>
+
         {/* @4xl미만 코인스탯 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
-          {/* <CryptoInsights
-            name={
-              language === 'en'
-                ? crypto.asset.name
-                : language === 'ko'
-                  ? crypto.asset.nameKo
-                  : crypto.asset.nameJa
-            }
-          /> */}
           {isDex && <CryptoDexInfo asset={crypto.asset} ticker={tickers[0]} />}
           <CryptoStats crypto={crypto} tickers={tickers} />
           <CryptoDesc crypto={crypto} />
         </div>
 
-        {/* 하단 뉴스, ... 탭 */}
+        {/* 하단 관련 뉴스 */}
         <div ref={contentRef} className="min-w-0">
           {isInitializedNews && (
             <BlurFadeInContent>

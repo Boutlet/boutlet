@@ -46,5 +46,7 @@
     "rune": "Rune",
     "bitcoin-forked": "Bitcoin Forked",
     "ethereum-forked": "Ethereum Forked"
-  }
+  },
+  "aiReport": "AI Insight Report",
+  "relatedNews": "Related News"
 }

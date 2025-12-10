@@ -56,22 +56,28 @@ export default memo(function CryptoNews({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
-      {news.map((item) => (
-        <CryptoNewsItem
-          key={item.id}
-          item={item}
-          language={language}
-          onClick={handleClick}
-          className="cursor-pointer"
-        />
-      ))}
-      {observerTarget && isNext && <div ref={observerTarget} />}
-      {news.length === 0 && (
-        <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
-          {t.details.noArticles}
-        </p>
-      )}
+    <div>
+      <h4 className="mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80">
+        <span className="mr-0.5">📰</span>
+        {t.relatedNews}
+      </h4>
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
+        {news.slice(0, 8).map((item) => (
+          <CryptoNewsItem
+            key={item.id}
+            item={item}
+            language={language}
+            onClick={handleClick}
+            className="cursor-pointer"
+          />
+        ))}
+        {observerTarget && isNext && <div ref={observerTarget} />}
+        {news.length === 0 && (
+          <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
+            {t.details.noArticles}
+          </p>
+        )}
+      </div>
     </div>
   );
 });
@@ -114,7 +120,7 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
       variant="outline"
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-4 pr-3 pl-2 hover:bg-accent/70 d:py-5 d:pr-4 d:pl-3 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
+        'flex h-full w-full flex-row items-center gap-2 rounded-xl py-4 pr-3 pl-2 hover:bg-accent/60 d:py-5 d:pr-4 d:pl-3 @5xl:py-6 @5xl:pr-5 @5xl:pl-4',
         className,
       )}
     >

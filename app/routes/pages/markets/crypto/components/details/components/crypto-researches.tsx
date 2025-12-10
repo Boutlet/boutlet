@@ -1,0 +1,185 @@
+import { memo, useMemo } from 'react';
+import { flushSync } from 'react-dom';
+
+import type { Language } from '~/common/config';
+import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
+import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
+import { DragScroll } from '~/components/ui/drag-scroll';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import { useLanguage } from '~/hooks/use-language';
+import useQueries from '~/hooks/use-queries';
+import { getTimeAgo } from '~/lib/date';
+import { bts, cn } from '~/lib/utils';
+import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+
+import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
+
+interface CryptoResearchesProps {
+  researches: ClientSocial[];
+  observerTarget?: React.RefObject<HTMLDivElement>;
+  isNext?: boolean;
+}
+
+export default memo(function CryptoResearches({
+  researches,
+  observerTarget,
+  isNext,
+}: CryptoResearchesProps) {
+  const { t } = useCryptoLoaderData();
+  const [language] = useLanguage();
+  const [_, setQueries] = useQueries<{
+    feed?: string;
+  }>();
+  const { tab } = useSideBarStore();
+  const { feedTab, social, scrollRef, setListScroll } = useFeedStore();
+  const handleClick = (target: ClientSocial) => {
+    flushSync(() => {
+      // 피드 리스트 보는 중이였다면 스크롤 위치 저장
+      if (tab === SideBarTab.FEED && feedTab === FeedTab.NEWS && !social) {
+        setListScroll(feedTab, scrollRef.current.scrollTop);
+      }
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
+        params.set('feed', bts(target._id));
+        return params;
+      });
+    });
+  };
+
+  return (
+    <div>
+      <h4 className="mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80">
+        <AiSparkle className="size-4" />
+        {t.aiReport}
+      </h4>
+      <DragScroll showScrollbar={false} className="">
+        {researches.map((item) => (
+          <CryptoResearchItem
+            key={item.id}
+            item={item}
+            language={language}
+            onClick={handleClick}
+            className="cursor-pointer"
+          />
+        ))}
+        {observerTarget && isNext && <div ref={observerTarget} />}
+      </DragScroll>
+      {researches.length === 0 && (
+        <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
+          {t.details.noArticles}
+        </p>
+      )}
+    </div>
+  );
+});
+
+interface CryptoResearchItemProps {
+  item: ClientSocial;
+  language: Language;
+  onClick: (social: ClientSocial) => void;
+  className?: string;
+}
+
+const CryptoResearchItem = ({
+  item,
+  language,
+  onClick,
+  className,
+}: CryptoResearchItemProps) => {
+  const { t } = useCryptoLoaderData();
+  const title = useMemo(() => {
+    if (language === 'en') return item.titleEn || item.title;
+    if (language === 'ko') return item.titleKo || item.title;
+    if (language === 'ja') return item.titleJa || item.title;
+    return item.title;
+  }, [language, item]);
+
+  const categoryEmoji = useMemo(() => {
+    if (!item.categories || item.categories.length === 0) return <span />;
+    const emojiClassName = 'text-lg';
+    switch (item.categories[0]) {
+      case 'MarketMovement':
+        return <span className={emojiClassName}>⚡</span>;
+      case 'TechnicalAnalysis':
+        return <span className={emojiClassName}>📊</span>;
+      case 'VolumeAndFlow':
+        return <span className={emojiClassName}>🐳</span>;
+      case 'NewsImpact':
+        return <span className={emojiClassName}>📢</span>;
+      case 'UpcomingCatalysts':
+        return <span className={emojiClassName}>📅</span>;
+      case 'RiskAssessment':
+        return <span className={emojiClassName}>⚠️</span>;
+      case 'OpportunitySnapshot':
+        return <span className={emojiClassName}>🚀</span>;
+      case 'MixedSignals':
+        return <span className={emojiClassName}>⚖️</span>;
+      case 'SentimentAnalysis':
+        return <span className={emojiClassName}>📣</span>;
+      case 'MacroOutlook':
+        return <span className={emojiClassName}>🌍</span>;
+      default:
+        return <span />;
+    }
+  }, [item.categories]);
+
+  const categoryVariant = useMemo(() => {
+    if (!item.categories || item.categories.length === 0) return 'outline';
+    switch (item.categories[0]) {
+      case 'MarketMovement':
+        return 'info';
+      case 'TechnicalAnalysis':
+        return 'secondary';
+      case 'VolumeAndFlow':
+        return 'info';
+      case 'NewsImpact':
+        return 'warning';
+      case 'UpcomingCatalysts':
+        return 'secondary';
+      case 'RiskAssessment':
+        return 'danger';
+      case 'OpportunitySnapshot':
+        return 'success';
+      case 'MixedSignals':
+        return 'outline';
+      case 'SentimentAnalysis':
+        return 'info';
+      case 'MacroOutlook':
+        return 'secondary';
+      default:
+        return 'outline';
+    }
+  }, [item.categories]);
+
+  return (
+    <Button
+      variant="outline"
+      onClick={() => onClick(item)}
+      className={cn(
+        'flex h-[158px] w-70 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 hover:bg-accent/60 xl:w-80 @2xl:w-90',
+        className,
+      )}
+    >
+      <div className="w-full">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {categoryEmoji}
+            {item.categories[0] && (
+              <Badge variant={categoryVariant}>
+                {t.researchCategories[item.categories[0]]}
+              </Badge>
+            )}
+          </div>
+          <p className="text-[12px] leading-[12px] text-muted-foreground">
+            {getTimeAgo(item.publishedAt, language)}
+          </p>
+        </div>
+      </div>
+      <h6 className="line-clamp-3 text-left text-base font-medium whitespace-normal">
+        {title}
+      </h6>
+    </Button>
+  );
+};

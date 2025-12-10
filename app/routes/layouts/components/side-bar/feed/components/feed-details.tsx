@@ -4,6 +4,7 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useTheme } from '~/hooks/use-theme';
 
 import FeedArticle from './feed-article';
+import FeedResearch from './feed-research';
 import FeedSocial from './feed-social';
 
 interface Props {
@@ -30,6 +31,7 @@ export default function FeedDetails({ social }: Props) {
       )}
       {social.type === SocialType.POST && <FeedSocial social={social} />}
       {social.type === SocialType.NEWS && <FeedArticle social={social} />}
+      {social.type === SocialType.RESEARCH && <FeedResearch social={social} />}
     </div>
   );
 }
