@@ -6,6 +6,7 @@ import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
+import { Skeleton } from '~/components/ui/skeleton';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
@@ -17,12 +18,14 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoResearchesProps {
+  isInitialized: boolean;
   researches: ClientSocial[];
   observerTarget?: React.RefObject<HTMLDivElement>;
   isNext?: boolean;
 }
 
 export default memo(function CryptoResearches({
+  isInitialized,
   researches,
   observerTarget,
   isNext,
@@ -54,21 +57,24 @@ export default memo(function CryptoResearches({
         <AiSparkle className="size-4" />
         {t.aiReport}
       </h4>
-      <DragScroll showScrollbar={false} className="">
-        {researches.map((item) => (
-          <CryptoResearchItem
-            key={item.id}
-            item={item}
-            language={language}
-            onClick={handleClick}
-            className="cursor-pointer"
-          />
-        ))}
+      <DragScroll showScrollbar={false} containerClassName="gap-3 @2xl:gap-4">
+        {!isInitialized &&
+          Array.from({ length: 2 }).map((_, i) => <CryptoResearchSkeleton key={i} />)}
+        {isInitialized &&
+          researches.map((item) => (
+            <CryptoResearchItem
+              key={item.id}
+              item={item}
+              language={language}
+              onClick={handleClick}
+              className="cursor-pointer"
+            />
+          ))}
         {observerTarget && isNext && <div ref={observerTarget} />}
       </DragScroll>
-      {researches.length === 0 && (
-        <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
-          {t.details.noArticles}
+      {isInitialized && researches.length === 0 && (
+        <p className="flex h-[158px] w-full items-center justify-center text-sm text-muted-foreground">
+          {t.noReports}
         </p>
       )}
     </div>
@@ -181,5 +187,22 @@ const CryptoResearchItem = ({
         {title}
       </h6>
     </Button>
+  );
+};
+
+const CryptoResearchSkeleton = () => {
+  return (
+    <div className="flex h-[158px] w-70 shrink-0 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 xl:w-80 @2xl:w-90">
+      <div className="w-full">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-5 w-20 rounded-md" />
+          </div>
+        </div>
+      </div>
+      <Skeleton className="mt-2 h-6 w-full rounded-md bg-muted/70" />
+      <Skeleton className="h-6 w-full rounded-md bg-muted/70" />
+      <Skeleton className="h-6 w-3/4 rounded-md bg-muted/70" />
+    </div>
   );
 };

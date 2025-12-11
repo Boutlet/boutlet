@@ -6,10 +6,16 @@ import { cn } from '~/lib/utils';
 type Props = {
   showScrollbar?: boolean;
   className?: string;
+  containerClassName?: string;
   children: React.ReactNode;
 };
 
-export function DragScroll({ showScrollbar = true, className, children }: Props) {
+export function DragScroll({
+  showScrollbar = true,
+  className,
+  containerClassName,
+  children,
+}: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -134,7 +140,7 @@ export function DragScroll({ showScrollbar = true, className, children }: Props)
       onDragStart={(e) => e.preventDefault()}
     >
       {/* 자식들을 가로로 나열 */}
-      <div className="flex gap-3">{children}</div>
+      <div className={cn('flex gap-3', containerClassName)}>{children}</div>
     </div>
   );
 }

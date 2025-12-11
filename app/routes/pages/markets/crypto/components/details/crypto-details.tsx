@@ -331,8 +331,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     return data;
   }, []);
   useEffect(() => {
-    if (isResearchesFetching.current) return;
-    setIsInitializedResearches(false);
+    if (!crypto || isResearchesFetching.current) return;
     isResearchesFetching.current = true;
     const query = formatQuery({
       orderBy: OrderBy.DESC,
@@ -351,7 +350,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       })
       .catch(console.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crypto, unit]);
+  }, [crypto]);
 
   useEffect(() => {
     // console.log('cryptoResearches', cryptoResearches);
@@ -459,13 +458,14 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* 리서치 리포트 */}
         <div ref={contentRef} className="min-w-0">
-          {isInitializedResearches && (
-            <BlurFadeInContent>
-              <div className="@container pt-1.5 pb-8">
-                <CryptoResearches researches={cryptoResearches} />
-              </div>
-            </BlurFadeInContent>
-          )}
+          <BlurFadeInContent>
+            <div className="@container pt-1.5 pb-8">
+              <CryptoResearches
+                isInitialized={isInitializedResearches}
+                researches={cryptoResearches}
+              />
+            </div>
+          </BlurFadeInContent>
         </div>
 
         {/* @4xl미만 코인스탯 디스플레이 */}
