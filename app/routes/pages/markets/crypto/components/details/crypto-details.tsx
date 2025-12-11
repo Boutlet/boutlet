@@ -228,7 +228,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, [crypto]);
 
   // * 차트 유닛
-  const [unit, setUnit] = useState<CommonCandleUnit>('5m');
+  const [unit, setUnit] = useState<CommonCandleUnit>('30m');
   const handleUnitChange = useCallback((value: CommonCandleUnit) => {
     setUnit(value);
   }, []);
