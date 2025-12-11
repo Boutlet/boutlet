@@ -352,10 +352,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [crypto]);
 
-  useEffect(() => {
-    // console.log('cryptoResearches', cryptoResearches);
-  }, [cryptoResearches]);
-
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
       {/* @4xl이상: 좌측 코인기본정보 */}
@@ -461,6 +457,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           <BlurFadeInContent>
             <div className="@container pt-1.5 pb-8">
               <CryptoResearches
+                crypto={crypto}
                 isInitialized={isInitializedResearches}
                 researches={cryptoResearches}
               />

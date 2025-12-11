@@ -1,7 +1,9 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
+import { OrderBy, SocialType } from '~/common/constants';
+import type { ItemsData } from '~/common/types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -11,13 +13,16 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
-import { bts, cn } from '~/lib/utils';
+import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
+import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+import { useStreamStore } from '~/stores/use-stream-store';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoResearchesProps {
+  crypto: ClientAssetStat;
   isInitialized: boolean;
   researches: ClientSocial[];
   observerTarget?: React.RefObject<HTMLDivElement>;
@@ -25,6 +30,7 @@ interface CryptoResearchesProps {
 }
 
 export default memo(function CryptoResearches({
+  crypto,
   isInitialized,
   researches,
   observerTarget,
@@ -51,6 +57,52 @@ export default memo(function CryptoResearches({
     });
   };
 
+  // * 스트림 스토어에서 해당 크립토 이벤트 발견시 fetch 처리
+  const streamStoreMounted = useRef(false);
+  const streamStore = useStreamStore();
+  const [isFetching, setIsFetching] = useState(false);
+  const fetchCryptoResearch = useCallback(async (query: string) => {
+    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials/news?${query}`);
+    return data;
+  }, []);
+  const [additionalResearches, setAdditionalResearches] = useState<ClientSocial[]>([]);
+  useEffect(() => {
+    if (!streamStoreMounted.current) {
+      streamStoreMounted.current = true;
+      return;
+    }
+    // 리서치
+    const cryptoResearches = streamStore.cryptoResearches.filter((research) => {
+      return research.assetSymbol === crypto.asset.symbol;
+    });
+    if (cryptoResearches.length > 0 && !isFetching) {
+      setIsFetching(true);
+      const query = formatQuery({
+        orderBy: OrderBy.DESC,
+        types: [SocialType.RESEARCH],
+        symbols: [crypto.asset.symbol],
+        lang: language,
+        limit: 4,
+      });
+      fetchCryptoResearch(query)
+        .then((data) => {
+          const filteredItems = data.items.filter((item) => {
+            return !researches.some((existing) => existing._id === item._id);
+          });
+          setIsFetching(false);
+          setAdditionalResearches(filteredItems as unknown as ClientSocial[]);
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore]);
+
+  useEffect(() => {
+    console.log('additionalResearches', additionalResearches);
+  }, [additionalResearches]);
+
   return (
     <div>
       <h4 className="mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80">
@@ -60,10 +112,21 @@ export default memo(function CryptoResearches({
       <DragScroll showScrollbar={false} containerClassName="gap-3 @2xl:gap-4">
         {!isInitialized &&
           Array.from({ length: 2 }).map((_, i) => <CryptoResearchSkeleton key={i} />)}
+        {isFetching && <CryptoResearchSkeleton key="fetching" />}
         {isInitialized &&
-          researches.map((item) => (
+          additionalResearches.map((item, i) => (
             <CryptoResearchItem
-              key={item.id}
+              key={i}
+              item={item}
+              language={language}
+              onClick={handleClick}
+              className="cursor-pointer"
+            />
+          ))}
+        {isInitialized &&
+          researches.map((item, i) => (
+            <CryptoResearchItem
+              key={i}
               item={item}
               language={language}
               onClick={handleClick}

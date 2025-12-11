@@ -37,7 +37,7 @@ const TradingViewWidget = ({ exchange, exchangeType, pair, theme = 'light' }: Pr
         "height": "100%",
         "backgroundColor": "${theme === 'dark' ? '#0c0f16' : '#fafafa'}",
         "symbol": "${tvSymbol}",
-        "interval": "5",
+        "interval": "30",
         "timezone": "${timeZone}",
         "theme": "${theme}",
         "style": "1",
