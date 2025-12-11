@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import type { SseHubData } from '~/common/types';
 import { useSSE } from '~/hooks/use-sse';
@@ -22,7 +22,11 @@ export default function useStream() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useSSE<SseHubData<any>>('/stream/sub', sseCallback);
+  const stream = useSSE<SseHubData<any>>('/stream/sub', sseCallback);
+
+  useEffect(() => {
+    console.log('stream readyState', stream.readyState);
+  }, [stream.readyState]);
 
   return {};
 }

@@ -74,7 +74,14 @@ export default function useProxyTickers(initialTickers?: ClientTicker[]) {
     },
     [],
   );
-  useSSE<SseHubData<{ [market: string]: TickerData }>>('/market/tickers', sseCallback);
+  const tickerStream = useSSE<SseHubData<{ [market: string]: TickerData }>>(
+    '/market/tickers',
+    sseCallback,
+  );
+
+  useEffect(() => {
+    console.log('tickers readyState', tickerStream.readyState);
+  }, [tickerStream.readyState]);
 
   // * 티커 설정 및 북마크
   const [tickerSettings, setTickerSettings] = useTickerSettings();
