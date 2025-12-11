@@ -22,7 +22,7 @@ export default function useStream() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const stream = useSSE<SseHubData<any>>('/stream/sub', sseCallback);
+  const stream = useSSE<SseHubData<any>>('/stream-messages/sub', sseCallback);
 
   useEffect(() => {
     console.log('stream readyState', stream.readyState);
