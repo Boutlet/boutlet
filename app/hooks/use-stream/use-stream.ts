@@ -23,10 +23,26 @@ export default function useStream() {
   }, []);
 
   const stream = useSSE<SseHubData<any>>('/stream-messages/sub', sseCallback);
+  const stream1 = useSSE<SseHubData<any>>('/stream-messages/sub1', sseCallback);
+  const stream2 = useSSE<SseHubData<any>>('/stream-messages/sub2', sseCallback);
+  const stream3 = useSSE<SseHubData<any>>('/stream-messages/sub3', sseCallback);
+  const stream4 = useSSE<SseHubData<any>>('/stream-messages/sub4', sseCallback);
 
   useEffect(() => {
     console.log('stream readyState', stream.readyState);
   }, [stream.readyState]);
+  useEffect(() => {
+    console.log('stream1 readyState', stream1.readyState);
+  }, [stream1.readyState]);
+  useEffect(() => {
+    console.log('stream2 readyState', stream2.readyState);
+  }, [stream2.readyState]);
+  useEffect(() => {
+    console.log('stream3 readyState', stream3.readyState);
+  }, [stream3.readyState]);
+  useEffect(() => {
+    console.log('stream4 readyState', stream4.readyState);
+  }, [stream4.readyState]);
 
   return {};
 }
