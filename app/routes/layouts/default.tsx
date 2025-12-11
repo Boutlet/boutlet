@@ -17,7 +17,6 @@ import { useResizable } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
-import useStream from '~/hooks/use-stream/use-stream';
 import { useToast } from '~/hooks/use-toast';
 import { cn } from '~/lib/utils';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
@@ -167,9 +166,6 @@ export default function DefaultLayout() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recentlyAiChats]);
-
-  // * 바울렛 스트림
-  useStream();
 
   const isDesktop = useDesktopQuery();
 
