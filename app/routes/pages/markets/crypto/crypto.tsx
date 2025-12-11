@@ -64,6 +64,9 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
 };
 
 export default function CryptoPage() {
+  // * 바울렛 스트림
+  useStream();
+
   const {
     t: _t,
     crypto: promiseCrypto,
@@ -323,9 +326,6 @@ export default function CryptoPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDetails, tickersInitialized]);
-
-  // * 바울렛 스트림
-  useStream();
 
   return (
     <div className="relative pb-8">
