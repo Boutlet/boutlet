@@ -77,24 +77,27 @@ export default memo(function CryptoResearches({
     });
     if (cryptoResearches.length > 0 && !isFetching) {
       setIsFetching(true);
-      const query = formatQuery({
-        orderBy: OrderBy.DESC,
-        types: [SocialType.RESEARCH],
-        symbols: [crypto.asset.symbol],
-        lang: language,
-        limit: 4,
-      });
-      fetchCryptoResearch(query)
-        .then((data) => {
-          const filteredItems = data.items.filter((item) => {
-            return !researches.some((existing) => existing._id === item._id);
-          });
-          setIsFetching(false);
-          setAdditionalResearches(filteredItems as unknown as ClientSocial[]);
-        })
-        .catch((error) => {
-          console.error(error);
+      setTimeout(() => {
+        const query = formatQuery({
+          orderBy: OrderBy.DESC,
+          types: [SocialType.RESEARCH],
+          symbols: [crypto.asset.symbol],
+          lang: language,
+          limit: 4,
         });
+        fetchCryptoResearch(query)
+          .then((data) => {
+            console.log('fetched crypto researches from stream event', data);
+            const filteredItems = data.items.filter((item) => {
+              return !researches.some((existing) => existing._id === item._id);
+            });
+            setIsFetching(false);
+            setAdditionalResearches(filteredItems as unknown as ClientSocial[]);
+          })
+          .catch((error) => {
+            console.error(error);
+          });
+      }, 500); // 약간의 딜레이를 줘서 연속 이벤트시 과도한 fetch 방지
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore]);
