@@ -97,7 +97,7 @@ export default memo(function CryptoResearches({
           .catch((error) => {
             console.error(error);
           });
-      }, 500); // 약간의 딜레이를 줘서 연속 이벤트시 과도한 fetch 방지
+      }, 2_000); // 약간의 딜레이를 줘서 연속 이벤트시 과도한 fetch 방지
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore]);
