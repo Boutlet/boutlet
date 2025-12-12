@@ -18,7 +18,6 @@ import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
-import useStream from '~/hooks/use-stream/use-stream';
 import { mergeMeta } from '~/lib/meta';
 import { bts, formatQuery, parseQuery } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
@@ -191,9 +190,6 @@ export default function DiscoverPage() {
       rootMargin: '50px',
     },
   );
-
-  // * 바울렛 스트림
-  useStream();
 
   const isMobileOrTablet = useMobileOrTabletQuery();
 
