@@ -16,7 +16,6 @@ import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
-import useStream from '~/hooks/use-stream/use-stream';
 // import useDirectTickers from '~/hooks/use-tickers/use-direct-tickers';
 import useProxyTickers from '~/hooks/use-tickers/use-proxy-tickers';
 import { mergeMeta } from '~/lib/meta';
@@ -64,9 +63,6 @@ export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
 };
 
 export default function CryptoPage() {
-  // * 바울렛 스트림
-  useStream();
-
   const {
     t: _t,
     crypto: promiseCrypto,
