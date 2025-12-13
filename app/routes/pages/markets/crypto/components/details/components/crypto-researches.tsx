@@ -75,6 +75,7 @@ export default memo(function CryptoResearches({
         setAdditionalResearches((prev) => {
           return [...cryptoResearches.map((research) => research.doc), ...prev];
         });
+        setIsFetching(false);
       }, 500);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
