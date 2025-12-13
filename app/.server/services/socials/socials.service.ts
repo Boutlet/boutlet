@@ -392,7 +392,7 @@ export const searchNewsByIds = async (ids: string[], orderBy?: OrderBy) => {
     match,
     sort,
   });
-  await AssetStatModel().populate(result, {
+  await AssetStatModel().populate(result.items, {
     path: 'ref.assetStats',
     model: AssetStatModel(),
     select: '_id asset',
@@ -405,14 +405,14 @@ export const searchNewsByIds = async (ids: string[], orderBy?: OrderBy) => {
       },
     },
   });
-  await SocialProviderModel().populate(result, {
+  await SocialProviderModel().populate(result.items, {
     path: 'provider',
     model: SocialProviderModel(),
     options: { lean: true },
   });
 
   return {
-    items: result,
+    items: result.items,
     cursor: result.cursor,
   };
 };
