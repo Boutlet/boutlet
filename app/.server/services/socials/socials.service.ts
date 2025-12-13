@@ -1,4 +1,4 @@
-import type { ObjectId } from 'mongoose';
+import { Types } from 'mongoose';
 
 import AssetModel from '~/.server/db/mongoose/models/asset';
 import AssetStatModel from '~/.server/db/mongoose/models/asset-stat';
@@ -374,7 +374,7 @@ export const searchNews = async ({
 
 export const searchNewsByIds = async (ids: string[], orderBy?: OrderBy) => {
   const match: Record<string, any> = {
-    _id: { $in: ids },
+    _id: { $in: ids.map((id) => new Types.ObjectId(id)) },
   };
 
   const sort = (() => {
@@ -417,7 +417,7 @@ export const searchNewsByIds = async (ids: string[], orderBy?: OrderBy) => {
   };
 };
 
-export const findSocialById = async (_id: string | ObjectId) => {
+export const findSocialById = async (_id: string | Types.ObjectId) => {
   const [socialDoc, pgSocial] = await Promise.all([
     SocialModel()
       .findOne({
