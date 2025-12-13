@@ -118,11 +118,14 @@ export default memo(function CryptoResearches({
           ))}
         {observerTarget && isNext && <div ref={observerTarget} />}
       </DragScroll>
-      {isInitialized && researches.length === 0 && additionalResearches.length === 0 && (
-        <p className="flex h-[158px] w-full items-center justify-center text-sm text-muted-foreground">
-          {t.noReports}
-        </p>
-      )}
+      {isInitialized &&
+        !isFetching &&
+        researches.length === 0 &&
+        additionalResearches.length === 0 && (
+          <p className="flex h-[158px] w-full items-center justify-center text-sm text-muted-foreground">
+            {t.noReports}
+          </p>
+        )}
     </div>
   );
 });
