@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 
 import type { SseHubData } from '~/common/types';
 import { useSSE } from '~/hooks/use-sse';
@@ -10,7 +10,6 @@ export default function useStream() {
 
   // * SSE 연결
   const sseCallback = useCallback(({ data }: { data: SseHubData<any> }) => {
-    console.log('data', data);
     switch (data.topic) {
       case 'crypto-research': {
         store.handleAddCryptoResearch(data.data);
@@ -22,11 +21,9 @@ export default function useStream() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const stream = useSSE<SseHubData<any>>('/stream/sub', sseCallback);
+  useSSE<SseHubData<any>>('/stream/sub', sseCallback);
 
-  useEffect(() => {
-    console.log('stream readyState', stream.readyState);
-  }, [stream.readyState]);
-
-  return {};
+  return {
+    store,
+  };
 }

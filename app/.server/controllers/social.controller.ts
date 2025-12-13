@@ -2,10 +2,16 @@ import type { LoaderFunctionArgs } from 'react-router';
 
 import { InvalidException, NotFoundException } from '../lib/exceptions';
 import { validateSearchParams } from '../lib/utils';
-import { type SocialsLoaderSchema, socialsLoaderSchema } from '../schemas/social';
+import {
+  type SocialsByIdsLoaderSchema,
+  socialsByIdsLoaderSchema,
+  type SocialsLoaderSchema,
+  socialsLoaderSchema,
+} from '../schemas/social';
 import {
   findSocialById,
   searchNews,
+  searchNewsByIds,
   searchSocials,
 } from '../services/socials/socials.service';
 
@@ -41,6 +47,14 @@ export const newsListLoader = async ({ request }: LoaderFunctionArgs) => {
     urgency,
     categories,
   });
+};
+
+export const newsListByIdsLoader = async ({ request }: LoaderFunctionArgs) => {
+  const { ids, orderBy } = validateSearchParams<SocialsByIdsLoaderSchema>(
+    request,
+    socialsByIdsLoaderSchema,
+  );
+  return searchNewsByIds(ids, orderBy);
 };
 
 export const socialLoader = async ({ params }: LoaderFunctionArgs) => {

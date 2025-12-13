@@ -1,9 +1,13 @@
 import { create } from 'zustand';
 
 interface CryptoResearchMessage {
-  assetSymbol: string;
   assetId: string;
+  assetSymbol: string;
+  socialId: string;
   title: string;
+  titleEn: string;
+  titleKo: string;
+  titleJa: string;
 }
 
 // * Stream Store

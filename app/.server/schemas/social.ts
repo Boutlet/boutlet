@@ -76,3 +76,25 @@ export const socialsLoaderSchema = {
 } as const;
 
 export type SocialsLoaderSchema = FromSchema<typeof socialsLoaderSchema>;
+
+export const socialsByIdsLoaderSchema = {
+  type: 'object',
+  properties: {
+    ids: {
+      type: 'array',
+      items: {
+        type: 'string',
+      },
+      description: '소셜 ID 배열',
+    },
+    orderBy: {
+      type: 'string',
+      enum: [OrderBy.DESC, OrderBy.ASC],
+      description: '정렬 기준',
+    },
+  },
+  required: ['ids'],
+  additionalProperties: false,
+} as const;
+
+export type SocialsByIdsLoaderSchema = FromSchema<typeof socialsByIdsLoaderSchema>;

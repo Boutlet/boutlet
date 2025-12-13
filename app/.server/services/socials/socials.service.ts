@@ -4,6 +4,7 @@ import AssetModel from '~/.server/db/mongoose/models/asset';
 import AssetStatModel from '~/.server/db/mongoose/models/asset-stat';
 import SocialModel, { type Social } from '~/.server/db/mongoose/models/social';
 import SocialProviderModel from '~/.server/db/mongoose/models/social-provider';
+import { searchMongoose } from '~/.server/db/mongoose/search';
 import prisma from '~/.server/db/prisma/prisma';
 import { MeiliIndex, search } from '~/.server/lib/meilisearch';
 import { OrderBy, SocialLang, type SocialType } from '~/common/constants';
@@ -366,6 +367,53 @@ export const searchNews = async ({
   return {
     items: result,
     cursor: searchResult.cursor,
+  };
+};
+
+// * 뉴스 소셜 조회: MeiliSearch가 아닌 mongoose에서 직접 ID 리스트로 조회 (PG 데이터 제외)
+
+export const searchNewsByIds = async (ids: string[], orderBy?: OrderBy) => {
+  const match: Record<string, any> = {
+    _id: { $in: ids },
+  };
+
+  const sort = (() => {
+    switch (orderBy) {
+      case OrderBy.DESC:
+        return { publishedAt: -1, _id: 1 };
+      case OrderBy.ASC:
+        return { publishedAt: 1, _id: 1 };
+      default:
+        return { _id: 1 };
+    }
+  })();
+
+  const result = await searchMongoose<Social>(SocialModel(), {
+    match,
+    sort,
+  });
+  await AssetStatModel().populate(result, {
+    path: 'ref.assetStats',
+    model: AssetStatModel(),
+    select: '_id asset',
+    options: {
+      lean: true,
+      populate: {
+        path: 'asset',
+        model: AssetModel(),
+        options: { lean: true },
+      },
+    },
+  });
+  await SocialProviderModel().populate(result, {
+    path: 'provider',
+    model: SocialProviderModel(),
+    options: { lean: true },
+  });
+
+  return {
+    items: result,
+    cursor: result.cursor,
   };
 };
 

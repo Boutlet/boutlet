@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
-import { OrderBy, SocialType } from '~/common/constants';
+import { OrderBy } from '~/common/constants';
 import type { ItemsData } from '~/common/types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import { Badge } from '~/components/ui/badge';
@@ -62,7 +62,9 @@ export default memo(function CryptoResearches({
   const streamStore = useStreamStore();
   const [isFetching, setIsFetching] = useState(false);
   const fetchCryptoResearch = useCallback(async (query: string) => {
-    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials/news?${query}`);
+    const data = await fetchJson<ItemsData<ClientSocial>>(
+      `/api/socials/news-direct?${query}`,
+    );
     return data;
   }, []);
   const [additionalResearches, setAdditionalResearches] = useState<ClientSocial[]>([]);
@@ -79,15 +81,11 @@ export default memo(function CryptoResearches({
       setIsFetching(true);
       setTimeout(() => {
         const query = formatQuery({
+          ids: cryptoResearches.map((research) => research.socialId),
           orderBy: OrderBy.DESC,
-          types: [SocialType.RESEARCH],
-          symbols: [crypto.asset.symbol],
-          lang: language,
-          limit: 4,
         });
         fetchCryptoResearch(query)
           .then((data) => {
-            console.log('fetched crypto researches from stream event', data);
             const filteredItems = data.items.filter((item) => {
               return !researches.some((existing) => existing._id === item._id);
             });
@@ -102,8 +100,9 @@ export default memo(function CryptoResearches({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore]);
 
+  // ? Debug
   useEffect(() => {
-    console.log('additionalResearches', additionalResearches);
+    // console.log('additionalResearches', additionalResearches);
   }, [additionalResearches]);
 
   return (
@@ -138,7 +137,7 @@ export default memo(function CryptoResearches({
           ))}
         {observerTarget && isNext && <div ref={observerTarget} />}
       </DragScroll>
-      {isInitialized && researches.length === 0 && (
+      {isInitialized && researches.length === 0 && additionalResearches.length === 0 && (
         <p className="flex h-[158px] w-full items-center justify-center text-sm text-muted-foreground">
           {t.noReports}
         </p>
