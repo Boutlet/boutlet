@@ -1,9 +1,7 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
-import { OrderBy } from '~/common/constants';
-import type { ItemsData } from '~/common/types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -13,7 +11,7 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
-import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
+import { bts, cn } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -61,12 +59,6 @@ export default memo(function CryptoResearches({
   const streamStoreMounted = useRef(false);
   const streamStore = useStreamStore();
   const [isFetching, setIsFetching] = useState(false);
-  const fetchCryptoResearch = useCallback(async (query: string) => {
-    const data = await fetchJson<ItemsData<ClientSocial>>(
-      `/api/socials/news-direct?${query}`,
-    );
-    return data;
-  }, []);
   const [additionalResearches, setAdditionalResearches] = useState<ClientSocial[]>([]);
   useEffect(() => {
     if (!streamStoreMounted.current) {
@@ -80,22 +72,10 @@ export default memo(function CryptoResearches({
     if (cryptoResearches.length > 0 && !isFetching) {
       setIsFetching(true);
       setTimeout(() => {
-        const query = formatQuery({
-          ids: cryptoResearches.map((research) => research.socialId),
-          orderBy: OrderBy.DESC,
+        setAdditionalResearches((prev) => {
+          return [...cryptoResearches.map((research) => research.doc), ...prev];
         });
-        fetchCryptoResearch(query)
-          .then((data) => {
-            const filteredItems = data.items.filter((item) => {
-              return !researches.some((existing) => existing._id === item._id);
-            });
-            setIsFetching(false);
-            setAdditionalResearches(filteredItems as unknown as ClientSocial[]);
-          })
-          .catch((error) => {
-            console.error(error);
-          });
-      }, 1_000); // 약간의 딜레이를 줘서 연속 이벤트시 과도한 fetch 방지
+      }, 500);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore]);

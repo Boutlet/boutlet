@@ -1,13 +1,11 @@
 import { create } from 'zustand';
 
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+
 interface CryptoResearchMessage {
   assetId: string;
   assetSymbol: string;
-  socialId: string;
-  title: string;
-  titleEn: string;
-  titleKo: string;
-  titleJa: string;
+  doc: ClientSocial;
 }
 
 // * Stream Store
