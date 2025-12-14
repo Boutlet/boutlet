@@ -49,5 +49,6 @@
   },
   "aiReport": "AI Insights",
   "noReports": "No reports available.",
-  "relatedNews": "Related News"
+  "relatedNews": "Related News",
+  "seeMoreRelatedNews": "See more {{name}} related news"
 }

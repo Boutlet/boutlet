@@ -477,7 +477,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           {isInitializedNews && (
             <BlurFadeInContent>
               <div className="@container pt-1.5 pb-8">
-                <CryptoNews news={cryptoNews} />
+                <CryptoNews crypto={crypto} news={cryptoNews} />
               </div>
             </BlurFadeInContent>
           )}

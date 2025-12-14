@@ -16,7 +16,7 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
-import { bts, cn } from '~/lib/utils';
+import { bts, cn, replaceT } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -24,23 +24,25 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoNewsProps {
+  crypto: ClientAssetStat;
   news: ClientSocial[];
-  observerTarget?: React.RefObject<HTMLDivElement>;
-  isNext?: boolean;
 }
 
-export default memo(function CryptoNews({
-  news,
-  observerTarget,
-  isNext,
-}: CryptoNewsProps) {
+export default memo(function CryptoNews({ crypto, news }: CryptoNewsProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
   const [_, setQueries] = useQueries<{
     feed?: string;
   }>();
-  const { tab } = useSideBarStore();
-  const { feedTab, social, scrollRef, setListScroll } = useFeedStore();
+  const { tab, handleTabChange } = useSideBarStore();
+  const {
+    feedTab,
+    social,
+    scrollRef,
+    setListScroll,
+    handleFeedTabChange,
+    handleFeedAssetsChange,
+  } = useFeedStore();
   const handleClick = (target: ClientSocial) => {
     flushSync(() => {
       // 피드 리스트 보는 중이였다면 스크롤 위치 저장
@@ -54,6 +56,28 @@ export default memo(function CryptoNews({
       });
     });
   };
+  const name =
+    language === 'ko'
+      ? crypto.asset.nameKo || crypto.asset.name
+      : language === 'ja'
+        ? crypto.asset.nameJa || crypto.asset.name
+        : crypto.asset.name;
+  const seeMoreRelatedNews = () => {
+    handleFeedAssetsChange([crypto]);
+    flushSync(() => {
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('feed');
+        return params;
+      });
+      if (tab !== SideBarTab.FEED) {
+        handleTabChange(SideBarTab.FEED);
+      }
+      if (feedTab !== FeedTab.NEWS) {
+        handleFeedTabChange(FeedTab.NEWS);
+      }
+    });
+  };
 
   return (
     <div>
@@ -62,7 +86,7 @@ export default memo(function CryptoNews({
         {t.relatedNews}
       </h4>
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
-        {news.slice(0, 8).map((item) => (
+        {news.slice(0, 6).map((item) => (
           <CryptoNewsItem
             key={item.id}
             item={item}
@@ -71,13 +95,23 @@ export default memo(function CryptoNews({
             className="cursor-pointer"
           />
         ))}
-        {observerTarget && isNext && <div ref={observerTarget} />}
         {news.length === 0 && (
           <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
             {t.details.noArticles}
           </p>
         )}
       </div>
+      {news.length > 0 && (
+        <div className="mt-6 flex items-center justify-center">
+          <Button
+            variant="outline"
+            className="cursor-pointer"
+            onClick={seeMoreRelatedNews}
+          >
+            {replaceT(t.seeMoreRelatedNews, { name })}
+          </Button>
+        </div>
+      )}
     </div>
   );
 });

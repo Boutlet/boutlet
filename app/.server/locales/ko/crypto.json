@@ -49,5 +49,6 @@
   },
   "aiReport": "AI 인사이트",
   "noReports": "아직 분석 리포트가 없습니다.",
-  "relatedNews": "관련 뉴스"
+  "relatedNews": "관련 뉴스",
+  "seeMoreRelatedNews": "뉴스 피드에서 {{name}} 관련 뉴스 더 보기"
 }
