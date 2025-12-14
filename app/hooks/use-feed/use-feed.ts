@@ -1,7 +1,9 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useRef } from 'react';
 
-import { bts } from '~/lib/utils';
+import { OrderBy, SocialType } from '~/common/constants';
+import { useLanguage } from '~/hooks/use-language';
+import { bts, fetchJson, formatQuery } from '~/lib/utils';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -11,6 +13,7 @@ import type { ClientNews, ClientSocial } from './types/feed';
 export default function useFeed() {
   const store = useFeedStore();
   const sideBarStore = useSideBarStore();
+  const [language] = useLanguage();
 
   // 피드 상세
   const { social, news: initialNews, posts: initialPosts } = useDefaultLoaderData();
@@ -63,7 +66,10 @@ export default function useFeed() {
   // 뉴스
   const newsInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
-    if (initialNews instanceof Promise) {
+    if (
+      (!store.feedAssets || store.feedAssets.length === 0) &&
+      initialNews instanceof Promise
+    ) {
       initialNews
         .then((data) => {
           if (!newsInitialized.current && data.items) {
@@ -75,6 +81,34 @@ export default function useFeed() {
         .catch((error) => console.error(error));
     }
   }, [initialNews]);
+  useEffect(() => {
+    if (newsInitialized.current) {
+      store.setNews(null);
+      store.setNewsCursor(null);
+      newsInitialized.current = false;
+      const query = formatQuery({
+        orderBy: OrderBy.DESC,
+        types: [SocialType.NEWS],
+        lang: language,
+        limit: 20,
+        ...(store.feedAssets?.length > 0 && {
+          symbols: store.feedAssets.map((fa) => fa.asset.symbol),
+        }),
+      });
+      fetchJson(`/api/socials/news?${query}`)
+        .then((data) => {
+          if (data.message) return console.error(data.message);
+          if (data.items) {
+            store.setNews(data.items as unknown as ClientNews[]);
+            store.setNewsCursor(data.cursor || null);
+          }
+        })
+        .catch((error) => console.error(error))
+        .finally(() => {
+          newsInitialized.current = true;
+        });
+    }
+  }, [store.feedAssets]);
 
   return store;
 }

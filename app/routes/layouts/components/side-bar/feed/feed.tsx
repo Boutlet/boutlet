@@ -103,9 +103,7 @@ export default memo(function Feed({ feed }: Props) {
                   {t.sideBar.feed.tabs.news}
                 </TabsTrigger>
               </TabsList>
-              <div>
-                <FeedCryptoFilter />
-              </div>
+              <div>{feedTab === FeedTab.NEWS && <FeedCryptoFilter />}</div>
             </FeedHeader>
 
             {/* 피드 바디 */}

@@ -20,15 +20,15 @@ import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  cryptoSymbols: string[];
-  onChangeCryptoSymbols: (assetStats: ClientAssetStat[]) => void;
+  feedAssets: ClientAssetStat[];
+  applyAssets: (assetStats: ClientAssetStat[]) => void;
 }
 
 export default function FilterSheetContent({
   open,
   onOpenChange,
-  cryptoSymbols,
-  onChangeCryptoSymbols,
+  feedAssets,
+  applyAssets,
 }: Props) {
   const { t } = useRootLoaderData();
   const [text, setText] = useState('');
@@ -37,7 +37,6 @@ export default function FilterSheetContent({
   const [language] = useLanguage();
 
   // * 자산 선택
-  const [isLoadingSelectedCryptos, setIsLoadingSelectedCryptos] = useState(true);
   const [selectedCryptos, setSelectedCryptos] = useState<ClientAssetStat[]>([]);
   const handleCryptoClick = (crypto: ClientAssetStat) => {
     if (selectedCryptos.some((c) => c.asset.slug === crypto.asset.slug)) {
@@ -48,34 +47,6 @@ export default function FilterSheetContent({
       setSelectedCryptos([...selectedCryptos, crypto]);
     }
   };
-
-  // * 초기화
-  const [initialSelectedCryptos, setInitialSelectedCryptos] = useState<ClientAssetStat[]>(
-    [],
-  );
-  useEffect(() => {
-    if (!cryptoSymbols || cryptoSymbols.length === 0) {
-      setIsLoadingSelectedCryptos(false);
-      return;
-    }
-    const query = formatQuery({
-      symbols: cryptoSymbols,
-      limit: cryptoSymbols.length,
-      orderBy: OrderBy.VOLUME,
-    });
-    fetchJson(`/api/markets/asset-stats?${query}`)
-      .then((data) => {
-        if (data.message) return console.error(data.message);
-        if (data.items) {
-          setInitialSelectedCryptos(data.items);
-          setSelectedCryptos(data.items);
-          onChangeCryptoSymbols(data.items);
-        }
-      })
-      .catch((error) => console.error(error))
-      .finally(() => setIsLoadingSelectedCryptos(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cryptoSymbols]);
 
   // * 자산 검색
   const [isFetching, setIsFetching] = useState(false);
@@ -134,8 +105,7 @@ export default function FilterSheetContent({
 
   // * 필터 적용
   const setFilter = () => {
-    setInitialSelectedCryptos(selectedCryptos);
-    onChangeCryptoSymbols(selectedCryptos);
+    applyAssets(selectedCryptos);
     onOpenChange(false);
   };
 
@@ -144,7 +114,7 @@ export default function FilterSheetContent({
     if (!open) {
       setText('');
       setCursor(null);
-      setSelectedCryptos(initialSelectedCryptos);
+      setSelectedCryptos(feedAssets ?? []);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -232,7 +202,7 @@ export default function FilterSheetContent({
         </div>
       </ScrollArea>
 
-      {!isLoadingSelectedCryptos && selectedCryptos.length > 0 && (
+      {selectedCryptos.length > 0 && (
         <div className="mt-2 shrink-0">
           <SheetTitle>{t.sideBar.feed.selectedAssets}</SheetTitle>
           <div className="mt-2 flex flex-wrap gap-2">

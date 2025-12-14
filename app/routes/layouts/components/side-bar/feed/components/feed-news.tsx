@@ -33,12 +33,13 @@ interface FeedNewsProps {
 export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const [_, setQueries] = useQueries<{
+  const [, setQueries] = useQueries<{
     feed?: string;
   }>();
 
   // 뉴스 클릭
-  const { feedTab, news, addNews, newsCursor, setNewsCursor, setListScroll } = feed;
+  const { feedTab, news, addNews, newsCursor, setNewsCursor, setListScroll, feedAssets } =
+    feed;
   const handleClick = (social: ClientSocial) => {
     flushSync(() => {
       if (scrollRef.current) {
@@ -67,7 +68,7 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
     },
   );
   const { observerTarget } = useObserver(
-    news,
+    news ?? [],
     () => {
       if (isLoading) return;
       setIsLoading(true);
@@ -77,6 +78,10 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
         lang: language,
         limit: 20,
         cursor: newsCursor,
+        ...(feedAssets &&
+          feedAssets.length > 0 && {
+            symbols: feedAssets.map((fa) => fa.asset.symbol),
+          }),
       });
       fetcher.load(`/api/socials/news?${query}`);
     },
@@ -88,7 +93,7 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
 
   return (
     <div className="grid grid-cols-1 gap-4 px-4 py-4">
-      {news.map((item) => (
+      {news?.map((item) => (
         <FeedNewsItem
           key={item.id}
           item={item}
@@ -97,11 +102,11 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
           className="cursor-pointer"
         />
       ))}
-      {isLoading && <FeedNewsSkeleton />}
+      {(isLoading || !news) && <FeedNewsSkeleton />}
       {!isFetching && !isLoading && newsCursor && (
         <div ref={observerTarget} className="relative bottom-200" />
       )}
-      {news.length === 0 && (
+      {news?.length === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground">
           {t.sideBar.feed.noNews}
         </p>

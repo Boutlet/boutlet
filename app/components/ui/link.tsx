@@ -20,14 +20,8 @@ export default memo(function Link({ to, ...props }: Props) {
   const { handleTabChange } = useSideBarStore();
   const isDesktop = useDesktopQuery();
   const feed = params.get('feed');
-  const feedSymbols = params.getAll('feedSymbols');
   const feedQuery = feed ? `${to.search ? '&' : '?'}feed=${feed}` : '';
-  const feedSymbolsQuery = feedSymbols.length
-    ? feedSymbols.map((s) => `&feedSymbols=${s}`).join('')
-    : '';
-  const search = to.search
-    ? `${to.search}${feedQuery}${feedSymbolsQuery}`
-    : `${feedQuery}${feedSymbolsQuery}`;
+  const search = to.search ? `${to.search}${feedQuery}` : `${feedQuery}`;
 
   return (
     <RRLink

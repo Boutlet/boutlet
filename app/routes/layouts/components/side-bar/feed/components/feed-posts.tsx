@@ -28,9 +28,7 @@ interface FeedPostsProps {
 export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const [_, setQueries] = useQueries<{
-    feed?: string;
-  }>();
+  const [, setQueries] = useQueries<{ feed?: string }>();
 
   // 뉴스 클릭
   const { feedTab, posts, addPosts, postsCursor, setPostsCursor, setListScroll } = feed;

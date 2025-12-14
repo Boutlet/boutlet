@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import type { ClientNews, ClientSocial } from '~/hooks/use-feed/types/feed';
 import { bts } from '~/lib/utils';
+import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 export enum FeedTab {
   NEWS = 'news',
@@ -19,6 +20,10 @@ interface FeedStore {
   fullscreen: boolean;
   handleFullscreenChange: (value: boolean) => void;
 
+  // 옵션
+  feedAssets: ClientAssetStat[] | null;
+  handleFeedAssetsChange: (assets: ClientAssetStat[] | null) => void;
+
   // 포스트
   posts: ClientSocial[]; // 초기 로드된 포스트
   setPosts: (value: ClientSocial[]) => void;
@@ -27,8 +32,8 @@ interface FeedStore {
   setPostsCursor: (value: string | null) => void;
 
   // 뉴스
-  news: ClientNews[];
-  setNews: (value: ClientNews[]) => void;
+  news: ClientNews[] | null;
+  setNews: (value: ClientNews[] | null) => void;
   addNews: (value: ClientNews[]) => void;
   newsCursor: string | null;
   setNewsCursor: (value: string | null) => void;
@@ -57,6 +62,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   fullscreen: false,
   handleFullscreenChange: (value) => set({ fullscreen: value }),
 
+  // 옵션
+  feedAssets: null,
+  handleFeedAssetsChange: (assets) => set({ feedAssets: assets }),
+
   // 포스트
   posts: [],
   setPosts: (value) => set({ posts: value }),
@@ -65,7 +74,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   setPostsCursor: (value) => set({ postsCursor: value }),
 
   // 뉴스
-  news: [],
+  news: null,
   setNews: (value) => set({ news: value }),
   addNews: (value) => set((state) => ({ news: [...state.news, ...value] })),
   newsCursor: null,
