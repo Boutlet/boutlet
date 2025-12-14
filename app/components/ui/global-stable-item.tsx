@@ -4,7 +4,7 @@ import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import ChangeQuantity from '~/components/ui/change-quantity';
 import FiatValue from '~/components/ui/fiat-value';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
 import { bts, cn, formatQuery } from '~/lib/utils';

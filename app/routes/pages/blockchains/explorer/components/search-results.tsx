@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { Network } from '~/common/network';
 import { Button } from '~/components/ui/button';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Separator } from '~/components/ui/separator';
 import { Skeleton } from '~/components/ui/skeleton';

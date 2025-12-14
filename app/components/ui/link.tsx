@@ -1,6 +1,6 @@
-import { Link as RRLink } from 'react-router';
+import { memo } from 'react';
+import { Link as RRLink, useLocation } from 'react-router';
 
-import useFeedParam from '~/hooks/use-feed-param';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -14,18 +14,26 @@ interface Props extends React.ComponentProps<typeof RRLink> {
   };
 }
 
-export function Link({ to, ...props }: Props) {
-  const feed = useFeedParam();
+export default memo(function Link({ to, ...props }: Props) {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
   const { handleTabChange } = useSideBarStore();
   const isDesktop = useDesktopQuery();
+  const feed = params.get('feed');
+  const feedSymbols = params.getAll('feedSymbols');
+  const feedQuery = feed ? `${to.search ? '&' : '?'}feed=${feed}` : '';
+  const feedSymbolsQuery = feedSymbols.length
+    ? feedSymbols.map((s) => `&feedSymbols=${s}`).join('')
+    : '';
+  const search = to.search
+    ? `${to.search}${feedQuery}${feedSymbolsQuery}`
+    : `${feedQuery}${feedSymbolsQuery}`;
 
   return (
     <RRLink
       to={{
         ...to,
-        ...(feed && {
-          search: to.search ? `${to.search}&feed=${feed}` : `?feed=${feed}`,
-        }),
+        search,
       }}
       onClick={() => {
         !isDesktop && handleTabChange(null, true);
@@ -33,4 +41,4 @@ export function Link({ to, ...props }: Props) {
       {...props}
     />
   );
-}
+});

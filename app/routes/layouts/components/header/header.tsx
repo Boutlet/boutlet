@@ -1,5 +1,5 @@
 import Logo from '~/components/svg/logo.svg?react';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollY } from '~/hooks/use-scroll';
 import { cn } from '~/lib/utils';

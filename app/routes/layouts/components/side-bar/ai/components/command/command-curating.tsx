@@ -7,7 +7,7 @@ import FiatValue from '~/components/ui/fiat-value';
 import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
 import LazyVideo from '~/components/ui/lazy-video';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';

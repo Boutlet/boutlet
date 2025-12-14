@@ -2,7 +2,7 @@ import numbro from 'numbro';
 import { FaArrowRight, FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import { Button } from '~/components/ui/button';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';

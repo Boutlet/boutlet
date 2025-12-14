@@ -14,7 +14,7 @@ import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in'
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import { Skeleton } from '~/components/ui/skeleton';
 import useCalcFiat from '~/hooks/use-calc-fiat';

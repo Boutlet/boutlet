@@ -1,7 +1,7 @@
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import FiatValue from '~/components/ui/fiat-value';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import QuoteValue from '~/components/ui/quote-value';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { bts, cn, formatQuery, toComma } from '~/lib/utils';

@@ -4,12 +4,18 @@ import { OrderBy } from '~/common/constants';
 import type { Lean } from '~/common/types';
 
 interface SearchAssetsArgs {
+  keyword?: string;
   orderBy?: OrderBy;
   limit?: number;
   cursor?: string | null;
 }
 
-export const searchAssets = async ({ orderBy, limit, cursor }: SearchAssetsArgs) => {
+export const searchAssets = async ({
+  keyword,
+  orderBy,
+  limit,
+  cursor,
+}: SearchAssetsArgs) => {
   const sort = (() => {
     switch (orderBy) {
       case OrderBy.TRENDING:
@@ -42,6 +48,7 @@ export const searchAssets = async ({ orderBy, limit, cursor }: SearchAssetsArgs)
   })();
 
   const searchResult = await search(MeiliIndex.ASSETS, {
+    query: keyword,
     sort,
     filter,
     limit,

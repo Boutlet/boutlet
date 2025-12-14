@@ -6,7 +6,7 @@ import { MdAccessTime } from 'react-icons/md';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';

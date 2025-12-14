@@ -7,7 +7,7 @@ import { Button } from '~/components/ui/button';
 import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
 import LazyVideo from '~/components/ui/lazy-video';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import { bts, formatQuery } from '~/lib/utils';
 

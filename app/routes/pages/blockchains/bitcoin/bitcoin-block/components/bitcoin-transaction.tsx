@@ -3,7 +3,7 @@ import { MdAccessTime } from 'react-icons/md';
 
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { calcSatPerVb, toBtc } from '~/lib/bitcoin/bitcoin';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Currency, Language } from '~/common/config';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Separator } from '~/components/ui/separator';
 import { Skeleton } from '~/components/ui/skeleton';

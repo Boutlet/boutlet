@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import SearchInput from '~/components/ui/search-input';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useClickAway } from '~/hooks/use-click-away';

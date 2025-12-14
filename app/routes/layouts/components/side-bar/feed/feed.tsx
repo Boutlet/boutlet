@@ -9,6 +9,7 @@ import { restoreWithRaf, scrollToTopInstant } from '~/lib/scroll';
 import { bts, cn } from '~/lib/utils';
 import { FeedTab } from '~/stores/use-side-bar-store';
 
+import FeedCryptoFilter from './components/feed-actions/feed-crypto-filter/feed-crypto-filter';
 import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news';
@@ -102,6 +103,9 @@ export default memo(function Feed({ feed }: Props) {
                   {t.sideBar.feed.tabs.news}
                 </TabsTrigger>
               </TabsList>
+              <div>
+                <FeedCryptoFilter />
+              </div>
             </FeedHeader>
 
             {/* 피드 바디 */}

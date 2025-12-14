@@ -1,5 +1,5 @@
 import { MotionHighlight } from '~/components/animate-ui/effects/motion-highlight';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import {
   NavigationMenu,
   NavigationMenuContent,

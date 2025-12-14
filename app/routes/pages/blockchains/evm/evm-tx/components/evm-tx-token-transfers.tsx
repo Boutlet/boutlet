@@ -3,7 +3,7 @@ import { Fragment, useEffect } from 'react';
 
 import type { Network } from '~/common/network';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import {
   type Erc20TransferEvent,

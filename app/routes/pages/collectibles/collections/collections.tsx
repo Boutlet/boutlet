@@ -6,7 +6,7 @@ import { control } from '~/.server/lib/utils';
 import { OrderBy } from '~/common/constants';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
-import { Link } from '~/components/ui/link';
+import Link from '~/components/ui/link';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import useQueries from '~/hooks/use-queries';
 import { mergeMeta } from '~/lib/meta';
