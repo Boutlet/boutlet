@@ -97,11 +97,11 @@ export default memo(function Feed({ feed }: Props) {
                 className="relative top-[6px]"
                 indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
               >
-                <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
-                  {t.sideBar.feed.tabs.aiInsights}
-                </TabsTrigger>
                 <TabsTrigger value={FeedTab.POSTS} className="mb-2">
                   {t.sideBar.feed.tabs.posts}
+                </TabsTrigger>
+                <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
+                  {t.sideBar.feed.tabs.aiInsights}
                 </TabsTrigger>
                 <TabsTrigger value={FeedTab.NEWS} className="mb-2">
                   {t.sideBar.feed.tabs.news}

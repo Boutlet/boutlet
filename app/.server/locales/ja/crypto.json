@@ -50,5 +50,6 @@
   "aiReport": "AI市場分析レポート",
   "noReports": "利用可能なレポートがありません。",
   "relatedNews": "関連ニュース",
+  "seeMoreInsights": "{{name}}のインサイトをさらに表示",
   "seeMoreRelatedNews": "{{name}}に関連するニュースをさらに表示"
 }

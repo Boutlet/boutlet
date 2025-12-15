@@ -111,11 +111,9 @@ export default function FilterSheetContent({
 
   // * 닫기 시 초기화
   useEffect(() => {
-    if (!open) {
-      setText('');
-      setCursor(null);
-      setSelectedCryptos(feedAssets ?? []);
-    }
+    setText('');
+    setCursor(null);
+    setSelectedCryptos(feedAssets ?? []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 

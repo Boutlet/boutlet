@@ -11,7 +11,7 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
-import { bts, cn } from '~/lib/utils';
+import { bts, cn, replaceT } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -23,24 +23,27 @@ interface CryptoResearchesProps {
   crypto: ClientAssetStat;
   isInitialized: boolean;
   researches: ClientSocial[];
-  observerTarget?: React.RefObject<HTMLDivElement>;
-  isNext?: boolean;
 }
 
 export default memo(function CryptoResearches({
   crypto,
   isInitialized,
   researches,
-  observerTarget,
-  isNext,
 }: CryptoResearchesProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
   const [_, setQueries] = useQueries<{
     feed?: string;
   }>();
-  const { tab } = useSideBarStore();
-  const { feedTab, social, scrollRef, setListScroll } = useFeedStore();
+  const { tab, handleTabChange } = useSideBarStore();
+  const {
+    feedTab,
+    social,
+    scrollRef,
+    setListScroll,
+    handleFeedAssetsChange,
+    handleFeedTabChange,
+  } = useFeedStore();
   const handleClick = (target: ClientSocial) => {
     flushSync(() => {
       // 피드 리스트 보는 중이였다면 스크롤 위치 저장
@@ -81,10 +84,28 @@ export default memo(function CryptoResearches({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore]);
 
-  // ? Debug
-  useEffect(() => {
-    // console.log('additionalResearches', additionalResearches);
-  }, [additionalResearches]);
+  const name =
+    language === 'ko'
+      ? crypto.asset.nameKo || crypto.asset.name
+      : language === 'ja'
+        ? crypto.asset.nameJa || crypto.asset.name
+        : crypto.asset.name;
+  const seeMoreRelatedNews = () => {
+    handleFeedAssetsChange([crypto]);
+    flushSync(() => {
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('feed');
+        return params;
+      });
+      if (tab !== SideBarTab.FEED) {
+        handleTabChange(SideBarTab.FEED);
+      }
+      if (feedTab !== FeedTab.INSIGHTS) {
+        handleFeedTabChange(FeedTab.INSIGHTS);
+      }
+    });
+  };
 
   return (
     <div>
@@ -116,7 +137,17 @@ export default memo(function CryptoResearches({
               className="cursor-pointer"
             />
           ))}
-        {observerTarget && isNext && <div ref={observerTarget} />}
+        {researches.length > 0 && (
+          <div className="flex w-70 items-center justify-center">
+            <Button
+              variant="outline"
+              className="h-[158px] w-70 cursor-pointer rounded-xl py-2 break-words whitespace-normal"
+              onClick={seeMoreRelatedNews}
+            >
+              {replaceT(t.seeMoreInsights, { name })}
+            </Button>
+          </div>
+        )}
       </DragScroll>
       {isInitialized &&
         !isFetching &&

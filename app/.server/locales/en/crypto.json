@@ -50,5 +50,6 @@
   "aiReport": "AI Insights",
   "noReports": "No reports available.",
   "relatedNews": "Related News",
+  "seeMoreInsights": "See more {{name}} insights",
   "seeMoreRelatedNews": "See more {{name}} related news"
 }
