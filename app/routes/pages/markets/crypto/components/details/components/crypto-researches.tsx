@@ -82,7 +82,7 @@ export default memo(function CryptoResearches({
       }, 500);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streamStore]);
+  }, [streamStore.cryptoResearches]);
 
   const name =
     language === 'ko'

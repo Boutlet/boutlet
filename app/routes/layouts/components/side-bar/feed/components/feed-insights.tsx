@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -15,6 +15,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
+import { useStreamStore } from '~/stores/use-stream-store';
 
 interface FeedNewsProps {
   feed: FeedType;
@@ -88,6 +89,26 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
       rootMargin: '50px',
     },
   );
+
+  // * 스트림 스토어에서 해당 크립토 이벤트 발견시 fetch 처리
+  const streamStoreMounted = useRef(false);
+  const streamStore = useStreamStore();
+  useEffect(() => {
+    if (!streamStoreMounted.current) {
+      streamStoreMounted.current = true;
+      return;
+    }
+    console.log('streamStore.cryptoResearches', streamStore.cryptoResearches);
+    // 리서치
+    const newResearches = streamStore.cryptoResearches.filter((research) => {
+      return !insights.some((insight) => bts(insight._id) === research.doc._id);
+    });
+    console.log('newResearches', newResearches);
+    if (newResearches.length > 0) {
+      /*  */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore.cryptoResearches]);
 
   return (
     <div className="grid grid-cols-1 gap-4 px-4 py-4">
