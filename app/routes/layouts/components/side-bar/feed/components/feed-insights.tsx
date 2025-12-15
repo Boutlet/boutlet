@@ -34,6 +34,7 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     feedTab,
     insights,
     addInsights,
+    prependInsights,
     insightsCursor,
     setInsightsCursor,
     setListScroll,
@@ -105,7 +106,7 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     });
     console.log('newResearches', newResearches);
     if (newResearches.length > 0) {
-      /*  */
+      prependInsights(newResearches.map((research) => research.doc));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore.cryptoResearches]);

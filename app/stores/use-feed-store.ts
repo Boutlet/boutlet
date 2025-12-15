@@ -37,6 +37,7 @@ interface FeedStore {
   insights: ClientNews[] | null;
   setInsights: (value: ClientNews[] | null) => void;
   addInsights: (value: ClientNews[]) => void;
+  prependInsights: (value: ClientNews[]) => void;
   insightsCursor: string | null;
   setInsightsCursor: (value: string | null) => void;
 
@@ -85,7 +86,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   // 인사이트
   insights: null,
   setInsights: (value) => set({ insights: value }),
-  addInsights: (value) => set((state) => ({ insights: [...state.insights, ...value] })),
+  addInsights: (value) =>
+    set((state) => ({ insights: [...(state.insights || []), ...value] })),
+  prependInsights: (value) =>
+    set((state) => ({ insights: [...value, ...(state.insights || [])] })),
   insightsCursor: null,
   setInsightsCursor: (value) => set({ insightsCursor: value }),
 

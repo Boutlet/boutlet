@@ -104,6 +104,7 @@ export const withTimeout = <T>(
 
 // * Buffer to string (ObjectId가 buffer화 된 경우 string으로 변환)
 export const bts = (target?: any) => {
+  if (typeof target === 'string') return target;
   if (target?.buffer) {
     return Buffer.from(Object.values(target.buffer as [])).toString('hex');
   } else if (typeof target?.toString === 'function') {
