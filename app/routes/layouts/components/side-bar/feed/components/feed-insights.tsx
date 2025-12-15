@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -15,7 +15,6 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
-import { useStreamStore } from '~/stores/use-stream-store';
 
 interface FeedNewsProps {
   feed: FeedType;
@@ -35,11 +34,12 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     feedAssets,
     insights,
     addInsights,
-    prependInsights,
     insightsCursor,
     setInsightsCursor,
     setNewInsightsCount,
     setListScroll,
+    pendingAdjust,
+    setPendingAdjust,
   } = feed;
   const handleClick = (social: ClientSocial) => {
     flushSync(() => {
@@ -92,52 +92,15 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     },
   );
 
-  // * 스트림 스토어에서 해당 크립토 이벤트 발견시 prepend 처리
-  const streamStoreMounted = useRef(false);
-  const streamStore = useStreamStore();
-  // prepend 보정용 스냅샷
-  const pendingAdjustRef = useRef<{
-    prevScrollHeight: number;
-    prevScrollTop: number;
-    shouldAdjust: boolean;
-  } | null>(null);
-  const lastPrependCountRef = useRef(0);
-  useEffect(() => {
-    if (!streamStoreMounted.current) {
-      streamStoreMounted.current = true;
-      return;
-    }
-    const newResearches = streamStore.cryptoResearches.filter((research) => {
-      return !insights.some((insight) => bts(insight._id) === research.doc._id);
-    });
-    if (newResearches.length > 0) {
-      const el = scrollRef.current;
-      if (!el) return;
-      pendingAdjustRef.current = {
-        prevScrollHeight: el.scrollHeight,
-        prevScrollTop: el.scrollTop,
-        shouldAdjust: true, // 현재 화면 위치 유지
-      };
-      lastPrependCountRef.current = newResearches.length;
-      prependInsights(newResearches.map((research) => research.doc));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streamStore.cryptoResearches]);
-
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    const snap = pendingAdjustRef.current;
+    const snap = pendingAdjust;
     if (!el || !snap) return;
-    pendingAdjustRef.current = null;
+    setPendingAdjust(null);
     if (!snap.shouldAdjust) return;
     const newScrollHeight = el.scrollHeight;
     const delta = newScrollHeight - snap.prevScrollHeight;
-    // “현재 보던 위치 유지” = 늘어난 만큼 scrollTop을 내려준다
     el.scrollTop = snap.prevScrollTop + delta;
-    if (delta > 0) {
-      const count = lastPrependCountRef.current || 0;
-      setNewInsightsCount(count);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [insights]);
 

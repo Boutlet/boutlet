@@ -7,6 +7,7 @@ import { bts, fetchJson, formatQuery } from '~/lib/utils';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+import { useStreamStore } from '~/stores/use-stream-store';
 
 import type { ClientNews, ClientSocial } from './types/feed';
 
@@ -161,6 +162,35 @@ export default function useFeed() {
         });
     }
   }, [store.feedAssets]);
+
+  // * 스트림 스토어에서 해당 크립토 이벤트 발견시 prepend 처리
+  const streamStoreMounted = useRef(false);
+  const streamStore = useStreamStore();
+  useEffect(() => {
+    if (!streamStoreMounted.current) {
+      streamStoreMounted.current = true;
+      return;
+    }
+    const newResearches = streamStore.cryptoResearches.filter((research) => {
+      return store.feedAssets
+        ? !store.insights?.some((insight) => bts(insight._id) === research.doc._id) &&
+            store.feedAssets.map((fa) => fa.asset.symbol).includes(research.assetSymbol)
+        : !store.insights?.some((insight) => bts(insight._id) === research.doc._id);
+    });
+    if (newResearches.length > 0) {
+      const el = store.scrollRef.current;
+      if (el) {
+        store.setPendingAdjust({
+          prevScrollHeight: el.scrollHeight,
+          prevScrollTop: el.scrollTop,
+          shouldAdjust: true, // 현재 화면 위치 유지
+        });
+      }
+      store.prependInsights(newResearches.map((research) => research.doc));
+      store.setNewInsightsCount(newResearches.length);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore]);
 
   return store;
 }

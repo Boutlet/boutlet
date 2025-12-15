@@ -57,6 +57,18 @@ interface FeedStore {
   setListScroll: (tab: FeedTab, top: number) => void;
   getListScroll: (tab: FeedTab) => number;
   clearListScroll: (tab?: FeedTab) => void;
+  pendingAdjust: {
+    prevScrollHeight: number;
+    prevScrollTop: number;
+    shouldAdjust: boolean;
+  } | null;
+  setPendingAdjust: (
+    value: {
+      prevScrollHeight: number;
+      prevScrollTop: number;
+      shouldAdjust: boolean;
+    } | null,
+  ) => void;
 }
 
 export const useFeedStore = create<FeedStore>((set, get) => ({
@@ -120,4 +132,6 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       delete next[tab];
       return { listScrollByTab: next };
     }),
+  pendingAdjust: null,
+  setPendingAdjust: (value) => set({ pendingAdjust: value }),
 }));
