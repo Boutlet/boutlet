@@ -19,6 +19,12 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     orderBy: OrderBy.DESC,
     limit: 20,
   });
+  const insights = searchNews({
+    types: [SocialType.RESEARCH],
+    lang: language,
+    orderBy: OrderBy.DESC,
+    limit: 20,
+  });
   const news = searchNews({
     types: [SocialType.NEWS],
     lang: language,
@@ -29,6 +35,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   return {
     social: feed ? await findSocialById(feed) : null,
     posts,
+    insights,
     news,
   };
 };

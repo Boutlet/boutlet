@@ -16,7 +16,12 @@ export default function useFeed() {
   const [language] = useLanguage();
 
   // 피드 상세
-  const { social, news: initialNews, posts: initialPosts } = useDefaultLoaderData();
+  const {
+    social,
+    posts: initialPosts,
+    insights: initialInsights,
+    news: initialNews,
+  } = useDefaultLoaderData();
   const socialInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
     if (social instanceof Promise) {
@@ -62,6 +67,53 @@ export default function useFeed() {
         .catch((error) => console.error(error));
     }
   }, [initialPosts]);
+
+  // 인사이트
+  const insightsInitialized = useRef(false); // useEffect 반복 실행 방지
+  useEffect(() => {
+    if (
+      (!store.feedAssets || store.feedAssets.length === 0) &&
+      initialInsights instanceof Promise
+    ) {
+      initialInsights
+        .then((data) => {
+          if (!insightsInitialized.current && data.items) {
+            store.setInsights(data.items as unknown as ClientNews[]);
+            store.setInsightsCursor(data.cursor || null);
+            insightsInitialized.current = true;
+          }
+        })
+        .catch((error) => console.error(error));
+    }
+  }, [initialInsights]);
+  useEffect(() => {
+    if (insightsInitialized.current) {
+      store.setInsights(null);
+      store.setInsightsCursor(null);
+      insightsInitialized.current = false;
+      const query = formatQuery({
+        orderBy: OrderBy.DESC,
+        types: [SocialType.RESEARCH],
+        lang: language,
+        limit: 20,
+        ...(store.feedAssets?.length > 0 && {
+          symbols: store.feedAssets.map((fa) => fa.asset.symbol),
+        }),
+      });
+      fetchJson(`/api/socials/news?${query}`)
+        .then((data) => {
+          if (data.message) return console.error(data.message);
+          if (data.items) {
+            store.setInsights(data.items as unknown as ClientNews[]);
+            store.setInsightsCursor(data.cursor || null);
+          }
+        })
+        .catch((error) => console.error(error))
+        .finally(() => {
+          insightsInitialized.current = true;
+        });
+    }
+  }, [store.feedAssets]);
 
   // 뉴스
   const newsInitialized = useRef(false); // useEffect 반복 실행 방지

@@ -12,6 +12,7 @@ import { FeedTab } from '~/stores/use-side-bar-store';
 import FeedCryptoFilter from './components/feed-actions/feed-crypto-filter/feed-crypto-filter';
 import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
+import FeedInsights from './components/feed-insights';
 import FeedNews from './components/feed-news';
 import FeedPosts from './components/feed-posts';
 
@@ -96,6 +97,9 @@ export default memo(function Feed({ feed }: Props) {
                 className="relative top-[6px]"
                 indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
               >
+                <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
+                  {t.sideBar.feed.tabs.aiInsights}
+                </TabsTrigger>
                 <TabsTrigger value={FeedTab.POSTS} className="mb-2">
                   {t.sideBar.feed.tabs.posts}
                 </TabsTrigger>
@@ -103,7 +107,11 @@ export default memo(function Feed({ feed }: Props) {
                   {t.sideBar.feed.tabs.news}
                 </TabsTrigger>
               </TabsList>
-              <div>{feedTab === FeedTab.NEWS && <FeedCryptoFilter />}</div>
+              <div>
+                {(feedTab === FeedTab.NEWS || feedTab === FeedTab.INSIGHTS) && (
+                  <FeedCryptoFilter />
+                )}
+              </div>
             </FeedHeader>
 
             {/* 피드 바디 */}
@@ -122,6 +130,12 @@ export default memo(function Feed({ feed }: Props) {
                   <TabsContent value={FeedTab.POSTS}>
                     <BlurFadeInContent key={FeedTab.POSTS}>
                       <FeedPosts feed={feed} scrollRef={scrollRef} />
+                    </BlurFadeInContent>
+                  </TabsContent>
+                  {/* AI 인사이트 */}
+                  <TabsContent value={FeedTab.INSIGHTS}>
+                    <BlurFadeInContent key={FeedTab.INSIGHTS}>
+                      <FeedInsights feed={feed} scrollRef={scrollRef} />
                     </BlurFadeInContent>
                   </TabsContent>
                   {/* 뉴스 */}

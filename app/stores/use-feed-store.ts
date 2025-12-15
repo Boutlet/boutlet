@@ -5,6 +5,8 @@ import { bts } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 export enum FeedTab {
+  POSTS = 'posts',
+  INSIGHTS = 'insights',
   NEWS = 'news',
 }
 
@@ -31,6 +33,13 @@ interface FeedStore {
   postsCursor: string | null;
   setPostsCursor: (value: string | null) => void;
 
+  // 인사이트
+  insights: ClientNews[] | null;
+  setInsights: (value: ClientNews[] | null) => void;
+  addInsights: (value: ClientNews[]) => void;
+  insightsCursor: string | null;
+  setInsightsCursor: (value: string | null) => void;
+
   // 뉴스
   news: ClientNews[] | null;
   setNews: (value: ClientNews[] | null) => void;
@@ -48,7 +57,7 @@ interface FeedStore {
 }
 
 export const useFeedStore = create<FeedStore>((set, get) => ({
-  feedTab: FeedTab.NEWS,
+  feedTab: FeedTab.INSIGHTS,
   handleFeedTabChange: (value) => set({ feedTab: value }),
   social: null,
   prevSocialId: null,
@@ -72,6 +81,13 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   addPosts: (value) => set((state) => ({ posts: [...state.posts, ...value] })),
   postsCursor: null,
   setPostsCursor: (value) => set({ postsCursor: value }),
+
+  // 인사이트
+  insights: null,
+  setInsights: (value) => set({ insights: value }),
+  addInsights: (value) => set((state) => ({ insights: [...state.insights, ...value] })),
+  insightsCursor: null,
+  setInsightsCursor: (value) => set({ insightsCursor: value }),
 
   // 뉴스
   news: null,

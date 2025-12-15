@@ -17,6 +17,7 @@ export enum SideBarTab {
 
 export enum FeedTab {
   POSTS = 'posts',
+  INSIGHTS = 'insights',
   NEWS = 'news',
 }
 
