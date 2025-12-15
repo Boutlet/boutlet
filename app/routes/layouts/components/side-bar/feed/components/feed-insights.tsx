@@ -17,6 +17,8 @@ import { bts, cn, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 import { useStreamStore } from '~/stores/use-stream-store';
 
+import NewFeed from './new-feed';
+
 interface FeedNewsProps {
   feed: FeedType;
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -91,7 +93,7 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     },
   );
 
-  // * 스트림 스토어에서 해당 크립토 이벤트 발견시 fetch 처리
+  // * 스트림 스토어에서 해당 크립토 이벤트 발견시 prepend 처리
   const streamStoreMounted = useRef(false);
   const streamStore = useStreamStore();
   // prepend 보정용 스냅샷
@@ -100,6 +102,12 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     prevScrollTop: number;
     shouldAdjust: boolean;
   } | null>(null);
+  const [newBadge, setNewBadge] = useState<{
+    visible: boolean;
+    unseenTopPx: number; // 위에 쌓인 새 영역(px)
+    unseenCount: number; // (선택) 새 아이템 개수
+  }>({ visible: false, unseenTopPx: 0, unseenCount: 0 });
+  const lastPrependCountRef = useRef(0);
   useEffect(() => {
     if (!streamStoreMounted.current) {
       streamStoreMounted.current = true;
@@ -123,6 +131,7 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
         prevScrollTop: el.scrollTop,
         shouldAdjust: true,
       };
+      lastPrependCountRef.current = newResearches.length;
       prependInsights(newResearches.map((research) => research.doc));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -143,11 +152,60 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     // “현재 보던 위치 유지” = 늘어난 만큼 scrollTop을 내려준다
     el.scrollTop = snap.prevScrollTop + delta;
     console.log('after', el.scrollTop);
+    if (delta > 0) {
+      const count = lastPrependCountRef.current || 0;
+      setNewBadge((prev) => ({
+        visible: true,
+        unseenTopPx: prev.unseenTopPx + delta,
+        unseenCount: prev.unseenCount + count,
+      }));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [insights]);
 
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const revealPx = 48; // "어느정도 보이면" 기준 (원하는 값으로 조절)
+
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+
+        setNewBadge((prev) => {
+          if (!prev.visible || prev.unseenTopPx <= 0) return prev;
+
+          // 새 영역이 화면에 보이는 양 = unseenTopPx - scrollTop (scrollTop이 unseenTopPx보다 작을 때만)
+          const visibleNewPx = Math.max(0, prev.unseenTopPx - el.scrollTop);
+
+          // 새 영역이 revealPx 이상 보이면 배지 숨김
+          if (visibleNewPx >= revealPx) {
+            return { ...prev, visible: false };
+          }
+
+          // 완전 최상단까지 오면 새 영역 처리 끝(선택)
+          if (el.scrollTop <= 0) {
+            return { visible: false, unseenTopPx: 0, unseenCount: 0 };
+          }
+
+          return prev;
+        });
+      });
+    };
+
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [scrollRef]);
+
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 py-4">
+    <div className="relative grid grid-cols-1 gap-4 px-4 py-4">
+      {newBadge.visible && <NewFeed count={newBadge.unseenCount} />}
       {insights?.map((item) => (
         <FeedInsightsItem
           key={item.id}
