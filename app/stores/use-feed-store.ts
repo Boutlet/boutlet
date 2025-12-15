@@ -40,6 +40,8 @@ interface FeedStore {
   prependInsights: (value: ClientNews[]) => void;
   insightsCursor: string | null;
   setInsightsCursor: (value: string | null) => void;
+  newInsightsCount: number | null;
+  setNewInsightsCount: (value: number | null) => void;
 
   // 뉴스
   news: ClientNews[] | null;
@@ -92,6 +94,8 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     set((state) => ({ insights: [...value, ...(state.insights || [])] })),
   insightsCursor: null,
   setInsightsCursor: (value) => set({ insightsCursor: value }),
+  newInsightsCount: null,
+  setNewInsightsCount: (value) => set({ newInsightsCount: value }),
 
   // 뉴스
   news: null,

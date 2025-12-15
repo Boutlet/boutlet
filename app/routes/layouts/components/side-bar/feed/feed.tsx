@@ -15,6 +15,7 @@ import FeedHeader from './components/feed-header';
 import FeedInsights from './components/feed-insights';
 import FeedNews from './components/feed-news';
 import FeedPosts from './components/feed-posts';
+import NewInsights from './components/new-insights';
 
 interface Props {
   feed: FeedType;
@@ -26,6 +27,7 @@ export default memo(function Feed({ feed }: Props) {
     feedTab,
     handleFeedTabChange,
     social,
+    newInsightsCount,
     setScrollRef,
     handleSocialChange,
     getListScroll,
@@ -112,6 +114,9 @@ export default memo(function Feed({ feed }: Props) {
                   <FeedCryptoFilter />
                 )}
               </div>
+              {feedTab === FeedTab.INSIGHTS && newInsightsCount && (
+                <NewInsights count={newInsightsCount} scrollRef={scrollRef} />
+              )}
             </FeedHeader>
 
             {/* 피드 바디 */}
