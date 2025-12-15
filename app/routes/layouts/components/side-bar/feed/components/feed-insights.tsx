@@ -118,11 +118,10 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
       // "최상단이면 화면 안 움직이게 + 위쪽 여백만 생기게" 같은 정책을 섞고 싶다면 여기서 분기 가능
       // 예: 최상단이면 그냥 두고, 최상단이 아니면 보정
       // 아래는 '최상단이 아니면 보정' 정책:
-      const isAtTop = el.scrollTop <= 0;
       pendingAdjustRef.current = {
         prevScrollHeight: el.scrollHeight,
         prevScrollTop: el.scrollTop,
-        shouldAdjust: !isAtTop, // 최상단일 땐 최신글이 보이도록 스냅(선택)
+        shouldAdjust: true,
       };
       prependInsights(newResearches.map((research) => research.doc));
     }
@@ -136,9 +135,14 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     pendingAdjustRef.current = null;
     if (!snap.shouldAdjust) return;
     const newScrollHeight = el.scrollHeight;
+    console.log('before', el.scrollTop);
+    console.log('snap.prevScrollHeight', snap.prevScrollHeight);
+    console.log('newScrollHeight', newScrollHeight);
     const delta = newScrollHeight - snap.prevScrollHeight;
+    console.log('delta', delta);
     // “현재 보던 위치 유지” = 늘어난 만큼 scrollTop을 내려준다
     el.scrollTop = snap.prevScrollTop + delta;
+    console.log('after', el.scrollTop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [insights]);
 
