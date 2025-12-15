@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -32,13 +32,13 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
   // 뉴스 클릭
   const {
     feedTab,
+    feedAssets,
     insights,
     addInsights,
     prependInsights,
     insightsCursor,
     setInsightsCursor,
     setListScroll,
-    feedAssets,
   } = feed;
   const handleClick = (social: ClientSocial) => {
     flushSync(() => {
@@ -94,6 +94,12 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
   // * 스트림 스토어에서 해당 크립토 이벤트 발견시 fetch 처리
   const streamStoreMounted = useRef(false);
   const streamStore = useStreamStore();
+  // prepend 보정용 스냅샷
+  const pendingAdjustRef = useRef<{
+    prevScrollHeight: number;
+    prevScrollTop: number;
+    shouldAdjust: boolean;
+  } | null>(null);
   useEffect(() => {
     if (!streamStoreMounted.current) {
       streamStoreMounted.current = true;
@@ -106,10 +112,35 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     });
     console.log('newResearches', newResearches);
     if (newResearches.length > 0) {
+      const el = scrollRef.current;
+      if (!el) return;
+
+      // "최상단이면 화면 안 움직이게 + 위쪽 여백만 생기게" 같은 정책을 섞고 싶다면 여기서 분기 가능
+      // 예: 최상단이면 그냥 두고, 최상단이 아니면 보정
+      // 아래는 '최상단이 아니면 보정' 정책:
+      const isAtTop = el.scrollTop <= 0;
+      pendingAdjustRef.current = {
+        prevScrollHeight: el.scrollHeight,
+        prevScrollTop: el.scrollTop,
+        shouldAdjust: !isAtTop, // 최상단일 땐 최신글이 보이도록 스냅(선택)
+      };
       prependInsights(newResearches.map((research) => research.doc));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore.cryptoResearches]);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const snap = pendingAdjustRef.current;
+    if (!el || !snap) return;
+    pendingAdjustRef.current = null;
+    if (!snap.shouldAdjust) return;
+    const newScrollHeight = el.scrollHeight;
+    const delta = newScrollHeight - snap.prevScrollHeight;
+    // “현재 보던 위치 유지” = 늘어난 만큼 scrollTop을 내려준다
+    el.scrollTop = snap.prevScrollTop + delta;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [insights]);
 
   return (
     <div className="grid grid-cols-1 gap-4 px-4 py-4">
