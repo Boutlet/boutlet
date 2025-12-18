@@ -17,6 +17,7 @@ interface SearchAssetsArgs {
   banGroup?: string;
   symbols?: string[];
   banSymbols?: string[];
+  visibility?: boolean;
   select?: string[];
   cursor?: string | null;
   withAsset?: boolean;
@@ -32,6 +33,7 @@ export const searchAssetStats = async ({
   banGroup,
   symbols,
   banSymbols,
+  visibility = true,
   select,
   cursor,
   withAsset,
@@ -129,6 +131,9 @@ export const searchAssetStats = async ({
     }
     if (banSymbols && banSymbols.length > 0) {
       filters.push(`NOT symbol IN [${banSymbols.map((s) => `"${s}"`).join(', ')}]`);
+    }
+    if (visibility) {
+      filters.push('visibility = true');
     }
     return filters;
   })();

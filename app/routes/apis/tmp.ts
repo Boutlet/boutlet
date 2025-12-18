@@ -1,6 +1,5 @@
-import SocialModel from '~/.server/db/mongoose/models/social';
-import prisma from '~/.server/db/prisma/prisma';
-import { socialIndex } from '~/.server/lib/meilisearch';
+import AssetModel from '~/.server/db/mongoose/models/asset';
+import { assetIndex } from '~/.server/lib/meilisearch';
 import { env } from '~/.server/lib/utils';
 
 export const loader = async () => {
@@ -8,7 +7,9 @@ export const loader = async () => {
     return {};
   }
 
-  await deleteSocial('68f0c699c99ccd6bb4407ce7');
+  await deleteAsset('68ba5aa33f77bdd05f709c96');
+
+  // await deleteSocial('68f0c699c99ccd6bb4407ce7');
   // await deleteUserAndSocials('cmgqh8f1y0000ms101cjtc4u9');
   // await resetSocials();
 
@@ -138,27 +139,47 @@ export const loader = async () => {
 //   console.log('Deleted user', user.id);
 // };
 
-const deleteSocial = async (docId: string) => {
-  const social = await prisma.social.findUnique({
-    where: { docId },
-  });
+// const deleteSocial = async (docId: string) => {
+//   const social = await prisma.social.findUnique({
+//     where: { docId },
+//   });
 
-  if (!social) {
-    console.log('Social not found');
+//   if (!social) {
+//     console.log('Social not found');
+//     return;
+//   }
+
+//   const isDeleted = await SocialModel().updateOne(
+//     { _id: social.docId },
+//     { $set: { visibility: false } },
+//   );
+//   console.log('isDeleted', isDeleted);
+
+//   await socialIndex.updateDocuments([{ _id: social.docId, visibility: false }]);
+
+//   await prisma.social.update({
+//     where: { id: social.id },
+//     data: { visibility: false },
+//   });
+//   console.log('Updated MeiliSearch index for social', social.docId);
+// };
+
+const deleteAsset = async (docId: string) => {
+  const asset = await AssetModel().findById(docId);
+  if (!asset) {
+    console.log('Asset not found');
     return;
   }
 
-  const isDeleted = await SocialModel().updateOne(
-    { _id: social.docId },
+  const isDeleted = await AssetModel().updateOne(
+    { _id: asset._id },
     { $set: { visibility: false } },
   );
   console.log('isDeleted', isDeleted);
 
-  await socialIndex.updateDocuments([{ _id: social.docId, visibility: false }]);
-
-  await prisma.social.update({
-    where: { id: social.id },
-    data: { visibility: false },
-  });
-  console.log('Updated MeiliSearch index for social', social.docId);
+  await assetIndex.updateDocuments([{ _id: asset._id.toString(), visibility: false }]);
+  // await assetIndex.deleteDocuments([asset._id.toString()]);
+  // await AssetStatModel().deleteMany({ asset: asset._id });
+  // await AssetModel().deleteOne({ _id: asset._id });
+  console.log('Deleted asset from MongoDB', asset._id);
 };
