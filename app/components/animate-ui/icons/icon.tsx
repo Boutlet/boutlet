@@ -82,7 +82,8 @@ interface AnimateIconProps<T = string> extends DefaultIconProps<T> {
 }
 
 interface IconProps<T>
-  extends DefaultIconProps<T>,
+  extends
+    DefaultIconProps<T>,
     Omit<
       SVGMotionProps<SVGSVGElement>,
       'animate' | 'onAnimationStart' | 'onAnimationEnd'
@@ -138,7 +139,6 @@ function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyProps = Record<string, any>;
 
 type SlotProps<E extends Element = HTMLElement> = {

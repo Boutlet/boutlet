@@ -22,7 +22,9 @@ export default function BitcoinTransactionsPagination({
   type PageElement = number | 'ellipsis';
 
   const range = (start: number, end: number) =>
-    end < start ? [] : Array.from({ length: end - start + 1 }, (_, index) => start + index);
+    end < start
+      ? []
+      : Array.from({ length: end - start + 1 }, (_, index) => start + index);
 
   const getPaginationRange = (): PageElement[] => {
     if (totalPages <= 0) {
