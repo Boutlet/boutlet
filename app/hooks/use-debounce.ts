@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 
 export const useDebounce = <T>(value: T, delay: number): T => {
   const [debouncedValue, setDebouncedValue] = useState(value);
@@ -8,13 +8,17 @@ export const useDebounce = <T>(value: T, delay: number): T => {
     // 첫 번째 렌더링에서는 즉시 값을 설정
     if (isFirstRender.current) {
       isFirstRender.current = false;
-      setDebouncedValue(value);
+      startTransition(() => {
+        setDebouncedValue(value);
+      });
       return;
     }
 
     // delay가 0 이하인 경우 즉시 업데이트
     if (delay <= 0) {
-      setDebouncedValue(value);
+      startTransition(() => {
+        setDebouncedValue(value);
+      });
       return;
     }
 

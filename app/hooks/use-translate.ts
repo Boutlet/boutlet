@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import translate from 'translate';
 
 export const useTranslate = (text: string, lang?: string) => {
@@ -7,7 +7,7 @@ export const useTranslate = (text: string, lang?: string) => {
   const handleTranslate = useCallback(
     async (text: string, lang: string) => {
       setData(text);
-      if (lang) {
+      if (text && lang) {
         setIsLoading(true);
         setData(await translate(text, lang));
         setIsLoading(false);
@@ -16,8 +16,14 @@ export const useTranslate = (text: string, lang?: string) => {
     [setData],
   );
   useEffect(() => {
-    if (!text) setData('');
-    handleTranslate(text, lang);
+    if (!text) {
+      startTransition(() => {
+        setData('');
+      });
+    }
+    startTransition(() => {
+      handleTranslate(text, lang);
+    });
   }, [text, lang, handleTranslate]);
   return [data, isLoading] as const;
 };

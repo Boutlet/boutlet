@@ -150,7 +150,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
             const gasUsedPercent = ((block?.gasUsed ?? 0) / (block?.gasLimit ?? 1)) * 100;
 
             return (
-              <PreviewCard key={block.hash} delay={200} closeDelay={200}>
+              <PreviewCard key={block.hash}>
                 <motion.li
                   className="flex flex-col items-center gap-1.5"
                   layout // 위치 변화(밀림) 애니메이션
@@ -169,10 +169,10 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                   </p>
 
                   {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
-                  <PreviewCardTrigger>
+                  <PreviewCardTrigger delay={200} closeDelay={200}>
                     <motion.div
                       className={cn(
-                        'relative flex h-[100px] max-w-[85px] min-w-[85px] cursor-pointer list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                        'relative flex h-25 max-w-21.25 min-w-21.25 cursor-pointer list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
                         { 'outline-ethereum/50': network === 'ethereum' },
                         { 'outline-base-net/50': network === 'base' },
                         { 'outline-2 outline-offset-1': isHead },
@@ -207,9 +207,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                     >
                       <p className="text-[11px] text-foreground/40">
                         {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 4)}
-                        <span className="ml-[1px] text-[10px] tracking-tighter">
-                          Gwei
-                        </span>
+                        <span className="ml-px text-[10px] tracking-tighter">Gwei</span>
                       </p>
                     </motion.div>
                   </PreviewCardTrigger>

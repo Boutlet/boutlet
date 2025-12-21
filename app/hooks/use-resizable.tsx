@@ -82,15 +82,15 @@ export const ResizeHandle = ({ isResizing, onMouseDown, className }: ResizablePr
       onMouseEnter={() => setIsHover(true)}
       onMouseLeave={() => setIsHover(false)}
       className={cn(
-        'relative flex h-full w-[9px] cursor-col-resize items-center justify-center select-none',
-        'mx-[-4px] before:h-full before:w-[1px] before:bg-border before:content-[""]',
+        'relative flex h-full w-2.25 cursor-col-resize items-center justify-center select-none',
+        '-mx-1 before:h-full before:w-px before:bg-border before:content-[""]',
         'duration-100 before:transition-colors hover:before:bg-primary',
         { 'before:bg-primary': isResizing },
         className,
       )}
     >
       {(isResizing || isHover) && (
-        <GripVertical className="absolute z-1 h-[14px] w-[10px] rounded-sm bg-primary px-[0.5px] py-[2px] text-primary-foreground" />
+        <GripVertical className="absolute z-1 h-3.5 w-2.5 rounded-sm bg-primary px-[0.5px] py-0.5 text-primary-foreground" />
       )}
     </div>
   );

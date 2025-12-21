@@ -143,7 +143,9 @@ export function useWebSocket<TSend = unknown, TRecv = unknown>(
       if (ws.readyState === WebSocket.OPEN) {
         try {
           ws.send('ping');
-        } catch {}
+        } catch (error) {
+          console.error('WebSocket heartbeat error:', error);
+        }
       }
     }, heartbeatMs);
   };
@@ -217,7 +219,9 @@ export function useWebSocket<TSend = unknown, TRecv = unknown>(
     setError(ev);
     try {
       wsRef.current?.close();
-    } catch {}
+    } catch (error) {
+      console.error('WebSocket close error:', error);
+    }
   }
 
   // 언마운트 시 정리만 — 자동 연결 없음(수동 시작)

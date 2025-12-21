@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 
 export enum MediaQuery {
   MOBILE = '(max-width: 799px)',
@@ -25,7 +25,9 @@ export default function useMediaQuery(query: string) {
     };
 
     mediaQueryList.addEventListener('change', handleChange);
-    setMatches(mediaQueryList.matches);
+    startTransition(() => {
+      setMatches(mediaQueryList.matches);
+    });
 
     return () => {
       mediaQueryList.removeEventListener('change', handleChange);

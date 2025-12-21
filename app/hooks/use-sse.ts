@@ -20,7 +20,9 @@ export function useSSE<T = unknown>(url: string, callback?: (msg: Msg<T>) => voi
       let parsed: any = evt.data;
       try {
         parsed = JSON.parse(evt.data);
-      } catch {}
+      } catch (error) {
+        console.error('SSE message parse error:', error);
+      }
       const message = { id: (evt as any).lastEventId, event: evt.type, data: parsed };
       if (callback) {
         callback(message);

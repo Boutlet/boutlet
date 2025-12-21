@@ -1,4 +1,3 @@
-/* eslint-disable func-call-spacing */
 import { useCallback, useEffect, useRef } from 'react';
 
 /** 예: type Status = "idle" | "loading" | "open" | "closed"; */

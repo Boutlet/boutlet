@@ -156,7 +156,7 @@ export default function BitcoinBlocks({
               {t.words.next}
             </p>
             <motion.div
-              className="relative flex h-[100px] max-w-[75px] min-w-[75px] animate-pulse list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
+              className="relative flex h-25 max-w-20 min-w-21.25 animate-pulse list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none"
               animate={{
                 background: utilGradient(estimatedNextBitcoinBlock.utilizationPct, true),
               }}
@@ -166,7 +166,7 @@ export default function BitcoinBlocks({
                 {estimatedNextBitcoinBlock.avgFeeRateNextBlock <= 1
                   ? 1
                   : estimatedNextBitcoinBlock.avgFeeRateNextBlock.toFixed(0)}
-                <span className="ml-[1px] text-[11px] tracking-tighter">sat/vB</span>
+                <span className="ml-px text-[11px] tracking-tighter">sat/vB</span>
               </p>
             </motion.div>
             <p className="text-xs tracking-tight text-muted-foreground/80 tabular-nums">
@@ -187,7 +187,7 @@ export default function BitcoinBlocks({
             const reward = toBtc(block.extras.reward);
 
             return (
-              <PreviewCard key={`${block.height}-${i}`} delay={200} closeDelay={200}>
+              <PreviewCard key={`${block.height}-${i}`}>
                 <motion.li
                   className="flex flex-col items-center gap-1.5"
                   layout // 위치 변화(밀림) 애니메이션
@@ -206,10 +206,10 @@ export default function BitcoinBlocks({
                   </p>
 
                   {/* 카드 본체: 새 블록이면 spawn, 아니면 util 그라디언트 업데이트 */}
-                  <PreviewCardTrigger>
+                  <PreviewCardTrigger delay={200} closeDelay={200}>
                     <motion.div
                       className={cn(
-                        'relative flex h-[100px] max-w-[80px] min-w-[85px] cursor-pointer list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
+                        'relative flex h-25 max-w-20 min-w-21.25 cursor-pointer list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
                         { 'outline-2 outline-offset-1 outline-bitcoin/50': isHead },
                       )}
                       /* spawn 애니메이션 */
@@ -246,9 +246,7 @@ export default function BitcoinBlocks({
                     >
                       <p className="text-xs text-foreground/40">
                         {block.extras.avgFeeRate < 1 ? 1 : block.extras.avgFeeRate}
-                        <span className="ml-[1px] text-[11px] tracking-tighter">
-                          sat/vB
-                        </span>
+                        <span className="ml-px text-[11px] tracking-tighter">sat/vB</span>
                       </p>
                     </motion.div>
                   </PreviewCardTrigger>
