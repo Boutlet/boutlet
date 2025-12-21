@@ -1,4 +1,4 @@
-import { Dialog as BaseDialog } from '@base-ui-components/react';
+import { Dialog as BaseDialog } from '@base-ui/react';
 import { XIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -28,7 +28,7 @@ function DialogOverlay({
     <BaseDialog.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 bg-black/50 transition-all duration-200 [&[data-ending-style]]:opacity-0 [&[data-starting-style]]:opacity-0',
+        'fixed inset-0 bg-black/50 transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0',
         className,
       )}
       {...props}
@@ -52,10 +52,10 @@ function DialogContent({
           'gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none sm:max-w-lg',
           'fixed bottom-0 w-full sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%]',
           'duration-200',
-          'data-[starting-style]:translate-y-full data-[starting-style]:opacity-0',
-          'data-[ending-style]:translate-y-full data-[ending-style]:opacity-0',
-          'data-[starting-style]:sm:translate-y-[-50%] data-[starting-style]:sm:scale-95',
-          'data-[ending-style]:sm:translate-y-[-50%] data-[ending-style]:sm:scale-95',
+          'data-starting-style:translate-y-full data-starting-style:opacity-0',
+          'data-ending-style:translate-y-full data-ending-style:opacity-0',
+          'data-starting-style:sm:translate-y-[-50%] data-starting-style:sm:scale-95',
+          'data-ending-style:sm:translate-y-[-50%] data-ending-style:sm:scale-95',
           'nested-dialogs',
           className,
         )}

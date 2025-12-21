@@ -1,15 +1,15 @@
-import { Tabs } from '@base-ui-components/react/tabs';
+import { Tabs } from '@base-ui/react/tabs';
 import { type ComponentProps, createContext, useContext } from 'react';
 
 import { cn } from '~/lib/utils';
 
 type SideTabPosition = 'left' | 'right';
 
-interface SideTabsContext {
+interface SideTabsContextType {
   position: SideTabPosition;
 }
 
-const SideTabsContext = createContext<SideTabsContext | null>(null);
+const SideTabsContext = createContext<SideTabsContextType | null>(null);
 
 const useSideTabs = () => {
   const context = useContext(SideTabsContext);
@@ -59,8 +59,8 @@ export const SideTabIndicator = ({ className, ...props }: SideTabIndicatorProps)
   return (
     <Tabs.Indicator
       className={cn(
-        'absolute top-0 z-[-1] h-[var(--active-tab-height)] w-10 rounded-md border bg-input shadow-sm',
-        'translate-y-[var(--active-tab-top)] transition-all duration-200 ease-in-out',
+        'absolute top-0 z-[-1] h-(--active-tab-height) w-10 rounded-md border bg-input shadow-sm',
+        'translate-y-(--active-tab-top) transition-all duration-200 ease-in-out',
         position === 'left' ? 'left-1' : 'right-1',
         className,
       )}
@@ -120,7 +120,7 @@ export const SideTab = ({ className, ...props }: SideTabProps) => {
   return (
     <Tabs.Tab
       className={cn(
-        `[&_svg:not([class*='size-'])] z-[1] flex-1 items-center justify-center gap-1.5 rounded-md p-2 text-sm text-nowrap whitespace-nowrap text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-selected:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0`,
+        `[&_svg:not([class*='size-'])] z-1 flex-1 items-center justify-center gap-1.5 rounded-md p-2 text-sm text-nowrap whitespace-nowrap text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0`,
         className,
       )}
       {...props}

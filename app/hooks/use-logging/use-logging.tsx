@@ -1,4 +1,4 @@
-import type { ToastObject } from 'node_modules/@base-ui-components/react/esm/toast/useToastManager';
+import type { ToastObject } from '@base-ui/react';
 import { createContext, use, useEffect, useState } from 'react';
 
 import { LogLevel } from '~/common/constants';
@@ -16,7 +16,7 @@ export interface Log {
   level: LogLevel;
   priority: number; // 0: 저장 안함, 1: 로컬스토리지 저장, 2: 서버 저장
   isToast?: boolean;
-  message: string;
+  message?: string;
   title?: string;
   description?: string;
   pathName?: string;
@@ -76,9 +76,9 @@ export const LoggingProvider = ({ children, initialLogs }: LoggingProviderProps)
       level: toastObject.type as LogLevel,
       priority: data?.priority ?? 0,
       isToast: true,
-      message: toastObject.title || toastObject.description || 'No message',
-      title: toastObject.title,
-      description: toastObject.description,
+      // message: toastObject.title || toastObject.description || 'No message',
+      // title: toastObject.title,
+      // description: toastObject.description,
       ...(toastObject.data && { data: toastObject.data }),
       timestamp: Date.now(),
     };

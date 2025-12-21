@@ -1,4 +1,4 @@
-import { Toast } from '@base-ui-components/react/toast';
+import { Toast } from '@base-ui/react/toast';
 import { CircleAlert, CircleCheck, Info, Loader, TriangleAlert } from 'lucide-react';
 
 import { buttonVariants } from '~/components/ui/button';
@@ -33,7 +33,7 @@ function ToastList() {
   return (
     <Toast.Portal data-slot="toast-portal">
       <Toast.Viewport
-        className="fixed top-auto right-4 bottom-14 mx-auto flex w-[calc(100%_-_2rem)] d:bottom-4 sm:right-8 sm:bottom-8 sm:w-[356px]"
+        className="fixed top-auto right-4 bottom-14 mx-auto flex w-[calc(100%-2rem)] d:bottom-4 sm:right-8 sm:bottom-8 sm:w-89"
         data-slot="toast-viewport"
       >
         {toasts.map((toast) => (
@@ -45,11 +45,11 @@ function ToastList() {
             className={cn(
               'absolute right-0 bottom-0 left-auto z-[calc(1000-var(--toast-index))] mr-0 flex w-full items-center justify-between gap-1.5 rounded-lg border bg-popover bg-clip-padding p-4 shadow-lg transition-all [transition-property:opacity,transform] duration-200 ease-out select-none',
               "after:absolute after:bottom-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']", // Fill the gap between toasts
-              '[transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+calc(min(var(--toast-index),10)*-1*var(--gap))))_scale(calc(max(0,1-(var(--toast-index)*0.1))))]', // Initial position and scale
-              'data-[expanded]:[transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y)))]', // Expanded state animation
-              'data-[ending-style]:opacity-0 data-[limited]:opacity-0 data-[starting-style]:[transform:translateY(150%)] data-[starting-style]:opacity-0 data-[ending-style]:[&:not([data-limited])]:[transform:translateY(150%)]',
-              'data-[ending-style]:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))] data-[expanded]:data-[ending-style]:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]', // Right swipe animation
-              'data-[ending-style]:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))] data-[expanded]:data-[ending-style]:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]', // Down swipe animation
+              'transform-[translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+calc(min(var(--toast-index),10)*-1*var(--gap))))_scale(calc(max(0,1-(var(--toast-index)*0.1))))]', // Initial position and scale
+              'data-expanded:transform-[translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y)))]', // Expanded state animation
+              'data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:transform-[translateY(150%)] data-starting-style:opacity-0 data-ending-style:[&:not([data-limited])]:transform-[translateY(150%)]',
+              'data-ending-style:data-[swipe-direction=right]:transform-[translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))] data-expanded:data-ending-style:data-[swipe-direction=right]:transform-[translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]', // Right swipe animation
+              'data-ending-style:data-[swipe-direction=down]:transform-[translateY(calc(var(--toast-swipe-movement-y)+150%))] data-expanded:data-ending-style:data-[swipe-direction=down]:transform-[translateY(calc(var(--toast-swipe-movement-y)+150%))]', // Down swipe animation
               toast.type === 'success' &&
                 'border-success-border bg-success text-success-foreground',
               toast.type === 'error' &&

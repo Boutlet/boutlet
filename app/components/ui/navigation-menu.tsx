@@ -1,4 +1,4 @@
-import { NavigationMenu as BaseNavigationMenu } from '@base-ui-components/react/navigation-menu';
+import { NavigationMenu as BaseNavigationMenu } from '@base-ui/react/navigation-menu';
 import { cva } from 'class-variance-authority';
 import * as React from 'react';
 import { IoIosArrowDown } from 'react-icons/io';
@@ -53,7 +53,7 @@ function NavigationMenuIcon({
 }
 
 const navigationMenuTriggerStyle = cva(
-  "inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 rounded-md bg-background px-4 py-2 text-sm font-medium no-underline transition-[color,box-shadow] outline-none select-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[popup-open]:bg-accent/50 data-[popup-open]:text-accent-foreground data-[popup-open]:hover:bg-accent data-[popup-open]:focus:bg-accent [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
+  "inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 rounded-md bg-background px-4 py-2 text-sm font-medium no-underline transition-[color,box-shadow] outline-none select-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-popup-open:bg-accent/50 data-popup-open:text-accent-foreground data-popup-open:hover:bg-accent data-popup-open:focus:bg-accent [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
 );
 
 function NavigationMenuTrigger({
@@ -70,9 +70,9 @@ function NavigationMenuTrigger({
     <BaseNavigationMenu.Trigger
       data-slot="navigation-menu-trigger"
       className={cn(
-        "inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium no-underline transition-[color,box-shadow] outline-none select-none hover:text-accent-foreground focus:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-[popup-open]:text-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
+        "inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium no-underline transition-[color,box-shadow] outline-none select-none hover:text-accent-foreground focus:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-popup-open:text-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
         {
-          'bg-background hover:bg-accent focus:bg-accent data-[popup-open]:bg-accent/50 data-[popup-open]:hover:bg-accent data-[popup-open]:focus:bg-accent':
+          'bg-background hover:bg-accent focus:bg-accent data-popup-open:bg-accent/50 data-popup-open:hover:bg-accent data-popup-open:focus:bg-accent':
             hoverBgEffect,
         },
         className,
@@ -82,11 +82,11 @@ function NavigationMenuTrigger({
       {children}
       <NavigationMenuIcon
         className={cn({
-          'transition-transform duration-300 data-[popup-open]:rotate-180':
+          'transition-transform duration-300 data-popup-open:rotate-180':
             hoverRotateEffect,
         })}
       >
-        <IoIosArrowDown aria-hidden="true" className="p-[1px]" />
+        <IoIosArrowDown aria-hidden="true" className="p-px" />
       </NavigationMenuIcon>
     </BaseNavigationMenu.Trigger>
   );
@@ -142,19 +142,19 @@ function NavigationMenuViewport({
         sideOffset={sideOffset}
         align={align}
         collisionPadding={{ top: 8, bottom: 8, left: 16, right: 16 }}
-        className="h-[var(--positioner-height)] w-[var(--positioner-width)] max-w-[var(--available-width)] origin-[var(--transform-origin)] duration-300"
+        className="h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) origin-(--transform-origin) duration-300"
         data-slot="navigation-menu-positioner"
       >
         <BaseNavigationMenu.Popup
           className={cn(
-            'h-[var(--popup-height)] w-[var(--popup-width)] origin-[var(--transform-origin)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md',
-            'transition-[opacity,transform,width,height,scale,translate] duration-100 data-[ending-style]:scale-90 data-[ending-style]:opacity-0 data-[starting-style]:scale-90 data-[starting-style]:opacity-0',
+            'h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md',
+            'transition-[opacity,transform,width,height,scale,translate] duration-100 data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0',
             className,
           )}
           data-slot="navigation-menu-popup"
           {...props}
         >
-          <NavigationMenuArrow className="flex transition-[left] duration-150 data-[side=bottom]:top-[-8px] data-[side=left]:right-[-13px] data-[side=left]:rotate-90 data-[side=right]:left-[-13px] data-[side=right]:-rotate-90 data-[side=top]:bottom-[-8px] data-[side=top]:rotate-180">
+          <NavigationMenuArrow className="flex transition-[left] duration-150 data-[side=bottom]:-top-2 data-[side=left]:-right-3.25 data-[side=left]:rotate-90 data-[side=right]:-left-3.25 data-[side=right]:-rotate-90 data-[side=top]:-bottom-2 data-[side=top]:rotate-180">
             <svg width="20" height="10" viewBox="0 0 20 10" fill="none">
               <path
                 d="M9.66437 2.60207L4.80758 6.97318C4.07308 7.63423 3.11989 8 2.13172 8H0V9H20V8H18.5349C17.5468 8 16.5936 7.63423 15.8591 6.97318L11.0023 2.60207C10.622 2.2598 10.0447 2.25979 9.66437 2.60207Z"

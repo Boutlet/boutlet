@@ -1,4 +1,4 @@
-import { Toggle as BaseToggle } from '@base-ui-components/react';
+import { Toggle as BaseToggle } from '@base-ui/react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 

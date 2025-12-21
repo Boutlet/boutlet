@@ -1,4 +1,4 @@
-import { Accordion as BaseAccordion } from '@base-ui-components/react/accordion';
+import { Accordion as BaseAccordion } from '@base-ui/react/accordion';
 import { ChevronDownIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -51,7 +51,7 @@ function AccordionContent({
   return (
     <BaseAccordion.Panel
       data-slot="accordion-content"
-      className="h-[var(--accordion-panel-height)] overflow-hidden text-sm transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0"
+      className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0"
       {...props}
     >
       <div className={cn('pb-2.5', className)}>{children}</div>

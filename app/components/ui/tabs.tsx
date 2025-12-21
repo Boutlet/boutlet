@@ -1,15 +1,15 @@
-import { Tabs as BaseTabs } from '@base-ui-components/react/tabs';
+import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import * as React from 'react';
 
 import { cn } from '~/lib/utils';
 
 type TabsVariant = 'capsule' | 'underline';
 
-type TabsContext = {
+type TabsContextType = {
   variant: TabsVariant;
 };
 
-const TabsContext = React.createContext<TabsContext | null>(null);
+const TabsContext = React.createContext<TabsContextType | null>(null);
 
 const useTabs = () => {
   const context = React.useContext(TabsContext);
@@ -70,7 +70,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof BaseTa
     <BaseTabs.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "[&_svg:not([class*='size-'])] z-[1] flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm text-nowrap whitespace-nowrap text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-selected:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "[&_svg:not([class*='size-'])] z-1 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm text-nowrap whitespace-nowrap text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       {...props}
@@ -88,10 +88,10 @@ function TabIndicator({
     <BaseTabs.Indicator
       data-slot="tab-indicator"
       className={cn(
-        'absolute left-0 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] -translate-y-1/2 transition-all duration-300 ease-in-out',
+        'absolute left-0 w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-1/2 transition-all duration-300 ease-in-out',
         variant === 'underline'
           ? 'top-full z-10 h-px bg-primary'
-          : 'top-1/2 -z-[1] h-[var(--active-tab-height)] rounded-md border bg-input shadow-sm',
+          : 'top-1/2 -z-1 h-(--active-tab-height) rounded-md border bg-input shadow-sm',
         className,
       )}
       {...props}

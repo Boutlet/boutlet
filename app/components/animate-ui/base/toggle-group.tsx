@@ -1,5 +1,5 @@
-import { Toggle as TogglePrimitive } from '@base-ui-components/react/toggle';
-import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui-components/react/toggle-group';
+import { Toggle as TogglePrimitive } from '@base-ui/react/toggle';
+import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui/react/toggle-group';
 import { cva, type VariantProps } from 'class-variance-authority';
 import {
   AnimatePresence,
@@ -12,12 +12,12 @@ import * as React from 'react';
 import { cn } from '~/lib/utils';
 
 const toggleVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap text-accent-foreground transition-[color,box-shadow] outline-none hover:text-muted-foreground focus:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[pressed]:text-accent-foreground dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap text-accent-foreground transition-[color,box-shadow] outline-none hover:text-muted-foreground focus:outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-pressed:text-accent-foreground dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       type: {
         single: '',
-        multiple: 'data-[pressed]:bg-accent',
+        multiple: 'data-pressed:bg-accent',
       },
       variant: {
         default: 'bg-transparent',
@@ -78,7 +78,7 @@ function ToggleGroup({
       value={{
         variant,
         size,
-        type: props.toggleMultiple ? 'multiple' : 'single',
+        type: props.multiple ? 'multiple' : 'single',
         transition,
         activeClassName,
         globalId,
@@ -156,7 +156,7 @@ function ToggleGroupItem({
             {...spanProps}
             {...(isActive ? { 'data-pressed': '' } : {})}
             className={cn(
-              'relative z-[1]',
+              'relative z-1',
               toggleVariants({
                 variant: variant || contextVariant,
                 size: size || contextSize,
