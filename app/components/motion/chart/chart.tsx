@@ -12,22 +12,22 @@ import { cn, toComma } from '~/lib/utils';
 
 import { ExchangeIcon } from '../../ui/exchange-icon';
 import LoadingDotsJumping from '../loading-dots-jumping';
-import PostAvatarMarkers from './components/post-avatar-maker';
+import ChartFeedMarkers from './components/chart-feed-makers';
 import { SvgBadgeText } from './components/svg-badge-text';
 
 // ====== Types ======
 export type ChartMode = 'line' | 'candle';
 
 // 게시물 → 가장 가까운 캔들 인덱스(i) → x좌표(cx) 매핑
-export type PostMarker = {
-  post: ClientSocial;
+export type SocialMarker = {
+  social: ClientSocial;
   cx: number;
   ts: number;
 };
 
-export type PostCluster = {
+export type SocialCluster = {
   cx: number;
-  posts: ClientSocial[];
+  socials: ClientSocial[];
   startTs: number;
   endTs: number;
 };
@@ -49,7 +49,7 @@ interface Props {
   minCandleWidth?: number;
   /** 각 캔들의 최대 너비(px) – 너무 적은 캔들일 때 과하게 커지는 것 방지 */
   maxCandleWidth?: number;
-  posts?: ClientSocial[];
+  socials?: ClientSocial[];
   avatarSize?: number;
 }
 
@@ -67,7 +67,7 @@ export default memo(function MotionCandleChart({
   labelClassName,
   minCandleWidth = 2,
   maxCandleWidth = 16,
-  posts,
+  socials,
   avatarSize = 24,
 }: Props) {
   const { t } = useRootLoaderData();
@@ -381,21 +381,26 @@ export default memo(function MotionCandleChart({
 
   // 포스트 클러스터
   const isMobileOrTablet = useMobileOrTabletQuery();
-  const postClusters = useMemo<PostCluster[]>(() => {
-    if (!posts?.length || !candles.length || candleMinTs == null || candleMaxTs == null) {
+  const socialClusters = useMemo<SocialCluster[]>(() => {
+    if (
+      !socials?.length ||
+      !candles.length ||
+      candleMinTs == null ||
+      candleMaxTs == null
+    ) {
       return [];
     }
 
     // 🔹 먼저 캔들 범위에 속하는 포스트만 남긴다
-    const inRangePosts = posts.filter((post) => {
-      const ts = +new Date(post.publishedAt);
+    const inRangeSocials = socials.filter((social) => {
+      const ts = +new Date(social.publishedAt);
       return ts >= candleMinTs && ts <= candleMaxTs;
     });
 
-    if (!inRangePosts.length) return [];
+    if (!inRangeSocials.length) return [];
 
-    const items: PostMarker[] = inRangePosts.map((post) => {
-      const ts = +new Date(post.publishedAt);
+    const items: SocialMarker[] = inRangeSocials.map((social) => {
+      const ts = +new Date(social.publishedAt);
 
       // 여기서부터는 "캔들 범위 안에 있는 포스트들"만 들어온다
       let bestIdx = 0;
@@ -409,7 +414,7 @@ export default memo(function MotionCandleChart({
         }
       }
 
-      return { post, cx: x(bestIdx), ts };
+      return { social, cx: x(bestIdx), ts };
     });
 
     items.sort((a, b) => a.cx - b.cx);
@@ -419,17 +424,17 @@ export default memo(function MotionCandleChart({
       effectivePerCandle * 0.8,
     );
 
-    const clusters: PostCluster[] = [];
+    const clusters: SocialCluster[] = [];
     for (const item of items) {
       const last = clusters[clusters.length - 1];
       if (last && Math.abs(last.cx - item.cx) <= overlapThreshold) {
-        last.posts.push(item.post);
+        last.socials.push(item.social);
         last.startTs = Math.min(last.startTs, item.ts);
         last.endTs = Math.max(last.endTs, item.ts);
       } else {
         clusters.push({
           cx: item.cx,
-          posts: [item.post],
+          socials: [item.social],
           startTs: item.ts,
           endTs: item.ts,
         });
@@ -437,14 +442,22 @@ export default memo(function MotionCandleChart({
     }
 
     clusters.forEach((cluster) => {
-      cluster.posts.sort((a, b) => {
+      cluster.socials.sort((a, b) => {
         return +new Date(b.publishedAt) - +new Date(a.publishedAt);
       });
     });
 
     return clusters;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posts, candles, x, effectivePerCandle, candleMinTs, candleMaxTs, isMobileOrTablet]);
+  }, [
+    socials,
+    candles,
+    x,
+    effectivePerCandle,
+    candleMinTs,
+    candleMaxTs,
+    isMobileOrTablet,
+  ]);
 
   return (
     <div
@@ -482,7 +495,7 @@ export default memo(function MotionCandleChart({
       >
         <div
           style={{ paddingRight: AXIS_R }}
-          className="relative inline-block overflow-visible pb-8"
+          className="relative inline-block overflow-visible pb-4"
         >
           <svg
             ref={svgRef}
@@ -757,9 +770,9 @@ export default memo(function MotionCandleChart({
           </svg>
 
           {/* ⬇️ 여기 아래에 아바타 링크 버튼들 렌더 */}
-          {postClusters && postClusters.length > 0 && (
-            <PostAvatarMarkers
-              clusters={postClusters}
+          {socialClusters && socialClusters.length > 0 && (
+            <ChartFeedMarkers
+              clusters={socialClusters}
               volumeBottom={volumeBottom}
               avatarSize={avatarSize}
             />
@@ -861,7 +874,7 @@ export default memo(function MotionCandleChart({
             offset={{ x: 18, y: 18 }}
           >
             <div className="flex items-center gap-3 rounded-xl border bg-background px-3 py-2 text-[13px] text-foreground shadow-lg">
-              <div className="min-w-[140px]">
+              <div className="min-w-35">
                 <div className="text-muted-foreground/80">
                   {new Date(hovered.timestamp).toLocaleString()}
                 </div>
@@ -873,7 +886,7 @@ export default memo(function MotionCandleChart({
                       <Kv k="high" v={hovered?.high ?? 0} />
                       <Kv k="low" v={hovered?.low ?? 0} />
                     </div>
-                    <div className="mt-[3px]">
+                    <div className="mt-0.75">
                       <Kv k="volume" v={hovered.volume ?? 0} />
                     </div>
                   </div>

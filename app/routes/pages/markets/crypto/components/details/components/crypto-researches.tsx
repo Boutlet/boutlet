@@ -141,7 +141,7 @@ export default memo(function CryptoResearches({
           <div className="flex w-70 items-center justify-center">
             <Button
               variant="outline"
-              className="h-[158px] w-70 cursor-pointer rounded-xl py-2 break-words whitespace-normal"
+              className="h-39.5 w-70 cursor-pointer rounded-xl py-2 wrap-break-word whitespace-normal"
               onClick={seeMoreRelatedNews}
             >
               {replaceT(t.seeMoreInsights, { name })}
@@ -153,7 +153,7 @@ export default memo(function CryptoResearches({
         !isFetching &&
         researches.length === 0 &&
         additionalResearches.length === 0 && (
-          <p className="flex h-[158px] w-full items-center justify-center text-sm text-muted-foreground">
+          <p className="flex h-39.5 w-full items-center justify-center text-sm text-muted-foreground">
             {t.noReports}
           </p>
         )}
@@ -244,7 +244,7 @@ const CryptoResearchItem = ({
       variant="outline"
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-[158px] w-70 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 hover:bg-accent/60 xl:w-80 @2xl:w-90',
+        'flex h-39.5 w-70 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 hover:bg-accent/60 xl:w-80 @2xl:w-90',
         className,
       )}
     >
@@ -258,7 +258,7 @@ const CryptoResearchItem = ({
               </Badge>
             )}
           </div>
-          <p className="text-[12px] leading-[12px] text-muted-foreground">
+          <p className="text-[12px] leading-3 text-muted-foreground">
             {getTimeAgo(item.publishedAt, language)}
           </p>
         </div>
@@ -272,7 +272,7 @@ const CryptoResearchItem = ({
 
 const CryptoResearchSkeleton = () => {
   return (
-    <div className="flex h-[158px] w-70 shrink-0 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 xl:w-80 @2xl:w-90">
+    <div className="flex h-39.5 w-70 shrink-0 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 xl:w-80 @2xl:w-90">
       <div className="w-full">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

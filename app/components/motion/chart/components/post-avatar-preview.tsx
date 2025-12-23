@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
-/* eslint-disable react/no-unknown-property */
+
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { flushSync } from 'react-dom';
 
@@ -13,10 +13,10 @@ import { getTimeAgo } from '~/lib/date';
 import { bts, cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
-import type { PostCluster } from '../chart';
+import type { SocialCluster } from '../chart';
 
 interface Props {
-  cluster: PostCluster;
+  cluster: SocialCluster;
   close: () => void;
   className?: string;
 }
@@ -45,7 +45,7 @@ export default function PostAvatarPreview({ cluster, close, className }: Props) 
   return (
     <div className={cn(className)}>
       <div className="scroll-stable max-h-[45dvh] overflow-y-auto t:max-h-[35dvh]">
-        {cluster.posts.map((post, i) => (
+        {cluster.socials.map((post, i) => (
           <PostItem
             key={i}
             item={post}
@@ -96,7 +96,7 @@ const PostItem = ({ item, language, onClick, className }: FeedPostItemProps) => 
       </div>
       <div
         className={cn(
-          'flex shrink-1 grow-1 flex-col justify-center overflow-hidden pl-1',
+          'flex shrink grow flex-col justify-center overflow-hidden pl-1',
           'h-auto gap-1',
         )}
       >

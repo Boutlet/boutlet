@@ -161,7 +161,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     if (chartExchanges.length > 0) {
       setChartExchange(chartExchanges[0]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartExchanges, crypto]);
   const handleExchangeChange = useCallback((value: Exchange) => {
     flushSync(() => setChartExchange(value));
@@ -172,7 +171,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     } else {
       return null;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartExchange, tickers]);
   const [chartBase, chartQuote] = useMemo(() => {
     if (chartTicker) {
@@ -180,7 +178,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     } else {
       return [crypto.asset.symbol, 'USD'];
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartTicker, crypto]);
 
   const [chartTab, setChartTab] = useState<'chart' | 'trading-view'>('chart');

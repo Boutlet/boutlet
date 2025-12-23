@@ -12,11 +12,11 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from '../../../ui/preview-card';
-import type { PostCluster } from '../chart';
+import type { SocialCluster } from '../chart';
 import PostAvatarPreview from './post-avatar-preview';
 
 type PostAvatarMarkersProps = {
-  clusters: PostCluster[];
+  clusters: SocialCluster[];
   volumeBottom: number;
   avatarSize?: number;
 };
@@ -40,15 +40,15 @@ export default function PostAvatarMarkers({
 }
 
 interface PostItemProps {
-  cluster: PostCluster;
+  cluster: SocialCluster;
   baseTop: number;
   avatarSize?: number;
 }
 
 const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
   const [open, setOpen] = useState(false);
-  const visible = cluster.posts.slice(0, 3);
-  const extra = cluster.posts.length - visible.length;
+  const visible = cluster.socials.slice(0, 3);
+  const extra = cluster.socials.length - visible.length;
   // 클러스터 전체를 감싸는 컨테이너 (겹침 offset 계산)
   const totalWidth = avatarSize + (visible.length - 1) * 8;
   const isMobileOrTablet = useMobileOrTabletQuery();
@@ -70,8 +70,10 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
         },
       }}
     >
-      <PreviewCard delay={50} closeDelay={0} open={open} onOpenChange={setOpen}>
+      <PreviewCard open={open} onOpenChange={setOpen}>
         <PreviewCardTrigger
+          delay={50}
+          closeDelay={0}
           render={(props) => (
             <div
               className="relative"
@@ -99,7 +101,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
               {/* +n 배지 */}
               {extra > 0 && (
                 <p
-                  className="absolute rounded-full bg-muted px-[2px] py-[1px] text-[10px] font-medium tracking-tight text-foreground/60"
+                  className="absolute rounded-full bg-muted px-0.5 py-px text-[10px] font-medium tracking-tight text-foreground/60"
                   style={{
                     left: visible.length * (isMobileOrTablet ? 15 : 12),
                     zIndex: 20 + visible.length,

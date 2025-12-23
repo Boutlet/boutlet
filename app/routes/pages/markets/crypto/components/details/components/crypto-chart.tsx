@@ -282,7 +282,7 @@ export default memo(function CryptoChart({
           axisR={axisR}
           minCandleWidth={minCandleWidth}
           labelClassName={labelClassName}
-          posts={posts}
+          socials={posts}
           avatarSize={isMobileOrTablet ? 32 : 26}
         />
       ) : (
