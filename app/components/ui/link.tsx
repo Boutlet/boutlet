@@ -30,7 +30,7 @@ export default memo(function Link({ to, ...props }: Props) {
         search,
       }}
       onClick={() => {
-        !isDesktop && handleTabChange(null, true);
+        if (!isDesktop) handleTabChange(null, true);
       }}
       {...props}
     />

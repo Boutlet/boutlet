@@ -73,7 +73,7 @@ export default memo(function Feed({ feed }: Props) {
       {/* 피드 영역 */}
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100vh-500px)] shrink-1 grow-1"
+        className="h-[calc(100vh-500px)] shrink grow"
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);
@@ -96,7 +96,7 @@ export default memo(function Feed({ feed }: Props) {
               onSocialChange={handleSocialChange}
             >
               <TabsList
-                className="relative top-[6px]"
+                className="relative top-1.5"
                 indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
               >
                 <TabsTrigger value={FeedTab.POSTS} className="mb-2">

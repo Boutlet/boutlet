@@ -1,5 +1,4 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
-/* eslint-disable react/no-unknown-property */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { memo, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -19,6 +18,8 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
+
+import FeedReactions from './feed-reactions';
 
 interface FeedPostsProps {
   feed: FeedType;
@@ -94,7 +95,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           className="cursor-pointer"
         />
       ))}
-      {postsCursor && <FeedNewsSkeleton />}
+      {postsCursor && <FeedPostSkeleton />}
       {!isFetching && !isLoading && postsCursor && (
         <div ref={observerTarget} className="relative bottom-200" />
       )}
@@ -138,7 +139,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
     <article
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-col items-start rounded-xl bg-background shadow-xs hover:bg-transparent dark:shadow-none dark:hover:bg-background/60',
+        'flex h-full w-full flex-col items-start rounded-xl bg-background shadow-xs hover:bg-accent/60 dark:shadow-none dark:hover:bg-background/40',
         'gap-2 px-4 py-5 @sm:gap-3 @sm:px-5 @sm:py-6 @lg:gap-4 @2xl:px-8 @2xl:py-7 @3xl:gap-5 @3xl:px-8.5 @3xl:py-8',
         className,
       )}
@@ -153,7 +154,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
           <p
             className={cn(
               'text-muted-foreground',
-              'text-[12px] leading-[12px] text-muted-foreground @xl:text-[13px] @xl:leading-[13px] @2xl:text-[14px] @2xl:leading-[14px]',
+              'text-[12px] leading-3 text-muted-foreground @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
             )}
           >
             {getTimeAgo(item.publishedAt, language)}
@@ -162,7 +163,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
       </div>
       <div
         className={cn(
-          'flex shrink-1 grow-1 flex-col justify-center overflow-hidden pl-1',
+          'flex shrink grow flex-col justify-center overflow-hidden pl-1',
           'h-auto gap-2',
         )}
       >
@@ -170,7 +171,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
           <p
             ref={ref}
             className={cn(
-              'flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-[16px] font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-[13px]',
+              'flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-4 font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-3.25',
               { 'line-clamp-5': clamp },
             )}
           >
@@ -197,11 +198,12 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
           </div>
         )}
       </div>
+      <FeedReactions social={item} className="mt-3" />
     </article>
   );
 };
 
-const FeedNewsSkeleton = ({ className }: { className?: string }) => {
+const FeedPostSkeleton = ({ className }: { className?: string }) => {
   return (
     <article
       className={cn(

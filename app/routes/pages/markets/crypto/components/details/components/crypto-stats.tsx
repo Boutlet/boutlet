@@ -41,19 +41,19 @@ export default function CryptoStats({ crypto, tickers }: Props) {
       </div>
       <div className="flex justify-between">
         <div className="flex flex-col items-end gap-2">
-          <p className="text-[13px] leading-[13px] text-muted-foreground/90">
+          <p className="text-[13px] leading-3.25 text-muted-foreground/90">
             {t.details.marketCap}
           </p>
           <CryptoPriceStat value={crypto.marketCapUsd} />
         </div>
         <div className="flex flex-col items-end gap-2">
-          <p className="text-[13px] leading-[13px] text-muted-foreground/90">
+          <p className="text-[13px] leading-3.25 text-muted-foreground/90">
             {t.details.circulatingSupply}
           </p>
           <CryptoCountStat value={crypto.circulatingSupply} />
         </div>
         <div className="flex flex-col items-end gap-2">
-          <p className="text-[13px] leading-[13px] text-muted-foreground/90">
+          <p className="text-[13px] leading-3.25 text-muted-foreground/90">
             {t.words.networks}
           </p>
           <CryptoNetworks asset={crypto.asset} />

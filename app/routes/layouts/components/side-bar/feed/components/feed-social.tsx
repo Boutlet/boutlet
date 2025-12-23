@@ -1,7 +1,5 @@
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-/* eslint-disable jsx-a11y/media-has-caption */
 import { XIcon } from 'lucide-react';
 import React, { memo, useCallback, useState } from 'react';
 
@@ -50,7 +48,7 @@ export default memo(function FeedSocial({ social, ref, className }: Props) {
             <p
               className={cn(
                 'text-muted-foreground',
-                'text-[12px] leading-[12px] text-muted-foreground @xl:text-[13px] @xl:leading-[13px] @2xl:text-[14px] @2xl:leading-[14px]',
+                'text-[12px] leading-3 text-muted-foreground @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
               )}
             >
               {getTimeAgo(social.publishedAt, language)}

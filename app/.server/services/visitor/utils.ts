@@ -99,7 +99,8 @@ export const extractVisitorPageData = (request: Request) => {
 export const generateRandomName = (lang: Language = Language.EN) => {
   const names = {
     en: ['Bit', 'Ether', 'Block', 'Crypto', 'Geni'],
-    ko: ['비트', '이더', '블록', '암호', '지니'],
+    ko: ['비트', '이더', '블록', '아모', '지니'],
+    ja: ['ビット', 'イーサ', 'ブロック', 'クリプト', 'ジーニー'],
   };
   const randomIndex = Math.floor(Math.random() * names[lang].length);
   const randomNum = Math.floor(Math.random() * 90) + 10;
