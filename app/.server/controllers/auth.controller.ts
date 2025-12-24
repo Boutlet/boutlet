@@ -30,9 +30,7 @@ export const naverAuthCallback = async ({ request }: LoaderFunctionArgs) => {
       code,
       state,
     });
-    const naverAuth = await fetchJson(`https://nid.naver.com/oauth2.0/token?${query}`, {
-      method: 'POST',
-    });
+    const naverAuth = await fetchJson(`https://nid.naver.com/oauth2.0/token?${query}`);
     console.log('Naver OAuth Token Response:', naverAuth);
     const naverProfile = await fetchJson('https://openapi.naver.com/v1/nid/me', {
       method: 'GET',
