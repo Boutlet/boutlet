@@ -28,7 +28,7 @@ export default function Header() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-100 h-[var(--header-m-h)] t:h-[var(--header-t-h)] d:h-[var(--header-d-h)]',
+        'sticky top-0 z-100 h-(--header-m-h) t:h-(--header-t-h) d:h-(--header-d-h)',
         'box-content flex max-w-[100vw] items-center bg-background/95 px-4 t:px-5 d:box-border d:border-b d:bg-background d:shadow-none',
         'transition-[border-bottom] duration-75',
         {
@@ -40,7 +40,7 @@ export default function Header() {
         CUSTOM_CLASSNAMES[pathName],
       )}
     >
-      <div className="flex grow-1 items-center justify-between t:grow-0 t:gap-8">
+      <div className="flex grow items-center justify-between t:grow-0 t:gap-8">
         <Link to={{ pathname: '/' }} className="py-1.5 pr-2" reloadDocument>
           <Logo className="h-6 w-auto text-brand t:h-6.5" />
         </Link>
@@ -49,7 +49,7 @@ export default function Header() {
           <MenuDrawer />
         </div>
       </div>
-      <div className="hidden items-center gap-8 t:flex t:grow-1 t:justify-end">
+      <div className="hidden items-center gap-8 t:flex t:grow t:justify-end">
         <GlobalNavigation />
         <div className="hidden d:block">
           <Profile />

@@ -68,6 +68,7 @@ export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
     limit: 15,
   });
   const selectedCollections: ReturnType<typeof findCollectionsByIds> = new Promise(
+    // eslint-disable-next-line no-async-promise-executor
     async (resolve) => {
       if (collections && collections.length > 0) {
         resolve(await findCollectionsByIds(collections));

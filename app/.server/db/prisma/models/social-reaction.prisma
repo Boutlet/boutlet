@@ -1,6 +1,6 @@
 enum ReactionKind {
-  like // 👍
-  love // ❤️
+  like // 👍 likeCount
+  love // ❤️ likeCount
   laugh // 😂
   wow // 😮
   sad // 😢
