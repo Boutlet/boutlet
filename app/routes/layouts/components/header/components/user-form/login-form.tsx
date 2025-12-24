@@ -4,7 +4,7 @@ import { fetchJson } from '~/lib/utils';
 
 export default function LoginForm() {
   const handleNaverLogin = () => {
-    fetchJson('/auth/naver', { method: 'POST' })
+    fetchJson('/auth/naver')
       .then((response) => {
         console.log('response', response);
         if (response.redirect) {
