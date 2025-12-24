@@ -1,0 +1,24 @@
+{
+  "intro": {
+    "title": "AI와 디지털자산의 만남",
+    "description": "에이전트 시대에 맞는 디지털자산 경험",
+    "features": [
+      "AI가 요약하고 분석하는 글로벌 디지털자산 정보",
+      "온체인 · NFT · 시장 데이터를 하나의 플랫폼에서",
+      "AI가 탐색하고 실행하는 에이전틱 커머스"
+    ]
+  },
+  "registerForm": {
+    "title": "계정을 생성하세요",
+    "unique": "(중복 불가)",
+    "email": "이메일",
+    "withNaver": "네이버 계정 이메일로 회원가입을 진행합니다.",
+    "displayName": "프로필 이름",
+    "displayNamePlaceholder": "최대 15자 이내로 입력해주세요.",
+    "displayNameDesc": "대표적으로 보여지는 이름입니다.",
+    "handle": "핸들 아이디",
+    "handlePlaceholder": "영문과 숫자만 사용 가능합니다.",
+    "handleDesc": "다른 사용자가 회원님을 @로 멘션할 때 사용됩니다.",
+    "register": "회원가입"
+  }
+}

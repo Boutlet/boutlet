@@ -24,7 +24,7 @@ export const visitorSession = async (request: Request) => {
       if (!sessionId) sessionId = nanoid();
       await setRedisJson(sessionId, newVisitor, {
         db: RedisDB.SESSION,
-        expireTime: 30 * DAY,
+        expire: 30 * DAY,
       });
       visitor = newVisitor;
       return visitor;

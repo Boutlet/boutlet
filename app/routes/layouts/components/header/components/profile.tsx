@@ -23,7 +23,6 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
 
 import LoginForm from './user-form/login-form';
-import RegisterForm from './user-form/registrer-form';
 import UserFormDialog from './user-form/user-form-dialog';
 
 type ProfileStep = 'main' | 'language' | 'currency';
@@ -52,9 +51,9 @@ export default function Profile() {
   }, [language]);
 
   // * 로그인/회원가입 모달
-  const [userDialog, setUserDialog] = useState<'login' | 'register' | null>(null);
+  const [userDialog, setUserDialog] = useState<'login' | null>(null);
   const dialogOpen = useMemo(() => Boolean(userDialog), [userDialog]);
-  const handleDialogOpenChange = (status: 'login' | 'register' | null | boolean) => {
+  const handleDialogOpenChange = (status: 'login' | null | boolean) => {
     if (status === true) return;
     if (open) setOpen(false);
     if (status === false) {
@@ -95,15 +94,9 @@ export default function Profile() {
                 </div>
               </DropdownMenuItem>
             </DropdownMenuGroup> */}
-              <DropdownMenuGroup className="grid grid-cols-2 gap-2 pb-2">
+              <DropdownMenuGroup className="grid grid-cols-1 gap-2 pb-2">
                 <Button variant="primary" onClick={() => handleDialogOpenChange('login')}>
-                  로그인
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => handleDialogOpenChange('register')}
-                >
-                  회원가입
+                  {t.header.login.login}
                 </Button>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
@@ -235,7 +228,6 @@ export default function Profile() {
       {/* 로그인/회원가입 다이얼로그 */}
       <UserFormDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         {userDialog === 'login' && <LoginForm />}
-        {userDialog === 'register' && <RegisterForm />}
       </UserFormDialog>
     </>
   );

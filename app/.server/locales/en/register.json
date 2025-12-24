@@ -1,0 +1,24 @@
+{
+  "intro": {
+    "title": "AI meets digital assets",
+    "description": "Experience crypto assets in the age of agents",
+    "features": [
+      "AI curated global digital asset insights",
+      "Onchain · NFT · Market data all in one platform",
+      "Agentic commerce by AI driven discovery and execution"
+    ]
+  },
+  "registerForm": {
+    "title": "Create an account",
+    "unique": "(Unique)",
+    "email": "Email",
+    "withNaver": "Sign up with your Naver account email.",
+    "displayName": "Display name",
+    "displayNamePlaceholder": "Up to 15 characters.",
+    "displayNameDesc": "This name will be shown publicly on your profile.",
+    "handle": "Handle",
+    "handlePlaceholder": "Letters and numbers only.",
+    "handleDesc": "This is used when other users mention you with @.",
+    "register": "Register"
+  }
+}

@@ -20,6 +20,7 @@ const buttonVariants = cva(
         link: 'text-foreground hover:underline',
         destructive:
           'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/80 focus-visible:ring-destructive/50',
+        pure: '',
       },
       size: {
         xs: 'h-7 gap-0.5 px-2',

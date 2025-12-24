@@ -18,7 +18,7 @@ export default function UserFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'h-full max-h-[calc(100vh-4rem)] w-full px-2 sm:max-h-200 sm:max-w-150',
+          'h-full max-h-[calc(100vh-4rem)] w-full px-2 sm:max-h-150 sm:max-w-150',
           className,
         )}
       >

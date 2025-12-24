@@ -1,31 +1,30 @@
 import Logo from '~/components/svg/logo.svg?react';
-import { Button } from '~/components/ui/button';
-import { fetchJson } from '~/lib/utils';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+
+import NaverLogin from './naver-login';
 
 export default function LoginForm() {
-  const handleNaverLogin = () => {
-    fetchJson('/auth/naver')
-      .then((response) => {
-        console.log('response', response);
-        if (response.redirect) {
-          window.location.href = response.redirect;
-        }
-      })
-      .catch((error) => {
-        console.error('네이버 로그인 요청 중 오류 발생:', error);
-      });
-  };
+  const { t } = useRootLoaderData();
 
   return (
-    <div className="flex flex-col justify-between">
-      <div className="flex justify-center">
+    <div className="flex flex-col items-center justify-between gap-10">
+      <div className="flex flex-col items-center justify-center gap-4">
         <Logo className="h-8 w-auto text-brand t:h-10" />
+        <h1 className="text-2xl font-bold">{t.header.login.login}</h1>
       </div>
-      <div>
-        <h1>로그인</h1>
-        <Button onClick={handleNaverLogin}>네이버 로그인</Button>
+      <div className="w-90">
+        <div className="mb-6 text-center text-sm text-muted-foreground">
+          <p>{t.header.login.description}</p>
+        </div>
+        <div>
+          <NaverLogin />
+        </div>
       </div>
-      <div>123</div>
+      <div className="mb-8">
+        <p className="text-center text-sm text-muted-foreground">
+          {t.header.login.footerDisc}
+        </p>
+      </div>
     </div>
   );
 }

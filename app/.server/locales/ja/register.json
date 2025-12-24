@@ -1,0 +1,24 @@
+{
+  "intro": {
+    "title": "AI × デジタル資産",
+    "description": "エージェント時代に最適化されたデジタル資産体験",
+    "features": [
+      "AIが要約・分析するグローバルなデジタル資産インサイト",
+      "オンチェーン・NFT・市場データを一つのプラットフォームで",
+      "AIが探索し実行するエージェンティックコマース"
+    ]
+  },
+  "registerForm": {
+    "title": "アカウントを作成",
+    "unique": "（重複不可）",
+    "email": "メールアドレス",
+    "withNaver": "Naverアカウントのメールアドレスで登録します。",
+    "displayName": "表示名",
+    "displayNamePlaceholder": "15文字以内で入力してください。",
+    "displayNameDesc": "プロフィール上で表示される名前です。",
+    "handle": "ハンドル",
+    "handlePlaceholder": "英数字のみ使用できます。",
+    "handleDesc": "他のユーザーが@でメンションする際に使用されます。",
+    "register": "登録"
+  }
+}
