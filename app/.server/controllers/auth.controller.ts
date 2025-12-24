@@ -55,7 +55,7 @@ export const naverAuthAction = async ({ request }: LoaderFunctionArgs) => {
       const query = formatQuery({
         response_type: 'code',
         client_id: NAVER_ENV.clientId,
-        redirect_uri: 'http://localhost:5173/auth/naver/callback',
+        redirect_uri: 'https://beta.boutlet.io/auth/naver/callback',
         state,
       });
       return data({ redirect: `${NAVER_ENV.oAuthUrl}?${query}` });
