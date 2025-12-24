@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { data, type LoaderFunctionArgs } from 'react-router';
+import { data, type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { fetchJson, formatQuery } from '~/lib/utils';
 
@@ -10,6 +10,27 @@ const NAVER_ENV = {
   oAuthUrl: 'https://nid.naver.com/oauth2.0/authorize',
   clientId: env('NAVER_CLIENT_ID'),
   clientSecret: env('NAVER_CLIENT_SECRET'),
+};
+
+// * 네이버 OAuth 로그인 요청
+export const naverAuthAction = async ({ request }: LoaderFunctionArgs) => {
+  const method = request.method;
+  switch (method) {
+    case 'POST': {
+      const state = randomBytes(16).toString('hex');
+      const query = formatQuery({
+        response_type: 'code',
+        client_id: NAVER_ENV.clientId,
+        redirect_uri: 'https://beta.boutlet.io/auth/naver/callback',
+        state,
+      });
+      console.log('Naver OAuth Redirect URL:', `${NAVER_ENV.oAuthUrl}?${query}`);
+      return redirect(`${NAVER_ENV.oAuthUrl}?${query}`);
+    }
+    default: {
+      throw new MethodNotAllowedException();
+    }
+  }
 };
 
 // * 네이버 로그인
@@ -42,24 +63,4 @@ export const naverAuthCallback = async ({ request }: LoaderFunctionArgs) => {
     return data({ code, state });
   }
   return data({ error, error_description, state });
-};
-
-// * 네이버 OAuth 로그인 요청
-export const naverAuthAction = async ({ request }: LoaderFunctionArgs) => {
-  const method = request.method;
-  switch (method) {
-    case 'POST': {
-      const state = randomBytes(16).toString('hex');
-      const query = formatQuery({
-        response_type: 'code',
-        client_id: NAVER_ENV.clientId,
-        redirect_uri: 'https://beta.boutlet.io/auth/naver/callback',
-        state,
-      });
-      return data({ redirect: `${NAVER_ENV.oAuthUrl}?${query}` });
-    }
-    default: {
-      throw new MethodNotAllowedException();
-    }
-  }
 };
