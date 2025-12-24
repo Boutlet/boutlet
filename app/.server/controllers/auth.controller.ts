@@ -1,5 +1,4 @@
-import { randomBytes } from 'crypto';
-import { data, type LoaderFunctionArgs, redirect } from 'react-router';
+import { data, type LoaderFunctionArgs } from 'react-router';
 
 import { fetchJson, formatQuery } from '~/lib/utils';
 
@@ -17,7 +16,7 @@ export const naverAuthAction = async ({ request }: LoaderFunctionArgs) => {
   const method = request.method;
   switch (method) {
     case 'POST': {
-      const state = randomBytes(16).toString('hex');
+      const state = 'submitting';
       const query = formatQuery({
         response_type: 'code',
         client_id: NAVER_ENV.clientId,
@@ -25,7 +24,7 @@ export const naverAuthAction = async ({ request }: LoaderFunctionArgs) => {
         state,
       });
       console.log('Naver OAuth Redirect URL:', `${NAVER_ENV.oAuthUrl}?${query}`);
-      return redirect(`${NAVER_ENV.oAuthUrl}?${query}`);
+      return data({ redirect: `${NAVER_ENV.oAuthUrl}?${query}` });
     }
     default: {
       throw new MethodNotAllowedException();
