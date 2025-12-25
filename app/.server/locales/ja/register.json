@@ -12,6 +12,7 @@
     "title": "アカウントを作成",
     "unique": "（重複不可）",
     "email": "メールアドレス",
+    "withGoogle": "Googleアカウントのメールアドレスで登録します。",
     "withNaver": "Naverアカウントのメールアドレスで登録します。",
     "displayName": "表示名",
     "displayNamePlaceholder": "15文字以内で入力してください。",

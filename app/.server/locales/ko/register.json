@@ -12,6 +12,7 @@
     "title": "계정을 생성하세요",
     "unique": "(중복 불가)",
     "email": "이메일",
+    "withGoogle": "구글 계정 이메일로 회원가입을 진행합니다.",
     "withNaver": "네이버 계정 이메일로 회원가입을 진행합니다.",
     "displayName": "프로필 이름",
     "displayNamePlaceholder": "최대 15자 이내로 입력해주세요.",

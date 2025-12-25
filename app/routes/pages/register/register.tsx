@@ -7,6 +7,7 @@ import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import { registerLoader } from '~/.server/controllers/register.controller';
 import { control } from '~/.server/lib/utils';
 import Logo from '~/components/svg/logo.svg?react';
+import Google from '~/components/svg/oauth/google.svg?react';
 import Naver from '~/components/svg/oauth/naver.svg?react';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
@@ -131,8 +132,18 @@ export default function RegisterPage() {
                 disabled
               />
               <FieldDescription className="flex items-center gap-2 text-sm t:text-base">
-                <Naver className="size-4" />
-                {t.registerForm.withNaver}
+                {registerInfo.oauth === 'google' && (
+                  <>
+                    <Google className="size-4" />
+                    {t.registerForm.withGoogle}
+                  </>
+                )}
+                {registerInfo.oauth === 'naver' && (
+                  <>
+                    <Naver className="size-4" />
+                    {t.registerForm.withNaver}
+                  </>
+                )}
               </FieldDescription>
             </Field>
             <Field className="max-w-full">

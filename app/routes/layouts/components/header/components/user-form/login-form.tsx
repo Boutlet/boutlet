@@ -1,6 +1,7 @@
 import Logo from '~/components/svg/logo.svg?react';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 
+import GoogleLogin from './google-login';
 import NaverLogin from './naver-login';
 
 export default function LoginForm() {
@@ -16,7 +17,8 @@ export default function LoginForm() {
         <div className="mb-6 text-center text-sm text-muted-foreground">
           <p>{t.header.login.description}</p>
         </div>
-        <div>
+        <div className="space-y-4">
+          <GoogleLogin />
           <NaverLogin />
         </div>
       </div>
