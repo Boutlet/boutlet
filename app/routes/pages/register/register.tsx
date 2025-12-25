@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
+import { useMemo, useState } from 'react';
 import { FaCircleCheck } from 'react-icons/fa6';
 import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
@@ -11,6 +13,8 @@ import { Checkbox } from '~/components/ui/checkbox';
 import { Field, FieldControl, FieldDescription, FieldLabel } from '~/components/ui/field';
 import { useLanguage } from '~/hooks/use-language';
 
+import TermsDialog from './components/terms-dialog';
+
 export const loader = async (args: LoaderFunctionArgs) => {
   return control(registerLoader, args);
 };
@@ -18,25 +22,60 @@ export const loader = async (args: LoaderFunctionArgs) => {
 export default function RegisterPage() {
   const { t, registerInfo } = useLoaderData<typeof loader>();
   const [language] = useLanguage();
+
+  const [open, setOpen] = useState(false);
+  const [dialogType, setDialogType] = useState<'terms' | 'privacy'>('terms');
+  const openDialog = (
+    e: React.MouseEvent<HTMLSpanElement>,
+    type: 'terms' | 'privacy',
+  ) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setDialogType(type);
+    setOpen(true);
+  };
   const TermsAndPrivacy = useMemo(() => {
+    const spanClassName = 'hover:underline underline-offset-3 text-brand cursor-pointer';
     switch (language) {
       case 'ko':
         return (
           <>
-            <span>이용약관</span> 및 <span>개인정보처리방침</span>에 동의합니다
+            <span className={spanClassName} onClick={(e) => openDialog(e, 'terms')}>
+              이용약관
+            </span>{' '}
+            및{' '}
+            <span className={spanClassName} onClick={(e) => openDialog(e, 'privacy')}>
+              개인정보처리방침
+            </span>
+            에 동의합니다
           </>
         );
       case 'ja':
         return (
           <>
-            私は、<span>利用規約</span>と<span>プライバシーポリシー</span>に同意します
+            私は、
+            <span className={spanClassName} onClick={(e) => openDialog(e, 'terms')}>
+              利用規約
+            </span>
+            と
+            <span className={spanClassName} onClick={(e) => openDialog(e, 'privacy')}>
+              プライバシーポリシー
+            </span>
+            に同意します
           </>
         );
       case 'en':
       default:
         return (
           <>
-            I agree to the <span>Terms of Service</span> and <span>Privacy Policy</span>
+            I agree to the{' '}
+            <span className={spanClassName} onClick={(e) => openDialog(e, 'terms')}>
+              Terms of Service
+            </span>{' '}
+            and{' '}
+            <span className={spanClassName} onClick={(e) => openDialog(e, 'privacy')}>
+              Privacy Policy
+            </span>
           </>
         );
     }
@@ -45,7 +84,7 @@ export default function RegisterPage() {
   return (
     <div className="flex h-full w-full">
       {/* 좌측 소개 문구 */}
-      <div className="flex h-full grow justify-center bg-accent/80">
+      <div className="hidden h-full grow justify-center bg-accent/80 d:flex">
         <div className="flex flex-col items-center gap-14 pt-40">
           <Logo className="h-12 w-auto text-brand" />
           <div className="flex flex-col items-center gap-4">
@@ -72,10 +111,12 @@ export default function RegisterPage() {
       </div>
 
       {/* 우측 회원가입 폼 */}
-      <div className="flex h-full grow-2 justify-center bg-background">
-        <div className="flex w-120 flex-col justify-center gap-12 pt-10 pb-30">
-          <h1 className="text-4xl font-bold tracking-tight">{t.registerForm.title}</h1>
-          <form className="flex flex-col gap-7">
+      <div className="flex h-auto shrink-0 grow-2 justify-center bg-background t:h-full">
+        <div className="flex w-[calc(100dvw-3rem)] flex-col justify-start gap-10 pt-8 pb-10 t:w-120 t:justify-center t:gap-12 t:pt-10 t:pb-30">
+          <h1 className="text-2xl font-bold tracking-tight t:text-4xl">
+            {t.registerForm.title}
+          </h1>
+          <form className="flex grow flex-col gap-7 t:grow-0">
             <Field className="max-w-full">
               <FieldLabel htmlFor="email" className="text-lg">
                 {t.registerForm.email}
@@ -89,7 +130,7 @@ export default function RegisterPage() {
                 className="h-12 px-4 text-lg!"
                 disabled
               />
-              <FieldDescription className="flex items-center gap-2">
+              <FieldDescription className="flex items-center gap-2 text-sm t:text-base">
                 <Naver className="size-4" />
                 {t.registerForm.withNaver}
               </FieldDescription>
@@ -105,7 +146,9 @@ export default function RegisterPage() {
                 className="h-12 px-4 text-lg!"
                 placeholder=""
               />
-              <FieldDescription>{t.registerForm.displayNameDesc}</FieldDescription>
+              <FieldDescription className="text-sm t:text-base">
+                {t.registerForm.displayNameDesc}
+              </FieldDescription>
             </Field>
             <Field className="max-w-full">
               <FieldLabel htmlFor="handle" className="text-lg">
@@ -121,7 +164,9 @@ export default function RegisterPage() {
                 className="h-12 px-4 text-lg!"
                 placeholder=""
               />
-              <FieldDescription>{t.registerForm.handleDesc}</FieldDescription>
+              <FieldDescription className="text-sm t:text-base">
+                {t.registerForm.handleDesc}
+              </FieldDescription>
             </Field>
             <div className="mt-3 flex items-center gap-2">
               <Checkbox id="terms" name="terms" className="size-5" />
@@ -129,7 +174,7 @@ export default function RegisterPage() {
                 {TermsAndPrivacy}
               </label>
             </div>
-            <div className="mt-3">
+            <div className="mt-3 flex grow items-end justify-end t:grow-0 t:justify-start">
               <Button type="submit" size="lg" className="w-40 text-base">
                 {t.registerForm.register}
               </Button>
@@ -137,6 +182,8 @@ export default function RegisterPage() {
           </form>
         </div>
       </div>
+
+      <TermsDialog open={open} onOpenChange={setOpen} type={dialogType} />
     </div>
   );
 }
