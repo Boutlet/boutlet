@@ -1,5 +1,7 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
+import { NO_CONSECUTIVE_UNDERSCORES, START_WITH_EN_LETTER } from '~/common/regex';
+
 import prisma from '../db/prisma/prisma';
 import { ForbiddenException } from '../lib/exceptions';
 import { localize } from '../lib/localization';
@@ -42,9 +44,7 @@ export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
     throw new ForbiddenException('No visitor found');
   }
   // 추가 유효성 검사
-  const START_WITH_LETTER = /^[a-z]/;
-  const NO_CONSECUTIVE_UNDERSCORES = /__/;
-  if (!START_WITH_LETTER.test(handle)) {
+  if (!START_WITH_EN_LETTER.test(handle)) {
     return { message: 'must start with a letter', path: 'handle' };
   }
   if (NO_CONSECUTIVE_UNDERSCORES.test(handle)) {

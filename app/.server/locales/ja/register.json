@@ -17,12 +17,19 @@
     "displayName": "表示名",
     "displayNamePlaceholder": "15文字以内で入力してください。",
     "displayNameDesc": "プロフィール上で表示される名前です。",
-    "handle": "ハンドル",
+    "handle": "ハンドルID",
     "handlePlaceholder": "英数字のみ使用できます。",
     "handleDesc": "他のユーザーが@でメンションする際に使用されます。",
     "register": "登録"
   },
   "invalid": {
+    "name": {
+      "valueMissing": "この項目は必須です。",
+      "tooShort": "2文字以上で入力してください。",
+      "tooLong": "20文字以内で入力してください。",
+      "mustStartWithLetter": "文字で始めてください。",
+      "patternMismatch": "文字と数字のみ使用できます。"
+    },
     "handle": {
       "valueMissing": "この項目は必須です。",
       "tooShort": "3文字以上で入力してください。",

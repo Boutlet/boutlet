@@ -7,6 +7,11 @@ import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import { registerLoader } from '~/.server/controllers/register.controller';
 import { control } from '~/.server/lib/utils';
 import { ValidityStatus } from '~/common/constants';
+import {
+  CONTAINS_HANGUL_JAMO_REGEX,
+  START_LETTER_REGEX,
+  USER_NAME_REGEX,
+} from '~/common/regex';
 import Logo from '~/components/svg/logo.svg?react';
 import Google from '~/components/svg/oauth/google.svg?react';
 import Naver from '~/components/svg/oauth/naver.svg?react';
@@ -91,8 +96,33 @@ export default function RegisterPage() {
     }
   }, [language]);
 
-  // * 핸들 유효성 검사
+  // * 이름 유효성 검사
+  const validateName = (name: string) => {
+    name = name.trim();
+    if (!name) {
+      return ValidityStatus.VALUE_MISSING;
+    }
+    if (name.length < 2) {
+      return ValidityStatus.TOO_SHORT;
+    }
+    if (name.length > 20) {
+      return ValidityStatus.TOO_LONG;
+    }
+    if (START_LETTER_REGEX.test(name) === false) {
+      return ValidityStatus.START_WITH_LETTER;
+    }
+    if (CONTAINS_HANGUL_JAMO_REGEX.test(name)) {
+      return ValidityStatus.PATTERN_MISMATCH;
+    }
+    if (USER_NAME_REGEX.test(name) === false) {
+      return ValidityStatus.PATTERN_MISMATCH;
+    }
+    return null;
+  };
+
+  // * 핸들 유효성 검사 (서버사이드 검증)
   const validateHandle = async (handle: string) => {
+    handle = handle.trim();
     if (!handle) {
       return ValidityStatus.VALUE_MISSING;
     }
@@ -117,7 +147,7 @@ export default function RegisterPage() {
           return ValidityStatus.PATTERN_MISMATCH;
         }
         if (result.message === 'must start with a letter') {
-          return 'mustStartWithLetter';
+          return ValidityStatus.START_WITH_LETTER;
         }
         if (result.message === 'must not contain consecutive underscores') {
           return 'mustNotContainConsecutiveUnderscores';
@@ -167,6 +197,7 @@ export default function RegisterPage() {
             {t.registerForm.title}
           </h1>
           <form className="flex grow flex-col gap-7 t:grow-0">
+            {/* 이메일 (OAuth 이메일 사용) */}
             <Field className="max-w-full">
               <FieldLabel htmlFor="email" className="text-lg">
                 {t.registerForm.email}
@@ -175,7 +206,6 @@ export default function RegisterPage() {
                 type="email"
                 id="email"
                 name="email"
-                placeholder=""
                 value={registerInfo.email}
                 className="h-12 px-4 text-lg!"
                 disabled
@@ -195,23 +225,50 @@ export default function RegisterPage() {
                 )}
               </FieldDescription>
             </Field>
-            <Field className="max-w-full">
-              <FieldLabel htmlFor="displayName" className="text-lg">
+
+            {/* 이름 */}
+            <Field
+              className="max-w-full"
+              name="name"
+              validate={validateName}
+              validationMode="onChange"
+              validationDebounceTime={1_500}
+            >
+              <FieldLabel htmlFor="name" className="text-lg">
                 {t.registerForm.displayName}
               </FieldLabel>
               <FieldControl
                 type="text"
-                id="displayName"
-                name="displayName"
+                id="name"
+                name="name"
                 className="h-12 px-4 text-lg!"
-                placeholder=""
               />
+              <FieldValidity>
+                {(status) => {
+                  switch (status.error) {
+                    case ValidityStatus.VALUE_MISSING:
+                      return <FieldError>{t.invalid.name.valueMissing}</FieldError>;
+                    case ValidityStatus.TOO_SHORT:
+                      return <FieldError>{t.invalid.name.tooShort}</FieldError>;
+                    case ValidityStatus.TOO_LONG:
+                      return <FieldError>{t.invalid.name.tooLong}</FieldError>;
+                    case ValidityStatus.PATTERN_MISMATCH:
+                      return <FieldError>{t.invalid.name.patternMismatch}</FieldError>;
+                    case ValidityStatus.START_WITH_LETTER:
+                      return (
+                        <FieldError>{t.invalid.name.mustStartWithLetter}</FieldError>
+                      );
+                    default:
+                      return null;
+                  }
+                }}
+              </FieldValidity>
               <FieldDescription className="text-sm t:text-base">
                 {t.registerForm.displayNameDesc}
               </FieldDescription>
             </Field>
 
-            {/* Handle */}
+            {/* 핸들 */}
             <Field
               className="max-w-full"
               name="handle"
@@ -230,7 +287,6 @@ export default function RegisterPage() {
                 id="handle"
                 name="handle"
                 className="h-12 px-4 text-lg!"
-                placeholder=""
               />
               <FieldValidity>
                 {(status) => {
@@ -243,7 +299,7 @@ export default function RegisterPage() {
                       return <FieldError>{t.invalid.handle.tooLong}</FieldError>;
                     case ValidityStatus.PATTERN_MISMATCH:
                       return <FieldError>{t.invalid.handle.patternMismatch}</FieldError>;
-                    case 'mustStartWithLetter':
+                    case ValidityStatus.START_WITH_LETTER:
                       return (
                         <FieldError>{t.invalid.handle.mustStartWithLetter}</FieldError>
                       );
@@ -260,7 +316,6 @@ export default function RegisterPage() {
                   }
                 }}
               </FieldValidity>
-
               <FieldDescription className="text-sm t:text-base">
                 {t.registerForm.handleDesc}
               </FieldDescription>

@@ -314,4 +314,5 @@ export enum ValidityStatus {
   TYPE_MISMATCH = 'typeMismatch',
   VALUE_MISSING = 'valueMissing',
   ALREADY_TAKEN = 'alreadyTaken',
+  START_WITH_LETTER = 'mustStartWithLetter',
 }

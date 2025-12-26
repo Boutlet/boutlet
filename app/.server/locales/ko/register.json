@@ -23,6 +23,13 @@
     "register": "회원가입"
   },
   "invalid": {
+    "name": {
+      "valueMissing": "필수 입력해야 합니다.",
+      "tooShort": "2자 이상 입력해야 합니다.",
+      "tooLong": "20자 이하로 입력해야 합니다.",
+      "mustStartWithLetter": "문자로 시작해야 합니다.",
+      "patternMismatch": "문자와 숫자만 사용할 수 있습니다."
+    },
     "handle": {
       "valueMissing": "필수 입력해야 합니다.",
       "tooShort": "3자 이상 입력해야 합니다.",

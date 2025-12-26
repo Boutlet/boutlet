@@ -17,12 +17,19 @@
     "displayName": "Display name",
     "displayNamePlaceholder": "Up to 15 characters.",
     "displayNameDesc": "This name will be shown publicly on your profile.",
-    "handle": "Handle",
+    "handle": "Handle ID",
     "handlePlaceholder": "Letters and numbers only.",
     "handleDesc": "This is used when other users mention you with @.",
     "register": "Register"
   },
   "invalid": {
+    "name": {
+      "valueMissing": "This field is required.",
+      "tooShort": "Must be at least 2 characters.",
+      "tooLong": "Must be 20 characters or fewer.",
+      "mustStartWithLetter": "Must start with a letter.",
+      "patternMismatch": "Only letters and numbers are allowed."
+    },
     "handle": {
       "valueMissing": "This field is required.",
       "tooShort": "Must be at least 3 characters.",
