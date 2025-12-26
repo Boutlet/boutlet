@@ -13,7 +13,7 @@ export default function LoginForm() {
         <Logo className="h-8 w-auto text-brand t:h-10" />
         <h1 className="text-2xl font-bold">{t.header.login.login}</h1>
       </div>
-      <div className="w-90">
+      <div className="w-[calc(100vw-2rem)] t:w-90">
         <div className="mb-6 text-center text-sm text-muted-foreground">
           <p>{t.header.login.description}</p>
         </div>
