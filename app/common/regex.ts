@@ -6,3 +6,6 @@ export const NO_CONSECUTIVE_UNDERSCORES = /__/;
 
 // 유저 이름 정규식
 export const USER_NAME_REGEX = /^\p{L}[\p{L}\p{N}]{1,19}$/u;
+
+// 유저 핸들 정규식
+export const USER_HANDLE_REGEX = /^[a-z][a-z0-9_]{2,19}$/;

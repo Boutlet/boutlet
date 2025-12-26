@@ -183,7 +183,7 @@ export default function DefaultLayout() {
           position === SideBarPosition.LEFT ? 'flex-row-reverse' : 'flex-row',
         )}
       >
-        <main className="max-w-dvw grow-1 pb-20 d:pb-0">
+        <main className="max-w-dvw grow pb-20 d:pb-0">
           <Outlet />
         </main>
         {!isDesktop ? (

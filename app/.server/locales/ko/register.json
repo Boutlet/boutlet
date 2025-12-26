@@ -38,6 +38,11 @@
       "mustStartWithLetter": "영문 소문자로 시작해야 합니다.",
       "mustNotContainConsecutiveUnderscores": "밑줄(_)을 연속으로 사용할 수 없습니다.",
       "alreadyTaken": "이미 사용 중인 핸들 아이디입니다."
+    },
+    "toast": {
+      "mustWrite": "회원가입 양식을 모두 작성하세요.",
+      "mustValid": "회원가입 양식을 올바르게 작성하세요.",
+      "mustAcceptTerms": "이용약관과 개인정보처리방침에 동의해야 합니다."
     }
   }
 }

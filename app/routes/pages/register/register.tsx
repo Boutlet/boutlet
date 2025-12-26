@@ -2,9 +2,16 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useMemo, useState } from 'react';
 import { FaCircleCheck } from 'react-icons/fa6';
-import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
+import {
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+  useLoaderData,
+} from 'react-router';
 
-import { registerLoader } from '~/.server/controllers/register.controller';
+import {
+  registerAction,
+  registerLoader,
+} from '~/.server/controllers/register.controller';
 import { control } from '~/.server/lib/utils';
 import { ValidityStatus } from '~/common/constants';
 import {
@@ -25,14 +32,21 @@ import {
   FieldLabel,
   FieldValidity,
 } from '~/components/ui/field';
+import Link from '~/components/ui/link';
 import MarkDown from '~/components/ui/mark-down';
+import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
-import { fetchJson, formatQuery } from '~/lib/utils';
+import { useToast } from '~/hooks/use-toast';
+import { debounce, fetchJson, formatQuery } from '~/lib/utils';
 
 import TermsDialog from './components/terms-dialog';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return control(registerLoader, args);
+};
+
+export const action = async (args: ActionFunctionArgs) => {
+  return control(registerAction, args);
 };
 
 export default function RegisterPage() {
@@ -188,12 +202,53 @@ export default function RegisterPage() {
     }
   };
 
+  // * 회원가입
+  const toast = useToast();
+  const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
+    if (data.message) {
+      toast.add({
+        description: t.invalid.toast.mustValid,
+        type: 'error',
+      });
+    }
+  });
+  const register = debounce(
+    async (data: { name: string; handle: string; agreeTermsAndPrivacy: boolean }) => {
+      fetcher.submit(data, { method: 'post', encType: 'application/json' });
+    },
+    300,
+  );
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const handle = formData.get('handle') as string;
+    const termsAccepted = formData.get('terms') === 'on';
+    if (!name || !handle) {
+      toast.add({
+        description: t.invalid.toast.mustWrite,
+        type: 'warning',
+      });
+      return;
+    }
+    if (!termsAccepted) {
+      toast.add({
+        description: t.invalid.toast.mustAcceptTerms,
+        type: 'warning',
+      });
+      return;
+    }
+    register({ name, handle, agreeTermsAndPrivacy: termsAccepted });
+  };
+
   return (
     <div className="flex h-full w-full">
       {/* 좌측 소개 문구 */}
       <div className="hidden h-full grow justify-center bg-accent/80 d:flex">
         <div className="flex flex-col items-center gap-14 pt-40">
-          <Logo className="h-12 w-auto text-brand" />
+          <Link to={{ pathname: '/' }}>
+            <Logo className="h-12 w-auto text-brand" />
+          </Link>
           <div className="flex flex-col items-center gap-4">
             <h2 className="text-4xl font-bold tracking-tight">{t.intro.title}</h2>
             <p className="text-xl tracking-tight text-foreground/70">
@@ -223,7 +278,7 @@ export default function RegisterPage() {
           <h1 className="text-2xl font-bold tracking-tight t:text-4xl">
             {t.registerForm.title}
           </h1>
-          <form className="flex grow flex-col gap-7 t:grow-0">
+          <form className="flex grow flex-col gap-7 t:grow-0" onSubmit={handleSubmit}>
             {/* 이메일 (OAuth 이메일 사용) */}
             <Field className="max-w-full">
               <FieldLabel htmlFor="email" className="text-lg">
@@ -358,7 +413,12 @@ export default function RegisterPage() {
 
             {/* 회원가입 버튼 */}
             <div className="mt-3 flex grow items-end justify-end t:grow-0 t:justify-start">
-              <Button type="submit" size="lg" className="w-40 text-base">
+              <Button
+                type="submit"
+                size="lg"
+                className="w-40 text-base"
+                disabled={isLoading}
+              >
                 {t.registerForm.register}
               </Button>
             </div>

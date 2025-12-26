@@ -58,7 +58,7 @@ export default function MarkDown({ content, className }: Props) {
           a: ({ node, ...props }) => <a className="hover:underline" {...props} />,
           img: ({ node, ...props }) => <img className="h-auto max-w-full" {...props} />,
           table: ({ node, ...props }) => (
-            <table className="min-w-full border-collapse border" {...props} />
+            <table className="mt-2 min-w-full border-collapse border" {...props} />
           ),
           th: ({ node, ...props }) => <th className="border p-2 text-left" {...props} />,
           td: ({ node, ...props }) => <td className="border p-2" {...props} />,

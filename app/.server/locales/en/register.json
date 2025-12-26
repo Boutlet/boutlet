@@ -38,6 +38,11 @@
       "mustStartWithLetter": "Must start with a lowercase letter.",
       "mustNotContainConsecutiveUnderscores": "Consecutive underscores (__) are not allowed.",
       "alreadyTaken": "This handle is already taken."
+    },
+    "toast": {
+      "mustWrite": "Please fill out all fields.",
+      "mustValid": "Please fill out all fields correctly.",
+      "mustAcceptTerms": "You must accept the Terms of Service and Privacy Policy to register."
     }
   }
 }

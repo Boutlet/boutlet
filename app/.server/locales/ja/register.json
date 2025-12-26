@@ -38,6 +38,11 @@
       "mustStartWithLetter": "英小文字で始めてください。",
       "mustNotContainConsecutiveUnderscores": "アンダースコア（_）を連続して使用することはできません。",
       "alreadyTaken": "このハンドルは既に使用されています。"
+    },
+    "toast": {
+      "mustWrite": "登録フォームのすべての項目を入力してください。",
+      "mustValid": "登録フォームのすべての項目を正しく入力してください。",
+      "mustAcceptTerms": "登録するには利用規約とプライバシーポリシーに同意する必要があります。"
     }
   }
 }
