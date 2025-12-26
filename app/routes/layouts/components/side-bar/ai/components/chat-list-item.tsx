@@ -26,7 +26,7 @@ export default function ChatListItem({ chat, onClick, onRemove }: Props) {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="shrink-1 grow-1 space-y-0.5 overflow-hidden text-left">
+      <div className="shrink grow space-y-0.5 overflow-hidden text-left">
         <p className="truncate text-base font-semibold">{chat.title}</p>
         <p className="text-xs text-muted-foreground">
           {getTimeAgo(chat.lastAnsweredAt, language)}

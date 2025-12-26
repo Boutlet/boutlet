@@ -25,6 +25,7 @@ import {
   FieldLabel,
   FieldValidity,
 } from '~/components/ui/field';
+import MarkDown from '~/components/ui/mark-down';
 import { useLanguage } from '~/hooks/use-language';
 import { fetchJson, formatQuery } from '~/lib/utils';
 
@@ -35,19 +36,23 @@ export const loader = async (args: LoaderFunctionArgs) => {
 };
 
 export default function RegisterPage() {
-  const { t, registerInfo } = useLoaderData<typeof loader>();
+  const { t, registerInfo, termsKo, termsEn, termsJa, privacyKo, privacyEn, privacyJa } =
+    useLoaderData<typeof loader>();
   const [language] = useLanguage();
 
-  const [open, setOpen] = useState(false);
-  const [dialogType, setDialogType] = useState<'terms' | 'privacy'>('terms');
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const openDialog = (
     e: React.MouseEvent<HTMLSpanElement>,
     type: 'terms' | 'privacy',
   ) => {
     e.stopPropagation();
     e.preventDefault();
-    setDialogType(type);
-    setOpen(true);
+    if (type === 'terms') {
+      setTermsOpen(true);
+    } else {
+      setPrivacyOpen(true);
+    }
   };
   const TermsAndPrivacy = useMemo(() => {
     const spanClassName = 'hover:underline underline-offset-3 text-brand cursor-pointer';
@@ -62,7 +67,7 @@ export default function RegisterPage() {
             <span className={spanClassName} onClick={(e) => openDialog(e, 'privacy')}>
               개인정보처리방침
             </span>
-            에 동의합니다
+            에 동의합니다.
           </>
         );
       case 'ja':
@@ -89,12 +94,34 @@ export default function RegisterPage() {
             </span>{' '}
             and{' '}
             <span className={spanClassName} onClick={(e) => openDialog(e, 'privacy')}>
-              Privacy Policy
+              Privacy Policy.
             </span>
           </>
         );
     }
   }, [language]);
+  const TermsContent = useMemo(() => {
+    switch (language) {
+      case 'ko':
+        return termsKo;
+      case 'ja':
+        return termsJa;
+      case 'en':
+      default:
+        return termsEn;
+    }
+  }, [language, termsEn, termsJa, termsKo]);
+  const PrivacyContent = useMemo(() => {
+    switch (language) {
+      case 'ko':
+        return privacyKo;
+      case 'ja':
+        return privacyJa;
+      case 'en':
+      default:
+        return privacyEn;
+    }
+  }, [language, privacyEn, privacyJa, privacyKo]);
 
   // * 이름 유효성 검사
   const validateName = (name: string) => {
@@ -339,7 +366,12 @@ export default function RegisterPage() {
         </div>
       </div>
 
-      <TermsDialog open={open} onOpenChange={setOpen} type={dialogType} />
+      <TermsDialog open={termsOpen} onOpenChange={setTermsOpen}>
+        <MarkDown content={TermsContent} />
+      </TermsDialog>
+      <TermsDialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
+        <MarkDown content={PrivacyContent} />
+      </TermsDialog>
     </div>
   );
 }

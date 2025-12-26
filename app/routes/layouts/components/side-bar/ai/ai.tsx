@@ -81,7 +81,7 @@ export default memo(function Ai({ ai }: Props) {
       {/* 메세지 영역 */}
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100vh-500px)] shrink-1 grow-1"
+        className="h-[calc(100vh-500px)] shrink grow"
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);

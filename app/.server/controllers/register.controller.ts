@@ -1,6 +1,12 @@
-import { type LoaderFunctionArgs, redirect } from 'react-router';
+import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { NO_CONSECUTIVE_UNDERSCORES, START_WITH_EN_LETTER } from '~/common/regex';
+import privacyEn from '~/docs/privacy.en.md?raw';
+import privacyJa from '~/docs/privacy.ja.md?raw';
+import privacyKo from '~/docs/privacy.ko.md?raw';
+import termsEn from '~/docs/terms.en.md?raw';
+import termsJa from '~/docs/terms.ja.md?raw';
+import termsKo from '~/docs/terms.ko.md?raw';
 
 import prisma from '../db/prisma/prisma';
 import { ForbiddenException } from '../lib/exceptions';
@@ -30,7 +36,7 @@ export const registerLoader = async ({ request }: LoaderFunctionArgs) => {
     return redirect('/');
   }
 
-  return { t, registerInfo };
+  return { t, registerInfo, privacyKo, privacyEn, privacyJa, termsKo, termsEn, termsJa };
 };
 
 export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
@@ -57,4 +63,11 @@ export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
     where: { handle },
   });
   return { available: exists === 0 };
+};
+
+export const registerAction = async ({ request }: ActionFunctionArgs) => {
+  const visitor = await getVisitor(request);
+  if (!visitor) {
+    throw new ForbiddenException('No visitor found');
+  }
 };
