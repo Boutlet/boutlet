@@ -6,13 +6,22 @@ import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
 import { registerLoader } from '~/.server/controllers/register.controller';
 import { control } from '~/.server/lib/utils';
+import { ValidityStatus } from '~/common/constants';
 import Logo from '~/components/svg/logo.svg?react';
 import Google from '~/components/svg/oauth/google.svg?react';
 import Naver from '~/components/svg/oauth/naver.svg?react';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
-import { Field, FieldControl, FieldDescription, FieldLabel } from '~/components/ui/field';
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldValidity,
+} from '~/components/ui/field';
 import { useLanguage } from '~/hooks/use-language';
+import { fetchJson, formatQuery } from '~/lib/utils';
 
 import TermsDialog from './components/terms-dialog';
 
@@ -81,6 +90,46 @@ export default function RegisterPage() {
         );
     }
   }, [language]);
+
+  // * 핸들 유효성 검사
+  const validateHandle = async (handle: string) => {
+    if (!handle) {
+      return ValidityStatus.VALUE_MISSING;
+    }
+    const query = formatQuery({ handle });
+    try {
+      const result = await fetchJson<{
+        available?: boolean;
+        message?: string;
+        path?: string;
+      }>(`/api/register/handle?${query}`);
+      if (result.available === false) {
+        return ValidityStatus.ALREADY_TAKEN;
+      }
+      if (result.message) {
+        if (result.message.startsWith('must NOT have fewer than')) {
+          return ValidityStatus.TOO_SHORT;
+        }
+        if (result.message.startsWith('must NOT have more than')) {
+          return ValidityStatus.TOO_LONG;
+        }
+        if (result.message.startsWith('must match pattern')) {
+          return ValidityStatus.PATTERN_MISMATCH;
+        }
+        if (result.message === 'must start with a letter') {
+          return 'mustStartWithLetter';
+        }
+        if (result.message === 'must not contain consecutive underscores') {
+          return 'mustNotContainConsecutiveUnderscores';
+        }
+        return ValidityStatus.CUSTOM_ERROR;
+      }
+      return null;
+    } catch (error: any) {
+      console.error(error);
+      return ValidityStatus.CUSTOM_ERROR;
+    }
+  };
 
   return (
     <div className="flex h-full w-full">
@@ -161,7 +210,15 @@ export default function RegisterPage() {
                 {t.registerForm.displayNameDesc}
               </FieldDescription>
             </Field>
-            <Field className="max-w-full">
+
+            {/* Handle */}
+            <Field
+              className="max-w-full"
+              name="handle"
+              validate={validateHandle}
+              validationMode="onChange"
+              validationDebounceTime={1_500}
+            >
               <FieldLabel htmlFor="handle" className="text-lg">
                 {t.registerForm.handle}
                 <span className="ml-2 text-sm text-foreground/80">
@@ -175,16 +232,49 @@ export default function RegisterPage() {
                 className="h-12 px-4 text-lg!"
                 placeholder=""
               />
+              <FieldValidity>
+                {(status) => {
+                  switch (status.error) {
+                    case ValidityStatus.VALUE_MISSING:
+                      return <FieldError>{t.invalid.handle.valueMissing}</FieldError>;
+                    case ValidityStatus.TOO_SHORT:
+                      return <FieldError>{t.invalid.handle.tooShort}</FieldError>;
+                    case ValidityStatus.TOO_LONG:
+                      return <FieldError>{t.invalid.handle.tooLong}</FieldError>;
+                    case ValidityStatus.PATTERN_MISMATCH:
+                      return <FieldError>{t.invalid.handle.patternMismatch}</FieldError>;
+                    case 'mustStartWithLetter':
+                      return (
+                        <FieldError>{t.invalid.handle.mustStartWithLetter}</FieldError>
+                      );
+                    case 'mustNotContainConsecutiveUnderscores':
+                      return (
+                        <FieldError>
+                          {t.invalid.handle.mustNotContainConsecutiveUnderscores}
+                        </FieldError>
+                      );
+                    case ValidityStatus.ALREADY_TAKEN:
+                      return <FieldError>{t.invalid.handle.alreadyTaken}</FieldError>;
+                    default:
+                      return null;
+                  }
+                }}
+              </FieldValidity>
+
               <FieldDescription className="text-sm t:text-base">
                 {t.registerForm.handleDesc}
               </FieldDescription>
             </Field>
+
+            {/* 약관 */}
             <div className="mt-3 flex items-center gap-2">
               <Checkbox id="terms" name="terms" className="size-5" />
               <label htmlFor="terms" className="ml-2 text-base select-none">
                 {TermsAndPrivacy}
               </label>
             </div>
+
+            {/* 회원가입 버튼 */}
             <div className="mt-3 flex grow items-end justify-end t:grow-0 t:justify-start">
               <Button type="submit" size="lg" className="w-40 text-base">
                 {t.registerForm.register}

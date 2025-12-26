@@ -167,7 +167,7 @@ export default function Prompt({
       onSubmit={handleSubmit}
       className={cn(
         'relative h-auto w-full rounded-md border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
-        { 'border-ring ring-[4px] ring-ring/40': isFocused },
+        { 'border-ring ring-4 ring-ring/40': isFocused },
         'shadow-[0_-1px_5px_var(--border)]',
       )}
       onClick={handleClick}
@@ -209,8 +209,11 @@ export default function Prompt({
           </Label> */}
 
           {/* 모델 정보 */}
-          <PreviewCard delay={300}>
-            <PreviewCardTrigger className="absolute left-0 flex items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground">
+          <PreviewCard>
+            <PreviewCardTrigger
+              delay={300}
+              className="absolute left-0 flex items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground"
+            >
               {t.words.model}
               <LuInfo className="h-2.5 w-2.5" />
             </PreviewCardTrigger>
@@ -226,14 +229,15 @@ export default function Prompt({
         </div>
         {/* 프롬프트 전송 버튼 */}
         <div>
-          <Tooltip delay={300}>
+          <Tooltip>
             <TooltipTrigger
+              delay={300}
               render={(props) => (
                 <Button
                   variant="secondary"
                   type="submit"
                   size="sm"
-                  className="!h-8 !w-8 self-end p-0"
+                  className="h-8! w-8! self-end p-0"
                   disabled={isStreaming || isEmpty}
                   {...props}
                 >

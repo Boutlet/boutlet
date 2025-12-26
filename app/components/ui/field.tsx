@@ -32,6 +32,10 @@ function FieldError({
   );
 }
 
+function FieldValidity({ ...props }: React.ComponentProps<typeof BaseField.Validity>) {
+  return <BaseField.Validity {...props} />;
+}
+
 function FieldDescription({
   className,
   ...props
@@ -97,4 +101,4 @@ function FieldControl({
   );
 }
 
-export { Field, FieldControl, FieldDescription, FieldError, FieldLabel };
+export { Field, FieldControl, FieldDescription, FieldError, FieldLabel, FieldValidity };

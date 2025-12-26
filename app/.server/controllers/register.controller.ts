@@ -1,9 +1,12 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
+import prisma from '../db/prisma/prisma';
 import { ForbiddenException } from '../lib/exceptions';
 import { localize } from '../lib/localization';
 import { getRedisJson, RedisDB } from '../lib/redis';
+import { validateSearchParams } from '../lib/utils';
 import type { RegisterJson } from '../locales/types';
+import { type CheckHandleLoader, checkHandleLoaderSchema } from '../schemas/register';
 import { getVisitor } from '../services/visitor/visitor.service';
 
 export const registerLoader = async ({ request }: LoaderFunctionArgs) => {
@@ -26,4 +29,32 @@ export const registerLoader = async ({ request }: LoaderFunctionArgs) => {
   }
 
   return { t, registerInfo };
+};
+
+export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
+  let { handle } = validateSearchParams<CheckHandleLoader>(
+    request,
+    checkHandleLoaderSchema,
+  );
+  handle = handle.toLowerCase();
+  const visitor = await getVisitor(request);
+  if (!visitor) {
+    throw new ForbiddenException('No visitor found');
+  }
+  // 추가 유효성 검사
+  const START_WITH_LETTER = /^[a-z]/;
+  const NO_CONSECUTIVE_UNDERSCORES = /__/;
+  if (!START_WITH_LETTER.test(handle)) {
+    return { message: 'must start with a letter', path: 'handle' };
+  }
+  if (NO_CONSECUTIVE_UNDERSCORES.test(handle)) {
+    return {
+      message: 'must not contain consecutive underscores',
+      path: 'handle',
+    };
+  }
+  const exists = await prisma.user.count({
+    where: { handle },
+  });
+  return { available: exists === 0 };
 };

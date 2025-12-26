@@ -299,3 +299,19 @@ export enum OrderBy {
   FLOOR_PRICE = 'floor-price', // 바닥가순
   SALES = 'sales', // 판매량순
 }
+
+// * Validity Status
+export enum ValidityStatus {
+  VALID = 'valid',
+  BAD_INPUT = 'badInput',
+  CUSTOM_ERROR = 'customError',
+  PATTERN_MISMATCH = 'patternMismatch',
+  RANGE_OVERFLOW = 'rangeOverflow',
+  RANGE_UNDERFLOW = 'rangeUnderflow',
+  STEP_MISMATCH = 'stepMismatch',
+  TOO_LONG = 'tooLong',
+  TOO_SHORT = 'tooShort',
+  TYPE_MISMATCH = 'typeMismatch',
+  VALUE_MISSING = 'valueMissing',
+  ALREADY_TAKEN = 'alreadyTaken',
+}

@@ -21,5 +21,16 @@
     "handlePlaceholder": "英数字のみ使用できます。",
     "handleDesc": "他のユーザーが@でメンションする際に使用されます。",
     "register": "登録"
+  },
+  "invalid": {
+    "handle": {
+      "valueMissing": "この項目は必須です。",
+      "tooShort": "3文字以上で入力してください。",
+      "tooLong": "20文字以内で入力してください。",
+      "patternMismatch": "英小文字・数字・アンダースコア（_）のみ使用できます。",
+      "mustStartWithLetter": "英小文字で始めてください。",
+      "mustNotContainConsecutiveUnderscores": "アンダースコア（_）を連続して使用することはできません。",
+      "alreadyTaken": "このハンドルは既に使用されています。"
+    }
   }
 }

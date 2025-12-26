@@ -21,5 +21,16 @@
     "handlePlaceholder": "Letters and numbers only.",
     "handleDesc": "This is used when other users mention you with @.",
     "register": "Register"
+  },
+  "invalid": {
+    "handle": {
+      "valueMissing": "This field is required.",
+      "tooShort": "Must be at least 3 characters.",
+      "tooLong": "Must be 20 characters or fewer.",
+      "patternMismatch": "Only lowercase letters, numbers, and underscores (_) are allowed.",
+      "mustStartWithLetter": "Must start with a lowercase letter.",
+      "mustNotContainConsecutiveUnderscores": "Consecutive underscores (__) are not allowed.",
+      "alreadyTaken": "This handle is already taken."
+    }
   }
 }
