@@ -276,5 +276,14 @@ export const userSessionCookie = async (request: Request) => {
         maxAge: USER_SESSION_TTL_SEC,
       });
     },
+    clearSessionId: () => {
+      return cookie.serialize('user', '', {
+        secure: env('NODE_ENV') === 'production',
+        sameSite: 'lax',
+        httpOnly: true,
+        path: '/',
+        maxAge: 0,
+      });
+    },
   };
 };

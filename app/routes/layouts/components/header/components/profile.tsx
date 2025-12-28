@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
+import { useFetcher } from 'react-router';
 
 import { Currency } from '~/common/config';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import { Avatar } from '~/components/ui/avatar';
-// import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -28,7 +28,7 @@ import UserFormDialog from './user-form/user-form-dialog';
 type ProfileStep = 'main' | 'language' | 'currency';
 
 export default function Profile() {
-  const { t /* , visitor */ } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const [language, setLanguage] = useLanguage();
   const [theme, setTheme] = useTheme();
   const [currency, setCurrency] = useCurrency();
@@ -63,6 +63,18 @@ export default function Profile() {
     }
   };
 
+  // * 로그아웃
+  const logoutFetcher = useFetcher();
+  const handleLogout = () => {
+    logoutFetcher.submit(
+      {},
+      {
+        method: 'post',
+        action: '/api/user/logout',
+      },
+    );
+  };
+
   return (
     <>
       <DropdownMenu open={open} onOpenChange={handleOpenChange}>
@@ -80,25 +92,33 @@ export default function Profile() {
         <DropdownMenuContent sideOffset={8} className="mr-4 min-w-72 p-4 outline-none">
           {step === 'main' && (
             <>
-              {/* <DropdownMenuGroup>
-              <DropdownMenuItem className="gap-3 focus:bg-transparent">
-                <Avatar
-                  fallback={<CgProfile className="size-4 text-muted-foreground/90" />}
-                  className="size-8"
-                />
-                <div className="flex gap-2">
-                  <p className="text-lg leading-5 font-semibold">{visitor.name}</p>
-                  <Badge className="text-xs" variant="secondary">
-                    {t.header.guestMode}
-                  </Badge>
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuGroup> */}
-              <DropdownMenuGroup className="grid grid-cols-1 gap-2 pb-2">
-                <Button variant="primary" onClick={() => handleDialogOpenChange('login')}>
-                  {t.header.login.login}
-                </Button>
-              </DropdownMenuGroup>
+              {user && (
+                <DropdownMenuGroup>
+                  <DropdownMenuItem className="flex items-center justify-between gap-4 pb-3 focus:bg-transparent">
+                    <div className="flex items-center gap-3.5">
+                      <Avatar
+                        fallback={
+                          <CgProfile className="size-4 text-muted-foreground/90" />
+                        }
+                        className="size-8"
+                      />
+                      <div className="flex gap-2">
+                        <p className="text-lg leading-5 font-semibold">{user.name}</p>
+                      </div>
+                    </div>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              )}
+              {!user && (
+                <DropdownMenuGroup className="grid grid-cols-1 gap-2 pb-2">
+                  <Button
+                    variant="primary"
+                    onClick={() => handleDialogOpenChange('login')}
+                  >
+                    {t.header.login.login}
+                  </Button>
+                </DropdownMenuGroup>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem
@@ -221,6 +241,23 @@ export default function Profile() {
                 <span>JPY</span>
               </DropdownMenuCheckMotionItem>
             </DropdownMenuGroup>
+          )}
+
+          {user && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  className="min-h-10 pl-4"
+                  onClick={() => handleDialogOpenChange('login')}
+                >
+                  {t.header.session.anotherAccount}
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-10 pl-4" onClick={handleLogout}>
+                  {t.header.session.logout}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

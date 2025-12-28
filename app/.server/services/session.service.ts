@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 
 import { DAY } from '~/common/constants';
 
-import { getRedisJson, RedisDB, setRedisJson } from '../lib/redis';
+import { delRedis, getRedisJson, RedisDB, setRedisJson } from '../lib/redis';
 import {
   USER_SESSION_REFRESH_MIN_SEC,
   USER_SESSION_TTL_SEC,
@@ -95,4 +95,14 @@ export const userSession = async (request: Request) => {
 export const userIdFromSession = async (request: Request) => {
   const user = (await userSession(request))?.getUser();
   return user ? user.id : null;
+};
+
+export const clearUserSession = async (request: Request) => {
+  const sessionCookie = await userSessionCookie(request);
+  const sessionId = sessionCookie.sessionId;
+  if (sessionId) {
+    // Redis 세션 삭제
+    await delRedis(sessionId, RedisDB.SESSION);
+  }
+  return sessionCookie.clearSessionId();
 };
