@@ -24,7 +24,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     { currency },
     { sideBar },
     { cryptoTicker },
-    { visitor, headers, recentlyAiChats },
+    { visitor, user, headers, recentlyAiChats },
     rates,
   ] = await Promise.all([
     localize<CommonJson>(request),
@@ -51,6 +51,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
       sideBar,
       cryptoTicker,
       visitor,
+      user,
       recentlyAiChats,
       rates,
       // async 데이터

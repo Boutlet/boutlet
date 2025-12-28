@@ -252,3 +252,29 @@ export const visitorSessionCookie = async (request: Request) => {
     },
   };
 };
+
+// * 유저 세션 쿠키
+export const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7일
+export const USER_SESSION_REFRESH_MIN_SEC = 60 * 60 * 24; // 24시간
+
+export const userSessionCookie = async (request: Request) => {
+  const cookies = cookie.parse(request.headers.get('Cookie') || '');
+  const signedValue = cookies.user;
+  let sessionId: string | null = null;
+  if (signedValue) {
+    sessionId = verifySignedCookie(signedValue, env('SESSION_SECRET'));
+  }
+  return {
+    sessionId,
+    setSessionId: (newValue: string) => {
+      const signedValue = signCookie(newValue, env('SESSION_SECRET'));
+      return cookie.serialize('user', signedValue, {
+        secure: env('NODE_ENV') === 'production',
+        sameSite: 'lax',
+        httpOnly: true,
+        path: '/',
+        maxAge: USER_SESSION_TTL_SEC,
+      });
+    },
+  };
+};

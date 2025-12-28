@@ -127,6 +127,7 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
 
   // 회원가입 처리
   await registerUser({
+    visitorId: visitor.id,
     name,
     handle,
     registerInfo: registerInfo!,

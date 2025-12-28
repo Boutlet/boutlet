@@ -1,6 +1,6 @@
 model Visitor {
   id          String  @id @default(cuid())
-  userId      String? // 연결된 User ID (로그인한 사용자일 경우)
+  userId      String? // 연결된 User ID (로그인한 사용자일 경우) User와 N:N 관계
   fingerprint String  @unique @db.VarChar(100) // 방문자 고유 식별자
   name        String  @db.VarChar(100) // 방문자 이름 (게스트 이름 랜덤 부여)
 
