@@ -29,7 +29,7 @@ import MobileProfile from './profile/mobile-profile';
 const HOME_WIDTH = {
   crypto: {
     [Language.EN]: 90,
-    [Language.KO]: 94,
+    [Language.KO]: 98,
     [Language.JA]: 94,
   },
   discover: {
@@ -69,7 +69,7 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
     <section
       className={cn(
         'fixed bottom-0 left-0 z-200 box-content h-12 w-full bg-background shadow-[0_-1px_5px_var(--border)] d:hidden dark:shadow-none',
-        { 'h-[100dvh]': tab },
+        { 'h-dvh': tab },
       )}
     >
       <div
@@ -109,9 +109,9 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
           onClick={() => onTabChange(null)}
         >
           {tab === null ? (
-            <HomeFill className="h-6 w-6 p-[1px]" />
+            <HomeFill className="h-6 w-6 p-px" />
           ) : (
-            <Home className="h-6 w-6 p-[1px]" />
+            <Home className="h-6 w-6 p-px" />
           )}
         </MobileBarTab>
         <MobileBarTab
@@ -121,9 +121,9 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
           onClick={() => onTabChange(SideBarTab.FEED)}
         >
           {tab === SideBarTab.FEED ? (
-            <MessageFill className="h-6 w-6 p-[1px]" />
+            <MessageFill className="h-6 w-6 p-px" />
           ) : (
-            <Message className="h-6 w-6 p-[1px]" />
+            <Message className="h-6 w-6 p-px" />
           )}
         </MobileBarTab>
         <MobileBarTab
@@ -132,9 +132,9 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
           onClick={() => onTabChange(SideBarTab.AI)}
         >
           {tab === SideBarTab.AI ? (
-            <AiSparkleFill className="h-6 w-6 p-[1px]" />
+            <AiSparkleFill className="h-6 w-6 p-px" />
           ) : (
-            <AiSparkle className="h-6 w-6 p-[1px]" />
+            <AiSparkle className="h-6 w-6 p-px" />
           )}
         </MobileBarTab>
         <MobileBarTab
@@ -144,9 +144,9 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
           onClick={() => onTabChange(SideBarTab.ALERT)}
         >
           {tab === SideBarTab.ALERT ? (
-            <BellFill className="h-6 w-6 p-[1px]" />
+            <BellFill className="h-6 w-6 p-px" />
           ) : (
-            <Bell className="h-6 w-6 p-[1px]" />
+            <Bell className="h-6 w-6 p-px" />
           )}
         </MobileBarTab>
         <MobileBarTab

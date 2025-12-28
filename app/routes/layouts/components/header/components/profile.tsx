@@ -5,16 +5,6 @@ import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
 
 import { Currency } from '~/common/config';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
-import LoadingCheck from '~/components/motion/icons/loading-check';
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '~/components/ui/alert-dialog';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import {
@@ -27,12 +17,12 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { useCurrency } from '~/hooks/use-currency';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
 
 import LoginForm from './user-form/login-form';
+import LogoutDialog from './user-form/logout-dialog';
 import UserFormDialog from './user-form/user-form-dialog';
 
 type ProfileStep = 'main' | 'language' | 'currency';
@@ -280,60 +270,5 @@ export default function Profile() {
       {/* 로그아웃 다이얼로그 */}
       <LogoutDialog open={logoutDialogOpen} onOpenChange={handleLogoutDialogOpenChange} />
     </>
-  );
-}
-
-interface LogoutProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-function LogoutDialog({ open, onOpenChange }: LogoutProps) {
-  const { t } = useRootLoaderData();
-  // * 로그아웃
-  const { fetcher, isLoading } = useEasyFetcher();
-  const handleLogout = () => {
-    fetcher.submit(
-      {},
-      {
-        method: 'post',
-        action: '/api/user/logout',
-      },
-    );
-  };
-
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="space-y-4">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t.header.session.logout}</AlertDialogTitle>
-          <AlertDialogDescription>
-            <p className="text-sm text-muted-foreground">
-              {t.header.session.confirmLogout}
-            </p>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogClose
-            render={(props) => (
-              <Button size="md" variant="outline" disabled={isLoading} {...props}>
-                {t.words.cancel}
-              </Button>
-            )}
-          />
-          <Button
-            size="md"
-            variant="destructive"
-            onClick={handleLogout}
-            disabled={isLoading}
-          >
-            {isLoading && (
-              <LoadingCheck checked={false} isLoading={isLoading} className="pr-4" />
-            )}
-            {t.header.session.logout}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }
