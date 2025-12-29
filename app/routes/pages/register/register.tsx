@@ -422,7 +422,8 @@ export default function RegisterPage() {
                 {t.registerForm.register}
               </Button>
             </div>
-            <div className="h-10 sm:hidden" />
+            {/* 사파리 모바일 하단 숨김 방지 */}
+            <div className="h-20 sm:hidden" />
           </form>
         </div>
       </div>
