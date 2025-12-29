@@ -41,7 +41,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   const { t, user, awsS3DomainUrl } = useRootLoaderData();
   const [avatars, setAvatars] = useState<ClientAvatar[] | null>(null);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(
-    user.currentAvatarId || null,
+    user?.currentAvatarId || null,
   );
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -136,8 +136,8 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
 
   const { control, getValues, reset } = useForm<Pick<User, 'name' | 'bio'>>({
     defaultValues: {
-      name: user.name || '',
-      bio: user.bio || '',
+      name: user?.name || '',
+      bio: user?.bio || '',
     },
   });
 
@@ -177,10 +177,10 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   // 리셋
   useEffect(() => {
     if (open) {
-      setSelectedAvatarId(user.currentAvatarId || null);
+      setSelectedAvatarId(user?.currentAvatarId || null);
       reset({
-        name: user.name || '',
-        bio: user.bio || '',
+        name: user?.name || '',
+        bio: user?.bio || '',
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -254,7 +254,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                   >
                     <Avatar
                       src={avatar.largeUrl}
-                      alt={user.name || 'User Avatar'}
+                      alt={user?.name || 'User Avatar'}
                       fallback={
                         avatar.blurhash ? (
                           <AvatarBlurhash hash={avatar.blurhash} />
