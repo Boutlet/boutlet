@@ -190,16 +190,16 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'h-full max-h-[calc(100dvh-6rem)] w-full px-2 sm:max-h-150 sm:max-w-130',
+          'h-full max-h-[calc(100dvh-2rem)] w-full px-2 sm:max-h-150 sm:max-w-130',
           className,
         )}
       >
-        <div className="flex h-full flex-col overflow-hidden px-4">
-          <div>
+        <div className="flex h-full flex-col gap-4 overflow-hidden px-4">
+          <div className="shrink-0">
             <h1 className="text-xl font-medium">{t.profile.editProfile}</h1>
           </div>
           {/* 아바타 */}
-          <div className="mt-4">
+          <div className="shrink-0">
             <DragScroll showScrollbar={false} className="py-1">
               {/* 프로필 아바타 추가 */}
               <Tooltip>
@@ -270,7 +270,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
             </DragScroll>
           </div>
 
-          <form className="flex grow flex-col" onSubmit={handleSubmit}>
+          <form className="flex shrink-0 grow flex-col" onSubmit={handleSubmit}>
             {/* 이름 */}
             <div className="mt-10">
               <Controller
@@ -332,7 +332,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
             </div>
 
             {/* 자기소개 */}
-            <div className="mt-6 w-full">
+            <div className="mt-2 w-full shrink-0">
               <Controller
                 name="bio"
                 control={control}
@@ -376,7 +376,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
               />
             </div>
 
-            <div className="flex grow items-end justify-between">
+            <div className="flex shrink-0 grow items-end justify-between">
               <Button
                 type="button"
                 size="lg"

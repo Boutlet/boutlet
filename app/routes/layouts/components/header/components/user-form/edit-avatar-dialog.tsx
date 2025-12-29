@@ -48,16 +48,16 @@ export default function EditAvatarDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'h-full max-h-[calc(100dvh-8rem)] w-full px-2 sm:max-h-165 sm:max-w-120',
+          'h-full max-h-[calc(100dvh-4rem)] w-full gap-4 px-2 sm:max-h-165 sm:max-w-120',
           className,
         )}
       >
         <div className="flex h-full flex-col">
-          <div className="px-4">
+          <div className="shrink-0 px-4">
             <h1 className="text-xl font-medium">이미지 수정</h1>
           </div>
           {imageSrc && (
-            <div className="mt-4 flex grow flex-col items-center justify-center gap-4 sm:grow-0">
+            <div className="mt-4 flex shrink-0 grow flex-col items-center justify-center gap-4 sm:grow-0">
               <div className="border-lg relative aspect-square w-[calc(100%)] overflow-hidden bg-background">
                 <Cropper
                   image={imageSrc}
@@ -89,7 +89,7 @@ export default function EditAvatarDialog({
               </div>
             </div>
           )}
-          <div className="flex grow items-end justify-between px-4">
+          <div className="flex shrink-0 grow items-end justify-between px-4">
             <Button size="lg" variant="outline" onClick={() => onOpenChange(false)}>
               취소
             </Button>
