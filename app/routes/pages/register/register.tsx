@@ -423,7 +423,7 @@ export default function RegisterPage() {
               </Button>
             </div>
             {/* 사파리 모바일 하단 숨김 방지 */}
-            <div className="h-20 sm:hidden" />
+            <div className="h-40 shrink-0 sm:hidden" />
           </form>
         </div>
       </div>
