@@ -422,6 +422,7 @@ export default function RegisterPage() {
                 {t.registerForm.register}
               </Button>
             </div>
+            <div className="h-10 sm:hidden" />
           </form>
         </div>
       </div>
