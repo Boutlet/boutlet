@@ -3,6 +3,7 @@ import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from 'reac
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
   NO_CONSECUTIVE_UNDERSCORES,
+  START_LETTER_REGEX,
   START_WITH_EN_LETTER,
   USER_HANDLE_REGEX,
   USER_NAME_REGEX,
@@ -92,7 +93,7 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
   name = name.trim();
   handle = handle.trim().toLowerCase();
   // 추가 유효성 검사
-  if (!START_WITH_EN_LETTER.test(name)) {
+  if (!START_LETTER_REGEX.test(name)) {
     return { message: 'must start with a letter', path: 'name' };
   }
   if (CONTAINS_HANGUL_JAMO_REGEX.test(name)) {

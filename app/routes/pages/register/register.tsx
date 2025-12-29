@@ -26,9 +26,9 @@ import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
 import {
   Field,
-  FieldControl,
   FieldDescription,
   FieldError,
+  FieldInput,
   FieldLabel,
   FieldValidity,
 } from '~/components/ui/field';
@@ -207,7 +207,7 @@ export default function RegisterPage() {
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
     if (data.message) {
       toast.add({
-        description: t.invalid.toast.mustValid,
+        description: t.toast.mustValid,
         type: 'error',
       });
     }
@@ -226,14 +226,14 @@ export default function RegisterPage() {
     const termsAccepted = formData.get('terms') === 'on';
     if (!name || !handle) {
       toast.add({
-        description: t.invalid.toast.mustWrite,
+        description: t.toast.mustWrite,
         type: 'warning',
       });
       return;
     }
     if (!termsAccepted) {
       toast.add({
-        description: t.invalid.toast.mustAcceptTerms,
+        description: t.toast.mustAcceptTerms,
         type: 'warning',
       });
       return;
@@ -284,7 +284,7 @@ export default function RegisterPage() {
               <FieldLabel htmlFor="email" className="text-lg">
                 {t.registerForm.email}
               </FieldLabel>
-              <FieldControl
+              <FieldInput
                 type="email"
                 id="email"
                 name="email"
@@ -319,7 +319,7 @@ export default function RegisterPage() {
               <FieldLabel htmlFor="name" className="text-lg">
                 {t.registerForm.displayName}
               </FieldLabel>
-              <FieldControl
+              <FieldInput
                 type="text"
                 id="name"
                 name="name"
@@ -364,7 +364,7 @@ export default function RegisterPage() {
                   {t.registerForm.unique}
                 </span>
               </FieldLabel>
-              <FieldControl
+              <FieldInput
                 type="text"
                 id="handle"
                 name="handle"

@@ -1,6 +1,7 @@
 import { Avatar as AvatarBase } from '@base-ui/react/avatar';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
+import { Blurhash } from 'react-blurhash';
 
 import { cn } from '~/lib/utils';
 
@@ -100,4 +101,19 @@ function Avatar({
   );
 }
 
-export { Avatar, AvatarFallback, AvatarImage, AvatarRoot };
+function AvatarBlurhash({ hash }: { hash: string }) {
+  return (
+    <div className="h-full w-full overflow-hidden rounded-full">
+      <Blurhash
+        hash={hash}
+        width="100%"
+        height="100%"
+        resolutionX={32}
+        resolutionY={32}
+        punch={1}
+      />
+    </div>
+  );
+}
+
+export { Avatar, AvatarBlurhash, AvatarFallback, AvatarImage, AvatarRoot };

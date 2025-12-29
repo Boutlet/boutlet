@@ -2,6 +2,8 @@ import { Field as BaseField } from '@base-ui/react/field';
 
 import { cn } from '~/lib/utils';
 
+import { Textarea } from './textarea';
+
 function Field({ className, ...props }: React.ComponentProps<typeof BaseField.Root>) {
   return (
     <BaseField.Root
@@ -48,20 +50,20 @@ function FieldDescription({
   );
 }
 
-interface FieldControlProps extends React.ComponentProps<typeof BaseField.Control> {
+interface FieldInputProps extends React.ComponentProps<typeof BaseField.Control> {
   containerClassName?: string;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
 }
 
-function FieldControl({
+function FieldInput({
   containerClassName,
   className,
   type,
   leadingIcon,
   trailingIcon,
   ...props
-}: FieldControlProps) {
+}: FieldInputProps) {
   return (
     <div
       className={cn('relative w-full', containerClassName)}
@@ -101,4 +103,21 @@ function FieldControl({
   );
 }
 
-export { Field, FieldControl, FieldDescription, FieldError, FieldLabel, FieldValidity };
+function FieldTextarea({ ...props }: React.ComponentProps<typeof BaseField.Control>) {
+  return (
+    <BaseField.Control
+      {...props}
+      render={(renderProps) => <Textarea {...renderProps} />}
+    />
+  );
+}
+
+export {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldInput,
+  FieldLabel,
+  FieldTextarea,
+  FieldValidity,
+};

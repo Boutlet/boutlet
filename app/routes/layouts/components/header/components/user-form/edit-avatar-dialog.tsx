@@ -1,0 +1,109 @@
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useEffect, useState } from 'react';
+import Cropper, { type Area } from 'react-easy-crop';
+import { AiOutlineZoomIn, AiOutlineZoomOut } from 'react-icons/ai';
+
+import { Button } from '~/components/ui/button';
+import { Dialog, DialogContent } from '~/components/ui/dialog';
+import { Slider } from '~/components/ui/slider';
+import { cn } from '~/lib/utils';
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  file: File | null;
+  isUploading: boolean;
+  onUpload: (imageSrc: string, croppedAreaPixels: Area) => Promise<void>;
+  className?: string;
+}
+
+export default function EditAvatarDialog({
+  open,
+  onOpenChange,
+  file,
+  isUploading,
+  onUpload,
+  className,
+}: Props) {
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+
+  const onCropComplete = (_: Area, croppedPixels: Area) => {
+    setCroppedAreaPixels(croppedPixels);
+  };
+
+  // objectURL 관리
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setImageSrc(url);
+    setZoom(1);
+    setCrop({ x: 0, y: 0 });
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className={cn(
+          'h-full max-h-[calc(100dvh-8rem)] w-full px-2 sm:max-h-165 sm:max-w-120',
+          className,
+        )}
+      >
+        <div className="flex h-full flex-col">
+          <div className="px-4">
+            <h1 className="text-xl font-medium">이미지 수정</h1>
+          </div>
+          {imageSrc && (
+            <div className="mt-4 flex grow flex-col items-center justify-center gap-4 sm:grow-0">
+              <div className="border-lg relative aspect-square w-[calc(100%)] overflow-hidden bg-background">
+                <Cropper
+                  image={imageSrc}
+                  crop={crop}
+                  zoom={zoom}
+                  aspect={1}
+                  cropShape="round"
+                  showGrid={false}
+                  onCropChange={setCrop}
+                  onZoomChange={setZoom}
+                  onCropComplete={onCropComplete}
+                  zoomWithScroll
+                />
+              </div>
+
+              <div className="flex w-full items-center gap-6 px-6 t:px-16">
+                <AiOutlineZoomOut className="size-5 text-muted-foreground" />
+                <Slider
+                  className="w-full"
+                  min={1}
+                  max={3}
+                  step={0.01}
+                  value={zoom}
+                  onValueChange={(value) =>
+                    setZoom(Array.isArray(value) ? value[0] : value)
+                  }
+                />
+                <AiOutlineZoomIn className="size-5 text-muted-foreground" />
+              </div>
+            </div>
+          )}
+          <div className="flex grow items-end justify-between px-4">
+            <Button size="lg" variant="outline" onClick={() => onOpenChange(false)}>
+              취소
+            </Button>
+            <Button
+              size="lg"
+              variant="primary"
+              onClick={() => onUpload(imageSrc!, croppedAreaPixels!)}
+              disabled={isUploading}
+            >
+              적용
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

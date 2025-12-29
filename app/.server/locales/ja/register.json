@@ -22,27 +22,9 @@
     "handleDesc": "他のユーザーが@でメンションする際に使用されます。",
     "register": "登録"
   },
-  "invalid": {
-    "name": {
-      "valueMissing": "この項目は必須です。",
-      "tooShort": "2文字以上で入力してください。",
-      "tooLong": "20文字以内で入力してください。",
-      "mustStartWithLetter": "文字で始めてください。",
-      "patternMismatch": "文字と数字のみ使用できます。"
-    },
-    "handle": {
-      "valueMissing": "この項目は必須です。",
-      "tooShort": "3文字以上で入力してください。",
-      "tooLong": "20文字以内で入力してください。",
-      "patternMismatch": "英小文字・数字・アンダースコア（_）のみ使用できます。",
-      "mustStartWithLetter": "英小文字で始めてください。",
-      "mustNotContainConsecutiveUnderscores": "アンダースコア（_）を連続して使用することはできません。",
-      "alreadyTaken": "このハンドルは既に使用されています。"
-    },
-    "toast": {
-      "mustWrite": "登録フォームのすべての項目を入力してください。",
-      "mustValid": "登録フォームのすべての項目を正しく入力してください。",
-      "mustAcceptTerms": "登録するには利用規約とプライバシーポリシーに同意する必要があります。"
-    }
+  "toast": {
+    "mustWrite": "登録フォームのすべての項目を入力してください。",
+    "mustValid": "登録フォームのすべての項目を正しく入力してください。",
+    "mustAcceptTerms": "登録するには利用規約とプライバシーポリシーに同意する必要があります。"
   }
 }

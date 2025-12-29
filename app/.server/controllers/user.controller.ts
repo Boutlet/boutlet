@@ -1,8 +1,106 @@
-import { type LoaderFunctionArgs, redirectDocument } from 'react-router';
+import { AvatarEventType } from '@prisma/client';
+import {
+  type ActionFunctionArgs,
+  type LoaderFunctionArgs,
+  redirectDocument,
+} from 'react-router';
 
-import { clearUserSession } from '../services/session.service';
+import {
+  CONTAINS_HANGUL_JAMO_REGEX,
+  START_LETTER_REGEX,
+  USER_NAME_REGEX,
+} from '~/common/regex';
+
+import prisma from '../db/prisma/prisma';
+import {
+  InvalidException,
+  MethodNotAllowedException,
+  UnauthorizedException,
+} from '../lib/exceptions';
+import { validateJsonData } from '../lib/utils';
+import { type UpdateUser, updateUserSchema } from '../schemas/user';
+import { clearUserSession, userIdFromSession } from '../services/session.service';
 
 export const userLogout = async ({ request }: LoaderFunctionArgs) => {
   const setCookie = await clearUserSession(request);
   return redirectDocument('/', { headers: { 'Set-Cookie': setCookie } });
+};
+
+export const userAvatarList = async ({ request }: LoaderFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  return prisma.avatar.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+  });
+};
+
+export const userAction = async ({ request }: ActionFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  switch (request.method) {
+    case 'PUT': {
+      let { avatarId, name, bio } = await validateJsonData<UpdateUser>(
+        request,
+        updateUserSchema,
+      );
+      name = name?.trim();
+      bio = bio?.trim();
+      if (name) {
+        if (!START_LETTER_REGEX.test(name)) {
+          throw new InvalidException('must start with an English letter', 'name');
+        }
+        if (CONTAINS_HANGUL_JAMO_REGEX.test(name)) {
+          throw new InvalidException('must not contain Hangul Jamo characters', 'name');
+        }
+        if (USER_NAME_REGEX.test(name) === false) {
+          throw new InvalidException('must match the required pattern', 'name');
+        }
+      }
+      await prisma.$transaction(async (tx) => {
+        const { currentAvatarId } = await tx.user.findUnique({
+          where: { id: userId },
+          select: { currentAvatarId: true },
+        });
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            ...(avatarId === null && { currentAvatarId: null }),
+            ...(avatarId !== null && { currentAvatarId: avatarId }),
+            ...(name !== undefined && { name }),
+            ...(bio !== undefined && { bio }),
+          },
+        });
+        if (avatarId === null) {
+          await tx.avatarEvent.create({
+            data: {
+              avatarId: currentAvatarId,
+              type: AvatarEventType.unsetAsCurrent,
+            },
+          });
+        }
+        if (avatarId) {
+          await tx.avatarEvent.create({
+            data: {
+              avatarId,
+              type: AvatarEventType.setAsCurrent,
+            },
+          });
+        }
+      });
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        include: { currentAvatar: true },
+      });
+      return { user };
+    }
+
+    default: {
+      throw new MethodNotAllowedException();
+    }
+  }
 };

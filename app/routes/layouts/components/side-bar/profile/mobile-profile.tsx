@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
+import { MdOutlineChevronRight } from 'react-icons/md';
 
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
-import { Avatar } from '~/components/ui/avatar';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Separator } from '~/components/ui/separator';
 import { useCurrency } from '~/hooks/use-currency';
@@ -13,6 +14,7 @@ import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
 
+import EditProfileDialog from '../../header/components/user-form/edit-profile-dialog';
 import LoginForm from '../../header/components/user-form/login-form';
 import LogoutDialog from '../../header/components/user-form/logout-dialog';
 import UserFormDialog from '../../header/components/user-form/user-form-dialog';
@@ -31,7 +33,7 @@ export default function MobileProfile() {
     prevLanguage.current = language;
   }, [language]);
 
-  // * 로그인/회원가입 모달
+  // * 로그인/회원가입 다이얼로그
   const [userDialog, setUserDialog] = useState<'login' | null>(null);
   const dialogOpen = useMemo(() => Boolean(userDialog), [userDialog]);
   const handleDialogOpenChange = (status: 'login' | null | boolean) => {
@@ -43,6 +45,12 @@ export default function MobileProfile() {
     }
   };
 
+  // * 프로필 수정 다이얼로그
+  const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
+  const handleEditProfileDialogOpenChange = (isOpen: boolean) => {
+    setEditProfileDialogOpen(isOpen);
+  };
+
   // * 로그아웃
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const handleLogoutDialogOpenChange = (isOpen: boolean) => {
@@ -52,15 +60,38 @@ export default function MobileProfile() {
   return (
     <div className="w-full pt-8">
       {user && (
-        <div className="flex items-center gap-2 px-5">
-          <Avatar
-            fallback={<CgProfile className="size-4 text-muted-foreground/90" />}
-            className="size-8"
-          />
-          <div className="flex gap-2">
-            <p className="text-lg leading-5 font-semibold">{user.name}</p>
+        <>
+          <div className="flex items-center gap-2 px-5">
+            <div className="flex items-center gap-3.5">
+              <Avatar
+                src={user?.currentAvatar?.largeUrl}
+                fallback={
+                  user?.currentAvatar?.blurhash ? (
+                    <AvatarBlurhash hash={user.currentAvatar.blurhash} />
+                  ) : (
+                    <CgProfile className="text-muted-foreground/90" />
+                  )
+                }
+                className="size-16"
+              />
+              <div>
+                <p className="text-lg font-semibold">{user.name}</p>
+                {user.handle && (
+                  <p className="text-base font-medium text-muted-foreground">
+                    @{user.handle}
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
+          <div
+            className="mt-8 flex h-12 items-center justify-between px-5"
+            onClick={() => setEditProfileDialogOpen(true)}
+          >
+            {t.profile.editProfile}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
+          </div>
+        </>
       )}
       {!user && (
         <div className="w-full px-5">
@@ -166,16 +197,18 @@ export default function MobileProfile() {
         <>
           <Separator className="mt-8" />
           <div
-            className="mt-8 flex h-12 items-center px-5"
+            className="mt-8 flex h-12 items-center justify-between px-5"
             onClick={() => handleDialogOpenChange('login')}
           >
             {t.header.session.anotherAccount}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
           <div
-            className="flex h-12 items-center px-5"
+            className="flex h-12 items-center justify-between px-5"
             onClick={() => setLogoutDialogOpen(true)}
           >
             {t.header.session.logout}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
         </>
       )}
@@ -184,6 +217,12 @@ export default function MobileProfile() {
       <UserFormDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         {userDialog === 'login' && <LoginForm />}
       </UserFormDialog>
+
+      {/* 프로필 수정 다이얼로그 */}
+      <EditProfileDialog
+        open={editProfileDialogOpen}
+        onOpenChange={handleEditProfileDialogOpenChange}
+      />
 
       {/* 로그아웃 다이얼로그 */}
       <LogoutDialog open={logoutDialogOpen} onOpenChange={handleLogoutDialogOpenChange} />

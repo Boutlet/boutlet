@@ -9,7 +9,7 @@ The Company collects only the minimum personal information necessary to provide 
 | Required | Email address, name, handle ID |
 | Optional | Profile image (avatar)         |
 
-**※ The Company does not store private keys, wallet addresses, or seed phrases.**
+**※ The Company does not store private keys or seed phrases.**
 
 ## 2. Purpose of Collection and Use of Personal Information
 

@@ -5,7 +5,7 @@ import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
 
 import { Currency } from '~/common/config';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
-import { Avatar } from '~/components/ui/avatar';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -21,6 +21,7 @@ import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
 
+import EditProfileDialog from './user-form/edit-profile-dialog';
 import LoginForm from './user-form/login-form';
 import LogoutDialog from './user-form/logout-dialog';
 import UserFormDialog from './user-form/user-form-dialog';
@@ -50,7 +51,7 @@ export default function Profile() {
     prevLanguage.current = language;
   }, [language]);
 
-  // * 로그인/회원가입 모달
+  // * 로그인/회원가입 다이얼로그
   const [userDialog, setUserDialog] = useState<'login' | null>(null);
   const dialogOpen = useMemo(() => Boolean(userDialog), [userDialog]);
   const handleDialogOpenChange = (status: 'login' | null | boolean) => {
@@ -60,6 +61,15 @@ export default function Profile() {
       setUserDialog(null);
     } else {
       setUserDialog(status);
+    }
+  };
+
+  // * 프로필 수정 다이얼로그
+  const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
+  const handleEditProfileDialogOpenChange = (isOpen: boolean) => {
+    setEditProfileDialogOpen(isOpen);
+    if (isOpen && open) {
+      setOpen(false);
     }
   };
 
@@ -80,7 +90,14 @@ export default function Profile() {
           openOnHover
           render={(props) => (
             <Avatar
-              fallback={<CgProfile className="text-muted-foreground/90" />}
+              src={user?.currentAvatar?.mediumUrl}
+              fallback={
+                user?.currentAvatar?.blurhash ? (
+                  <AvatarBlurhash hash={user.currentAvatar.blurhash} />
+                ) : (
+                  <CgProfile className="text-muted-foreground/90" />
+                )
+              }
               className="size-8"
               {...props}
             />
@@ -91,18 +108,34 @@ export default function Profile() {
             <>
               {user && (
                 <DropdownMenuGroup>
-                  <DropdownMenuItem className="flex items-center justify-between gap-4 pb-3 focus:bg-transparent">
+                  <DropdownMenuItem className="flex flex-col items-start justify-between gap-4 pb-4 focus:bg-transparent">
                     <div className="flex items-center gap-3.5">
                       <Avatar
+                        src={user?.currentAvatar?.largeUrl}
                         fallback={
-                          <CgProfile className="size-4 text-muted-foreground/90" />
+                          user?.currentAvatar?.blurhash ? (
+                            <AvatarBlurhash hash={user.currentAvatar.blurhash} />
+                          ) : (
+                            <CgProfile className="text-muted-foreground/90" />
+                          )
                         }
-                        className="size-8"
+                        className="size-12"
                       />
-                      <div className="flex gap-2">
-                        <p className="text-lg leading-5 font-semibold">{user.name}</p>
+                      <div>
+                        <p className="text-base font-semibold">{user.name}</p>
+                        {user.handle && (
+                          <p className="text-sm font-medium text-muted-foreground">
+                            @{user.handle}
+                          </p>
+                        )}
                       </div>
                     </div>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="min-h-10 pl-2"
+                    onClick={() => setEditProfileDialogOpen(true)}
+                  >
+                    {t.profile.editProfile}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               )}
@@ -116,11 +149,11 @@ export default function Profile() {
                   </Button>
                 </DropdownMenuGroup>
               )}
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="my-2" />
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   closeOnClick={false}
-                  className="flex min-h-10 items-center justify-between pl-4 focus:bg-transparent"
+                  className="flex min-h-10 items-center justify-between pl-2 focus:bg-transparent"
                 >
                   {t.words.theme}
                   <ToggleGroup
@@ -148,7 +181,7 @@ export default function Profile() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   closeOnClick={false}
-                  className="flex min-h-10 items-center justify-between pl-4"
+                  className="flex min-h-10 items-center justify-between pl-2"
                   onClick={() => setStep('language')}
                 >
                   {t.words.language}
@@ -165,7 +198,7 @@ export default function Profile() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   closeOnClick={false}
-                  className="flex min-h-10 items-center justify-between pl-4"
+                  className="flex min-h-10 items-center justify-between pl-2"
                   onClick={() => setStep('currency')}
                 >
                   {t.words.currency}
@@ -175,6 +208,25 @@ export default function Profile() {
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
+              {user && (
+                <>
+                  <DropdownMenuSeparator className="my-2" />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      className="min-h-10 pl-2"
+                      onClick={() => handleDialogOpenChange('login')}
+                    >
+                      {t.header.session.anotherAccount}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="min-h-10 pl-2"
+                      onClick={() => setLogoutDialogOpen(true)}
+                    >
+                      {t.header.session.logout}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </>
+              )}
             </>
           )}
           {step !== 'main' && (
@@ -239,26 +291,6 @@ export default function Profile() {
               </DropdownMenuCheckMotionItem>
             </DropdownMenuGroup>
           )}
-
-          {user && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem
-                  className="min-h-10 pl-4"
-                  onClick={() => handleDialogOpenChange('login')}
-                >
-                  {t.header.session.anotherAccount}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="min-h-10 pl-4"
-                  onClick={() => setLogoutDialogOpen(true)}
-                >
-                  {t.header.session.logout}
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </>
-          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -266,6 +298,12 @@ export default function Profile() {
       <UserFormDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
         {userDialog === 'login' && <LoginForm />}
       </UserFormDialog>
+
+      {/* 프로필 수정 다이얼로그 */}
+      <EditProfileDialog
+        open={editProfileDialogOpen}
+        onOpenChange={handleEditProfileDialogOpenChange}
+      />
 
       {/* 로그아웃 다이얼로그 */}
       <LogoutDialog open={logoutDialogOpen} onOpenChange={handleLogoutDialogOpenChange} />

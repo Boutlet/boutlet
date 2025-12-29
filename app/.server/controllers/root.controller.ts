@@ -1,6 +1,7 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
 import { localize } from '../lib/localization';
+import { env } from '../lib/utils';
 import type { CommonJson } from '../locales/types';
 import {
   cryptoTickerCookie,
@@ -39,6 +40,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   const pathName = new URL(request.url).pathname;
   const pathSplits = pathName.split('/');
   const pageName = pathSplits[2] ?? pathSplits[1] ?? 'home';
+  const awsS3DomainUrl = env('AWS_S3_DOMAIN_URL');
   return data(
     {
       // sync 데이터
@@ -54,6 +56,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
       user,
       recentlyAiChats,
       rates,
+      awsS3DomainUrl,
       // async 데이터
       globalInit,
     },

@@ -1,4 +1,4 @@
-import type { User, Visitor } from '@prisma/client';
+import type { Avatar, User, Visitor } from '@prisma/client';
 
 import prisma from '~/.server/db/prisma/prisma';
 import { NotFoundException } from '~/.server/lib/exceptions';
@@ -56,11 +56,12 @@ export const visit = async (request: Request) => {
   // 유저 세션 체크 및 연장
   const { getUser, commitUser } = await userSession(request);
   const ExistingUser = getUser();
-  let user: User = null;
+  let user: User & { currentAvatar: Avatar } = null;
   let extendUserSessionCookie = null;
   if (ExistingUser) {
     user = await prisma.user.findUnique({
       where: { id: ExistingUser.id },
+      include: { currentAvatar: true },
     });
     extendUserSessionCookie = commitUser();
   }
