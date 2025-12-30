@@ -27,6 +27,7 @@ import {
   type RegisterAction,
   registerActionSchema,
 } from '../schemas/register';
+import { userSession } from '../services/session.service';
 import { registerUser } from '../services/user/user-register.service';
 import { getVisitor } from '../services/visitor/visitor.service';
 
@@ -127,12 +128,21 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
   }
 
   // 회원가입 처리
-  await registerUser({
+  const user = await registerUser({
     visitorId: visitor.id,
     name,
     handle,
     registerInfo: registerInfo!,
   });
   await delRedis(registerKey, RedisDB.SESSION);
-  return redirect(registerInfo?.finalRedirect || '/');
+
+  // 로그인 세션 생성
+  const session = await userSession(request);
+  await session.setUser({ id: user.id, visitorId: visitor.id });
+  const sessionCookie = session.commitUser();
+  return redirect(registerInfo?.finalRedirect || '/', {
+    headers: {
+      'Set-Cookie': sessionCookie,
+    },
+  });
 };
