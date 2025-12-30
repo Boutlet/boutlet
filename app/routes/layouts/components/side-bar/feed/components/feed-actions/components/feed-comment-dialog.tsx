@@ -260,7 +260,7 @@ export default function FeedCommentDialog({
         className="max-w-140! gap-0 px-1"
       >
         {social && (
-          <div className="flex max-h-[calc(100vh-30rem)] flex-col gap-6 overflow-y-auto px-3 pb-8">
+          <div className="flex max-h-[calc(100vh-15rem)] min-h-70 flex-col gap-6 overflow-y-auto px-3 pb-8">
             {/* 본문 */}
             <div className="flex flex-col gap-4 px-2">
               <div className="flex items-center gap-2.5">
@@ -427,7 +427,7 @@ interface CommentItemProps {
 function CommentItem({ comment }: CommentItemProps) {
   const [language] = useLanguage();
   return (
-    <BlurFadeInContent className="flex h-auto gap-3">
+    <BlurFadeInContent className="flex h-auto gap-3" key={comment.id}>
       <Avatar
         src={comment.author?.currentAvatar.largeUrl}
         fallback={

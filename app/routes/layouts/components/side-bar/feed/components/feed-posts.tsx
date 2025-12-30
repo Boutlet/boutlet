@@ -12,6 +12,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial, FeedType } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -20,6 +21,7 @@ import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 
 import FeedCommentDialog from './feed-actions/components/feed-comment-dialog';
+import FeedCommentMobileDrawer from './feed-actions/components/feed-comment-mobile-drawer';
 import FeedActions from './feed-actions/feed-actions';
 
 interface FeedPostsProps {
@@ -94,18 +96,29 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
     setCommentDialogOpen(true);
   };
 
+  const isDesktop = useDesktopQuery();
+
   useEffect(() => {
     // console.log('posts', posts.length, posts[posts.length - 1]);
   }, [posts]);
 
   return (
     <div className="grid grid-cols-1 gap-4 px-4 py-4">
-      <FeedCommentDialog
-        open={commentDialogOpen}
-        onOpenChange={setCommentDialogOpen}
-        social={selectedSocial}
-        refreshSocial={refreshSelectedSocial}
-      />
+      {isDesktop ? (
+        <FeedCommentDialog
+          open={commentDialogOpen}
+          onOpenChange={setCommentDialogOpen}
+          social={selectedSocial}
+          refreshSocial={refreshSelectedSocial}
+        />
+      ) : (
+        <FeedCommentMobileDrawer
+          open={commentDialogOpen}
+          onOpenChange={setCommentDialogOpen}
+          social={selectedSocial}
+          refreshSocial={refreshSelectedSocial}
+        />
+      )}
       {posts.map((item) => (
         <FeedPostItem
           key={item.id}
