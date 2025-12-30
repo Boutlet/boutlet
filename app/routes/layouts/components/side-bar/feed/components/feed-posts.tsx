@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
-import { Avatar } from '~/components/ui/avatar';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import BlockView from '~/components/ui/block-view';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -19,7 +19,8 @@ import { getTimeAgo } from '~/lib/date';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 
-import FeedReactions from './feed-reactions';
+import FeedCommentDialog from './feed-actions/components/feed-comment-dialog';
+import FeedActions from './feed-actions/feed-actions';
 
 interface FeedPostsProps {
   feed: FeedType;
@@ -80,18 +81,32 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
     },
   );
 
+  // * 코멘트 다이얼로그
+  const [commentDialogOpen, setCommentDialogOpen] = useState(false);
+  const [selectedSocial, setSelectedSocial] = useState<ClientSocial | null>(null);
+  const handleCommentOpen = (social: ClientSocial) => {
+    setSelectedSocial(social);
+    setCommentDialogOpen(true);
+  };
+
   useEffect(() => {
     // console.log('posts', posts.length, posts[posts.length - 1]);
   }, [posts]);
 
   return (
     <div className="grid grid-cols-1 gap-4 px-4 py-4">
+      <FeedCommentDialog
+        open={commentDialogOpen}
+        onOpenChange={setCommentDialogOpen}
+        social={selectedSocial}
+      />
       {posts.map((item) => (
         <FeedPostItem
           key={item.id}
           item={item}
           language={language}
           onClick={handleClick}
+          onCommentClick={handleCommentOpen}
           className="cursor-pointer"
         />
       ))}
@@ -112,10 +127,17 @@ interface FeedPostItemProps {
   item: ClientSocial;
   language: Language;
   onClick: (social: ClientSocial) => void;
+  onCommentClick: (social: ClientSocial) => void;
   className?: string;
 }
 
-const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps) => {
+const FeedPostItem = ({
+  item,
+  language,
+  onClick,
+  onCommentClick,
+  className,
+}: FeedPostItemProps) => {
   const { t } = useRootLoaderData();
   const { blocks } = item.structure;
 
@@ -147,10 +169,22 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
       <div className="flex items-center gap-2.5">
         <Avatar
           src={item.author.currentAvatar.largeUrl}
-          fallback={item.author.name.substring(0, 2)}
+          fallback={
+            item.author?.currentAvatar?.blurhash ? (
+              <AvatarBlurhash hash={item.author.currentAvatar.blurhash} />
+            ) : (
+              item.author.name.substring(0, 2)
+            )
+          }
+          className="size-10"
         />
         <div className="flex flex-col gap-1">
-          <h4 className="text-sm font-semibold">{item.author.name}</h4>
+          <div className="flex items-baseline gap-2.5">
+            <h4 className="text-sm font-semibold">{item.author.name}</h4>
+            {item.author.handle && (
+              <p className="text-xs text-muted-foreground">@{item.author.handle}</p>
+            )}
+          </div>
           <p
             className={cn(
               'text-muted-foreground',
@@ -198,7 +232,7 @@ const FeedPostItem = ({ item, language, onClick, className }: FeedPostItemProps)
           </div>
         )}
       </div>
-      <FeedReactions social={item} className="mt-3" />
+      <FeedActions social={item} onCommentClick={onCommentClick} className="mt-3" />
     </article>
   );
 };

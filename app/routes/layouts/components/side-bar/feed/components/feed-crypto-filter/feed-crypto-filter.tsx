@@ -33,7 +33,7 @@ export default function FeedCryptoFilter() {
               >
                 {feedAssets?.length > 0 && (
                   <div className="flex items-center gap-0.5">
-                    <div className="isolate inline-flex -space-x-[11px] t:-space-x-[9.5px]">
+                    <div className="isolate inline-flex -space-x-2.75 t:-space-x-[9.5px]">
                       {Array.from({ length: Math.min(3, feedAssets.length) }).map(
                         (_, i) => (
                           <div
@@ -58,7 +58,7 @@ export default function FeedCryptoFilter() {
                       )}
                     </div>
                     {feedAssets?.length > 3 && (
-                      <span className="text-[11px] leading-[11px] tracking-tight text-foreground/50 select-none">
+                      <span className="text-[11px] leading-2.75 tracking-tight text-foreground/50 select-none">
                         +{feedAssets.length - 3}
                       </span>
                     )}

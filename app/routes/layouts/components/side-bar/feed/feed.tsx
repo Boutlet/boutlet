@@ -9,7 +9,7 @@ import { restoreWithRaf, scrollToTopInstant } from '~/lib/scroll';
 import { bts, cn } from '~/lib/utils';
 import { FeedTab } from '~/stores/use-side-bar-store';
 
-import FeedCryptoFilter from './components/feed-actions/feed-crypto-filter/feed-crypto-filter';
+import FeedCryptoFilter from './components/feed-crypto-filter/feed-crypto-filter';
 import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
 import FeedInsights from './components/feed-insights';

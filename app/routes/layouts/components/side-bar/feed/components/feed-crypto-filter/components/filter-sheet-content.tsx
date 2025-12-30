@@ -69,7 +69,6 @@ export default function FilterSheetContent({
       })
       .catch((error) => console.error(error))
       .finally(() => setIsFetching(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
   // * 무한 스크롤
@@ -118,7 +117,7 @@ export default function FilterSheetContent({
   }, [open]);
 
   return (
-    <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-[480px]!">
+    <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-120!">
       <div>
         <SheetTitle>{t.sideBar.feed.filterTitle}</SheetTitle>
         <SheetDescription className="hidden t:block">
@@ -135,7 +134,7 @@ export default function FilterSheetContent({
       <ScrollArea
         ref={cryptoListRef}
         className={cn(
-          'relative h-[calc(100dvh-400px)] w-full shrink-1 grow-1 t:h-[calc(100vh-500px)]',
+          'relative h-[calc(100dvh-400px)] w-full shrink grow t:h-[calc(100vh-500px)]',
           'before:pointer-events-none before:absolute before:inset-0 before:z-[-1] before:rounded-xl before:content-[""]',
         )}
       >

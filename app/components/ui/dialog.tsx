@@ -44,7 +44,7 @@ function DialogContent({
 }: React.ComponentProps<typeof BaseDialog.Popup> & { showCloseButton?: boolean }) {
   return (
     <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
+      <DialogOverlay onClick={(e) => e.stopPropagation()} />
       <BaseDialog.Popup
         data-slot="dialog-content"
         className={cn(
