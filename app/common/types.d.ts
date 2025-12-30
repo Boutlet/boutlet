@@ -1,4 +1,4 @@
-import type { Avatar } from '@prisma/client';
+import type { Avatar, Comment, User } from '@prisma/client';
 import type { ObjectId } from 'mongoose';
 
 import type { useRootLoaderData } from '~/hooks/use-root-loader-data';
@@ -36,6 +36,8 @@ export type WaitFor = ReturnType<typeof useWaitForStatus>['waitFor'];
 export type Translation = ReturnType<typeof useRootLoaderData>['t'];
 export type Language = ReturnType<typeof useRootLoaderData>['language'];
 export type ClientAvatar = ToJson<Avatar>;
+export type ClientUser = ToJson<User> & { currentAvatar: ClientAvatar | null };
+export type ClientComment = ToJson<Comment> & { author: ClientUser };
 
 // * Serialized 직렬화 타입 추론
 // NOTE: React Router 프레임워크가 처리하는 Serialize 타입 추론을 단순화 시킨 버전

@@ -11,10 +11,10 @@ model Comment {
 
   // 스레드 위치
   socialId String
-  rootId   String? // 최상위 댓글 id(최상위면 자기 자신 id), 대댓글 정렬/페이징용
+  rootId   String? // 최상위 댓글 id(최상위면 없음), 대댓글 정렬/페이징용
   parentId String? // null 이면 최상위
   depth    Int     @default(0) // 0 = 최상위, 1+ = 대댓글 깊이
-  path     String  @db.VarChar(2048) // materialized path: "0001.0003.0002" 같은 점 표기
+  path     String? @db.VarChar(2048) // materialized path: "0001.0003.0002" 같은 점 표기
 
   // 내용(plain text 권장)
   content String? @db.Text // deleted 시 null 로 두고 톰스톤 렌더링

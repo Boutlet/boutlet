@@ -19,3 +19,6 @@ export const DEFAULT_CURRENCY = Currency.USD; // 기본 통화
 export const MIN_PANEL_WIDTH = 360;
 export const MAX_PANEL_WIDTH = 840;
 export const DEFAULT_SIDE_PANEL_WIDTH = 460;
+
+// * 한번에 불러오는 코멘트 수
+export const COMMENTS_PAGE_SIZE = 40;

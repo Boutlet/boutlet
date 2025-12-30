@@ -5,18 +5,19 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 
 interface Props {
   social: ClientSocial;
-  onClick: (soc: ClientSocial) => void;
+  onClick: (soc: ClientSocial, refresh: () => void) => void;
+  refreshSocial: () => void;
 }
 
-export default function FeedComment({ social, onClick }: Props) {
+export default function FeedComment({ social, onClick, refreshSocial }: Props) {
   return (
     <Button
-      size="icon-sm"
+      size="sm"
       variant="ghost"
-      className="gap-1.5 text-muted-foreground hover:bg-primary/5 hover:text-primary"
+      className="w-fit shrink-0 grow-0 gap-1.5 px-2 text-muted-foreground hover:bg-primary/5 hover:text-primary"
       onClick={(e) => {
         e.stopPropagation();
-        onClick(social);
+        onClick(social, refreshSocial);
       }}
     >
       <HiOutlineChatBubbleOvalLeft className="size-5" />

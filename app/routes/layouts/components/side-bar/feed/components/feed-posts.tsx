@@ -16,7 +16,7 @@ import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { bts, cn, formatQuery } from '~/lib/utils';
+import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 
 import FeedCommentDialog from './feed-actions/components/feed-comment-dialog';
@@ -32,7 +32,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   const [language] = useLanguage();
   const [, setQueries] = useQueries<{ feed?: string }>();
 
-  // 뉴스 클릭
+  // 포스트 클릭
   const { feedTab, posts, addPosts, postsCursor, setPostsCursor, setListScroll } = feed;
   const handleClick = (social: ClientSocial) => {
     flushSync(() => {
@@ -84,7 +84,12 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   // * 코멘트 다이얼로그
   const [commentDialogOpen, setCommentDialogOpen] = useState(false);
   const [selectedSocial, setSelectedSocial] = useState<ClientSocial | null>(null);
-  const handleCommentOpen = (social: ClientSocial) => {
+  const [refreshSelectedSocial, setRefreshSelectedSocial] = useState<() => void>(
+    () => null,
+  );
+  const handleCommentOpen = (social: ClientSocial, refreshSocial: () => void) => {
+    refreshSocial();
+    setRefreshSelectedSocial(() => refreshSocial);
     setSelectedSocial(social);
     setCommentDialogOpen(true);
   };
@@ -99,6 +104,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
         open={commentDialogOpen}
         onOpenChange={setCommentDialogOpen}
         social={selectedSocial}
+        refreshSocial={refreshSelectedSocial}
       />
       {posts.map((item) => (
         <FeedPostItem
@@ -127,7 +133,7 @@ interface FeedPostItemProps {
   item: ClientSocial;
   language: Language;
   onClick: (social: ClientSocial) => void;
-  onCommentClick: (social: ClientSocial) => void;
+  onCommentClick: (social: ClientSocial, refreshSocial: () => void) => void;
   className?: string;
 }
 
@@ -140,6 +146,26 @@ const FeedPostItem = ({
 }: FeedPostItemProps) => {
   const { t } = useRootLoaderData();
   const { blocks } = item.structure;
+  const [social, setSocial] = useState<ClientSocial>(item);
+  const fetchSocial = async () => {
+    try {
+      const res = await fetchJson<ClientSocial>(`/api/socials/${bts(item._id)}`);
+      if ((res as any).message) {
+        throw new Error((res as any).message);
+      }
+      return res;
+    } catch (error) {
+      console.error('Failed to fetch social:', error);
+      return null;
+    }
+  };
+  const refreshSocial = () => {
+    fetchSocial().then((updatedSocial) => {
+      if (updatedSocial) {
+        setSocial(updatedSocial as unknown as ClientSocial);
+      }
+    });
+  };
 
   const ref = useRef<HTMLParagraphElement>(null);
   const [isClamped, setIsClamped] = useState<boolean | null>(null);
@@ -232,7 +258,12 @@ const FeedPostItem = ({
           </div>
         )}
       </div>
-      <FeedActions social={item} onCommentClick={onCommentClick} className="mt-3" />
+      <FeedActions
+        social={social}
+        onCommentClick={onCommentClick}
+        refreshSocial={refreshSocial}
+        className="mt-3"
+      />
     </article>
   );
 };
