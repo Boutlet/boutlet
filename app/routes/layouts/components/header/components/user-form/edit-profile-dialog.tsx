@@ -11,6 +11,7 @@ import {
   USER_NAME_REGEX,
 } from '~/common/regex';
 import type { ClientAvatar } from '~/common/types';
+import LoadingCheck from '~/components/motion/icons/loading-check';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -27,7 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useAvatarUpload } from '~/hooks/use-avatar/user-avatar-upload';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
-import { cn, fetchJson } from '~/lib/utils';
+import { cn, debounce, fetchJson } from '~/lib/utils';
 
 import EditAvatarDialog from './edit-avatar-dialog';
 
@@ -55,7 +56,21 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
         method: 'GET',
         credentials: 'include',
       });
-      setAvatars(avatarList);
+      const sortedAvatars = avatarList
+        .slice()
+        .sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        );
+      if (user?.currentAvatarId) {
+        const currentAvatarIndex = sortedAvatars.findIndex(
+          (avatar) => avatar.id === user.currentAvatarId,
+        );
+        if (currentAvatarIndex > 0) {
+          const [currentAvatar] = sortedAvatars.splice(currentAvatarIndex, 1);
+          sortedAvatars.unshift(currentAvatar);
+        }
+      }
+      setAvatars(sortedAvatars);
     } catch (error) {
       console.error('Failed to fetch avatars:', error);
       setAvatars([]);
@@ -73,7 +88,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   const onSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    // 간단 검증(원하면 더 엄격하게)
+    // 간단 검증
     if (!/^image\//.test(f.type)) return;
     setFile(f);
     e.currentTarget.value = '';
@@ -104,9 +119,11 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isUploading || isCompleting) return;
+  // 프로필 수정 제출
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const handleSubmit = debounce(async () => {
+    if (isUploading || isCompleting || isSubmitting) return;
+    setIsSubmitting(true);
     try {
       const values = getValues();
       const response = await fetchJson<{ message?: string }>('/api/user', {
@@ -131,8 +148,10 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
       onOpenChange(false);
     } catch (error) {
       console.error('Profile update failed:', error);
+    } finally {
+      setIsSubmitting(false);
     }
-  };
+  }, 300);
 
   const { control, getValues, reset } = useForm<Pick<User, 'name' | 'bio'>>({
     defaultValues: {
@@ -270,7 +289,13 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
             </DragScroll>
           </div>
 
-          <form className="flex shrink-0 grow flex-col" onSubmit={handleSubmit}>
+          <form
+            className="flex shrink-0 grow flex-col"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSubmit();
+            }}
+          >
             {/* 이름 */}
             <div className="mt-10">
               <Controller
@@ -383,15 +408,22 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                 variant="outline"
                 onClick={() => onOpenChange(false)}
               >
-                취소
+                {t.words.cancel}
               </Button>
               <Button
                 type="submit"
                 size="lg"
                 variant="primary"
-                disabled={isUploading || isCompleting}
+                disabled={isUploading || isCompleting || isSubmitting}
               >
-                저장
+                {isSubmitting && (
+                  <LoadingCheck
+                    checked={false}
+                    isLoading={isSubmitting}
+                    className="pr-4"
+                  />
+                )}
+                {t.words.save}
               </Button>
             </div>
           </form>
@@ -402,7 +434,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
         open={editAvatarDialogOpen}
         onOpenChange={setEditAvatarDialogOpen}
         file={file}
-        isUploading={isUploading}
+        isUploading={isUploading || isCompleting}
         onUpload={handleUpload}
       />
     </Dialog>

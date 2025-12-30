@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 import { AiOutlineZoomIn, AiOutlineZoomOut } from 'react-icons/ai';
 
+import LoadingCheck from '~/components/motion/icons/loading-check';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
 import { Slider } from '~/components/ui/slider';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 interface Props {
@@ -25,6 +27,7 @@ export default function EditAvatarDialog({
   onUpload,
   className,
 }: Props) {
+  const { t } = useRootLoaderData();
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -54,7 +57,7 @@ export default function EditAvatarDialog({
       >
         <div className="flex h-full flex-col">
           <div className="shrink-0 px-4">
-            <h1 className="text-xl font-medium">이미지 수정</h1>
+            <h1 className="text-xl font-medium">{t.profile.editPhoto}</h1>
           </div>
           {imageSrc && (
             <div className="mt-4 flex shrink-0 grow flex-col items-center justify-center gap-4 sm:grow-0">
@@ -91,7 +94,7 @@ export default function EditAvatarDialog({
           )}
           <div className="flex shrink-0 grow items-end justify-between px-4">
             <Button size="lg" variant="outline" onClick={() => onOpenChange(false)}>
-              취소
+              {t.words.cancel}
             </Button>
             <Button
               size="lg"
@@ -99,7 +102,10 @@ export default function EditAvatarDialog({
               onClick={() => onUpload(imageSrc!, croppedAreaPixels!)}
               disabled={isUploading}
             >
-              적용
+              {isUploading && (
+                <LoadingCheck checked={false} isLoading={isUploading} className="pr-4" />
+              )}
+              {t.words.apply}
             </Button>
           </div>
         </div>

@@ -108,7 +108,7 @@ export default function Profile() {
             <>
               {user && (
                 <DropdownMenuGroup>
-                  <DropdownMenuItem className="flex flex-col items-start justify-between gap-4 pb-4 focus:bg-transparent">
+                  <DropdownMenuItem className="flex flex-col items-start justify-between gap-4 focus:bg-transparent">
                     <div className="flex items-center gap-3.5">
                       <Avatar
                         src={user?.currentAvatar?.largeUrl}
@@ -130,6 +130,9 @@ export default function Profile() {
                         )}
                       </div>
                     </div>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      {user.email}
+                    </p>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="min-h-10 pl-2"

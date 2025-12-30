@@ -84,6 +84,9 @@ export default function MobileProfile() {
               </div>
             </div>
           </div>
+          <p className="mt-4 px-5 text-sm font-medium text-muted-foreground">
+            {user.email}
+          </p>
           <div
             className="mt-8 flex h-12 items-center justify-between px-5"
             onClick={() => setEditProfileDialogOpen(true)}
