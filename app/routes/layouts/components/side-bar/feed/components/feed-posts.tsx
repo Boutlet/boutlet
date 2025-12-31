@@ -180,18 +180,16 @@ const FeedPostItem = ({
     });
   };
 
+  // 본문 클램프
   const ref = useRef<HTMLParagraphElement>(null);
   const [isClamped, setIsClamped] = useState<boolean | null>(null);
   const [clamp, setClamp] = useState(true);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
     const observer = new ResizeObserver(() => {
       setIsClamped(el.scrollHeight > el.clientHeight);
     });
-
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -200,7 +198,7 @@ const FeedPostItem = ({
     <article
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-col items-start rounded-xl bg-background shadow-xs hover:bg-accent/60 dark:shadow-none dark:hover:bg-background/40',
+        'flex h-full w-full flex-col items-start rounded-xl bg-background shadow-xs dark:shadow-none',
         'gap-2 px-4 py-5 @sm:gap-3 @sm:px-5 @sm:py-6 @lg:gap-4 @2xl:px-8 @2xl:py-7 @3xl:gap-5 @3xl:px-8.5 @3xl:py-8',
         className,
       )}
@@ -218,7 +216,7 @@ const FeedPostItem = ({
           className="size-10"
         />
         <div className="flex flex-col gap-1">
-          <div className="flex items-baseline gap-2.5">
+          <div className="flex items-baseline gap-1.5">
             <h4 className="text-sm font-semibold">{item.author.name}</h4>
             {item.author.handle && (
               <p className="text-xs text-muted-foreground">@{item.author.handle}</p>

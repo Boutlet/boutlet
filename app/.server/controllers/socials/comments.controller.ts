@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from 'react-router';
+import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
 import {
   InvalidException,
@@ -12,9 +12,9 @@ import {
   type FindCommentSchema,
   findCommentsSchema,
 } from '~/.server/schemas/comment';
-import { addComment } from '~/.server/services/comments/add-comment.service';
-import { findCommentList } from '~/.server/services/comments/comment-list.service';
 import { userIdFromSession } from '~/.server/services/session.service';
+import { addComment } from '~/.server/services/socials/add-comment.service';
+import { findCommentList } from '~/.server/services/socials/comment-list.service';
 
 export const commentsLoader = async ({ params, request }: LoaderFunctionArgs) => {
   const { id } = params;
@@ -26,7 +26,7 @@ export const commentsLoader = async ({ params, request }: LoaderFunctionArgs) =>
   return findCommentList({ socialId: id, limit, offset });
 };
 
-export const commentsAction = async ({ params, request }: LoaderFunctionArgs) => {
+export const commentsAction = async ({ params, request }: ActionFunctionArgs) => {
   const { id } = params;
   if (!id) throw new InvalidException('Social ID is required');
   const userId = await userIdFromSession(request);

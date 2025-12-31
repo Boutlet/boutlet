@@ -11,17 +11,19 @@ interface Props {
 
 export default function FeedComment({ social, onClick, refreshSocial }: Props) {
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      className="w-fit shrink-0 grow-0 gap-1.5 px-2 text-muted-foreground hover:bg-primary/5 hover:text-primary"
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick(social, refreshSocial);
-      }}
-    >
-      <HiOutlineChatBubbleOvalLeft className="size-5" />
-      {social.commentCount > 0 && <p className="text-sm">{social.commentCount}</p>}
-    </Button>
+    <div className="shrink-0 grow">
+      <Button
+        size="sm"
+        variant="ghost"
+        className="w-fit gap-1.5 rounded-xl px-2 text-muted-foreground hover:bg-primary/5 hover:text-primary"
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick(social, refreshSocial);
+        }}
+      >
+        <HiOutlineChatBubbleOvalLeft className="size-5" />
+        {social.commentCount > 0 && <p className="text-sm">{social.commentCount}</p>}
+      </Button>
+    </div>
   );
 }

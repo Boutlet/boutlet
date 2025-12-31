@@ -9,18 +9,19 @@ interface AddCommentArgs {
 }
 
 export const addComment = async ({ userId, socialId, content }: AddCommentArgs) => {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true },
-  });
+  const [user, social] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    }),
+    prisma.social.findUnique({
+      where: { id: socialId },
+      select: { id: true },
+    }),
+  ]);
   if (!user) {
     throw new NotFoundException('User not found');
   }
-
-  const social = await prisma.social.findUnique({
-    where: { id: socialId },
-    select: { id: true },
-  });
   if (!social) {
     throw new NotFoundException('Social post not found');
   }

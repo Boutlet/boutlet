@@ -342,7 +342,7 @@ export default function FeedCommentDialog({
               {(social.commentCount > 0 || comments?.length > 0) && (
                 <div className="space-y-4 rounded-2xl bg-accent/50 px-4 py-5 dark:bg-accent/40">
                   {comments === null &&
-                    Array.from({ length: Math.min(social.commentCount - 1, 4) }).map(
+                    Array.from({ length: Math.min(social.commentCount - 1, 9) }).map(
                       (_, i) => <CommentSkeleton key={i} />,
                     )}
                   {comments?.map((comment) => (

@@ -2,6 +2,7 @@ import type { FromSchema } from 'json-schema-to-ts';
 
 import { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
+import { REACTION_KINDS } from '~/routes/layouts/components/side-bar/feed/components/feed-actions/data/reactions';
 
 export const socialsLoaderSchema = {
   type: 'object',
@@ -98,3 +99,18 @@ export const socialsByIdsLoaderSchema = {
 } as const;
 
 export type SocialsByIdsLoaderSchema = FromSchema<typeof socialsByIdsLoaderSchema>;
+
+export const addReactionSchema = {
+  type: 'object',
+  properties: {
+    reactionKind: {
+      type: 'string',
+      enum: Object.keys(REACTION_KINDS),
+      description: '반응 종류',
+    },
+  },
+  required: ['reactionKind'],
+  additionalProperties: false,
+} as const;
+
+export type AddReactionSchema = FromSchema<typeof addReactionSchema>;
