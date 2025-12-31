@@ -52,7 +52,7 @@ export const registerLoader = async ({ request }: LoaderFunctionArgs) => {
     return redirect('/');
   }
 
-  return { t, registerInfo, privacyKo, privacyEn, privacyJa, termsKo, termsEn, termsJa };
+  return { t, registerInfo, termsKo, termsEn, termsJa, privacyKo, privacyEn, privacyJa };
 };
 
 export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {

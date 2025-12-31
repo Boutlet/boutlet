@@ -53,7 +53,7 @@ export default function ChatHeader({
           render={(props) => (
             <Button
               variant="ghost"
-              className="shrink-1 grow-1 justify-start truncate"
+              className="shrink grow justify-start truncate"
               disabled={isStreaming}
               {...props}
             >
