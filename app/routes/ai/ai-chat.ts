@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
-import { aiChatAction, aiChatLoader } from '~/.server/controllers/ai.controller';
+import { aiChatAction, aiChatLoader } from '~/.server/controllers/ai/ai.controller';
 import { control } from '~/.server/lib/utils';
 
 export const loader = async (args: LoaderFunctionArgs) => {

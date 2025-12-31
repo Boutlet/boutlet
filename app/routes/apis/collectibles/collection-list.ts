@@ -1,6 +1,6 @@
 import type { LoaderFunctionArgs } from 'react-router';
 
-import { collectionListLoader } from '~/.server/controllers/collections.controller';
+import { collectionListLoader } from '~/.server/controllers/collectibles/collections.controller';
 import { control } from '~/.server/lib/utils';
 
 export const loader = async (args: LoaderFunctionArgs) => {

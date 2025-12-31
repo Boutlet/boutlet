@@ -4,17 +4,17 @@ import {
   InvalidException,
   MethodNotAllowedException,
   UnauthorizedException,
-} from '../lib/exceptions';
-import { validateFormData, validateSearchParams } from '../lib/utils';
+} from '~/.server/lib/exceptions';
+import { validateFormData, validateSearchParams } from '~/.server/lib/utils';
 import {
   type CommentSocialSchema,
   commentSocialSchema,
   type FindCommentSchema,
   findCommentsSchema,
-} from '../schemas/comment';
-import { addComment } from '../services/comments/add-comment.service';
-import { findCommentList } from '../services/comments/comment-list.service';
-import { userIdFromSession } from '../services/session.service';
+} from '~/.server/schemas/comment';
+import { addComment } from '~/.server/services/comments/add-comment.service';
+import { findCommentList } from '~/.server/services/comments/comment-list.service';
+import { userIdFromSession } from '~/.server/services/session.service';
 
 export const commentsLoader = async ({ params, request }: LoaderFunctionArgs) => {
   const { id } = params;

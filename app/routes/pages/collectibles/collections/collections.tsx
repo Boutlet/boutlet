@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
 
-import { collectionsPageLoader } from '~/.server/controllers/collections.controller';
+import { collectionsPageLoader } from '~/.server/controllers/collectibles/collections.controller';
 import { control } from '~/.server/lib/utils';
 import { OrderBy } from '~/common/constants';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';

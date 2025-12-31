@@ -1,23 +1,22 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
-import { Exchange } from '~/common/constants';
-
-import { InvalidException, NotFoundException } from '../lib/exceptions';
-import { localize } from '../lib/localization';
-import { validateSearchParams } from '../lib/utils';
-import type { CryptoJson } from '../locales/types';
+import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
+import { localize } from '~/.server/lib/localization';
+import { validateSearchParams } from '~/.server/lib/utils';
+import type { CryptoJson } from '~/.server/locales/types';
 import {
   type AssetStatsLoader,
   assetStatsLoaderSchema,
   type CryptoLoader,
   cryptoLoaderSchema,
-} from '../schemas/markets';
-import { findTickers } from '../services/exchanges/tickers.service';
+} from '~/.server/schemas/markets';
+import { findTickers } from '~/.server/services/exchanges/tickers.service';
 import {
   findAssetStatById,
   searchAssetStats,
-} from '../services/markets/asset-stats.service';
-import { assetWithBookmarks } from '../services/markets/asset-with-bookmarks.service';
+} from '~/.server/services/markets/asset-stats.service';
+import { assetWithBookmarks } from '~/.server/services/markets/asset-with-bookmarks.service';
+import { Exchange } from '~/common/constants';
 
 const DEFAULT_LIMIT = 40;
 const EXCHANGES = [

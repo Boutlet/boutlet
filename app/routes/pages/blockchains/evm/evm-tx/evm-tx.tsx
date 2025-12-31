@@ -8,7 +8,7 @@ import {
   useLoaderData,
 } from 'react-router';
 
-import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
+import { blockchainLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { evmTxClientLoader } from '~/client/evm.client';
 import { parseTokenLogs } from '~/lib/evm/parse-tx-logs';
@@ -70,7 +70,6 @@ export default function EvmTx() {
           setIsLoadingTx(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseTx]);
   useEffect(() => {
     if (promiseReceipt && promiseReceipt instanceof Promise) {
@@ -86,7 +85,6 @@ export default function EvmTx() {
           setIsLoadingReceipt(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseReceipt]);
 
   const isLoading = isLoadingTx || isLoadingReceipt;
@@ -95,10 +93,12 @@ export default function EvmTx() {
   const [block, setBlock] = useState<Block | null>(null);
   useEffect(() => {
     if (tx && tx.blockNumber) {
-      setBlock(null);
-      withEvmProviderRetry(network, evmGetBlock, [tx.blockNumber]).then((data) => {
-        document.startViewTransition(() => {
-          setBlock(data);
+      requestAnimationFrame(() => {
+        setBlock(null);
+        withEvmProviderRetry(network, evmGetBlock, [tx.blockNumber]).then((data) => {
+          document.startViewTransition(() => {
+            setBlock(data);
+          });
         });
       });
     }

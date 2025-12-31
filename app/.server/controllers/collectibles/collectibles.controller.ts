@@ -1,25 +1,24 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
-import { OrderBy } from '~/common/constants';
-import { formatQuery } from '~/lib/utils';
-
-import { localize } from '../lib/localization';
-import { validateSearchParams } from '../lib/utils';
-import type { DiscoverJson } from '../locales/types';
+import { localize } from '~/.server/lib/localization';
+import { validateSearchParams } from '~/.server/lib/utils';
+import type { DiscoverJson } from '~/.server/locales/types';
 import {
   type CollectiblesLoader,
   collectiblesLoaderSchema,
   type DiscoverLoader,
   discoverLoaderSchema,
-} from '../schemas/collectibles';
+} from '~/.server/schemas/collectibles';
 import {
   findCollectibleById,
   searchCollectibles,
-} from '../services/collectibles/collectibles.service';
+} from '~/.server/services/collectibles/collectibles.service';
 import {
   findCollectionsByIds,
   searchCollections,
-} from '../services/collectibles/collections.service';
+} from '~/.server/services/collectibles/collections.service';
+import { OrderBy } from '~/common/constants';
+import { formatQuery } from '~/lib/utils';
 
 const DEFAULT_LIMIT = 30;
 

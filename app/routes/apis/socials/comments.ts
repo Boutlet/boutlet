@@ -3,7 +3,7 @@ import type { ActionFunctionArgs } from 'react-router';
 import {
   commentsAction,
   commentsLoader,
-} from '~/.server/controllers/comments.controller';
+} from '~/.server/controllers/socials/comments.controller';
 import { control } from '~/.server/lib/utils';
 
 export const loader = async (args: ActionFunctionArgs) => {

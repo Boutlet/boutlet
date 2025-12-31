@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
 
-import { explorerLoader } from '~/.server/controllers/blockchains.controller';
+import { explorerLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { Network } from '~/common/network';
 import useQueries from '~/hooks/use-queries';

@@ -1,8 +1,8 @@
 import { type ActionFunctionArgs } from 'react-router';
 
-import { MethodNotAllowedException } from '../lib/exceptions';
-import { validateFormData } from '../lib/utils';
-import { type HealthCheck, healthCheckSchema } from '../schemas/health';
+import { MethodNotAllowedException } from '~/.server/lib/exceptions';
+import { validateFormData } from '~/.server/lib/utils';
+import { type HealthCheck, healthCheckSchema } from '~/.server/schemas/health';
 
 export const healthAction = async ({ request }: ActionFunctionArgs) => {
   switch (request.method) {

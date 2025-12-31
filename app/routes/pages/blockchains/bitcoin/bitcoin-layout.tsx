@@ -4,7 +4,7 @@ import {
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
 
-import { bitcoinLayoutLoader } from '~/.server/controllers/blockchains.controller';
+import { bitcoinLayoutLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { shouldRevalidateBySearchParams } from '~/lib/utils';
 

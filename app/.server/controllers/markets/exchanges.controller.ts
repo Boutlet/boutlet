@@ -1,14 +1,14 @@
 import type { LoaderFunctionArgs } from 'react-router';
 
-import { validateSearchParams } from '../lib/utils';
+import { validateSearchParams } from '~/.server/lib/utils';
 import {
   type CandleListLoader,
   candleListLoaderSchema,
   type TickerListLoader,
   tickerListLoaderSchema,
-} from '../schemas/exchanges';
-import { getCandles } from '../services/exchanges/candles.service';
-import { findTickers } from '../services/exchanges/tickers.service';
+} from '~/.server/schemas/exchanges';
+import { getCandles } from '~/.server/services/exchanges/candles.service';
+import { findTickers } from '~/.server/services/exchanges/tickers.service';
 
 export const tickerListLoader = async ({ request }: LoaderFunctionArgs) => {
   const { exchanges, markets, type, pairs, bases, quotes } =

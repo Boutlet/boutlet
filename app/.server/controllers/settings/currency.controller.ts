@@ -1,11 +1,10 @@
 import { type ActionFunctionArgs } from 'react-router';
 
+import { MethodNotAllowedException } from '~/.server/lib/exceptions';
+import { toJson, validateFormData } from '~/.server/lib/utils';
+import { type UpdateCurrency, updateCurrencySchema } from '~/.server/schemas/currency';
+import { currencyCookie } from '~/.server/services/cookie.service';
 import type { Currency } from '~/common/config';
-
-import { MethodNotAllowedException } from '../lib/exceptions';
-import { toJson, validateFormData } from '../lib/utils';
-import { type UpdateCurrency, updateCurrencySchema } from '../schemas/currency';
-import { currencyCookie } from '../services/cookie.service';
 
 export const currencyAction = async ({ request }: ActionFunctionArgs) => {
   switch (request.method) {

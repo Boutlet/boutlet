@@ -11,7 +11,7 @@ import {
 import {
   registerAction,
   registerLoader,
-} from '~/.server/controllers/register.controller';
+} from '~/.server/controllers/users/register.controller';
 import { control } from '~/.server/lib/utils';
 import { ValidityStatus } from '~/common/constants';
 import {

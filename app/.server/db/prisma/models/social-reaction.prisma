@@ -4,7 +4,9 @@ enum ReactionKind {
   laugh // 😂
   wow // 😮
   sad // 😢
+  party // 🥳
   angry // 😡
+  fire // 🔥
   eyes // 👀
   checked // ☑️
   rocket // 🚀

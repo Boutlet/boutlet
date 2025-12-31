@@ -9,7 +9,7 @@ import {
   useLoaderData,
 } from 'react-router';
 
-import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
+import { blockchainLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { bitcoinBlockClientLoader } from '~/client/bitcoin.client';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -107,7 +107,6 @@ export default function BitcoinBlockPage() {
           setIsLoadingBlock(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseBlock]);
   useEffect(() => {
     if (block && block.tx_count && startIndex !== null) {

@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
-import { MethodNotAllowedException } from '../lib/exceptions';
-import { validateJsonData, validateSearchParams } from '../lib/utils';
+import { MethodNotAllowedException } from '~/.server/lib/exceptions';
+import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
 import {
   type AiPromptSchema,
   aiPromptSchema,
@@ -15,17 +15,17 @@ import {
   getAiMessageListSchema,
   type UpdateAiChatSchema,
   updateAiChatSchema,
-} from '../schemas/ai';
+} from '~/.server/schemas/ai';
 import {
   deleteAiChat,
   findAiChat,
   searchAiChatList,
   searchAiMessageList,
   updateAiChat,
-} from '../services/ai/ai-chat.service';
-import { setAiMessageFeedback } from '../services/ai/ai-message.service';
-import { aiPromptStream } from '../services/ai/prompt.service';
-import { visitorIdFromSession } from '../services/session.service';
+} from '~/.server/services/ai/ai-chat.service';
+import { setAiMessageFeedback } from '~/.server/services/ai/ai-message.service';
+import { aiPromptStream } from '~/.server/services/ai/prompt.service';
+import { visitorIdFromSession } from '~/.server/services/session.service';
 
 // * AI 프롬프트 입력 (스트림 응답)
 export const aiPromptLoader = async ({ request }: LoaderFunctionArgs) => {

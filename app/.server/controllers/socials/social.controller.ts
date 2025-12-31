@@ -1,19 +1,19 @@
 import type { LoaderFunctionArgs } from 'react-router';
 
-import { InvalidException, NotFoundException } from '../lib/exceptions';
-import { validateSearchParams } from '../lib/utils';
+import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
+import { validateSearchParams } from '~/.server/lib/utils';
 import {
   type SocialsByIdsLoaderSchema,
   socialsByIdsLoaderSchema,
   type SocialsLoaderSchema,
   socialsLoaderSchema,
-} from '../schemas/social';
+} from '~/.server/schemas/social';
 import {
   findSocialById,
   searchNews,
   searchNewsByIds,
   searchSocials,
-} from '../services/socials/socials.service';
+} from '~/.server/services/socials/socials.service';
 
 const DEFAULT_LIMIT = 20;
 

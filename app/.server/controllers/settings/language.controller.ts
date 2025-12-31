@@ -1,11 +1,10 @@
 import { type ActionFunctionArgs } from 'react-router';
 
+import { MethodNotAllowedException } from '~/.server/lib/exceptions';
+import { toJson, validateFormData } from '~/.server/lib/utils';
 import { type UpdateLanguage, updateLanguageSchema } from '~/.server/schemas/language';
+import { languageCookie } from '~/.server/services/cookie.service';
 import type { Language } from '~/common/config';
-
-import { MethodNotAllowedException } from '../lib/exceptions';
-import { toJson, validateFormData } from '../lib/utils';
-import { languageCookie } from '../services/cookie.service';
 
 export const languageAction = async ({ request }: ActionFunctionArgs) => {
   switch (request.method) {

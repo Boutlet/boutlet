@@ -1,27 +1,26 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
-import { Network } from '~/common/network';
-
-import { localize } from '../lib/localization';
-import { validateSearchParams } from '../lib/utils';
-import type { ExplorerJson } from '../locales/types';
+import { localize } from '~/.server/lib/localization';
+import { validateSearchParams } from '~/.server/lib/utils';
+import type { ExplorerJson } from '~/.server/locales/types';
 import {
   type EvmWalletHistoryLoader,
   evmWalletHistoryLoaderSchema,
-} from '../schemas/blockchain';
-import { getLidoApr } from '../services/blockchain/beacon.service';
+} from '~/.server/schemas/blockchain';
+import { getLidoApr } from '~/.server/services/blockchain/beacon.service';
 import {
   getBitcoinDifficulty,
   getBitcoinHashrate,
   getBitcoinLatestBlocks,
   getBitcoinMempool,
   getBitcoinRecommendedFee,
-} from '../services/blockchain/bitcoin.service';
-import { getEvmLatestBlocks } from '../services/blockchain/evm.service';
+} from '~/.server/services/blockchain/bitcoin.service';
+import { getEvmLatestBlocks } from '~/.server/services/blockchain/evm.service';
 import {
   moralisWalletHistory,
   moralisWalletStats,
-} from '../services/moralis/moralis-wallet.service';
+} from '~/.server/services/moralis/moralis-wallet.service';
+import { Network } from '~/common/network';
 
 export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinBlocks = getBitcoinLatestBlocks();

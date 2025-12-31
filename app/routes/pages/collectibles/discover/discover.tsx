@@ -1,4 +1,3 @@
-/* eslint-disable jsx-a11y/tabindex-no-positive */
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -10,7 +9,7 @@ import {
   useLocation,
 } from 'react-router';
 
-import { discoverLoader } from '~/.server/controllers/collectibles.controller';
+import { discoverLoader } from '~/.server/controllers/collectibles/collectibles.controller';
 import { control } from '~/.server/lib/utils';
 import { OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
@@ -158,7 +157,6 @@ export default function DiscoverPage() {
     } else if (!query.details && open) {
       handleClose();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
 
   // * 무한 스크롤

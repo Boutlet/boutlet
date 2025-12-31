@@ -5,21 +5,20 @@ import {
   redirectDocument,
 } from 'react-router';
 
+import prisma from '~/.server/db/prisma/prisma';
+import {
+  InvalidException,
+  MethodNotAllowedException,
+  UnauthorizedException,
+} from '~/.server/lib/exceptions';
+import { validateJsonData } from '~/.server/lib/utils';
+import { type UpdateUser, updateUserSchema } from '~/.server/schemas/user';
+import { clearUserSession, userIdFromSession } from '~/.server/services/session.service';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
   START_LETTER_REGEX,
   USER_NAME_REGEX,
 } from '~/common/regex';
-
-import prisma from '../db/prisma/prisma';
-import {
-  InvalidException,
-  MethodNotAllowedException,
-  UnauthorizedException,
-} from '../lib/exceptions';
-import { validateJsonData } from '../lib/utils';
-import { type UpdateUser, updateUserSchema } from '../schemas/user';
-import { clearUserSession, userIdFromSession } from '../services/session.service';
 
 export const userLogout = async ({ request }: LoaderFunctionArgs) => {
   const setCookie = await clearUserSession(request);

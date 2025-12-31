@@ -7,7 +7,7 @@ import {
   useLoaderData,
 } from 'react-router';
 
-import { evmLoader } from '~/.server/controllers/blockchains.controller';
+import { evmLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { Skeleton } from '~/components/ui/skeleton';
 import { mergeMeta } from '~/lib/meta';

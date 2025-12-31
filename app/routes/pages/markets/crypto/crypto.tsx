@@ -8,7 +8,7 @@ import {
   useLoaderData,
 } from 'react-router';
 
-import { cryptoLoader } from '~/.server/controllers/markets.controller';
+import { cryptoLoader } from '~/.server/controllers/markets/markets.controller';
 import { control } from '~/.server/lib/utils';
 import { MIN, OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';

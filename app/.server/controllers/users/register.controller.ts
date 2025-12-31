@@ -1,5 +1,20 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from 'react-router';
 
+import prisma from '~/.server/db/prisma/prisma';
+import { ForbiddenException } from '~/.server/lib/exceptions';
+import { localize } from '~/.server/lib/localization';
+import { delRedis, getRedisJson, RedisDB } from '~/.server/lib/redis';
+import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
+import type { RegisterJson } from '~/.server/locales/types';
+import {
+  type CheckHandleLoader,
+  checkHandleLoaderSchema,
+  type RegisterAction,
+  registerActionSchema,
+} from '~/.server/schemas/register';
+import { userSession } from '~/.server/services/session.service';
+import { registerUser } from '~/.server/services/user/user-register.service';
+import { getVisitor } from '~/.server/services/visitor/visitor.service';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
   NO_CONSECUTIVE_UNDERSCORES,
@@ -14,22 +29,6 @@ import privacyKo from '~/docs/privacy.ko.md?raw';
 import termsEn from '~/docs/terms.en.md?raw';
 import termsJa from '~/docs/terms.ja.md?raw';
 import termsKo from '~/docs/terms.ko.md?raw';
-
-import prisma from '../db/prisma/prisma';
-import { ForbiddenException } from '../lib/exceptions';
-import { localize } from '../lib/localization';
-import { delRedis, getRedisJson, RedisDB } from '../lib/redis';
-import { validateJsonData, validateSearchParams } from '../lib/utils';
-import type { RegisterJson } from '../locales/types';
-import {
-  type CheckHandleLoader,
-  checkHandleLoaderSchema,
-  type RegisterAction,
-  registerActionSchema,
-} from '../schemas/register';
-import { userSession } from '../services/session.service';
-import { registerUser } from '../services/user/user-register.service';
-import { getVisitor } from '../services/visitor/visitor.service';
 
 export interface RegisterInfo {
   oauth: 'naver' | 'google';

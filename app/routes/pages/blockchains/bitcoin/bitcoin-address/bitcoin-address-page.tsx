@@ -12,7 +12,7 @@ import {
   useLoaderData,
 } from 'react-router';
 
-import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
+import { blockchainLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { bitcoinAddressClientLoader } from '~/client/bitcoin.client';
 import { calcSatsFromUtxos } from '~/lib/bitcoin/bitcoin';
@@ -76,7 +76,6 @@ export default function BitcoinAddressPage() {
           setIsLoadingAddressInfo(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseAddressInfo]);
   useEffect(() => {
     if (promiseUtxos && promiseUtxos instanceof Promise) {
@@ -93,7 +92,6 @@ export default function BitcoinAddressPage() {
           setIsLoadingUtxos(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseUtxos]);
   useEffect(() => {
     if (promiseTxs && promiseTxs instanceof Promise) {
@@ -109,7 +107,6 @@ export default function BitcoinAddressPage() {
           setIsLoadingTxs(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseTxs]);
 
   return (

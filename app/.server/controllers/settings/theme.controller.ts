@@ -1,11 +1,10 @@
 import type { ActionFunctionArgs } from 'react-router';
 
+import { InvalidException, MethodNotAllowedException } from '~/.server/lib/exceptions';
+import { localizedError } from '~/.server/lib/localization';
+import { themeCookie } from '~/.server/services/cookie.service';
 import { isTheme, Theme } from '~/hooks/use-theme';
 import { replaceT } from '~/lib/utils';
-
-import { InvalidException, MethodNotAllowedException } from '../lib/exceptions';
-import { localizedError } from '../lib/localization';
-import { themeCookie } from '../services/cookie.service';
 
 export const themeAction = async ({ request }: ActionFunctionArgs) => {
   switch (request.method) {

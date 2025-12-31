@@ -1,9 +1,9 @@
 import { type ActionFunctionArgs } from 'react-router';
 
-import { MethodNotAllowedException } from '../lib/exceptions';
-import { toJson, validateJsonData } from '../lib/utils';
-import { type CryptoTicker, cryptoTickerSchema } from '../schemas/cookie';
-import { cryptoTickerCookie } from '../services/cookie.service';
+import { MethodNotAllowedException } from '~/.server/lib/exceptions';
+import { toJson, validateJsonData } from '~/.server/lib/utils';
+import { type CryptoTicker, cryptoTickerSchema } from '~/.server/schemas/cookie';
+import { cryptoTickerCookie } from '~/.server/services/cookie.service';
 
 export const cryptoTickerAction = async ({ request }: ActionFunctionArgs) => {
   switch (request.method) {

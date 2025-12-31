@@ -60,6 +60,8 @@ export const searchSocials = async ({
   const filter = (() => {
     const filters: string[] = [];
     switch (orderBy) {
+      default:
+        break;
     }
     if (types && types.length > 0) {
       filters.push(`type IN [${types.map((t) => `"${t}"`).join(', ')}]`);
@@ -187,6 +189,11 @@ export const searchSocials = async ({
           currentAvatar: true,
         },
       },
+      reactions: {
+        include: {
+          user: true,
+        },
+      },
     },
     orderBy: pgOrderBy as any,
   });
@@ -258,6 +265,8 @@ export const searchNews = async ({
   const filter = (() => {
     const filters: string[] = [];
     switch (orderBy) {
+      default:
+        break;
     }
     if (types && types.length > 0) {
       filters.push(`type IN [${types.map((t) => `"${t}"`).join(', ')}]`);
@@ -450,6 +459,11 @@ export const findSocialById = async (_id: string | Types.ObjectId) => {
         author: {
           include: {
             currentAvatar: true,
+          },
+        },
+        reactions: {
+          include: {
+            user: true,
           },
         },
       },

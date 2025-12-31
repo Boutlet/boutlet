@@ -8,7 +8,7 @@ import {
   useLoaderData,
 } from 'react-router';
 
-import { blockchainLoader } from '~/.server/controllers/blockchains.controller';
+import { blockchainLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import { evmBlockClientLoader } from '~/client/evm.client';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -69,7 +69,6 @@ export default function EvmBlockPage() {
           setIsLoadingBlock(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseBlock]);
 
   // * 페이지네이션

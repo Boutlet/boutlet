@@ -1,12 +1,10 @@
-import { OrderBy } from '~/common/constants';
-import type { Lean } from '~/common/types';
-import { randomInt } from '~/lib/utils';
-
-import CollectionModel, { type Collection } from '../db/mongoose/models/collection';
-import { InvalidException, NotFoundException } from '../lib/exceptions';
-import { localize } from '../lib/localization';
-import { validateSearchParams } from '../lib/utils';
-import type { CollectionsJson } from '../locales/types';
+import CollectionModel, {
+  type Collection,
+} from '~/.server/db/mongoose/models/collection';
+import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
+import { localize } from '~/.server/lib/localization';
+import { validateSearchParams } from '~/.server/lib/utils';
+import type { CollectionsJson } from '~/.server/locales/types';
 import {
   type CollectionActivityListLoader,
   collectionActivityListLoaderSchema,
@@ -14,9 +12,12 @@ import {
   collectionListLoaderSchema,
   type CollectionPageLoader,
   collectionPageLoaderSchema,
-} from '../schemas/collections';
-import { searchCollectionActivities } from '../services/collectibles/collection-activity.service';
-import { searchCollections } from '../services/collectibles/collections.service';
+} from '~/.server/schemas/collections';
+import { searchCollectionActivities } from '~/.server/services/collectibles/collection-activity.service';
+import { searchCollections } from '~/.server/services/collectibles/collections.service';
+import { OrderBy } from '~/common/constants';
+import type { Lean } from '~/common/types';
+import { randomInt } from '~/lib/utils';
 
 const DEFAULT_LIMIT = 15;
 

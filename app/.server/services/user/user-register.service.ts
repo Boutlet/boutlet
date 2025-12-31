@@ -1,6 +1,6 @@
 import { CredentialKind } from '@prisma/client';
 
-import type { RegisterInfo } from '~/.server/controllers/register.controller';
+import type { RegisterInfo } from '~/.server/controllers/users/register.controller';
 import prisma from '~/.server/db/prisma/prisma';
 import { AlreadyExistsException, NotFoundException } from '~/.server/lib/exceptions';
 

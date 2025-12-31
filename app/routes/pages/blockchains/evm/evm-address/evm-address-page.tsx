@@ -7,7 +7,7 @@ import {
   useLoaderData,
 } from 'react-router';
 
-import { evmAddressLoader } from '~/.server/controllers/blockchains.controller';
+import { evmAddressLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { control } from '~/.server/lib/utils';
 import type { MoralisWalletHistory } from '~/.server/services/moralis/types/moralis-wallet-history';
 import type { MoralisWalletStats } from '~/.server/services/moralis/types/moralis-wallet-stats';
@@ -75,7 +75,6 @@ export default function EvmAddressPage() {
           setIsLoadingWalletHistory(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseWalletHistory]);
   useEffect(() => {
     if (promiseWalletStats && promiseWalletStats instanceof Promise) {
@@ -95,7 +94,6 @@ export default function EvmAddressPage() {
           setIsLoadingWalletStats(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseWalletStats]);
 
   const isContract = useMemo(() => {
