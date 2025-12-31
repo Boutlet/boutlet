@@ -250,8 +250,8 @@ export default function FeedCommentDialog({
   });
 
   useEffect(() => {
-    // console.log('refreshSocial', refreshSocial);
-  }, [refreshSocial]);
+    // console.log('comments', comments);
+  }, [comments]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -472,7 +472,12 @@ function CommentItem({ comment }: CommentItemProps) {
             {getTimeAgo(comment.createdAt, language)}
           </p>
         </div>
-        <p ref={ref} className={cn('text-sm text-foreground', { 'line-clamp-2': clamp })}>
+        <p
+          ref={ref}
+          className={cn('text-sm wrap-break-word whitespace-pre-wrap text-foreground', {
+            'line-clamp-2': clamp,
+          })}
+        >
           {comment.content}
         </p>
         {(isClamped === null || isClamped) && (

@@ -1,5 +1,6 @@
 import prisma from '~/.server/db/prisma/prisma';
 import { NotFoundException } from '~/.server/lib/exceptions';
+import { normalizeComment } from '~/.server/lib/normalize-text';
 
 interface AddCommentArgs {
   userId: string;
@@ -28,7 +29,7 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
     const created = await tx.comment.create({
       data: {
         socialId,
-        content,
+        content: normalizeComment(content),
         authorId: userId,
       },
       include: {
