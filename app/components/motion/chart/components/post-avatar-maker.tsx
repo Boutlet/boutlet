@@ -94,7 +94,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
                     height: avatarSize,
                   }}
                 >
-                  <LazyImage src={post.author.currentAvatar.largeUrl} />
+                  <LazyImage src={post.author.currentAvatar?.largeUrl} />
                 </div>
               ))}
 

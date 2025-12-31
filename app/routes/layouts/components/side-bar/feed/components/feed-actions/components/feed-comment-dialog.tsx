@@ -1,3 +1,4 @@
+import { Loader } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
@@ -140,6 +141,7 @@ export default function FeedCommentDialog({
   // * 오픈 포커스 및 높이 조절
   const isDesktop = useDesktopQuery();
   const focus = () => {
+    if (!user) return;
     requestAnimationFrame(() => {
       setClamp(true);
       const el = textAreaRef.current;
@@ -203,7 +205,7 @@ export default function FeedCommentDialog({
   });
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!textAreaRef.current) return;
+    if (!user || !textAreaRef.current) return;
     const formData = new FormData(e.currentTarget);
     const content = (formData.get('content') as string).trim();
     if (!content) return;
@@ -265,7 +267,7 @@ export default function FeedCommentDialog({
             <div className="flex flex-col gap-4 px-2">
               <div className="flex items-center gap-2.5">
                 <Avatar
-                  src={social.author?.currentAvatar.largeUrl}
+                  src={social.author?.currentAvatar?.largeUrl}
                   fallback={
                     social.author?.currentAvatar?.blurhash ? (
                       <AvatarBlurhash hash={social.author.currentAvatar.blurhash} />
@@ -390,13 +392,14 @@ export default function FeedCommentDialog({
             onCompositionStart={() => setIsComposing(true)}
             onCompositionEnd={() => setIsComposing(false)}
             onFocus={() => setIsFocused(true)}
-            placeholder={t.words.commentPlaceholder}
+            placeholder={user ? t.words.commentPlaceholder : t.words.commentNeedsLogin}
             className={cn(
               'h-9 w-full resize-none text-base outline-none placeholder:text-muted-foreground md:text-sm',
               { hidden: isLoading },
             )}
+            disabled={!user}
           />
-          {isLoading && <div className="grow">Loading...</div>}
+          {isLoading && <div className="grow" />}
           <div className="flex h-full items-end">
             <Tooltip>
               <TooltipTrigger
@@ -404,10 +407,14 @@ export default function FeedCommentDialog({
                   <Button
                     {...props}
                     type="submit"
-                    disabled={isEmpty || isLoading}
+                    disabled={isEmpty || isLoading || !user}
                     className="ml-3 px-3 tracking-tight"
                   >
-                    <FaArrowUpLong className="size-3.5" />
+                    {isLoading ? (
+                      <Loader className="size-3.5 animate-spin" />
+                    ) : (
+                      <FaArrowUpLong className="size-3.5" />
+                    )}
                   </Button>
                 )}
               />
@@ -425,16 +432,30 @@ interface CommentItemProps {
 }
 
 function CommentItem({ comment }: CommentItemProps) {
+  const { t } = useRootLoaderData();
   const [language] = useLanguage();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [isClamped, setIsClamped] = useState<boolean | null>(null);
+  const [clamp, setClamp] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      setIsClamped(el.scrollHeight > el.clientHeight);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <BlurFadeInContent className="flex h-auto gap-3" key={comment.id}>
       <Avatar
-        src={comment.author?.currentAvatar.largeUrl}
+        src={comment.author?.currentAvatar?.largeUrl}
         fallback={
           comment.author?.currentAvatar?.blurhash ? (
             <AvatarBlurhash hash={comment.author.currentAvatar.blurhash} />
           ) : (
-            comment.author.name.substring(0, 2)
+            <CgProfile className="text-muted-foreground/90" />
           )
         }
         className="mt-1 size-8"
@@ -451,7 +472,24 @@ function CommentItem({ comment }: CommentItemProps) {
             {getTimeAgo(comment.createdAt, language)}
           </p>
         </div>
-        <div className="text-sm text-foreground">{comment.content}</div>
+        <p ref={ref} className={cn('text-sm text-foreground', { 'line-clamp-2': clamp })}>
+          {comment.content}
+        </p>
+        {(isClamped === null || isClamped) && (
+          <div className="flex w-full justify-start">
+            <Button
+              variant="link"
+              size="xs"
+              className="h-5 px-0 text-brand"
+              onClick={(e) => {
+                e.stopPropagation();
+                setClamp(false);
+              }}
+            >
+              {t.words.readMore}
+            </Button>
+          </div>
+        )}
       </div>
     </BlurFadeInContent>
   );

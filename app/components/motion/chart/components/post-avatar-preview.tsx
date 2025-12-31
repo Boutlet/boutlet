@@ -82,7 +82,7 @@ const PostItem = ({ item, language, onClick, className }: FeedPostItemProps) => 
         <div className="flex items-center gap-1.5">
           <Avatar
             size="xs"
-            src={item.author.currentAvatar.largeUrl}
+            src={item.author.currentAvatar?.largeUrl}
             fallback={item.author.name.substring(0, 2)}
           />
           <h4 className="text-sm font-semibold">{item.author.name}</h4>
