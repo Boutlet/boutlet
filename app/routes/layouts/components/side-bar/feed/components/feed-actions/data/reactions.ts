@@ -1,16 +1,14 @@
-import { ReactionKind } from '@prisma/client';
-
-export const REACTION_KINDS: { [key in ReactionKind]?: string } = {
-  [ReactionKind.like]: '👍',
-  [ReactionKind.love]: '❤️',
-  [ReactionKind.laugh]: '😂',
-  // [ReactionKind.wow]: '😮',
-  [ReactionKind.sad]: '😢',
+export const REACTION_KINDS: { [key: string]: string } = {
+  ['like']: '👍',
+  ['love']: '❤️',
+  ['laugh']: '😂',
+  // ['wow']: '😮',
+  ['sad']: '😢',
   ['party']: '🥳',
   ['fire']: '🔥',
-  [ReactionKind.eyes]: '👀',
-  [ReactionKind.checked]: '☑️',
-  [ReactionKind.rocket]: '🚀',
-  [ReactionKind.angry]: '😡',
-  // [ReactionKind.moon]: '🌕',
+  ['eyes']: '👀',
+  ['checked']: '☑️',
+  ['rocket']: '🚀',
+  ['angry']: '😡',
+  // ['moon']: '🌕',
 };

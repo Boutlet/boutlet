@@ -19,8 +19,8 @@ export default function FeedActions({
   className,
 }: Props) {
   return (
-    <div className={cn('flex w-full items-end justify-between gap-3', className)}>
-      <div className={cn('flex grow items-end gap-3')}>
+    <div className={cn('flex w-full items-end justify-between gap-2 t:gap-3', className)}>
+      <div className={cn('flex grow items-end gap-2 t:gap-3')}>
         {/* 댓글 */}
         <FeedComment
           social={social}
