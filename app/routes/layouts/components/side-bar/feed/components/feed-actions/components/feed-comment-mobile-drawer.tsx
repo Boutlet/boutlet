@@ -111,23 +111,22 @@ export default function FeedCommentMobileDrawer({
     }
   };
 
-  // * 오픈 포커스 및 높이 조절
+  // * 오픈 블러 및 높이 조절
   const isDesktop = useDesktopQuery();
-  const focus = () => {
-    if (!user) return;
+  const blur = () => {
     requestAnimationFrame(() => {
       const el = textAreaRef.current;
-      if (!el) return focus();
+      if (!el) return blur();
       requestAnimationFrame(() => {
-        textAreaRef.current?.focus();
+        textAreaRef.current?.blur();
+        setIsFocused(false);
       });
     });
   };
 
-  // * 다이얼로그 오픈 시 초기화
   useEffect(() => {
     if (open && !isDesktop) {
-      focus();
+      blur();
       if (social && social.commentCount > 0) {
         setComments(null);
         setOffset(0);
