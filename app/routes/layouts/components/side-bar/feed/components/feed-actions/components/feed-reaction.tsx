@@ -9,8 +9,9 @@ import {
 } from '~/components/ui/dropdown-menu';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn, debounce } from '~/lib/utils';
+import { cn, debounce, toComma } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/reactions';
 
 import { REACTION_KINDS } from '../data/reactions';
@@ -127,7 +128,11 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
             }}
           >
             {REACTION_KINDS[kind]}
-            {count > 1 && <span className="text-xs text-muted-foreground">{count}</span>}
+            {count > 1 && (
+              <span className="text-xs tracking-tight text-muted-foreground">
+                {toComma(count)}
+              </span>
+            )}
           </Button>
         ))}
         <ReactionEmoji
@@ -180,7 +185,7 @@ function ReactionEmoji({
         side="bottom"
         sideOffset={6}
         align="center"
-        className="w-46 min-w-46 p-2.5"
+        className="w-51 min-w-51 p-2.5 t:w-46 t:min-w-46"
       >
         <div className="flex flex-wrap">
           {Object.entries(REACTION_KINDS).map(([kind, emoji], i) => (
@@ -209,11 +214,13 @@ function EmojiReactionButton({
   reactionKind: string;
   onClick: (reactionKind: string) => void;
 }) {
+  const isDesktop = useDesktopQuery();
+
   return (
     <Button
       variant="ghost"
-      size="icon-fit"
-      className="text-lg"
+      size={isDesktop ? 'icon-fit' : 'icon-lg-fit'}
+      className={isDesktop ? 'text-lg' : 'text-xl'}
       aria-description={reactionKind}
       onClick={(e) => {
         e.stopPropagation();

@@ -241,7 +241,7 @@ export default function FeedCommentMobileDrawer({
               {(social.commentCount > 0 || comments?.length > 0) && (
                 <div className="space-y-4 rounded-2xl px-4 py-5">
                   {comments === null &&
-                    Array.from({ length: Math.min(social.commentCount - 1, 4) }).map(
+                    Array.from({ length: Math.min(social.commentCount - 1, 9) }).map(
                       (_, i) => <CommentSkeleton key={i} />,
                     )}
                   {comments?.map((comment) => (
@@ -384,7 +384,7 @@ function CommentItem({ comment }: CommentItemProps) {
             <Button
               variant="link"
               size="xs"
-              className="h-5 px-0 text-brand"
+              className="h-4 px-0 text-brand"
               onClick={(e) => {
                 e.stopPropagation();
                 setClamp(false);

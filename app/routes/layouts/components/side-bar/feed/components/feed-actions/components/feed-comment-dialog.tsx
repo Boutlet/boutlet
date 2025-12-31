@@ -485,7 +485,7 @@ function CommentItem({ comment }: CommentItemProps) {
             <Button
               variant="link"
               size="xs"
-              className="h-5 px-0 text-brand"
+              className="h-4 px-0 text-brand"
               onClick={(e) => {
                 e.stopPropagation();
                 setClamp(false);
