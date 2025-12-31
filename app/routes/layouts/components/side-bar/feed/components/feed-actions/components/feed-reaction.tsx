@@ -1,4 +1,3 @@
-import type { ReactionKind } from '@prisma/client';
 import { useEffect, useState } from 'react';
 import { MdOutlineAddReaction } from 'react-icons/md';
 
@@ -25,11 +24,8 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
   const { user } = useRootLoaderData();
 
   // * 반응
-  const [reactions, setReactions] = useState<Record<ReactionKind, number>>(() => {
-    const initialReactions: Record<ReactionKind, number> = {} as Record<
-      ReactionKind,
-      number
-    >;
+  const [reactions, setReactions] = useState<Record<string, number>>(() => {
+    const initialReactions: Record<string, number> = {} as Record<string, number>;
     social.reactions.forEach((reaction) => {
       if (REACTION_KINDS[reaction.kind] === undefined) return;
       initialReactions[reaction.kind] = initialReactions[reaction.kind]
@@ -38,15 +34,14 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
     });
     const sortedReactions = Object.fromEntries(
       Object.entries(initialReactions).sort((a, b) => b[1] - a[1]),
-    ) as Record<ReactionKind, number>;
+    ) as Record<string, number>;
     return sortedReactions;
   });
   const reactionsLength = Object.keys(reactions).length;
-  const [myReactionKinds, setMyReactionKinds] = useState<Set<ReactionKind>>(() => {
+  const [myReactionKinds, setMyReactionKinds] = useState<Set<string>>(() => {
+    if (!user) return new Set<string>();
     return new Set(
-      social.reactions
-        .filter((r) => r.user.id === user.id)
-        .map((r) => r.kind as ReactionKind),
+      social.reactions.filter((r) => r.user.id === user.id).map((r) => r.kind),
     );
   });
 
@@ -56,7 +51,7 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
       refreshSocial();
     }
   });
-  const addReaction = debounce(async (reactionKind: ReactionKind) => {
+  const addReaction = debounce(async (reactionKind: string) => {
     if (isLoading || !REACTION_KINDS[reactionKind]) return;
     if (myReactionKinds.has(reactionKind)) return;
     fetcher.submit(
@@ -71,12 +66,12 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
         : 1;
       const sortedReactions = Object.fromEntries(
         Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
-      ) as Record<ReactionKind, number>;
+      ) as Record<string, number>;
       return sortedReactions;
     });
     setMyReactionKinds((prev) => new Set(prev).add(reactionKind));
   }, 200);
-  const removeReaction = debounce(async (reactionKind: ReactionKind) => {
+  const removeReaction = debounce(async (reactionKind: string) => {
     if (isLoading || !REACTION_KINDS[reactionKind]) return;
     if (!myReactionKinds.has(reactionKind)) return;
     fetcher.submit(
@@ -93,7 +88,7 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
       }
       const sortedReactions = Object.fromEntries(
         Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
-      ) as Record<ReactionKind, number>;
+      ) as Record<string, number>;
       return sortedReactions;
     });
     setMyReactionKinds((prev) => {
@@ -102,7 +97,8 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
       return newSet;
     });
   }, 200);
-  const handleReaction = (reactionKind: ReactionKind) => {
+  const handleReaction = (reactionKind: string) => {
+    if (!user) return;
     if (myReactionKinds.has(reactionKind)) return removeReaction(reactionKind);
     addReaction(reactionKind);
   };
@@ -122,15 +118,15 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
             className={cn(
               'w-fit shrink-0 grow-0 gap-1.25 rounded-xl bg-accent/80 px-2.5 text-sm hover:bg-brand/12 dark:bg-accent/40 dark:hover:bg-brand/10',
               {
-                'bg-brand/12 dark:bg-brand/10': myReactionKinds.has(kind as ReactionKind),
+                'bg-brand/12 dark:bg-brand/10': myReactionKinds.has(kind),
               },
             )}
             onClick={(e) => {
               e.stopPropagation();
-              handleReaction(kind as ReactionKind);
+              handleReaction(kind);
             }}
           >
-            {REACTION_KINDS[kind as ReactionKind]}
+            {REACTION_KINDS[kind]}
             {count > 1 && <span className="text-xs text-muted-foreground">{count}</span>}
           </Button>
         ))}
@@ -151,7 +147,7 @@ function ReactionEmoji({
   className,
   iconClassName,
 }: {
-  onReaction: (reactionKind: ReactionKind) => void;
+  onReaction: (reactionKind: string) => void;
   size?: 'xs' | 'sm' | 'md';
   className?: string;
   iconClassName?: string;
@@ -191,7 +187,7 @@ function ReactionEmoji({
             <EmojiReactionButton
               key={i}
               emoji={emoji}
-              reactionKind={kind as ReactionKind}
+              reactionKind={kind}
               onClick={(reactionKind) => {
                 close();
                 onReaction(reactionKind);
@@ -210,8 +206,8 @@ function EmojiReactionButton({
   onClick,
 }: {
   emoji: string;
-  reactionKind: ReactionKind;
-  onClick: (reactionKind: ReactionKind) => void;
+  reactionKind: string;
+  onClick: (reactionKind: string) => void;
 }) {
   return (
     <Button

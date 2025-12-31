@@ -64,7 +64,7 @@ export default memo(function SideBar({
     <section
       className={cn(
         'h-[calc(100vh-var(--header-m-h))] t:h-[calc(100vh-var(--header-t-h))] d:h-[calc(100vh-var(--header-d-h))]',
-        'sticky top-[var(--header-m-h)] right-0 z-50 t:top-[var(--header-t-h)] d:top-[var(--header-d-h)]',
+        'sticky top-(--header-m-h) right-0 z-50 t:top-(--header-t-h) d:top-(--header-d-h)',
         'hidden shrink-0 bg-background d:block',
       )}
     >
@@ -124,9 +124,9 @@ export default memo(function SideBar({
                   render={(props) => (
                     <SideTab value={SideBarTab.FEED} {...props}>
                       {tab === SideBarTab.FEED ? (
-                        <MessageFill className="h-6 w-6 p-[1px] pb-[0px]" />
+                        <MessageFill className="h-6 w-6 p-px pb-0" />
                       ) : (
-                        <Message className="h-6 w-6 p-[1px] pb-[0px]" />
+                        <Message className="h-6 w-6 p-px pb-0" />
                       )}
                     </SideTab>
                   )}
@@ -145,9 +145,9 @@ export default memo(function SideBar({
                   render={(props) => (
                     <SideTab value={SideBarTab.AI} {...props}>
                       {tab === SideBarTab.AI ? (
-                        <AiSparkleFill className="h-6 w-6 p-[1px]" />
+                        <AiSparkleFill className="h-6 w-6 p-px" />
                       ) : (
-                        <AiSparkle className="h-6 w-6 p-[1px]" />
+                        <AiSparkle className="h-6 w-6 p-px" />
                       )}
                     </SideTab>
                   )}
@@ -168,9 +168,9 @@ export default memo(function SideBar({
                   render={(props) => (
                     <SideTab value={SideBarTab.ALERT} {...props}>
                       {tab === SideBarTab.ALERT ? (
-                        <BellFill className="h-6 w-6 p-[1px]" />
+                        <BellFill className="h-6 w-6 p-px" />
                       ) : (
-                        <Bell className="h-6 w-6 p-[1px]" />
+                        <Bell className="h-6 w-6 p-px" />
                       )}
                     </SideTab>
                   )}

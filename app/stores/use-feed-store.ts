@@ -72,7 +72,7 @@ interface FeedStore {
 }
 
 export const useFeedStore = create<FeedStore>((set, get) => ({
-  feedTab: FeedTab.INSIGHTS,
+  feedTab: FeedTab.POSTS,
   handleFeedTabChange: (value) => set({ feedTab: value }),
   social: null,
   prevSocialId: null,
