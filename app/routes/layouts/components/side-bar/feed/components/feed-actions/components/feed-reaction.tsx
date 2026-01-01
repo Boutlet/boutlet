@@ -14,6 +14,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce, toComma } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/reactions';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useStreamStore } from '~/stores/use-stream-store';
 
 import { REACTION_KINDS } from '../data/reactions';
 
@@ -103,9 +104,44 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
     addReaction(reactionKind);
   };
 
+  // * 스트림 업데이트 반영
+  const streamStore = useStreamStore();
   useEffect(() => {
-    // console.log('social', social);
-  }, [social]);
+    if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
+    requestAnimationFrame(() => {
+      const updatedSocial = streamStore.updatedSocials[social.id];
+      // 업데이트된 소셜의 리액션으로 상태 갱신, 기존 정렬 순서 유지하고 변경된 값은 후순위
+      const updatedReactions: Record<string, number> = {} as Record<string, number>;
+      updatedSocial.reactions.forEach((reaction) => {
+        if (REACTION_KINDS[reaction.kind] === undefined) return;
+        updatedReactions[reaction.kind] = updatedReactions[reaction.kind]
+          ? updatedReactions[reaction.kind] + 1
+          : 1;
+      });
+      const newReactions: Record<string, number> = {} as Record<string, number>;
+      // 기존 리액션 순서대로 값 복사
+      Object.keys(reactions).forEach((kind) => {
+        if (updatedReactions[kind] !== undefined) {
+          newReactions[kind] = updatedReactions[kind];
+          delete updatedReactions[kind];
+        }
+      });
+      // 남은 리액션들은 후순위로 추가
+      Object.keys(updatedReactions).forEach((kind) => {
+        newReactions[kind] = updatedReactions[kind];
+      });
+      setReactions(newReactions);
+      // 내 리액션 갱신
+      setMyReactionKinds(
+        new Set(
+          updatedSocial.reactions
+            .filter((r) => r.user.id === user?.id)
+            .map((r) => r.kind),
+        ),
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore.updatedSocials]);
 
   return (
     <div className="flex shrink grow-8">
