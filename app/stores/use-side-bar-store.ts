@@ -45,6 +45,10 @@ interface SideBarStore {
   handleWidthChange: (value: number, fetch?: boolean) => void;
   handlePositionChange: (value: SideBarPosition, fetch?: boolean) => void;
   closeTab: (fetch?: boolean) => void;
+
+  // 로그인 다이얼로그
+  loginOpen: boolean;
+  handleLoginOpenChange: (value: boolean) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -72,4 +76,6 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
     set({ tab: null });
     if (fetch) debouncedFetchSideBar({ tab: null });
   },
+  loginOpen: false,
+  handleLoginOpenChange: (value) => set({ loginOpen: value }),
 }));

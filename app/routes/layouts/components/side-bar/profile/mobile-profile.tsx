@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronRight } from 'react-icons/md';
@@ -13,6 +13,7 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import EditProfileDialog from '../../header/components/user-form/edit-profile-dialog';
 import LoginForm from '../../header/components/user-form/login-form';
@@ -34,15 +35,9 @@ export default function MobileProfile() {
   }, [language]);
 
   // * 로그인/회원가입 다이얼로그
-  const [userDialog, setUserDialog] = useState<'login' | null>(null);
-  const dialogOpen = useMemo(() => Boolean(userDialog), [userDialog]);
-  const handleDialogOpenChange = (status: 'login' | null | boolean) => {
-    if (status === true) return;
-    if (status === false) {
-      setUserDialog(null);
-    } else {
-      setUserDialog(status);
-    }
+  const sideBarStore = useSideBarStore();
+  const handleDialogOpenChange = (isOpen: boolean) => {
+    sideBarStore.handleLoginOpenChange(isOpen);
   };
 
   // * 프로필 수정 다이얼로그
@@ -88,7 +83,7 @@ export default function MobileProfile() {
             {user.email}
           </p>
           <div
-            className="mt-8 flex h-12 items-center justify-between px-5"
+            className="mt-4 flex h-12 items-center justify-between px-5"
             onClick={() => setEditProfileDialogOpen(true)}
           >
             {t.profile.editProfile}
@@ -99,7 +94,7 @@ export default function MobileProfile() {
       {!user && (
         <div className="w-full px-5">
           <div className="grid grid-cols-1 gap-2 pb-2">
-            <Button variant="primary" onClick={() => handleDialogOpenChange('login')}>
+            <Button variant="primary" onClick={() => handleDialogOpenChange(true)}>
               {t.header.login.login}
             </Button>
           </div>
@@ -201,7 +196,7 @@ export default function MobileProfile() {
           <Separator className="mt-8" />
           <div
             className="mt-8 flex h-12 items-center justify-between px-5"
-            onClick={() => handleDialogOpenChange('login')}
+            onClick={() => handleDialogOpenChange(true)}
           >
             {t.header.session.anotherAccount}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
@@ -217,8 +212,11 @@ export default function MobileProfile() {
       )}
 
       {/* 로그인/회원가입 다이얼로그 */}
-      <UserFormDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
-        {userDialog === 'login' && <LoginForm />}
+      <UserFormDialog
+        open={sideBarStore.loginOpen}
+        onOpenChange={sideBarStore.handleLoginOpenChange}
+      >
+        <LoginForm />
       </UserFormDialog>
 
       {/* 프로필 수정 다이얼로그 */}

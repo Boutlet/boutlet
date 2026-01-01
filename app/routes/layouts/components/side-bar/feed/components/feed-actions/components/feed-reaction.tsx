@@ -13,6 +13,7 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce, toComma } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/reactions';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { REACTION_KINDS } from '../data/reactions';
 
@@ -95,8 +96,9 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
       return newSet;
     });
   }, 200);
+  const sideBarStore = useSideBarStore();
   const handleReaction = (reactionKind: string) => {
-    if (!user) return;
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
     if (myReactionKinds.has(reactionKind)) return removeReaction(reactionKind);
     addReaction(reactionKind);
   };

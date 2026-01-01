@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
@@ -20,6 +20,7 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import EditProfileDialog from './user-form/edit-profile-dialog';
 import LoginForm from './user-form/login-form';
@@ -52,16 +53,10 @@ export default function Profile() {
   }, [language]);
 
   // * 로그인/회원가입 다이얼로그
-  const [userDialog, setUserDialog] = useState<'login' | null>(null);
-  const dialogOpen = useMemo(() => Boolean(userDialog), [userDialog]);
-  const handleDialogOpenChange = (status: 'login' | null | boolean) => {
-    if (status === true) return;
+  const sideBarStore = useSideBarStore();
+  const handleDialogOpenChange = (isOpen: boolean) => {
     if (open) setOpen(false);
-    if (status === false) {
-      setUserDialog(null);
-    } else {
-      setUserDialog(status);
-    }
+    sideBarStore.handleLoginOpenChange(isOpen);
   };
 
   // * 프로필 수정 다이얼로그
@@ -144,10 +139,7 @@ export default function Profile() {
               )}
               {!user && (
                 <DropdownMenuGroup className="grid grid-cols-1 gap-2 pb-2">
-                  <Button
-                    variant="primary"
-                    onClick={() => handleDialogOpenChange('login')}
-                  >
+                  <Button variant="primary" onClick={() => handleDialogOpenChange(true)}>
                     {t.header.login.login}
                   </Button>
                 </DropdownMenuGroup>
@@ -217,7 +209,7 @@ export default function Profile() {
                   <DropdownMenuGroup>
                     <DropdownMenuItem
                       className="min-h-10 pl-2"
-                      onClick={() => handleDialogOpenChange('login')}
+                      onClick={() => handleDialogOpenChange(true)}
                     >
                       {t.header.session.anotherAccount}
                     </DropdownMenuItem>
@@ -298,8 +290,11 @@ export default function Profile() {
       </DropdownMenu>
 
       {/* 로그인/회원가입 다이얼로그 */}
-      <UserFormDialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
-        {userDialog === 'login' && <LoginForm />}
+      <UserFormDialog
+        open={sideBarStore.loginOpen}
+        onOpenChange={sideBarStore.handleLoginOpenChange}
+      >
+        <LoginForm />
       </UserFormDialog>
 
       {/* 프로필 수정 다이얼로그 */}
