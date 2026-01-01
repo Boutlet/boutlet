@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { HiOutlineChatBubbleOvalLeft } from 'react-icons/hi2';
 
 import { Button } from '~/components/ui/button';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import { useStreamStore } from '~/stores/use-stream-store';
 
 interface Props {
   social: ClientSocial;
@@ -10,6 +12,20 @@ interface Props {
 }
 
 export default function FeedComment({ social, onClick, refreshSocial }: Props) {
+  const [commentCount, setCommentCount] = useState(social.commentCount);
+
+  // * 스트림 업데이트 반영
+  const streamStore = useStreamStore();
+  useEffect(() => {
+    if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
+    console.log('updatedPosts', streamStore.updatedSocials[social.id]);
+    requestAnimationFrame(() => {
+      const updatedSocial = streamStore.updatedSocials[social.id];
+      setCommentCount(updatedSocial.commentCount);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore.updatedSocials]);
+
   return (
     <div className="shrink-0 grow">
       <Button
@@ -22,7 +38,7 @@ export default function FeedComment({ social, onClick, refreshSocial }: Props) {
         }}
       >
         <HiOutlineChatBubbleOvalLeft className="size-5" />
-        {social.commentCount > 0 && <p className="text-sm">{social.commentCount}</p>}
+        {commentCount > 0 && <p className="text-sm">{commentCount}</p>}
       </Button>
     </div>
   );

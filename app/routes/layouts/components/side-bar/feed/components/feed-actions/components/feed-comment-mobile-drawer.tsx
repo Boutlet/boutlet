@@ -21,6 +21,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/comments';
+import { useStreamStore } from '~/stores/use-stream-store';
 
 interface Props {
   open: boolean;
@@ -168,7 +169,15 @@ export default function FeedCommentMobileDrawer({
     if (data?.items?.length > 0) {
       setComments((prev) => {
         if (prev) {
-          return [...prev, ...(data.items as unknown as ClientComment[])];
+          const noDupMap = new Map<string, ClientComment>();
+          prev.forEach((c) => noDupMap.set(c.id, c));
+          data.items.forEach((c) => noDupMap.set(c.id, c as unknown as ClientComment));
+          const noDupComments = Array.from(noDupMap.values());
+          return noDupComments
+            .concat(data.items as unknown as ClientComment[])
+            .sort(
+              (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+            );
         }
         return data.items as unknown as ClientComment[];
       });
@@ -219,6 +228,29 @@ export default function FeedCommentMobileDrawer({
       setIsFocused(false);
     }
   });
+
+  // * 스트림 업데이트 반영
+  const streamStore = useStreamStore();
+  useEffect(() => {
+    if (!social?.id) return;
+    if (!streamStore.addedComments || !streamStore.addedComments[social?.id]) return;
+    requestAnimationFrame(() => {
+      const newComments = streamStore.addedComments[social.id];
+      setComments((prev) => {
+        if (prev) {
+          const noDupMap = new Map<string, ClientComment>();
+          prev.forEach((c) => noDupMap.set(c.id, c));
+          newComments.forEach((c) => noDupMap.set(c.id, c as unknown as ClientComment));
+          const noDupComments = Array.from(noDupMap.values());
+          return noDupComments.sort(
+            (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+          );
+        }
+        return newComments as unknown as ClientComment[];
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore.addedComments]);
 
   useEffect(() => {
     // console.log('comments', comments);

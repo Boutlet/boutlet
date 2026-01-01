@@ -1,3 +1,4 @@
+import type { loader as commentsListLoader } from '~/routes/apis/socials/comments';
 import type {
   loader as newsListLoader,
   loader as socialListLoader,
@@ -14,5 +15,10 @@ export type ClientSocial = Exclude<
 
 export type ClientNews = Exclude<
   Awaited<ReturnType<typeof newsListLoader>>,
+  Response
+>['items'][number];
+
+export type ClientComment = Exclude<
+  Awaited<ReturnType<typeof commentsListLoader>>,
   Response
 >['items'][number];

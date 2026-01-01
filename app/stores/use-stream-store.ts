@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 
 interface CryptoResearchMessage {
   assetId: string;
@@ -14,6 +14,8 @@ interface StreamStore {
   handleAddCryptoResearch: (research: CryptoResearchMessage) => void;
   updatedSocials: { [id: string]: ClientSocial };
   handleSetUpdatedSocials: (socials: ClientSocial[]) => void;
+  addedComments: { [id: string]: ClientComment[] };
+  handleSetAddedComments: (data: { [id: string]: ClientComment[] }) => void;
 }
 
 export const useStreamStore = create<StreamStore>((set) => ({
@@ -32,5 +34,10 @@ export const useStreamStore = create<StreamStore>((set) => ({
         },
         {} as { [id: string]: ClientSocial },
       ),
+    })),
+  addedComments: {},
+  handleSetAddedComments: (data) =>
+    set(() => ({
+      addedComments: data,
     })),
 }));

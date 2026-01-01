@@ -14,7 +14,7 @@ import {
 } from '~/.server/schemas/comment';
 import { userIdFromSession } from '~/.server/services/session.service';
 import { addComment } from '~/.server/services/socials/add-comment.service';
-import { findCommentList } from '~/.server/services/socials/comment-list.service';
+import { findCommentList } from '~/.server/services/socials/comments.service';
 
 export const commentsLoader = async ({ params, request }: LoaderFunctionArgs) => {
   const { id } = params;

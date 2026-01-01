@@ -25,6 +25,12 @@ export default function useStream() {
         }
         break;
       }
+      case StreamTopic.COMMENTS_ADDED: {
+        if (data?.data?.addedSocialComments) {
+          store.handleSetAddedComments(data.data.addedSocialComments);
+        }
+        break;
+      }
       case StreamTopic.SOCIAL_COMMENT_ADDED:
       case StreamTopic.SOCIAL_COMMENT_REMOVED:
       case StreamTopic.SOCIAL_REACTION_ADDED:
