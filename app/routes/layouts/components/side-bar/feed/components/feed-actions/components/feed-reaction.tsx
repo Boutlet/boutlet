@@ -65,10 +65,7 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
       newReactions[reactionKind] = newReactions[reactionKind]
         ? newReactions[reactionKind] + 1
         : 1;
-      const sortedReactions = Object.fromEntries(
-        Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
-      ) as Record<string, number>;
-      return sortedReactions;
+      return newReactions;
     });
     setMyReactionKinds((prev) => new Set(prev).add(reactionKind));
   }, 200);

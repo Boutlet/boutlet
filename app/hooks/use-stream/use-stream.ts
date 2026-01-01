@@ -1,22 +1,37 @@
 import { useCallback } from 'react';
 
+import { StreamTopic } from '~/common/stream-topics';
 import type { SseHubData } from '~/common/types';
 import { useSSE } from '~/hooks/use-sse';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { useStreamStore } from '~/stores/use-stream-store';
 
 export default function useStream() {
   // * 데이터 및 초기화
   const store = useStreamStore();
+  const feedStore = useFeedStore();
 
   // * SSE 연결
   const sseCallback = useCallback(({ data }: { data: SseHubData<any> }) => {
     switch (data.topic) {
-      case 'crypto-research': {
+      case StreamTopic.CRYPTO_RESEARCH: {
         store.handleAddCryptoResearch(data.data);
         break;
       }
-      default:
+      case StreamTopic.POSTS_UPDATED: {
+        if (data?.data?.posts?.items && data.data.posts.items.length > 0) {
+          store.handleAddUpdatedSocials(data.data.posts.items);
+          feedStore.updatePosts(data.data.posts.items);
+        }
         break;
+      }
+      case StreamTopic.SOCIAL_COMMENT_ADDED:
+      case StreamTopic.SOCIAL_COMMENT_REMOVED:
+      case StreamTopic.SOCIAL_REACTION_ADDED:
+      case StreamTopic.SOCIAL_REACTION_REMOVED:
+      default: {
+        break;
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -50,7 +50,6 @@ export default function useFeed() {
     ) {
       sideBarStore.handleTabChange(SideBarTab.FEED, false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.social]);
 
   // 포스트
@@ -163,7 +162,7 @@ export default function useFeed() {
     }
   }, [store.feedAssets]);
 
-  // * 스트림 스토어에서 해당 크립토 이벤트 발견시 prepend 처리
+  // * 스트림 스토어에서 이벤트 발견시 prepend/update 처리
   const streamStoreMounted = useRef(false);
   const streamStore = useStreamStore();
   useEffect(() => {
@@ -171,6 +170,7 @@ export default function useFeed() {
       streamStoreMounted.current = true;
       return;
     }
+    // 새로운 인사이트 발견시 prepend
     const newResearches = streamStore.cryptoResearches.filter((research) => {
       return store.feedAssets
         ? !store.insights?.some((insight) => bts(insight._id) === research.doc._id) &&
@@ -189,7 +189,6 @@ export default function useFeed() {
       store.prependInsights(newResearches.map((research) => research.doc));
       store.setNewInsightsCount(newResearches.length);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore]);
 
   return store;

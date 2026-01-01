@@ -10,6 +10,8 @@ const REDIS_URI = env('REDIS_URI');
 // TODO: 사용하는 Redis DB 인덱스에 따라 RedisDB enum을 추가
 export enum RedisDB {
   BULL = parseInt(env('REDIS_BULL_DB', '0')),
+  SERVER_BULL = parseInt(env('REDIS_SERVER_BULL_DB', '8')),
+  WORKER_BULL = parseInt(env('REDIS_WORKER_BULL_DB', '9')),
   SESSION = parseInt(env('REDIS_SESSION_DB', '1')),
   CACHE = parseInt(env('REDIS_CACHE_DB', '2')),
   DATA = parseInt(env('REDIS_DATA_DB', '3')),

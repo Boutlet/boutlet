@@ -2,6 +2,8 @@ import type { ReactionKind as PrismaReactionKind, SocialReaction } from '@prisma
 
 import prisma from '~/.server/db/prisma/prisma';
 import { AlreadyExistsException, NotFoundException } from '~/.server/lib/exceptions';
+import { addQueue } from '~/.server/lib/stream/queue';
+import { StreamTopic } from '~/common/stream-topics';
 
 interface AddReactionArgs {
   userId: string;
@@ -22,7 +24,7 @@ export const addReaction = async ({
     }),
     prisma.social.findUnique({
       where: { id: socialId },
-      select: { id: true },
+      select: { id: true, docId: true },
     }),
   ]);
   if (!user) {
@@ -72,6 +74,18 @@ export const addReaction = async ({
     return created;
   });
 
+  // 스트림 큐 추가
+  await addQueue({
+    topic: StreamTopic.SOCIAL_REACTION_ADDED,
+    data: {
+      socialId: social.id,
+      socialDocId: social.docId,
+      reactionId: reaction.id,
+      reactionKind: reaction.kind,
+      userId: user.id,
+    },
+  });
+
   return { items: [reaction] };
 };
 
@@ -94,7 +108,7 @@ export const removeReaction = async ({
     }),
     prisma.social.findUnique({
       where: { id: socialId },
-      select: { id: true },
+      select: { id: true, docId: true },
     }),
   ]);
   if (!user) {
@@ -130,6 +144,18 @@ export const removeReaction = async ({
         ...(shouldDecrementLikeCount && { likeCount: { decrement: 1 } }),
       },
     });
+  });
+
+  // 스트림 큐 추가
+  await addQueue({
+    topic: StreamTopic.SOCIAL_REACTION_REMOVED,
+    data: {
+      socialId: social.id,
+      socialDocId: social.docId,
+      reactionId: existingReaction.id,
+      reactionKind: kind,
+      userId: user.id,
+    },
   });
 
   return {

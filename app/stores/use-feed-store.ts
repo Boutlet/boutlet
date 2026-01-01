@@ -30,6 +30,7 @@ interface FeedStore {
   posts: ClientSocial[]; // 초기 로드된 포스트
   setPosts: (value: ClientSocial[]) => void;
   addPosts: (value: ClientSocial[]) => void;
+  updatePosts: (value: ClientSocial[]) => void;
   postsCursor: string | null;
   setPostsCursor: (value: string | null) => void;
 
@@ -94,6 +95,17 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   posts: [],
   setPosts: (value) => set({ posts: value }),
   addPosts: (value) => set((state) => ({ posts: [...state.posts, ...value] })),
+  updatePosts: (value) =>
+    set((state) => {
+      const postsMap = new Map<string, ClientSocial>();
+      state.posts.forEach((post) => {
+        postsMap.set(bts(post._id), post);
+      });
+      value.forEach((post) => {
+        postsMap.set(bts(post._id), post);
+      });
+      return { posts: Array.from(postsMap.values()) };
+    }),
   postsCursor: null,
   setPostsCursor: (value) => set({ postsCursor: value }),
 
