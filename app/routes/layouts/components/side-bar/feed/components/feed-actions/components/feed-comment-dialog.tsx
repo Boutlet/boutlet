@@ -198,15 +198,7 @@ export default function FeedCommentDialog({
     if (data?.items?.length > 0) {
       setComments((prev) => {
         if (prev) {
-          const noDupMap = new Map<string, ClientComment>();
-          prev.forEach((c) => noDupMap.set(c.id, c));
-          data.items.forEach((c) => noDupMap.set(c.id, c as unknown as ClientComment));
-          const noDupComments = Array.from(noDupMap.values());
-          return noDupComments
-            .concat(data.items as unknown as ClientComment[])
-            .sort(
-              (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-            );
+          return [...prev, ...(data.items as unknown as ClientComment[])];
         }
         return data.items as unknown as ClientComment[];
       });
@@ -264,7 +256,10 @@ export default function FeedCommentDialog({
     if (!social?.id) return;
     if (!streamStore.addedComments || !streamStore.addedComments[social?.id]) return;
     requestAnimationFrame(() => {
-      const newComments = streamStore.addedComments[social.id];
+      // 내가 쓴 코멘트는 제외
+      const newComments = streamStore.addedComments[social.id].filter(
+        (c) => c.author.id !== user?.id,
+      );
       setComments((prev) => {
         if (prev) {
           const noDupMap = new Map<string, ClientComment>();
