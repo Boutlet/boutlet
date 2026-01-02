@@ -13,11 +13,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientComment } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { cn } from '~/lib/utils';
+import { cn, debounce, toComma } from '~/lib/utils';
+import type { action } from '~/routes/apis/socials/comment-reactions';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useStreamStore } from '~/stores/use-stream-store';
+
+import { REACTION_KINDS } from '../data/reactions';
+import FeedCommentReaction from './feed-comment-reaction';
 
 interface Props {
   comment: ClientComment;
@@ -40,6 +47,135 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // * 댓글 반응
+  const [commentReactions, setCommentReactions] = useState<Record<string, number>>(() => {
+    const initialReactions: Record<string, number> = {} as Record<string, number>;
+    comment.reactions.forEach((reaction) => {
+      if (REACTION_KINDS[reaction.kind] === undefined) return;
+      initialReactions[reaction.kind] = initialReactions[reaction.kind]
+        ? initialReactions[reaction.kind] + 1
+        : 1;
+    });
+    const sortedReactions = Object.fromEntries(
+      Object.entries(initialReactions).sort((a, b) => b[1] - a[1]),
+    ) as Record<string, number>;
+    return sortedReactions;
+  });
+  const commentReactionsLength = Object.keys(commentReactions).length;
+  // * 내 댓글 반응
+  const [myCommentReactionKinds, setMyCommentReactionKinds] = useState<Set<string>>(
+    () => {
+      if (!user) return new Set<string>();
+      return new Set(
+        comment.reactions.filter((r) => r.userId === user.id).map((r) => r.kind),
+      );
+    },
+  );
+
+  // * 댓글 반응 추가/삭제
+  const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
+    if (data.message) console.error(data.message);
+  });
+  const addCommentReaction = debounce(async (reactionKind: string) => {
+    if (isLoading || !REACTION_KINDS[reactionKind]) return;
+    if (myCommentReactionKinds.has(reactionKind)) return;
+    fetcher.submit(
+      { reactionKind },
+      {
+        method: 'post',
+        action: `/api/socials/${comment.socialId}/comments/${comment.id}/reactions`,
+      },
+    );
+    // 낙관적 UI 업데이트
+    setCommentReactions((prev) => {
+      const newReactions = { ...prev };
+      newReactions[reactionKind] = newReactions[reactionKind]
+        ? newReactions[reactionKind] + 1
+        : 1;
+      return newReactions;
+    });
+    setMyCommentReactionKinds((prev) => new Set(prev).add(reactionKind));
+  }, 200);
+  const removeCommentReaction = debounce(async (reactionKind: string) => {
+    if (isLoading || !REACTION_KINDS[reactionKind]) return;
+    if (!myCommentReactionKinds.has(reactionKind)) return;
+    fetcher.submit(
+      { reactionKind },
+      {
+        method: 'delete',
+        action: `/api/socials/${comment.socialId}/comments/${comment.id}/reactions`,
+      },
+    );
+    // 낙관적 UI 업데이트
+    setCommentReactions((prev) => {
+      const newReactions = { ...prev };
+      if (newReactions[reactionKind] === 1) {
+        delete newReactions[reactionKind];
+      } else {
+        newReactions[reactionKind] = newReactions[reactionKind] - 1;
+      }
+      const sortedReactions = Object.fromEntries(
+        Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
+      ) as Record<string, number>;
+      return sortedReactions;
+    });
+    setMyCommentReactionKinds((prev) => {
+      const newSet = new Set(prev);
+      newSet.delete(reactionKind);
+      return newSet;
+    });
+  }, 200);
+  const sideBarStore = useSideBarStore();
+  const handleCommentReaction = (reactionKind: string) => {
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    if (myCommentReactionKinds.has(reactionKind))
+      return removeCommentReaction(reactionKind);
+    addCommentReaction(reactionKind);
+  };
+
+  // * 댓글 반응 스트림 업데이트 반영
+  const streamStore = useStreamStore();
+  useEffect(() => {
+    if (!streamStore.updatedComments || !streamStore.updatedComments[comment.socialId]) {
+      return;
+    }
+    const updatedComments = streamStore.updatedComments[comment.socialId];
+    const updatedComment = updatedComments.find((c) => c.id === comment.id);
+    if (!updatedComment) return;
+    requestAnimationFrame(() => {
+      // 업데이트된 소셜의 리액션으로 상태 갱신, 기존 정렬 순서 유지하고 변경된 값은 후순위
+      const updatedReactions: Record<string, number> = {} as Record<string, number>;
+      updatedComment.reactions.forEach((reaction) => {
+        if (REACTION_KINDS[reaction.kind] === undefined) return;
+        updatedReactions[reaction.kind] = updatedReactions[reaction.kind]
+          ? updatedReactions[reaction.kind] + 1
+          : 1;
+      });
+      const newReactions: Record<string, number> = {} as Record<string, number>;
+      // 기존 리액션 순서대로 값 복사
+      Object.keys(commentReactions).forEach((kind) => {
+        if (updatedReactions[kind] !== undefined) {
+          newReactions[kind] = updatedReactions[kind];
+          delete updatedReactions[kind];
+        }
+      });
+      // 남은 리액션들은 후순위로 추가
+      Object.keys(updatedReactions).forEach((kind) => {
+        newReactions[kind] = updatedReactions[kind];
+      });
+      setCommentReactions(newReactions);
+      // 내 리액션 갱신
+      setMyCommentReactionKinds(
+        new Set(
+          updatedComment.reactions
+            .filter((r) => r.userId === user?.id)
+            .map((r) => r.kind),
+        ),
+      );
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore.updatedComments]);
 
   return (
     <BlurFadeInContent className="flex h-auto gap-3 t:gap-3.25" key={comment.id}>
@@ -67,7 +203,10 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
               {getTimeAgo(comment.createdAt, language)}
             </p>
           </div>
-          <div>
+          <div className="flex items-center">
+            {/* 댓글 반응 추가 */}
+            <FeedCommentReaction onCommentReaction={handleCommentReaction} />
+            {/* 추가 메뉴 */}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={(props) => (
@@ -75,9 +214,9 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
                     {...props}
                     size="icon-xs-fit"
                     variant="ghost"
-                    className="size-6"
+                    className="size-6 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80"
                   >
-                    <IoIosMore className="size-3 text-muted-foreground/90" />
+                    <IoIosMore className="size-3.75!" />
                   </Button>
                 )}
               />
@@ -113,7 +252,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
           {comment.content}
         </p>
         {(isClamped === null || isClamped) && (
-          <div className="flex w-full justify-start">
+          <div className="mt-0.5 flex w-full justify-start">
             <Button
               variant="link"
               size="xs"
@@ -125,6 +264,38 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
             >
               {t.words.readMore}
             </Button>
+          </div>
+        )}
+
+        {/* 댓글 반응들 */}
+        {commentReactionsLength > 0 && (
+          <div className="mt-1.5 mb-1 flex shrink grow">
+            <div className="flex flex-wrap gap-0.75 rounded-lg">
+              {Object.entries(commentReactions).map(([kind, count]) => (
+                <Button
+                  key={kind}
+                  size="xs"
+                  variant="ghost"
+                  className={cn(
+                    'w-fit shrink-0 grow-0 gap-1 rounded-xl bg-accent px-2 text-xs hover:bg-brand/12 dark:bg-accent/60 dark:hover:bg-brand/10',
+                    {
+                      'bg-brand/12 dark:bg-brand/10': myCommentReactionKinds.has(kind),
+                    },
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCommentReaction(kind);
+                  }}
+                >
+                  {REACTION_KINDS[kind]}
+                  {count > 1 && (
+                    <span className="text-xs tracking-tight text-muted-foreground">
+                      {toComma(count)}
+                    </span>
+                  )}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
       </div>

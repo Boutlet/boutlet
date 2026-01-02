@@ -25,6 +25,12 @@ export default function useStream() {
         }
         break;
       }
+      case StreamTopic.COMMENTS_UPDATED: {
+        if (data?.data?.updatedComments) {
+          store.handleSetUpdatedComments(data.data.updatedComments);
+        }
+        break;
+      }
       case StreamTopic.COMMENTS_ADDED: {
         if (data?.data?.addedSocialComments) {
           store.handleSetAddedComments(data.data.addedSocialComments);

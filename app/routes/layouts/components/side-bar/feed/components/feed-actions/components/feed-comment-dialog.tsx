@@ -407,7 +407,7 @@ export default function FeedCommentDialog({
             {/* 기존 댓글 */}
             <BlurFadeIn>
               {(social.commentCount > 0 || comments?.length > 0) && (
-                <div className="space-y-4 rounded-2xl bg-accent/50 px-4 py-5 dark:bg-accent/40">
+                <div className="space-y-5.25 rounded-2xl bg-muted/20 px-4 py-5 dark:bg-muted/40">
                   {comments === null &&
                     Array.from({ length: Math.min(social.commentCount - 1, 9) }).map(
                       (_, i) => <FeedCommentSkeleton key={i} />,

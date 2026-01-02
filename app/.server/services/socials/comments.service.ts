@@ -32,6 +32,7 @@ export const findCommentList = async ({
           currentAvatar: true,
         },
       },
+      reactions: true,
     },
     orderBy: {
       createdAt: orderBy,

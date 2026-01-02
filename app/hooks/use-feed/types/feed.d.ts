@@ -1,4 +1,4 @@
-import type { loader as commentsListLoader } from '~/routes/apis/socials/comment';
+import type { loader as commentsListLoader } from '~/routes/apis/socials/comment-list';
 import type {
   loader as newsListLoader,
   loader as socialListLoader,
