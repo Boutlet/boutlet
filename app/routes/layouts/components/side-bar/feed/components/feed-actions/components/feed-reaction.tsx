@@ -1,3 +1,4 @@
+import { AnimateNumber } from 'motion-plus/react';
 import { useEffect, useState } from 'react';
 import { MdOutlineAddReaction } from 'react-icons/md';
 
@@ -11,7 +12,7 @@ import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn, debounce, toComma } from '~/lib/utils';
+import { cn, debounce } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/reactions';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
@@ -164,9 +165,9 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
           >
             {REACTION_KINDS[kind]}
             {count > 1 && (
-              <span className="text-xs tracking-tight text-muted-foreground">
-                {toComma(count)}
-              </span>
+              <AnimateNumber className="text-xs tracking-tight text-muted-foreground">
+                {count}
+              </AnimateNumber>
             )}
           </Button>
         ))}

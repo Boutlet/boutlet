@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import { AnimateNumber } from 'motion-plus/react';
 import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { IoIosMore } from 'react-icons/io';
@@ -18,7 +19,7 @@ import type { ClientComment } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { cn, debounce, toComma } from '~/lib/utils';
+import { cn, debounce } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/comment-reactions';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
@@ -289,9 +290,9 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
                 >
                   {REACTION_KINDS[kind]}
                   {count > 1 && (
-                    <span className="text-sm tracking-tight text-muted-foreground t:text-xs">
-                      {toComma(count)}
-                    </span>
+                    <AnimateNumber className="text-xs tracking-tight text-muted-foreground">
+                      {count}
+                    </AnimateNumber>
                   )}
                 </Button>
               ))}

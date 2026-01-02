@@ -1,3 +1,4 @@
+import { AnimateNumber } from 'motion-plus/react';
 import { useEffect, useState } from 'react';
 import { HiOutlineChatBubbleOvalLeft } from 'react-icons/hi2';
 
@@ -30,14 +31,14 @@ export default function FeedComment({ social, onClick, refreshSocial }: Props) {
       <Button
         size="sm"
         variant="ghost"
-        className="w-fit gap-1.5 rounded-xl px-2 text-muted-foreground hover:bg-primary/5 hover:text-primary"
+        className="w-fit gap-1.5 rounded-xl px-2 text-xs text-muted-foreground hover:bg-primary/5 hover:text-primary"
         onClick={(e) => {
           e.stopPropagation();
           onClick(social, refreshSocial);
         }}
       >
         <HiOutlineChatBubbleOvalLeft className="size-5" />
-        {commentCount > 0 && <p className="text-sm">{commentCount}</p>}
+        {commentCount > 0 && <AnimateNumber>{commentCount}</AnimateNumber>}
       </Button>
     </div>
   );
