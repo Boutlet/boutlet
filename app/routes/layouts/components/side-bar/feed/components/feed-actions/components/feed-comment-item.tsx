@@ -246,7 +246,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
         <p
           ref={ref}
           className={cn('text-sm wrap-break-word whitespace-pre-wrap text-foreground', {
-            'line-clamp-2': clamp,
+            'line-clamp-3': clamp,
           })}
         >
           {comment.content}
@@ -256,7 +256,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
             <Button
               variant="link"
               size="xs"
-              className="h-4 px-0 text-brand"
+              className="h-6 px-0 text-brand"
               onClick={(e) => {
                 e.stopPropagation();
                 setClamp(false);
