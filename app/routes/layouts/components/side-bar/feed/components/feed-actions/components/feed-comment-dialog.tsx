@@ -19,9 +19,11 @@ import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';
-import type { action } from '~/routes/apis/socials/comments';
+import type { action } from '~/routes/apis/socials/comment';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
 
+import FeedCommentFlagDialog from './feed-comment-flag-dialog';
 import FeedCommentItem from './feed-comment-item';
 import FeedCommentRemoveAlert from './feed-comment-remove-alert';
 import FeedCommentSkeleton from './feed-comment-skeleton';
@@ -294,12 +296,24 @@ export default function FeedCommentDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore.removedComments]);
 
+  const sideBarStore = useSideBarStore();
+
   // * 댓글 삭제 알림
   const [removeComment, setRemoveComment] = useState<ClientComment | null>(null);
   const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
   const handleOpenRemoveAlert = (comment: ClientComment) => {
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
     setRemoveComment(comment);
     setIsRemoveAlertOpen(true);
+  };
+
+  // * 댓글 신고 다이얼로그
+  const [flagComment, setFlagComment] = useState<ClientComment | null>(null);
+  const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false);
+  const handleOpenFlagDialog = (comment: ClientComment) => {
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    setFlagComment(comment);
+    setIsFlagDialogOpen(true);
   };
 
   useEffect(() => {
@@ -403,6 +417,7 @@ export default function FeedCommentDialog({
                       key={comment.id}
                       comment={comment}
                       onRemove={() => handleOpenRemoveAlert(comment)}
+                      onFlag={() => handleOpenFlagDialog(comment)}
                     />
                   ))}
                   {isLoadingComments && <FeedCommentSkeleton />}
@@ -486,6 +501,14 @@ export default function FeedCommentDialog({
             onOpenChange={setIsRemoveAlertOpen}
             socialId={social.id!}
             comment={removeComment!}
+          />
+        )}
+        {social && flagComment && (
+          <FeedCommentFlagDialog
+            open={isFlagDialogOpen}
+            onOpenChange={setIsFlagDialogOpen}
+            socialId={social.id!}
+            comment={flagComment!}
           />
         )}
       </DialogContent>

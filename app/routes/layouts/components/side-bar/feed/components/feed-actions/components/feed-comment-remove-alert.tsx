@@ -15,7 +15,7 @@ import type { ClientComment } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { debounce } from '~/lib/utils';
-import type { action } from '~/routes/apis/socials/comments';
+import type { action } from '~/routes/apis/socials/comment';
 
 interface Props {
   open: boolean;
@@ -49,13 +49,10 @@ export default function FeedCommentRemoveAlert({
   });
   const removeComment = debounce(() => {
     if (isLoading) return;
-    fetcher.submit(
-      { commentId: comment.id },
-      {
-        method: 'delete',
-        action: `/api/socials/${socialId}/comments`,
-      },
-    );
+    fetcher.submit(null, {
+      method: 'delete',
+      action: `/api/socials/${socialId}/comments/${comment.id}`,
+    });
   }, 300);
   const handleRemoveComment = (e: React.MouseEvent) => {
     e.stopPropagation();

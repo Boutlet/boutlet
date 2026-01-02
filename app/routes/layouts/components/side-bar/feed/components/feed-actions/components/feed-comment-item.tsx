@@ -22,9 +22,10 @@ import { cn } from '~/lib/utils';
 interface Props {
   comment: ClientComment;
   onRemove: () => void;
+  onFlag: () => void;
 }
 
-export default function FeedCommentItem({ comment, onRemove }: Props) {
+export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
   const ref = useRef<HTMLParagraphElement>(null);
@@ -91,8 +92,11 @@ export default function FeedCommentItem({ comment, onRemove }: Props) {
                   </DropdownMenuItem>
                 )}
                 {(!user || user.id !== comment.author.id) && (
-                  <DropdownMenuItem className="gap-0.5 text-warning hover:text-warning!">
-                    <TbFlag className="mr-2 size-4 text-warning" />
+                  <DropdownMenuItem
+                    className="gap-0.5 text-warning-foreground hover:text-warning-foreground!"
+                    onClick={onFlag}
+                  >
+                    <TbFlag className="mr-2 size-4 text-warning-foreground" />
                     {t.sideBar.feed.comments.reportComment}
                   </DropdownMenuItem>
                 )}

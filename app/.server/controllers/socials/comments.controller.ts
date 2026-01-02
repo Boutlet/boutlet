@@ -11,8 +11,6 @@ import {
   commentSocialSchema,
   type FindCommentSchema,
   findCommentsSchema,
-  type RemoveCommentSchema,
-  removeCommentSchema,
 } from '~/.server/schemas/comment';
 import { userIdFromSession } from '~/.server/services/session.service';
 import { findCommentList } from '~/.server/services/socials/comments.service';
@@ -21,7 +19,7 @@ import {
   removeComment,
 } from '~/.server/services/socials/manage-comment.service';
 
-export const commentsLoader = async ({ params, request }: LoaderFunctionArgs) => {
+export const commentsListLoader = async ({ params, request }: LoaderFunctionArgs) => {
   const { id } = params;
   if (!id) throw new InvalidException('Social ID is required');
   const { limit, offset } = validateSearchParams<FindCommentSchema>(
@@ -31,7 +29,7 @@ export const commentsLoader = async ({ params, request }: LoaderFunctionArgs) =>
   return findCommentList({ socialId: id, limit, offset });
 };
 
-export const commentsAction = async ({ params, request }: ActionFunctionArgs) => {
+export const commentsListAction = async ({ params, request }: ActionFunctionArgs) => {
   const { id } = params;
   if (!id) throw new InvalidException('Social ID is required');
   const userId = await userIdFromSession(request);
@@ -47,11 +45,21 @@ export const commentsAction = async ({ params, request }: ActionFunctionArgs) =>
       return addComment({ userId, socialId: id, content });
     }
 
+    default: {
+      throw new MethodNotAllowedException();
+    }
+  }
+};
+
+export const commentAction = async ({ params, request }: ActionFunctionArgs) => {
+  const { id, commentId } = params;
+  if (!id) throw new InvalidException('Social ID is required');
+  if (!commentId) throw new InvalidException('Comment ID is required');
+  const userId = await userIdFromSession(request);
+  if (!userId) throw new UnauthorizedException();
+
+  switch (request.method) {
     case 'DELETE': {
-      const { commentId } = await validateFormData<RemoveCommentSchema>(
-        request,
-        removeCommentSchema,
-      );
       return removeComment({ userId, socialId: id, commentId });
     }
 

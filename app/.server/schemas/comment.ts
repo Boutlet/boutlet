@@ -50,3 +50,18 @@ export const removeCommentSchema = {
 } as const;
 
 export type RemoveCommentSchema = FromSchema<typeof removeCommentSchema>;
+
+export const addCommentFlagSchema = {
+  type: 'object',
+  properties: {
+    reason: {
+      type: 'string',
+      description: '신고 사유',
+      maxLength: 200,
+    },
+  },
+  required: [],
+  additionalProperties: false,
+} as const;
+
+export type AddCommentFlagSchema = FromSchema<typeof addCommentFlagSchema>;
