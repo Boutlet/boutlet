@@ -16,6 +16,8 @@ interface StreamStore {
   handleSetUpdatedSocials: (socials: ClientSocial[]) => void;
   addedComments: { [id: string]: ClientComment[] };
   handleSetAddedComments: (data: { [id: string]: ClientComment[] }) => void;
+  removedComments: { [socialId: string]: string[] };
+  handleSetRemovedComments: (data: { [socialId: string]: string[] }) => void;
 }
 
 export const useStreamStore = create<StreamStore>((set) => ({
@@ -39,5 +41,10 @@ export const useStreamStore = create<StreamStore>((set) => ({
   handleSetAddedComments: (data) =>
     set(() => ({
       addedComments: data,
+    })),
+  removedComments: {},
+  handleSetRemovedComments: (data) =>
+    set(() => ({
+      removedComments: data,
     })),
 }));

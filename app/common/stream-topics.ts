@@ -6,4 +6,5 @@ export enum StreamTopic {
   SOCIAL_REACTION_REMOVED = 'social-reaction-removed',
   POSTS_UPDATED = 'posts-updated',
   COMMENTS_ADDED = 'comments-added',
+  COMMENTS_REMOVED = 'comments-removed',
 }

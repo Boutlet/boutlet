@@ -33,7 +33,7 @@ function ToastList() {
   return (
     <Toast.Portal data-slot="toast-portal">
       <Toast.Viewport
-        className="fixed top-auto right-4 bottom-14 mx-auto flex w-[calc(100%-2rem)] d:bottom-4 sm:right-8 sm:bottom-8 sm:w-89"
+        className="fixed top-auto right-4 bottom-14 z-(--toast-index) mx-auto flex w-[calc(100%-2rem)] d:bottom-4 sm:right-8 sm:bottom-8 sm:w-89"
         data-slot="toast-viewport"
       >
         {toasts.map((toast) => (

@@ -18,7 +18,6 @@ export default function FeedComment({ social, onClick, refreshSocial }: Props) {
   const streamStore = useStreamStore();
   useEffect(() => {
     if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
-    console.log('updatedPosts', streamStore.updatedSocials[social.id]);
     requestAnimationFrame(() => {
       const updatedSocial = streamStore.updatedSocials[social.id];
       setCommentCount(updatedSocial.commentCount);

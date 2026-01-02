@@ -72,6 +72,7 @@ body {
   --header-m-h: 3rem; /* Mobile */
   --header-t-h: 3.5rem; /* Tablet */
   --header-d-h: 3.5rem; /* Desktop */
+  --toast-index: 9999;
 
   /* * 컬러 */
   --brand: oklch(0.6982 0.1189 196.89);

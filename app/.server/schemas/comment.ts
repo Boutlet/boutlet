@@ -36,3 +36,17 @@ export const findCommentsSchema = {
 } as const;
 
 export type FindCommentSchema = FromSchema<typeof findCommentsSchema>;
+
+export const removeCommentSchema = {
+  type: 'object',
+  properties: {
+    commentId: {
+      type: 'string',
+      description: '삭제할 댓글 ID',
+    },
+  },
+  required: ['commentId'],
+  additionalProperties: false,
+} as const;
+
+export type RemoveCommentSchema = FromSchema<typeof removeCommentSchema>;

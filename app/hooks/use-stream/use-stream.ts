@@ -31,6 +31,12 @@ export default function useStream() {
         }
         break;
       }
+      case StreamTopic.COMMENTS_REMOVED: {
+        if (data?.data?.removedSocialComments) {
+          store.handleSetRemovedComments(data.data.removedSocialComments);
+        }
+        break;
+      }
       case StreamTopic.SOCIAL_COMMENT_ADDED:
       case StreamTopic.SOCIAL_COMMENT_REMOVED:
       case StreamTopic.SOCIAL_REACTION_ADDED:

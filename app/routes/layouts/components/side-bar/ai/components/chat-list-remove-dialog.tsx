@@ -52,6 +52,7 @@ export default function ChatListRemoveDialog({ open, onOpenChange, chat }: Props
   // * 닫기시 초기화
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRemoved(false);
       setDisabled(false);
     }

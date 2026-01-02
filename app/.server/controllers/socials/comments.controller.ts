@@ -11,10 +11,15 @@ import {
   commentSocialSchema,
   type FindCommentSchema,
   findCommentsSchema,
+  type RemoveCommentSchema,
+  removeCommentSchema,
 } from '~/.server/schemas/comment';
 import { userIdFromSession } from '~/.server/services/session.service';
-import { addComment } from '~/.server/services/socials/add-comment.service';
 import { findCommentList } from '~/.server/services/socials/comments.service';
+import {
+  addComment,
+  removeComment,
+} from '~/.server/services/socials/manage-comment.service';
 
 export const commentsLoader = async ({ params, request }: LoaderFunctionArgs) => {
   const { id } = params;
@@ -40,6 +45,14 @@ export const commentsAction = async ({ params, request }: ActionFunctionArgs) =>
       );
       content = content.trim();
       return addComment({ userId, socialId: id, content });
+    }
+
+    case 'DELETE': {
+      const { commentId } = await validateFormData<RemoveCommentSchema>(
+        request,
+        removeCommentSchema,
+      );
+      return removeComment({ userId, socialId: id, commentId });
     }
 
     default: {

@@ -1,4 +1,4 @@
-import type { ReactionKind as PrismaReactionKind, SocialReaction } from '@prisma/client';
+import type { ReactionKind as PrismaReactionKind } from '@prisma/client';
 
 import prisma from '~/.server/db/prisma/prisma';
 import { AlreadyExistsException, NotFoundException } from '~/.server/lib/exceptions';
@@ -159,6 +159,6 @@ export const removeReaction = async ({
   });
 
   return {
-    items: [] as SocialReaction[],
-  };
+    items: [],
+  } as unknown as ReturnType<typeof addReaction>;
 };

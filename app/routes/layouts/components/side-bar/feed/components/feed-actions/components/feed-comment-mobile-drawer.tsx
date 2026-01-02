@@ -4,24 +4,24 @@ import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
-import type { ClientComment } from '~/common/types';
-import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import { BlurFadeIn } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Drawer, DrawerContent } from '~/components/ui/drawer';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useClickAway } from '~/hooks/use-click-away';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
-import { useLanguage } from '~/hooks/use-language';
+import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { getTimeAgo } from '~/lib/date';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/comments';
 import { useStreamStore } from '~/stores/use-stream-store';
+
+import FeedCommentItem from './feed-comment-item';
+import FeedCommentRemoveAlert from './feed-comment-remove-alert';
+import FeedCommentSkeleton from './feed-comment-skeleton';
 
 interface Props {
   open: boolean;
@@ -71,9 +71,9 @@ export default function FeedCommentMobileDrawer({
           if (Array.isArray(data.items) && data.items.length > 0) {
             setComments((prev) => {
               if (prev) {
-                return [...prev, ...data.items];
+                return [...prev, ...data.items] as unknown as ClientComment[];
               }
-              return data.items;
+              return data.items as unknown as ClientComment[];
             });
           }
           setOffset(data.offset ?? null);
@@ -135,7 +135,7 @@ export default function FeedCommentMobileDrawer({
         fetchComments(0)
           .then((data) => {
             if (Array.isArray(data.items) && data.items.length > 0) {
-              setComments(data.items);
+              setComments(data.items as unknown as ClientComment[]);
             } else {
               setComments([]);
             }
@@ -223,11 +223,15 @@ export default function FeedCommentMobileDrawer({
 
   // * 스트림 업데이트 반영
   const streamStore = useStreamStore();
+  // 새로 추가된 댓글 반영
   useEffect(() => {
     if (!social?.id) return;
     if (!streamStore.addedComments || !streamStore.addedComments[social?.id]) return;
     requestAnimationFrame(() => {
-      const newComments = streamStore.addedComments[social.id];
+      // 내가 쓴 코멘트는 제외
+      const newComments = streamStore.addedComments[social.id].filter(
+        (c) => c.author.id !== user?.id,
+      );
       setComments((prev) => {
         if (prev) {
           const noDupMap = new Map<string, ClientComment>();
@@ -243,6 +247,29 @@ export default function FeedCommentMobileDrawer({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore.addedComments]);
+  // 삭제된 댓글 반영
+  useEffect(() => {
+    if (!social?.id) return;
+    if (!streamStore.removedComments || !streamStore.removedComments[social?.id]) return;
+    requestAnimationFrame(() => {
+      const removedIds = streamStore.removedComments[social.id];
+      setComments((prev) => {
+        if (prev) {
+          return prev.filter((c) => !removedIds.includes(c.id));
+        }
+        return prev;
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [streamStore.removedComments]);
+
+  // * 댓글 삭제 알림
+  const [removeComment, setRemoveComment] = useState<ClientComment | null>(null);
+  const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
+  const handleOpenRemoveAlert = (comment: ClientComment) => {
+    setRemoveComment(comment);
+    setIsRemoveAlertOpen(true);
+  };
 
   useEffect(() => {
     // console.log('comments', comments);
@@ -266,12 +293,16 @@ export default function FeedCommentMobileDrawer({
                 <div className="space-y-4 rounded-2xl px-4 py-5">
                   {comments === null &&
                     Array.from({ length: Math.min(social.commentCount - 1, 9) }).map(
-                      (_, i) => <CommentSkeleton key={i} />,
+                      (_, i) => <FeedCommentSkeleton key={i} />,
                     )}
                   {comments?.map((comment) => (
-                    <CommentItem key={comment.id} comment={comment} />
+                    <FeedCommentItem
+                      key={comment.id}
+                      comment={comment}
+                      onRemove={() => handleOpenRemoveAlert(comment)}
+                    />
                   ))}
-                  {isLoadingComments && <CommentSkeleton />}
+                  {isLoadingComments && <FeedCommentSkeleton />}
                 </div>
               )}
               {observerTarget && offset !== null && !isLoadingComments && (
@@ -345,99 +376,16 @@ export default function FeedCommentMobileDrawer({
             </Tooltip>
           </div>
         </form>
+
+        {social && removeComment && (
+          <FeedCommentRemoveAlert
+            open={isRemoveAlertOpen}
+            onOpenChange={setIsRemoveAlertOpen}
+            socialId={social.id!}
+            comment={removeComment!}
+          />
+        )}
       </DrawerContent>
     </Drawer>
-  );
-}
-
-interface CommentItemProps {
-  comment: ClientComment;
-}
-
-function CommentItem({ comment }: CommentItemProps) {
-  const { t } = useRootLoaderData();
-  const [language] = useLanguage();
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [isClamped, setIsClamped] = useState<boolean | null>(null);
-  const [clamp, setClamp] = useState(true);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => {
-      setIsClamped(el.scrollHeight > el.clientHeight);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <BlurFadeInContent className="flex h-auto gap-3" key={comment.id}>
-      <Avatar
-        src={comment.author?.currentAvatar?.largeUrl}
-        fallback={
-          comment.author?.currentAvatar?.blurhash ? (
-            <AvatarBlurhash hash={comment.author.currentAvatar.blurhash} />
-          ) : (
-            <CgProfile className="text-muted-foreground/90" />
-          )
-        }
-        className="mt-1 size-8"
-      />
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-1.5">
-          <h4 className="text-xs font-semibold text-foreground/70">
-            {comment.author.name}
-          </h4>
-          {comment.author.handle && (
-            <p className="text-xs text-muted-foreground/90">@{comment.author.handle}</p>
-          )}
-          <p className={cn('text-xs text-muted-foreground/90')}>
-            {getTimeAgo(comment.createdAt, language)}
-          </p>
-        </div>
-        <p
-          ref={ref}
-          className={cn('text-sm wrap-break-word whitespace-pre-wrap text-foreground', {
-            'line-clamp-2': clamp,
-          })}
-        >
-          {comment.content}
-        </p>
-        {(isClamped === null || isClamped) && (
-          <div className="flex w-full justify-start">
-            <Button
-              variant="link"
-              size="xs"
-              className="h-4 px-0 text-brand"
-              onClick={(e) => {
-                e.stopPropagation();
-                setClamp(false);
-              }}
-            >
-              {t.words.readMore}
-            </Button>
-          </div>
-        )}
-      </div>
-    </BlurFadeInContent>
-  );
-}
-
-interface CommentSkeletonProps {
-  className?: string;
-}
-
-function CommentSkeleton({ className }: CommentSkeletonProps) {
-  return (
-    <div className={cn('flex items-center gap-3 pb-0.5', className)}>
-      <Skeleton className="mt-1 size-8 rounded-full" />
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-1.5">
-          <Skeleton className="h-3 w-20 rounded-md" />
-          <Skeleton className="h-3 w-12 rounded-md" />
-        </div>
-        <Skeleton className="h-4 w-64 rounded-md" />
-      </div>
-    </div>
   );
 }
