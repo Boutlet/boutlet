@@ -43,6 +43,7 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
             currentAvatar: true,
           },
         },
+        reactions: true,
       },
     });
     await tx.social.update({
