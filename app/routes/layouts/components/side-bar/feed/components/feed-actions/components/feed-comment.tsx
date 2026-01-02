@@ -38,7 +38,19 @@ export default function FeedComment({ social, onClick, refreshSocial }: Props) {
         }}
       >
         <HiOutlineChatBubbleOvalLeft className="size-5" />
-        {commentCount > 0 && <AnimateNumber>{commentCount}</AnimateNumber>}
+        {commentCount > 0 && (
+          <AnimateNumber
+            className="text-xs tracking-tight text-muted-foreground"
+            transition={{
+              layout: { duration: 0 },
+              opacity: { ease: 'linear' },
+              y: { type: 'spring', visualDuration: 0.4, bounce: 0.2 },
+            }}
+            initial={false}
+          >
+            {commentCount}
+          </AnimateNumber>
+        )}
       </Button>
     </div>
   );

@@ -290,7 +290,15 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
                 >
                   {REACTION_KINDS[kind]}
                   {count > 1 && (
-                    <AnimateNumber className="text-xs tracking-tight text-muted-foreground">
+                    <AnimateNumber
+                      className="text-xs tracking-tight text-muted-foreground"
+                      transition={{
+                        layout: { duration: 0 },
+                        opacity: { ease: 'linear' },
+                        y: { type: 'spring', visualDuration: 0.4, bounce: 0.2 },
+                      }}
+                      initial={false}
+                    >
                       {count}
                     </AnimateNumber>
                   )}
