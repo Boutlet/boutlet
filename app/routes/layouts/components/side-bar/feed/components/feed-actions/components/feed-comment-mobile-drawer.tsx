@@ -304,7 +304,7 @@ export default function FeedCommentMobileDrawer({
             {/* 기존 댓글 */}
             <BlurFadeIn>
               {(social.commentCount > 0 || comments?.length > 0) && (
-                <div className="space-y-5 rounded-2xl px-4 py-5">
+                <div className="space-y-5.5 rounded-2xl px-4 py-5">
                   {comments === null &&
                     Array.from({ length: Math.min(social.commentCount - 1, 9) }).map(
                       (_, i) => <FeedCommentSkeleton key={i} />,

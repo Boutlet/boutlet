@@ -214,9 +214,9 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
                     {...props}
                     size="icon-xs-fit"
                     variant="ghost"
-                    className="size-6 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80"
+                    className="size-6.5 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-6"
                   >
-                    <IoIosMore className="size-3.75!" />
+                    <IoIosMore className="size-4! t:size-3.75!" />
                   </Button>
                 )}
               />
@@ -277,7 +277,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
                   size="xs"
                   variant="ghost"
                   className={cn(
-                    'w-fit shrink-0 grow-0 gap-1 rounded-xl bg-accent px-2 text-xs hover:bg-brand/12 dark:bg-accent/60 dark:hover:bg-brand/10',
+                    'h-7.5 w-fit shrink-0 grow-0 gap-1 rounded-xl bg-accent px-2.5 text-xs hover:bg-brand/12 t:h-7 t:px-2 dark:bg-accent/60 dark:hover:bg-brand/10',
                     {
                       'bg-brand/12 dark:bg-brand/10': myCommentReactionKinds.has(kind),
                     },
@@ -289,7 +289,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
                 >
                   {REACTION_KINDS[kind]}
                   {count > 1 && (
-                    <span className="text-xs tracking-tight text-muted-foreground">
+                    <span className="text-sm tracking-tight text-muted-foreground t:text-xs">
                       {toComma(count)}
                     </span>
                   )}

@@ -38,12 +38,12 @@ function ReactionEmoji({ onReaction }: { onReaction: (reactionKind: string) => v
             {...props}
             size="icon-xs-fit"
             variant="ghost"
-            className="size-6 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80"
+            className="size-6.5 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-6"
             onClick={(e) => {
               e.stopPropagation();
             }}
           >
-            <MdOutlineAddReaction className="size-3.75!" />
+            <MdOutlineAddReaction className="size-4 t:size-3.75!" />
           </Button>
         )}
       />
