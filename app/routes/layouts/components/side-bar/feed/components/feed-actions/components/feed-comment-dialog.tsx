@@ -329,7 +329,7 @@ export default function FeedCommentDialog({
         className="max-w-140! gap-0 px-1"
       >
         {social && (
-          <div className="flex max-h-[calc(100vh-15rem)] min-h-70 flex-col gap-6 overflow-y-auto px-3 pb-8">
+          <div className="flex max-h-[calc(100vh-15rem)] min-h-60 flex-col gap-6 overflow-y-auto px-3 pb-8">
             {/* 본문 */}
             <div className="flex flex-col gap-4 px-2">
               <div className="flex items-center gap-2.5">
