@@ -3,6 +3,7 @@ import { Buffer } from 'buffer';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
+import { MENTION_MARKUP_RE } from '~/common/regex';
 import type { ToJson } from '~/common/types';
 
 export function cn(...inputs: ClassValue[]) {
@@ -262,11 +263,10 @@ export const shouldRevalidateBySearchParams = (
 };
 
 // * Mention Handles 추출 @{id}
-const MENTION_ID_RE = /@\{([a-zA-Z0-9_-]{1,100})\}/g;
 export const extractMentionIds = (content: string): string[] => {
   content = content?.trim() || '';
   const ids = new Set<string>();
-  for (const m of content.matchAll(MENTION_ID_RE)) {
+  for (const m of content.matchAll(MENTION_MARKUP_RE)) {
     const id = (m[1] ?? '').trim();
     if (id) ids.add(id);
   }

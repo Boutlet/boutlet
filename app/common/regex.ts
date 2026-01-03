@@ -4,6 +4,9 @@ export const CONTAINS_HANGUL_JAMO_REGEX = /[\u1100-\u11FF\u3130-\u318F]/;
 export const START_WITH_EN_LETTER = /^[a-z]/;
 export const NO_CONSECUTIVE_UNDERSCORES = /__/;
 
+// 멘션 파서
+export const MENTION_MARKUP_RE = /@\{([a-zA-Z0-9_-]{1,100})\}/g;
+
 // 유저 이름 정규식
 export const USER_NAME_REGEX = /^\p{L}[\p{L}\p{N}]{1,19}$/u;
 

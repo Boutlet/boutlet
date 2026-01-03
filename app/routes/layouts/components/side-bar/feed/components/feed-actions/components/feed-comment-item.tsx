@@ -17,6 +17,7 @@ import {
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientComment } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
+import { useRenderMentions } from '~/hooks/use-render-mentions';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn, debounce } from '~/lib/utils';
@@ -48,6 +49,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  const commentContent = useRenderMentions(comment.content);
 
   // * 댓글 반응
   const [commentReactions, setCommentReactions] = useState<Record<string, number>>(() => {
@@ -250,7 +252,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
             'line-clamp-3': clamp,
           })}
         >
-          {comment.content}
+          {commentContent}
         </p>
         {(isClamped === null || isClamped) && (
           <div className="mt-0.5 flex w-full justify-start">
