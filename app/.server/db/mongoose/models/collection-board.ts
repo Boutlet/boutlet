@@ -7,7 +7,7 @@ import { generateModel, MongoDB } from '../mongoose';
 import type { Contract } from './child-schemas/contract';
 import contractSchema from './child-schemas/contract';
 
-export interface CollectionBoard extends Document {
+export interface CollectionBoard extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   type:
     | 'whitelist'

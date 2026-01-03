@@ -405,4 +405,17 @@ body {
       display: none;
     }
   }
+
+  /* react-mentions */
+  [class$='__highlighter__substring'] {
+    visibility: visible !important;
+  }
+  [class$='__input']::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1; /* Safari 대응 */
+  }
+  [class$='__input']::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
 }

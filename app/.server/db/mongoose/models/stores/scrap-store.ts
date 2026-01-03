@@ -3,7 +3,7 @@ import { Schema } from 'mongoose';
 
 import { generateModel, MongoDB } from '../../mongoose';
 
-export interface ScrapStore extends Document {
+export interface ScrapStore extends Document<Schema.Types.ObjectId> {
   name: string;
   state: any;
   data?: any;

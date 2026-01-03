@@ -5,7 +5,7 @@ import { DataSource, Timeframe } from '~/common/constants';
 
 import { generateModel, MongoDB } from '../mongoose';
 
-export interface TopCollection extends Document {
+export interface TopCollection extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   dataSource: DataSource;
   timeframe: Timeframe;

@@ -5,7 +5,7 @@ import { Exchange, ExchangeType } from '~/common/constants';
 
 import { generateModel, MongoDB } from '../mongoose';
 
-export interface Ticker extends Document {
+export interface Ticker extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   market: string;
   exchange: Exchange;

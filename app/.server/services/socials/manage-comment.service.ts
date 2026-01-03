@@ -5,6 +5,7 @@ import { NotFoundException } from '~/.server/lib/exceptions';
 import { normalizeComment } from '~/.server/lib/normalize-text';
 import { addQueue } from '~/.server/lib/stream/queue';
 import { StreamTopic } from '~/common/stream-topics';
+import { extractMentionIds } from '~/lib/utils';
 
 interface AddCommentArgs {
   userId: string;
@@ -30,11 +31,15 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
     throw new NotFoundException('Social post not found');
   }
 
+  const normalizedContent = normalizeComment(content);
+  const mentionIds = extractMentionIds(normalizedContent);
+  const mentionHandles = mentionIds.map((id) => id.toLowerCase());
+
   const comment = await prisma.$transaction(async (tx) => {
     const created = await tx.comment.create({
       data: {
         socialId,
-        content: normalizeComment(content),
+        content: normalizedContent,
         authorId: userId,
       },
       include: {
@@ -50,6 +55,24 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
       where: { id: socialId },
       data: { commentCount: { increment: 1 } },
     });
+
+    if (mentionHandles.length > 0) {
+      const mentionedUsers = await tx.user.findMany({
+        where: {
+          handle: { in: mentionHandles },
+        },
+        select: { id: true },
+      });
+      if (mentionedUsers.length > 0) {
+        await tx.commentMention.createMany({
+          data: mentionedUsers.map(({ id }) => ({
+            commentId: created.id,
+            mentionedUserId: id,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    }
     return created;
   });
 

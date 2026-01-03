@@ -7,7 +7,7 @@ import { generateModel, MongoDB } from '../mongoose';
 import type { SymbolImage } from './child-schemas/symbol-image';
 import symbolImageSchema from './child-schemas/symbol-image';
 
-export interface SocialProvider extends Document {
+export interface SocialProvider extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   slug: string;
   name: string;

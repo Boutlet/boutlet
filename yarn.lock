@@ -297,7 +297,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/runtime@npm:^7.18.3, @babel/runtime@npm:^7.25.0, @babel/runtime@npm:^7.28.4":
+"@babel/runtime@npm:7.4.5":
+  version: 7.4.5
+  resolution: "@babel/runtime@npm:7.4.5"
+  dependencies:
+    regenerator-runtime: "npm:^0.13.2"
+  checksum: 10c0/17d80f109e70e125c9cf7f484ebf02e2d9f1ca2b62297a682ad5fa3935290d48584e100d6b6ad1f6be356764e31405560e677893e0f1802183582166011731fd
+  languageName: node
+  linkType: hard
+
+"@babel/runtime@npm:^7.18.3, @babel/runtime@npm:^7.25.0, @babel/runtime@npm:^7.28.4, @babel/runtime@npm:^7.3.4":
   version: 7.28.4
   resolution: "@babel/runtime@npm:7.28.4"
   checksum: 10c0/792ce7af9750fb9b93879cc9d1db175701c4689da890e6ced242ea0207c9da411ccf16dc04e689cc01158b28d7898c40d75598f4559109f761c12ce01e959bf7
@@ -2703,7 +2712,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react@npm:^19.2.7":
+"@types/react-mentions@npm:^4":
+  version: 4.4.1
+  resolution: "@types/react-mentions@npm:4.4.1"
+  dependencies:
+    "@types/react": "npm:*"
+  checksum: 10c0/88890be5ee0dd5eb558b1affb65e23c720afb48f5efbfe2144828b1c6023df7be6a3e81b933497db87b142a120d73bb3bfa6ae4f92ec598622878cbf87beb9d0
+  languageName: node
+  linkType: hard
+
+"@types/react@npm:*, @types/react@npm:^19.2.7":
   version: 19.2.7
   resolution: "@types/react@npm:19.2.7"
   dependencies:
@@ -3640,6 +3658,7 @@ __metadata:
     "@types/node": "npm:^25.0.3"
     "@types/react": "npm:^19.2.7"
     "@types/react-dom": "npm:^19.2.3"
+    "@types/react-mentions": "npm:^4"
     "@typescript-eslint/eslint-plugin": "npm:^8.50.0"
     "@typescript-eslint/parser": "npm:^8.50.0"
     ajv: "npm:^8.17.1"
@@ -3691,6 +3710,7 @@ __metadata:
     react-hook-form: "npm:^7.69.0"
     react-icons: "npm:^5.5.0"
     react-markdown: "npm:^10.1.0"
+    react-mentions: "npm:^4.4.10"
     react-router: "npm:^7.11.0"
     rehype-raw: "npm:^7.0.0"
     remark-breaks: "npm:^4.0.0"
@@ -6352,6 +6372,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"invariant@npm:^2.2.4":
+  version: 2.2.4
+  resolution: "invariant@npm:2.2.4"
+  dependencies:
+    loose-envify: "npm:^1.0.0"
+  checksum: 10c0/5af133a917c0bcf65e84e7f23e779e7abc1cd49cb7fdc62d00d1de74b0d8c1b5ee74ac7766099fb3be1b05b26dfc67bab76a17030d2fe7ea2eef867434362dfc
+  languageName: node
+  linkType: hard
+
 "ioredis@npm:5.8.2, ioredis@npm:^5.8.2":
   version: 5.8.2
   resolution: "ioredis@npm:5.8.2"
@@ -7234,7 +7263,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"loose-envify@npm:^1.4.0":
+"loose-envify@npm:^1.0.0, loose-envify@npm:^1.4.0":
   version: 1.4.0
   resolution: "loose-envify@npm:1.4.0"
   dependencies:
@@ -9021,7 +9050,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prop-types@npm:^15.8.1":
+"prop-types@npm:^15.5.8, prop-types@npm:^15.8.1":
   version: 15.8.1
   resolution: "prop-types@npm:15.8.1"
   dependencies:
@@ -9205,6 +9234,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-mentions@npm:^4.4.10":
+  version: 4.4.10
+  resolution: "react-mentions@npm:4.4.10"
+  dependencies:
+    "@babel/runtime": "npm:7.4.5"
+    invariant: "npm:^2.2.4"
+    prop-types: "npm:^15.5.8"
+    substyle: "npm:^9.1.0"
+  peerDependencies:
+    react: ">=16.8.3"
+    react-dom: ">=16.8.3"
+  checksum: 10c0/25683158de4b4be47a3e2ec9120aa3661f4b60458f6334a89c69815da9d5b989a79ccd912186b006003e8f779595de8e556682d71e49bb41b6bba129ba1b5c17
+  languageName: node
+  linkType: hard
+
 "react-refresh@npm:^0.14.0":
   version: 0.14.2
   resolution: "react-refresh@npm:0.14.2"
@@ -9271,6 +9315,13 @@ __metadata:
     gopd: "npm:^1.2.0"
     which-builtin-type: "npm:^1.2.1"
   checksum: 10c0/db42118a8699fa8b5856e6aa06eac32498a7bbc3c22832729049501733d060662bf16f204c546db87df8bb78b36491ecd6b3b0478c0a27be6c8302cc0770a42e
+  languageName: node
+  linkType: hard
+
+"regenerator-runtime@npm:^0.13.2":
+  version: 0.13.11
+  resolution: "regenerator-runtime@npm:0.13.11"
+  checksum: 10c0/12b069dc774001fbb0014f6a28f11c09ebfe3c0d984d88c9bced77fdb6fedbacbca434d24da9ae9371bfbf23f754869307fb51a4c98a8b8b18e5ef748677ca24
   languageName: node
   linkType: hard
 
@@ -10174,6 +10225,18 @@ __metadata:
   dependencies:
     inline-style-parser: "npm:0.2.4"
   checksum: 10c0/acc89a291ac348a57fa1d00b8eb39973ea15a6c7d7fe4b11339ea0be3b84acea3670c98aa22e166be20ca3d67e12f68f83cf114dde9d43ebb692593e859a804f
+  languageName: node
+  linkType: hard
+
+"substyle@npm:^9.1.0":
+  version: 9.4.1
+  resolution: "substyle@npm:9.4.1"
+  dependencies:
+    "@babel/runtime": "npm:^7.3.4"
+    invariant: "npm:^2.2.4"
+  peerDependencies:
+    react: ">=16.8.3"
+  checksum: 10c0/145c7c7e3642c3c2edca5b095725063a492d5657eeb12daa8160e4fa964ef926abd9ea1dd3bbf5a5e9edf6a70c89f0f4afa72aacd4b47e2c0970a8f344f75f85
   languageName: node
   linkType: hard
 

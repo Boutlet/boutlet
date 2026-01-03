@@ -6,7 +6,7 @@ import { ArticleType } from '~/common/constants';
 import { generateModel, MongoDB } from '../mongoose';
 import type { TgChannel } from './tg-channel';
 
-export interface TgMessage extends Document {
+export interface TgMessage extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   channel?: TgChannel;
   messageId: number; // tg message id

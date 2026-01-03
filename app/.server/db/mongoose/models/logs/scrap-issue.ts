@@ -3,7 +3,7 @@ import { Schema } from 'mongoose';
 
 import { generateModel, MongoDB } from '../../mongoose';
 
-export interface ScrapIssue extends Document {
+export interface ScrapIssue extends Document<Schema.Types.ObjectId> {
   jobName?: string;
   message: string;
   error?: object;

@@ -3,7 +3,7 @@ import { Schema } from 'mongoose';
 
 import { generateModel, MongoDB } from '../mongoose';
 
-export interface TgChannel extends Document {
+export interface TgChannel extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   link: string; // tg 채널 링크
   name: string;

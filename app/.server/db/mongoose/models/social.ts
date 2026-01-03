@@ -15,7 +15,7 @@ import type { SocialStructure } from './child-schemas/social-structure/social-st
 import socialStructureSchema from './child-schemas/social-structure/social-structure';
 import type { SocialProvider } from './social-provider';
 
-export interface Social extends Document {
+export interface Social extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   authorId?: string; // PostgreSQL User ID
   authorName?: string;

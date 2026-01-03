@@ -5,7 +5,7 @@ import { DataSource } from '~/common/constants';
 
 import { generateModel, MongoDB } from '../mongoose';
 
-export interface TopAsset extends Document {
+export interface TopAsset extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   dataSource: DataSource;
   assets: any[];

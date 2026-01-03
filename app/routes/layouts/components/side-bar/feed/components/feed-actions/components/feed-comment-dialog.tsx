@@ -1,5 +1,5 @@
 import { Loader } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
@@ -9,6 +9,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import BlockView from '~/components/ui/block-view';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
+import MentionsInput from '~/components/ui/mentions-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useClickAway } from '~/hooks/use-click-away';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
@@ -121,39 +122,56 @@ export default function FeedCommentDialog({
 
   // * 댓글 폼
   const formRef = useRef<HTMLFormElement>(null);
-  const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const [content, setContent] = useState('');
   const [isComposing, setIsComposing] = useState(false); // IME 조합 상태
   const [isFocused, setIsFocused] = useState(false);
-  const [isEmpty, setIsEmpty] = useState(() => !textAreaRef.current?.value.trim());
+  const [isEmpty, setIsEmpty] = useState(true);
+  const mentionsRef = useRef<HTMLDivElement>(null);
 
-  // * textarea 높이 자동 조절
+  // 샘플 멘션 데이터
+  const mentionUsers = useMemo(
+    () => [
+      { id: 'jin', display: 'Jin' },
+      { id: 'reckie', display: '렉키' },
+    ],
+    [],
+  );
+
+  // MentionsInput 내부 textarea 높이 자동 조절 (기존 로직 재사용)
   const adjustHeight = () => {
-    const textarea = textAreaRef.current;
-    if (textarea) {
-      textAreaRef.current.style.height = '36px';
-      const scrollHeight = textAreaRef.current.scrollHeight;
-      const maxHeight = 120;
-      if (scrollHeight > maxHeight) {
-        textAreaRef.current.style.height = `${maxHeight}px`;
-        textAreaRef.current.style.overflowY = '36px';
-      } else {
-        textAreaRef.current.style.height = `${scrollHeight}px`;
-        textAreaRef.current.style.overflowY = 'hidden';
-      }
+    const root = mentionsRef.current;
+    const textarea = root?.querySelector('textarea') as HTMLTextAreaElement | null;
+    if (!textarea) return;
+    textarea.style.height = '36px';
+    const scrollHeight = textarea.scrollHeight;
+    const maxHeight = 120;
+    if (scrollHeight > maxHeight) {
+      root.style.height = `${maxHeight + 4}px`; // padding 보정
+      textarea.style.height = `${maxHeight}px`;
+      textarea.style.overflowY = 'auto';
+    } else {
+      root.style.height = 'auto';
+      textarea.style.height = `${scrollHeight}px`;
+      textarea.style.overflowY = 'hidden';
     }
   };
 
-  // * 오픈 포커스 및 높이 조절
+  const handleChange = (val: string) => {
+    setContent(val);
+    setIsEmpty(val.trim() === '');
+    requestAnimationFrame(adjustHeight);
+  };
+
   const isDesktop = useDesktopQuery();
   const focus = () => {
     if (!user) return;
     requestAnimationFrame(() => {
       setClamp(true);
-      const el = textAreaRef.current;
-      if (!el) return focus();
-      requestAnimationFrame(() => {
-        textAreaRef.current?.focus();
-      });
+      const textarea = mentionsRef.current?.querySelector(
+        'textarea',
+      ) as HTMLTextAreaElement | null;
+      if (!textarea) return focus();
+      requestAnimationFrame(() => textarea.focus());
     });
   };
 
@@ -181,17 +199,13 @@ export default function FeedCommentDialog({
         setComments([]);
         setOffset(null);
       }
+      // 입력 초기화도 같이
+      setContent('');
+      setIsEmpty(true);
+      requestAnimationFrame(adjustHeight);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-
-  // * 텍스트 변경 시 높이 조절과 빈 값 체크
-  const handleInput = () => {
-    if (textAreaRef.current) {
-      setIsEmpty(textAreaRef.current.value.trim() === '');
-    }
-    adjustHeight();
-  };
 
   // * 폼 제출 핸들러
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
@@ -208,60 +222,68 @@ export default function FeedCommentDialog({
       });
     }
   });
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!user || !textAreaRef.current) return;
+    if (!user) return;
+    const trimmed = content.trim();
+    if (!trimmed) return;
     const formData = new FormData(e.currentTarget);
-    const content = (formData.get('content') as string).trim();
-    if (!content) return;
-    // 제출 처리
+    // content는 hidden input으로 들어가고, 여기서 한번 더 안전하게 보정
+    formData.set('content', trimmed);
     fetcher.submit(formData, {
       method: 'POST',
       action: `/api/socials/${social?.id}/comments`,
     });
     // 제출 후 초기화
-    textAreaRef.current.value = '';
+    setContent('');
     setIsEmpty(true);
-    adjustHeight();
-    // 모바일의 경우 블러 처리
+    requestAnimationFrame(adjustHeight);
     if (!isDesktop) {
-      textAreaRef.current?.blur();
+      const textarea = mentionsRef.current?.querySelector(
+        'textarea',
+      ) as HTMLTextAreaElement | null;
+      textarea?.blur();
       setIsFocused(false);
     }
   };
 
-  // * 키보드 이벤트 핸들러
+  // * 키보드 이벤트 핸들러 (내부 textarea에 걸림)
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // IME 조합 중이면 이벤트 무시
     if (isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       formRef.current?.requestSubmit();
     } else if (e.key === 'Escape') {
-      textAreaRef.current?.blur();
+      (e.currentTarget as HTMLTextAreaElement).blur();
       setIsFocused(false);
     }
   };
 
-  // * form 클릭 시 포커스와 블러
+  // * form 클릭 시 포커스
   const handleClick = () => {
-    textAreaRef.current?.focus();
+    const textarea = mentionsRef.current?.querySelector(
+      'textarea',
+    ) as HTMLTextAreaElement | null;
+    textarea?.focus();
   };
+
   useClickAway<HTMLFormElement>(formRef, () => {
     if (isFocused) {
-      textAreaRef.current?.blur();
+      const textarea = mentionsRef.current?.querySelector(
+        'textarea',
+      ) as HTMLTextAreaElement | null;
+      textarea?.blur();
       setIsFocused(false);
     }
   });
 
   // * 스트림 업데이트 반영
   const streamStore = useStreamStore();
-  // 새로 추가된 댓글 반영
   useEffect(() => {
     if (!social?.id) return;
     if (!streamStore.addedComments || !streamStore.addedComments[social?.id]) return;
     requestAnimationFrame(() => {
-      // 내가 쓴 코멘트는 제외
       const newComments = streamStore.addedComments[social.id].filter(
         (c) => c.author.id !== user?.id,
       );
@@ -280,7 +302,7 @@ export default function FeedCommentDialog({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [streamStore.addedComments]);
-  // 삭제된 댓글 반영
+
   useEffect(() => {
     if (!social?.id) return;
     if (!streamStore.removedComments || !streamStore.removedComments[social?.id]) return;
@@ -315,10 +337,6 @@ export default function FeedCommentDialog({
     setFlagComment(comment);
     setIsFlagDialogOpen(true);
   };
-
-  useEffect(() => {
-    // console.log('comments', comments);
-  }, [comments]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -456,22 +474,27 @@ export default function FeedCommentDialog({
               className="size-9"
             />
           </div>
-          <textarea
-            name="content"
-            ref={textAreaRef}
-            onInput={handleInput}
+
+          {/* 서버로 제출될 값 */}
+          <input type="hidden" name="content" value={content} />
+          {/* 댓글 입력 (멘션 포함) */}
+          <MentionsInput
+            className="w-full outline-none"
+            ref={mentionsRef}
+            value={content}
+            disabled={!user || isLoading}
+            placeholder={user ? t.words.commentPlaceholder : t.words.commentNeedsLogin}
+            onChange={(e) => handleChange(e.target.value)}
             onKeyDown={handleKeyDown}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
             onCompositionStart={() => setIsComposing(true)}
             onCompositionEnd={() => setIsComposing(false)}
-            onFocus={() => setIsFocused(true)}
-            placeholder={user ? t.words.commentPlaceholder : t.words.commentNeedsLogin}
-            className={cn(
-              'h-9 w-full resize-none text-base outline-none placeholder:text-muted-foreground md:text-sm',
-              { hidden: isLoading },
-            )}
-            disabled={!user}
+            data={mentionUsers}
+            allowSuggestionsAboveCursor={true}
           />
-          {isLoading && <div className="grow" />}
+
+          {/* 제출 버튼 */}
           <div className="flex h-full items-end">
             <Tooltip>
               <TooltipTrigger

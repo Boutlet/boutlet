@@ -260,3 +260,15 @@ export const shouldRevalidateBySearchParams = (
     return currentVal !== nextVal;
   });
 };
+
+// * Mention Handles 추출 @{id}
+const MENTION_ID_RE = /@\{([a-zA-Z0-9_-]{1,100})\}/g;
+export const extractMentionIds = (content: string): string[] => {
+  content = content?.trim() || '';
+  const ids = new Set<string>();
+  for (const m of content.matchAll(MENTION_ID_RE)) {
+    const id = (m[1] ?? '').trim();
+    if (id) ids.add(id);
+  }
+  return Array.from(ids);
+};

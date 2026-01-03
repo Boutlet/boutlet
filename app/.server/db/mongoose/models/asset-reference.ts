@@ -4,7 +4,7 @@ import { Schema } from 'mongoose';
 import { generateModel, MongoDB } from '../mongoose';
 import type { Asset } from './asset';
 
-export interface AssetReference extends Document {
+export interface AssetReference extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   asset: Asset;
   symbol: string;

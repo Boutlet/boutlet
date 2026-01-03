@@ -13,7 +13,7 @@ import contractSchema from './child-schemas/contract';
 import type { ExternalLink } from './child-schemas/external-link';
 import externalLinkSchema from './child-schemas/external-link';
 
-export interface Collection extends Document {
+export interface Collection extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
   slug: string;
   types: CollectibleType[];
