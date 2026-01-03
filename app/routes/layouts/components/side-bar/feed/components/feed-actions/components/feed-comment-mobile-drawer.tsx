@@ -398,6 +398,7 @@ export default function FeedCommentMobileDrawer({
             onCompositionEnd={() => setIsComposing(false)}
             data={mentionUsers}
             allowSuggestionsAboveCursor={true}
+            forceSuggestionsAboveCursor={true}
           />
 
           <div className="flex h-full items-end">
