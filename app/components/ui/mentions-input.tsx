@@ -5,6 +5,8 @@ import { Mention, MentionsInput as ReactMentionsInput } from 'react-mentions';
 
 import { cn } from '~/lib/utils';
 
+import { Avatar, AvatarBlurhash } from './avatar';
+
 interface Props extends Omit<ComponentProps<typeof ReactMentionsInput>, 'children'> {
   ref?: RefObject<HTMLDivElement>;
   containerClassName?: string;
@@ -81,7 +83,7 @@ export default function MentionsInput({
           displayTransform={displayTransform ?? ((id) => `@${id}`)}
           renderSuggestion={
             renderSuggestion ??
-            ((_suggestion, _search, highlightedDisplay, _index, focused) => {
+            ((suggestion, _search, _highlightedDisplay, _index, focused) => {
               return (
                 <div
                   className={cn(
@@ -90,8 +92,25 @@ export default function MentionsInput({
                     focused ? 'bg-accent/50' : '',
                   )}
                 >
-                  <CgProfile className="text-muted-foreground/90" />
-                  <span>{highlightedDisplay}</span>
+                  <Avatar
+                    src={(suggestion as any).avatar?.largeUrl}
+                    fallback={
+                      (suggestion as any).avatar?.blurhash ? (
+                        <AvatarBlurhash hash={(suggestion as any).avatar.blurhash} />
+                      ) : (
+                        <CgProfile className="text-muted-foreground/90" />
+                      )
+                    }
+                    className="size-6"
+                  />
+                  <div className="flex items-baseline gap-1.25">
+                    <h6 className="text-sm font-semibold text-foreground/90">
+                      {suggestion.display}
+                    </h6>
+                    {suggestion.id && (
+                      <p className="text-xs text-muted-foreground">@{suggestion.id}</p>
+                    )}
+                  </div>
                 </div>
               );
             })

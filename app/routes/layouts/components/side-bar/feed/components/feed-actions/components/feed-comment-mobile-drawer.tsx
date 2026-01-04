@@ -4,6 +4,7 @@ import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
+import type { ClientUser } from '~/common/types';
 import { BlurFadeIn } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -16,7 +17,7 @@ import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn, fetchJson, formatQuery } from '~/lib/utils';
+import { cn, debounce, fetchJson, formatQuery } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/comment';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
@@ -99,14 +100,44 @@ export default function FeedCommentMobileDrawer({
   const [isEmpty, setIsEmpty] = useState(true);
   const mentionsRef = useRef<HTMLDivElement>(null);
 
-  // 샘플 멘션 데이터
-  const mentionUsers = useMemo(
-    () => [
-      { id: 'jin', display: 'Jin' },
-      { id: 'reckie', display: '렉키' },
-    ],
-    [],
-  );
+  // * 멘션 유저 검색
+  const searchUsers = useMemo(() => {
+    let abort: AbortController | null = null;
+    const run = async (query: string, callback: (items: any[]) => void) => {
+      if (!query || query.length < 1) {
+        callback([]);
+        return;
+      }
+      abort?.abort();
+      abort = new AbortController();
+      try {
+        const data = await fetchJson<{ items: ClientUser[] }>(
+          `/api/users?${formatQuery({ handle: query, limit: 10 })}`,
+          {
+            signal: abort.signal,
+          },
+        );
+        if (!data || (data as any).message) {
+          console.error((data as any).message);
+          callback([]);
+          return;
+        }
+        callback(
+          data.items.map((u) => ({
+            id: u.handle,
+            display: u.name,
+            avatar: u.currentAvatar,
+          })),
+        );
+      } catch (err: any) {
+        if (err.name !== 'AbortError') {
+          console.error(err);
+          callback([]);
+        }
+      }
+    };
+    return debounce(run, 250);
+  }, []);
 
   // MentionsInput 내부 textarea 높이 자동 조절 (기존 로직 재사용)
   const adjustHeight = () => {
@@ -148,6 +179,7 @@ export default function FeedCommentMobileDrawer({
     });
   };
 
+  // * 다이얼로그 오픈 시 초기화
   useEffect(() => {
     if (open && !isDesktop) {
       blur();
@@ -396,7 +428,7 @@ export default function FeedCommentMobileDrawer({
             onBlur={() => setIsFocused(false)}
             onCompositionStart={() => setIsComposing(true)}
             onCompositionEnd={() => setIsComposing(false)}
-            data={mentionUsers}
+            data={searchUsers}
             allowSuggestionsAboveCursor={true}
             forceSuggestionsAboveCursor={true}
           />

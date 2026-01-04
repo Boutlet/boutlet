@@ -82,7 +82,10 @@ export const validateJsonData = async <T>(
 };
 
 // * SearchParams(쿼리스트링) 파싱 및 Ajv 유효성 검사
-export const validateSearchParams = <T>(request: Request, schema: ExtendedJSONSchema) => {
+export const validateSearchParams = <T = any>(
+  request: Request,
+  schema: ExtendedJSONSchema,
+) => {
   const payload = parseSearchParams<T>(request.url);
   validate(schema, payload);
   return payload;

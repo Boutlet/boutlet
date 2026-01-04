@@ -12,7 +12,7 @@ import {
   UnauthorizedException,
 } from '~/.server/lib/exceptions';
 import { validateJsonData } from '~/.server/lib/utils';
-import { type UpdateUser, updateUserSchema } from '~/.server/schemas/user';
+import { type UpdateUser, updateUserSchema } from '~/.server/schemas/users';
 import { clearUserSession, userIdFromSession } from '~/.server/services/session.service';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
@@ -20,12 +20,12 @@ import {
   USER_NAME_REGEX,
 } from '~/common/regex';
 
-export const userLogout = async ({ request }: LoaderFunctionArgs) => {
+export const logout = async ({ request }: LoaderFunctionArgs) => {
   const setCookie = await clearUserSession(request);
   return redirectDocument('/', { headers: { 'Set-Cookie': setCookie } });
 };
 
-export const userAvatarList = async ({ request }: LoaderFunctionArgs) => {
+export const avatarList = async ({ request }: LoaderFunctionArgs) => {
   const userId = await userIdFromSession(request);
   if (!userId) {
     throw new UnauthorizedException();

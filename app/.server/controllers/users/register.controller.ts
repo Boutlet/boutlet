@@ -13,7 +13,7 @@ import {
   registerActionSchema,
 } from '~/.server/schemas/register';
 import { userSession } from '~/.server/services/session.service';
-import { registerUser } from '~/.server/services/user/user-register.service';
+import { registerUser } from '~/.server/services/users/user-register.service';
 import { getVisitor } from '~/.server/services/visitor/visitor.service';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,

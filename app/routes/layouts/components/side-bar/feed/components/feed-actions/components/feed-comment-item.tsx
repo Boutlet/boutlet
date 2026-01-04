@@ -118,10 +118,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
       } else {
         newReactions[reactionKind] = newReactions[reactionKind] - 1;
       }
-      const sortedReactions = Object.fromEntries(
-        Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
-      ) as Record<string, number>;
-      return sortedReactions;
+      return newReactions;
     });
     setMyCommentReactionKinds((prev) => {
       const newSet = new Set(prev);

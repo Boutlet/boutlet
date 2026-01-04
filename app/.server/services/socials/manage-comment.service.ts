@@ -1,4 +1,4 @@
-import { CommentStatus } from '@prisma/client';
+import { CommentStatus, NotificationType } from '@prisma/client';
 
 import prisma from '~/.server/db/prisma/prisma';
 import { NotFoundException } from '~/.server/lib/exceptions';
@@ -57,20 +57,41 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
     });
 
     if (mentionHandles.length > 0) {
-      const mentionedUsers = await tx.user.findMany({
-        where: {
-          handle: { in: mentionHandles },
-        },
-        select: { id: true },
-      });
+      const mentionedUsers = (
+        await tx.user.findMany({
+          where: {
+            handle: { in: mentionHandles },
+          },
+          select: { id: true },
+        })
+      ).filter(({ id }) => id !== userId); // 자기 자신 멘션 제외
       if (mentionedUsers.length > 0) {
-        await tx.commentMention.createMany({
-          data: mentionedUsers.map(({ id }) => ({
-            commentId: created.id,
-            mentionedUserId: id,
-          })),
-          skipDuplicates: true,
-        });
+        // 멘션 생성
+        const mentions = await Promise.all(
+          mentionedUsers.map(({ id }) =>
+            tx.commentMention.create({
+              data: {
+                commentId: created.id,
+                mentionedUserId: id,
+              },
+            }),
+          ),
+        );
+        // 알림 생성
+        await Promise.all(
+          mentions.map((mention) =>
+            tx.notification.create({
+              data: {
+                recipientId: mention.mentionedUserId,
+                actorId: userId,
+                type: NotificationType.commentMention,
+                commentId: created.id,
+                socialId: social.id,
+                commentMentionId: mention.id,
+              },
+            }),
+          ),
+        );
       }
     }
     return created;

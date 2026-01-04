@@ -26,7 +26,7 @@ export default function LogoutDialog({ open, onOpenChange }: Props) {
       {},
       {
         method: 'post',
-        action: '/api/user/logout',
+        action: '/api/me/logout',
       },
     );
   };

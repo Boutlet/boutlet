@@ -52,7 +52,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   // 아바타 리스트 불러오기
   const fetchAvatars = async () => {
     try {
-      const avatarList = await fetchJson<ClientAvatar[]>('/api/user/avatar', {
+      const avatarList = await fetchJson<ClientAvatar[]>('/api/me/avatar', {
         method: 'GET',
         credentials: 'include',
       });
