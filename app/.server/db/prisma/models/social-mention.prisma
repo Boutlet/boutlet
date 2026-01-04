@@ -9,8 +9,9 @@ model SocialMention {
   endOffset       Int?
   createdAt       DateTime @default(now()) @db.Timestamptz
 
-  social Social @relation("SocialMentions", fields: [socialId], references: [id], onDelete: Cascade)
-  user   User   @relation("SocialMentionedUsers", fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  social        Social         @relation("SocialMentions", fields: [socialId], references: [id], onDelete: Cascade)
+  user          User           @relation("SocialMentionedUsers", fields: [mentionedUserId], references: [id], onDelete: Cascade)
+  notifications Notification[] @relation("NotificationSocialMention")
 
   @@index([mentionedUserId])
   @@index([socialId, createdAt])

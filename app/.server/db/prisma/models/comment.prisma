@@ -45,9 +45,10 @@ model Comment {
   parent   Comment?  @relation("CascadeComments", fields: [parentId], references: [id], onDelete: Cascade)
   children Comment[] @relation("CascadeComments")
 
-  reactions CommentReaction[]
-  mentions  CommentMention[]
-  flags     CommentFlag[]
+  reactions     CommentReaction[] @relation("CommentReactions")
+  mentions      CommentMention[]  @relation("CommentMentions")
+  flags         CommentFlag[]     @relation("CommentFlags")
+  notifications Notification[]    @relation("NotificationComment")
 
   @@index([socialId, rootId, path]) // 스레드 단위 정렬/페이징 핵심
   @@index([socialId, createdAt])

@@ -1,0 +1,63 @@
+enum NotificationType {
+  socialMention
+  commentMention
+  socialComment // 내 글에 댓글
+  commentReply // 내 댓글에 답글
+  socialReaction
+  commentReaction
+  socialShare
+  socialQuote
+  system
+}
+
+enum NotificationStatus {
+  unread
+  read
+  archived
+}
+
+model Notification {
+  id String @id @default(cuid())
+
+  // 수신자
+  recipientId String
+
+  // 행동 주체(누가 발생시켰나) - 시스템 알림이면 null 가능
+  actorId String?
+
+  // 알림 종류
+  type NotificationType
+
+  // 알림이 가리키는 대상(딥링크용)
+  socialId  String?
+  commentId String?
+
+  // “근거” 레코드 (멘션에서 왔다면 연결)
+  socialMentionId  String?
+  commentMentionId String?
+
+  // 중복 방지 키 (예: "socialMention:<mentionId>" / "commentReply:<commentId>:<recipientId>")
+  dedupeKey String? @unique @db.VarChar(191)
+
+  // 확장 데이터 (푸시 payload, 렌더링용 프리뷰 등)
+  payload Json? @db.JsonB
+
+  // 상태 및 타임스탬프  
+  status     NotificationStatus @default(unread)
+  createdAt  DateTime           @default(now()) @db.Timestamptz
+  readAt     DateTime?          @db.Timestamptz
+  archivedAt DateTime?          @db.Timestamptz
+
+  // 릴레이션
+  recipient      User            @relation("UserNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor          User?           @relation("ActorNotifications", fields: [actorId], references: [id], onDelete: SetNull)
+  social         Social?         @relation("NotificationSocial", fields: [socialId], references: [id], onDelete: Cascade)
+  comment        Comment?        @relation("NotificationComment", fields: [commentId], references: [id], onDelete: Cascade)
+  socialMention  SocialMention?  @relation("NotificationSocialMention", fields: [socialMentionId], references: [id], onDelete: Cascade)
+  commentMention CommentMention? @relation("NotificationCommentMention", fields: [commentMentionId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, status, createdAt])
+  @@index([recipientId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("notifications")
+}
