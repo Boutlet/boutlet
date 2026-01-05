@@ -233,10 +233,10 @@ const Paragraph: React.FC<{ block: ParagraphBlock }> = ({ block }) => (
 const Heading: React.FC<{ block: HeadingBlock }> = ({ block }) => {
   const Tag = `h${block.level}` as unknown as keyof JSX.IntrinsicElements;
   const classMap: Record<number, string> = {
-    1: 'text-4xl font-bold tracking-tight',
-    2: 'text-3xl font-bold tracking-tight',
-    3: 'text-2xl font-semibold tracking-tight',
-    4: 'text-xl font-semibold tracking-tight',
+    1: 'text-3xl font-bold tracking-tight',
+    2: 'text-2xl font-bold tracking-tight',
+    3: 'text-xl font-semibold tracking-tight',
+    4: 'text-lg font-semibold tracking-tight',
     5: 'text-base font-semibold',
     6: 'text-sm font-semibold',
   };
