@@ -4,15 +4,18 @@ import { OrderBy, SocialType } from '~/common/constants';
 
 import { parseSearchParams } from '../lib/utils';
 import { languageCookie } from '../services/cookie.service';
+import { userIdFromSession } from '../services/session.service';
 import {
   findSocialById,
   searchNews,
   searchSocials,
 } from '../services/socials/socials.service';
+import { findNotifications } from '../services/users/notifications.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   const { feed } = parseSearchParams<{ feed?: string }>(request.url);
   const { language } = await languageCookie(request);
+  const userId = await userIdFromSession(request);
   const posts = searchSocials({
     types: [SocialType.POST],
     lang: language,
@@ -31,11 +34,15 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     orderBy: OrderBy.DESC,
     limit: 20,
   });
+  const notifications = userId
+    ? findNotifications({ recipientId: userId, limit: 20 })
+    : null;
 
   return {
     social: feed ? await findSocialById(feed) : null,
     posts,
     insights,
     news,
+    notifications,
   };
 };

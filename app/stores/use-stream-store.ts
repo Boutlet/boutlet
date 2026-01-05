@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import type { ClientNotification } from '~/hooks/use-alerts/types/alerts';
 import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 
 interface CryptoResearchMessage {
@@ -20,6 +21,8 @@ interface StreamStore {
   handleSetRemovedComments: (data: { [socialId: string]: string[] }) => void;
   updatedComments: { [socialId: string]: ClientComment[] };
   handleSetUpdatedComments: (data: { [socialId: string]: ClientComment[] }) => void;
+  addedNotifications: ClientNotification[];
+  handleSetAddedNotification: (data: ClientNotification[]) => void;
 }
 
 export const useStreamStore = create<StreamStore>((set) => ({
@@ -53,5 +56,10 @@ export const useStreamStore = create<StreamStore>((set) => ({
   handleSetUpdatedComments: (data) =>
     set(() => ({
       updatedComments: data,
+    })),
+  addedNotifications: [],
+  handleSetAddedNotification: (data) =>
+    set(() => ({
+      addedNotifications: data,
     })),
 }));

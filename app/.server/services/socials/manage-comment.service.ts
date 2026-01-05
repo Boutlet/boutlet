@@ -78,7 +78,7 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
           ),
         );
         // 알림 생성
-        await Promise.all(
+        const notifications = await Promise.all(
           mentions.map((mention) =>
             tx.notification.create({
               data: {
@@ -92,6 +92,12 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
             }),
           ),
         );
+        await addQueue({
+          topic: StreamTopic.NOTIFICATION_NEW_MENTION_IN_COMMENT,
+          data: {
+            notificationIds: notifications.map(({ id }) => id),
+          },
+        });
       }
     }
     return created;

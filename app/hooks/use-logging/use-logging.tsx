@@ -1,3 +1,4 @@
+// ? Deprecated: use-alerts 훅을 사용하세요.
 import type { ToastObject } from '@base-ui/react';
 import { createContext, use, useEffect, useState } from 'react';
 

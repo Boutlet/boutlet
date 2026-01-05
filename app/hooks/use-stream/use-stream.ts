@@ -43,10 +43,12 @@ export default function useStream() {
         }
         break;
       }
-      case StreamTopic.SOCIAL_COMMENT_ADDED:
-      case StreamTopic.SOCIAL_COMMENT_REMOVED:
-      case StreamTopic.SOCIAL_REACTION_ADDED:
-      case StreamTopic.SOCIAL_REACTION_REMOVED:
+      case StreamTopic.NOTIFY_USER: {
+        if (data?.data?.notifications) {
+          store.handleSetAddedNotification(data.data.notifications);
+        }
+        break;
+      }
       default: {
         break;
       }

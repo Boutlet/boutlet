@@ -10,4 +10,13 @@ export enum StreamTopic {
   COMMENTS_ADDED = 'comments-added',
   COMMENTS_REMOVED = 'comments-removed',
   COMMENTS_UPDATED = 'comments-updated',
+
+  // Notification topics
+  NOTIFICATION_NEW_FOLLOWER = 'notification-new-follower',
+  NOTIFICATION_NEW_COMMENT = 'notification-new-comment',
+  NOTIFICATION_NEW_REACTION = 'notification-new-reaction',
+  NOTIFICATION_NEW_COMMENT_REACTION = 'notification-new-comment-reaction',
+  NOTIFICATION_NEW_MENTION_IN_SOCIAL = 'notification-new-mention-in-social',
+  NOTIFICATION_NEW_MENTION_IN_COMMENT = 'notification-new-mention-in-comment',
+  NOTIFY_USER = 'notify-user',
 }
