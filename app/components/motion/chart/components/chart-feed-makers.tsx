@@ -69,6 +69,7 @@ const SocialItem = ({ cluster, baseTop, avatarSize = 24 }: SocialItemProps) => {
         <PreviewCardTrigger
           delay={50}
           closeDelay={0}
+          onClick={() => setOpen((prev) => !prev)}
           render={(props) => (
             <div {...props} className="flex items-center gap-1">
               <Feed className="size-4.5 text-foreground/75" />
