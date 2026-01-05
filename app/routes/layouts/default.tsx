@@ -10,6 +10,7 @@ import {
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
 import useAi from '~/hooks/use-ai/use-ai';
+import useAlerts from '~/hooks/use-alerts/use-alerts';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useQueries from '~/hooks/use-queries';
@@ -107,6 +108,7 @@ export default function DefaultLayout() {
 
   const ai = useAi();
   const feed = useFeed();
+  const alerts = useAlerts();
 
   // 뒤로가기 컨트롤
   const [, setQueries] = useQueries();
@@ -197,6 +199,7 @@ export default function DefaultLayout() {
             onResize={handleMouseDown}
             ai={ai}
             feed={feed}
+            alerts={alerts}
           />
         )}
       </div>

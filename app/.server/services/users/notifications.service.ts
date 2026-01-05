@@ -7,6 +7,7 @@ interface FindNotificationsArgs {
   recipientId?: string;
   actorId?: string;
   type?: NotificationType;
+  types?: NotificationType[];
   offset?: number;
   limit?: number;
   orderBy?: 'asc' | 'desc';
@@ -19,6 +20,7 @@ export const findNotifications = async ({
   recipientId,
   actorId,
   type,
+  types,
   offset = 0,
   limit = 20,
   orderBy = 'desc',
@@ -34,7 +36,8 @@ export const findNotifications = async ({
       ...(recipientId && { recipientId }),
       ...(actorId && { actorId }),
       ...(type && { type }),
-      ...(isRead !== undefined && { isRead }),
+      ...(types && { type: { in: types } }),
+      ...(isRead !== undefined && isRead ? { readAt: { not: null } } : { readAt: null }),
       ...(socialId && { socialId }),
       ...(commentId && { commentId }),
     },
@@ -43,10 +46,28 @@ export const findNotifications = async ({
     },
     skip: offset,
     take: limit + 1,
+    include: {
+      actor: {
+        include: {
+          currentAvatar: true,
+        },
+      },
+      social: true,
+      comment: true,
+    },
   });
   const hasMore = notifications.length > limit;
   if (hasMore) {
     notifications.pop();
   }
   return { items: notifications, offset: hasMore ? offset + limit : null };
+};
+
+export const countUnreadNotifications = async (recipientId: string) => {
+  return prisma.notification.count({
+    where: {
+      recipientId,
+      readAt: null,
+    },
+  });
 };

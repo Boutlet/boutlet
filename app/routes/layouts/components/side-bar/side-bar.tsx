@@ -25,6 +25,7 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import type { AiType } from '~/hooks/use-ai/types/ai';
+import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import type { FeedType } from '~/hooks/use-feed/types/feed';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -45,6 +46,7 @@ interface Props {
   onResize: (e: MouseEvent) => void;
   ai: AiType;
   feed: FeedType;
+  alerts: AlertsType;
 }
 
 export default memo(function SideBar({
@@ -57,6 +59,7 @@ export default memo(function SideBar({
   onResize,
   ai,
   feed,
+  alerts,
 }: Props) {
   const { t } = useRootLoaderData();
 
@@ -96,7 +99,7 @@ export default memo(function SideBar({
                   <Ai ai={ai} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
-                  <Alerts />
+                  <Alerts alerts={alerts} />
                 </SideTabPanel>
               </motion.div>
             </AnimatePresence>
@@ -124,7 +127,7 @@ export default memo(function SideBar({
                   render={(props) => (
                     <SideTab value={SideBarTab.FEED} {...props}>
                       {tab === SideBarTab.FEED ? (
-                        <MessageFill className="h-6 w-6 p-px pb-0" />
+                        <MessageFill className="h-6 w-6 p-px pb-0 text-foreground" />
                       ) : (
                         <Message className="h-6 w-6 p-px pb-0" />
                       )}
@@ -145,7 +148,7 @@ export default memo(function SideBar({
                   render={(props) => (
                     <SideTab value={SideBarTab.AI} {...props}>
                       {tab === SideBarTab.AI ? (
-                        <AiSparkleFill className="h-6 w-6 p-px" />
+                        <AiSparkleFill className="h-6 w-6 p-px text-foreground" />
                       ) : (
                         <AiSparkle className="h-6 w-6 p-px" />
                       )}
@@ -168,7 +171,7 @@ export default memo(function SideBar({
                   render={(props) => (
                     <SideTab value={SideBarTab.ALERT} {...props}>
                       {tab === SideBarTab.ALERT ? (
-                        <BellFill className="h-6 w-6 p-px" />
+                        <BellFill className="h-6 w-6 p-px text-foreground" />
                       ) : (
                         <Bell className="h-6 w-6 p-px" />
                       )}

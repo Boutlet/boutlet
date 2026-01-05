@@ -10,7 +10,10 @@ import {
   searchNews,
   searchSocials,
 } from '../services/socials/socials.service';
-import { findNotifications } from '../services/users/notifications.service';
+import {
+  countUnreadNotifications,
+  findNotifications,
+} from '../services/users/notifications.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   const { feed } = parseSearchParams<{ feed?: string }>(request.url);
@@ -35,8 +38,12 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     limit: 20,
   });
   const notifications = userId
-    ? findNotifications({ recipientId: userId, limit: 20 })
+    ? findNotifications({
+        recipientId: userId,
+        limit: 40,
+      })
     : null;
+  const unreadNotificationsCount = userId ? countUnreadNotifications(userId) : null;
 
   return {
     social: feed ? await findSocialById(feed) : null,
@@ -44,5 +51,6 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     insights,
     news,
     notifications,
+    unreadNotificationsCount,
   };
 };
