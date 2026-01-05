@@ -169,12 +169,26 @@ export default memo(function SideBar({
                 <TooltipTrigger
                   onClick={() => onTabChange(SideBarTab.ALERT)}
                   render={(props) => (
-                    <SideTab value={SideBarTab.ALERT} {...props}>
+                    <SideTab value={SideBarTab.ALERT} className="relative" {...props}>
                       {tab === SideBarTab.ALERT ? (
                         <BellFill className="h-6 w-6 p-px text-foreground" />
                       ) : (
                         <Bell className="h-6 w-6 p-px" />
                       )}
+                      {/* <div className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info p-0.5">
+                        {alerts.unreadNotificationsCount > 0 && (
+                          <div className="text-center text-[10px] leading-2.5 tracking-tight text-info-foreground">
+                            {alerts.unreadNotificationsCount > 100
+                              ? '100+'
+                              : alerts.unreadNotificationsCount}
+                          </div>
+                        )}
+                      </div> */}
+                      <div className="absolute top-1.25 right-1.25">
+                        {alerts.unreadNotificationsCount > 0 && (
+                          <span className="flex size-1.75 rounded-full bg-brand" />
+                        )}
+                      </div>
                     </SideTab>
                   )}
                 />

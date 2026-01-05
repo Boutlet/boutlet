@@ -171,6 +171,20 @@ export default function DefaultLayout() {
   // * 바울렛 스트림
   useStream();
 
+  // 알림 한번이라도 확인한 경우 모든 알림 읽음 처리
+  useEffect(() => {
+    if (
+      tab === SideBarTab.ALERT &&
+      alerts.notifications.length > 0 &&
+      alerts.notifications.some((n) => !n.readAt)
+    ) {
+      alerts.markAll();
+    } else {
+      alerts.clearNewIds();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
   const isDesktop = useDesktopQuery();
 
   return (

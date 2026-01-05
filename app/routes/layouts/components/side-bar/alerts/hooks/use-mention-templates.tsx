@@ -10,6 +10,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import type { ClientNotification } from '~/hooks/use-alerts/types/alerts';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
+import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -113,6 +114,7 @@ export default function useMentionTemplates({
         data.description = ` mentioned you${type === NotificationType.COMMENT_MENTION ? ' in a comment' : ''}.`;
         break;
     }
+
     return {
       level,
       icon,
@@ -121,7 +123,7 @@ export default function useMentionTemplates({
           role="button"
           tabIndex={0}
           className={cn(
-            'flex w-full items-center justify-between gap-1.5 rounded-lg bg-popover bg-clip-padding p-4 shadow-sm',
+            '@container flex w-full cursor-pointer items-center justify-between gap-1.5 rounded-lg bg-popover bg-clip-padding p-4 shadow-sm',
             level === ToastLevel.SUCCESS && 'bg-success/20 text-success-foreground',
             level === ToastLevel.ERROR && 'bg-danger/20 text-danger-foreground',
             level === ToastLevel.INFO && 'bg-info/20 text-info-foreground',
@@ -129,19 +131,24 @@ export default function useMentionTemplates({
           )}
           onClick={handleClick}
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex w-full items-start gap-3">
             <div
-              className="shrink-0 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5"
+              className="flex h-8 shrink-0 items-center [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5"
               data-slot="toast-icon"
             >
               {icon}
             </div>
-            <div className="inline-flex flex-wrap items-center gap-1">
+            <div className="inline-flex grow flex-wrap items-center gap-1">
               <div className="inline-flex items-center gap-1.5">
                 {ActorAvatar}
                 <span>{notification.actor.name}</span>
               </div>
               <span className="text-muted-foreground/90">{data.description}</span>
+            </div>
+            <div className="flex h-8 shrink-0 items-center">
+              <span className="ml-2 text-xs text-muted-foreground">
+                {getTimeAgo(new Date(notification.createdAt), language)}
+              </span>
             </div>
           </div>
         </div>

@@ -103,3 +103,29 @@ export const userAction = async ({ request }: ActionFunctionArgs) => {
     }
   }
 };
+
+export const notificationsAction = async ({ request }: ActionFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  switch (request.method) {
+    // 모든 알림 읽음 처리
+    case 'PUT': {
+      await prisma.notification.updateMany({
+        where: {
+          recipientId: userId,
+          readAt: null,
+        },
+        data: {
+          readAt: new Date(),
+        },
+      });
+      return { success: true };
+    }
+
+    default: {
+      throw new MethodNotAllowedException();
+    }
+  }
+};

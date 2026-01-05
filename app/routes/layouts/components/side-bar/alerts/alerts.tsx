@@ -55,10 +55,14 @@ export default function Alerts({ alerts }: Props) {
           })}
           empty={notifications.length === 0}
         />
-        <div className="flex flex-col gap-2 p-4">
+        <div className="flex flex-col">
           {notifications.map((notification) => (
             // <AlertItem key={notification.id} notification={notification} />
-            <NotificationItem key={notification.id} notification={notification} />
+            <NotificationItem
+              key={notification.id}
+              notification={notification}
+              isNew={alerts.newIds.has(notification.id)}
+            />
           ))}
           {notifications.length === 0 && (
             <p className="mt-8 w-full truncate text-center text-xs text-muted-foreground/80">

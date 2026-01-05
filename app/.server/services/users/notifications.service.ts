@@ -37,7 +37,11 @@ export const findNotifications = async ({
       ...(actorId && { actorId }),
       ...(type && { type }),
       ...(types && { type: { in: types } }),
-      ...(isRead !== undefined && isRead ? { readAt: { not: null } } : { readAt: null }),
+      ...(isRead !== undefined
+        ? isRead
+          ? { readAt: { not: null } }
+          : { readAt: null }
+        : {}),
       ...(socialId && { socialId }),
       ...(commentId && { commentId }),
     },
