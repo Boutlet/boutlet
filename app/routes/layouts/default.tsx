@@ -201,7 +201,13 @@ export default function DefaultLayout() {
           <Outlet />
         </main>
         {!isDesktop ? (
-          <MobileBar tab={tab} onTabChange={handleTabChange} ai={ai} feed={feed} />
+          <MobileBar
+            tab={tab}
+            onTabChange={handleTabChange}
+            ai={ai}
+            feed={feed}
+            alerts={alerts}
+          />
         ) : (
           <SideBar
             tab={tab}

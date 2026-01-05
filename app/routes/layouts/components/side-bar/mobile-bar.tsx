@@ -13,6 +13,7 @@ import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
 import type { AiType } from '~/hooks/use-ai/types/ai';
+import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import type { FeedType } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -59,9 +60,10 @@ interface Props {
   onTabChange: (tab: SideBarTab | null) => void;
   ai: AiType;
   feed: FeedType;
+  alerts: AlertsType;
 }
 
-export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
+export default memo(function MobileBar({ tab, onTabChange, ai, feed, alerts }: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
 
@@ -93,7 +95,7 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed }: Props) {
           >
             {tab === SideBarTab.FEED && <MobileFeed feed={feed} />}
             {tab === SideBarTab.AI && <MobileAi ai={ai} />}
-            {tab === SideBarTab.ALERT && <MobileAlerts />}
+            {tab === SideBarTab.ALERT && <MobileAlerts alerts={alerts} />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
           </motion.div>
         </AnimatePresence>

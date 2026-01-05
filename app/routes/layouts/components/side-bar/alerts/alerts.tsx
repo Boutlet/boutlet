@@ -16,7 +16,7 @@ export default function Alerts({ alerts }: Props) {
   const { t } = useRootLoaderData();
   const { notifications } = alerts;
 
-  // * 스크롤 위치 최하단으로
+  // * 스크롤 위치 최상단으로
   const prevLastLogId = useRef<string>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -26,7 +26,7 @@ export default function Alerts({ alerts }: Props) {
       notifications.length > 0 &&
       notifications[notifications.length - 1].id !== prevLastLogId.current
     ) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      scrollRef.current.scrollTop = 0;
       prevLastLogId.current = notifications[notifications.length - 1].id;
     }
   }, [notifications]);

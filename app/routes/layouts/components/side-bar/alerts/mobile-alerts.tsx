@@ -1,42 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { ScrollArea } from '~/components/ui/scroll-area';
-import { useLogging } from '~/hooks/use-logging/use-logging';
+import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 import AlertHeader from './components/alert-header';
-import AlertItem from './components/alert-item';
+import NotificationItem from './components/notification-item';
 
-export default function MobileAlerts() {
+interface Props {
+  alerts: AlertsType;
+}
+
+export default function MobileAlerts({ alerts }: Props) {
   const { t } = useRootLoaderData();
-  const { logs } = useLogging();
+  const { notifications } = alerts;
 
-  // * 스크롤 위치 최하단으로
+  // * 스크롤 위치 최상단으로
   const prevLastLogId = useRef<string>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     if (
       scrollRef.current &&
-      logs.length > 0 &&
-      logs[logs.length - 1].id !== prevLastLogId.current
+      notifications.length > 0 &&
+      notifications[notifications.length - 1].id !== prevLastLogId.current
     ) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-      prevLastLogId.current = logs[logs.length - 1].id;
+      scrollRef.current.scrollTop = 0;
+      prevLastLogId.current = notifications[notifications.length - 1].id;
     }
-  }, [logs]);
+  }, [notifications]);
 
   useEffect(() => {
-    // console.log('logs', logs);
-  }, [logs]);
+    // console.log('notifications', notifications);
+  }, [notifications]);
 
   return (
     <div className="flex h-full flex-col bg-input text-foreground">
       {/* 메세지 영역 */}
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100dvh-48px)] shrink-1 grow-1"
+        className="h-[calc(100dvh-48px)] shrink grow"
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);
@@ -50,11 +54,16 @@ export default function MobileAlerts() {
             'border-b': scrolled,
           })}
         />
-        <div className="flex flex-col gap-2 p-4">
-          {logs.map((log) => (
-            <AlertItem key={log.id} log={log} />
+        <div className="flex flex-col">
+          {notifications.map((notification) => (
+            // <AlertItem key={notification.id} notification={notification} />
+            <NotificationItem
+              key={notification.id}
+              notification={notification}
+              isNew={alerts.newIds.has(notification.id)}
+            />
           ))}
-          {logs.length === 0 && (
+          {notifications.length === 0 && (
             <p className="mt-8 w-full truncate text-center text-xs text-muted-foreground/80">
               {t.sideBar.alerts.noAlerts}
             </p>
