@@ -8,6 +8,7 @@ interface Props {
   activeWidth?: number;
   name: string;
   onClick: () => void;
+  className?: string;
   children: React.ReactNode;
 }
 
@@ -16,6 +17,7 @@ export default function MobileBarTab({
   activeWidth = 80,
   name,
   onClick,
+  className,
   children,
 }: Props) {
   const [language] = useLanguage();
@@ -28,6 +30,7 @@ export default function MobileBarTab({
           'bg-transparent text-muted-foreground/80': !active,
           'bg-accent text-accent-foreground/80': active,
         },
+        className,
       )}
       aria-label={name}
       initial={{ width: 44 }} // 닫힌 상태 기본 너비
@@ -41,7 +44,7 @@ export default function MobileBarTab({
         animate={{ opacity: active ? 1 : 0 }}
         transition={{ duration: 0.1, delay: active ? 0.1 : 0 }}
         className={cn(
-          'grow-1 pr-1 text-center text-xs font-normal tracking-tighter text-muted-foreground/80',
+          'grow pr-1 text-center text-xs font-normal tracking-tighter text-muted-foreground/80',
           { 'text-[9px]': language === 'ja' },
         )}
       >

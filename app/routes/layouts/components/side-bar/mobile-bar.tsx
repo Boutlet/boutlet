@@ -144,12 +144,18 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed, alerts }: P
           activeWidth={language === 'en' ? 86 : language === 'ko' ? 78 : 86}
           name={t.sideBar.alerts.tooltip}
           onClick={() => onTabChange(SideBarTab.ALERT)}
+          className="relative"
         >
           {tab === SideBarTab.ALERT ? (
             <BellFill className="h-6 w-6 p-px" />
           ) : (
             <Bell className="h-6 w-6 p-px" />
           )}
+          <div className="absolute top-1.25 right-1.25">
+            {alerts.unreadNotificationsCount > 0 && (
+              <span className="flex size-1.75 rounded-full bg-brand" />
+            )}
+          </div>
         </MobileBarTab>
         <MobileBarTab
           active={tab === SideBarTab.PROFILE}
