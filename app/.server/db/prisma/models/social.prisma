@@ -16,7 +16,8 @@ model Social {
   // 게시 정보 (mongoDB와 동기화 필요)
   visibility  Boolean      @default(true) // 공개 여부
   status      SocialStatus @default(draft) // 상태
-  publishedAt DateTime?    @db.Timestamptz
+  publishedAt DateTime?    @db.Timestamptz // 게시일
+  editedAt    DateTime?    @db.Timestamptz // 최종 수정일
 
   // 카운터
   commentCount  Int @default(0)

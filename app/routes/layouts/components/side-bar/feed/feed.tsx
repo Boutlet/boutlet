@@ -52,10 +52,14 @@ export default memo(function Feed({ feed }: Props) {
     return () => ro.disconnect();
   }, []);
   // 리스트 복귀시 스크롤 위치 복원, 상세 진입시 최상단으로
+  const prevSocialId = useRef<string | null>(null);
   useEffect(() => {
     if (!scrollRef.current) return;
     if (social) {
-      scrollToTopInstant(scrollRef.current);
+      if (prevSocialId.current !== social.id) {
+        scrollToTopInstant(scrollRef.current);
+      }
+      prevSocialId.current = social?.id;
     } else {
       const top = getListScroll(feedTab);
       restoreWithRaf(scrollRef.current, top);

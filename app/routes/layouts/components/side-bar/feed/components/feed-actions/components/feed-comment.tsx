@@ -4,15 +4,22 @@ import { HiOutlineChatBubbleOvalLeft } from 'react-icons/hi2';
 
 import { Button } from '~/components/ui/button';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import { cn } from '~/lib/utils';
 import { useStreamStore } from '~/stores/use-stream-store';
 
 interface Props {
   social: ClientSocial;
   onClick: (soc: ClientSocial, refresh: () => void) => void;
   refreshSocial: () => void;
+  size?: 'sm' | 'md';
 }
 
-export default function FeedComment({ social, onClick, refreshSocial }: Props) {
+export default function FeedComment({
+  social,
+  onClick,
+  refreshSocial,
+  size = 'sm',
+}: Props) {
   const [commentCount, setCommentCount] = useState(social.commentCount);
 
   // * 스트림 업데이트 반영
@@ -29,7 +36,7 @@ export default function FeedComment({ social, onClick, refreshSocial }: Props) {
   return (
     <div className="shrink-0 grow">
       <Button
-        size="sm"
+        size={size}
         variant="ghost"
         className="w-fit gap-1.5 rounded-xl px-2 text-xs text-muted-foreground hover:bg-primary/5 hover:text-primary"
         onClick={(e) => {
@@ -37,10 +44,14 @@ export default function FeedComment({ social, onClick, refreshSocial }: Props) {
           onClick(social, refreshSocial);
         }}
       >
-        <HiOutlineChatBubbleOvalLeft className="size-5" />
+        <HiOutlineChatBubbleOvalLeft
+          className={cn(size === 'sm' ? 'size-5' : 'size-6')}
+        />
         {commentCount > 0 && (
           <AnimateNumber
-            className="text-xs tracking-tight text-muted-foreground"
+            className={cn('text-xs tracking-tight text-muted-foreground', {
+              'text-sm': size === 'md',
+            })}
             transition={{
               layout: { duration: 0 },
               opacity: { ease: 'linear' },

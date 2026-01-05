@@ -11,13 +11,14 @@ import {
 import useClipboard from '~/hooks/use-clipboard';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { bts } from '~/lib/utils';
+import { bts, cn } from '~/lib/utils';
 
 interface Props {
   social: ClientSocial;
+  size?: 'sm' | 'md';
 }
 
-export default function FeedShare({ social }: Props) {
+export default function FeedShare({ social, size = 'sm' }: Props) {
   const { t } = useRootLoaderData();
   const { copy } = useClipboard();
 
@@ -27,11 +28,11 @@ export default function FeedShare({ social }: Props) {
         render={(props) => (
           <Button
             {...props}
-            size="icon-sm"
+            size={size === 'sm' ? 'icon-sm' : 'icon'}
             variant="ghost"
             className="rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary"
           >
-            <RiShare2Line className="size-4.5" />
+            <RiShare2Line className={cn('size-4.5', { 'size-5.25': size === 'md' })} />
           </Button>
         )}
         onClick={(e) => e.stopPropagation()}

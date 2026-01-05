@@ -227,7 +227,7 @@ const FeedInsightsItem = ({
       variant="outline"
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-[158px] w-full flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-background px-5 py-6 hover:bg-accent/40',
+        'flex h-39.5 w-full flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-background px-5 py-6 hover:bg-accent/40',
         className,
       )}
     >
@@ -241,7 +241,7 @@ const FeedInsightsItem = ({
               </Badge>
             )}
           </div>
-          <p className="text-[12px] leading-[12px] text-muted-foreground">
+          <p className="text-[12px] leading-3 text-muted-foreground">
             {getTimeAgo(item.publishedAt, language)}
           </p>
         </div>
@@ -255,7 +255,7 @@ const FeedInsightsItem = ({
 
 const FeedInsightsSkeleton = () => {
   return (
-    <div className="flex h-[158px] w-70 shrink-0 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 xl:w-80 @2xl:w-90">
+    <div className="flex h-39.5 w-70 shrink-0 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 xl:w-80 @2xl:w-90">
       <div className="w-full">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

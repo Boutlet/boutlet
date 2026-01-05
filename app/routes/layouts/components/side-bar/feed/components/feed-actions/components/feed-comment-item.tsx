@@ -32,9 +32,15 @@ interface Props {
   comment: ClientComment;
   onRemove: () => void;
   onFlag: () => void;
+  size?: 'sm' | 'md';
 }
 
-export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
+export default function FeedCommentItem({
+  comment,
+  onRemove,
+  onFlag,
+  size = 'sm',
+}: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
   const ref = useRef<HTMLParagraphElement>(null);
@@ -246,6 +252,7 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
         <p
           ref={ref}
           className={cn('text-sm wrap-break-word whitespace-pre-wrap text-foreground', {
+            'text-[15px] leading-6': size === 'md',
             'line-clamp-3': clamp,
           })}
         >
@@ -255,8 +262,10 @@ export default function FeedCommentItem({ comment, onRemove, onFlag }: Props) {
           <div className="mt-0.5 flex w-full justify-start">
             <Button
               variant="link"
-              size="xs"
-              className="h-6 px-0 text-brand"
+              size={size === 'md' ? 'sm' : 'xs'}
+              className={cn('h-6 px-0 text-brand', {
+                'h-8 text-[14px] leading-6': size === 'md',
+              })}
               onClick={(e) => {
                 e.stopPropagation();
                 setClamp(false);

@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
-/* eslint-disable jsx-a11y/no-static-element-interactions */
+
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 /* eslint-disable jsx-a11y/media-has-caption */
 import DOMPurify from 'dompurify';
@@ -233,10 +233,10 @@ const Paragraph: React.FC<{ block: ParagraphBlock }> = ({ block }) => (
 const Heading: React.FC<{ block: HeadingBlock }> = ({ block }) => {
   const Tag = `h${block.level}` as unknown as keyof JSX.IntrinsicElements;
   const classMap: Record<number, string> = {
-    1: 'text-3xl font-bold tracking-tight',
-    2: 'text-2xl font-bold tracking-tight',
-    3: 'text-xl font-semibold',
-    4: 'text-lg font-semibold',
+    1: 'text-4xl font-bold tracking-tight',
+    2: 'text-3xl font-bold tracking-tight',
+    3: 'text-2xl font-semibold tracking-tight',
+    4: 'text-xl font-semibold tracking-tight',
     5: 'text-base font-semibold',
     6: 'text-sm font-semibold',
   };

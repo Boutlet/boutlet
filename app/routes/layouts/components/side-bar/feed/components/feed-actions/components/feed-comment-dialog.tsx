@@ -72,7 +72,7 @@ export default function FeedCommentDialog({
   }, [open]);
 
   // * 댓글 목록
-  const [comments, setComments] = useState<ClientComment[] | null>([]);
+  const [comments, setComments] = useState<ClientComment[] | null>(null);
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [offset, setOffset] = useState<number | null>(0);
   const fetchComments = async (ofs: number) => {

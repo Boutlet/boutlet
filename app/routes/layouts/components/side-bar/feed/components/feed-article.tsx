@@ -1,7 +1,5 @@
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-/* eslint-disable jsx-a11y/media-has-caption */
 import { XIcon } from 'lucide-react';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -51,6 +49,7 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
     });
   }, [globalInit]);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const relatedAssetStats = useMemo(() => {
     const map = new Map<string, ClientAssetStat>();
     social.ref?.assetStats?.forEach((ras) => {
@@ -117,16 +116,13 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
 
         <div className="flex flex-col-reverse items-end gap-2 t:flex-row t:items-center t:gap-3">
           {relatedAssetStats.length > 0 && (
-            <PreviewCard
-              delay={50}
-              closeDelay={0}
-              open={relatedCoins}
-              onOpenChange={setRelatedCoins}
-            >
+            <PreviewCard open={relatedCoins} onOpenChange={setRelatedCoins}>
               <PreviewCardTrigger
+                delay={50}
+                closeDelay={0}
                 onClick={() => setRelatedCoins(!relatedCoins)}
                 render={(props) => (
-                  <div className="flex items-center gap-[5px] p-1" {...props}>
+                  <div className="flex items-center gap-1.25 p-1" {...props}>
                     {relatedAssetStats
                       .slice(0, 5)
                       .map((as, i) =>
@@ -147,7 +143,7 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
                       )}
                     {relatedAssetStats.length > 5 && (
                       <span
-                        className="ml-[1px] text-[12px] leading-[12px] tracking-tighter text-foreground/80 select-none"
+                        className="ml-px text-[12px] leading-3 tracking-tighter text-foreground/80 select-none"
                         {...props}
                       >
                         +{relatedAssetStats.length - 5}
@@ -157,10 +153,10 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
                 )}
               />
               <PreviewCardContent>
-                <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
+                <h6 className="mb-2 flex items-center gap-1.25 text-xs font-normal text-muted-foreground">
                   <span className="">{t.sideBar.feed.articles.relatedAssets}</span>
                 </h6>
-                <div className="grid max-h-[285px] grid-cols-1 gap-4 overflow-y-auto t:max-h-[440px]">
+                <div className="grid max-h-71.25 grid-cols-1 gap-4 overflow-y-auto t:max-h-110">
                   {relatedAssetStats.map((ras, i) =>
                     ras.asset.types.includes(AssetType.STABLE) ? (
                       <GlobalStableItem
@@ -191,7 +187,7 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
       <section className="mt-10 space-y-3.5 rounded-xl border bg-accent/80 px-4 py-5 t:mt-14 dark:bg-accent/60">
         <h6 className="mb-2.5 flex items-center gap-1.5 text-[13px] font-medium tracking-tight text-muted-foreground/80">
           <Ai className="size-3 text-foreground/60" />
-          <span className="pt-[1px]">{t.assistant.aiSummary}</span>
+          <span className="pt-px">{t.assistant.aiSummary}</span>
         </h6>
         {summary.split(language === 'ja' ? '。' : '. ').map((t, i) => (
           <p key={i}>
@@ -205,7 +201,7 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
         ))}
       </section>
 
-      <section className="mt-10 line-clamp-5 space-y-4 [mask-image:linear-gradient(to_bottom,black,black_35%,transparent)] t:mt-14">
+      <section className="mt-10 line-clamp-5 space-y-4 mask-[linear-gradient(to_bottom,black,black_35%,transparent)] t:mt-14">
         {social.title && social.title !== title && (
           <h1 className="mb-5 text-xl font-extrabold tracking-tight">{social.title}</h1>
         )}

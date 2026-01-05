@@ -22,9 +22,10 @@ import { REACTION_KINDS } from '../data/reactions';
 interface Props {
   social: ClientSocial;
   refreshSocial: () => void;
+  size?: 'sm' | 'md';
 }
 
-export default function FeedReaction({ social, refreshSocial }: Props) {
+export default function FeedReaction({ social, refreshSocial, size = 'sm' }: Props) {
   const { user } = useRootLoaderData();
 
   // * 반응
@@ -41,7 +42,6 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
     ) as Record<string, number>;
     return sortedReactions;
   });
-  const reactionsLength = Object.keys(reactions).length;
   const [myReactionKinds, setMyReactionKinds] = useState<Set<string>>(() => {
     if (!user) return new Set<string>();
     return new Set(
@@ -150,12 +150,13 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
         {Object.entries(reactions).map(([kind, count]) => (
           <Button
             key={kind}
-            size="sm"
+            size={size}
             variant="ghost"
             className={cn(
               'w-fit shrink-0 grow-0 gap-1.25 rounded-xl bg-accent/80 px-2.5 text-sm hover:bg-brand/12 dark:bg-accent/40 dark:hover:bg-brand/10',
               {
                 'bg-brand/12 dark:bg-brand/10': myReactionKinds.has(kind),
+                'px-3 text-base': size === 'md',
               },
             )}
             onClick={(e) => {
@@ -166,7 +167,9 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
             {REACTION_KINDS[kind]}
             {count > 1 && (
               <AnimateNumber
-                className="text-xs tracking-tight text-muted-foreground"
+                className={cn('text-xs tracking-tight text-muted-foreground', {
+                  'text-sm': size === 'md',
+                })}
                 transition={{
                   layout: { duration: 0 },
                   opacity: { ease: 'linear' },
@@ -181,9 +184,8 @@ export default function FeedReaction({ social, refreshSocial }: Props) {
         ))}
         <ReactionEmoji
           onReaction={handleReaction}
-          size={reactionsLength > 0 ? 'sm' : 'sm'}
-          className={reactionsLength > 0 ? 'h-8' : 'h-8'}
-          iconClassName={reactionsLength > 0 ? 'size-4.5' : 'size-4.5'}
+          size={size}
+          iconClassName={size === 'sm' ? 'size-4.5' : 'size-5.25'}
         />
       </div>
     </div>
