@@ -1,5 +1,6 @@
 import { type LoaderFunctionArgs } from 'react-router';
 
+import { NOTIFICATIONS_PAGE_SIZE } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
 
 import { parseSearchParams } from '../lib/utils';
@@ -40,7 +41,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   const notifications = userId
     ? findNotifications({
         recipientId: userId,
-        limit: 40,
+        limit: NOTIFICATIONS_PAGE_SIZE,
       })
     : null;
   const unreadNotificationsCount = userId ? countUnreadNotifications(userId) : null;

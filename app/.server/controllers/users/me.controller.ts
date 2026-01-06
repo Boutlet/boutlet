@@ -11,9 +11,14 @@ import {
   MethodNotAllowedException,
   UnauthorizedException,
 } from '~/.server/lib/exceptions';
-import { validateJsonData } from '~/.server/lib/utils';
+import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
+import {
+  type NotificationsListSchema,
+  notificationsListSchema,
+} from '~/.server/schemas/notifications';
 import { type UpdateUser, updateUserSchema } from '~/.server/schemas/users';
 import { clearUserSession, userIdFromSession } from '~/.server/services/session.service';
+import { findNotifications } from '~/.server/services/users/notifications.service';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
   START_LETTER_REGEX,
@@ -102,6 +107,23 @@ export const userAction = async ({ request }: ActionFunctionArgs) => {
       throw new MethodNotAllowedException();
     }
   }
+};
+
+export const notificationsLoader = async ({ request }: LoaderFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  const { orderBy, offset, limit } = validateSearchParams<NotificationsListSchema>(
+    request,
+    notificationsListSchema,
+  );
+  return findNotifications({
+    recipientId: userId,
+    orderBy,
+    offset,
+    limit,
+  });
 };
 
 export const notificationsAction = async ({ request }: ActionFunctionArgs) => {
