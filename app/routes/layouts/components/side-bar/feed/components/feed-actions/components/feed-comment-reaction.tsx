@@ -8,24 +8,32 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import { cn } from '~/lib/utils';
 
 import { REACTION_KINDS } from '../data/reactions';
 
 interface Props {
   onCommentReaction: (reactionKind: string) => void;
+  size?: 'sm' | 'md';
 }
 
-export default function FeedCommentReaction({ onCommentReaction }: Props) {
+export default function FeedCommentReaction({ onCommentReaction, size = 'sm' }: Props) {
   return (
     <div className="flex shrink grow-8">
       <div className="flex flex-wrap gap-1 rounded-lg px-1">
-        <ReactionEmoji onReaction={onCommentReaction} />
+        <ReactionEmoji onReaction={onCommentReaction} size={size} />
       </div>
     </div>
   );
 }
 
-function ReactionEmoji({ onReaction }: { onReaction: (reactionKind: string) => void }) {
+function ReactionEmoji({
+  onReaction,
+  size,
+}: {
+  onReaction: (reactionKind: string) => void;
+  size: 'sm' | 'md';
+}) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -36,14 +44,23 @@ function ReactionEmoji({ onReaction }: { onReaction: (reactionKind: string) => v
         render={(props) => (
           <Button
             {...props}
-            size="icon-xs-fit"
+            size={size === 'md' ? 'icon-sm-fit' : 'icon-xs-fit'}
             variant="ghost"
-            className="size-6.5 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-6"
+            className={cn(
+              'size-6.5 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-6',
+              {
+                't:size-6.5': size === 'md',
+              },
+            )}
             onClick={(e) => {
               e.stopPropagation();
             }}
           >
-            <MdOutlineAddReaction className="size-4 t:size-3.75!" />
+            <MdOutlineAddReaction
+              className={cn('size-4 t:size-3.75!', {
+                't:size-4!': size === 'md',
+              })}
+            />
           </Button>
         )}
       />

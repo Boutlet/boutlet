@@ -235,7 +235,7 @@ export default memo(function FeedResearch({ social, ref, className }: Props) {
 
       <section className="mt-10 space-y-4 t:mt-14">
         {blocks.map((b, idx) => (
-          <div key={idx} className="text-[15px]! leading-normal text-foreground/80">
+          <div key={idx} className="text-[15px] leading-normal text-foreground/80">
             <BlockView key={idx} block={b} onFullscreen={handleImageClick} />
           </div>
         ))}

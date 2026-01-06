@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
@@ -203,6 +204,7 @@ function ReactionEmoji({
   className?: string;
   iconClassName?: string;
 }) {
+  const { t } = useRootLoaderData();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -211,20 +213,30 @@ function ReactionEmoji({
       <DropdownMenuTrigger
         closeDelay={0}
         render={(props) => (
-          <Button
-            {...props}
-            size={size}
-            variant="ghost"
-            className={cn(
-              'shrink-0 grow-0 gap-1.5 rounded-xl px-2 text-muted-foreground hover:bg-primary/5 hover:text-primary',
-              className,
-            )}
-            onClick={(e) => {
-              e.stopPropagation();
-            }}
-          >
-            <MdOutlineAddReaction className={cn(iconClassName)} />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={(tooltipProps) => (
+                <Button
+                  {...props}
+                  {...tooltipProps}
+                  size={size}
+                  variant="ghost"
+                  className={cn(
+                    'shrink-0 grow-0 gap-1.5 rounded-xl px-2 text-muted-foreground hover:bg-primary/5 hover:text-primary',
+                    className,
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <MdOutlineAddReaction className={cn(iconClassName)} />
+                </Button>
+              )}
+            />
+            <TooltipContent side="bottom">
+              {t.sideBar.feed.reactions.addReaction}
+            </TooltipContent>
+          </Tooltip>
         )}
       />
       <DropdownMenuContent

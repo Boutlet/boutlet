@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -26,14 +27,26 @@ export default function FeedShare({ social, size = 'sm' }: Props) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={(props) => (
-          <Button
-            {...props}
-            size={size === 'sm' ? 'icon-sm' : 'icon'}
-            variant="ghost"
-            className="rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary"
-          >
-            <RiShare2Line className={cn('size-4.5', { 'size-5.25': size === 'md' })} />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={(tooltipProps) => (
+                <Button
+                  {...props}
+                  {...tooltipProps}
+                  size={size === 'sm' ? 'icon-sm' : 'icon'}
+                  variant="ghost"
+                  className="rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                >
+                  <RiShare2Line
+                    className={cn('size-4.5', { 'size-5.25': size === 'md' })}
+                  />
+                </Button>
+              )}
+            />
+            <TooltipContent side="bottom">
+              {t.sideBar.feed.reactions.share}
+            </TooltipContent>
+          </Tooltip>
         )}
         onClick={(e) => e.stopPropagation()}
       />

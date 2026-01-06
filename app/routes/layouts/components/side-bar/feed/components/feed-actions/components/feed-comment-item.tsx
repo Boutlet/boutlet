@@ -196,14 +196,28 @@ export default function FeedCommentItem({
         }
         className="mt-1.75 size-8"
       />
-      <div className="flex w-full flex-col gap-px">
+      <div
+        className={cn('flex w-full flex-col gap-px', {
+          't:gap-0': size === 'md',
+        })}
+      >
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex grow items-center gap-1.5">
-            <h4 className="text-xs font-semibold text-foreground/70">
+            <h4
+              className={cn('text-xs font-semibold text-foreground/70', {
+                'text-[13px]': size === 'md',
+              })}
+            >
               {comment.author.name}
             </h4>
             {comment.author.handle && (
-              <p className="text-xs text-muted-foreground/90">@{comment.author.handle}</p>
+              <p
+                className={cn('text-xs text-muted-foreground/90', {
+                  'text-[13px]': size === 'md',
+                })}
+              >
+                @{comment.author.handle}
+              </p>
             )}
             <p className={cn('text-xs text-muted-foreground/90')}>
               {getTimeAgo(comment.createdAt, language)}
@@ -211,18 +225,27 @@ export default function FeedCommentItem({
           </div>
           <div className="flex items-center">
             {/* 댓글 반응 추가 */}
-            <FeedCommentReaction onCommentReaction={handleCommentReaction} />
+            <FeedCommentReaction onCommentReaction={handleCommentReaction} size={size} />
             {/* 추가 메뉴 */}
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={(props) => (
                   <Button
                     {...props}
-                    size="icon-xs-fit"
+                    size={size === 'md' ? 'icon-sm-fit' : 'icon-xs-fit'}
                     variant="ghost"
-                    className="size-6.5 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-6"
+                    className={cn(
+                      'size-6.5 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-6',
+                      {
+                        't:size-6.5': size === 'md',
+                      },
+                    )}
                   >
-                    <IoIosMore className="size-4! t:size-3.75!" />
+                    <IoIosMore
+                      className={cn('size-4! t:size-3.75!', {
+                        't:size-4!': size === 'md',
+                      })}
+                    />
                   </Button>
                 )}
               />

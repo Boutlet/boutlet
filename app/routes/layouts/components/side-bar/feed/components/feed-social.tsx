@@ -261,7 +261,7 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
 
       <section className="mt-6 space-y-4 t:mt-8">
         {blocks.map((b, idx) => (
-          <div key={idx} className="text-base text-foreground/80">
+          <div key={idx} className="text-[15px] leading-normal text-foreground/80">
             <BlockView key={idx} block={b} onFullscreen={handleImageClick} />
           </div>
         ))}
