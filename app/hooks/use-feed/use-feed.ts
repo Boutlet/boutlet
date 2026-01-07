@@ -193,6 +193,7 @@ export default function useFeed() {
     const newPosts = streamStore.createdPosts.filter((post) => {
       return !store.posts?.some((p) => bts(p._id) === post.docId);
     });
+    console.log('newPosts', newPosts);
     if (newPosts.length > 0) {
       const el = store.scrollRef.current;
       if (el) {
