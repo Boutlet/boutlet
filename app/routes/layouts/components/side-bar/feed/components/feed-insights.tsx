@@ -92,6 +92,7 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
     },
   );
 
+  // 인사이트 추가시 스크롤 위치 조정
   useLayoutEffect(() => {
     const el = scrollRef.current;
     const snap = pendingAdjust;

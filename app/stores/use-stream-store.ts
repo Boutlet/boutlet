@@ -13,6 +13,8 @@ interface CryptoResearchMessage {
 interface StreamStore {
   cryptoResearches: CryptoResearchMessage[];
   handleAddCryptoResearch: (research: CryptoResearchMessage) => void;
+  createdPosts: ClientSocial[];
+  handleSetCreatedPosts: (posts: ClientSocial[]) => void;
   updatedSocials: { [id: string]: ClientSocial };
   handleSetUpdatedSocials: (socials: ClientSocial[]) => void;
   addedComments: { [socialId: string]: ClientComment[] };
@@ -30,6 +32,11 @@ export const useStreamStore = create<StreamStore>((set) => ({
   handleAddCryptoResearch: (research) =>
     set((state) => ({
       cryptoResearches: [research, ...state.cryptoResearches],
+    })),
+  createdPosts: [],
+  handleSetCreatedPosts: (posts) =>
+    set(() => ({
+      createdPosts: posts,
     })),
   updatedSocials: {},
   handleSetUpdatedSocials: (socials) =>

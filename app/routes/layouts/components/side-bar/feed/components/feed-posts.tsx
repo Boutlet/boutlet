@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -35,7 +35,17 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   const [, setQueries] = useQueries<{ feed?: string }>();
 
   // 포스트 클릭
-  const { feedTab, posts, addPosts, postsCursor, setPostsCursor, setListScroll } = feed;
+  const {
+    feedTab,
+    posts,
+    addPosts,
+    postsCursor,
+    setPostsCursor,
+    setNewPostsCount,
+    setListScroll,
+    pendingAdjust,
+    setPendingAdjust,
+  } = feed;
   const handleClick = (social: ClientSocial) => {
     flushSync(() => {
       if (scrollRef.current) {
@@ -95,6 +105,35 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
     setSelectedSocial(social);
     setCommentDialogOpen(true);
   };
+
+  // 인사이트 추가시 스크롤 위치 조정
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    const snap = pendingAdjust;
+    if (!el || !snap) return;
+    setPendingAdjust(null);
+    if (!snap.shouldAdjust) return;
+    const newScrollHeight = el.scrollHeight;
+    const delta = newScrollHeight - snap.prevScrollHeight;
+    el.scrollTop = snap.prevScrollTop + delta;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posts]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (el.scrollTop <= 100) {
+        setNewPostsCount(null);
+        return;
+      }
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scrollRef]);
 
   const isDesktop = useDesktopQuery();
 

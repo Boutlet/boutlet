@@ -1,3 +1,5 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { motion } from 'motion/react';
 import { useState } from 'react';
 
@@ -69,9 +71,12 @@ const SocialItem = ({ cluster, baseTop, avatarSize = 24 }: SocialItemProps) => {
         <PreviewCardTrigger
           delay={50}
           closeDelay={0}
-          onClick={() => setOpen((prev) => !prev)}
           render={(props) => (
-            <div {...props} className="flex items-center gap-1">
+            <div
+              {...props}
+              className="flex items-center gap-1"
+              onClick={() => setOpen((prev) => !prev)}
+            >
               <Feed className="size-4.5 text-foreground/75" />
               <p className="text-sm font-medium text-foreground/90">
                 {cluster.socials.length}

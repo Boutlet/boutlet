@@ -189,6 +189,22 @@ export default function useFeed() {
       store.prependInsights(newResearches.map((research) => research.doc));
       store.setNewInsightsCount(newResearches.length);
     }
+    // 새로운 포스트 발견시 prepend
+    const newPosts = streamStore.createdPosts.filter((post) => {
+      return !store.posts?.some((p) => bts(p._id) === post.docId);
+    });
+    if (newPosts.length > 0) {
+      const el = store.scrollRef.current;
+      if (el) {
+        store.setPendingAdjust({
+          prevScrollHeight: el.scrollHeight,
+          prevScrollTop: el.scrollTop,
+          shouldAdjust: true, // 현재 화면 위치 유지
+        });
+      }
+      store.prependPosts(newPosts);
+      store.setNewPostsCount(newPosts.length);
+    }
   }, [streamStore]);
 
   return store;

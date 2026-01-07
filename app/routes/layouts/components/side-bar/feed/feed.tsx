@@ -16,6 +16,7 @@ import FeedInsights from './components/feed-insights';
 import FeedNews from './components/feed-news';
 import FeedPosts from './components/feed-posts';
 import NewInsights from './components/new-insights';
+import NewPosts from './components/new-posts';
 
 interface Props {
   feed: FeedType;
@@ -27,6 +28,7 @@ export default memo(function Feed({ feed }: Props) {
     feedTab,
     handleFeedTabChange,
     social,
+    newPostsCount,
     newInsightsCount,
     setScrollRef,
     handleSocialChange,
@@ -118,6 +120,9 @@ export default memo(function Feed({ feed }: Props) {
                   <FeedCryptoFilter />
                 )}
               </div>
+              {feedTab === FeedTab.POSTS && newPostsCount && (
+                <NewPosts count={newPostsCount} scrollRef={scrollRef} />
+              )}
               {feedTab === FeedTab.INSIGHTS && newInsightsCount && (
                 <NewInsights count={newInsightsCount} scrollRef={scrollRef} />
               )}

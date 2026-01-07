@@ -30,9 +30,13 @@ interface FeedStore {
   posts: ClientSocial[]; // 초기 로드된 포스트
   setPosts: (value: ClientSocial[]) => void;
   addPosts: (value: ClientSocial[]) => void;
+  prependPosts: (value: ClientSocial[]) => void;
   updatePosts: (value: ClientSocial[]) => void;
   postsCursor: string | null;
   setPostsCursor: (value: string | null) => void;
+  newPostsCount: number | null;
+  setNewPostsCount: (value: number | null) => void;
+  addNewPostsCount: (value: number) => void;
 
   // 인사이트
   insights: ClientNews[] | null;
@@ -95,6 +99,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   posts: [],
   setPosts: (value) => set({ posts: value }),
   addPosts: (value) => set((state) => ({ posts: [...state.posts, ...value] })),
+  prependPosts: (value) => set((state) => ({ posts: [...value, ...state.posts] })),
   updatePosts: (value) =>
     set((state) => {
       const postsMap = new Map<string, ClientSocial>();
@@ -108,6 +113,12 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   postsCursor: null,
   setPostsCursor: (value) => set({ postsCursor: value }),
+  newPostsCount: null,
+  setNewPostsCount: (value) => set({ newPostsCount: value }),
+  addNewPostsCount: (value) =>
+    set((state) => ({
+      newPostsCount: (state.newPostsCount || 0) + value,
+    })),
 
   // 인사이트
   insights: null,

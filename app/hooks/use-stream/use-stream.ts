@@ -18,6 +18,12 @@ export default function useStream() {
         store.handleAddCryptoResearch(data.data);
         break;
       }
+      case StreamTopic.POSTS_CREATED: {
+        if (data?.data?.posts?.items && data.data.posts.items.length > 0) {
+          store.handleSetCreatedPosts(data.data.posts.items);
+        }
+        break;
+      }
       case StreamTopic.POSTS_UPDATED: {
         if (data?.data?.posts?.items && data.data.posts.items.length > 0) {
           store.handleSetUpdatedSocials(data.data.posts.items);
