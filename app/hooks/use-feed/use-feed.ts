@@ -191,9 +191,11 @@ export default function useFeed() {
     }
     // 새로운 포스트 발견시 prepend
     const newPosts = streamStore.createdPosts.filter((post) => {
-      return !store.posts?.some((p) => bts(p._id) === post.docId);
+      return (
+        (post.lang as string) === language &&
+        !store.posts?.some((p) => bts(p._id) === post.docId)
+      );
     });
-    console.log('newPosts', newPosts);
     if (newPosts.length > 0) {
       const el = store.scrollRef.current;
       if (el) {
