@@ -1,4 +1,3 @@
-// 스타일(필수)
 import '@blocknote/mantine/style.css';
 
 import {
@@ -7,19 +6,15 @@ import {
   defaultBlockSpecs,
   defaultInlineContentSpecs,
 } from '@blocknote/core';
-import { filterSuggestionItems } from '@blocknote/core/extensions';
 import { BlockNoteView } from '@blocknote/mantine';
-// BlockNote (React)
 import { SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '~/lib/utils';
 
 import { Mention } from './components/mention';
-import {
-  type MentionItem,
-  MentionSuggestionMenu,
-} from './components/mention-suggestion-menu';
+import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
+import { useMentionGetItems } from './hooks/use-mention-get-items';
 
 // * BlockNote 스키마 설정
 const {
@@ -141,14 +136,9 @@ function useDebouncedCallback<T extends (...args: any[]) => void>(
 interface Props {
   draft?: SocialDraft;
   className?: string;
-  candidates: MentionCandidate[];
 }
 
-export default function FeedNote({
-  draft,
-  className,
-  candidates = [{ id: 'test', display: '테스트' }],
-}: Props) {
+export default function FeedNote({ draft, className }: Props) {
   const [title, _setTitle] = useState(draft?.title ?? '');
   const [isClient, setIsClient] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -182,25 +172,12 @@ export default function FeedNote({
     schema,
   });
 
-  const getMentionMenuItems = (ed: typeof schema.BlockNoteEditor): MentionItem[] => {
-    return candidates.map((u) => ({
-      title: u.display,
-      user: u,
-      onItemClick: () => {
-        ed.insertInlineContent([
-          {
-            type: 'mention',
-            props: {
-              id: u.id,
-              name: u.display,
-              avatarUrl: u.avatar?.largeUrl ?? '',
-            } as any,
-          },
-          ' ',
-        ]);
-      },
-    }));
-  };
+  const getItems = useMentionGetItems({
+    editor,
+    minLength: 1,
+    limit: 10,
+    debounceMs: 200,
+  });
 
   // 저장 함수
   async function saveNow(nextTitle: string, nextBlocks: BNBlock[]) {
@@ -296,9 +273,7 @@ export default function FeedNote({
           {/* ✅ 공식 예제처럼 BlockNoteView 내부 children에 메뉴 컨트롤러 추가 */}
           <SuggestionMenuController
             triggerCharacter="@"
-            getItems={async (query) =>
-              filterSuggestionItems(getMentionMenuItems(editor), query)
-            }
+            getItems={getItems}
             suggestionMenuComponent={MentionSuggestionMenu}
             onItemClick={(item) => item.onItemClick()}
           />
