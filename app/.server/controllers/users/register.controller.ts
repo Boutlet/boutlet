@@ -30,6 +30,8 @@ import termsEn from '~/docs/terms.en.md?raw';
 import termsJa from '~/docs/terms.ja.md?raw';
 import termsKo from '~/docs/terms.ko.md?raw';
 
+import { INVALID_HANDLES } from './invalids';
+
 export interface RegisterInfo {
   oauth: 'naver' | 'google';
   email: string;
@@ -113,6 +115,9 @@ export const registerAction = async ({ request }: ActionFunctionArgs) => {
   }
   if (USER_HANDLE_REGEX.test(handle) === false) {
     return { message: 'must match the required pattern', path: 'handle' };
+  }
+  if (INVALID_HANDLES.includes(handle)) {
+    return { message: 'this handle is not allowed', path: 'handle' };
   }
   if (!agreeTermsAndPrivacy) {
     return {
