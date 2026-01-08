@@ -1,19 +1,22 @@
 import { memo, useEffect, useRef, useState } from 'react';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import type { FeedType } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { restoreWithRaf, scrollToTopInstant } from '~/lib/scroll';
 import { bts, cn } from '~/lib/utils';
-import { FeedTab } from '~/stores/use-side-bar-store';
+import { FeedTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedCryptoFilter from './components/feed-crypto-filter/feed-crypto-filter';
 import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
 import FeedInsights from './components/feed-insights';
 import FeedNews from './components/feed-news';
+import FeedNote from './components/feed-note/feed-note';
+import FeedNoteDialog from './components/feed-note/feed-note-dialog';
 import FeedPosts from './components/feed-posts';
 import NewInsights from './components/new-insights';
 import NewPosts from './components/new-posts';
@@ -23,7 +26,7 @@ interface Props {
 }
 
 export default memo(function Feed({ feed }: Props) {
-  const { t } = useRootLoaderData();
+  const { user, t } = useRootLoaderData();
   const {
     feedTab,
     handleFeedTabChange,
@@ -34,6 +37,7 @@ export default memo(function Feed({ feed }: Props) {
     handleSocialChange,
     getListScroll,
   } = feed;
+  const { handleLoginOpenChange } = useSideBarStore();
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -68,6 +72,13 @@ export default memo(function Feed({ feed }: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [social]);
+
+  // * 피드 작성 다이얼로그
+  const [noteDialogOpen, setNoteDialogOpen] = useState(false);
+  const handleNoteDialogOpen = () => {
+    if (!user) return handleLoginOpenChange(true);
+    setNoteDialogOpen(true);
+  };
 
   // ? Debug
   useEffect(() => {
@@ -115,7 +126,17 @@ export default memo(function Feed({ feed }: Props) {
                   {t.sideBar.feed.tabs.news}
                 </TabsTrigger>
               </TabsList>
-              <div>
+              <div className="ml-auto flex items-center gap-2">
+                {feedTab == FeedTab.POSTS && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mr-1"
+                    onClick={handleNoteDialogOpen}
+                  >
+                    Post
+                  </Button>
+                )}
                 {(feedTab === FeedTab.NEWS || feedTab === FeedTab.INSIGHTS) && (
                   <FeedCryptoFilter />
                 )}
@@ -164,6 +185,10 @@ export default memo(function Feed({ feed }: Props) {
           </div>
         </Tabs>
       </ScrollArea>
+
+      <FeedNoteDialog open={noteDialogOpen} onOpenChange={setNoteDialogOpen}>
+        <FeedNote />
+      </FeedNoteDialog>
     </div>
   );
 });

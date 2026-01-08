@@ -1,0 +1,29 @@
+import { Dialog, DialogContent } from '~/components/ui/dialog';
+import { cn } from '~/lib/utils';
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  className?: string;
+  children?: React.ReactNode;
+}
+
+export default function FeedNoteDialog({
+  open,
+  onOpenChange,
+  className,
+  children,
+}: Props) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+        className={cn('w-full max-w-lg', className)}
+      >
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
