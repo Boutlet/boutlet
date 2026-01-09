@@ -135,10 +135,15 @@ export interface CodeBlock {
 
 export interface ListItem {
   children: InlineNode[];
+  checked?: boolean; // 체크리스트용
+  sublists?: ListBlock[]; // 하위 리스트
 }
+
+export type ListKind = 'bullet' | 'ordered' | 'check';
 
 export interface ListBlock {
   type: 'list';
+  kind?: ListKind;
   ordered?: boolean;
   start?: number; // 1기본
   tight?: boolean; // 줄간격

@@ -30,7 +30,7 @@ export const createSocial = async ({ userId, structure, lang }: CreateSocialArgs
     throw new NotFoundException('User not found');
   }
   const markdown = structureToMarkdown(structure);
-  const hash = sha256(`${JSON.stringify(structure.blocks)}`).toString();
+  const hash = sha256(`${userId}${JSON.stringify(structure.blocks)}`).toString();
   const now = getNowUtc().toDate();
   const socialDoc = await SocialModel().create({
     authorId: userId,

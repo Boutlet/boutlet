@@ -220,21 +220,46 @@ function inlineNodeToMarkdown(node: InlineNode, opt: Required<Options>): string 
   }
 }
 
-/** list → markdown (단일 depth) */
-function listToMarkdown(list: ListBlock, opt: Required<Options>): string {
-  const ordered = !!list.ordered;
+/** list → markdown (nested depth 지원) */
+function listToMarkdown(list: ListBlock, opt: Required<Options>, depth = 0): string {
+  const kind = list.kind ?? (list.ordered ? 'ordered' : 'bullet');
+  const ordered = kind === 'ordered';
+  const isCheck = kind === 'check';
+
   const start = list.start && list.start > 0 ? list.start : 1;
+  const items = list.items ?? [];
 
   const lines: string[] = [];
-  const items = list.items ?? [];
 
   items.forEach((item, idx) => {
     const content = inlineNodesToMarkdown(item.children ?? [], opt).trim();
 
-    if (ordered) {
-      lines.push(`${start + idx}. ${content}`);
+    // CommonMark 호환을 위해 2~4 spaces 중 하나를 선택해야 하는데,
+    // 실무에서는 2 spaces가 가장 무난하게 렌더러들이 잘 먹습니다.
+    const indent = '  '.repeat(depth);
+
+    // prefix 결정
+    let prefix: string;
+    if (isCheck) {
+      const mark = item.checked ? 'x' : ' ';
+      prefix = `- [${mark}] `;
+    } else if (ordered) {
+      prefix = `${start + idx}. `;
     } else {
-      lines.push(`- ${content}`);
+      prefix = `- `;
+    }
+
+    // 빈 줄/빈 아이템도 보존하고 싶으면 content가 ''일 때도 prefix만 출력
+    const line = `${indent}${prefix}${content}`;
+    lines.push(line);
+
+    // ✅ 하위 리스트 재귀 출력 (아이템 아래에 붙이기)
+    const sublists = (item as any).sublists as ListBlock[] | undefined;
+    if (sublists?.length) {
+      for (const sub of sublists) {
+        const subMd = listToMarkdown(sub, opt, depth + 1);
+        if (subMd.trim()) lines.push(subMd);
+      }
     }
   });
 

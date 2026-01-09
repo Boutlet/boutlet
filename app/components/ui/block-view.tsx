@@ -1,5 +1,4 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
-
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 /* eslint-disable jsx-a11y/media-has-caption */
 import DOMPurify from 'dompurify';
@@ -23,6 +22,7 @@ import type {
 import { cn, parseQuery } from '~/lib/utils';
 
 import TickerWidget from '../widgets/ticker-widget';
+import { Checkbox } from './checkbox';
 
 // ===== Utility: Inline rendering =====
 function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
@@ -166,20 +166,54 @@ const Quote: React.FC<{ block: QuoteBlock }> = ({ block }) => (
   </blockquote>
 );
 
-const List: React.FC<{ block: ListBlock }> = ({ block }) => {
-  const Wrapper = block.ordered ? 'ol' : 'ul';
-  const start = block.ordered ? (block.start ?? 1) : undefined;
+const List = ({
+  block,
+  depth = 0,
+  sublists,
+}: {
+  block: ListBlock;
+  depth?: number;
+  sublists?: ListBlock[];
+}) => {
+  const kind = block.kind ?? (block.ordered ? 'ordered' : 'bullet');
+  const Wrapper = kind === 'ordered' ? 'ol' : 'ul';
+  const isOnlyChecklists = sublists?.every((lst) => lst.kind === 'check') ?? false;
+  const wrapperClass = cn(
+    'my-2 space-y-1',
+    // 들여쓰기 (depth 증가할수록)
+    { 'ml-6': depth > 0 },
+    { 'ml-12': depth > 0 && isOnlyChecklists },
+    { 'ml-6': depth <= 0 },
+    // marker 스타일
+    kind === 'ordered' ? 'list-decimal' : kind === 'bullet' ? 'list-disc' : 'list-none',
+    'list-outside marker:text-muted-foreground',
+  );
+  const start = kind === 'ordered' ? (block.start ?? 1) : undefined;
   return (
-    <Wrapper
-      className={cn('list-outside marker:text-muted-foreground', {
-        'list-depth': !block.ordered,
-        'list-decimal': block.ordered,
-      })}
-      start={start as any}
-    >
+    <Wrapper className={wrapperClass} start={start as any}>
       {block.items.map((it, idx) => (
-        <li key={idx} className="leading-7">
-          {renderInline(it.children)}
+        <li
+          key={idx}
+          className={cn('relative leading-7', { 'right-6': kind === 'check' })}
+        >
+          {kind === 'check' ? (
+            <label className="flex items-center gap-2">
+              <Checkbox checked={!!it.checked} readOnly />
+              <span className={cn(!!it.checked && 'line-through opacity-70')}>
+                {renderInline(it.children)}
+              </span>
+            </label>
+          ) : (
+            <span>{renderInline(it.children)}</span>
+          )}
+          {/* 하위 리스트 재귀 */}
+          {it.sublists?.length ? (
+            <div className="mt-1">
+              {it.sublists.map((sub, subIdx) => (
+                <List key={subIdx} block={sub} depth={depth + 1} sublists={it.sublists} />
+              ))}
+            </div>
+          ) : null}
         </li>
       ))}
     </Wrapper>

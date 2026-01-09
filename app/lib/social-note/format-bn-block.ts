@@ -1,6 +1,9 @@
 import type {
   ContentBlock,
   InlineNode,
+  ListBlock,
+  ListItem,
+  ListKind,
   SocialInlineStyle,
   SocialStructure,
 } from './types/social-block';
@@ -35,6 +38,65 @@ function blockPropsToSocial(block: any): any {
   if (!block.props) return {};
   return {
     ...(block.props.textAlignment && { textAlign: block.props.textAlignment }),
+  };
+}
+
+function bnListTypeToKind(type: string): ListKind | null {
+  if (type === 'bulletListItem') return 'bullet';
+  if (type === 'numberedListItem') return 'ordered';
+  if (type === 'checkListItem') return 'check';
+  return null;
+}
+
+function bnListItemsToListBlocks(listItemBlocks: any[]): ListBlock[] {
+  const out: ListBlock[] = [];
+  let i = 0;
+
+  while (i < listItemBlocks.length) {
+    const kind = bnListTypeToKind(listItemBlocks[i]?.type);
+    if (!kind) {
+      i++;
+      continue;
+    }
+
+    // 같은 kind가 연속되는 run을 하나의 ListBlock으로
+    const items: ListItem[] = [];
+    while (
+      i < listItemBlocks.length &&
+      bnListTypeToKind(listItemBlocks[i]?.type) === kind
+    ) {
+      items.push(bnListItemToSocial(listItemBlocks[i]));
+      i++;
+    }
+
+    out.push({
+      type: 'list',
+      kind,
+      ordered: kind === 'ordered',
+      items,
+      // tight/start 등은 BN에 따로 없으니 필요하면 기본값 처리
+    });
+  }
+
+  return out;
+}
+
+function bnListItemToSocial(itemBlock: any): ListItem {
+  const checked =
+    itemBlock.type === 'checkListItem' ? !!itemBlock.props?.checked : undefined;
+
+  const childrenInline = (itemBlock.content ?? [])
+    .map(bnInlineToInlineNode)
+    .filter(Boolean) as InlineNode[];
+
+  // ✅ itemBlock.children 는 "nested listItem blocks"
+  const nestedBlocks = Array.isArray(itemBlock.children) ? itemBlock.children : [];
+  const sublists = bnListItemsToListBlocks(nestedBlocks); // 재귀 그룹핑
+
+  return {
+    children: childrenInline,
+    ...(typeof checked === 'boolean' ? { checked } : {}),
+    ...(sublists.length ? { sublists } : {}),
   };
 }
 
@@ -205,13 +267,28 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
 // 전체 변환
 // --------------------
 export function blockNoteToSocialStructure(blocks: any[]): SocialStructure {
-  return {
-    blocks: blocks
-      .map(bnBlockToContentBlock)
-      .filter(Boolean)
-      .map((b) => ({
-        ...b!,
-        type: b!.type,
-      })) as any,
-  };
+  const out: ContentBlock[] = [];
+  let i = 0;
+
+  while (i < blocks.length) {
+    const kind = bnListTypeToKind(blocks[i]?.type);
+
+    // ✅ listItem run 처리
+    if (kind) {
+      const run: any[] = [];
+      while (i < blocks.length && bnListTypeToKind(blocks[i]?.type)) {
+        run.push(blocks[i]);
+        i++;
+      }
+      out.push(...bnListItemsToListBlocks(run)); // kind가 섞이면 내부에서 분리됨
+      continue;
+    }
+
+    // ✅ 일반 블록 처리
+    const converted = bnBlockToContentBlock(blocks[i]);
+    if (converted) out.push(converted);
+    i++;
+  }
+
+  return { blocks: out as any };
 }

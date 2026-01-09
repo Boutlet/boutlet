@@ -1,6 +1,8 @@
 import type {
   ContentBlock,
   InlineNode,
+  ListBlock,
+  ListKind,
   SocialBlock,
   SocialStructure,
 } from './types/social-block';
@@ -22,6 +24,40 @@ function blockStyleToBnProps(block: SocialBlock): any {
   return {
     ...(block.style.textAlign && { textAlignment: block.style.textAlign }),
   };
+}
+
+function kindToBnListItemType(kind: ListKind): string {
+  if (kind === 'bullet') return 'bulletListItem';
+  if (kind === 'ordered') return 'numberedListItem';
+  return 'checkListItem';
+}
+
+function socialListBlockToBnBlocks(block: ListBlock, styleProps: any): any[] {
+  const kind = block.kind ?? (block.ordered ? 'ordered' : 'bullet');
+
+  const type = kindToBnListItemType(kind);
+
+  return block.items.map((it) => {
+    const childBnBlocks: any[] = [];
+
+    // ✅ sublists(ListBlock[]) -> children(listItem blocks[])
+    if (it.sublists?.length) {
+      for (const sub of it.sublists) {
+        const subStyleProps = styleProps; // 또는 필요시 별도
+        childBnBlocks.push(...socialListBlockToBnBlocks(sub, subStyleProps));
+      }
+    }
+
+    return {
+      type,
+      props: {
+        ...styleProps,
+        ...(kind === 'check' ? { checked: !!it.checked } : {}),
+      },
+      content: it.children.map(inlineNodeToBnInline),
+      children: childBnBlocks,
+    };
+  });
 }
 
 // --------------------
@@ -101,17 +137,7 @@ export function contentBlockToBnBlock(block: ContentBlock): any {
 
     case 'list':
       return {
-        type: 'list',
-        props: {
-          ...styleProps,
-          ordered: block.ordered,
-          start: block.start,
-          tight: block.tight,
-        },
-        children: block.items.map((it) => ({
-          type: 'listItem',
-          content: it.children.map(inlineNodeToBnInline),
-        })),
+        __multi: socialListBlockToBnBlocks(block as any, styleProps),
       };
 
     case 'code':
@@ -194,5 +220,18 @@ export function contentBlockToBnBlock(block: ContentBlock): any {
 // 전체 변환
 // --------------------
 export function socialStructureToBlockNote(structure: SocialStructure): any[] {
-  return structure.blocks.map((b) => contentBlockToBnBlock(b as any)).filter(Boolean);
+  const out: any[] = [];
+
+  for (const b of structure.blocks) {
+    const r = contentBlockToBnBlock(b as any);
+    if (!r) continue;
+
+    if (r.__multi && Array.isArray(r.__multi)) {
+      out.push(...r.__multi);
+    } else {
+      out.push(r);
+    }
+  }
+
+  return out;
 }

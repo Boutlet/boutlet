@@ -69,11 +69,16 @@ export const quoteBlockSchema = new Schema<QuoteBlock>(
   { _id: false },
 );
 export const listItemSchema = new Schema<ListItem>(
-  { children: { type: [inlineNodeSchema], default: [] } },
+  {
+    children: { type: [inlineNodeSchema], default: [] },
+    checked: Boolean,
+    sublists: { type: [{}], default: [] },
+  },
   { _id: false },
 );
 export const listBlockSchema = new Schema<ListBlock>(
   {
+    kind: { type: String, enum: ['bullet', 'ordered', 'check'], default: 'bullet' },
     ordered: Boolean,
     start: Number,
     tight: Boolean,

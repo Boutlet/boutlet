@@ -12,12 +12,14 @@ import { SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
 import { useEffect, useMemo, useState } from 'react';
 
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
+import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { blockNoteToSocialStructure } from '~/lib/social-note/format-bn-block';
 import { socialStructureToBlockNote } from '~/lib/social-note/format-social-block';
 import type { BNBlock } from '~/lib/social-note/types/bn-block';
 import type { SocialDraft } from '~/lib/social-note/types/social-block';
-import { cn } from '~/lib/utils';
+import { cn, debounce } from '~/lib/utils';
+import type { action } from '~/routes/apis/socials/social-list';
 
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
@@ -29,6 +31,8 @@ const {
   audio,
   file,
   table,
+  codeBlock,
+  toggleListItem,
   // 필요 없으면 더 빼기
   ...remainingBlockSpecs
 } = defaultBlockSpecs;
@@ -50,6 +54,7 @@ const schema = BlockNoteSchema.create({
       allowToggleHeadings: false,
       levels: [1, 2, 3, 4, 5, 6],
     }),
+    // codeBlock: createCodeBlockSpec(codeBlockOptions),
   },
   inlineContentSpecs: {
     ...remainingInlineContentSpecs,
@@ -63,16 +68,15 @@ const schema = BlockNoteSchema.create({
 interface Props {
   draft?: SocialDraft;
   className?: string;
+  onSave?: (post?: ClientSocial) => void;
 }
 
-export default function SocialNote({ draft, className }: Props) {
+export default function SocialNote({ draft, className, onSave }: Props) {
   const [isClient, setIsClient] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [lastSavedAt, _setLastSavedAt] = useState<string | null>(null);
-  const [versionHash, _setVersionHash] = useState(draft?.versionHash ?? '');
   const [language] = useLanguage();
 
   // SSR 회피
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setIsClient(true), []);
 
   // 초기 문서 블록 세팅
@@ -107,80 +111,40 @@ export default function SocialNote({ draft, className }: Props) {
   });
 
   // 저장 함수
-  const { fetcher, _loading } = useEasyFetcher((data) => console.log(data));
-  async function saveNow(nextBlocks: BNBlock[]) {
-    setSaving(true);
-    try {
-      console.log('BN Blocks', nextBlocks);
-      const payload = {
-        structure: blockNoteToSocialStructure(nextBlocks),
-        lang: language,
-      };
-      console.log('Social Blocks', payload.structure.blocks);
-
-      fetcher.submit(payload as any, {
-        action: '/api/socials',
-        method: 'POST',
-        encType: 'application/json',
-      });
-
-      // if (!res.ok) throw new Error(`Save failed: ${res.status}`);
-
-      // const json = (await res.json()) as {
-      //   ok: true;
-      //   updatedAt: string;
-      //   versionHash: string;
-      // };
-
-      // setLastSavedAt(json.updatedAt);
-      // setVersionHash(json.versionHash);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // const debouncedSave = useDebouncedCallback(saveNow, 800);
-
-  // 본문 변경 저장(디바운스)
-  // useEffect(() => {
-  //   if (!isClient) return;
-
-  //   // BlockNote 변경 구독 (에디터 API는 버전에 따라 다를 수 있음)
-  //   // 아래는 "변경 이벤트"가 있다고 가정한 형태.
-  //   // 실제로는 editor.onChange / editor.onEditorContentChange 류를 사용하면 됨.
-  //   const unsubscribe =
-  //     (editor as any).onChange?.(() => {
-  //       const blocks = editor.document as unknown as BNBlock[];
-  //       debouncedSave(blocks);
-  //     }) ?? (() => {});
-
-  //   return () => unsubscribe?.();
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [editor, isClient]);
+  const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
+    if (data.message) console.error(data.message);
+    if (data.items?.length) onSave?.(data.items[0]);
+  });
+  const createSocial = async (nextBlocks: BNBlock[]) => {
+    console.log('BN Blocks', nextBlocks);
+    const payload = {
+      structure: blockNoteToSocialStructure(nextBlocks),
+      lang: language,
+    };
+    console.log('Structure', payload.structure);
+    fetcher.submit(payload as any, {
+      action: '/api/socials',
+      method: 'POST',
+      encType: 'application/json',
+    });
+  };
+  const handleCreateSocial = debounce(() => {
+    const blocks = editor.document as unknown as BNBlock[];
+    createSocial(blocks);
+  }, 300);
 
   if (!isClient) {
     // SSR 시 placeholder
     return <div className="p-4 text-sm opacity-70">Loading editor…</div>;
   }
-
   return (
     <div className={cn('p-4', className)}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="text-xs opacity-70">
-          {saving
-            ? 'Saving…'
-            : lastSavedAt
-              ? `Saved ${new Date(lastSavedAt).toLocaleString()}`
-              : 'Not saved yet'}
-          {versionHash ? ` · v=${versionHash.slice(0, 10)}…` : ''}
-        </div>
-
+        <div className="text-xs opacity-70">test</div>
         <button
           className="rounded-md border px-3 py-1 text-sm"
-          onClick={() => {
-            const blocks = editor.document as unknown as BNBlock[];
-            void saveNow(blocks);
-          }}
+          onClick={handleCreateSocial}
+          disabled={isLoading}
         >
           저장
         </button>

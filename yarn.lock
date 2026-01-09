@@ -390,6 +390,23 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@blocknote/code-block@npm:^0.46.0":
+  version: 0.46.0
+  resolution: "@blocknote/code-block@npm:0.46.0"
+  dependencies:
+    "@blocknote/core": "npm:0.46.0"
+    "@shikijs/core": "npm:^3"
+    "@shikijs/engine-javascript": "npm:^3"
+    "@shikijs/langs": "npm:^3"
+    "@shikijs/langs-precompiled": "npm:^3"
+    "@shikijs/themes": "npm:^3"
+    "@shikijs/types": "npm:^3"
+  peerDependencies:
+    "@blocknote/core": ^0.46.0
+  checksum: 10c0/c27ba47de80195fdd3bd155b934ff7ab56a8e6520f0f06ac67f59108cdb5424bd8ed89da209eb93278faa55ff1e4fdef3f494da48d70c74fcde2d0d2dbbfe1cd
+  languageName: node
+  linkType: hard
+
 "@blocknote/core@npm:0.45.0, @blocknote/core@npm:^0.45.0":
   version: 0.45.0
   resolution: "@blocknote/core@npm:0.45.0"
@@ -440,6 +457,59 @@ __metadata:
     "@hocuspocus/provider":
       optional: true
   checksum: 10c0/b3f89d8f0ec3bff683c20364d7e488cf896a082cdfa199d1aff5b4d300d412b63463bbee2e4fc9b9e5c812af2fdcb97b3c0cd83a3ee15a0d335f9ec4be502b84
+  languageName: node
+  linkType: hard
+
+"@blocknote/core@npm:0.46.0":
+  version: 0.46.0
+  resolution: "@blocknote/core@npm:0.46.0"
+  dependencies:
+    "@emoji-mart/data": "npm:^1.2.1"
+    "@handlewithcare/prosemirror-inputrules": "npm:^0.1.4"
+    "@shikijs/types": "npm:^3"
+    "@tanstack/store": "npm:^0.7.7"
+    "@tiptap/core": "npm:^3.13.0"
+    "@tiptap/extension-bold": "npm:^3.13.0"
+    "@tiptap/extension-code": "npm:^3.13.0"
+    "@tiptap/extension-horizontal-rule": "npm:^3.13.0"
+    "@tiptap/extension-italic": "npm:^3.13.0"
+    "@tiptap/extension-link": "npm:^3.13.0"
+    "@tiptap/extension-paragraph": "npm:^3.13.0"
+    "@tiptap/extension-strike": "npm:^3.13.0"
+    "@tiptap/extension-text": "npm:^3.13.0"
+    "@tiptap/extension-underline": "npm:^3.13.0"
+    "@tiptap/extensions": "npm:^3.13.0"
+    "@tiptap/pm": "npm:^3.13.0"
+    emoji-mart: "npm:^5.6.0"
+    fast-deep-equal: "npm:^3.1.3"
+    hast-util-from-dom: "npm:^5.0.1"
+    prosemirror-dropcursor: "npm:^1.8.2"
+    prosemirror-highlight: "npm:^0.13.0"
+    prosemirror-model: "npm:^1.25.4"
+    prosemirror-state: "npm:^1.4.4"
+    prosemirror-tables: "npm:^1.8.3"
+    prosemirror-transform: "npm:^1.10.5"
+    prosemirror-view: "npm:^1.41.4"
+    rehype-format: "npm:^5.0.1"
+    rehype-parse: "npm:^9.0.1"
+    rehype-remark: "npm:^10.0.1"
+    rehype-stringify: "npm:^10.0.1"
+    remark-gfm: "npm:^4.0.1"
+    remark-parse: "npm:^11.0.0"
+    remark-rehype: "npm:^11.1.2"
+    remark-stringify: "npm:^11.0.0"
+    unified: "npm:^11.0.5"
+    unist-util-visit: "npm:^5.0.0"
+    uuid: "npm:^8.3.2"
+    y-prosemirror: "npm:^1.3.7"
+    y-protocols: "npm:^1.0.6"
+    yjs: "npm:^13.6.27"
+  peerDependencies:
+    "@hocuspocus/provider": ^2.15.2 || ^3.0.0
+  peerDependenciesMeta:
+    "@hocuspocus/provider":
+      optional: true
+  checksum: 10c0/ceddcf32148ce4742251f8a1fbb9f82c290004049e794992dd845683fa7800b7532eb3eb3b5a6a5b3178d7e86a231827b99fd28ddbba89cad3bd0d08d7747e96
   languageName: node
   linkType: hard
 
@@ -1114,7 +1184,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@handlewithcare/prosemirror-inputrules@npm:^0.1.3":
+"@handlewithcare/prosemirror-inputrules@npm:^0.1.3, @handlewithcare/prosemirror-inputrules@npm:^0.1.4":
   version: 0.1.4
   resolution: "@handlewithcare/prosemirror-inputrules@npm:0.1.4"
   dependencies:
@@ -1827,7 +1897,58 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@shikijs/types@npm:^3":
+"@shikijs/core@npm:^3":
+  version: 3.21.0
+  resolution: "@shikijs/core@npm:3.21.0"
+  dependencies:
+    "@shikijs/types": "npm:3.21.0"
+    "@shikijs/vscode-textmate": "npm:^10.0.2"
+    "@types/hast": "npm:^3.0.4"
+    hast-util-to-html: "npm:^9.0.5"
+  checksum: 10c0/749d9ff21506f2b1844735000d6324f743b5a022b4bee4eee82cb3a0786faf715fe903d32ae61a38440a3a7387a65945fd6ec4db29ba38e38f952e5bfb50a772
+  languageName: node
+  linkType: hard
+
+"@shikijs/engine-javascript@npm:^3":
+  version: 3.21.0
+  resolution: "@shikijs/engine-javascript@npm:3.21.0"
+  dependencies:
+    "@shikijs/types": "npm:3.21.0"
+    "@shikijs/vscode-textmate": "npm:^10.0.2"
+    oniguruma-to-es: "npm:^4.3.4"
+  checksum: 10c0/8ff173ae04bb4578d9cfbd458188db71385001475bea15d8506bf00ab530d9dd5e40d787087ab240889ce768d21e45b3d4af919dc9c99f541a80d95eaefcb4aa
+  languageName: node
+  linkType: hard
+
+"@shikijs/langs-precompiled@npm:^3":
+  version: 3.21.0
+  resolution: "@shikijs/langs-precompiled@npm:3.21.0"
+  dependencies:
+    "@shikijs/types": "npm:3.21.0"
+    oniguruma-to-es: "npm:^4.3.4"
+  checksum: 10c0/1b5261a5cf77b6b63039b9055d01724acb4ca79654eddfb187e6c4ee5875b893f0bd93e05ae089968414931938fda525f62e8cb15e21ae21131b08082ab2c667
+  languageName: node
+  linkType: hard
+
+"@shikijs/langs@npm:^3":
+  version: 3.21.0
+  resolution: "@shikijs/langs@npm:3.21.0"
+  dependencies:
+    "@shikijs/types": "npm:3.21.0"
+  checksum: 10c0/79cfc2b8ac1f5c938bfb18db6233f86ca96948970068c2cc94559e30abac2036c35a2ae52015d07f72b6decfd6b2ae86321f9547ae0f994b6131e362781fbf1f
+  languageName: node
+  linkType: hard
+
+"@shikijs/themes@npm:^3":
+  version: 3.21.0
+  resolution: "@shikijs/themes@npm:3.21.0"
+  dependencies:
+    "@shikijs/types": "npm:3.21.0"
+  checksum: 10c0/f128a874231d84d93e16f347557e844c2b6493b41196b52e36a79874598abe2dbf3ee981dfe52dd09f8d7e21ed4ff41ab03c28de7a21313d9a0b691fbd3690c0
+  languageName: node
+  linkType: hard
+
+"@shikijs/types@npm:3.21.0, @shikijs/types@npm:^3":
   version: 3.21.0
   resolution: "@shikijs/types@npm:3.21.0"
   dependencies:
@@ -2858,7 +2979,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-horizontal-rule@npm:^3.7.2":
+"@tiptap/extension-horizontal-rule@npm:^3.13.0, @tiptap/extension-horizontal-rule@npm:^3.7.2":
   version: 3.15.3
   resolution: "@tiptap/extension-horizontal-rule@npm:3.15.3"
   peerDependencies:
@@ -2889,7 +3010,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-paragraph@npm:^3.7.2":
+"@tiptap/extension-paragraph@npm:^3.13.0, @tiptap/extension-paragraph@npm:^3.7.2":
   version: 3.15.3
   resolution: "@tiptap/extension-paragraph@npm:3.15.3"
   peerDependencies:
@@ -2925,7 +3046,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extensions@npm:^3.15.3":
+"@tiptap/extensions@npm:^3.13.0, @tiptap/extensions@npm:^3.15.3":
   version: 3.15.3
   resolution: "@tiptap/extensions@npm:3.15.3"
   peerDependencies:
@@ -4078,6 +4199,7 @@ __metadata:
   resolution: "boutlet-web-app@workspace:."
   dependencies:
     "@base-ui/react": "npm:^1.0.0"
+    "@blocknote/code-block": "npm:^0.46.0"
     "@blocknote/core": "npm:^0.45.0"
     "@blocknote/mantine": "npm:^0.45.0"
     "@blocknote/react": "npm:^0.45.0"
@@ -6718,7 +6840,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hast-util-to-html@npm:^9.0.0":
+"hast-util-to-html@npm:^9.0.0, hast-util-to-html@npm:^9.0.5":
   version: 9.0.5
   resolution: "hast-util-to-html@npm:9.0.5"
   dependencies:
@@ -9377,6 +9499,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"oniguruma-parser@npm:^0.12.1":
+  version: 0.12.1
+  resolution: "oniguruma-parser@npm:0.12.1"
+  checksum: 10c0/b843ea54cda833efb19f856314afcbd43e903ece3de489ab78c527ddec84859208052557daa9fad4bdba89ebdd15b0cc250de86b3daf8c7cbe37bac5a6a185d3
+  languageName: node
+  linkType: hard
+
+"oniguruma-to-es@npm:^4.3.4":
+  version: 4.3.4
+  resolution: "oniguruma-to-es@npm:4.3.4"
+  dependencies:
+    oniguruma-parser: "npm:^0.12.1"
+    regex: "npm:^6.0.1"
+    regex-recursion: "npm:^6.0.2"
+  checksum: 10c0/fb58459f50db71c2c4785205636186bfbb125b094c4275512a8f41f123ed3fbf61f37c455f4360ef14a56c693981aecd7da3ae2c05614a222e872c4643b463fc
+  languageName: node
+  linkType: hard
+
 "optionator@npm:^0.9.3":
   version: 0.9.4
   resolution: "optionator@npm:0.9.4"
@@ -10342,6 +10482,31 @@ __metadata:
   version: 0.13.11
   resolution: "regenerator-runtime@npm:0.13.11"
   checksum: 10c0/12b069dc774001fbb0014f6a28f11c09ebfe3c0d984d88c9bced77fdb6fedbacbca434d24da9ae9371bfbf23f754869307fb51a4c98a8b8b18e5ef748677ca24
+  languageName: node
+  linkType: hard
+
+"regex-recursion@npm:^6.0.2":
+  version: 6.0.2
+  resolution: "regex-recursion@npm:6.0.2"
+  dependencies:
+    regex-utilities: "npm:^2.3.0"
+  checksum: 10c0/68e8b6889680e904b75d7f26edaf70a1a4dc1087406bff53face4c2929d918fd77c72223843fe816ac8ed9964f96b4160650e8d5909e26a998c6e9de324dadb1
+  languageName: node
+  linkType: hard
+
+"regex-utilities@npm:^2.3.0":
+  version: 2.3.0
+  resolution: "regex-utilities@npm:2.3.0"
+  checksum: 10c0/78c550a80a0af75223244fff006743922591bd8f61d91fef7c86b9b56cf9bbf8ee5d7adb6d8991b5e304c57c90103fc4818cf1e357b11c6c669b782839bd7893
+  languageName: node
+  linkType: hard
+
+"regex@npm:^6.0.1":
+  version: 6.1.0
+  resolution: "regex@npm:6.1.0"
+  dependencies:
+    regex-utilities: "npm:^2.3.0"
+  checksum: 10c0/6e0ee2a1c17d5a66dc1120dfc51899dedf6677857e83a0df4d5a822ebb8645a54a079772efc1ade382b67aad35e4e22b5bd2d33c05ed28b0e000f8f57eb0aec1
   languageName: node
   linkType: hard
 
