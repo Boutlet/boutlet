@@ -1,12 +1,79 @@
-import type { SocialImage } from '../social-image';
-import type { SocialResource } from '../social-resource';
+export interface SocialImage {
+  // 원본
+  isPublic: boolean; // 공개 여부
+  contentType: string;
+  originalKey?: string;
+  originalUrl?: string;
+  width?: number; // 최대 w1920
+  height?: number;
+  bytes?: number;
+  hash: string;
+  blurhash?: string;
+  dominantColorHex?: string;
+  // 리사이즈
+  smallKey?: string; // w480
+  smallUrl?: string;
+  mediumKey?: string; // w720
+  mediumUrl?: string;
+  largeKey?: string; // w1080
+  largeUrl?: string;
+  xLargeKey?: string; // w1440
+  xLargeUrl?: string;
+  previewKey?: string; // w240
+  previewUrl?: string;
+}
+
+export interface SocialResource {
+  isPublic: boolean; // 공개 여부
+  contentType: string;
+  key?: string; // 저장소 키(예: S3 객체 키)
+  url: string; // 원본/저장소 URL(예: S3/CloudFront)
+  width?: number;
+  height?: number;
+  bytes?: number;
+  durationSec?: number; // 비디오
+  posterKey?: string; // 비디오 썸네일 저장소 키(예: S3 객체 키)
+  posterUrl?: string; // 비디오 썸네일
+  meta?: Record<string, unknown>; // EXIF, codec 등
+}
+
+export type SocialTextAlignment = 'left' | 'center' | 'right' | 'justify';
+
+export type SocialColorToken =
+  | 'default'
+  | 'gray'
+  | 'brown'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'blue'
+  | 'purple'
+  | 'pink'
+  | 'red';
+
+export type SocialInlineStyle = {
+  textColor?: SocialColorToken;
+  backgroundColor?: SocialColorToken;
+};
+
+export type SocialBlockStyle = {
+  textAlign?: SocialTextAlignment;
+};
 
 export type InlineMark =
   | { bold?: true; italic?: true; underline?: true; strike?: true; code?: true }
   | undefined;
 
 export type InlineNode =
-  | { type: 'text'; text: string; mark?: InlineMark }
+  | {
+      type: 'text';
+      text: string;
+      mark?: InlineMark;
+      style?: SocialStyle;
+      handle?: string;
+      name?: string;
+      avatarUrl?: string;
+    }
   | { type: 'link'; href: string; title?: string; children: InlineNode[] }
   | { type: 'br' };
 
@@ -76,6 +143,7 @@ export interface ListBlock {
   start?: number; // 1기본
   tight?: boolean; // 줄간격
   items: ListItem[];
+  style?: SocialStyle;
 }
 
 export interface DividerBlock {
@@ -92,6 +160,7 @@ export interface TableBlock {
   headers?: string[];
   rows: string[][];
   caption?: InlineNode[];
+  style?: SocialStyle;
 }
 
 export interface EmbedBlock {
@@ -116,3 +185,16 @@ export type ContentBlock =
   | HtmlBlock
   | TableBlock
   | EmbedBlock;
+
+export type SocialBlock<T = ParagraphBlock> = {
+  type: string;
+  style?: SocialBlockStyle;
+} & T;
+
+export type SocialStructure = { blocks: SocialBlock<ContentBlock>[] };
+
+export type SocialDraft = {
+  structure?: SocialStructure;
+  updatedAt?: string;
+  versionHash?: string;
+};

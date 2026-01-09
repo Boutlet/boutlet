@@ -7,128 +7,22 @@ import React, { type JSX } from 'react';
 import { flushSync } from 'react-dom';
 
 import useQueries from '~/hooks/use-queries';
+import type {
+  CodeBlock,
+  ContentBlock,
+  EmbedBlock,
+  HeadingBlock,
+  HtmlBlock,
+  ImageBlock,
+  InlineNode,
+  ListBlock,
+  ParagraphBlock,
+  QuoteBlock,
+  VideoBlock,
+} from '~/lib/social-note/types/social-block';
 import { cn, parseQuery } from '~/lib/utils';
 
 import TickerWidget from '../widgets/ticker-widget';
-
-// ===== Types matching your schemas (trimmed to what's needed here) =====
-export type Mark = {
-  bold?: boolean;
-  italic?: boolean;
-  underline?: boolean;
-  strike?: boolean;
-  code?: boolean;
-};
-
-export type InlineNode =
-  | { type: 'text'; text: string; mark?: Mark }
-  | { type: 'link'; href: string; title?: string; children?: InlineNode[] }
-  | { type: 'br' };
-
-export interface SocialImage {
-  // 원본
-  isPublic: boolean; // 공개 여부
-  contentType: string;
-  originalKey?: string;
-  originalUrl?: string;
-  width?: number; // 최대 w1920
-  height?: number;
-  bytes?: number;
-  hash: string;
-  blurhash?: string;
-  dominantColorHex?: string;
-  // 리사이즈
-  smallKey?: string; // w480
-  smallUrl?: string;
-  mediumKey?: string; // w720
-  mediumUrl?: string;
-  largeKey?: string; // w1080
-  largeUrl?: string;
-  xLargeKey?: string; // w1440
-  xLargeUrl?: string;
-  previewKey?: string; // w240
-  previewUrl?: string;
-}
-
-export interface SocialResource {
-  isPublic: boolean; // 공개 여부
-  contentType: string;
-  key?: string; // 저장소 키(예: S3 객체 키)
-  url: string; // 원본/저장소 URL(예: S3/CloudFront)
-  width?: number;
-  height?: number;
-  bytes?: number;
-  durationSec?: number; // 비디오
-  posterKey?: string; // 비디오 썸네일 저장소 키(예: S3 객체 키)
-  posterUrl?: string; // 비디오 썸네일
-  meta?: Record<string, unknown>; // EXIF, codec 등
-}
-
-export type ParagraphBlock = { type: 'paragraph'; children: InlineNode[] };
-export type HeadingBlock = {
-  type: 'heading';
-  level: 1 | 2 | 3 | 4 | 5 | 6;
-  children: InlineNode[];
-  id?: string;
-};
-export type QuoteBlock = { type: 'quote'; children: InlineNode[]; cite?: string };
-export type ListItem = { children: InlineNode[] };
-export type ListBlock = {
-  type: 'list';
-  ordered?: boolean;
-  start?: number;
-  tight?: boolean;
-  items: ListItem[];
-};
-export type CodeBlock = {
-  type: 'code';
-  language?: string;
-  code: string;
-  filename?: string;
-};
-export type HtmlBlock = { type: 'html'; html: string };
-export type DividerBlock = { type: 'divider' };
-export type ImageBlock = {
-  type: 'image';
-  image: SocialImage;
-  alt?: string;
-  caption?: InlineNode[]; // 리치 캡션
-  align?: 'start' | 'center' | 'end' | 'stretch';
-};
-export type VideoBlock = {
-  type: 'video';
-  resource: SocialResource; // HLS/DASH/MP4 등
-  caption?: InlineNode[];
-  autoplay?: boolean;
-  loop?: boolean;
-  muted?: boolean;
-  controls?: boolean;
-};
-export type EmbedBlock = {
-  type: 'embed';
-  provider: 'twitter' | 'youtube' | 'instagram' | 'custom';
-  url?: string;
-  html?: string;
-  title?: string;
-  width?: number;
-  height?: number;
-};
-
-export type ContentBlock =
-  | ParagraphBlock
-  | HeadingBlock
-  | QuoteBlock
-  | ListBlock
-  | CodeBlock
-  | ImageBlock
-  | VideoBlock
-  | DividerBlock
-  | HtmlBlock
-  | EmbedBlock;
-
-export type SocialStructure = {
-  blocks: ContentBlock[]; // populated SocialBlock docs (with discriminator fields)
-};
 
 // ===== Utility: Inline rendering =====
 function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
@@ -158,7 +52,24 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
       const withItalic = n.mark?.italic ? <em>{withBold}</em> : withBold;
       const withU = n.mark?.underline ? <u>{withItalic}</u> : withItalic;
       const withS = n.mark?.strike ? <s>{withU}</s> : withU;
-      return <React.Fragment key={i}>{withS}</React.Fragment>;
+      return (
+        <span
+          key={i}
+          className={cn({
+            'text-gray-400 dark:text-gray-400': n.style?.textColor === 'gray',
+            'text-amber-900 dark:text-amber-600': n.style?.textColor === 'brown',
+            'text-red-600 dark:text-red-400': n.style?.textColor === 'red',
+            'text-orange-500 dark:text-orange-300': n.style?.textColor === 'orange',
+            'text-yellow-500 dark:text-yellow-200': n.style?.textColor === 'yellow',
+            'text-green-600 dark:text-green-400': n.style?.textColor === 'green',
+            'text-blue-600 dark:text-blue-400': n.style?.textColor === 'blue',
+            'text-purple-600 dark:text-purple-400': n.style?.textColor === 'purple',
+            'text-pink-500 dark:text-pink-400': n.style?.textColor === 'pink',
+          })}
+        >
+          {withS}
+        </span>
+      );
     }
     if (n.type === 'link') {
       // TODO: /feed 형태는 안쓸 예정이므로 추후 삭제
@@ -213,6 +124,7 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
           target="_blank"
           rel="noreferrer noopener"
           className="underline underline-offset-2 hover:opacity-80"
+          onClick={(e) => e.stopPropagation()}
         >
           {renderInline(n.children)}
         </a>
@@ -248,7 +160,7 @@ const Heading: React.FC<{ block: HeadingBlock }> = ({ block }) => {
 };
 
 const Quote: React.FC<{ block: QuoteBlock }> = ({ block }) => (
-  <blockquote className="border-l-4 border-border pl-4 text-foreground/80 italic">
+  <blockquote className="border-l-4 border-border pl-4 text-foreground/80">
     {renderInline(block.children)}
     {block.cite && <cite className="mt-2 block text-sm opacity-70">— {block.cite}</cite>}
   </blockquote>

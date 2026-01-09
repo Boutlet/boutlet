@@ -1,13 +1,21 @@
-import type { LoaderFunctionArgs } from 'react-router';
+import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
-import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
-import { validateSearchParams } from '~/.server/lib/utils';
 import {
+  InvalidException,
+  NotFoundException,
+  UnauthorizedException,
+} from '~/.server/lib/exceptions';
+import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
+import {
+  type SocialCreateSchema,
+  socialCreateSchema,
   type SocialsByIdsLoaderSchema,
   socialsByIdsLoaderSchema,
   type SocialsLoaderSchema,
   socialsLoaderSchema,
 } from '~/.server/schemas/social';
+import { userIdFromSession } from '~/.server/services/session.service';
+import { createSocial } from '~/.server/services/socials/social-manage.service';
 import {
   findSocialById,
   searchNews,
@@ -71,4 +79,16 @@ export const newsLoader = async ({ params }: LoaderFunctionArgs) => {
   const result = await findSocialById(id);
   if (!result) throw new NotFoundException('Social not found');
   return result;
+};
+
+export const socialCreate = async ({ request }: ActionFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  const { structure, lang } = await validateJsonData<SocialCreateSchema>(
+    request,
+    socialCreateSchema,
+  );
+  return createSocial({ userId, structure: structure as any, lang });
 };

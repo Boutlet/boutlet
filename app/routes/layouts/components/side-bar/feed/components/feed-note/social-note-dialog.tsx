@@ -8,7 +8,7 @@ interface Props {
   children?: React.ReactNode;
 }
 
-export default function FeedNoteDialog({
+export default function SocialNoteDialog({
   open,
   onOpenChange,
   className,

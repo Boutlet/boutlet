@@ -272,3 +272,10 @@ export const extractMentionIds = (content: string): string[] => {
   }
   return Array.from(ids);
 };
+
+// * mongoDB ObjectId를 숫자형으로 변환하는 함수
+export const objectIdToNumber = (objectId: string) => {
+  const timestamp = parseInt(objectId.substring(0, 8), 16);
+  const sequence = parseInt(objectId.substring(18, 24), 16);
+  return timestamp * 1000000 + sequence;
+};

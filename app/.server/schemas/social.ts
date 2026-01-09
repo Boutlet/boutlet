@@ -114,3 +114,30 @@ export const addReactionSchema = {
 } as const;
 
 export type AddReactionSchema = FromSchema<typeof addReactionSchema>;
+
+export const socialCreateSchema = {
+  type: 'object',
+  properties: {
+    structure: {
+      type: 'object',
+      description: '소셜 블록 구조',
+      properties: {
+        blocks: {
+          type: 'array',
+          description: '소셜 콘텐츠 블록 배열',
+        },
+      },
+      required: ['blocks'],
+      additionalProperties: false,
+    },
+    lang: {
+      type: 'string',
+      enum: Object.values(Language),
+      description: '원문 핵심 언어',
+    },
+  },
+  required: ['structure'],
+  additionalProperties: false,
+} as const;
+
+export type SocialCreateSchema = FromSchema<typeof socialCreateSchema>;

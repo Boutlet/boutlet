@@ -1,5 +1,10 @@
 import { Schema } from 'mongoose';
 
+import type {
+  ParagraphBlock,
+  SocialBlockStyle,
+} from '~/lib/social-note/types/social-block';
+
 import {
   codeBlockSchema,
   dividerBlockSchema,
@@ -14,11 +19,11 @@ import {
   tableBlockSchema,
   videoBlockSchema,
 } from './schemas';
-import type { ParagraphBlock } from './types';
 
 export type SocialBlock<T = ParagraphBlock> = {
   _id: Schema.Types.ObjectId;
   type: string;
+  style?: SocialBlockStyle;
   createdAt: Date;
   updatedAt: Date;
 } & T;
@@ -27,6 +32,9 @@ const socialBlockSchema = new Schema<SocialBlock>(
   {
     _id: { type: Schema.Types.ObjectId, auto: true },
     type: { type: String, required: true },
+    style: {
+      textAlign: { type: String, enum: ['left', 'center', 'right', 'justify'] },
+    },
     createdAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
   },

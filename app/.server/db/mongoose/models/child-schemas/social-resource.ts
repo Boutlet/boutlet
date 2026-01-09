@@ -1,18 +1,6 @@
 import { Schema } from 'mongoose';
 
-export interface SocialResource {
-  isPublic: boolean; // 공개 여부
-  contentType: string;
-  key?: string; // 저장소 키(예: S3 객체 키)
-  url: string; // 원본/저장소 URL(예: S3/CloudFront)
-  width?: number;
-  height?: number;
-  bytes?: number;
-  durationSec?: number; // 비디오
-  posterKey?: string; // 비디오 썸네일 저장소 키(예: S3 객체 키)
-  posterUrl?: string; // 비디오 썸네일
-  meta?: Record<string, unknown>; // EXIF, codec 등
-}
+import type { SocialResource } from '~/lib/social-note/types/social-block';
 
 const socialResourceSchema = new Schema<SocialResource>(
   {

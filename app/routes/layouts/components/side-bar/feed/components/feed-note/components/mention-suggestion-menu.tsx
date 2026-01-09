@@ -2,15 +2,7 @@ import type { SuggestionMenuProps } from '@blocknote/react';
 import { motion, useReducedMotion } from 'motion/react';
 import { CgProfile } from 'react-icons/cg';
 
-import type { MentionCandidate } from '../feed-note';
-
-export type MentionItem = {
-  key?: string;
-  title: string;
-  onItemClick: () => void;
-  // 우리가 추가로 넣을 데이터
-  user: MentionCandidate;
-};
+import type { MentionItem } from '../hooks/use-mention-get-items';
 
 function MentionsSuggestionsMotionShell({ children }: { children: React.ReactNode }) {
   const reduce = useReducedMotion();

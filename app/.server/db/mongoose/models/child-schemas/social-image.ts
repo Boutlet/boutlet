@@ -1,29 +1,6 @@
 import { Schema } from 'mongoose';
 
-export interface SocialImage {
-  // 원본
-  isPublic: boolean; // 공개 여부
-  contentType: string;
-  originalKey?: string;
-  originalUrl?: string;
-  width?: number; // 최대 w1920
-  height?: number;
-  bytes?: number;
-  hash: string;
-  blurhash?: string;
-  dominantColorHex?: string;
-  // 리사이즈
-  smallKey?: string; // w480
-  smallUrl?: string;
-  mediumKey?: string; // w720
-  mediumUrl?: string;
-  largeKey?: string; // w1080
-  largeUrl?: string;
-  xLargeKey?: string; // w1440
-  xLargeUrl?: string;
-  previewKey?: string; // w240
-  previewUrl?: string;
-}
+import type { SocialImage } from '~/lib/social-note/types/social-block';
 
 const socialImageSchema = new Schema<SocialImage>(
   {

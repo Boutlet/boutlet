@@ -3,11 +3,11 @@ import { Schema } from 'mongoose';
 
 import type { ArticleType } from '~/common/constants';
 import { SocialLang, SocialStatus, SocialType } from '~/common/constants';
+import type { SocialImage } from '~/lib/social-note/types/social-block';
 
 import { generateModel, MongoDB } from '../mongoose';
 import type { ExternalPost } from './child-schemas/external-post';
 import externalPostSchema from './child-schemas/external-post';
-import type { SocialImage } from './child-schemas/social-image';
 import socialImageSchema from './child-schemas/social-image';
 import type { SocialRef } from './child-schemas/social-ref';
 import socialRefSchema from './child-schemas/social-ref';
@@ -55,6 +55,7 @@ export interface Social extends Document<Schema.Types.ObjectId> {
 export interface SearchableSocial {
   _id: string;
   id?: number; // ObjectId의 숫자형
+  postId?: string; // postgreSQL ID
   authorId?: string;
   authorName?: string;
   authors?: string[];

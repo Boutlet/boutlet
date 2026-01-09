@@ -1,7 +1,5 @@
 import { Schema } from 'mongoose';
 
-import socialImageSchema from '../social-image';
-import socialResourceSchema from '../social-resource';
 import type {
   CodeBlock,
   DividerBlock,
@@ -16,12 +14,19 @@ import type {
   QuoteBlock,
   TableBlock,
   VideoBlock,
-} from './types';
+} from '~/lib/social-note/types/social-block';
+
+import socialImageSchema from '../social-image';
+import socialResourceSchema from '../social-resource';
 
 // Inline
 export const inlineNodeSchema = new Schema<InlineNode>(
   {
-    type: { type: String, enum: ['text', 'link', 'br'], required: true },
+    type: { type: String, enum: ['text', 'link', 'br', 'mention'], required: true },
+    // mention
+    handle: String,
+    name: String,
+    avatarUrl: String,
     // text
     text: String,
     mark: {
@@ -30,6 +35,10 @@ export const inlineNodeSchema = new Schema<InlineNode>(
       underline: Boolean,
       strike: Boolean,
       code: Boolean,
+    },
+    style: {
+      textColor: String,
+      backgroundColor: String,
     },
     // link
     href: String,

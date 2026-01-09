@@ -15,8 +15,8 @@ import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
 import FeedInsights from './components/feed-insights';
 import FeedNews from './components/feed-news';
-import FeedNote from './components/feed-note/feed-note';
-import FeedNoteDialog from './components/feed-note/feed-note-dialog';
+import SocialNote from './components/feed-note/social-note';
+import SocialNoteDialog from './components/feed-note/social-note-dialog';
 import FeedPosts from './components/feed-posts';
 import NewInsights from './components/new-insights';
 import NewPosts from './components/new-posts';
@@ -186,9 +186,9 @@ export default memo(function Feed({ feed }: Props) {
         </Tabs>
       </ScrollArea>
 
-      <FeedNoteDialog open={noteDialogOpen} onOpenChange={setNoteDialogOpen}>
-        <FeedNote />
-      </FeedNoteDialog>
+      <SocialNoteDialog open={noteDialogOpen} onOpenChange={setNoteDialogOpen}>
+        <SocialNote />
+      </SocialNoteDialog>
     </div>
   );
 });
