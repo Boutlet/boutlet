@@ -429,7 +429,7 @@ export default function FeedCommentDialog({
                     )}
                   >
                     {social.structure.blocks.map((b, idx) => (
-                      <div key={idx} className="text-sm text-foreground/80 select-none">
+                      <div key={idx} className="text-sm text-foreground/80">
                         <BlockView key={idx} block={b} onFullscreen={() => null} />
                       </div>
                     ))}

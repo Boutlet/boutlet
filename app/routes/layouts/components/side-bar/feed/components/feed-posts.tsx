@@ -273,7 +273,7 @@ const FeedPostItem = ({
       </div>
       <div
         className={cn(
-          'flex shrink grow flex-col justify-center overflow-hidden pl-1',
+          'flex w-full shrink grow flex-col justify-center overflow-hidden pl-1',
           'h-auto gap-2',
         )}
       >

@@ -36,6 +36,7 @@ export default function FeedShare({ social, size = 'sm' }: Props) {
                   size={size === 'sm' ? 'icon-sm' : 'icon'}
                   variant="ghost"
                   className="rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <RiShare2Line
                     className={cn('size-4.5', { 'size-5.25': size === 'md' })}
