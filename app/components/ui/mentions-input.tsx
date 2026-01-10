@@ -89,7 +89,7 @@ export default function MentionsInput({
                   className={cn(
                     'px-3 py-2',
                     'flex items-center gap-2',
-                    focused ? 'bg-accent/50' : '',
+                    focused ? 'bg-accent' : '',
                   )}
                 >
                   <Avatar
@@ -98,17 +98,17 @@ export default function MentionsInput({
                       (suggestion as any).avatar?.blurhash ? (
                         <AvatarBlurhash hash={(suggestion as any).avatar.blurhash} />
                       ) : (
-                        <CgProfile className="text-muted-foreground/90" />
+                        <CgProfile className="text-muted-foreground" />
                       )
                     }
                     className="size-6"
                   />
                   <div className="flex items-baseline gap-1.25">
-                    <h6 className="text-sm font-semibold text-foreground/90">
+                    <h6 className="text-sm font-semibold text-foreground">
                       {suggestion.display}
                     </h6>
                     {suggestion.id && (
-                      <p className="text-xs text-muted-foreground">@{suggestion.id}</p>
+                      <p className="text-sm text-muted-foreground">@{suggestion.id}</p>
                     )}
                   </div>
                 </div>

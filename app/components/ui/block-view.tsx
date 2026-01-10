@@ -138,11 +138,23 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
 }
 
 // ===== Blocks =====
-const Paragraph: React.FC<{ block: ParagraphBlock }> = ({ block }) => (
-  <p className="leading-7 text-foreground/90">{renderInline(block.children)}</p>
+const Paragraph: React.FC<{
+  block: ParagraphBlock & { style?: Record<string, string> };
+}> = ({ block }) => (
+  <p
+    className={cn('leading-7 text-foreground/90', {
+      'text-left': block.style?.textAlign === 'left',
+      'text-center': block.style?.textAlign === 'center',
+      'text-right': block.style?.textAlign === 'right',
+    })}
+  >
+    {renderInline(block.children)}
+  </p>
 );
 
-const Heading: React.FC<{ block: HeadingBlock }> = ({ block }) => {
+const Heading: React.FC<{ block: HeadingBlock & { style?: Record<string, string> } }> = ({
+  block,
+}) => {
   const Tag = `h${block.level}` as unknown as keyof JSX.IntrinsicElements;
   const classMap: Record<number, string> = {
     1: 'text-3xl font-bold tracking-tight',
@@ -153,7 +165,14 @@ const Heading: React.FC<{ block: HeadingBlock }> = ({ block }) => {
     6: 'text-sm font-semibold',
   };
   return (
-    <Tag id={block.id} className={`${classMap[block.level]} text-foreground`}>
+    <Tag
+      id={block.id}
+      className={cn(classMap[block.level], 'text-foreground', {
+        'text-left': block.style?.textAlign === 'left',
+        'text-center': block.style?.textAlign === 'center',
+        'text-right': block.style?.textAlign === 'right',
+      })}
+    >
       {renderInline(block.children)}
     </Tag>
   );
@@ -171,7 +190,7 @@ const List = ({
   depth = 0,
   sublists,
 }: {
-  block: ListBlock;
+  block: ListBlock & { style?: Record<string, string> };
   depth?: number;
   sublists?: ListBlock[];
 }) => {
@@ -194,7 +213,13 @@ const List = ({
       {block.items.map((it, idx) => (
         <li
           key={idx}
-          className={cn('relative leading-7', { 'right-6': kind === 'check' })}
+          className={cn('relative leading-7', {
+            'right-6': kind === 'check',
+            // ? 리스트는 textAlign 스타일 적용 안함
+            // 'text-left': block.style?.textAlign === 'left',
+            // 'text-center': block.style?.textAlign === 'center',
+            // 'text-right': block.style?.textAlign === 'right',
+          })}
         >
           {kind === 'check' ? (
             <label className="flex items-center gap-2">
@@ -350,7 +375,7 @@ export default function BlockView({
   block,
   onFullscreen,
 }: {
-  block: ContentBlock;
+  block: ContentBlock & { style?: Record<string, string> };
   onFullscreen: (url: string) => void;
 }) {
   switch (block.type) {

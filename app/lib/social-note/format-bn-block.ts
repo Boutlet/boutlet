@@ -74,6 +74,7 @@ function bnListItemsToListBlocks(listItemBlocks: any[]): ListBlock[] {
       kind,
       ordered: kind === 'ordered',
       items,
+      // style textAlign은 적용하지 않음
       // tight/start 등은 BN에 따로 없으니 필요하면 기본값 처리
     });
   }

@@ -186,7 +186,11 @@ export default memo(function Feed({ feed }: Props) {
         </Tabs>
       </ScrollArea>
 
-      <SocialNoteDialog open={noteDialogOpen} onOpenChange={setNoteDialogOpen}>
+      <SocialNoteDialog
+        open={noteDialogOpen}
+        onOpenChange={setNoteDialogOpen}
+        className="max-h-[calc(100vh-2rem)] min-h-100 min-w-200 p-4"
+      >
         <SocialNote />
       </SocialNoteDialog>
     </div>

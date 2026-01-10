@@ -1,4 +1,5 @@
 import '@blocknote/mantine/style.css';
+import './styles/block-note.css';
 
 import {
   BlockNoteSchema,
@@ -7,6 +8,7 @@ import {
   defaultInlineContentSpecs,
   defaultStyleSpecs,
 } from '@blocknote/core';
+import { en, ja, ko } from '@blocknote/core/locales';
 import { BlockNoteView } from '@blocknote/mantine';
 import { SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -101,6 +103,7 @@ export default function SocialNote({ draft, className, onSave }: Props) {
   const editor = useCreateBlockNote({
     initialContent: initialBnBlocks as any, // BlockNote 타입이 더 엄격하면 맞춰주면 됨
     schema,
+    dictionary: language === 'ko' ? ko : language === 'ja' ? ja : en,
   });
 
   const getItems = useMentionGetItems({
@@ -138,7 +141,7 @@ export default function SocialNote({ draft, className, onSave }: Props) {
     return <div className="p-4 text-sm opacity-70">Loading editor…</div>;
   }
   return (
-    <div className={cn('p-4', className)}>
+    <div className={cn('max-h-[calc(100vh-200px)] overflow-auto', className)}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="text-xs opacity-70">test</div>
         <button
@@ -150,8 +153,8 @@ export default function SocialNote({ draft, className, onSave }: Props) {
         </button>
       </div>
 
-      <div className="rounded-xl border p-3">
-        <BlockNoteView editor={editor}>
+      <div className="overflow-auto">
+        <BlockNoteView editor={editor} data-theming-css-variables-demo>
           {/* ✅ 공식 예제처럼 BlockNoteView 내부 children에 메뉴 컨트롤러 추가 */}
           <SuggestionMenuController
             triggerCharacter="@"
