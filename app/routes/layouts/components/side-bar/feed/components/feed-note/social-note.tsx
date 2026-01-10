@@ -8,7 +8,6 @@ import {
   defaultInlineContentSpecs,
   defaultStyleSpecs,
 } from '@blocknote/core';
-import { en, ja, ko } from '@blocknote/core/locales';
 import { BlockNoteView } from '@blocknote/mantine';
 import { SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -26,6 +25,7 @@ import type { action } from '~/routes/apis/socials/social-list';
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
 import { useMentionGetItems } from './hooks/use-mention-get-items';
+import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
 
 // * BlockNote 스키마 설정
 const {
@@ -103,7 +103,8 @@ export default function SocialNote({ draft, className, onSave }: Props) {
   const editor = useCreateBlockNote({
     initialContent: initialBnBlocks as any, // BlockNote 타입이 더 엄격하면 맞춰주면 됨
     schema,
-    dictionary: language === 'ko' ? ko : language === 'ja' ? ja : en,
+    dictionary:
+      language === 'ko' ? koDictionary : language === 'ja' ? jaDictionary : enDictionary,
   });
 
   const getItems = useMentionGetItems({
@@ -141,7 +142,7 @@ export default function SocialNote({ draft, className, onSave }: Props) {
     return <div className="p-4 text-sm opacity-70">Loading editor…</div>;
   }
   return (
-    <div className={cn('max-h-[calc(100vh-200px)] overflow-auto', className)}>
+    <div className={cn('overflow-auto', className)}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="text-xs opacity-70">test</div>
         <button

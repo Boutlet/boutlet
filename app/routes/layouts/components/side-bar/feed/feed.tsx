@@ -191,7 +191,7 @@ export default memo(function Feed({ feed }: Props) {
         onOpenChange={setNoteDialogOpen}
         className="max-h-[calc(100vh-2rem)] min-h-100 min-w-200 p-4"
       >
-        <SocialNote />
+        <SocialNote className="max-h-[calc(100vh-200px)]" />
       </SocialNoteDialog>
     </div>
   );
