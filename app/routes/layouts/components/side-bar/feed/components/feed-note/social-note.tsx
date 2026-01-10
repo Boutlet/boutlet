@@ -155,7 +155,7 @@ export default function SocialNote({ draft, className, onSave }: Props) {
       </div>
 
       <div className="overflow-auto">
-        <BlockNoteView editor={editor} data-theming-css-variables-demo>
+        <BlockNoteView editor={editor} data-bn-theme>
           {/* ✅ 공식 예제처럼 BlockNoteView 내부 children에 메뉴 컨트롤러 추가 */}
           <SuggestionMenuController
             triggerCharacter="@"

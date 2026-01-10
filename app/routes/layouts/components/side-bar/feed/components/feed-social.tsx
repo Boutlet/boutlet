@@ -230,7 +230,7 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
       <div className="mt-4 flex items-start justify-between gap-2 text-sm t:items-center">
         <div className="flex items-center gap-2.5">
           <Avatar
-            src={social.author.currentAvatar.largeUrl}
+            src={social.author?.currentAvatar?.largeUrl}
             fallback={
               social.author?.currentAvatar?.blurhash ? (
                 <AvatarBlurhash hash={social.author.currentAvatar.blurhash} />

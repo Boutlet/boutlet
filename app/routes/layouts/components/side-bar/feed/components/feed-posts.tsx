@@ -244,7 +244,7 @@ const FeedPostItem = ({
     >
       <div className="flex items-center gap-2.5">
         <Avatar
-          src={item.author.currentAvatar.largeUrl}
+          src={item.author?.currentAvatar?.largeUrl}
           fallback={
             item.author?.currentAvatar?.blurhash ? (
               <AvatarBlurhash hash={item.author.currentAvatar.blurhash} />

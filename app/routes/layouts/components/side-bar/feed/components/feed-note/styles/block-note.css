@@ -1,5 +1,4 @@
-/* Base theme */
-.bn-container[data-theming-css-variables-demo][data-color-scheme] {
+.bn-container[data-bn-theme][data-color-scheme] {
   --bn-colors-editor-text: color-mix(in oklab, var(--color-foreground) 90%, transparent);
   --bn-colors-editor-background: transparent;
   --bn-colors-menu-text: var(--color-popover-foreground);
@@ -24,5 +23,10 @@
 
   .dark & {
     --bn-colors-shadow: transparent;
+  }
+
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
