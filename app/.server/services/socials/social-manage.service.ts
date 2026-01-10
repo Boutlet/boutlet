@@ -1,17 +1,17 @@
-import { Prisma, SocialStatus } from '@prisma/client';
+import { NotificationType, Prisma, SocialStatus } from '@prisma/client';
 import sha256 from 'crypto-js/sha256';
 
 import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
 import SocialModel, { type SearchableSocial } from '~/.server/db/mongoose/models/social';
 import prisma from '~/.server/db/prisma/prisma';
-import { NotFoundException } from '~/.server/lib/exceptions';
+import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 import { socialIndex } from '~/.server/lib/meilisearch';
 import { addQueue } from '~/.server/lib/stream/queue';
 import { getNowUtc } from '~/.server/lib/utils';
 import { SocialType } from '~/common/constants';
 import { StreamTopic } from '~/common/stream-topics';
 import { structureToMarkdown } from '~/lib/social-note/parse-structure';
-import { objectIdToNumber } from '~/lib/utils';
+import { extractMentionIds, objectIdToNumber } from '~/lib/utils';
 
 import type { searchSocials } from './socials.service';
 
@@ -29,8 +29,13 @@ export const createSocial = async ({ userId, structure, lang }: CreateSocialArgs
   if (!user) {
     throw new NotFoundException('User not found');
   }
-  const markdown = structureToMarkdown(structure);
-  const hash = sha256(`${userId}${JSON.stringify(structure.blocks)}`).toString();
+  const markdown = (structureToMarkdown(structure) || '').trim();
+  if (markdown.length === 0) {
+    throw new ForbiddenException('Cannot create empty social post');
+  }
+  const mentionIds = extractMentionIds(markdown);
+  const mentionHandles = mentionIds.map((id) => id.toLowerCase());
+  const hash = sha256(`${userId}:${markdown}`).toString(); // 스팸 방지
   const now = getNowUtc().toDate();
   const socialDoc = await SocialModel().create({
     authorId: userId,
@@ -51,9 +56,58 @@ export const createSocial = async ({ userId, structure, lang }: CreateSocialArgs
     publishedAt: now,
     status: SocialStatus.published,
   };
-  const social = await prisma.social.create({
-    data: socialData,
+
+  const social = await prisma.$transaction(async (tx) => {
+    const soc = await tx.social.create({
+      data: socialData,
+    });
+    // 멘션 처리
+    if (mentionHandles.length > 0) {
+      const mentionedUsers = (
+        await tx.user.findMany({
+          where: {
+            handle: { in: mentionHandles },
+          },
+          select: { id: true },
+        })
+      ).filter(({ id }) => id !== userId); // 자기 자신 멘션 제외
+      if (mentionedUsers.length > 0) {
+        // 멘션 생성
+        const mentions = await Promise.all(
+          mentionedUsers.map(({ id }) =>
+            tx.socialMention.create({
+              data: {
+                socialId: soc.id,
+                mentionedUserId: id,
+              },
+            }),
+          ),
+        );
+        // 알림 생성
+        const notifications = await Promise.all(
+          mentions.map((mention) =>
+            tx.notification.create({
+              data: {
+                recipientId: mention.mentionedUserId,
+                actorId: userId,
+                type: NotificationType.socialMention,
+                socialId: soc.id,
+                socialMentionId: mention.id,
+              },
+            }),
+          ),
+        );
+        await addQueue({
+          topic: StreamTopic.NOTIFICATION_NEW_MENTION_IN_SOCIAL,
+          data: {
+            notificationIds: notifications.map(({ id }) => id),
+          },
+        });
+      }
+    }
+    return soc;
   });
+
   const searchableSocial: SearchableSocial = {
     _id: socialDoc._id.toString(),
     id: objectIdToNumber(socialDoc._id.toString()),

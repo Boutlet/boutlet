@@ -42,6 +42,18 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
   if (!nodes || nodes.length === 0) return null;
   return nodes.map((n, i) => {
     if (n.type === 'text') {
+      // 멘션인 경우
+      if (n.handle) {
+        return (
+          <span
+            key={i}
+            className="py-px font-semibold text-brand"
+            data-mention-id={n.handle}
+          >
+            @{n.handle}
+          </span>
+        );
+      }
       const base = n.text;
       const withCode = n.mark?.code ? (
         <code className="rounded bg-muted px-1 py-0.5 text-[0.95em]">{base}</code>

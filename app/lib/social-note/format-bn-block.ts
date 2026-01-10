@@ -121,7 +121,7 @@ export function bnInlineToInlineNode(inline: any): InlineNode | null {
     case 'mention':
       return {
         type: 'text',
-        text: `@${inline.props?.id ?? ''}`,
+        text: `@{${inline.props?.id ?? ''}}`,
         handle: inline.props?.id,
         name: inline.props?.name,
         avatarUrl: inline.props?.avatarUrl,

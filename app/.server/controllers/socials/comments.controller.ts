@@ -13,11 +13,11 @@ import {
   findCommentsSchema,
 } from '~/.server/schemas/comment';
 import { userIdFromSession } from '~/.server/services/session.service';
-import { findCommentList } from '~/.server/services/socials/comments.service';
 import {
   addComment,
   removeComment,
-} from '~/.server/services/socials/manage-comment.service';
+} from '~/.server/services/socials/comment-manage.service';
+import { findCommentList } from '~/.server/services/socials/comments.service';
 
 export const commentsListLoader = async ({ params, request }: LoaderFunctionArgs) => {
   const { id } = params;
