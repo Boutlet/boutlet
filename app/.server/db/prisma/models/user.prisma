@@ -48,6 +48,8 @@ model User {
   commentMention     CommentMention[]  @relation("CommentMentionedUsers")
   notifications      Notification[]    @relation("UserNotifications")
   actedNotifications Notification[]    @relation("ActorNotifications")
+  files              UserFile[]        @relation("UserFiles")
+  fileEvents         UserFileEvent[]   @relation("UserFileEventActors")
 
   @@index([email])
   @@map("users")

@@ -1,0 +1,33 @@
+enum SocialAttachmentRole {
+  inline // 본문 중간
+  cover // 커버/대표
+  gallery // 갤러리
+  media // 미디어(비디오/오디오 등)
+  file // 문서/일반 첨부(다운로드 링크 등)
+}
+
+model SocialAttachment {
+  id String @id @default(cuid())
+
+  socialId   String
+  userFileId String
+
+  role  SocialAttachmentRole @default(inline)
+  order Int                  @default(0)
+
+  // 본문(mongo) 블록/노드와 연결하고 싶을 때
+  docNodeId String? @db.VarChar(120)
+
+  // 첨부 시점 스냅샷(나중에 UserFile 메타가 바뀌어도 포스트 표현을 고정하고 싶을 때)
+  snapshot Json? @db.JsonB
+
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  detachedAt DateTime? @db.Timestamptz
+
+  social Social   @relation("SocialAttachments", fields: [socialId], references: [id], onDelete: Cascade)
+  file   UserFile @relation("UserFileAttachments", fields: [userFileId], references: [id], onDelete: Cascade)
+
+  @@index([socialId, role, order])
+  @@index([userFileId])
+  @@map("social_attachments")
+}
