@@ -136,8 +136,39 @@ export const socialCreateSchema = {
       description: '원문 핵심 언어',
     },
   },
-  required: ['structure'],
+  required: ['structure', 'lang'],
   additionalProperties: false,
 } as const;
 
 export type SocialCreateSchema = FromSchema<typeof socialCreateSchema>;
+
+export const socialSaveSchema = {
+  type: 'object',
+  properties: {
+    structure: {
+      type: 'object',
+      description: '소셜 블록 구조',
+      properties: {
+        blocks: {
+          type: 'array',
+          description: '소셜 콘텐츠 블록 배열',
+        },
+      },
+      required: ['blocks'],
+      additionalProperties: false,
+    },
+    lang: {
+      type: 'string',
+      enum: Object.values(Language),
+      description: '원문 핵심 언어',
+    },
+    socialId: {
+      type: 'string',
+      description: '소셜 포스트 ID',
+    },
+  },
+  required: ['structure', 'lang'],
+  additionalProperties: false,
+} as const;
+
+export type SocialSaveSchema = FromSchema<typeof socialSaveSchema>;

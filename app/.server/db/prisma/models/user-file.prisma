@@ -52,9 +52,13 @@ model UserFile {
   height     Int?
   durationMs Int? // video/audio
   pageCount  Int? // document(pdf 등)
+  nsfwScore  Float? // NSFW 확률 점수(0.0 - 1.0)
 
-  // 파생 리소스(썸네일, 프리뷰, 트랜스코딩 결과 등)
-  // 예: { "variants": [{ "type": "thumbnail", "key": "...", "width": 320, ... }] }
+  // 이미지에서만 주로 쓰이는 메타(옵셔널)
+  blurhash         String? @db.VarChar(120)
+  dominantColorHex String? @db.VarChar(9)
+
+  // 파생 리소스 JSON은 유지/축소 가능 (선택)
   derivatives Json? @db.JsonB
 
   createdAt DateTime  @default(now()) @db.Timestamptz
@@ -62,9 +66,10 @@ model UserFile {
   deletedAt DateTime? @db.Timestamptz
 
   // relations
-  user              User               @relation("UserFiles", fields: [userId], references: [id], onDelete: Cascade)
-  events            UserFileEvent[]    @relation("UserFileEvents")
-  socialAttachments SocialAttachment[] @relation("UserFileAttachments")
+  user              User                 @relation("UserFiles", fields: [userId], references: [id], onDelete: Cascade)
+  events            UserFileEvent[]      @relation("UserFileEvents")
+  socialAttachments SocialAttachment[]   @relation("UserFileAttachments")
+  derivedFiles      UserFileDerivative[] @relation("UserFileDerivatives")
 
   @@unique([key])
   @@index([userId, kind, status, createdAt])

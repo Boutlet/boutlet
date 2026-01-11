@@ -1,0 +1,49 @@
+enum UserFileDerivativeType {
+  // 이미지
+  thumbnail
+  small
+  medium
+  large
+  xlarge
+  preview // 문서/이미지 프리뷰
+  // 영상/오디오
+  hls
+  dash
+  mp4
+  // 기타
+  custom
+}
+
+model UserFileDerivative {
+  id String @id @default(cuid())
+
+  userFileId String
+
+  type   UserFileDerivativeType
+  // 이미지/문서 썸네일이면 width/height가 의미있음
+  width  Int?
+  height Int?
+
+  // 변환 포맷/코덱 등
+  mimeType String? @db.VarChar(100)
+  bytes    BigInt?
+
+  // S3
+  bucket String? @db.VarChar(120)
+  region String? @db.VarChar(50)
+  key    String  @db.VarChar(1024)
+  url    String? @db.Text
+
+  // 변환 옵션 스냅샷(크롭, fit, quality, fps, bitrate 등)
+  metadata Json? @db.JsonB
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  // relations
+  file UserFile @relation("UserFileDerivatives", fields: [userFileId], references: [id], onDelete: Cascade)
+
+  @@unique([userFileId, type, width, height, key])
+  @@unique([key])
+  @@index([userFileId, type])
+  @@map("user_file_derivatives")
+}

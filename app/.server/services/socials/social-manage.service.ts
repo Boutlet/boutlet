@@ -1,4 +1,4 @@
-import { NotificationType, Prisma, SocialStatus } from '@prisma/client';
+import { NotificationType, Prisma, type Social, SocialStatus } from '@prisma/client';
 import sha256 from 'crypto-js/sha256';
 
 import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
@@ -129,6 +129,100 @@ export const createSocial = async ({ userId, structure, lang }: CreateSocialArgs
     },
   });
 
+  const merged = {
+    ...social,
+    ...socialDoc,
+  };
+
+  return {
+    items: [merged],
+  } as unknown as Awaited<ReturnType<typeof searchSocials>>;
+};
+
+interface SaveSocialArgs {
+  userId: string;
+  structure: SocialStructure;
+  lang: string;
+  socialId?: string;
+}
+
+export const saveSocial = async ({
+  userId,
+  structure,
+  lang,
+  socialId,
+}: SaveSocialArgs) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+  if (!user) {
+    throw new NotFoundException('User not found');
+  }
+  // socialId가 있으면 수정 권한 체크
+  let existing: Social = null;
+  if (socialId) {
+    existing = await prisma.social.findUnique({
+      where: {
+        id: socialId,
+        status: SocialStatus.draft, // draft 상태인 것만 save 허용
+      },
+    });
+    if (!existing) {
+      throw new NotFoundException('Social post not found');
+    }
+    if (existing.authorId !== userId) {
+      throw new ForbiddenException('You do not have permission to edit this post');
+    }
+  }
+
+  const markdown = (structureToMarkdown(structure) || '').trim();
+  // if (markdown.length === 0) {
+  //   throw new ForbiddenException('Cannot create empty social post');
+  // }
+  const versionHash = sha256(`${userId}:${markdown}`).toString();
+
+  const socialDoc = !socialId
+    ? await SocialModel().create({
+        authorId: userId,
+        type: SocialType.POST,
+        hash: '__DRAFT__', // 첫 게시 전까지는 임시 해시
+        versionHash,
+        lang,
+        markdown,
+        structure,
+        status: SocialStatus.draft,
+      })
+    : await SocialModel().findOneAndUpdate(
+        { _id: existing.docId, authorId: userId },
+        {
+          $set: {
+            versionHash,
+            markdown,
+            structure,
+          },
+        },
+        { new: true },
+      );
+
+  const social = !socialId
+    ? await prisma.social.create({
+        data: {
+          authorId: userId,
+          docId: socialDoc._id.toString(),
+          hash: '__DRAFT__', // 첫 게시 전까지는 임시 해시
+          versionHash,
+          status: SocialStatus.draft,
+        },
+      })
+    : await prisma.social.update({
+        where: { id: socialId },
+        data: {
+          versionHash,
+        },
+      });
+
+  // save는 검색 색인에 반영하지 않음
   const merged = {
     ...social,
     ...socialDoc,

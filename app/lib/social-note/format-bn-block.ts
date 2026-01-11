@@ -8,6 +8,40 @@ import type {
   SocialStructure,
 } from './types/social-block';
 
+function asArray<T = any>(v: any): T[] {
+  return Array.isArray(v) ? v : [];
+}
+
+function bnCaptionToInlineNodes(caption: any): InlineNode[] {
+  if (Array.isArray(caption)) {
+    return caption.map(bnInlineToInlineNode).filter(Boolean) as InlineNode[];
+  }
+  if (typeof caption === 'string') {
+    const text = caption.trim();
+    return text ? ([{ type: 'text', text }] as InlineNode[]) : [];
+  }
+  return [];
+}
+
+function socialImageFromBnUrl(url: string) {
+  // 확장자로 대충 contentType 추정 (정확한 값은 업로드/메타에서 채우는 걸 권장)
+  const lower = url.toLowerCase();
+  const contentType = lower.endsWith('.png')
+    ? 'image/png'
+    : lower.endsWith('.jpg') || lower.endsWith('.jpeg')
+      ? 'image/jpeg'
+      : lower.endsWith('.webp')
+        ? 'image/webp'
+        : lower.endsWith('.gif')
+          ? 'image/gif'
+          : 'application/octet-stream';
+  return {
+    isPublic: true,
+    contentType,
+    originalUrl: url,
+  };
+}
+
 function inlineStyleToSocial(inline: any): any {
   const mark =
     inline.styles && Object.keys(inline.styles).length
@@ -38,6 +72,8 @@ function blockPropsToSocial(block: any): any {
   if (!block.props) return {};
   return {
     ...(block.props.textAlignment && { textAlign: block.props.textAlignment }),
+    ...(block.props.width && { width: block.props.width }),
+    ...(block.props.previewWidth && { width: block.props.previewWidth }),
   };
 }
 
@@ -51,14 +87,12 @@ function bnListTypeToKind(type: string): ListKind | null {
 function bnListItemsToListBlocks(listItemBlocks: any[]): ListBlock[] {
   const out: ListBlock[] = [];
   let i = 0;
-
   while (i < listItemBlocks.length) {
     const kind = bnListTypeToKind(listItemBlocks[i]?.type);
     if (!kind) {
       i++;
       continue;
     }
-
     // 같은 kind가 연속되는 run을 하나의 ListBlock으로
     const items: ListItem[] = [];
     while (
@@ -68,7 +102,6 @@ function bnListItemsToListBlocks(listItemBlocks: any[]): ListBlock[] {
       items.push(bnListItemToSocial(listItemBlocks[i]));
       i++;
     }
-
     out.push({
       type: 'list',
       kind,
@@ -78,22 +111,18 @@ function bnListItemsToListBlocks(listItemBlocks: any[]): ListBlock[] {
       // tight/start 등은 BN에 따로 없으니 필요하면 기본값 처리
     });
   }
-
   return out;
 }
 
 function bnListItemToSocial(itemBlock: any): ListItem {
   const checked =
     itemBlock.type === 'checkListItem' ? !!itemBlock.props?.checked : undefined;
-
   const childrenInline = (itemBlock.content ?? [])
     .map(bnInlineToInlineNode)
     .filter(Boolean) as InlineNode[];
-
   // ✅ itemBlock.children 는 "nested listItem blocks"
   const nestedBlocks = Array.isArray(itemBlock.children) ? itemBlock.children : [];
   const sublists = bnListItemsToListBlocks(nestedBlocks); // 재귀 그룹핑
-
   return {
     children: childrenInline,
     ...(typeof checked === 'boolean' ? { checked } : {}),
@@ -132,7 +161,7 @@ export function bnInlineToInlineNode(inline: any): InlineNode | null {
         type: 'link',
         href: inline.href,
         title: inline.title,
-        children: (inline.content ?? [])
+        children: asArray(inline.content)
           .map(bnInlineToInlineNode)
           .filter(Boolean) as InlineNode[],
       };
@@ -156,10 +185,10 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
     case 'paragraph':
       return {
         type: 'paragraph',
-        children: (block.content ?? [])
+        children: asArray(block.content)
           .map(bnInlineToInlineNode)
           .filter(Boolean) as InlineNode[],
-        ...(Object.keys(style).length ? { style } : {}),
+        ...(Object.keys(style).length && { style }),
       };
 
     case 'heading':
@@ -167,20 +196,20 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
         type: 'heading',
         level: block.props?.level ?? 1,
         id: block.props?.id,
-        children: (block.content ?? [])
+        children: asArray(block.content)
           .map(bnInlineToInlineNode)
           .filter(Boolean) as InlineNode[],
-        ...(Object.keys(style).length ? { style } : {}),
+        ...(Object.keys(style).length && { style }),
       };
 
     case 'quote':
       return {
         type: 'quote',
         cite: block.props?.cite,
-        children: (block.content ?? [])
+        children: asArray(block.content)
           .map(bnInlineToInlineNode)
           .filter(Boolean) as InlineNode[],
-        ...(Object.keys(style).length ? { style } : {}),
+        ...(Object.keys(style).length && { style }),
       };
 
     case 'list':
@@ -189,12 +218,12 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
         ordered: block.props?.ordered,
         start: block.props?.start,
         tight: block.props?.tight,
-        items: (block.children ?? []).map((item: any) => ({
-          children: (item.content ?? [])
+        items: asArray(block.children).map((item: any) => ({
+          children: asArray(item.content)
             .map(bnInlineToInlineNode)
             .filter(Boolean) as InlineNode[],
         })),
-        ...(Object.keys(style).length ? { style } : {}),
+        ...(Object.keys(style).length && { style }),
       };
 
     case 'code':
@@ -203,20 +232,28 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
         language: block.props?.language,
         filename: block.props?.filename,
         code: block.props?.code ?? '',
-        ...(Object.keys(style).length ? { style } : {}),
+        ...(Object.keys(style).length && { style }),
       };
 
-    case 'image':
+    case 'image': {
+      const url = block.props?.url;
+      const imageFromProps = block.props?.image;
+      const image =
+        imageFromProps && typeof imageFromProps === 'object'
+          ? imageFromProps
+          : typeof url === 'string' && url.length
+            ? socialImageFromBnUrl(url)
+            : null;
+      if (!image) return null;
+      const align = style?.textAlign;
       return {
         type: 'image',
-        image: block.props?.image,
-        alt: block.props?.alt,
-        align: block.props?.align,
-        caption: (block.props?.caption ?? [])
-          .map(bnInlineToInlineNode)
-          .filter(Boolean) as InlineNode[],
-        ...(Object.keys(style).length ? { style } : {}),
+        image,
+        ...(align && { align }),
+        caption: bnCaptionToInlineNodes(block.props?.caption),
+        ...(Object.keys(style).length && { style }),
       };
+    }
 
     case 'video':
       return {
@@ -229,7 +266,7 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
         caption: (block.props?.caption ?? [])
           .map(bnInlineToInlineNode)
           .filter(Boolean) as InlineNode[],
-        ...(Object.keys(style).length ? { style } : {}),
+        ...(Object.keys(style).length && { style }),
       };
 
     case 'divider':

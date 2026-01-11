@@ -19,6 +19,7 @@ export default function useFeed() {
   // 피드 상세
   const {
     social,
+    socialDraft,
     posts: initialPosts,
     insights: initialInsights,
     news: initialNews,
@@ -40,6 +41,23 @@ export default function useFeed() {
       socialInitialized.current = true;
     }
   }, [social]);
+  const socialDraftInitialized = useRef(false); // useEffect 반복 실행 방지
+  useEffect(() => {
+    if (socialDraft instanceof Promise) {
+      socialDraftInitialized.current = false;
+      socialDraft
+        .then((data) => {
+          if (!socialDraftInitialized.current) {
+            store.setSocialDraft(data as ClientSocial);
+            socialDraftInitialized.current = true;
+          }
+        })
+        .catch((error) => console.error(error));
+    } else {
+      store.setSocialDraft(socialDraft as ClientSocial);
+      socialDraftInitialized.current = true;
+    }
+  }, [socialDraft]);
 
   // 피드 상세 변경된 경우 피드 열기
   useEffect(() => {

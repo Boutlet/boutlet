@@ -8,6 +8,7 @@ import { languageCookie } from '../services/cookie.service';
 import { userIdFromSession } from '../services/session.service';
 import {
   findSocialById,
+  findSocialDraft,
   searchNews,
   searchSocials,
 } from '../services/socials/socials.service';
@@ -48,6 +49,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
 
   return {
     social: feed ? await findSocialById(feed) : null,
+    socialDraft: userId ? findSocialDraft(userId) : null,
     posts,
     insights,
     news,

@@ -7,6 +7,47 @@ import type {
   SocialStructure,
 } from './types/social-block';
 
+function pickBestImageUrl(image: any): string | undefined {
+  if (!image || typeof image !== 'object') return undefined;
+  // 우선순위: 원본 > 가장 큰 파생 > ... > preview
+  return (
+    image.originalUrl ||
+    image.xLargeUrl ||
+    image.largeUrl ||
+    image.mediumUrl ||
+    image.smallUrl ||
+    image.previewUrl ||
+    undefined
+  );
+}
+
+function inlineNodesToPlainText(nodes?: InlineNode[]): string {
+  if (!nodes?.length) return '';
+  const parts: string[] = [];
+  for (const n of nodes) {
+    if (!n) continue;
+    if (n.type === 'text') {
+      // mention을 text에 handle로 구분하는 구조면 @handle로 복원
+      if ((n as any).handle) parts.push(`@${(n as any).handle}`);
+      else parts.push(n.text ?? '');
+      continue;
+    }
+
+    if (n.type === 'link') {
+      // 링크는 자식 텍스트를 우선 사용 (없으면 href)
+      const label = inlineNodesToPlainText(n.children as any);
+      parts.push(label || n.href || '');
+      continue;
+    }
+
+    if (n.type === 'br') {
+      parts.push('\n');
+      continue;
+    }
+  }
+  return parts.join('');
+}
+
 function inlineStyleToBnProps(node: InlineNode): any {
   if (node.type !== 'text') return {};
   const styles = {
@@ -23,6 +64,10 @@ function blockStyleToBnProps(block: SocialBlock): any {
   if (!block.style) return {};
   return {
     ...(block.style.textAlign && { textAlignment: block.style.textAlign }),
+    ...(block.type !== 'image' &&
+      typeof block.style.width === 'number' && { width: block.style.width }),
+    ...(block.type === 'image' &&
+      typeof block.style.width === 'number' && { previewWidth: block.style.width }),
   };
 }
 
@@ -34,12 +79,9 @@ function kindToBnListItemType(kind: ListKind): string {
 
 function socialListBlockToBnBlocks(block: ListBlock, styleProps: any): any[] {
   const kind = block.kind ?? (block.ordered ? 'ordered' : 'bullet');
-
   const type = kindToBnListItemType(kind);
-
   return block.items.map((it) => {
     const childBnBlocks: any[] = [];
-
     // ✅ sublists(ListBlock[]) -> children(listItem blocks[])
     if (it.sublists?.length) {
       for (const sub of it.sublists) {
@@ -47,7 +89,6 @@ function socialListBlockToBnBlocks(block: ListBlock, styleProps: any): any[] {
         childBnBlocks.push(...socialListBlockToBnBlocks(sub, subStyleProps));
       }
     }
-
     return {
       type,
       props: {
@@ -151,17 +192,18 @@ export function contentBlockToBnBlock(block: ContentBlock): any {
         },
       };
 
-    case 'image':
+    case 'image': {
+      const url = pickBestImageUrl((block as any).image);
+      if (!url) return null;
       return {
         type: 'image',
         props: {
           ...styleProps,
-          image: block.image,
-          alt: block.alt,
-          align: block.align,
-          caption: block.caption?.map(inlineNodeToBnInline),
+          url,
+          caption: inlineNodesToPlainText((block as any).caption),
         },
       };
+    }
 
     case 'video':
       return {

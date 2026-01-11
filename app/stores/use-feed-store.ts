@@ -22,6 +22,10 @@ interface FeedStore {
   fullscreen: boolean;
   handleFullscreenChange: (value: boolean) => void;
 
+  // 작성 중인 포스트
+  socialDraft?: ClientSocial | null;
+  setSocialDraft?: (value: ClientSocial | undefined) => void;
+
   // 옵션
   feedAssets: ClientAssetStat[] | null;
   handleFeedAssetsChange: (assets: ClientAssetStat[] | null) => void;
@@ -90,6 +94,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   fullscreen: false,
   handleFullscreenChange: (value) => set({ fullscreen: value }),
+
+  // 작성 중인 포스트
+  socialDraft: undefined, // 아직 pending 중일때 undefined, resolved 후 null 또는 ClientSocial
+  setSocialDraft: (value) => set({ socialDraft: value }),
 
   // 옵션
   feedAssets: null,

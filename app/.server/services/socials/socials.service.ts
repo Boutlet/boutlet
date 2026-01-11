@@ -7,7 +7,7 @@ import SocialProviderModel from '~/.server/db/mongoose/models/social-provider';
 import { searchMongoose } from '~/.server/db/mongoose/search';
 import prisma from '~/.server/db/prisma/prisma';
 import { MeiliIndex, search } from '~/.server/lib/meilisearch';
-import { OrderBy, SocialLang, type SocialType } from '~/common/constants';
+import { OrderBy, SocialLang, SocialStatus, type SocialType } from '~/common/constants';
 import type { Lean } from '~/common/types';
 
 // * 소셜 검색
@@ -469,6 +469,58 @@ export const findSocialById = async (_id: string | Types.ObjectId) => {
       },
     }),
   ]);
+  const merged = {
+    ...socialDoc,
+    ...(pgSocial && { ...pgSocial }),
+  };
+  return merged;
+};
+
+export const findSocialDraft = async (userId: string) => {
+  const socialDoc = await SocialModel()
+    .findOne({
+      authorId: userId,
+      status: SocialStatus.DRAFT,
+    })
+    .populate({
+      path: 'ref.assetStats',
+      model: AssetStatModel(),
+      select: '_id asset lastPrice lastPriceChange lastPriceChangePercent',
+      options: {
+        lean: true,
+        populate: {
+          path: 'asset',
+          model: AssetModel(),
+          options: { lean: true },
+        },
+      },
+    })
+    .populate({
+      path: 'provider',
+      model: SocialProviderModel(),
+      options: { lean: true },
+    })
+    .lean<Lean<Social>>();
+  if (!socialDoc) {
+    return null;
+  }
+  const pgSocial = await prisma.social.findFirst({
+    where: {
+      docId: socialDoc._id.toString(),
+    },
+    include: {
+      author: {
+        include: {
+          currentAvatar: true,
+        },
+      },
+      reactions: {
+        include: {
+          user: true,
+        },
+      },
+    },
+  });
   const merged = {
     ...socialDoc,
     ...(pgSocial && { ...pgSocial }),

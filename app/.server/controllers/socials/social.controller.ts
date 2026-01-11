@@ -2,6 +2,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
 import {
   InvalidException,
+  MethodNotAllowedException,
   NotFoundException,
   UnauthorizedException,
 } from '~/.server/lib/exceptions';
@@ -9,13 +10,18 @@ import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
 import {
   type SocialCreateSchema,
   socialCreateSchema,
+  type SocialSaveSchema,
+  socialSaveSchema,
   type SocialsByIdsLoaderSchema,
   socialsByIdsLoaderSchema,
   type SocialsLoaderSchema,
   socialsLoaderSchema,
 } from '~/.server/schemas/social';
 import { userIdFromSession } from '~/.server/services/session.service';
-import { createSocial } from '~/.server/services/socials/social-manage.service';
+import {
+  createSocial,
+  saveSocial,
+} from '~/.server/services/socials/social-manage.service';
 import {
   findSocialById,
   searchNews,
@@ -91,4 +97,28 @@ export const socialCreate = async ({ request }: ActionFunctionArgs) => {
     socialCreateSchema,
   );
   return createSocial({ userId, structure: structure as any, lang });
+};
+
+export const socialDraftAction = async ({ request }: ActionFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  switch (request.method) {
+    case 'POST': {
+      const { structure, lang, socialId } = await validateJsonData<SocialSaveSchema>(
+        request,
+        socialSaveSchema,
+      );
+      return saveSocial({ userId, structure: structure as any, lang, socialId });
+    }
+
+    case 'DELETE': {
+      break;
+    }
+
+    default: {
+      throw new MethodNotAllowedException();
+    }
+  }
 };

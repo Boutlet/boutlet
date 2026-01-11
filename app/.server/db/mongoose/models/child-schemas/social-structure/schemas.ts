@@ -95,7 +95,7 @@ export const imageBlockSchema = new Schema<ImageBlock>(
     image: { type: socialImageSchema, required: true },
     alt: String,
     caption: { type: [inlineNodeSchema], default: [] },
-    align: { type: String, enum: ['start', 'center', 'end', 'stretch'] },
+    align: { type: String, enum: ['left', 'center', 'right', 'stretch'] },
   },
   { _id: false },
 );

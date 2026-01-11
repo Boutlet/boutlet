@@ -31,6 +31,7 @@ export default memo(function Feed({ feed }: Props) {
     feedTab,
     handleFeedTabChange,
     social,
+    socialDraft,
     newPostsCount,
     newInsightsCount,
     setScrollRef,
@@ -131,7 +132,7 @@ export default memo(function Feed({ feed }: Props) {
                   <Button
                     size="sm"
                     variant="secondary"
-                    className="mr-1"
+                    className="mr-1 border bg-background text-foreground dark:bg-foreground/90 dark:text-background/90"
                     onClick={handleNoteDialogOpen}
                   >
                     Post
@@ -191,7 +192,7 @@ export default memo(function Feed({ feed }: Props) {
         onOpenChange={setNoteDialogOpen}
         className="max-h-[calc(100vh-2rem)] min-h-100 min-w-200 p-4"
       >
-        <SocialNote className="max-h-[calc(100vh-200px)]" />
+        <SocialNote className="max-h-[calc(100vh-200px)]" draft={socialDraft} />
       </SocialNoteDialog>
     </div>
   );

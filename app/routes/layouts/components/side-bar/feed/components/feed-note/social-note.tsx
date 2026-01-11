@@ -12,13 +12,14 @@ import { BlockNoteView } from '@blocknote/mantine';
 import { SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useBlockNoteImageUpload } from '~/hooks/use-bn-upload.ts/use-bn-image-upload';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { blockNoteToSocialStructure } from '~/lib/social-note/format-bn-block';
 import { socialStructureToBlockNote } from '~/lib/social-note/format-social-block';
 import type { BNBlock } from '~/lib/social-note/types/bn-block';
-import type { SocialDraft } from '~/lib/social-note/types/social-block';
 import { cn, debounce } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/social-list';
 
@@ -68,12 +69,13 @@ const schema = BlockNoteSchema.create({
 });
 
 interface Props {
-  draft?: SocialDraft;
+  draft?: ClientSocial;
   className?: string;
   onSave?: (post?: ClientSocial) => void;
 }
 
 export default function SocialNote({ draft, className, onSave }: Props) {
+  const { awsS3DomainUrl } = useRootLoaderData();
   const [isClient, setIsClient] = useState(false);
   const [language] = useLanguage();
 
@@ -99,10 +101,16 @@ export default function SocialNote({ draft, className, onSave }: Props) {
     return socialStructureToBlockNote(structure);
   }, [draft?.structure]);
 
+  // 파일 업로드 함수
+  const { uploadFile } = useBlockNoteImageUpload({
+    s3DomainUrl: awsS3DomainUrl,
+  });
+
   // BlockNote editor 생성
   const editor = useCreateBlockNote({
     initialContent: initialBnBlocks as any, // BlockNote 타입이 더 엄격하면 맞춰주면 됨
     schema,
+    uploadFile,
     dictionary:
       language === 'ko' ? koDictionary : language === 'ja' ? jaDictionary : enDictionary,
   });
@@ -119,22 +127,23 @@ export default function SocialNote({ draft, className, onSave }: Props) {
     if (data.message) console.error(data.message);
     if (data.items?.length) onSave?.(data.items[0]);
   });
-  const createSocial = async (nextBlocks: BNBlock[]) => {
+  const saveSocial = async (nextBlocks: BNBlock[]) => {
     console.log('BN Blocks', nextBlocks);
     const payload = {
       structure: blockNoteToSocialStructure(nextBlocks),
       lang: language,
+      ...(draft && { socialId: draft?.id }),
     };
     console.log('Structure', payload.structure);
     fetcher.submit(payload as any, {
-      action: '/api/socials',
+      action: '/api/socials/draft',
       method: 'POST',
       encType: 'application/json',
     });
   };
   const handleCreateSocial = debounce(() => {
     const blocks = editor.document as unknown as BNBlock[];
-    createSocial(blocks);
+    saveSocial(blocks);
   }, 300);
 
   if (!isClient) {

@@ -58,6 +58,7 @@ export type SocialInlineStyle = {
 
 export type SocialBlockStyle = {
   textAlign?: SocialTextAlignment;
+  width?: number;
 };
 
 export type InlineMark =
@@ -191,7 +192,7 @@ export type ContentBlock =
   | TableBlock
   | EmbedBlock;
 
-export type SocialBlock<T = ParagraphBlock> = {
+export type SocialBlock<T = ContentBlock> = {
   type: string;
   style?: SocialBlockStyle;
 } & T;

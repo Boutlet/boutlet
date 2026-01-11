@@ -10,8 +10,6 @@ const socialImageSchema = new Schema<SocialImage>(
     originalUrl: String,
     width: Number,
     height: Number,
-    bytes: Number,
-    hash: { type: String, required: true },
     blurhash: String,
     dominantColorHex: String,
     smallKey: String,

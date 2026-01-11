@@ -46,7 +46,7 @@ export interface Social extends Document<Schema.Types.ObjectId> {
   visibility: boolean;
   isTranslated: boolean; // AI 제목, 요약 번역 여부 (본문은 번역 X)
   status: SocialStatus;
-  publishedAt: Date;
+  publishedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -116,7 +116,7 @@ const socialSchema = new Schema<Social>({
     enum: Object.values(SocialStatus),
     default: SocialStatus.DRAFT,
   },
-  publishedAt: { type: Date, required: true },
+  publishedAt: { type: Date },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
