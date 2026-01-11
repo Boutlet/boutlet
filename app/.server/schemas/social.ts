@@ -162,10 +162,6 @@ export const socialSaveSchema = {
       enum: Object.values(Language),
       description: '원문 핵심 언어',
     },
-    socialId: {
-      type: 'string',
-      description: '소셜 포스트 ID',
-    },
   },
   required: ['structure', 'lang'],
   additionalProperties: false,

@@ -20,7 +20,7 @@ export default function SocialNoteDialog({
         onClick={(e) => {
           e.stopPropagation();
         }}
-        className={cn('w-full max-w-lg', className)}
+        className={cn('w-full max-w-lg p-0', className)}
       >
         {children}
       </DialogContent>

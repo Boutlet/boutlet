@@ -20,7 +20,8 @@ import {
 import { userIdFromSession } from '~/.server/services/session.service';
 import {
   createSocial,
-  saveSocial,
+  removeSocialDraft,
+  saveSocialDraft,
 } from '~/.server/services/socials/social-manage.service';
 import {
   findSocialById,
@@ -99,22 +100,47 @@ export const socialCreate = async ({ request }: ActionFunctionArgs) => {
   return createSocial({ userId, structure: structure as any, lang });
 };
 
-export const socialDraftAction = async ({ request }: ActionFunctionArgs) => {
+export const socialDraftCreate = async ({ request }: ActionFunctionArgs) => {
   const userId = await userIdFromSession(request);
   if (!userId) {
     throw new UnauthorizedException();
   }
   switch (request.method) {
     case 'POST': {
-      const { structure, lang, socialId } = await validateJsonData<SocialSaveSchema>(
+      const { structure, lang } = await validateJsonData<SocialSaveSchema>(
         request,
         socialSaveSchema,
       );
-      return saveSocial({ userId, structure: structure as any, lang, socialId });
+      return saveSocialDraft({ userId, structure: structure as any, lang });
+    }
+
+    default: {
+      throw new MethodNotAllowedException();
+    }
+  }
+};
+
+export const socialDraftAction = async ({ request, params }: ActionFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  switch (request.method) {
+    case 'PUT': {
+      const socialId = params.id;
+      const { structure, lang } = await validateJsonData<SocialSaveSchema>(
+        request,
+        socialSaveSchema,
+      );
+      return saveSocialDraft({ userId, structure: structure as any, lang, socialId });
     }
 
     case 'DELETE': {
-      break;
+      const socialId = params.id;
+      if (!socialId) {
+        throw new InvalidException('Social ID is required');
+      }
+      return removeSocialDraft(socialId, userId);
     }
 
     default: {

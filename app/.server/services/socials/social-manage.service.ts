@@ -139,19 +139,19 @@ export const createSocial = async ({ userId, structure, lang }: CreateSocialArgs
   } as unknown as Awaited<ReturnType<typeof searchSocials>>;
 };
 
-interface SaveSocialArgs {
+interface SaveSocialDraftArgs {
   userId: string;
   structure: SocialStructure;
   lang: string;
   socialId?: string;
 }
 
-export const saveSocial = async ({
+export const saveSocialDraft = async ({
   userId,
   structure,
   lang,
   socialId,
-}: SaveSocialArgs) => {
+}: SaveSocialDraftArgs) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true },
@@ -230,5 +230,32 @@ export const saveSocial = async ({
 
   return {
     items: [merged],
+  } as unknown as Awaited<ReturnType<typeof searchSocials>>;
+};
+
+export const removeSocialDraft = async (socialId: string, userId: string) => {
+  const existing = await prisma.social.findUnique({
+    where: {
+      id: socialId,
+    },
+  });
+  if (!existing) {
+    throw new NotFoundException('Social post not found');
+  }
+  if (existing.authorId !== userId) {
+    throw new ForbiddenException('You do not have permission to delete this post');
+  }
+  await prisma.social.delete({
+    where: {
+      id: socialId,
+    },
+  });
+  await SocialModel().deleteOne({ _id: existing.docId });
+
+  // 검색 색인에서 제거
+  // await socialIndex.deleteDocument(objectIdToNumber(existing.docId));
+
+  return {
+    items: [],
   } as unknown as Awaited<ReturnType<typeof searchSocials>>;
 };

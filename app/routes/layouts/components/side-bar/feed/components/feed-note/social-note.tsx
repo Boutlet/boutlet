@@ -9,9 +9,16 @@ import {
   defaultStyleSpecs,
 } from '@blocknote/core';
 import { BlockNoteView } from '@blocknote/mantine';
-import { SuggestionMenuController, useCreateBlockNote } from '@blocknote/react';
+import {
+  SuggestionMenuController,
+  useCreateBlockNote,
+  useEditorChange,
+} from '@blocknote/react';
+import { Loader } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { LuRefreshCw } from 'react-icons/lu';
 
+import { Button } from '~/components/ui/button';
 import { useBlockNoteImageUpload } from '~/hooks/use-bn-upload.ts/use-bn-image-upload';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
@@ -71,13 +78,14 @@ const schema = BlockNoteSchema.create({
 interface Props {
   draft?: ClientSocial;
   className?: string;
-  onSave?: (post?: ClientSocial) => void;
+  close?: () => void;
 }
 
-export default function SocialNote({ draft, className, onSave }: Props) {
+export default function SocialNote({ draft, className, close }: Props) {
   const { awsS3DomainUrl } = useRootLoaderData();
   const [isClient, setIsClient] = useState(false);
   const [language] = useLanguage();
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(draft?.updatedAt || null);
 
   // SSR 회피
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -122,50 +130,104 @@ export default function SocialNote({ draft, className, onSave }: Props) {
     debounceMs: 200,
   });
 
-  // 저장 함수
+  // 초안 저장
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
     if (data.message) console.error(data.message);
-    if (data.items?.length) onSave?.(data.items[0]);
+    if (data.items && data.items.length > 0) {
+      setLastUpdatedAt(data.items[0].updatedAt);
+    }
   });
   const saveSocial = async (nextBlocks: BNBlock[]) => {
     console.log('BN Blocks', nextBlocks);
     const payload = {
       structure: blockNoteToSocialStructure(nextBlocks),
       lang: language,
-      ...(draft && { socialId: draft?.id }),
     };
     console.log('Structure', payload.structure);
     fetcher.submit(payload as any, {
-      action: '/api/socials/draft',
-      method: 'POST',
+      action: `/api/socials/drafts${draft?.id ? `/${draft.id}` : ''}`,
+      method: draft?.id ? 'PUT' : 'POST',
       encType: 'application/json',
     });
   };
-  const handleCreateSocial = debounce(() => {
+  const handleSaveSocial = debounce(() => {
     const blocks = editor.document as unknown as BNBlock[];
     saveSocial(blocks);
-  }, 300);
+  }, 1_000);
+
+  // 초안 삭제
+  const { fetcher: removeFetcher, isLoading: isRemoving } = useEasyFetcher<typeof action>(
+    (data) => {
+      if (data.message) console.error(data.message);
+      if (data.items && data.items.length === 0) {
+        setLastUpdatedAt(null);
+      }
+    },
+  );
+  const removeSocial = async () => {
+    if (!draft?.id) return;
+    removeFetcher.submit(null, {
+      action: `/api/socials/drafts/${draft?.id}`,
+      method: 'DELETE',
+      encType: 'application/json',
+    });
+  };
+  const handleRemoveSocial = debounce(() => {
+    removeSocial();
+  }, 1_000);
+
+  useEditorChange(() => {
+    handleSaveSocial();
+  }, editor);
 
   if (!isClient) {
     // SSR 시 placeholder
     return <div className="p-4 text-sm opacity-70">Loading editor…</div>;
   }
   return (
-    <div className={cn('overflow-auto', className)}>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="text-xs opacity-70">test</div>
-        <button
-          className="rounded-md border px-3 py-1 text-sm"
-          onClick={handleCreateSocial}
-          disabled={isLoading}
-        >
-          저장
-        </button>
+    <div className={cn('flex flex-col items-center overflow-auto', className)}>
+      <div className="fixed top-0 z-10 flex h-14 w-[calc(100%-1rem)] items-center justify-between gap-3 border-b bg-background px-4">
+        <div className="flex items-center gap-2.5">
+          <div className="text-[13px] text-muted-foreground/80">
+            <div className="flex items-center gap-2">
+              {isLoading ? (
+                <Loader className="size-3 animate-spin" />
+              ) : (
+                <LuRefreshCw className="size-3" />
+              )}
+              {lastUpdatedAt ? (
+                <span>{new Date(lastUpdatedAt).toLocaleString()}</span>
+              ) : (
+                <span>작성 내용은 초안으로 자동 저장됩니다.</span>
+              )}
+            </div>
+          </div>
+          {lastUpdatedAt && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-[13px]"
+              onClick={handleRemoveSocial}
+              disabled={isRemoving}
+            >
+              삭제
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <Button variant="outline" className="px-4 text-[15px]" onClick={close}>
+            닫기
+          </Button>
+          <Button className="px-4 text-[15px]" onClick={handleSaveSocial}>
+            포스트 게시
+          </Button>
+        </div>
       </div>
 
-      <div className="overflow-auto">
+      <div className="scroll-stable w-full overflow-auto pt-17 pr-2 pb-10 pl-4">
         <BlockNoteView editor={editor} data-bn-theme>
-          {/* ✅ 공식 예제처럼 BlockNoteView 내부 children에 메뉴 컨트롤러 추가 */}
+          {/* 멘션 메뉴 */}
           <SuggestionMenuController
             triggerCharacter="@"
             getItems={getItems}
