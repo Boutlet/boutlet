@@ -28,6 +28,22 @@ import TickerWidget from '../widgets/ticker-widget';
 import { Checkbox } from './checkbox';
 import { Skeleton } from './skeleton';
 
+function renderTextWithNewlines(
+  node: InlineNode & { type: 'text' },
+  content: React.ReactNode,
+) {
+  const text = node.text ?? '';
+  if (!text.includes('\n')) return content;
+
+  const parts = text.split('\n');
+  return parts.map((part, idx) => (
+    <React.Fragment key={idx}>
+      {idx > 0 && <br />}
+      {part}
+    </React.Fragment>
+  ));
+}
+
 // ===== Utility: Inline rendering =====
 function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -58,7 +74,7 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
           </span>
         );
       }
-      const base = n.text;
+      const base = renderTextWithNewlines(n as any, n.text ?? '');
       const withCode = n.mark?.code ? (
         <code className="rounded bg-muted px-1 py-0.5 text-[0.95em]">{base}</code>
       ) : (

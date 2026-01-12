@@ -293,19 +293,21 @@ const FeedPostItem = ({
               item.author.name.substring(0, 2)
             )
           }
-          className="size-10"
+          className="size-11 t:size-10"
         />
         <div className="flex flex-col gap-1">
           <div className="flex items-baseline gap-1.5">
-            <h4 className="text-sm font-semibold">{item.author.name}</h4>
+            <h4 className="text-[15px] font-semibold t:text-sm">{item.author.name}</h4>
             {item.author.handle && (
-              <p className="text-xs text-muted-foreground">@{item.author.handle}</p>
+              <p className="text-sm text-muted-foreground t:text-xs">
+                @{item.author.handle}
+              </p>
             )}
           </div>
           <p
             className={cn(
               'text-muted-foreground',
-              'text-[12px] leading-3 text-muted-foreground @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
+              'text-[13px] leading-3 text-muted-foreground t:text-[12px] @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
             )}
           >
             {getTimeAgo(item.publishedAt, language)}
@@ -327,7 +329,10 @@ const FeedPostItem = ({
             )}
           >
             {visibleBlocks.map((b, idx) => (
-              <div key={idx} className="text-sm text-foreground/80 select-none">
+              <div
+                key={idx}
+                className="text-[15px] text-foreground/80 select-none t:text-sm"
+              >
                 <BlockView
                   key={idx}
                   block={b}
