@@ -220,6 +220,7 @@ const FeedPostItem = ({
 }: FeedPostItemProps) => {
   const { t } = useRootLoaderData();
   const { blocks } = item.structure;
+
   const [social, setSocial] = useState<ClientSocial>(item);
   const fetchSocial = async () => {
     try {
@@ -255,22 +256,23 @@ const FeedPostItem = ({
     return () => observer.disconnect();
   }, []);
 
-  const visibleBlocks = (() => {
-    if (!clamp) return blocks;
-    let imageShown = false;
-    const out: typeof blocks = [];
-    for (const b of blocks) {
-      if (b.type === 'image') {
-        if (imageShown) continue; // 2번째 이미지부터 숨김
-        imageShown = true;
+  const secondImageIndex = (() => {
+    let seen = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i]?.type === 'image') {
+        seen++;
+        if (seen === 2) return i;
       }
-      out.push(b);
     }
-    return out;
+    return -1;
   })();
-
-  const imageCount = blocks.filter((b) => b.type === 'image').length;
-  const hasHiddenImages = clamp && imageCount > 1;
+  const clampedBlocks =
+    clamp && secondImageIndex >= 0
+      ? blocks.slice(0, secondImageIndex) // 두번째 이미지부터는 전부 숨김
+      : blocks;
+  const visibleBlocks = clamp ? clampedBlocks : blocks;
+  const hasHiddenBlocks = clamp && clampedBlocks.length < blocks.length;
+  const showReadMore = clamp && (isClamped === null || isClamped || hasHiddenBlocks);
 
   return (
     <article
@@ -336,7 +338,7 @@ const FeedPostItem = ({
             ))}
           </div>
         </div>
-        {(isClamped === null || isClamped || hasHiddenImages) && (
+        {showReadMore && (
           <div className="flex w-full justify-start">
             <Button
               variant="link"
