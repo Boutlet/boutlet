@@ -8,8 +8,10 @@ import {
   defaultInlineContentSpecs,
   defaultStyleSpecs,
 } from '@blocknote/core';
+import { filterSuggestionItems } from '@blocknote/core/extensions';
 import { BlockNoteView } from '@blocknote/mantine';
 import {
+  getDefaultReactSlashMenuItems,
   SuggestionMenuController,
   useCreateBlockNote,
   useEditorChange,
@@ -32,8 +34,10 @@ import type { BNBlock } from '~/lib/social-note/types/bn-block';
 import { cn, debounce } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/social-draft';
 
-import { Mention } from './components/mention';
-import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
+import { Mention } from './components/mention/mention';
+import { MentionSuggestionMenu } from './components/mention/mention-suggestion-menu';
+import { PaywallBlockSpec } from './components/paywall/paywall-block';
+import { insertPaywallItem } from './components/paywall/paywall-item';
 import SocialDraftRemoveAlert from './components/social-draft-remove-alert';
 import { useMentionGetItems } from './hooks/use-mention-get-items';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
@@ -68,6 +72,8 @@ const schema = BlockNoteSchema.create({
       levels: [1, 2, 3, 4, 5, 6],
     }),
     // codeBlock: createCodeBlockSpec(codeBlockOptions),
+    // 페이월 블록
+    paywall: PaywallBlockSpec(),
   },
   inlineContentSpecs: {
     ...remainingInlineContentSpecs,
@@ -106,7 +112,7 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
           props: {},
           content: [{ type: 'text', text: '' }],
           children: [],
-        } satisfies BNBlock,
+        },
       ];
     }
     return socialStructureToBlockNote(structure);
@@ -126,7 +132,7 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
       language === 'ko' ? koDictionary : language === 'ja' ? jaDictionary : enDictionary,
   });
 
-  const getItems = useMentionGetItems({
+  const getMentionItems = useMentionGetItems({
     editor,
     minLength: 1,
     limit: 10,
@@ -284,11 +290,24 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
       </div>
 
       <div className="scroll-stable w-full overflow-auto pt-17 pr-1 pb-10 pl-1 t:pr-2 t:pl-4">
-        <BlockNoteView editor={editor} data-bn-theme>
-          {/* 멘션 메뉴 */}
+        <BlockNoteView editor={editor} slashMenu={false} data-bn-theme>
+          {/* 슬래시 메뉴 */}
+          <SuggestionMenuController
+            triggerCharacter="/"
+            getItems={async (query) =>
+              filterSuggestionItems(
+                [
+                  ...getDefaultReactSlashMenuItems(editor),
+                  insertPaywallItem(editor as any, language),
+                ],
+                query,
+              )
+            }
+          />
+          {/* 멘션(@) 메뉴 */}
           <SuggestionMenuController
             triggerCharacter="@"
-            getItems={getItems}
+            getItems={getMentionItems}
             suggestionMenuComponent={MentionSuggestionMenu}
             onItemClick={(item) => item.onItemClick()}
           />

@@ -1,4 +1,10 @@
 .bn-container[data-bn-theme][data-color-scheme] {
+  --bn-colors-background: var(--color-background);
+  --bn-colors-text: var(--color-foreground);
+  --bn-colors-input-background: var(--color-input);
+  --bn-colors-input-text: var(--color-foreground);
+  --bn-colors-accent-background: var(--color-accent);
+  --bn-colors-accent-text: var(--color-accent-foreground);
   --bn-colors-editor-text: color-mix(in oklab, var(--color-foreground) 90%, transparent);
   --bn-colors-editor-background: transparent;
   --bn-colors-menu-text: var(--color-popover-foreground);
@@ -28,5 +34,9 @@
   & a {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .bn-block-content > div {
+    width: 100%;
   }
 }

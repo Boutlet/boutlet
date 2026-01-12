@@ -4275,6 +4275,7 @@ __metadata:
     react-icons: "npm:^5.5.0"
     react-markdown: "npm:^10.1.0"
     react-mentions: "npm:^4.4.10"
+    react-number-format: "npm:^5.4.4"
     react-router: "npm:^7.11.0"
     rehype-raw: "npm:^7.0.0"
     remark-breaks: "npm:^4.0.0"

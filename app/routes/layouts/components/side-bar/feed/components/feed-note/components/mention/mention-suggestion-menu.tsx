@@ -4,7 +4,7 @@ import { CgProfile } from 'react-icons/cg';
 
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 
-import type { MentionItem } from '../hooks/use-mention-get-items';
+import type { MentionItem } from '../../hooks/use-mention-get-items';
 
 function MentionsSuggestionsMotionShell({ children }: { children: React.ReactNode }) {
   const reduce = useReducedMotion();
