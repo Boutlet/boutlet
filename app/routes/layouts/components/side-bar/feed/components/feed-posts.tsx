@@ -155,7 +155,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   }, [posts]);
 
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 py-4">
+    <div className="grid grid-cols-1 gap-4 py-4 t:px-4">
       {isDesktop ? (
         <FeedCommentDialog
           open={commentDialogOpen}
@@ -278,7 +278,7 @@ const FeedPostItem = ({
     <article
       onClick={() => onClick(item)}
       className={cn(
-        'flex h-full w-full flex-col items-start rounded-xl bg-background shadow-xs dark:shadow-none',
+        'flex h-full w-full flex-col items-start bg-background shadow-xs t:rounded-xl dark:shadow-none',
         'gap-2 px-4 py-5 @sm:gap-3 @sm:px-5 @sm:py-6 @lg:gap-4 @2xl:px-8 @2xl:py-7 @3xl:gap-5 @3xl:px-8.5 @3xl:py-8',
         className,
       )}
