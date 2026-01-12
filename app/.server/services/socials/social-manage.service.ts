@@ -8,12 +8,21 @@ import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions'
 import { socialIndex } from '~/.server/lib/meilisearch';
 import { addQueue } from '~/.server/lib/stream/queue';
 import { getNowUtc } from '~/.server/lib/utils';
-import { SocialStatus as SocialStatusEnum, SocialType } from '~/common/constants';
+import {
+  SocialLang,
+  SocialStatus as SocialStatusEnum,
+  SocialType,
+} from '~/common/constants';
 import { StreamTopic } from '~/common/stream-topics';
 import { structureToMarkdown } from '~/lib/social-note/parse-structure';
 import { extractMentionIds, objectIdToNumber } from '~/lib/utils';
 
 import type { searchSocials } from './socials.service';
+
+// BigInt JSON 직렬화 처리
+(BigInt.prototype as any).toJSON = function () {
+  return this.toString();
+};
 
 interface PublishSocialArgs {
   userId: string;
@@ -209,17 +218,37 @@ export const saveSocialDraft = async ({
         structure,
         status: SocialStatus.draft,
       })
-    : await SocialModel().findOneAndUpdate(
-        { _id: existing.docId, authorId: userId },
-        {
-          $set: {
-            versionHash,
-            markdown,
-            structure,
-          },
-        },
-        { new: true },
-      );
+    : await SocialModel().findOne({
+        _id: existing.docId,
+        authorId: userId,
+        status: SocialStatus.draft,
+      });
+
+  // 업데이트인 경우 structure 머지
+  // TODO: ObjectId 유지 등 BlockNote와 추가적인 동기화 작업 필요
+  if (socialId) {
+    socialDoc.structure.blocks = structure.blocks.map((newBlock) => {
+      socialDoc.markdown = [markdown];
+      socialDoc.lang = lang as SocialLang;
+      // 이미지 블록인 경우
+      if (newBlock.type === 'image') {
+        const existingBlock = socialDoc.structure.blocks.find(
+          (b) => (b as any).image?.originalUrl === (newBlock as any).image?.originalUrl,
+        );
+        return existingBlock
+          ? {
+              ...newBlock,
+              image: {
+                ...(existingBlock as any).image,
+                ...(newBlock as any).image,
+              },
+              createdAt: (existingBlock as any).createdAt,
+            }
+          : newBlock;
+      }
+      return newBlock;
+    });
+  }
 
   const imageBlocks = socialDoc.structure.blocks
     .filter((b: any) => b?.type === 'image')
@@ -250,50 +279,6 @@ export const saveSocialDraft = async ({
     .filter((x) => x.blockId);
 
   if (imageBlocks.length > 0) {
-    const userFiles = await prisma.userFile.findMany({
-      where: {
-        userId,
-        kind: 'image',
-        status: 'ready', // 필요하면 uploaded/processing도 포함
-        deletedAt: null,
-      },
-      select: {
-        id: true,
-        key: true,
-        url: true,
-        mimeType: true,
-        bytes: true,
-        width: true,
-        height: true,
-        blurhash: true,
-        dominantColorHex: true,
-        visibility: true,
-        derivedFiles: {
-          select: {
-            type: true,
-            key: true,
-            url: true,
-            width: true,
-            height: true,
-            mimeType: true,
-            bytes: true,
-          },
-        },
-      },
-    });
-
-    // 3) 빠른 매칭을 위한 인덱스(Map) 만들기
-    const fileByUrl = new Map<string, (typeof userFiles)[number]>();
-    const fileByKey = new Map<string, (typeof userFiles)[number]>();
-    for (const f of userFiles) {
-      if (f.url) fileByUrl.set(f.url, f);
-      if (f.key) fileByKey.set(f.key, f);
-      for (const d of f.derivedFiles ?? []) {
-        if (d.url) fileByUrl.set(d.url, f);
-        if (d.key) fileByKey.set(d.key, f);
-      }
-    }
-
     // 4) SocialImage 빌더
     const buildSocialImage = (file: any) => {
       const d = Array.isArray(file.derivedFiles) ? file.derivedFiles : [];
@@ -328,9 +313,7 @@ export const saveSocialDraft = async ({
       };
     };
 
-    // 5) imageBlocks 각각에 대해 UserFile 매칭 → attachment 생성(트랜잭션에서)
-    //    + 구조 image 메타도 보강
-    //    여기서는 "매칭 결과"만 모아두고, prisma 트랜잭션에서 createMany 하는 방식이 안전
+    // 5) imageBlocks 각각에 대해 UserFile 매칭 → attachment 생성
     const attachmentsToCreate: Array<{
       docNodeId: string;
       userFileId: string;
@@ -340,42 +323,54 @@ export const saveSocialDraft = async ({
     }> = [];
 
     for (const ib of imageBlocks) {
+      if (ib.block.image.blurhash) continue;
+      const userFile = await prisma.userFile.findFirst({
+        where: {
+          userId,
+          OR: [
+            // URL 매칭
+            ...(ib.urls.length > 0
+              ? ib.urls.map((u) => ({
+                  url: u,
+                }))
+              : []),
+            // key 매칭
+            ...(ib.keys.length > 0
+              ? ib.keys.map((k) => ({
+                  key: k,
+                }))
+              : []),
+          ],
+        },
+        include: {
+          derivedFiles: true,
+        },
+      });
+      if (!userFile) {
+        // 매칭 실패면 스킵 (또는 throw로 강제)
+        continue;
+      }
       const docNodeId = ib.blockId!;
-      let matched: (typeof userFiles)[number] | undefined;
-      // (A) url 기반 매칭
-      for (const u of ib.urls) {
-        matched = fileByUrl.get(u);
-        if (matched) break;
-      }
-      // (B) key 기반 매칭
-      if (!matched) {
-        for (const k of ib.keys) {
-          matched = fileByKey.get(k);
-          if (matched) break;
-        }
-      }
-      // 매칭 실패면 스킵 (또는 throw로 강제)
-      if (!matched) continue;
       // 구조 보강: mongoose SocialImage로 채움
-      ib.block.image = buildSocialImage(matched);
+      ib.block.image = buildSocialImage(userFile);
       // attachment 생성 데이터 준비
       attachmentsToCreate.push({
         docNodeId,
-        userFileId: matched.id,
+        userFileId: userFile.id,
         role: 'inline',
         order: ib.order,
         snapshot: {
           // "게시 시점 스냅샷"으로 고정하고 싶으면 충분히 담아두기
           kind: 'image',
-          userFileId: matched.id,
-          key: matched.key,
-          url: matched.url,
-          width: matched.width,
-          height: matched.height,
-          mimeType: matched.mimeType,
-          blurhash: matched.blurhash,
-          dominantColorHex: matched.dominantColorHex,
-          derivatives: (matched.derivedFiles ?? []).map((d: any) => ({
+          userFileId: userFile.id,
+          key: userFile.key,
+          url: userFile.url,
+          width: userFile.width,
+          height: userFile.height,
+          mimeType: userFile.mimeType,
+          blurhash: userFile.blurhash,
+          dominantColorHex: userFile.dominantColorHex,
+          derivatives: (userFile.derivedFiles ?? []).map((d: any) => ({
             type: d.type,
             key: d.key,
             url: d.url,
@@ -387,13 +382,19 @@ export const saveSocialDraft = async ({
         },
       });
     }
-    // 6) 구조를 먼저 저장(보강된 image 메타 반영)
-    await socialDoc.save();
 
-    // 7) prisma 트랜잭션에서 SocialAttachment 생성: 중복 방지 위해 upsert/unique 전략 필요
-    //    (docNodeId + socialId + userFileId unique가 없어서, 동일 publish 재시도 방어 필요)
-    //    simplest: 기존 attachments 먼저 삭제/정리하거나, createMany skipDuplicates(지원 시) 사용
+    // 6) prisma 트랜잭션에서 SocialAttachment 생성: 중복 방지 위해 upsert/unique 전략 필요
     if (attachmentsToCreate.length > 0) {
+      // 기존 order attachment 정리
+      await prisma.socialAttachment.deleteMany({
+        where: {
+          socialId: socialId ?? undefined,
+          docNodeId: {
+            in: attachmentsToCreate.map((a) => a.docNodeId),
+          },
+        },
+      });
+      // 신규 생성
       await prisma.socialAttachment.createMany({
         data: attachmentsToCreate.map((a) => ({
           socialId,
@@ -407,6 +408,8 @@ export const saveSocialDraft = async ({
       });
     }
   }
+
+  await socialDoc.save();
 
   const social = !socialId
     ? await prisma.social.create({

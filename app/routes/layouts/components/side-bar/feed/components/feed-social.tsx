@@ -1,15 +1,9 @@
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
-import { XIcon } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
 import { BlurFadeIn } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import BlockView from '~/components/ui/block-view';
-import { Button } from '~/components/ui/button';
-import { Dialog, DialogContent } from '~/components/ui/dialog';
-import LazyImage from '~/components/ui/lazy-image';
 import { Separator } from '~/components/ui/separator';
 import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
@@ -30,6 +24,7 @@ import FeedCommentMobileDrawer from './feed-actions/components/feed-comment-mobi
 import FeedCommentRemoveAlert from './feed-actions/components/feed-comment-remove-alert';
 import FeedCommentSkeleton from './feed-actions/components/feed-comment-skeleton';
 import FeedActions from './feed-actions/feed-actions';
+import FeedFullscreen from './feed-fullscreen';
 
 interface Props {
   social: ClientSocial;
@@ -262,7 +257,12 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
       <section className="mt-6 space-y-4 t:mt-8">
         {blocks.map((b, idx) => (
           <div key={idx} className="text-[15px] leading-normal text-foreground/80">
-            <BlockView key={idx} block={b} onFullscreen={handleImageClick} />
+            <BlockView
+              key={idx}
+              block={b}
+              onFullscreen={handleImageClick}
+              imageMaxH={720}
+            />
           </div>
         ))}
       </section>
@@ -356,40 +356,11 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
       )}
 
       {/* 이미지 풀스크린 */}
-      <Dialog open={fullscreen} onOpenChange={handleFullscreenChange}>
-        <DialogContent className="fixed top-0! left-0! translate-0! border-none! duration-75">
-          <div
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation();
-                handleFullscreenChange(false);
-              }
-            }}
-            className="fixed inset-0 z-200 flex h-dvh w-dvw items-center justify-center bg-black/90"
-            onClick={() => {
-              handleFullscreenChange(false);
-            }}
-          >
-            <Button
-              className="absolute top-4 right-4 text-muted-foreground hover:bg-muted-foreground/60"
-              variant="ghost"
-              size="icon-lg"
-            >
-              <XIcon />
-              <span className="sr-only">Close</span>
-            </Button>
-            <div className="" onClick={(e) => e.stopPropagation()}>
-              <LazyImage
-                src={fullscreenSrc}
-                alt="fullscreen"
-                className="aspect-auto h-auto max-w-full object-contain object-center select-none d:max-w-[90vw]"
-              />
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <FeedFullscreen
+        open={fullscreen}
+        onOpenChange={handleFullscreenChange}
+        src={fullscreenSrc || ''}
+      />
     </article>
   );
 }

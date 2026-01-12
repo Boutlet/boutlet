@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
@@ -19,10 +19,12 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import FeedCommentDialog from './feed-actions/components/feed-comment-dialog';
 import FeedCommentMobileDrawer from './feed-actions/components/feed-comment-mobile-drawer';
 import FeedActions from './feed-actions/feed-actions';
+import FeedFullscreen from './feed-fullscreen';
 
 interface FeedPostsProps {
   feed: FeedType;
@@ -135,6 +137,17 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollRef]);
 
+  // 이미지 풀스크린
+  const { fullscreen, handleFullscreenChange } = useFeedStore();
+  const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
+  const handleImageClick = useCallback(
+    (url: string) => {
+      setFullscreenSrc(url);
+      handleFullscreenChange(true);
+    },
+    [handleFullscreenChange],
+  );
+
   const isDesktop = useDesktopQuery();
 
   useEffect(() => {
@@ -165,6 +178,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           language={language}
           onClick={handleClick}
           onCommentClick={handleCommentOpen}
+          onImageClick={handleImageClick}
           className="cursor-pointer"
         />
       ))}
@@ -177,6 +191,12 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           {t.sideBar.feed.noFeed}
         </p>
       )}
+
+      <FeedFullscreen
+        open={fullscreen}
+        onOpenChange={handleFullscreenChange}
+        src={fullscreenSrc || ''}
+      />
     </div>
   );
 });
@@ -186,6 +206,7 @@ interface FeedPostItemProps {
   language: Language;
   onClick: (social: ClientSocial) => void;
   onCommentClick: (social: ClientSocial, refreshSocial: () => void) => void;
+  onImageClick: (url: string) => void;
   className?: string;
 }
 
@@ -194,6 +215,7 @@ const FeedPostItem = ({
   language,
   onClick,
   onCommentClick,
+  onImageClick,
   className,
 }: FeedPostItemProps) => {
   const { t } = useRootLoaderData();
@@ -232,6 +254,23 @@ const FeedPostItem = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  const visibleBlocks = (() => {
+    if (!clamp) return blocks;
+    let imageShown = false;
+    const out: typeof blocks = [];
+    for (const b of blocks) {
+      if (b.type === 'image') {
+        if (imageShown) continue; // 2번째 이미지부터 숨김
+        imageShown = true;
+      }
+      out.push(b);
+    }
+    return out;
+  })();
+
+  const imageCount = blocks.filter((b) => b.type === 'image').length;
+  const hasHiddenImages = clamp && imageCount > 1;
 
   return (
     <article
@@ -278,21 +317,26 @@ const FeedPostItem = ({
         )}
       >
         <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
-          <p
+          <div
             ref={ref}
             className={cn(
               'flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-4 font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-3.25',
               { 'line-clamp-5': clamp },
             )}
           >
-            {blocks.map((b, idx) => (
+            {visibleBlocks.map((b, idx) => (
               <div key={idx} className="text-sm text-foreground/80 select-none">
-                <BlockView key={idx} block={b} onFullscreen={() => null} />
+                <BlockView
+                  key={idx}
+                  block={b}
+                  onFullscreen={onImageClick}
+                  imageMaxH={320}
+                />
               </div>
             ))}
-          </p>
+          </div>
         </div>
-        {(isClamped === null || isClamped) && (
+        {(isClamped === null || isClamped || hasHiddenImages) && (
           <div className="flex w-full justify-start">
             <Button
               variant="link"
