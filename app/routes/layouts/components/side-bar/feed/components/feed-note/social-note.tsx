@@ -142,12 +142,12 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
   });
   const saveSocial = async (nextBlocks: BNBlock[]) => {
     if (isProcessing) return;
-    console.log('BN Blocks', nextBlocks);
+    // console.log('BN Blocks', nextBlocks);
     const payload = {
       structure: blockNoteToSocialStructure(nextBlocks),
       lang: language,
     };
-    console.log('Structure', payload.structure);
+    // console.log('Structure', payload.structure);
     fetcher.submit(payload as any, {
       action: `/api/socials/drafts${draft?.id ? `/${draft.id}` : ''}`,
       method: draft?.id ? 'PUT' : 'POST',
@@ -237,8 +237,8 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
     return <div className="p-4 text-sm opacity-70">Loading editor…</div>;
   }
   return (
-    <div className={cn('flex flex-col items-center overflow-auto', className)}>
-      <div className="fixed top-0 z-10 flex h-14 w-[calc(100%-1rem)] items-center justify-between gap-3 border-b bg-popover px-4">
+    <div className={cn('relative flex flex-col items-center overflow-auto', className)}>
+      <div className="fixed z-10 flex h-14 w-[calc(100%-1rem)] items-center justify-between gap-3 border-b bg-popover px-4">
         <div className="flex items-center gap-2.5">
           <div className="text-[13px] text-muted-foreground/80">
             <div className="flex items-center gap-2">
@@ -248,9 +248,11 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
                 <LuRefreshCw className="size-3" />
               )}
               {lastUpdatedAt ? (
-                <span>{new Date(lastUpdatedAt).toLocaleString()}</span>
+                <span className="hidden t:inline">
+                  {new Date(lastUpdatedAt).toLocaleString()}
+                </span>
               ) : (
-                <span>{t.sideBar.feed.post.autoSave}</span>
+                <span className="hidden t:inline">{t.sideBar.feed.post.autoSave}</span>
               )}
             </div>
           </div>
@@ -281,7 +283,7 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
         </div>
       </div>
 
-      <div className="scroll-stable w-full overflow-auto pt-17 pr-2 pb-10 pl-4">
+      <div className="scroll-stable w-full overflow-auto pt-17 pr-1 pb-10 pl-1 t:pr-2 t:pl-4">
         <BlockNoteView editor={editor} data-bn-theme>
           {/* 멘션 메뉴 */}
           <SuggestionMenuController

@@ -49,6 +49,10 @@ interface SideBarStore {
   // 로그인 다이얼로그
   loginOpen: boolean;
   handleLoginOpenChange: (value: boolean) => void;
+
+  // 포스트 작성 다이얼로그
+  socialNoteOpen: boolean;
+  handleSocialNoteOpenChange: (value: boolean) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -78,4 +82,6 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
   },
   loginOpen: false,
   handleLoginOpenChange: (value) => set({ loginOpen: value }),
+  socialNoteOpen: false,
+  handleSocialNoteOpenChange: (value) => set({ socialNoteOpen: value }),
 }));

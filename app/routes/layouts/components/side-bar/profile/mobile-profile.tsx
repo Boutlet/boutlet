@@ -40,6 +40,12 @@ export default function MobileProfile() {
     sideBarStore.handleLoginOpenChange(isOpen);
   };
 
+  // * 포스트 작성 다이얼로그
+  const handleNoteDialogOpen = () => {
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    sideBarStore.handleSocialNoteOpenChange(true);
+  };
+
   // * 프로필 수정 다이얼로그
   const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
   const handleEditProfileDialogOpenChange = (isOpen: boolean) => {
@@ -87,6 +93,13 @@ export default function MobileProfile() {
             onClick={() => setEditProfileDialogOpen(true)}
           >
             {t.profile.editProfile}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
+          </div>
+          <div
+            className="flex h-12 items-center justify-between px-5"
+            onClick={handleNoteDialogOpen}
+          >
+            {t.sideBar.feed.post.post}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
         </>

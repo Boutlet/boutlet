@@ -15,8 +15,6 @@ import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
 import FeedInsights from './components/feed-insights';
 import FeedNews from './components/feed-news';
-import SocialNote from './components/feed-note/social-note';
-import SocialNoteDialog from './components/feed-note/social-note-dialog';
 import FeedPosts from './components/feed-posts';
 import NewInsights from './components/new-insights';
 import NewPosts from './components/new-posts';
@@ -31,14 +29,13 @@ export default memo(function Feed({ feed }: Props) {
     feedTab,
     handleFeedTabChange,
     social,
-    socialDraft,
     newPostsCount,
     newInsightsCount,
     setScrollRef,
     handleSocialChange,
     getListScroll,
   } = feed;
-  const { handleLoginOpenChange } = useSideBarStore();
+  const { handleLoginOpenChange, handleSocialNoteOpenChange } = useSideBarStore();
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -75,10 +72,9 @@ export default memo(function Feed({ feed }: Props) {
   }, [social]);
 
   // * 피드 작성 다이얼로그
-  const [noteDialogOpen, setNoteDialogOpen] = useState(false);
   const handleNoteDialogOpen = () => {
     if (!user) return handleLoginOpenChange(true);
-    setNoteDialogOpen(true);
+    handleSocialNoteOpenChange(true);
   };
 
   // ? Debug
@@ -186,19 +182,6 @@ export default memo(function Feed({ feed }: Props) {
           </div>
         </Tabs>
       </ScrollArea>
-
-      <SocialNoteDialog
-        open={noteDialogOpen}
-        onOpenChange={setNoteDialogOpen}
-        className="max-h-[calc(100vh-3rem)]! min-h-100 min-w-200 p-0"
-      >
-        <SocialNote
-          className="max-h-[calc(100vh-3rem)]!"
-          draft={socialDraft}
-          isOpen={noteDialogOpen}
-          close={() => setNoteDialogOpen(false)}
-        />
-      </SocialNoteDialog>
     </div>
   );
 });

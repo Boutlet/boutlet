@@ -23,6 +23,8 @@ import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Header from './components/header/header';
+import SocialNote from './components/side-bar/feed/components/feed-note/social-note';
+import SocialNoteDialog from './components/side-bar/feed/components/feed-note/social-note-dialog';
 import MobileBar from './components/side-bar/mobile-bar';
 import SideBar from './components/side-bar/side-bar';
 
@@ -92,6 +94,8 @@ export default function DefaultLayout() {
     handleTabChange,
     handlePositionChange,
     handleWidthChange,
+    socialNoteOpen,
+    handleSocialNoteOpenChange,
   } = sideBar;
   const { containerRef, isResizing, width, handleMouseDown } = useResizable(storedWidth, {
     min: MIN_PANEL_WIDTH,
@@ -222,6 +226,20 @@ export default function DefaultLayout() {
             alerts={alerts}
           />
         )}
+
+        {/* 포스트 작성 다이얼로그 */}
+        <SocialNoteDialog
+          open={socialNoteOpen}
+          onOpenChange={handleSocialNoteOpenChange}
+          className="max-h-[calc(100vh-2rem)] min-h-100 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+        >
+          <SocialNote
+            className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
+            draft={feed.socialDraft}
+            isOpen={socialNoteOpen}
+            close={() => handleSocialNoteOpenChange(false)}
+          />
+        </SocialNoteDialog>
       </div>
     </>
   );

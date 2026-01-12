@@ -59,6 +59,12 @@ export default function Profile() {
     sideBarStore.handleLoginOpenChange(isOpen);
   };
 
+  // * 포스트 작성 다이얼로그
+  const handleNoteDialogOpen = () => {
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    sideBarStore.handleSocialNoteOpenChange(true);
+  };
+
   // * 프로필 수정 다이얼로그
   const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
   const handleEditProfileDialogOpenChange = (isOpen: boolean) => {
@@ -134,6 +140,12 @@ export default function Profile() {
                     onClick={() => setEditProfileDialogOpen(true)}
                   >
                     {t.profile.editProfile}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="min-h-10 pl-2"
+                    onClick={handleNoteDialogOpen}
+                  >
+                    {t.sideBar.feed.post.post}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               )}
