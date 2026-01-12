@@ -15,7 +15,7 @@ import {
   useEditorChange,
 } from '@blocknote/react';
 import { Loader } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuRefreshCw } from 'react-icons/lu';
 
 import { Button } from '~/components/ui/button';
@@ -23,15 +23,18 @@ import { useBlockNoteImageUpload } from '~/hooks/use-bn-upload.ts/use-bn-image-u
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useToast } from '~/hooks/use-toast';
 import { blockNoteToSocialStructure } from '~/lib/social-note/format-bn-block';
 import { socialStructureToBlockNote } from '~/lib/social-note/format-social-block';
 import type { BNBlock } from '~/lib/social-note/types/bn-block';
 import { cn, debounce } from '~/lib/utils';
-import type { action } from '~/routes/apis/socials/social-list';
+import type { action } from '~/routes/apis/socials/social-draft';
 
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
+import SocialDraftRemoveAlert from './components/social-draft-remove-alert';
 import { useMentionGetItems } from './hooks/use-mention-get-items';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
 
@@ -78,17 +81,17 @@ const schema = BlockNoteSchema.create({
 interface Props {
   draft?: ClientSocial;
   className?: string;
-  close?: () => void;
+  isOpen: boolean;
+  close: () => void;
 }
 
-export default function SocialNote({ draft, className, close }: Props) {
-  const { awsS3DomainUrl } = useRootLoaderData();
+export default function SocialNote({ draft, className, isOpen, close }: Props) {
+  const { t, awsS3DomainUrl } = useRootLoaderData();
   const [isClient, setIsClient] = useState(false);
   const [language] = useLanguage();
   const [lastUpdatedAt, setLastUpdatedAt] = useState(draft?.updatedAt || null);
 
   // SSR 회피
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setIsClient(true), []);
 
   // 초기 문서 블록 세팅
@@ -110,7 +113,7 @@ export default function SocialNote({ draft, className, close }: Props) {
   }, [draft?.structure]);
 
   // 파일 업로드 함수
-  const { uploadFile } = useBlockNoteImageUpload({
+  const { uploadFile, isProcessing } = useBlockNoteImageUpload({
     s3DomainUrl: awsS3DomainUrl,
   });
 
@@ -138,6 +141,7 @@ export default function SocialNote({ draft, className, close }: Props) {
     }
   });
   const saveSocial = async (nextBlocks: BNBlock[]) => {
+    if (isProcessing) return;
     console.log('BN Blocks', nextBlocks);
     const payload = {
       structure: blockNoteToSocialStructure(nextBlocks),
@@ -151,34 +155,82 @@ export default function SocialNote({ draft, className, close }: Props) {
     });
   };
   const handleSaveSocial = debounce(() => {
+    if (isProcessing) return;
     const blocks = editor.document as unknown as BNBlock[];
     saveSocial(blocks);
   }, 1_000);
-
-  // 초안 삭제
-  const { fetcher: removeFetcher, isLoading: isRemoving } = useEasyFetcher<typeof action>(
-    (data) => {
-      if (data.message) console.error(data.message);
-      if (data.items && data.items.length === 0) {
-        setLastUpdatedAt(null);
-      }
-    },
-  );
-  const removeSocial = async () => {
-    if (!draft?.id) return;
-    removeFetcher.submit(null, {
-      action: `/api/socials/drafts/${draft?.id}`,
-      method: 'DELETE',
-      encType: 'application/json',
-    });
-  };
-  const handleRemoveSocial = debounce(() => {
-    removeSocial();
-  }, 1_000);
-
   useEditorChange(() => {
     handleSaveSocial();
   }, editor);
+
+  // 이미지 업로드 완료시 자동 저장
+  const uploadProcess = useRef(false);
+  useEffect(() => {
+    if (!isProcessing && uploadProcess.current) {
+      uploadProcess.current = false;
+      const blocks = editor.document as unknown as BNBlock[];
+      saveSocial(blocks);
+    } else if (isProcessing) {
+      uploadProcess.current = true;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isProcessing]);
+
+  // 초안 삭제
+  const [removeDraftOpen, setRemoveDraftOpen] = useState(false);
+  const resetEditor = () => {
+    setLastUpdatedAt(null);
+    editor.removeBlocks(editor.document.map((b) => b.id));
+    setLastUpdatedAt(null);
+  };
+
+  // 초안 게시
+  const toast = useToast();
+  const { fetcher: publishFetcher, isLoading: isPublishing } = useEasyFetcher<
+    typeof action
+  >((data) => {
+    if (data.message) {
+      console.error(data.message);
+      toast.add({
+        title: data.message,
+        type: 'error',
+      });
+      return;
+    }
+    if (data.items && data.items.length > 0) {
+      resetEditor();
+      close();
+      toast.add({
+        title: 'Post published successfully',
+        type: 'success',
+      });
+    }
+  });
+  const publishSocial = async () => {
+    publishFetcher.submit(null, {
+      action: `/api/socials/drafts/${draft.id}`,
+      method: 'POST',
+      encType: 'application/json',
+    });
+  };
+  const handlePublishSocial = debounce(() => {
+    publishSocial();
+  }, 300);
+
+  // 에디터 포커스 관리
+  const isDesktop = useDesktopQuery();
+  const focusEditor = () => {
+    if (editor.isFocused()) return;
+    setTimeout(() => {
+      editor.focus();
+    }, 100);
+  };
+  useEffect(() => {
+    if (isOpen && isDesktop) {
+      focusEditor();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, isDesktop]);
 
   if (!isClient) {
     // SSR 시 placeholder
@@ -186,7 +238,7 @@ export default function SocialNote({ draft, className, close }: Props) {
   }
   return (
     <div className={cn('flex flex-col items-center overflow-auto', className)}>
-      <div className="fixed top-0 z-10 flex h-14 w-[calc(100%-1rem)] items-center justify-between gap-3 border-b bg-background px-4">
+      <div className="fixed top-0 z-10 flex h-14 w-[calc(100%-1rem)] items-center justify-between gap-3 border-b bg-popover px-4">
         <div className="flex items-center gap-2.5">
           <div className="text-[13px] text-muted-foreground/80">
             <div className="flex items-center gap-2">
@@ -198,7 +250,7 @@ export default function SocialNote({ draft, className, close }: Props) {
               {lastUpdatedAt ? (
                 <span>{new Date(lastUpdatedAt).toLocaleString()}</span>
               ) : (
-                <span>작성 내용은 초안으로 자동 저장됩니다.</span>
+                <span>{t.sideBar.feed.post.autoSave}</span>
               )}
             </div>
           </div>
@@ -207,20 +259,24 @@ export default function SocialNote({ draft, className, close }: Props) {
               variant="ghost"
               size="sm"
               className="text-[13px]"
-              onClick={handleRemoveSocial}
-              disabled={isRemoving}
+              onClick={() => setRemoveDraftOpen(true)}
             >
-              삭제
+              {t.words.delete}
             </Button>
           )}
         </div>
 
         <div className="flex items-center gap-2.5">
           <Button variant="outline" className="px-4 text-[15px]" onClick={close}>
-            닫기
+            {t.words.closeWindow}
           </Button>
-          <Button className="px-4 text-[15px]" onClick={handleSaveSocial}>
-            포스트 게시
+          <Button
+            className="px-4 text-[15px]"
+            onClick={handlePublishSocial}
+            disabled={isPublishing}
+          >
+            {isPublishing && <Loader className="animate-spin" />}
+            {t.sideBar.feed.post.publishPost}
           </Button>
         </div>
       </div>
@@ -236,6 +292,13 @@ export default function SocialNote({ draft, className, close }: Props) {
           />
         </BlockNoteView>
       </div>
+
+      <SocialDraftRemoveAlert
+        open={removeDraftOpen}
+        onOpenChange={setRemoveDraftOpen}
+        socialId={draft?.id}
+        onRemove={resetEditor}
+      />
     </div>
   );
 }

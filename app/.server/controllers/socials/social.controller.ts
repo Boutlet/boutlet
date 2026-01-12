@@ -8,8 +8,6 @@ import {
 } from '~/.server/lib/exceptions';
 import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
 import {
-  type SocialCreateSchema,
-  socialCreateSchema,
   type SocialSaveSchema,
   socialSaveSchema,
   type SocialsByIdsLoaderSchema,
@@ -19,7 +17,7 @@ import {
 } from '~/.server/schemas/social';
 import { userIdFromSession } from '~/.server/services/session.service';
 import {
-  createSocial,
+  publishSocial,
   removeSocialDraft,
   saveSocialDraft,
 } from '~/.server/services/socials/social-manage.service';
@@ -88,18 +86,6 @@ export const newsLoader = async ({ params }: LoaderFunctionArgs) => {
   return result;
 };
 
-export const socialCreate = async ({ request }: ActionFunctionArgs) => {
-  const userId = await userIdFromSession(request);
-  if (!userId) {
-    throw new UnauthorizedException();
-  }
-  const { structure, lang } = await validateJsonData<SocialCreateSchema>(
-    request,
-    socialCreateSchema,
-  );
-  return createSocial({ userId, structure: structure as any, lang });
-};
-
 export const socialDraftCreate = async ({ request }: ActionFunctionArgs) => {
   const userId = await userIdFromSession(request);
   if (!userId) {
@@ -126,6 +112,13 @@ export const socialDraftAction = async ({ request, params }: ActionFunctionArgs)
     throw new UnauthorizedException();
   }
   switch (request.method) {
+    // 초안 게시 (확정)
+    case 'POST': {
+      const socialId = params.id;
+      return publishSocial({ userId, socialId: socialId! });
+    }
+
+    // 초안 수정
     case 'PUT': {
       const socialId = params.id;
       const { structure, lang } = await validateJsonData<SocialSaveSchema>(
@@ -135,6 +128,7 @@ export const socialDraftAction = async ({ request, params }: ActionFunctionArgs)
       return saveSocialDraft({ userId, structure: structure as any, lang, socialId });
     }
 
+    // 초안 삭제
     case 'DELETE': {
       const socialId = params.id;
       if (!socialId) {

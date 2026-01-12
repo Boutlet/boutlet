@@ -96,7 +96,7 @@ export interface ImageBlock {
   image: SocialImage;
   alt?: string;
   caption?: InlineNode[]; // 리치 캡션
-  align?: 'start' | 'center' | 'end' | 'stretch';
+  align?: 'left' | 'center' | 'right' | 'stretch';
 }
 
 export interface VideoBlock {

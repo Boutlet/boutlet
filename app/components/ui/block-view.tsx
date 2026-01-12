@@ -8,7 +8,6 @@ import { flushSync } from 'react-dom';
 import useQueries from '~/hooks/use-queries';
 import type {
   CodeBlock,
-  ContentBlock,
   EmbedBlock,
   HeadingBlock,
   HtmlBlock,
@@ -17,6 +16,7 @@ import type {
   ListBlock,
   ParagraphBlock,
   QuoteBlock,
+  SocialBlock,
   VideoBlock,
 } from '~/lib/social-note/types/social-block';
 import { cn, parseQuery } from '~/lib/utils';
@@ -151,7 +151,7 @@ function renderInline(nodes: InlineNode[] | undefined): React.ReactNode {
 
 // ===== Blocks =====
 const Paragraph: React.FC<{
-  block: ParagraphBlock & { style?: Record<string, string> };
+  block: ParagraphBlock & SocialBlock;
 }> = ({ block }) => (
   <p
     className={cn('leading-7 text-foreground/90', {
@@ -164,9 +164,7 @@ const Paragraph: React.FC<{
   </p>
 );
 
-const Heading: React.FC<{ block: HeadingBlock & { style?: Record<string, string> } }> = ({
-  block,
-}) => {
+const Heading: React.FC<{ block: HeadingBlock & SocialBlock }> = ({ block }) => {
   const Tag = `h${block.level}` as unknown as keyof JSX.IntrinsicElements;
   const classMap: Record<number, string> = {
     1: 'text-3xl font-bold tracking-tight',
@@ -202,7 +200,7 @@ const List = ({
   depth = 0,
   sublists,
 }: {
-  block: ListBlock & { style?: Record<string, string> };
+  block: ListBlock & SocialBlock;
   depth?: number;
   sublists?: ListBlock[];
 }) => {
@@ -273,51 +271,36 @@ const Html: React.FC<{ block: HtmlBlock }> = ({ block }) => (
 const Divider: React.FC = () => <hr className="my-6 border-border" />;
 
 const ImageBlockView: React.FC<{
-  block: ImageBlock;
+  block: ImageBlock & SocialBlock;
   onFullscreen: (url: string) => void;
 }> = ({ block, onFullscreen }) => {
-  const { image, alt, caption, align } = block;
-  const alignClass =
-    align === 'center'
-      ? 'mx-auto'
-      : align === 'end'
-        ? 'ml-auto'
-        : align === 'stretch'
-          ? 'w-full'
-          : '';
+  const { image, alt, caption, align, style } = block;
   // Choose the best variant if available (simple example: prefer largest width <= 1280)
   const src = image?.mediumUrl ?? image.originalUrl;
-  const w = image?.width;
-  const h = image?.height;
-  const ratio = w && h ? (h / w) * 100 : undefined;
+  const w = style?.width > 500 ? 500 : style?.width;
 
   return (
-    <figure className={`my-4 ${alignClass}`}>
-      {ratio ? (
-        <div className="relative w-full" style={{ maxWidth: w ? `${w}px` : undefined }}>
-          <div style={{ paddingTop: `${ratio}%` }} />
-          <img
-            src={src}
-            alt={alt ?? ''}
-            className="absolute top-0 left-0 h-full w-full rounded-lg object-cover shadow"
-            loading="lazy"
-            onClick={() => onFullscreen(src)}
-          />
-        </div>
-      ) : (
+    <figure
+      className={cn('my-4 flex w-full', {
+        'justify-center': align === 'center',
+        'justify-end': align === 'right',
+      })}
+    >
+      <div>
         <img
           src={src}
           alt={alt ?? ''}
-          className="rounded-lg shadow"
+          className="h-auto rounded-lg shadow"
+          style={w ? { maxWidth: `${w}px` } : undefined}
           loading="lazy"
           onClick={() => onFullscreen(src)}
         />
-      )}
-      {caption && caption.length > 0 && (
-        <figcaption className="mt-2 text-center text-sm text-muted-foreground">
-          {renderInline(caption)}
-        </figcaption>
-      )}
+        {caption && caption.length > 0 && (
+          <figcaption className="mt-2 text-center text-sm text-muted-foreground">
+            {renderInline(caption)}
+          </figcaption>
+        )}
+      </div>
     </figure>
   );
 };
@@ -387,7 +370,7 @@ export default function BlockView({
   block,
   onFullscreen,
 }: {
-  block: ContentBlock & { style?: Record<string, string> };
+  block: SocialBlock;
   onFullscreen: (url: string) => void;
 }) {
   switch (block.type) {

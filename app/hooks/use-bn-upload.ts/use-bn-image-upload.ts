@@ -62,6 +62,7 @@ export function useBlockNoteImageUpload({
   accept = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'],
   maxSizeBytes,
 }: UseBlockNoteImageUploadOptions) {
+  const [isProcessing, setIsProcessing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
 
@@ -163,22 +164,29 @@ export function useBlockNoteImageUpload({
    */
   const uploadFile = useCallback(
     async (file: File): Promise<string> => {
-      const { contentType, key, url } = await uploadImage(file);
-
-      // 서버 후처리(blurhash/variants) 트리거
-      // 실패해도 본문에 이미지는 일단 표시되게끔 try/catch 처리
+      setIsProcessing(true);
       try {
-        await completeImageUpload(contentType, key);
+        const { contentType, key, url } = await uploadImage(file);
+        // 서버 후처리(blurhash/variants) 트리거
+        // 실패해도 본문에 이미지는 일단 표시되게끔 try/catch 처리
+        try {
+          await completeImageUpload(contentType, key);
+        } catch (e) {
+          console.error('Complete image upload error:', e);
+        }
+        return url;
       } catch (e) {
-        console.error('Complete image upload error:', e);
+        console.error('Image upload error:', e);
+        throw e;
+      } finally {
+        setIsProcessing(false);
       }
-
-      return url;
     },
     [completeImageUpload, uploadImage],
   );
 
   return {
+    isProcessing,
     isUploading,
     isCompleting,
     uploadImage, // (선택) key/url 같이 필요한 경우

@@ -8,8 +8,8 @@ const socialImageSchema = new Schema<SocialImage>(
     contentType: { type: String, required: true },
     originalKey: String,
     originalUrl: String,
-    width: Number,
-    height: Number,
+    width: Number, // 원본
+    height: Number, // 원본
     blurhash: String,
     dominantColorHex: String,
     smallKey: String,

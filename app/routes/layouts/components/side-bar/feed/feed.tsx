@@ -195,6 +195,7 @@ export default memo(function Feed({ feed }: Props) {
         <SocialNote
           className="max-h-[calc(100vh-3rem)]!"
           draft={socialDraft}
+          isOpen={noteDialogOpen}
           close={() => setNoteDialogOpen(false)}
         />
       </SocialNoteDialog>

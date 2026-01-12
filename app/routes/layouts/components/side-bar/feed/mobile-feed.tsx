@@ -30,6 +30,7 @@ export default memo(function MobileFeed({ feed }: Props) {
     feedTab,
     handleFeedTabChange,
     social,
+    socialDraft,
     newInsightsCount,
     setScrollRef,
     handleSocialChange,
@@ -183,7 +184,11 @@ export default memo(function MobileFeed({ feed }: Props) {
         onOpenChange={setNoteDialogOpen}
         className="max-h-[calc(100dvh-2rem)]! min-h-[60dvh]! min-w-full p-0"
       >
-        <SocialNote />
+        <SocialNote
+          draft={socialDraft}
+          isOpen={noteDialogOpen}
+          close={() => setNoteDialogOpen(false)}
+        />
       </SocialNoteMobileDrawer>
     </div>
   );
