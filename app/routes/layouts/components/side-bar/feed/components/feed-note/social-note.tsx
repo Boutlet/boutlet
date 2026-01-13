@@ -36,6 +36,7 @@ import { socialStructureToBlockNote } from '~/lib/social-note/format-social-bloc
 import type { BNBlock } from '~/lib/social-note/types/bn-block';
 import { cn, debounce } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/social-draft';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import { Mention } from './components/mention/mention';
 import { MentionSuggestionMenu } from './components/mention/mention-suggestion-menu';
@@ -196,10 +197,13 @@ export default function SocialNote({
 
   // 초안 삭제
   const [removeDraftOpen, setRemoveDraftOpen] = useState(false);
+  const feedStore = useFeedStore();
   const resetEditor = () => {
     setLastUpdatedAt(null);
     editor.removeBlocks(editor.document.map((b) => b.id));
     setLastUpdatedAt(null);
+    feedStore.setSocialDraft(null);
+    feedStore.setDraftPaywallContents(null);
   };
 
   // 초안 게시
