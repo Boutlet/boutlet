@@ -151,6 +151,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                 value={payTo}
                 onChange={(e) => setProps({ payTo: e.target.value })}
                 inputMode="decimal"
+                placeholder="0x..."
                 className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
               />
             </div>

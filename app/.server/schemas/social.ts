@@ -130,6 +130,10 @@ export const socialSaveSchema = {
       required: ['blocks'],
       additionalProperties: false,
     },
+    paywallContents: {
+      type: 'array',
+      description: '유료 콘텐츠 블록 배열',
+    },
     lang: {
       type: 'string',
       enum: Object.values(Language),

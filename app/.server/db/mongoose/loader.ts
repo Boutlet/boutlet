@@ -7,6 +7,7 @@ import CollectionActivityModel from './models/collection-activity';
 import CollectionBoardModel from './models/collection-board';
 import ScrapIssueModel from './models/logs/scrap-issue';
 import SocialModel from './models/social';
+import SocialPaywallContentModel from './models/social-paywall-content';
 import SocialProviderModel from './models/social-provider';
 import ScrapHistoryModel from './models/stores/scrap-history';
 import ScrapStoreModel from './models/stores/scrap-store';
@@ -36,4 +37,5 @@ export const loadMongoose = () => {
   // social
   SocialModel();
   SocialProviderModel();
+  SocialPaywallContentModel();
 };

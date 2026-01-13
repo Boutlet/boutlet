@@ -161,7 +161,7 @@ export function contentBlockToBnBlock(block: ContentBlock): any {
         props: {
           ...styleProps,
           level: block.level,
-          id: block.id,
+          ...(block.id && { id: block.id }),
         },
         content: block.children.map(inlineNodeToBnInline),
       };

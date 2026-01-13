@@ -4,8 +4,9 @@ import type {
   ListBlock,
   ListItem,
   ListKind,
+  PaywallExtracted,
   SocialInlineStyle,
-  SocialStructure,
+  SocialStructureWithPaywalls,
 } from './types/social-block';
 
 function asArray<T = any>(v: any): T[] {
@@ -296,6 +297,24 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
         height: block.props?.height,
       };
 
+    case 'paywall': {
+      const key = String(
+        block.id ?? block.props?.id ?? `paywall_${Math.random().toString(36).slice(2)}`,
+      );
+      return {
+        type: 'paywall',
+        key,
+        config: {
+          price: String(block.props?.price ?? '1'),
+          token: String(block.props?.token ?? 'USDC') as any,
+          network: String(block.props?.network ?? 'base'),
+          payTo: String(block.props?.payTo ?? ''),
+        },
+        // preview: [{ type: 'text', text: '유료 콘텐츠입니다. 결제 후 열람 가능합니다.' }],
+        ...(Object.keys(style).length && { style }),
+      } as any;
+    }
+
     default:
       return null;
   }
@@ -304,29 +323,54 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
 // --------------------
 // 전체 변환
 // --------------------
-export function blockNoteToSocialStructure(blocks: any[]): SocialStructure {
+export function blockNoteToSocialStructure(
+  blocks: any[],
+  parsePaywall = true,
+): SocialStructureWithPaywalls {
   const out: ContentBlock[] = [];
-  let i = 0;
+  const paywallContents: PaywallExtracted[] = [];
 
+  let i = 0;
   while (i < blocks.length) {
     const kind = bnListTypeToKind(blocks[i]?.type);
 
-    // ✅ listItem run 처리
     if (kind) {
       const run: any[] = [];
       while (i < blocks.length && bnListTypeToKind(blocks[i]?.type)) {
         run.push(blocks[i]);
         i++;
       }
-      out.push(...bnListItemsToListBlocks(run)); // kind가 섞이면 내부에서 분리됨
+      out.push(...bnListItemsToListBlocks(run));
       continue;
     }
 
-    // ✅ 일반 블록 처리
-    const converted = bnBlockToContentBlock(blocks[i]);
+    const b = blocks[i];
+
+    // ✅ paywall 특별 처리
+    if (parsePaywall && b?.type === 'paywall') {
+      const paywallBlock = bnBlockToContentBlock(b) as any; // type:'paywall'
+      if (paywallBlock) out.push(paywallBlock);
+
+      // 유료 children 추출 → 별도 구조로 변환
+      const children = Array.isArray(b.children) ? b.children : [];
+      const extracted = blockNoteToSocialStructure(children, false); // 재귀 호출 시 paywall 무시
+
+      if (paywallBlock?.key) {
+        paywallContents.push({
+          key: paywallBlock.key,
+          config: paywallBlock.config,
+          structure: extracted.structure,
+        });
+      }
+
+      i++;
+      continue;
+    }
+
+    const converted = bnBlockToContentBlock(b);
     if (converted) out.push(converted);
     i++;
   }
 
-  return { blocks: out as any };
+  return { structure: { blocks: out }, paywallContents };
 }

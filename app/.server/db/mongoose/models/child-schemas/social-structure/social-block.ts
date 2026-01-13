@@ -15,6 +15,7 @@ import {
   listBlockSchema,
   listItemSchema,
   paragraphBlockSchema,
+  paywallBlockSchema,
   quoteBlockSchema,
   tableBlockSchema,
   videoBlockSchema,
@@ -54,5 +55,6 @@ socialBlockSchema.discriminator('divider', dividerBlockSchema);
 socialBlockSchema.discriminator('html', htmlBlockSchema);
 socialBlockSchema.discriminator('table', tableBlockSchema);
 socialBlockSchema.discriminator('embed', embedBlockSchema);
+socialBlockSchema.discriminator('paywall', paywallBlockSchema);
 
 export { socialBlockSchema };

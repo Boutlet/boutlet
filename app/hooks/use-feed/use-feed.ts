@@ -48,14 +48,12 @@ export default function useFeed() {
       socialDraft
         .then((data) => {
           if (!socialDraftInitialized.current) {
-            store.setSocialDraft(data as ClientSocial);
+            store.setSocialDraft(data.social);
+            store.setPaywallContentsDraft(data.paywallContents);
             socialDraftInitialized.current = true;
           }
         })
         .catch((error) => console.error(error));
-    } else {
-      store.setSocialDraft(socialDraft as ClientSocial);
-      socialDraftInitialized.current = true;
     }
   }, [socialDraft]);
 

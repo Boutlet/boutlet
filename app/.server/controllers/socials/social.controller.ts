@@ -93,11 +93,14 @@ export const socialDraftCreate = async ({ request }: ActionFunctionArgs) => {
   }
   switch (request.method) {
     case 'POST': {
-      const { structure, lang } = await validateJsonData<SocialSaveSchema>(
-        request,
-        socialSaveSchema,
-      );
-      return saveSocialDraft({ userId, structure: structure as any, lang });
+      const { structure, paywallContents, lang } =
+        await validateJsonData<SocialSaveSchema>(request, socialSaveSchema);
+      return saveSocialDraft({
+        userId,
+        structure: structure as any,
+        paywallContents: paywallContents as any,
+        lang,
+      });
     }
 
     default: {
@@ -121,11 +124,15 @@ export const socialDraftAction = async ({ request, params }: ActionFunctionArgs)
     // 초안 수정
     case 'PUT': {
       const socialId = params.id;
-      const { structure, lang } = await validateJsonData<SocialSaveSchema>(
-        request,
-        socialSaveSchema,
-      );
-      return saveSocialDraft({ userId, structure: structure as any, lang, socialId });
+      const { structure, paywallContents, lang } =
+        await validateJsonData<SocialSaveSchema>(request, socialSaveSchema);
+      return saveSocialDraft({
+        userId,
+        structure: structure as any,
+        paywallContents: paywallContents as any,
+        lang,
+        socialId,
+      });
     }
 
     // 초안 삭제

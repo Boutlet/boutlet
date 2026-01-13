@@ -49,7 +49,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
 
   return {
     social: feed ? await findSocialById(feed) : null,
-    socialDraft: userId ? findSocialDraft(userId) : null,
+    socialDraft: userId ? findSocialDraft(userId, true) : null,
     posts,
     insights,
     news,

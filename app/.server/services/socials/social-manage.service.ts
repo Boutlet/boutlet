@@ -3,6 +3,7 @@ import sha256 from 'crypto-js/sha256';
 
 import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
 import SocialModel, { type SearchableSocial } from '~/.server/db/mongoose/models/social';
+import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
 import prisma from '~/.server/db/prisma/prisma';
 import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 import { socialIndex } from '~/.server/lib/meilisearch';
@@ -15,6 +16,7 @@ import {
 } from '~/common/constants';
 import { StreamTopic } from '~/common/stream-topics';
 import { structureToMarkdown } from '~/lib/social-note/parse-structure';
+import type { PaywallExtracted } from '~/lib/social-note/types/social-block';
 import { extractMentionIds, objectIdToNumber } from '~/lib/utils';
 
 import type { searchSocials } from './socials.service';
@@ -169,6 +171,7 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
 interface SaveSocialDraftArgs {
   userId: string;
   structure: SocialStructure;
+  paywallContents?: PaywallExtracted[];
   lang: string;
   socialId?: string;
 }
@@ -176,6 +179,7 @@ interface SaveSocialDraftArgs {
 export const saveSocialDraft = async ({
   userId,
   structure,
+  paywallContents,
   lang,
   socialId,
 }: SaveSocialDraftArgs) => {
@@ -247,6 +251,84 @@ export const saveSocialDraft = async ({
           : newBlock;
       }
       return newBlock;
+    });
+  }
+
+  // * paywallContents 처리
+  if (paywallContents && paywallContents.length > 0) {
+    const pw = Array.isArray(paywallContents) ? paywallContents : [];
+
+    // 현재 구조에 존재하는 paywall key들(본문 structure 기준)
+    const paywallBlocks = (socialDoc.structure?.blocks ?? []).filter(
+      (b: any) => b?.type === 'paywall' && typeof b?.key === 'string' && b.key.length > 0,
+    ) as any[];
+
+    const paywallKeysInDoc = new Set<string>(paywallBlocks.map((b) => b.key));
+
+    // 요청으로 들어온 paywallContents 중, 실제 문서에 존재하는 key만 반영
+    const incomingByKey = new Map<string, PaywallExtracted>();
+    for (const item of pw) {
+      if (!item?.key || typeof item.key !== 'string') continue;
+      if (!paywallKeysInDoc.has(item.key)) continue; // 문서에 없는 키는 무시(안전)
+      incomingByKey.set(item.key, item);
+    }
+
+    const keysToUpsert = [...incomingByKey.keys()];
+
+    // 1) 문서에서 제거된 paywall key에 대한 paywall content 정리
+    //    (doc에는 paywall block이 있는데 paywallContents가 누락된 경우를 대비해 "payload 기준"이 아니라 "doc 기준"으로 정리하지 않음)
+    //    → 여기서는 "payload에 없고 doc에도 없는" 것만 제거하면 안전하지만,
+    //      사용자가 paywall을 삭제한 경우: doc에서 key가 빠지므로 below로 제거됨.
+    await SocialPaywallContentModel().deleteMany({
+      socialDocId: socialDoc._id,
+      key: { $nin: [...paywallKeysInDoc] }, // doc에 없는 키는 삭제
+    });
+
+    // 2) upsert (socialDocId + key unique)
+    const upserted = new Map<string, any>(); // key -> doc
+    for (const key of keysToUpsert) {
+      const item = incomingByKey.get(key)!;
+
+      const doc = await SocialPaywallContentModel().findOneAndUpdate(
+        { socialDocId: socialDoc._id, key },
+        {
+          $set: {
+            socialDocId: socialDoc._id,
+            key,
+            config: item.config,
+            structure: item.structure,
+            updatedAt: new Date(),
+          },
+          $setOnInsert: {
+            createdAt: new Date(),
+          },
+        },
+        { new: true, upsert: true },
+      );
+
+      upserted.set(key, doc);
+    }
+
+    // 3) 본문 paywall block에 contentRef 매핑(업서트된 것만)
+    //    또한 config는 structure 기준(paywall block)이 source of truth가 되도록 유지하고 싶으면
+    //    여기서 굳이 덮어쓰지 않아도 됨. (아래는 "업서트된 contentRef만" 채우는 형태)
+    socialDoc.structure.blocks = (socialDoc.structure?.blocks ?? []).map((b: any) => {
+      if (b?.type !== 'paywall') return b;
+      const key = b?.key;
+      if (!key || typeof key !== 'string') return b;
+
+      const content = upserted.get(key);
+      if (!content?._id) {
+        // paywallContents가 안 온 경우 contentRef 제거(선택)
+        // return { ...b, contentRef: undefined };
+        return b;
+      }
+
+      // mongoose subdoc라면 direct mutation도 가능하지만, 안전하게 spread
+      return {
+        ...b,
+        contentRef: content._id,
+      };
     });
   }
 

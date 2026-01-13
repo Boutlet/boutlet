@@ -23,7 +23,7 @@ import { LuRefreshCw } from 'react-icons/lu';
 import { Button } from '~/components/ui/button';
 import { useBlockNoteImageUpload } from '~/hooks/use-bn-upload.ts/use-bn-image-upload';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import type { ClientSocialDraft } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -85,7 +85,7 @@ const schema = BlockNoteSchema.create({
 });
 
 interface Props {
-  draft?: ClientSocial;
+  draft?: ClientSocialDraft;
   className?: string;
   isOpen: boolean;
   close: () => void;
@@ -115,7 +115,7 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
         },
       ];
     }
-    return socialStructureToBlockNote(structure);
+    return socialStructureToBlockNote(structure as any);
   }, [draft?.structure]);
 
   // 파일 업로드 함수
@@ -149,11 +149,13 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
   const saveSocial = async (nextBlocks: BNBlock[]) => {
     if (isProcessing) return;
     // console.log('BN Blocks', nextBlocks);
+    const { structure, paywallContents } = blockNoteToSocialStructure(nextBlocks);
     const payload = {
-      structure: blockNoteToSocialStructure(nextBlocks),
+      structure,
+      paywallContents,
       lang: language,
     };
-    // console.log('Structure', payload.structure);
+    // console.log('payload', payload);
     fetcher.submit(payload as any, {
       action: `/api/socials/drafts${draft?.id ? `/${draft.id}` : ''}`,
       method: draft?.id ? 'PUT' : 'POST',

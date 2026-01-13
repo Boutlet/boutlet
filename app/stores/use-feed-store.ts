@@ -1,6 +1,11 @@
 import { create } from 'zustand';
 
-import type { ClientNews, ClientSocial } from '~/hooks/use-feed/types/feed';
+import type {
+  ClientNews,
+  ClientPaywallContent,
+  ClientSocial,
+  ClientSocialDraft,
+} from '~/hooks/use-feed/types/feed';
 import { bts } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
@@ -23,8 +28,10 @@ interface FeedStore {
   handleFullscreenChange: (value: boolean) => void;
 
   // 작성 중인 포스트
-  socialDraft?: ClientSocial | null;
-  setSocialDraft?: (value: ClientSocial | undefined) => void;
+  socialDraft?: ClientSocialDraft | null;
+  setSocialDraft?: (value: ClientSocialDraft | undefined) => void;
+  paywallContentsDraft?: ClientPaywallContent[] | null;
+  setPaywallContentsDraft?: (value: ClientPaywallContent[] | null) => void;
 
   // 옵션
   feedAssets: ClientAssetStat[] | null;

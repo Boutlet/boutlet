@@ -1,3 +1,5 @@
+import type { ObjectId } from 'mongoose';
+
 export interface SocialImage {
   // 원본
   isPublic: boolean; // 공개 여부
@@ -179,6 +181,26 @@ export interface EmbedBlock {
   height?: number;
 }
 
+// * 유료 블록
+export type PayableToken = 'USDC' | 'USDT';
+
+export interface PaywallConfig {
+  price: string; // decimal string
+  token: PayableToken;
+  network: string; // 'base' or Network enum string
+  payTo: string; // 0x...
+}
+
+export interface PaywallBlock {
+  type: 'paywall';
+  key: string; // BN block id 기반 stable key
+  config: PaywallConfig;
+
+  // 유료 내용은 구조에 포함하지 않고 참조만
+  contentRef?: ObjectId; // ObjectId string (또는 Schema.Types.ObjectId)
+  preview?: InlineNode[]; // (선택) paywall 안내 문구 등
+}
+
 export type ContentBlock =
   | ParagraphBlock
   | HeadingBlock
@@ -190,7 +212,8 @@ export type ContentBlock =
   | DividerBlock
   | HtmlBlock
   | TableBlock
-  | EmbedBlock;
+  | EmbedBlock
+  | PaywallBlock;
 
 export type SocialBlock<T = ContentBlock> = {
   type: string;
@@ -198,6 +221,22 @@ export type SocialBlock<T = ContentBlock> = {
 } & T;
 
 export type SocialStructure = { blocks: SocialBlock<ContentBlock>[] };
+
+export type PaywallExtracted = {
+  key: string;
+  config: {
+    price: string;
+    token: 'USDC' | 'USDT';
+    network: string;
+    payTo: string;
+  };
+  structure: SocialStructure;
+};
+
+export type SocialStructureWithPaywalls = {
+  structure: SocialStructure;
+  paywallContents: PaywallExtracted[];
+};
 
 export type SocialDraft = {
   structure?: SocialStructure;

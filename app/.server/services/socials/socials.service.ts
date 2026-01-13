@@ -3,6 +3,9 @@ import { Types } from 'mongoose';
 import AssetModel from '~/.server/db/mongoose/models/asset';
 import AssetStatModel from '~/.server/db/mongoose/models/asset-stat';
 import SocialModel, { type Social } from '~/.server/db/mongoose/models/social';
+import SocialPaywallContentModel, {
+  type SocialPaywallContent,
+} from '~/.server/db/mongoose/models/social-paywall-content';
 import SocialProviderModel from '~/.server/db/mongoose/models/social-provider';
 import { searchMongoose } from '~/.server/db/mongoose/search';
 import prisma from '~/.server/db/prisma/prisma';
@@ -476,7 +479,10 @@ export const findSocialById = async (_id: string | Types.ObjectId) => {
   return merged;
 };
 
-export const findSocialDraft = async (userId: string) => {
+export const findSocialDraft = async (
+  userId: string,
+  includePaywallContents: boolean = false,
+) => {
   const socialDoc = await SocialModel()
     .findOne({
       authorId: userId,
@@ -525,5 +531,15 @@ export const findSocialDraft = async (userId: string) => {
     ...socialDoc,
     ...(pgSocial && { ...pgSocial }),
   };
-  return merged;
+
+  return {
+    social: merged,
+    paywallContents: includePaywallContents
+      ? await SocialPaywallContentModel()
+          .find({
+            socialDocId: socialDoc._id,
+          })
+          .lean<Lean<SocialPaywallContent>>()
+      : null,
+  };
 };

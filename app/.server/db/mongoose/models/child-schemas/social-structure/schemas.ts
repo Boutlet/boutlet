@@ -11,6 +11,7 @@ import type {
   ListBlock,
   ListItem,
   ParagraphBlock,
+  PaywallBlock,
   QuoteBlock,
   TableBlock,
   VideoBlock,
@@ -135,6 +136,24 @@ export const embedBlockSchema = new Schema<EmbedBlock>(
     title: String,
     width: Number,
     height: Number,
+  },
+  { _id: false },
+);
+export const paywallBlockSchema = new Schema<PaywallBlock>(
+  {
+    key: { type: String, required: true },
+
+    config: {
+      price: { type: String, required: true },
+      token: { type: String, enum: ['USDC', 'USDT'], required: true },
+      network: { type: String, required: true },
+      payTo: { type: String, default: '' },
+    },
+
+    contentRef: { type: Schema.Types.ObjectId, ref: 'SocialPaywallContent' },
+
+    // optional
+    preview: { type: [inlineNodeSchema], default: [] },
   },
   { _id: false },
 );
