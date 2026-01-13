@@ -195,7 +195,6 @@ export interface PaywallBlock {
   type: 'paywall';
   key: string; // BN block id 기반 stable key
   config: PaywallConfig;
-
   // 유료 내용은 구조에 포함하지 않고 참조만
   contentRef?: ObjectId; // ObjectId string (또는 Schema.Types.ObjectId)
   preview?: InlineNode[]; // (선택) paywall 안내 문구 등
@@ -222,6 +221,22 @@ export type SocialBlock<T = ContentBlock> = {
 
 export type SocialStructure = { blocks: SocialBlock<ContentBlock>[] };
 
+export type SocialPaywallContent = {
+  _id: any;
+  socialDocId: any;
+  key: string;
+  structure: SocialStructure;
+  hash?: string;
+  createdAt: any;
+  updatedAt: any;
+};
+
+export type SocialDraft = {
+  structure?: SocialStructure;
+  updatedAt?: string;
+  versionHash?: string;
+};
+
 export type PaywallExtracted = {
   key: string;
   config: {
@@ -236,10 +251,4 @@ export type PaywallExtracted = {
 export type SocialStructureWithPaywalls = {
   structure: SocialStructure;
   paywallContents: PaywallExtracted[];
-};
-
-export type SocialDraft = {
-  structure?: SocialStructure;
-  updatedAt?: string;
-  versionHash?: string;
 };

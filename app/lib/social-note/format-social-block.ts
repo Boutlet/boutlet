@@ -4,6 +4,7 @@ import type {
   ListBlock,
   ListKind,
   SocialBlock,
+  SocialPaywallContent,
   SocialStructure,
 } from './types/social-block';
 
@@ -142,9 +143,14 @@ export function inlineNodeToBnInline(node: InlineNode): any {
 }
 
 // --------------------
-// block 변환 (style 복원)
+// block 변환 (style 복원 + paywall 복원)
 // --------------------
-export function contentBlockToBnBlock(block: ContentBlock): any {
+type BlockConvertCtx = {
+  paywallByKey?: Map<string, SocialPaywallContent>;
+  allowPaywallRestore?: boolean;
+};
+
+export function contentBlockToBnBlock(block: ContentBlock, ctx?: BlockConvertCtx): any {
   const styleProps = blockStyleToBnProps(block as SocialBlock);
 
   switch (block.type) {
@@ -253,6 +259,37 @@ export function contentBlockToBnBlock(block: ContentBlock): any {
         },
       };
 
+    case 'paywall': {
+      const pw = block as any;
+      const allow = ctx?.allowPaywallRestore !== false;
+      const pc = allow ? ctx?.paywallByKey?.get(String(pw.key)) : undefined;
+      // 유료 children 구조를 BN blocks로 변환 (중첩 paywall 복원 방지)
+      const restoredChildren = pc?.structure?.blocks?.length
+        ? socialStructureToBlockNote(pc.structure as any, undefined, false)
+        : [
+            {
+              type: 'paragraph',
+              props: {},
+              content: [{ type: 'text', text: '' }],
+              children: [],
+            },
+          ];
+
+      return {
+        id: String(pw.key),
+        type: 'paywall',
+        props: {
+          ...styleProps,
+          price: String(pw.config?.price ?? '1'),
+          token: String(pw.config?.token ?? 'USDC'),
+          network: String(pw.config?.network ?? 'base'),
+          payTo: String(pw.config?.payTo ?? ''),
+        },
+        content: [],
+        children: restoredChildren,
+      };
+    }
+
     default:
       return null;
   }
@@ -261,11 +298,25 @@ export function contentBlockToBnBlock(block: ContentBlock): any {
 // --------------------
 // 전체 변환
 // --------------------
-export function socialStructureToBlockNote(structure: SocialStructure): any[] {
+export function socialStructureToBlockNote(
+  structure: SocialStructure,
+  paywallContents?: SocialPaywallContent[],
+  allowPaywallRestore = true,
+): any[] {
   const out: any[] = [];
 
-  for (const b of structure.blocks) {
-    const r = contentBlockToBnBlock(b as any);
+  const paywallByKey = new Map<string, SocialPaywallContent>();
+  if (allowPaywallRestore) {
+    for (const pc of paywallContents ?? []) {
+      if (pc?.key) paywallByKey.set(String(pc.key), pc);
+    }
+  }
+
+  for (const b of structure.blocks ?? []) {
+    const r = contentBlockToBnBlock(b as any, {
+      paywallByKey,
+      allowPaywallRestore,
+    });
     if (!r) continue;
 
     if (r.__multi && Array.isArray(r.__multi)) {

@@ -139,20 +139,20 @@ export const embedBlockSchema = new Schema<EmbedBlock>(
   },
   { _id: false },
 );
+const paywallConfigSchema = new Schema(
+  {
+    price: { type: String, required: true },
+    token: { type: String, enum: ['USDC', 'USDT'], required: true },
+    network: { type: String, required: true },
+    payTo: { type: String, default: '' },
+  },
+  { _id: false },
+);
 export const paywallBlockSchema = new Schema<PaywallBlock>(
   {
     key: { type: String, required: true },
-
-    config: {
-      price: { type: String, required: true },
-      token: { type: String, enum: ['USDC', 'USDT'], required: true },
-      network: { type: String, required: true },
-      payTo: { type: String, default: '' },
-    },
-
+    config: { type: paywallConfigSchema, required: true },
     contentRef: { type: Schema.Types.ObjectId, ref: 'SocialPaywallContent' },
-
-    // optional
     preview: { type: [inlineNodeSchema], default: [] },
   },
   { _id: false },

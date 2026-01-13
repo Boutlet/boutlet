@@ -113,12 +113,11 @@ export default function SocialNote({
   // 초기 문서 블록 세팅
   const initialBnBlocks = useMemo(() => {
     const structure = draft?.structure;
-    console.log('draftPaywallContents', draftPaywallContents);
     // 비어있으면 paragraph 하나 기본 생성
     if (!structure?.blocks?.length) {
       return [
         {
-          id: 'init',
+          id: crypto.randomUUID(),
           type: 'paragraph',
           props: {},
           content: [{ type: 'text', text: '' }],
@@ -126,7 +125,7 @@ export default function SocialNote({
         },
       ];
     }
-    return socialStructureToBlockNote(structure as any);
+    return socialStructureToBlockNote(structure as any, draftPaywallContents as any);
   }, [draft?.structure, draftPaywallContents]);
 
   // 파일 업로드 함수

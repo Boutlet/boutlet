@@ -295,7 +295,6 @@ export const saveSocialDraft = async ({
           $set: {
             socialDocId: socialDoc._id,
             key,
-            config: item.config,
             structure: item.structure,
             updatedAt: new Date(),
           },
@@ -324,11 +323,8 @@ export const saveSocialDraft = async ({
         return b;
       }
 
-      // mongoose subdoc라면 direct mutation도 가능하지만, 안전하게 spread
-      return {
-        ...b,
-        contentRef: content._id,
-      };
+      b.set('contentRef', content._id);
+      return b;
     });
   }
 
@@ -539,6 +535,8 @@ export const removeSocialDraft = async (socialId: string, userId: string) => {
     },
   });
   await SocialModel().deleteOne({ _id: existing.docId });
+  // paywall content도 정리
+  await SocialPaywallContentModel().deleteMany({ socialDocId: existing.docId });
 
   // 검색 색인에서 제거
   // await socialIndex.deleteDocument(objectIdToNumber(existing.docId));
