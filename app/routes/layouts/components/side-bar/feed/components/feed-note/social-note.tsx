@@ -23,7 +23,10 @@ import { LuRefreshCw } from 'react-icons/lu';
 import { Button } from '~/components/ui/button';
 import { useBlockNoteImageUpload } from '~/hooks/use-bn-upload.ts/use-bn-image-upload';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientSocialDraft } from '~/hooks/use-feed/types/feed';
+import type {
+  ClientPaywallContent,
+  ClientSocialDraft,
+} from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -86,12 +89,19 @@ const schema = BlockNoteSchema.create({
 
 interface Props {
   draft?: ClientSocialDraft;
+  draftPaywallContents?: ClientPaywallContent[];
   className?: string;
   isOpen: boolean;
   close: () => void;
 }
 
-export default function SocialNote({ draft, className, isOpen, close }: Props) {
+export default function SocialNote({
+  draft,
+  draftPaywallContents,
+  className,
+  isOpen,
+  close,
+}: Props) {
   const { t, awsS3DomainUrl } = useRootLoaderData();
   const [isClient, setIsClient] = useState(false);
   const [language] = useLanguage();
@@ -103,6 +113,7 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
   // 초기 문서 블록 세팅
   const initialBnBlocks = useMemo(() => {
     const structure = draft?.structure;
+    console.log('draftPaywallContents', draftPaywallContents);
     // 비어있으면 paragraph 하나 기본 생성
     if (!structure?.blocks?.length) {
       return [
@@ -116,7 +127,7 @@ export default function SocialNote({ draft, className, isOpen, close }: Props) {
       ];
     }
     return socialStructureToBlockNote(structure as any);
-  }, [draft?.structure]);
+  }, [draft?.structure, draftPaywallContents]);
 
   // 파일 업로드 함수
   const { uploadFile, isProcessing } = useBlockNoteImageUpload({

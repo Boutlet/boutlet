@@ -539,7 +539,7 @@ export const findSocialDraft = async (
           .find({
             socialDocId: socialDoc._id,
           })
-          .lean<Lean<SocialPaywallContent>>()
+          .lean<Lean<SocialPaywallContent[]>>()
       : null,
   };
 };

@@ -30,8 +30,8 @@ interface FeedStore {
   // 작성 중인 포스트
   socialDraft?: ClientSocialDraft | null;
   setSocialDraft?: (value: ClientSocialDraft | undefined) => void;
-  paywallContentsDraft?: ClientPaywallContent[] | null;
-  setPaywallContentsDraft?: (value: ClientPaywallContent[] | null) => void;
+  draftPaywallContents?: ClientPaywallContent[] | null;
+  setDraftPaywallContents?: (value: ClientPaywallContent[] | null) => void;
 
   // 옵션
   feedAssets: ClientAssetStat[] | null;
@@ -105,6 +105,8 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   // 작성 중인 포스트
   socialDraft: undefined, // 아직 pending 중일때 undefined, resolved 후 null 또는 ClientSocial
   setSocialDraft: (value) => set({ socialDraft: value }),
+  draftPaywallContents: null,
+  setDraftPaywallContents: (value) => set({ draftPaywallContents: value }),
 
   // 옵션
   feedAssets: null,

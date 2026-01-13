@@ -14,15 +14,13 @@ export type ClientSocial = Exclude<
   Response
 >['items'][number];
 
-export type ClientSocialDraft = Exclude<
-  Awaited<ReturnType<typeof defaultLoader>>,
+type ReturnSocialDraft = Exclude<
+  Awaited<ReturnType<typeof defaultLoader>>['socialDraft'],
   Response
->['social'];
+>;
 
-export type ClientPaywallContent = Exclude<
-  Awaited<ReturnType<typeof defaultLoader>>,
-  Response
->['socialDraft'][number];
+export type ClientSocialDraft = Awaited<ReturnSocialDraft>['social'];
+export type ClientPaywallContent = Awaited<ReturnSocialDraft>['paywallContents'][number];
 
 export type ClientNews = Exclude<
   Awaited<ReturnType<typeof newsListLoader>>,

@@ -49,7 +49,7 @@ export default function useFeed() {
         .then((data) => {
           if (!socialDraftInitialized.current) {
             store.setSocialDraft(data.social);
-            store.setPaywallContentsDraft(data.paywallContents);
+            store.setDraftPaywallContents(data.paywallContents);
             socialDraftInitialized.current = true;
           }
         })
