@@ -5,7 +5,10 @@ import { cn } from '~/lib/utils';
 
 import { renderInline } from './inline-view';
 
-export const Heading: React.FC<{ block: HeadingBlock & SocialBlock }> = ({ block }) => {
+export const Heading: React.FC<{
+  block: HeadingBlock & SocialBlock;
+  className?: string;
+}> = ({ block, className }) => {
   const Tag = `h${block.level}` as unknown as keyof JSX.IntrinsicElements;
   const classMap: Record<number, string> = {
     1: 'text-3xl font-bold tracking-tight',
@@ -18,11 +21,16 @@ export const Heading: React.FC<{ block: HeadingBlock & SocialBlock }> = ({ block
   return (
     <Tag
       id={block.id}
-      className={cn(classMap[block.level], 'text-foreground', {
-        'text-left': block.style?.textAlign === 'left',
-        'text-center': block.style?.textAlign === 'center',
-        'text-right': block.style?.textAlign === 'right',
-      })}
+      className={cn(
+        classMap[block.level],
+        'text-foreground',
+        {
+          'text-left': block.style?.textAlign === 'left',
+          'text-center': block.style?.textAlign === 'center',
+          'text-right': block.style?.textAlign === 'right',
+        },
+        className,
+      )}
     >
       {renderInline(block.children)}
     </Tag>

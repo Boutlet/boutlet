@@ -17,7 +17,10 @@ import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import type { SocialBlock } from '~/lib/social-note/types/social-block';
+import type {
+  PaywallContentsByKey,
+  SocialBlock,
+} from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -139,7 +142,12 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   }, [scrollRef]);
 
   // 이미지 풀스크린
-  const { fullscreen, handleFullscreenChange } = useFeedStore();
+  const {
+    fullscreen,
+    handleFullscreenChange,
+    paywallContentsByKey,
+    hasAllowedPaywallKey,
+  } = useFeedStore();
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
   const handleImageClick = useCallback(
     (url: string) => {
@@ -180,6 +188,8 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           onClick={handleClick}
           onCommentClick={handleCommentOpen}
           onImageClick={handleImageClick}
+          paywallContentsByKey={paywallContentsByKey}
+          hasPaywallAccess={hasAllowedPaywallKey}
           className="cursor-pointer"
         />
       ))}
@@ -208,6 +218,8 @@ interface FeedPostItemProps {
   onClick: (social: ClientSocial) => void;
   onCommentClick: (social: ClientSocial, refreshSocial: () => void) => void;
   onImageClick: (url: string) => void;
+  paywallContentsByKey?: PaywallContentsByKey;
+  hasPaywallAccess?: (key: string) => boolean;
   className?: string;
 }
 
@@ -217,6 +229,8 @@ const FeedPostItem = ({
   onClick,
   onCommentClick,
   onImageClick,
+  paywallContentsByKey,
+  hasPaywallAccess,
   className,
 }: FeedPostItemProps) => {
   const { t } = useRootLoaderData();
@@ -275,16 +289,21 @@ const FeedPostItem = ({
   const hasHiddenBlocks = clamp && clampedBlocks.length < blocks.length;
   const showReadMore = clamp && (isClamped === null || isClamped || hasHiddenBlocks);
 
+  // BlockView의 내부 PaddingRight 적용을 위해 pl, pr 클래스 분리
+  const prClassName = 'pr-4 @sm:pr-5 @2xl:pr-8 @3xl:pr-8.5';
+  const plClassName = 'pl-4 @sm:pl-5 @2xl:pl-8 @3xl:pl-8.5';
+
   return (
     <article
       onClick={() => onClick(item)}
       className={cn(
         'flex h-full w-full flex-col items-start bg-background shadow-xs t:rounded-xl dark:shadow-none',
-        'gap-2 px-4 py-5 @sm:gap-3 @sm:px-5 @sm:py-6 @lg:gap-4 @2xl:px-8 @2xl:py-7 @3xl:gap-5 @3xl:px-8.5 @3xl:py-8',
+        'gap-2 py-5 @sm:gap-3 @sm:py-6 @lg:gap-4 @2xl:py-7 @3xl:gap-5 @3xl:py-8',
+        plClassName,
         className,
       )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className={cn('flex items-center gap-2.5', prClassName)}>
         <Avatar
           src={item.author?.currentAvatar?.largeUrl}
           fallback={
@@ -317,7 +336,7 @@ const FeedPostItem = ({
       </div>
       <div
         className={cn(
-          'flex w-full shrink grow flex-col justify-center overflow-hidden pl-1',
+          'flex w-full shrink grow flex-col justify-center overflow-hidden px-1',
           'h-auto gap-2',
         )}
       >
@@ -339,13 +358,16 @@ const FeedPostItem = ({
                   block={b as SocialBlock}
                   onFullscreen={onImageClick}
                   imageMaxH={320}
+                  paywallContentsByKey={paywallContentsByKey}
+                  hasPaywallAccess={hasPaywallAccess}
+                  className={prClassName}
                 />
               </div>
             ))}
           </div>
         </div>
         {showReadMore && (
-          <div className="flex w-full justify-start">
+          <div className={cn('flex w-full justify-start', prClassName)}>
             <Button
               variant="link"
               size="xs"
@@ -364,7 +386,7 @@ const FeedPostItem = ({
         social={social}
         onCommentClick={onCommentClick}
         refreshSocial={refreshSocial}
-        className="mt-3"
+        className={cn('mt-3', prClassName)}
       />
     </article>
   );

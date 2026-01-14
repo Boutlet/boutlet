@@ -57,7 +57,8 @@ export const ImageBlockView: React.FC<{
   block: ImageBlock & SocialBlock;
   onFullscreen: (url: string) => void;
   maxH?: number;
-}> = ({ block, onFullscreen, maxH = 400 }) => {
+  className?: string;
+}> = ({ block, onFullscreen, maxH = 400, className }) => {
   const { image, alt, caption, align, style } = block;
   const [loaded, setLoaded] = useState(false);
 
@@ -106,10 +107,14 @@ export const ImageBlockView: React.FC<{
 
   return (
     <figure
-      className={cn('my-4 flex w-full', {
-        'justify-center': align === 'center',
-        'justify-end': align === 'right',
-      })}
+      className={cn(
+        'my-4 flex w-full',
+        {
+          'justify-center': align === 'center',
+          'justify-end': align === 'right',
+        },
+        className,
+      )}
     >
       <div className="max-w-full">
         <div

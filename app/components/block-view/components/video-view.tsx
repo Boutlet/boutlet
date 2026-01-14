@@ -1,10 +1,14 @@
 /* eslint-disable jsx-a11y/media-has-caption */
 import type { VideoBlock } from '~/lib/social-note/types/social-block';
+import { cn } from '~/lib/utils';
 
 import { renderInline } from './inline-view';
 
-export const VideoBlockView: React.FC<{ block: VideoBlock }> = ({ block }) => (
-  <figure className="my-4">
+export const VideoBlockView: React.FC<{ block: VideoBlock; className?: string }> = ({
+  block,
+  className,
+}) => (
+  <figure className={cn('my-4', className)}>
     <video
       src={block.resource.url}
       controls={block.controls ?? true}

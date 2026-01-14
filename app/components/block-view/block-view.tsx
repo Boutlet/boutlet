@@ -1,4 +1,9 @@
-import type { SocialBlock } from '~/lib/social-note/types/social-block';
+import type {
+  PaywallBlock,
+  PaywallContentsByKey,
+  SocialBlock,
+} from '~/lib/social-note/types/social-block';
+import { cn } from '~/lib/utils';
 
 import { Code } from './components/code-view';
 import { Divider } from './components/divider-view';
@@ -8,6 +13,7 @@ import { Html } from './components/html-view';
 import { ImageBlockView } from './components/image-view';
 import { List } from './components/list-view';
 import { Paragraph } from './components/paragraph-view';
+import { PaywallLockedCard, PaywallUnlockedView } from './components/paywall-view';
 import { Quote } from './components/quote-view';
 import { VideoBlockView } from './components/video-view';
 
@@ -15,34 +21,90 @@ export default function BlockView({
   block,
   onFullscreen,
   imageMaxH,
+  paywallContentsByKey,
+  hasPaywallAccess,
+  onPaywallCTA,
+  className,
 }: {
   block: SocialBlock;
   onFullscreen: (url: string) => void;
   imageMaxH?: number;
+  paywallContentsByKey?: PaywallContentsByKey;
+  hasPaywallAccess?: (key: string) => boolean;
+  onPaywallCTA?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  className?: string;
 }) {
   switch (block.type) {
     case 'paragraph':
-      return <Paragraph block={block} />;
+      return <Paragraph block={block} className={className} />;
     case 'heading':
-      return <Heading block={block} />;
+      return <Heading block={block} className={className} />;
     case 'quote':
-      return <Quote block={block} />;
+      return <Quote block={block} className={className} />;
     case 'list':
-      return <List block={block} />;
+      return <List block={block} className={className} />;
     case 'code':
-      return <Code block={block} />;
+      return <Code block={block} className={className} />;
     case 'html':
-      return <Html block={block} />;
+      return <Html block={block} className={className} />;
     case 'divider':
-      return <Divider />;
+      return <Divider className={className} />;
     case 'image':
       return (
-        <ImageBlockView block={block} onFullscreen={onFullscreen} maxH={imageMaxH} />
+        <ImageBlockView
+          block={block}
+          onFullscreen={onFullscreen}
+          maxH={imageMaxH}
+          className={className}
+        />
       );
     case 'video':
-      return <VideoBlockView block={block} />;
+      return <VideoBlockView block={block} className={className} />;
     case 'embed':
-      return <EmbedView block={block} />;
+      return <EmbedView block={block} className={className} />;
+
+    case 'paywall': {
+      const pb = block as any as PaywallBlock & SocialBlock;
+      const allowed = hasPaywallAccess ? hasPaywallAccess(pb.key) : false;
+      if (!allowed) {
+        return (
+          <PaywallLockedCard
+            block={pb}
+            onPaywallCTA={onPaywallCTA}
+            className={className}
+          />
+        );
+      }
+      // 권한 있음 → contentRef / key로 paywallContent 찾아서 렌더
+      const content = paywallContentsByKey?.[pb.key];
+      const structure = content?.structure;
+      // structure가 없으면 (아직 못 불러왔거나 삭제됨) fallback
+      if (!structure?.blocks?.length) {
+        return (
+          <div
+            className={cn(
+              'my-4 rounded-lg border border-border bg-card p-4 text-center text-sm text-muted-foreground',
+              className,
+            )}
+          >
+            유료 콘텐츠를 불러올 수 없습니다.
+          </div>
+        );
+      }
+
+      return (
+        <PaywallUnlockedView
+          structure={structure}
+          onFullscreen={onFullscreen}
+          imageMaxH={imageMaxH}
+          paywallContentsByKey={paywallContentsByKey}
+          hasPaywallAccess={hasPaywallAccess}
+          onPaywallCTA={onPaywallCTA}
+          className={className}
+        />
+      );
+    }
+
     default:
       return null;
   }

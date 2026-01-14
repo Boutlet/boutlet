@@ -252,3 +252,5 @@ export type SocialStructureWithPaywalls = {
   structure: SocialStructure;
   paywallContents: PaywallExtracted[];
 };
+
+export type PaywallContentsByKey = Record<string, SocialPaywallContent | undefined>;

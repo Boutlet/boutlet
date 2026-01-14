@@ -8,10 +8,12 @@ export const List = ({
   block,
   depth = 0,
   sublists,
+  className,
 }: {
   block: ListBlock & SocialBlock;
   depth?: number;
   sublists?: ListBlock[];
+  className?: string;
 }) => {
   const kind = block.kind ?? (block.ordered ? 'ordered' : 'bullet');
   const Wrapper = kind === 'ordered' ? 'ol' : 'ul';
@@ -28,7 +30,7 @@ export const List = ({
   );
   const start = kind === 'ordered' ? (block.start ?? 1) : undefined;
   return (
-    <Wrapper className={wrapperClass} start={start as any}>
+    <Wrapper className={cn(wrapperClass, className)} start={start as any}>
       {block.items.map((it, idx) => (
         <li
           key={idx}
