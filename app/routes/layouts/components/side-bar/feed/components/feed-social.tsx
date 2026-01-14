@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
+import BlockView from '~/components/block-view/block-view';
 import { BlurFadeIn } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
-import BlockView from '~/components/ui/block-view';
 import { Separator } from '~/components/ui/separator';
 import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';

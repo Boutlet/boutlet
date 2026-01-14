@@ -4,12 +4,13 @@
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
+import BlockView from '~/components/block-view/block-view';
 import { Avatar } from '~/components/ui/avatar';
-import BlockView from '~/components/ui/block-view';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
+import type { SocialBlock } from '~/lib/social-note/types/social-block';
 import { bts, cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
@@ -108,7 +109,7 @@ const PostItem = ({ item, language, onClick, className }: FeedPostItemProps) => 
           >
             {blocks.map((b, idx) => (
               <div key={idx} className="text-sm text-foreground/80 select-none">
-                <BlockView key={idx} block={b} onFullscreen={() => null} />
+                <BlockView key={idx} block={b as SocialBlock} onFullscreen={() => null} />
               </div>
             ))}
           </p>

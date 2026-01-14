@@ -5,9 +5,9 @@ import { FaArrowUpLong } from 'react-icons/fa6';
 
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
 import type { ClientUser } from '~/common/types';
+import BlockView from '~/components/block-view/block-view';
 import { BlurFadeIn } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
-import BlockView from '~/components/ui/block-view';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
 import MentionsInput from '~/components/ui/mentions-input';
@@ -20,6 +20,7 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
+import type { SocialBlock } from '~/lib/social-note/types/social-block';
 import { cn, debounce, fetchJson, formatQuery } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/comment';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
@@ -430,7 +431,11 @@ export default function FeedCommentDialog({
                   >
                     {social.structure.blocks.map((b, idx) => (
                       <div key={idx} className="text-sm text-foreground/80">
-                        <BlockView key={idx} block={b} onFullscreen={() => null} />
+                        <BlockView
+                          key={idx}
+                          block={b as SocialBlock}
+                          onFullscreen={() => null}
+                        />
                       </div>
                     ))}
                   </p>

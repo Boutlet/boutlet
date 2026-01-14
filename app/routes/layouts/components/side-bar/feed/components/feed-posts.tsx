@@ -5,8 +5,8 @@ import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
+import BlockView from '~/components/block-view/block-view';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
-import BlockView from '~/components/ui/block-view';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
@@ -17,6 +17,7 @@ import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
+import type { SocialBlock } from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -335,7 +336,7 @@ const FeedPostItem = ({
               >
                 <BlockView
                   key={idx}
-                  block={b}
+                  block={b as SocialBlock}
                   onFullscreen={onImageClick}
                   imageMaxH={320}
                 />
