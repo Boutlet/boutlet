@@ -496,6 +496,7 @@ export const saveSocialDraft = async ({
           docId: socialDoc._id.toString(),
           hash,
           versionHash,
+          hasPaywallBlock: paywallContents && paywallContents.length > 0,
           status: SocialStatus.draft,
         },
       })
@@ -503,6 +504,7 @@ export const saveSocialDraft = async ({
         where: { id: socialId },
         data: {
           versionHash,
+          hasPaywallBlock: paywallContents && paywallContents.length > 0,
         },
       });
 

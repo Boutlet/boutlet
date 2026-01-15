@@ -57,6 +57,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
       recentlyAiChats,
       rates,
       awsS3DomainUrl,
+      cookie: request.headers.get('cookie') ?? '',
       // async 데이터
       globalInit,
     },

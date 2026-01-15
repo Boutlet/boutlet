@@ -16,8 +16,10 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
 import { getTimeAgo } from '~/lib/date';
 import type {
+  PaywallBlock,
   PaywallContentsByKey,
   SocialBlock,
 } from '~/lib/social-note/types/social-block';
@@ -146,7 +148,9 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
     fullscreen,
     handleFullscreenChange,
     paywallContentsByKey,
+    addPaywallContentsByKey,
     hasAllowedPaywallKey,
+    addAllowedPaywallKey,
   } = useFeedStore();
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
   const handleImageClick = useCallback(
@@ -190,6 +194,8 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           onImageClick={handleImageClick}
           paywallContentsByKey={paywallContentsByKey}
           hasPaywallAccess={hasAllowedPaywallKey}
+          addPaywallContentsByKey={addPaywallContentsByKey}
+          addAllowedPaywallKey={addAllowedPaywallKey}
           className="cursor-pointer"
         />
       ))}
@@ -219,7 +225,9 @@ interface FeedPostItemProps {
   onCommentClick: (social: ClientSocial, refreshSocial: () => void) => void;
   onImageClick: (url: string) => void;
   paywallContentsByKey?: PaywallContentsByKey;
+  addPaywallContentsByKey?: (value: PaywallContentsByKey) => void;
   hasPaywallAccess?: (key: string) => boolean;
+  addAllowedPaywallKey?: (key: string) => void;
   className?: string;
 }
 
@@ -230,7 +238,9 @@ const FeedPostItem = ({
   onCommentClick,
   onImageClick,
   paywallContentsByKey,
+  addPaywallContentsByKey,
   hasPaywallAccess,
+  addAllowedPaywallKey,
   className,
 }: FeedPostItemProps) => {
   const { t } = useRootLoaderData();
@@ -292,6 +302,19 @@ const FeedPostItem = ({
   // BlockView의 내부 PaddingRight 적용을 위해 pl, pr 클래스 분리
   const prClassName = 'pr-4 @sm:pr-5 @2xl:pr-8 @3xl:pr-8.5';
   const plClassName = 'pl-4 @sm:pl-5 @2xl:pl-8 @3xl:pl-8.5';
+
+  const { payment } = useX402Payment();
+  const handlePaywallPayment = (args: {
+    key: string;
+    config: PaywallBlock['config'];
+  }) => {
+    payment({ socialId: bts(social._id), key: args.key }).then((data) => {
+      addPaywallContentsByKey?.({
+        [args.key]: data,
+      });
+      addAllowedPaywallKey?.(args.key);
+    });
+  };
 
   return (
     <article
@@ -360,6 +383,7 @@ const FeedPostItem = ({
                   imageMaxH={320}
                   paywallContentsByKey={paywallContentsByKey}
                   hasPaywallAccess={hasPaywallAccess}
+                  onPaywallPayment={handlePaywallPayment}
                   className={prClassName}
                 />
               </div>

@@ -23,7 +23,7 @@ export default function BlockView({
   imageMaxH,
   paywallContentsByKey,
   hasPaywallAccess,
-  onPaywallCTA,
+  onPaywallPayment,
   className,
 }: {
   block: SocialBlock;
@@ -31,7 +31,7 @@ export default function BlockView({
   imageMaxH?: number;
   paywallContentsByKey?: PaywallContentsByKey;
   hasPaywallAccess?: (key: string) => boolean;
-  onPaywallCTA?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   className?: string;
 }) {
   switch (block.type) {
@@ -70,7 +70,7 @@ export default function BlockView({
         return (
           <PaywallLockedCard
             block={pb}
-            onPaywallCTA={onPaywallCTA}
+            onPaywallPayment={onPaywallPayment}
             className={className}
           />
         );
@@ -99,7 +99,7 @@ export default function BlockView({
           imageMaxH={imageMaxH}
           paywallContentsByKey={paywallContentsByKey}
           hasPaywallAccess={hasPaywallAccess}
-          onPaywallCTA={onPaywallCTA}
+          onPaywallPayment={onPaywallPayment}
           className={className}
         />
       );

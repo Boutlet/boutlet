@@ -1,0 +1,78 @@
+enum PaymentMethod {
+  x402
+  ap2
+  onchain // 직접 트랜잭션(컨트랙트/송금)
+  // future: stripe, applePay, ...
+}
+
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+  canceled
+  expired
+  refunded
+}
+
+enum PaymentTargetType {
+  socialPaywallContent
+  // future: subscription, apiUsage, fileDownload, ...
+}
+
+model Payment {
+  id String @id @default(cuid())
+
+  // who paid
+  userId String
+
+  // how paid
+  method PaymentMethod
+  status PaymentStatus @default(pending)
+
+  // what paid for (범용)
+  targetType PaymentTargetType
+  targetId   String            @db.VarChar(100) // e.g. paywallContentDocId (Mongo ObjectId string)
+
+  // --- paywall(소셜) 편의 필드: 조회/인덱싱/정산을 위해 optional로 둠 ---
+  socialId    String?
+  socialDocId String? @db.VarChar(100) // mongo Social docId
+  paywallKey  String? @db.VarChar(100) // BN stable key
+
+  // amount
+  amount  String @db.VarChar(64) // decimal string
+  token   String @db.VarChar(32) // 'USDC'
+  network String @db.VarChar(32) // 'base'
+  payTo   String @db.VarChar(64) // seller address (0x...)
+
+  // Payment에 optional로 추가
+  sellerUserId String?
+
+  // identifiers (옵션: 중복 방지/조회)
+  requestId   String? @unique @db.VarChar(128) // idempotency key / payment intent id (method별로 채움)
+  receiptHash String? @unique @db.VarChar(128) // receipt proof hash (있다면)
+  txHash      String? @unique @db.VarChar(100) // onchain tx hash (있다면)
+
+  payerAddress String? @db.VarChar(64) // 0x... (있다면)
+
+  // method-specific payload (x402 headers, ap2 proof, calldata, signatures...)
+  raw Json? @db.JsonB
+
+  // audit
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  // 릴레이션
+  user                  User                  @relation("UserPayments", fields: [userId], references: [id], onDelete: Cascade)
+  social                Social?               @relation("PaymentSocials", fields: [socialId], references: [id], onDelete: SetNull)
+  seller                User?                 @relation("SellerPayments", fields: [sellerUserId], references: [id], onDelete: SetNull)
+  socialPaywallAccesses SocialPaywallAccess[]
+
+  @@index([userId, status])
+  @@index([method, status])
+  @@index([sellerUserId, status])
+  @@index([targetType, targetId])
+  @@index([socialId])
+  @@index([socialDocId])
+  @@index([paywallKey])
+  @@map("payments")
+}

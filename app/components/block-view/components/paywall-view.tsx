@@ -13,11 +13,11 @@ import BlockView from '../block-view';
 
 export function PaywallLockedCard({
   block,
-  onPaywallCTA,
+  onPaywallPayment,
   className,
 }: {
   block: PaywallBlock & SocialBlock;
-  onPaywallCTA?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   className?: string;
 }) {
   const price = block.config?.price ?? '1';
@@ -49,7 +49,7 @@ export function PaywallLockedCard({
             )}
             onClick={(e) => {
               e.stopPropagation();
-              onPaywallCTA?.({ key: block.key, config: block.config });
+              onPaywallPayment?.({ key: block.key, config: block.config });
             }}
           >
             결제하고 열람
@@ -90,7 +90,7 @@ export function PaywallUnlockedView({
   imageMaxH,
   paywallContentsByKey,
   hasPaywallAccess,
-  onPaywallCTA,
+  onPaywallPayment,
   showPaidMark = true,
   className,
 }: {
@@ -99,7 +99,7 @@ export function PaywallUnlockedView({
   imageMaxH?: number;
   paywallContentsByKey?: PaywallContentsByKey;
   hasPaywallAccess?: (key: string) => boolean;
-  onPaywallCTA?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   showPaidMark?: boolean;
   className?: string;
 }) {
@@ -156,7 +156,7 @@ export function PaywallUnlockedView({
           imageMaxH={imageMaxH}
           paywallContentsByKey={paywallContentsByKey}
           hasPaywallAccess={hasPaywallAccess}
-          onPaywallCTA={onPaywallCTA}
+          onPaywallPayment={onPaywallPayment}
           className={className}
         />
       ))}

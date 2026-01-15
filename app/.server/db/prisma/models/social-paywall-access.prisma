@@ -1,0 +1,39 @@
+enum PaywallAccessStatus {
+  active
+  revoked
+  expired
+}
+
+model SocialPaywallAccess {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 어떤 소셜의 paywall인가
+  socialId String?
+  social   Social? @relation(fields: [socialId], references: [id], onDelete: SetNull)
+
+  // mongo doc ids
+  socialDocId         String @db.VarChar(100) // Social mongo docId
+  paywallContentDocId String @db.VarChar(100) // SocialPaywallContent mongo _id
+  paywallKey          String @db.VarChar(100) // BN stable key
+
+  // 어떤 결제로 열렸는지(감사/환불 추적)
+  paymentId String?
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  status    PaywallAccessStatus @default(active)
+  grantedAt DateTime            @default(now()) @db.Timestamptz
+  expiresAt DateTime?           @db.Timestamptz
+  revokedAt DateTime?           @db.Timestamptz
+  metadata  Json?               @db.JsonB
+
+  @@unique([userId, paywallContentDocId])
+  @@unique([userId, socialDocId, paywallKey])
+  @@index([userId, status])
+  @@index([socialId])
+  @@index([socialDocId])
+  @@index([paywallKey])
+  @@map("social_paywall_access")
+}

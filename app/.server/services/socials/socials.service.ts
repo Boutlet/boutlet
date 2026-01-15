@@ -30,6 +30,8 @@ interface SearchSocialsArgs {
   to?: number;
   cursor?: string | null;
   select?: string[];
+  withPaywallContents?: boolean;
+  userId?: string;
 }
 
 export const searchSocials = async ({
@@ -48,6 +50,8 @@ export const searchSocials = async ({
   to,
   cursor,
   select,
+  withPaywallContents = false,
+  userId,
 }: SearchSocialsArgs) => {
   const sort = (() => {
     switch (orderBy) {
@@ -209,6 +213,10 @@ export const searchSocials = async ({
       ...mongo,
     };
   });
+
+  if (withPaywallContents && userId) {
+    // TODO: withPaywallContents 옵션이 true일 때, 열람 가능한 paywall contents도 함께 조회하여 병합
+  }
 
   return {
     items: merged,

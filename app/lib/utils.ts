@@ -85,6 +85,40 @@ export const fetchJson = async <T = any>(
   return data;
 };
 
+export const fetchJsonWithStatus = async <T = any>(
+  url: string,
+  options?: RequestInit,
+): Promise<{
+  status?: number;
+  headers?: Headers;
+  data: ToJson<T & { error?: string; message?: string }>;
+}> => {
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+    });
+    const status = response.status;
+    const headers = response.headers;
+    const data = (await response.json()) as ToJson<T>;
+    return { status, headers, data };
+  } catch (error) {
+    console.error(error);
+    return {
+      data: {
+        error: 'Unknown Error',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'An error occurred while fetching data',
+      } as ToJson<T & { error?: string; message?: string }>,
+    };
+  }
+};
+
 // * Timeout promise
 export const withTimeout = <T>(
   promise: Promise<T>,
