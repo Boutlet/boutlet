@@ -25,6 +25,7 @@ export default function BlockView({
   hasPaywallAccess,
   onPaywallPayment,
   className,
+  paidClassName,
 }: {
   block: SocialBlock;
   onFullscreen: (url: string) => void;
@@ -33,6 +34,7 @@ export default function BlockView({
   hasPaywallAccess?: (key: string) => boolean;
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   className?: string;
+  paidClassName?: string;
 }) {
   switch (block.type) {
     case 'paragraph':
@@ -101,6 +103,7 @@ export default function BlockView({
           hasPaywallAccess={hasPaywallAccess}
           onPaywallPayment={onPaywallPayment}
           className={className}
+          paidClassName={paidClassName}
         />
       );
     }

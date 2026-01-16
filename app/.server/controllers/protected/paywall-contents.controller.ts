@@ -21,5 +21,5 @@ export const paywallContentLoader = async ({ request, params }: LoaderFunctionAr
     paywallContentSchema,
   );
   const paymentHeader = request.headers.get('PAYMENT-SIGNATURE') || undefined;
-  return protectedPaywallContent({ userId, socialId: id, key, paymentHeader });
+  return protectedPaywallContent({ userId, socialDocId: id, key, paymentHeader });
 };

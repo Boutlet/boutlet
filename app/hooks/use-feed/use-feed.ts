@@ -3,6 +3,10 @@ import { useEffect, useRef } from 'react';
 
 import { OrderBy, SocialType } from '~/common/constants';
 import { useLanguage } from '~/hooks/use-language';
+import type {
+  PaywallContentsByKey,
+  SocialPaywallContent,
+} from '~/lib/social-note/types/social-block';
 import { bts, fetchJson, formatQuery } from '~/lib/utils';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -18,12 +22,16 @@ export default function useFeed() {
 
   // 피드 상세
   const {
-    social,
+    socialDetails,
     socialDraft,
     posts: initialPosts,
     insights: initialInsights,
     news: initialNews,
   } = useDefaultLoaderData();
+  const { social, paywallContents } = socialDetails || {
+    social: null,
+    paywallContents: null,
+  };
   const socialInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
     if (social instanceof Promise) {
@@ -32,12 +40,34 @@ export default function useFeed() {
         .then((data) => {
           if (!socialInitialized.current) {
             store.handleSocialChange(data as ClientNews);
+            store.setSocialPaywallContentsByKey(
+              paywallContents
+                ? (paywallContents.reduce((acc, pc) => {
+                    acc[pc.key] = pc as SocialPaywallContent;
+                    return acc;
+                  }, {} as PaywallContentsByKey) as PaywallContentsByKey)
+                : null,
+            );
+            store.setAllowedSocialPaywallKeys(
+              paywallContents ? new Set(paywallContents.map((pc) => pc.key)) : null,
+            );
             socialInitialized.current = true;
           }
         })
         .catch((error) => console.error(error));
     } else {
       store.handleSocialChange(social as unknown as ClientNews);
+      store.setSocialPaywallContentsByKey(
+        paywallContents
+          ? (paywallContents.reduce((acc, pc) => {
+              acc[pc.key] = pc as SocialPaywallContent;
+              return acc;
+            }, {} as PaywallContentsByKey) as PaywallContentsByKey)
+          : null,
+      );
+      store.setAllowedSocialPaywallKeys(
+        paywallContents ? new Set(paywallContents.map((pc) => pc.key)) : null,
+      );
       socialInitialized.current = true;
     }
   }, [social]);
@@ -48,8 +78,12 @@ export default function useFeed() {
       socialDraft
         .then((data) => {
           if (!socialDraftInitialized.current) {
-            store.setSocialDraft(data.social);
-            store.setDraftPaywallContents(data.paywallContents);
+            if (data.social) {
+              store.setSocialDraft(data.social);
+            }
+            if (data.paywallContents && data.paywallContents.length > 0) {
+              store.setDraftPaywallContents(data.paywallContents);
+            }
             socialDraftInitialized.current = true;
           }
         })
@@ -77,6 +111,17 @@ export default function useFeed() {
           if (!postsInitialized.current && data.items) {
             store.setPosts(data.items as ClientSocial[]);
             store.setPostsCursor(data.cursor || null);
+            if (data.paywallContents && data.paywallContents.length > 0) {
+              const keys: string[] = [];
+              store.setPaywallContentsByKey(
+                data.paywallContents.reduce((acc, pc) => {
+                  acc[pc.key] = pc as SocialPaywallContent;
+                  keys.push(pc.key);
+                  return acc;
+                }, {} as PaywallContentsByKey),
+              );
+              store.setAllowedPaywallKeys(new Set(keys));
+            }
             postsInitialized.current = true;
           }
         })

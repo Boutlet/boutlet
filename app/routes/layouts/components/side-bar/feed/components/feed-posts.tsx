@@ -303,12 +303,12 @@ const FeedPostItem = ({
   const prClassName = 'pr-4 @sm:pr-5 @2xl:pr-8 @3xl:pr-8.5';
   const plClassName = 'pl-4 @sm:pl-5 @2xl:pl-8 @3xl:pl-8.5';
 
-  const { payment } = useX402Payment();
+  const { paymentPaywallContent } = useX402Payment();
   const handlePaywallPayment = (args: {
     key: string;
     config: PaywallBlock['config'];
   }) => {
-    payment({ socialId: bts(social._id), key: args.key }).then((data) => {
+    paymentPaywallContent({ socialId: bts(social._id), key: args.key }).then((data) => {
       addPaywallContentsByKey?.({
         [args.key]: data,
       });
@@ -359,7 +359,7 @@ const FeedPostItem = ({
       </div>
       <div
         className={cn(
-          'flex w-full shrink grow flex-col justify-center overflow-hidden px-1',
+          'flex w-full shrink grow flex-col justify-center overflow-hidden',
           'h-auto gap-2',
         )}
       >

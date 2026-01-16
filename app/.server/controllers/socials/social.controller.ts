@@ -19,8 +19,8 @@ import { userIdFromSession } from '~/.server/services/session.service';
 import {
   publishSocial,
   removeSocialDraft,
-  saveSocialDraft,
 } from '~/.server/services/socials/social-manage.service';
+import { saveSocialDraft } from '~/.server/services/socials/social-save.service';
 import {
   findSocialById,
   searchNews,
@@ -33,6 +33,7 @@ const DEFAULT_LIMIT = 20;
 export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
   const { cursor, orderBy, limit, keyword, types, lang, symbols, from, to } =
     validateSearchParams<SocialsLoaderSchema>(request, socialsLoaderSchema);
+  const userId = await userIdFromSession(request);
   return searchSocials({
     cursor,
     orderBy,
@@ -43,6 +44,7 @@ export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
     symbols,
     ...(from && { from: Number(from) }),
     ...(to && { to: Number(to) }),
+    ...(userId && { withPaywallContents: true, userId }),
   });
 };
 
@@ -70,10 +72,11 @@ export const newsListByIdsLoader = async ({ request }: LoaderFunctionArgs) => {
   return searchNewsByIds(ids, orderBy);
 };
 
-export const socialLoader = async ({ params }: LoaderFunctionArgs) => {
+export const socialLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { id } = params;
   if (!id) throw new InvalidException('Social ID is required');
-  const result = await findSocialById(id);
+  const userId = await userIdFromSession(request);
+  const result = await findSocialById({ socialDocId: id, userId });
   if (!result) throw new NotFoundException('Social not found');
   return result;
 };
@@ -81,7 +84,7 @@ export const socialLoader = async ({ params }: LoaderFunctionArgs) => {
 export const newsLoader = async ({ params }: LoaderFunctionArgs) => {
   const { id } = params;
   if (!id) throw new InvalidException('Social ID is required');
-  const result = await findSocialById(id);
+  const result = await findSocialById({ socialDocId: id });
   if (!result) throw new NotFoundException('Social not found');
   return result;
 };

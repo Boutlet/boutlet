@@ -1,3 +1,10 @@
+import {
+  PaymentMethod,
+  PaymentStatus,
+  PaymentTargetType,
+  PaywallAccessStatus,
+} from '@prisma/client';
+
 import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
 import SocialModel from '~/.server/db/mongoose/models/social';
 import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
@@ -6,33 +13,36 @@ import { NotFoundException } from '~/.server/lib/exceptions';
 import { toJson } from '~/.server/lib/utils';
 import type { PaywallBlock } from '~/lib/social-note/types/social-block';
 
-import { makeRequirements, makeRequirementsHeader, settlePayment } from '../x402/tmp';
+import {
+  makeRequirements,
+  makeRequirementsHeader,
+  settlePayment,
+} from '../x402/x402.service';
 
-// const TMP_PAID: Record<string, boolean> = {
-//   // 'userId:socialId:paywallKey': true
-// };
-
-interface FindCommentListArgs {
+interface ProtectedPaywallContentArgs {
   userId: string;
-  socialId: string;
+  socialDocId: string;
   key: string;
   paymentHeader?: string;
 }
 
 export const protectedPaywallContent = async ({
   userId,
-  socialId,
+  socialDocId,
   key,
   paymentHeader,
-}: FindCommentListArgs) => {
-  const [user, socialDoc, paywallContentExists] = await Promise.all([
+}: ProtectedPaywallContentArgs) => {
+  const [user, socialDoc, socialPost, paywallContentExists] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    SocialModel().findById(socialId),
+    SocialModel().findById(socialDocId),
+    prisma.social.findFirst({
+      where: { docId: socialDocId },
+    }),
     SocialPaywallContentModel().exists({
-      socialDocId: socialId,
+      socialDocId,
       key,
     }),
   ]);
@@ -42,17 +52,12 @@ export const protectedPaywallContent = async ({
   if (!socialDoc) {
     throw new NotFoundException('Social document not found');
   }
+  if (!socialPost) {
+    throw new NotFoundException('Social post not found');
+  }
   if (!paywallContentExists) {
     throw new NotFoundException('Paywall content not found');
   }
-
-  // if (TMP_PAID[`${userId}:${socialId}:${key}`]) {
-  //   const paywallContent = await SocialPaywallContentModel().findOne({
-  //     socialDocId: socialId,
-  //     key,
-  //   });
-  //   return toJson(paywallContent);
-  // }
 
   const paywall = (socialDoc.structure as SocialStructure).blocks.find(
     (b) => b.type === 'paywall' && b.key === key,
@@ -61,13 +66,39 @@ export const protectedPaywallContent = async ({
     throw new NotFoundException('Paywall block not found in social structure');
   }
 
-  // 결제 헤더가 없는 경우 402 Payment Required 응답
+  const paywallContent = await SocialPaywallContentModel().findOne({
+    socialDocId,
+    key,
+  });
+  if (!paywallContent) {
+    throw new NotFoundException('Paywall content not found after payment');
+  }
+
+  // * Paywall Access 체크해서 있으면 바로 컨텐츠 반환
+  const paywallAccess = await prisma.socialPaywallAccess.findFirst({
+    where: {
+      userId,
+      socialDocId,
+      paywallKey: key,
+      status: PaywallAccessStatus.active,
+      grantedAt: { lte: new Date() },
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    },
+  });
+  if (paywallAccess) {
+    return toJson(paywallContent);
+  }
+
+  // 결제 요구사항
+  const { requirement, config } = await makeRequirements({
+    price: paywall.config.price.toString(),
+    payTo: paywall.config.payTo,
+  });
+
+  // * 결제 헤더가 없는 경우 402 Payment Required 응답
   if (!paymentHeader) {
     console.info('💳 No payment provided, returning 402 Payment Required');
-    const requirementsHeader = await makeRequirementsHeader({
-      price: paywall.config.price.toString(),
-      payTo: paywall.config.payTo,
-    });
+    const requirementsHeader = await makeRequirementsHeader(requirement, config);
     return toJson(
       {
         error: 'Payment Required',
@@ -80,23 +111,46 @@ export const protectedPaywallContent = async ({
     );
   }
 
-  // 결제 서명 헤더 있는 경우
+  // * 결제 서명 헤더 있는 경우
   const paymentPayload = JSON.parse(
     Buffer.from(paymentHeader, 'base64').toString('utf-8'),
   );
-  const requirement = await makeRequirements({
-    price: paywall.config.price.toString(),
-    payTo: paywall.config.payTo,
+  const { result, settlementHeader } = await settlePayment({
+    payload: paymentPayload,
+    requirement,
   });
-  const settlementHeader = await settlePayment({ payload: paymentPayload, requirement });
 
-  // if (!TMP_PAID[`${userId}:${socialId}:${key}`]) {
-  //   TMP_PAID[`${userId}:${socialId}:${key}`] = true;
-  // }
-
-  const paywallContent = await SocialPaywallContentModel().findOne({
-    socialDocId: socialId,
-    key,
+  // paywall access 생성
+  await prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.create({
+      data: {
+        userId,
+        method: PaymentMethod.x402,
+        status: PaymentStatus.succeeded,
+        targetType: PaymentTargetType.socialPaywallContent,
+        targetId: paywallContent._id.toString(),
+        socialId: socialPost.id,
+        socialDocId,
+        paywallKey: key,
+        amount: paywall.config.price,
+        token: 'USDC',
+        network: 'base',
+        payTo: paywall.config.payTo,
+        sellerUserId: socialPost.authorId,
+      },
+    });
+    await tx.socialPaywallAccess.create({
+      data: {
+        userId,
+        socialId: socialPost.id,
+        socialDocId,
+        paywallContentDocId: paywallContent._id.toString(),
+        paywallKey: key,
+        paymentId: payment.id,
+        status: PaywallAccessStatus.active,
+        metadata: result,
+      },
+    });
   });
 
   return toJson(paywallContent, {

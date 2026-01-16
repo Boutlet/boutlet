@@ -10,8 +10,13 @@ import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
 import { getTimeAgo } from '~/lib/date';
-import type { ContentBlock } from '~/lib/social-note/types/social-block';
+import type {
+  ContentBlock,
+  PaywallBlock,
+  PaywallContentsByKey,
+} from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
@@ -28,11 +33,19 @@ import FeedFullscreen from './feed-fullscreen';
 
 interface Props {
   social: ClientSocial;
+  paywallContentsByKey: PaywallContentsByKey | null;
+  hasPaywallAccess: (key: string) => boolean;
   ref?: React.Ref<HTMLDivElement>;
   className?: string;
 }
 
-export default function FeedSocial({ social: initialSocial, ref, className }: Props) {
+export default function FeedSocial({
+  social: initialSocial,
+  paywallContentsByKey,
+  hasPaywallAccess,
+  ref,
+  className,
+}: Props) {
   const { user } = useRootLoaderData();
   const [language] = useLanguage();
 
@@ -61,7 +74,12 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
   const blocks = (social.structure.blocks ?? []) as ContentBlock[];
 
   // 이미지 풀스크린
-  const { fullscreen, handleFullscreenChange } = useFeedStore();
+  const {
+    fullscreen,
+    handleFullscreenChange,
+    addPaywallContentsByKey,
+    addAllowedPaywallKey,
+  } = useFeedStore();
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
   const handleImageClick = useCallback(
     (url: string) => {
@@ -216,9 +234,25 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [social.id]);
 
+  const { paymentPaywallContent } = useX402Payment();
+  const handlePaywallPayment = (args: {
+    key: string;
+    config: PaywallBlock['config'];
+  }) => {
+    paymentPaywallContent({ socialId: bts(social._id), key: args.key }).then((data) => {
+      addPaywallContentsByKey({ [args.key]: data });
+      addAllowedPaywallKey(args.key);
+    });
+  };
+
+  // ? Debug
   useEffect(() => {
-    // console.log('social', social);
-  }, [social]);
+    // console.log('paywallContentsByKey', paywallContentsByKey);
+    // console.log(
+    //   'hasPaywallAccess',
+    //   hasPaywallAccess(Object.keys(paywallContentsByKey || {})[0]),
+    // );
+  }, [paywallContentsByKey, hasPaywallAccess]);
 
   return (
     <article className={className} ref={ref}>
@@ -262,6 +296,10 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
               block={b}
               onFullscreen={handleImageClick}
               imageMaxH={720}
+              paywallContentsByKey={paywallContentsByKey}
+              hasPaywallAccess={hasPaywallAccess}
+              onPaywallPayment={handlePaywallPayment}
+              paidClassName="-right-6"
             />
           </div>
         ))}

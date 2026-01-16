@@ -22,9 +22,15 @@ type ScrollByTab = Partial<Record<FeedTab, number>>;
 interface FeedStore {
   feedTab: FeedTab;
   handleFeedTabChange: (value: FeedTab) => void;
+  // 피드 상세
   social: ClientSocial | null;
   prevSocialId: string | null;
   handleSocialChange: (value: ClientSocial | null) => void;
+  socialPaywallContentsByKey: PaywallContentsByKey | null;
+  setSocialPaywallContentsByKey: (value: PaywallContentsByKey | null) => void;
+  allowedSocialPaywallKeys: Set<string> | null;
+  setAllowedSocialPaywallKeys: (value: Set<string> | null) => void;
+  hasAllowedSocialPaywallKey: (key: string) => boolean;
   fullscreen: boolean;
   handleFullscreenChange: (value: boolean) => void;
 
@@ -99,6 +105,7 @@ interface FeedStore {
 export const useFeedStore = create<FeedStore>((set, get) => ({
   feedTab: FeedTab.POSTS,
   handleFeedTabChange: (value) => set({ feedTab: value }),
+  // 피드 상세
   social: null,
   prevSocialId: null,
   handleSocialChange: (value) =>
@@ -108,6 +115,15 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         prevSocialId: prev.social?._id ? bts(prev.social?._id) : null,
       };
     }),
+  socialPaywallContentsByKey: null,
+  setSocialPaywallContentsByKey: (value) => set({ socialPaywallContentsByKey: value }),
+  allowedSocialPaywallKeys: null,
+  setAllowedSocialPaywallKeys: (value) => set({ allowedSocialPaywallKeys: value }),
+  hasAllowedSocialPaywallKey: (key) => {
+    const allowedKeys = get().allowedSocialPaywallKeys;
+    if (!allowedKeys) return false;
+    return allowedKeys.has(key);
+  },
   fullscreen: false,
   handleFullscreenChange: (value) => set({ fullscreen: value }),
 
@@ -146,45 +162,31 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       newPostsCount: (state.newPostsCount || 0) + value,
     })),
   // Paywall contents (유료 컨텐츠)
-  // paywallContentsByKey: null,
-  paywallContentsByKey: {
-    ['2519762c-dcf8-4785-b63d-7271b6b4659f']: {
-      _id: '6965da0373f9372dfc81b6ac',
-      key: '2519762c-dcf8-4785-b63d-7271b6b4659f',
-      socialDocId: '6965da017b13f536e1c4ded7',
-      structure: {
-        blocks: [
-          {
-            type: 'paragraph',
-            children: [
-              {
-                type: 'text',
-                text: '이것은 유료 콘텐츠의 예시입니다. 이 콘텐츠는 유료 구독자만 접근할 수 있습니다.',
-              },
-            ],
-          },
-        ],
-      },
-      createdAt: new Date('2024-06-01T12:00:00Z'),
-      updatedAt: new Date('2024-06-01T12:00:00Z'),
-    },
-  },
+  paywallContentsByKey: null,
   setPaywallContentsByKey: (value) => set({ paywallContentsByKey: value }),
   addPaywallContentsByKey: (value) =>
     set((state) => ({
+      socialPaywallContentsByKey: {
+        ...(state.socialPaywallContentsByKey || {}),
+        ...value,
+      },
       paywallContentsByKey: {
         ...(state.paywallContentsByKey || {}),
         ...value,
       },
     })),
-  // allowedPaywallKeys: null,
-  allowedPaywallKeys: new Set<string>(['2519762c-dcf8-4785-b63d-7271b6b4659f']),
+  allowedPaywallKeys: null,
   setAllowedPaywallKeys: (value) => set({ allowedPaywallKeys: value }),
   addAllowedPaywallKey: (key) =>
     set((state) => {
-      const next = new Set(state.allowedPaywallKeys || []);
-      next.add(key);
-      return { allowedPaywallKeys: next };
+      const nextAllowedSocialPaywallKeys = new Set(state.allowedSocialPaywallKeys || []);
+      nextAllowedSocialPaywallKeys.add(key);
+      const nextAllowedPaywallKeys = new Set(state.allowedPaywallKeys || []);
+      nextAllowedPaywallKeys.add(key);
+      return {
+        allowedSocialPaywallKeys: nextAllowedSocialPaywallKeys,
+        allowedPaywallKeys: nextAllowedPaywallKeys,
+      };
     }),
   hasAllowedPaywallKey: (key) => {
     const allowedKeys = get().allowedPaywallKeys;

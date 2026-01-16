@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { IoMdCheckmarkCircleOutline } from 'react-icons/io';
 
 import { Button } from '~/components/ui/button';
 import type {
@@ -93,6 +94,7 @@ export function PaywallUnlockedView({
   onPaywallPayment,
   showPaidMark = true,
   className,
+  paidClassName,
 }: {
   structure: SocialStructure;
   onFullscreen: (url: string) => void;
@@ -102,6 +104,7 @@ export function PaywallUnlockedView({
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   showPaidMark?: boolean;
   className?: string;
+  paidClassName?: string;
 }) {
   const [highlight, setHighlight] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -120,22 +123,12 @@ export function PaywallUnlockedView({
   }, [highlight]);
 
   return (
-    <div
-      ref={rootRef}
-      className={cn(
-        'relative rounded-xl', // 둥글게
-        // highlight 되면 "결제된 영역"을 점선으로 표시
-        {
-          'before:absolute before:inset-0 before:rounded-xl before:border before:border-dashed':
-            highlight,
-        },
-      )}
-    >
+    <div ref={rootRef} className={cn('relative', className)}>
       {showPaidMark && (
         <Button
           variant="ghost"
-          size="icon-sm-fit"
-          className="absolute top-0 right-0 z-10"
+          size="icon-xs-tight"
+          className={cn('absolute top-0 right-0 z-10 hover:bg-primary/7', paidClassName)}
           onMouseEnter={() => setHighlight(true)} // 데스크탑 hover
           onMouseLeave={() => setHighlight(false)} // 데스크탑 hover out
           onClick={(e) => {
@@ -144,22 +137,27 @@ export function PaywallUnlockedView({
             setHighlight((v) => !v);
           }}
         >
-          ✅
+          <IoMdCheckmarkCircleOutline className="size-4 text-primary/70" />
         </Button>
       )}
-
-      {structure.blocks.map((b: any, i) => (
-        <BlockView
-          key={i}
-          block={b}
-          onFullscreen={onFullscreen}
-          imageMaxH={imageMaxH}
-          paywallContentsByKey={paywallContentsByKey}
-          hasPaywallAccess={hasPaywallAccess}
-          onPaywallPayment={onPaywallPayment}
-          className={className}
-        />
-      ))}
+      <div
+        className={cn({
+          'relative before:absolute before:h-full before:w-full before:rounded-xl before:border before:border-dashed before:border-primary/60':
+            highlight,
+        })}
+      >
+        {structure.blocks.map((b: any, i) => (
+          <BlockView
+            key={i}
+            block={b}
+            onFullscreen={onFullscreen}
+            imageMaxH={imageMaxH}
+            paywallContentsByKey={paywallContentsByKey}
+            hasPaywallAccess={hasPaywallAccess}
+            onPaywallPayment={onPaywallPayment}
+          />
+        ))}
+      </div>
     </div>
   );
 }

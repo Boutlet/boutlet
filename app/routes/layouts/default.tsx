@@ -33,7 +33,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
 };
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const { social } = data;
+  const { socialDetails } = data;
+  const social = socialDetails?.social;
   return social
     ? [
         {

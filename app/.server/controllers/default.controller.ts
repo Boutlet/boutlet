@@ -26,6 +26,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     lang: language,
     orderBy: OrderBy.DESC,
     limit: 20,
+    ...(userId && { userId, withPaywallContents: true }),
   });
   const insights = searchNews({
     types: [SocialType.RESEARCH],
@@ -48,7 +49,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   const unreadNotificationsCount = userId ? countUnreadNotifications(userId) : null;
 
   return {
-    social: feed ? await findSocialById(feed) : null,
+    socialDetails: feed ? await findSocialById({ socialDocId: feed, userId }) : null,
     socialDraft: userId ? findSocialDraft(userId, true) : null,
     posts,
     insights,

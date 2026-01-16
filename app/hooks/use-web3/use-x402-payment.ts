@@ -38,7 +38,7 @@ export const useX402Payment = () => {
     );
   }, [connection.address]);
 
-  const fetchPayment = async ({
+  const fetchProtectedPaywallContent = async ({
     socialId,
     key,
     signature,
@@ -66,12 +66,18 @@ export const useX402Payment = () => {
     }
   };
 
-  const payment = async ({ socialId, key }: { socialId: string; key: string }) => {
+  const paymentPaywallContent = async ({
+    socialId,
+    key,
+  }: {
+    socialId: string;
+    key: string;
+  }) => {
     // connect.mutate({ connector: injected() });
     // console.log('client', client);
     // console.log('address', address);
     // console.log('isConnected', isConnected);
-    const res = await fetchPayment({ socialId, key });
+    const res = await fetchProtectedPaywallContent({ socialId, key });
     if (res.status === 402) {
       console.log('💳 Payment required! Processing...\n');
       const paymentRequiredHeader = res.headers?.get('PAYMENT-REQUIRED');
@@ -94,12 +100,16 @@ export const useX402Payment = () => {
       console.log('paymentHeader', paymentHeader);
 
       console.log('🔄 Retrying with payment...\n');
-      const paidRes = await fetchPayment({ socialId, key, signature: paymentHeader });
+      const paidRes = await fetchProtectedPaywallContent({
+        socialId,
+        key,
+        signature: paymentHeader,
+      });
       console.log('Paid Response:', paidRes);
       return paidRes.data;
     }
     return res.data;
   };
 
-  return { payment };
+  return { paymentPaywallContent };
 };

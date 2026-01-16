@@ -1,3 +1,4 @@
+import { PaywallAccessStatus } from '@prisma/client';
 import { Types } from 'mongoose';
 
 import AssetModel from '~/.server/db/mongoose/models/asset';
@@ -50,7 +51,7 @@ export const searchSocials = async ({
   to,
   cursor,
   select,
-  withPaywallContents = false,
+  withPaywallContents = true,
   userId,
 }: SearchSocialsArgs) => {
   const sort = (() => {
@@ -172,6 +173,8 @@ export const searchSocials = async ({
   if (!mongoResult || mongoResult.length === 0) {
     return {
       items: [] as typeof merged,
+      paywallContents:
+        withPaywallContents && userId ? ([] as Lean<SocialPaywallContent[]>) : null,
       cursor: null as string | null,
     };
   }
@@ -214,12 +217,29 @@ export const searchSocials = async ({
     };
   });
 
+  let paywallContents: Lean<SocialPaywallContent[]> = null;
   if (withPaywallContents && userId) {
-    // TODO: withPaywallContents 옵션이 true일 때, 열람 가능한 paywall contents도 함께 조회하여 병합
+    const paywallAccessList = await prisma.socialPaywallAccess.findMany({
+      where: {
+        userId,
+        socialDocId: { in: merged.map((m) => m._id.toString()) },
+        status: PaywallAccessStatus.active,
+        grantedAt: { lte: new Date() },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+    });
+    paywallContents = await SocialPaywallContentModel()
+      .find({
+        socialDocId: {
+          $in: paywallAccessList.map((p) => new Types.ObjectId(p.socialDocId)),
+        },
+      })
+      .lean<Lean<SocialPaywallContent[]>>();
   }
 
   return {
     items: merged,
+    paywallContents,
     cursor: searchResult.cursor,
   };
 };
@@ -437,11 +457,21 @@ export const searchNewsByIds = async (ids: string[], orderBy?: OrderBy) => {
   };
 };
 
-export const findSocialById = async (_id: string | Types.ObjectId) => {
+interface FindSocialByIdArgs {
+  socialDocId: string;
+  userId?: string;
+  withPaywallContents?: boolean;
+}
+
+export const findSocialById = async ({
+  socialDocId,
+  userId,
+  withPaywallContents = true,
+}: FindSocialByIdArgs) => {
   const [socialDoc, pgSocial] = await Promise.all([
     SocialModel()
       .findOne({
-        _id,
+        _id: socialDocId,
       })
       .populate({
         path: 'ref.assetStats',
@@ -464,7 +494,7 @@ export const findSocialById = async (_id: string | Types.ObjectId) => {
       .lean<Lean<Social>>(),
     prisma.social.findFirst({
       where: {
-        docId: _id.toString(),
+        docId: socialDocId,
       },
       include: {
         author: {
@@ -484,7 +514,30 @@ export const findSocialById = async (_id: string | Types.ObjectId) => {
     ...socialDoc,
     ...(pgSocial && { ...pgSocial }),
   };
-  return merged;
+  let paywallContents: Lean<SocialPaywallContent[]> = null;
+  if (withPaywallContents && userId) {
+    const paywallAccessList = await prisma.socialPaywallAccess.findMany({
+      where: {
+        userId,
+        socialDocId,
+        status: PaywallAccessStatus.active,
+        grantedAt: { lte: new Date() },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+    });
+    paywallContents = await SocialPaywallContentModel()
+      .find({
+        socialDocId: {
+          $in: paywallAccessList.map((p) => new Types.ObjectId(p.socialDocId)),
+        },
+      })
+      .lean<Lean<SocialPaywallContent[]>>();
+  }
+
+  return {
+    social: merged,
+    paywallContents,
+  };
 };
 
 export const findSocialDraft = async (
