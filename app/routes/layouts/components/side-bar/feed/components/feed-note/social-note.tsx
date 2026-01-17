@@ -44,6 +44,7 @@ import { PaywallBlockSpec } from './components/paywall/paywall-block';
 import { insertPaywallItem } from './components/paywall/paywall-item';
 import SocialDraftRemoveAlert from './components/social-draft-remove-alert';
 import { useMentionGetItems } from './hooks/use-mention-get-items';
+import { isInsidePaywall } from './lib/note-utils';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
 
 // * BlockNote 스키마 설정
@@ -107,6 +108,7 @@ export default function SocialNote({
   const [isClient, setIsClient] = useState(false);
   const [language] = useLanguage();
   const [lastUpdatedAt, setLastUpdatedAt] = useState(draft?.updatedAt || null);
+  const editorRef = useRef<any>(null);
 
   // SSR 회피
   useEffect(() => setIsClient(true), []);
@@ -132,6 +134,7 @@ export default function SocialNote({
   // 파일 업로드 함수
   const { uploadFile, isProcessing } = useBlockNoteImageUpload({
     s3DomainUrl: awsS3DomainUrl,
+    getIsProtected: () => isInsidePaywall(editorRef.current),
   });
 
   // BlockNote editor 생성
@@ -142,6 +145,10 @@ export default function SocialNote({
     dictionary:
       language === 'ko' ? koDictionary : language === 'ja' ? jaDictionary : enDictionary,
   });
+
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   const getMentionItems = useMentionGetItems({
     editor,

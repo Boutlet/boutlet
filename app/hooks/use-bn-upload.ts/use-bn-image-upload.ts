@@ -23,6 +23,8 @@ export type BlockNoteUploadResult = {
   url: string;
   /** file content-type */
   contentType: string;
+  /** 보호된 리소스 여부 */
+  isProtected: boolean;
 };
 
 type UseBlockNoteImageUploadOptions = {
@@ -38,6 +40,8 @@ type UseBlockNoteImageUploadOptions = {
   accept?: string[];
   /** 최대 파일 크기 제한(선택, bytes) */
   maxSizeBytes?: number;
+  // Protected 리소스 여부 확인 함수
+  getIsProtected?: () => boolean;
 };
 
 function assertFileAllowed(file: File, accept?: string[], maxSizeBytes?: number) {
@@ -61,6 +65,7 @@ export function useBlockNoteImageUpload({
   credentials = 'include',
   accept = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'],
   maxSizeBytes,
+  getIsProtected,
 }: UseBlockNoteImageUploadOptions) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -82,6 +87,7 @@ export function useBlockNoteImageUpload({
       setIsUploading(true);
       try {
         assertFileAllowed(file, accept, maxSizeBytes);
+        const isProtected = !!getIsProtected?.();
 
         // 1) 서버에 presigned url 요청
         const { uploadUrl, key } = await fetchJson<PresignResponse>(presignPath, {
@@ -89,6 +95,7 @@ export function useBlockNoteImageUpload({
           body: JSON.stringify({
             contentType: file.type,
             size: file.size,
+            isProtected,
             // 서버가 key를 만들 때 확장자를 쓰는 구조면 제공
             extension: file.name.split('.').pop() ?? undefined,
             fileName: file.name,
@@ -120,7 +127,7 @@ export function useBlockNoteImageUpload({
         }
 
         const url = `${s3DomainUrl}/${key}`;
-        return { contentType: file.type, key, url };
+        return { contentType: file.type, key, url, isProtected };
       } finally {
         setIsUploading(false);
       }
@@ -134,11 +141,12 @@ export function useBlockNoteImageUpload({
       maxSizeBytes,
       presignPath,
       s3DomainUrl,
+      getIsProtected,
     ],
   );
 
   const completeImageUpload = useCallback(
-    async (contentType: string, key: string) => {
+    async (contentType: string, key: string, isProtected?: boolean) => {
       if (isCompleting) return;
       setIsCompleting(true);
       try {
@@ -146,7 +154,7 @@ export function useBlockNoteImageUpload({
         const res = await fetchJson<CompleteResponse>(completePath, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contentType, key }),
+          body: JSON.stringify({ contentType, key, isProtected }),
           credentials,
         });
         return res;
@@ -166,11 +174,11 @@ export function useBlockNoteImageUpload({
     async (file: File): Promise<string> => {
       setIsProcessing(true);
       try {
-        const { contentType, key, url } = await uploadImage(file);
+        const { contentType, key, url, isProtected } = await uploadImage(file);
         // 서버 후처리(blurhash/variants) 트리거
         // 실패해도 본문에 이미지는 일단 표시되게끔 try/catch 처리
         try {
-          await completeImageUpload(contentType, key);
+          await completeImageUpload(contentType, key, isProtected);
         } catch (e) {
           console.error('Complete image upload error:', e);
         }
