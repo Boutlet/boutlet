@@ -74,8 +74,8 @@ export const matchSocialImageBlocks = async ({
         b.image?.smallKey,
         b.image?.previewKey,
       ].filter(Boolean) as string[],
-    }));
-  // .filter((x) => x.blockId);
+    }))
+    .filter((x) => x.blockId);
   if (imageBlocks.length > 0) {
     // 5) imageBlocks 각각에 대해 UserFile 매칭 → attachment 생성
     const attachmentsToCreate: Array<{

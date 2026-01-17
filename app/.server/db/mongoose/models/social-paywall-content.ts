@@ -3,6 +3,7 @@ import { Schema } from 'mongoose';
 
 import { generateModel, MongoDB } from '../mongoose';
 import type { SocialStructure } from './child-schemas/social-structure/social-structure';
+import socialStructureSchema from './child-schemas/social-structure/social-structure';
 
 export interface SocialPaywallContent extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
@@ -18,7 +19,7 @@ const socialPaywallContentSchema = new Schema<SocialPaywallContent>({
   _id: { type: Schema.Types.ObjectId, auto: true },
   socialDocId: { type: Schema.Types.ObjectId, required: true },
   key: { type: String, required: true },
-  structure: { type: Object, required: true },
+  structure: { type: socialStructureSchema, required: true },
   hash: { type: String },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
