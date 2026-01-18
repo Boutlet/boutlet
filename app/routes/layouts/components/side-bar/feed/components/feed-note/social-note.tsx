@@ -104,7 +104,7 @@ export default function SocialNote({
   isOpen,
   close,
 }: Props) {
-  const { t, awsS3DomainUrl } = useRootLoaderData();
+  const { t, awsCfDomainUrl } = useRootLoaderData();
   const [isClient, setIsClient] = useState(false);
   const [language] = useLanguage();
   const [lastUpdatedAt, setLastUpdatedAt] = useState(draft?.updatedAt || null);
@@ -133,7 +133,7 @@ export default function SocialNote({
 
   // 파일 업로드 함수
   const { uploadFile, isProcessing } = useBlockNoteImageUpload({
-    s3DomainUrl: awsS3DomainUrl,
+    s3DomainUrl: awsCfDomainUrl,
     getIsProtected: () => isInsidePaywall(editorRef.current),
   });
 

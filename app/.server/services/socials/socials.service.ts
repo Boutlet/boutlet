@@ -14,6 +14,8 @@ import { MeiliIndex, search } from '~/.server/lib/meilisearch';
 import { OrderBy, SocialLang, SocialStatus, type SocialType } from '~/common/constants';
 import type { Lean } from '~/common/types';
 
+import { signProtectedImagesInPaywallContents } from './utils/paywall-signed-url';
+
 // * 소셜 검색
 interface SearchSocialsArgs {
   types?: SocialType[];
@@ -235,6 +237,8 @@ export const searchSocials = async ({
         },
       })
       .lean<Lean<SocialPaywallContent[]>>();
+    // 보호 URL만 Signed URL로 치환
+    await signProtectedImagesInPaywallContents(paywallContents, 120);
   }
 
   return {

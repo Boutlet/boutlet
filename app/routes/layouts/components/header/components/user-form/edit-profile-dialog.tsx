@@ -39,7 +39,7 @@ interface Props {
 }
 
 export default function EditProfileDialog({ open, onOpenChange, className }: Props) {
-  const { t, user, awsS3DomainUrl } = useRootLoaderData();
+  const { t, user, awsCfDomainUrl } = useRootLoaderData();
   const [avatars, setAvatars] = useState<ClientAvatar[] | null>(null);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(
     user?.currentAvatarId || null,
@@ -97,7 +97,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
 
   const fetcher = useFetcher();
   const { isUploading, isCompleting, uploadAvatar, completeAvatarUpload } =
-    useAvatarUpload(awsS3DomainUrl);
+    useAvatarUpload(awsCfDomainUrl);
 
   const handleUpload = async (
     imageSrc: string,
