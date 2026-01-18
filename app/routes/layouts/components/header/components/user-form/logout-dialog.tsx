@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import LoadingCheck from '~/components/motion/icons/loading-check';
 import {
   AlertDialog,
@@ -9,7 +11,6 @@ import {
   AlertDialogTitle,
 } from '~/components/ui/alert-dialog';
 import { Button } from '~/components/ui/button';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 
 interface Props {
@@ -19,16 +20,24 @@ interface Props {
 
 export default function LogoutDialog({ open, onOpenChange }: Props) {
   const { t } = useRootLoaderData();
+  const [isLoading, setIsLoading] = useState(false);
   // * 로그아웃
-  const { fetcher, isLoading } = useEasyFetcher();
   const handleLogout = () => {
-    fetcher.submit(
-      {},
-      {
-        method: 'post',
-        action: '/api/me/logout',
-      },
-    );
+    // fetcher.submit(
+    //   {},
+    //   {
+    //     method: 'post',
+    //     action: '/api/me/logout',
+    //   },
+    // );
+    setIsLoading(true);
+    fetch('/auth/me', { method: 'DELETE', credentials: 'include' })
+      .then(() => {
+        window.location.href = '/';
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
 
   return (
