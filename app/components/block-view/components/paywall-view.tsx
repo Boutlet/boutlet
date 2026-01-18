@@ -142,7 +142,7 @@ export function PaywallUnlockedView({
   const { copy, isCopied } = useClipboard(1500);
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('relative', className, { 'mt-9 t:mt-0': showPaidMark })}>
       {showPaidMark && (
         <PreviewCard open={highlight} onOpenChange={setHighlight}>
           <PreviewCardTrigger
@@ -158,14 +158,15 @@ export function PaywallUnlockedView({
                 size="icon-xs-tight"
                 className={cn(
                   'absolute top-0 right-0 z-10 hover:bg-primary/7',
+                  { '-top-7 t:top-0': showPaidMark },
                   paidClassName,
                 )}
               >
                 {paywallAccess && !paywallAccess.metadata.isOwner && (
-                  <IoMdCheckmarkCircleOutline className="size-3.5 text-primary/70 t:size-4" />
+                  <IoMdCheckmarkCircleOutline className="size-4 text-primary/70" />
                 )}
                 {paywallAccess && paywallAccess.metadata.isOwner && (
-                  <MdOutlineSell className="size-3.5 text-primary/70 t:size-4" />
+                  <MdOutlineSell className="size-4 text-primary/70" />
                 )}
               </Button>
             )}
