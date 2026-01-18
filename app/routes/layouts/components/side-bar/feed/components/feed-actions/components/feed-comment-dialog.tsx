@@ -19,9 +19,14 @@ import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
 import { getTimeAgo } from '~/lib/date';
-import type { SocialBlock } from '~/lib/social-note/types/social-block';
-import { cn, debounce, fetchJson, formatQuery } from '~/lib/utils';
+import type {
+  PaywallBlock,
+  PaywallContentsByKey,
+  SocialBlock,
+} from '~/lib/social-note/types/social-block';
+import { bts, cn, debounce, fetchJson, formatQuery } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/comment';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
@@ -36,6 +41,11 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   social?: ClientSocial;
   refreshSocial: () => void;
+  onImageClick: (url: string) => void;
+  paywallContentsByKey?: PaywallContentsByKey;
+  addPaywallContentsByKey?: (value: PaywallContentsByKey) => void;
+  hasPaywallAccess?: (key: string) => boolean;
+  addAllowedPaywallKey?: (key: string) => void;
 }
 
 export default function FeedCommentDialog({
@@ -43,34 +53,48 @@ export default function FeedCommentDialog({
   onOpenChange,
   social,
   refreshSocial,
+  onImageClick,
+  paywallContentsByKey,
+  addPaywallContentsByKey,
+  hasPaywallAccess,
+  addAllowedPaywallKey,
 }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
+  // 본문 클램프
+  const blocks = useMemo(() => {
+    const { blocks } = social?.structure || { blocks: [] };
+    return blocks;
+  }, [social]);
   const ref = useRef<HTMLParagraphElement>(null);
   const [isClamped, setIsClamped] = useState<boolean | null>(null);
   const [clamp, setClamp] = useState(true);
-
-  const observerRef = useRef<ResizeObserver | null>(null);
-  const checkClamped = () => {
-    requestAnimationFrame(() => {
-      setClamp(true);
-      setIsEmpty(true);
-      const el = ref.current;
-      if (!el) checkClamped();
-      observerRef.current = new ResizeObserver(() => {
-        setIsClamped(el.scrollHeight > el.clientHeight);
-      });
-      observerRef.current.observe(el);
-    });
-  };
-
   useEffect(() => {
-    if (open) {
-      checkClamped();
-      return () => observerRef.current?.disconnect();
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      setIsClamped(el.scrollHeight > el.clientHeight);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const secondImageIndex = (() => {
+    let seen = 0;
+    for (let i = 0; i < blocks.length; i++) {
+      if (blocks[i]?.type === 'image' || blocks[i]?.type === 'paywall') {
+        seen++;
+        if (seen === 2) return i;
+      }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+    return -1;
+  })();
+  const clampedBlocks =
+    clamp && secondImageIndex >= 0
+      ? blocks.slice(0, secondImageIndex) // 두번째 이미지부터는 전부 숨김
+      : blocks;
+  const visibleBlocks = clamp ? clampedBlocks : blocks;
+  const hasHiddenBlocks = clamp && clampedBlocks.length < blocks.length;
+  const showReadMore = clamp && (isClamped === null || isClamped || hasHiddenBlocks);
 
   // * 댓글 목록
   const [comments, setComments] = useState<ClientComment[] | null>(null);
@@ -370,6 +394,19 @@ export default function FeedCommentDialog({
     setIsFlagDialogOpen(true);
   };
 
+  const { paymentPaywallContent } = useX402Payment();
+  const handlePaywallPayment = (args: {
+    key: string;
+    config: PaywallBlock['config'];
+  }) => {
+    paymentPaywallContent({ socialId: bts(social._id), key: args.key }).then((data) => {
+      addPaywallContentsByKey?.({
+        [args.key]: data,
+      });
+      addAllowedPaywallKey?.(args.key);
+    });
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -397,9 +434,9 @@ export default function FeedCommentDialog({
                 <div className="flex flex-col gap-1">
                   <div className="flex items-baseline gap-1.5">
                     <h4 className="text-sm font-semibold text-foreground/90">
-                      {social.author.name}
+                      {social.author?.name}
                     </h4>
-                    {social.author.handle && (
+                    {social.author?.handle && (
                       <p className="text-xs text-muted-foreground">
                         @{social.author.handle}
                       </p>
@@ -429,18 +466,23 @@ export default function FeedCommentDialog({
                       { 'line-clamp-3': clamp },
                     )}
                   >
-                    {social.structure.blocks.map((b, idx) => (
+                    {visibleBlocks.map((b, idx) => (
                       <div key={idx} className="text-sm text-foreground/80">
                         <BlockView
                           key={idx}
                           block={b as SocialBlock}
-                          onFullscreen={() => null}
+                          onFullscreen={onImageClick}
+                          imageMaxH={320}
+                          paywallContentsByKey={paywallContentsByKey}
+                          hasPaywallAccess={hasPaywallAccess}
+                          onPaywallPayment={handlePaywallPayment}
+                          showPaidMark={false}
                         />
                       </div>
                     ))}
                   </p>
                 </div>
-                {(isClamped === null || isClamped) && (
+                {showReadMore && (
                   <div className="flex w-full justify-start">
                     <Button
                       variant="link"

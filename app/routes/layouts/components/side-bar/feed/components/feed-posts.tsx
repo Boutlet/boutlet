@@ -10,7 +10,11 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientSocial, FeedType } from '~/hooks/use-feed/types/feed';
+import type {
+  ClientPaywallContent,
+  ClientSocial,
+  FeedType,
+} from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
@@ -185,6 +189,11 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           onOpenChange={setCommentDialogOpen}
           social={selectedSocial}
           refreshSocial={refreshSelectedSocial}
+          onImageClick={handleImageClick}
+          paywallContentsByKey={paywallContentsByKey}
+          hasPaywallAccess={hasAllowedPaywallKey}
+          addPaywallContentsByKey={addPaywallContentsByKey}
+          addAllowedPaywallKey={addAllowedPaywallKey}
         />
       ) : (
         <FeedCommentMobileDrawer
@@ -259,7 +268,10 @@ const FeedPostItem = ({
   const [social, setSocial] = useState<ClientSocial>(item);
   const fetchSocial = async () => {
     try {
-      const res = await fetchJson<ClientSocial>(`/api/socials/${bts(item._id)}`);
+      const res = await fetchJson<{
+        social: ClientSocial;
+        paywallContents: ClientPaywallContent[];
+      }>(`/api/socials/${bts(item._id)}`);
       if ((res as any).message) {
         throw new Error((res as any).message);
       }
@@ -272,7 +284,7 @@ const FeedPostItem = ({
   const refreshSocial = () => {
     fetchSocial().then((updatedSocial) => {
       if (updatedSocial) {
-        setSocial(updatedSocial as unknown as ClientSocial);
+        setSocial(updatedSocial.social as unknown as ClientSocial);
       }
     });
   };
@@ -290,11 +302,10 @@ const FeedPostItem = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
   const secondImageIndex = (() => {
     let seen = 0;
     for (let i = 0; i < blocks.length; i++) {
-      if (blocks[i]?.type === 'image') {
+      if (blocks[i]?.type === 'image' || blocks[i]?.type === 'paywall') {
         seen++;
         if (seen === 2) return i;
       }

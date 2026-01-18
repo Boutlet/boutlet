@@ -5,7 +5,11 @@ import BlockView from '~/components/block-view/block-view';
 import { BlurFadeIn } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Separator } from '~/components/ui/separator';
-import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
+import type {
+  ClientComment,
+  ClientPaywallContent,
+  ClientSocial,
+} from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
@@ -40,7 +44,10 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
   const [social, setSocial] = useState<ClientSocial>(initialSocial);
   const fetchSocial = async () => {
     try {
-      const res = await fetchJson<ClientSocial>(`/api/socials/${bts(social._id)}`);
+      const res = await fetchJson<{
+        social: ClientSocial;
+        paywallContents: ClientPaywallContent[];
+      }>(`/api/socials/${bts(social._id)}`);
       if ((res as any).message) {
         throw new Error((res as any).message);
       }
@@ -53,7 +60,7 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
   const refreshSocial = () => {
     fetchSocial().then((updatedSocial) => {
       if (updatedSocial) {
-        setSocial(updatedSocial as unknown as ClientSocial);
+        setSocial(updatedSocial.social as unknown as ClientSocial);
       }
     });
   };
@@ -64,11 +71,11 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
   // 이미지 풀스크린
   const {
     paywallContentsByKey,
+    addPaywallContentsByKey,
+    addAllowedPaywallKey,
     hasAllowedSocialPaywallKey,
     fullscreen,
     handleFullscreenChange,
-    addPaywallContentsByKey,
-    addAllowedPaywallKey,
   } = useFeedStore();
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
   const handleImageClick = useCallback(
@@ -285,7 +292,7 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
               key={idx}
               block={b}
               onFullscreen={handleImageClick}
-              imageMaxH={720}
+              imageMaxH={480}
               paywallContentsByKey={paywallContentsByKey}
               hasPaywallAccess={hasAllowedSocialPaywallKey}
               onPaywallPayment={handlePaywallPayment}
@@ -330,6 +337,11 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
           onOpenChange={setCommentDialogOpen}
           social={social}
           refreshSocial={refreshSocial}
+          onImageClick={handleImageClick}
+          paywallContentsByKey={paywallContentsByKey}
+          hasPaywallAccess={hasAllowedSocialPaywallKey}
+          addPaywallContentsByKey={addPaywallContentsByKey}
+          addAllowedPaywallKey={addAllowedPaywallKey}
         />
       ) : (
         <FeedCommentMobileDrawer
