@@ -12,11 +12,7 @@ import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
 import { getTimeAgo } from '~/lib/date';
-import type {
-  ContentBlock,
-  PaywallBlock,
-  PaywallContentsByKey,
-} from '~/lib/social-note/types/social-block';
+import type { ContentBlock, PaywallBlock } from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
@@ -33,19 +29,11 @@ import FeedFullscreen from './feed-fullscreen';
 
 interface Props {
   social: ClientSocial;
-  paywallContentsByKey: PaywallContentsByKey | null;
-  hasPaywallAccess: (key: string) => boolean;
   ref?: React.Ref<HTMLDivElement>;
   className?: string;
 }
 
-export default function FeedSocial({
-  social: initialSocial,
-  paywallContentsByKey,
-  hasPaywallAccess,
-  ref,
-  className,
-}: Props) {
+export default function FeedSocial({ social: initialSocial, ref, className }: Props) {
   const { user } = useRootLoaderData();
   const [language] = useLanguage();
 
@@ -75,6 +63,8 @@ export default function FeedSocial({
 
   // 이미지 풀스크린
   const {
+    paywallContentsByKey,
+    hasAllowedSocialPaywallKey,
     fullscreen,
     handleFullscreenChange,
     addPaywallContentsByKey,
@@ -252,7 +242,7 @@ export default function FeedSocial({
     //   'hasPaywallAccess',
     //   hasPaywallAccess(Object.keys(paywallContentsByKey || {})[0]),
     // );
-  }, [paywallContentsByKey, hasPaywallAccess]);
+  }, [paywallContentsByKey]);
 
   return (
     <article className={className} ref={ref}>
@@ -297,7 +287,7 @@ export default function FeedSocial({
               onFullscreen={handleImageClick}
               imageMaxH={720}
               paywallContentsByKey={paywallContentsByKey}
-              hasPaywallAccess={hasPaywallAccess}
+              hasPaywallAccess={hasAllowedSocialPaywallKey}
               onPaywallPayment={handlePaywallPayment}
               paidClassName="-left-6.5"
             />

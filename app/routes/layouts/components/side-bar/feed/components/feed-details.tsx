@@ -2,7 +2,6 @@ import { SocialType } from '~/common/constants';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useTheme } from '~/hooks/use-theme';
-import type { PaywallContentsByKey } from '~/lib/social-note/types/social-block';
 
 import FeedArticle from './feed-article';
 import FeedResearch from './feed-research';
@@ -10,15 +9,9 @@ import FeedSocial from './feed-social';
 
 interface Props {
   social: ClientSocial;
-  paywallContentsByKey: PaywallContentsByKey | null;
-  hasPaywallAccess: (key: string) => boolean;
 }
 
-export default function FeedDetails({
-  social,
-  paywallContentsByKey,
-  hasPaywallAccess,
-}: Props) {
+export default function FeedDetails({ social }: Props) {
   const [theme] = useTheme();
 
   return (
@@ -36,13 +29,7 @@ export default function FeedDetails({
           </a>
         </div>
       )}
-      {social.type === SocialType.POST && (
-        <FeedSocial
-          social={social}
-          paywallContentsByKey={paywallContentsByKey}
-          hasPaywallAccess={hasPaywallAccess}
-        />
-      )}
+      {social.type === SocialType.POST && <FeedSocial social={social} />}
       {social.type === SocialType.NEWS && <FeedArticle social={social} />}
       {social.type === SocialType.RESEARCH && <FeedResearch social={social} />}
     </div>

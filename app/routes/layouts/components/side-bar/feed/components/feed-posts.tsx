@@ -22,10 +22,10 @@ import type {
   PaywallBlock,
   PaywallContentsByKey,
   SocialBlock,
+  SocialPaywallContent,
 } from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
-import { useFeedStore } from '~/stores/use-feed-store';
 
 import FeedCommentDialog from './feed-actions/components/feed-comment-dialog';
 import FeedCommentMobileDrawer from './feed-actions/components/feed-comment-mobile-drawer';
@@ -50,9 +50,16 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
     postsCursor,
     setPostsCursor,
     setNewPostsCount,
+    paywallContentsByKey,
+    addPaywallContentsByKey,
+    addAllowedPaywallKey,
+    addAllowedPaywallKeys,
+    hasAllowedPaywallKey,
     setListScroll,
     pendingAdjust,
     setPendingAdjust,
+    fullscreen,
+    handleFullscreenChange,
   } = feed;
   const handleClick = (social: ClientSocial) => {
     flushSync(() => {
@@ -75,6 +82,17 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
       if (data.items?.length > 0) {
         addPosts(data.items as ClientSocial[]);
         setPostsCursor(data.cursor || null);
+        if (data.paywallContents && data.paywallContents.length > 0) {
+          const keys: string[] = [];
+          addPaywallContentsByKey(
+            data.paywallContents.reduce((acc, pc) => {
+              acc[pc.key] = pc as SocialPaywallContent;
+              keys.push(pc.key);
+              return acc;
+            }, {} as PaywallContentsByKey),
+          );
+          addAllowedPaywallKeys(keys);
+        }
       } else {
         setPostsCursor(null);
       }
@@ -144,14 +162,6 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   }, [scrollRef]);
 
   // 이미지 풀스크린
-  const {
-    fullscreen,
-    handleFullscreenChange,
-    paywallContentsByKey,
-    addPaywallContentsByKey,
-    hasAllowedPaywallKey,
-    addAllowedPaywallKey,
-  } = useFeedStore();
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
   const handleImageClick = useCallback(
     (url: string) => {

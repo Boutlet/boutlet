@@ -29,8 +29,6 @@ export default memo(function Feed({ feed }: Props) {
     feedTab,
     handleFeedTabChange,
     social,
-    socialPaywallContentsByKey,
-    hasAllowedSocialPaywallKey,
     newPostsCount,
     newInsightsCount,
     setScrollRef,
@@ -156,11 +154,7 @@ export default memo(function Feed({ feed }: Props) {
                   className="px-5 pb-12 @md:px-7 @xl:px-8 @2xl:px-10"
                   key={bts(social._id)}
                 >
-                  <FeedDetails
-                    social={social}
-                    paywallContentsByKey={socialPaywallContentsByKey}
-                    hasPaywallAccess={hasAllowedSocialPaywallKey}
-                  />
+                  <FeedDetails social={social} />
                 </BlurFadeInContent>
               ) : (
                 <>

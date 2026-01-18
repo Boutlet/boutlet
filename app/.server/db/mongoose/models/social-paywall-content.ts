@@ -7,6 +7,7 @@ import socialStructureSchema from './child-schemas/social-structure/social-struc
 
 export interface SocialPaywallContent extends Document<Schema.Types.ObjectId> {
   _id: Schema.Types.ObjectId;
+  ownerId?: string; // PostgreSQL User ID
   socialDocId: Schema.Types.ObjectId; // 어떤 Social의 paywall인지
   key: string; // paywall block key (unique with socialId)
   structure: SocialStructure; // 유료 구조(블록 배열)
@@ -17,6 +18,7 @@ export interface SocialPaywallContent extends Document<Schema.Types.ObjectId> {
 
 const socialPaywallContentSchema = new Schema<SocialPaywallContent>({
   _id: { type: Schema.Types.ObjectId, auto: true },
+  ownerId: { type: String },
   socialDocId: { type: Schema.Types.ObjectId, required: true },
   key: { type: String, required: true },
   structure: { type: socialStructureSchema, required: true },

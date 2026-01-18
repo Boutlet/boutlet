@@ -139,6 +139,7 @@ export const saveSocialDraft = async ({
             updatedAt: new Date(),
           },
           $setOnInsert: {
+            ownerId: userId,
             createdAt: new Date(),
           },
         },

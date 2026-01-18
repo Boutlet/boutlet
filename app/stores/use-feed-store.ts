@@ -62,6 +62,7 @@ interface FeedStore {
   allowedPaywallKeys: Set<string> | null;
   setAllowedPaywallKeys: (value: Set<string> | null) => void;
   addAllowedPaywallKey: (key: string) => void;
+  addAllowedPaywallKeys: (keys: string[]) => void;
   hasAllowedPaywallKey: (key: string) => boolean;
 
   // 인사이트
@@ -183,6 +184,19 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       nextAllowedSocialPaywallKeys.add(key);
       const nextAllowedPaywallKeys = new Set(state.allowedPaywallKeys || []);
       nextAllowedPaywallKeys.add(key);
+      return {
+        allowedSocialPaywallKeys: nextAllowedSocialPaywallKeys,
+        allowedPaywallKeys: nextAllowedPaywallKeys,
+      };
+    }),
+  addAllowedPaywallKeys: (keys: string[]) =>
+    set((state) => {
+      const nextAllowedSocialPaywallKeys = new Set(state.allowedSocialPaywallKeys || []);
+      const nextAllowedPaywallKeys = new Set(state.allowedPaywallKeys || []);
+      keys.forEach((key) => {
+        nextAllowedSocialPaywallKeys.add(key);
+        nextAllowedPaywallKeys.add(key);
+      });
       return {
         allowedSocialPaywallKeys: nextAllowedSocialPaywallKeys,
         allowedPaywallKeys: nextAllowedPaywallKeys,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IoMdCheckmarkCircleOutline } from 'react-icons/io';
+import { MdOutlineSell } from 'react-icons/md';
 
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
@@ -83,7 +84,7 @@ export function PaywallLockedCard({
           <div className="pointer-events-none absolute inset-0">
             {/* 아래로 갈수록 더 가려지게 */}
             <div className="absolute inset-0 backdrop-blur-[2px]" />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-card/60 to-card" />
+            <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/60 to-card" />
           </div>
 
           {/* 하단 안내 */}
@@ -132,11 +133,11 @@ export function PaywallUnlockedView({
     }
   };
   useEffect(() => {
-    if (highlight && block.contentRef && !paywallAccess) {
+    if (showPaidMark && block.contentRef && !paywallAccess) {
       requestAnimationFrame(() => fetchPaywallAccess(bts(block.contentRef)));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlight]);
+  }, [showPaidMark]);
 
   const { copy, isCopied } = useClipboard(1500);
 
@@ -160,7 +161,12 @@ export function PaywallUnlockedView({
                   paidClassName,
                 )}
               >
-                <IoMdCheckmarkCircleOutline className="size-4 text-primary/70" />
+                {paywallAccess && !paywallAccess.metadata.isOwner && (
+                  <IoMdCheckmarkCircleOutline className="size-4 text-primary/70" />
+                )}
+                {paywallAccess && paywallAccess.metadata.isOwner && (
+                  <MdOutlineSell className="size-4 text-primary/70" />
+                )}
               </Button>
             )}
           />
@@ -171,70 +177,106 @@ export function PaywallUnlockedView({
             onClick={(e) => e.stopPropagation()}
           >
             {paywallAccess ? (
-              <>
-                <h1 className="mb-3 text-sm font-semibold">
-                  {t.words.payment}:{' '}
-                  {new Date(paywallAccess?.payment.updatedAt).toLocaleString()}
-                </h1>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-muted-foreground">{t.words.token}</p>
-                    <p className="text-sm text-foreground/80">
-                      {paywallAccess?.payment.token}
-                    </p>
+              paywallAccess.metadata.isOwner ? (
+                <>
+                  <h1 className="mb-3 text-sm font-semibold">{t.words.paywall}</h1>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">{t.words.token}</p>
+                      <p className="text-sm text-foreground/80">{block.config.token}</p>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">{t.words.price}</p>
+                      <p className="text-sm text-foreground/80">{block.config.price}</p>
+                    </div>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-muted-foreground">{t.words.paidAmount}</p>
-                    <p className="text-sm text-foreground/80">
-                      {paywallAccess?.payment.amount}
-                    </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">
+                        {t.words.paymentMethod}
+                      </p>
+                      <p className="text-sm text-foreground/80">x402</p>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">{t.words.network}</p>
+                      <p className="flex items-center text-sm text-foreground/80">
+                        <NetworkIcon
+                          network={block.config.network}
+                          className="mr-1 size-4"
+                        />
+                        {t.networks[block.config.network]}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
+                </>
+              ) : (
+                <>
+                  <h1 className="mb-3 text-sm font-semibold">
+                    {t.words.payment}:{' '}
+                    {new Date(paywallAccess?.payment.updatedAt).toLocaleString()}
+                  </h1>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">{t.words.token}</p>
+                      <p className="text-sm text-foreground/80">
+                        {paywallAccess?.payment.token}
+                      </p>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">
+                        {t.words.paidAmount}
+                      </p>
+                      <p className="text-sm text-foreground/80">
+                        {paywallAccess?.payment.amount}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">
+                        {t.words.paymentMethod}
+                      </p>
+                      <p className="text-sm text-foreground/80">
+                        {paywallAccess?.payment.method}
+                      </p>
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">{t.words.network}</p>
+                      <p className="flex items-center text-sm text-foreground/80">
+                        <NetworkIcon
+                          network={paywallAccess?.payment.network}
+                          className="mr-1 size-4"
+                        />
+                        {t.networks[paywallAccess?.payment.network]}
+                      </p>
+                    </div>
+                  </div>
                   <div className="space-y-0.5">
                     <p className="text-xs text-muted-foreground">
-                      {t.words.paymentMethod}
+                      {t.blockchains.transaction}
                     </p>
-                    <p className="text-sm text-foreground/80">
-                      {paywallAccess?.payment.method}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        className="text-sm text-foreground/80 hover:underline"
+                        to={{
+                          pathname: `/blockchains/explorer/${paywallAccess?.payment.network}/tsx/${paywallAccess?.payment.transactionHash}`,
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {paywallAccess?.metadata.transaction.substring(0, 16)}...
+                      </Link>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="hover:bg-muted/90"
+                        onClick={() => copy(paywallAccess?.metadata.transaction || '')}
+                      >
+                        <CopyCheck className="" isCopied={isCopied} />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-muted-foreground">{t.words.network}</p>
-                    <p className="flex items-center text-sm text-foreground/80">
-                      <NetworkIcon
-                        network={paywallAccess?.payment.network}
-                        className="mr-1 size-4"
-                      />
-                      {t.networks[paywallAccess?.payment.network]}
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-0.5">
-                  <p className="text-xs text-muted-foreground">
-                    {t.blockchains.transaction}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <Link
-                      className="text-sm text-foreground/80 hover:underline"
-                      to={{
-                        pathname: `/blockchains/explorer/${paywallAccess?.payment.network}/tsx/${paywallAccess?.payment.transactionHash}`,
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {paywallAccess?.metadata.transaction.substring(0, 16)}...
-                    </Link>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      className="hover:bg-muted/90"
-                      onClick={() => copy(paywallAccess?.metadata.transaction || '')}
-                    >
-                      <CopyCheck className="" isCopied={isCopied} />
-                    </Button>
-                  </div>
-                </div>
-              </>
+                </>
+              )
             ) : (
               <>
                 <Skeleton className="h-5 w-2/3" />

@@ -74,6 +74,11 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
   socialDoc.status = SocialStatusEnum.PUBLISHED;
   await socialDoc.save();
 
+  // paywall contents 불러오기
+  const paywallContents = await SocialPaywallContentModel().find({
+    socialDocId: socialDoc._id,
+  });
+
   const social = await prisma.$transaction(async (tx) => {
     const soc = await tx.social.update({
       where: { id: socialId },
@@ -84,6 +89,23 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
         publishedAt: now,
       },
     });
+    // paywallContents 있는 경우
+    if (paywallContents.length > 0) {
+      await Promise.all(
+        paywallContents.map((pc) =>
+          tx.socialPaywallAccess.create({
+            data: {
+              userId,
+              socialId: soc.id,
+              socialDocId: pc.socialDocId.toString(),
+              paywallContentDocId: pc._id.toString(),
+              paywallKey: pc.key,
+              metadata: { isOwner: true },
+            },
+          }),
+        ),
+      );
+    }
     // 멘션 처리
     if (mentionHandles.length > 0) {
       const mentionedUsers = (
