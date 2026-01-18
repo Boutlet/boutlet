@@ -13,12 +13,14 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
 
+import useRootLoaderData from '../use-root-loader-data';
 import type { ClientNews, ClientSocial } from './types/feed';
 
 export default function useFeed() {
   const store = useFeedStore();
   const sideBarStore = useSideBarStore();
   const [language] = useLanguage();
+  const { user } = useRootLoaderData();
 
   // 피드 상세
   const {
@@ -268,6 +270,27 @@ export default function useFeed() {
       }
       store.prependPosts(newPosts);
       store.setNewPostsCount(newPosts.length);
+      // 내 포스트인 경우 유료 컨텐츠 자동 로드
+      const myPosts = newPosts.filter((p) => p.author.id === user?.id);
+      if (myPosts.length > 0) {
+        for (const p of myPosts) {
+          const paywallKeys = p.structure.blocks
+            .filter((b) => b.type === 'paywall')
+            .map((b) => b.key);
+          for (const key of paywallKeys) {
+            fetchJson(`/api/socials/${bts(p._id)}/paywalls?key=${key}`)
+              .then((data) => {
+                if (data) {
+                  store.addPaywallContentsByKey({ [key]: data });
+                  store.addAllowedPaywallKey(key);
+                }
+              })
+              .catch((error) => {
+                console.error(error);
+              });
+          }
+        }
+      }
     }
   }, [streamStore]);
 
