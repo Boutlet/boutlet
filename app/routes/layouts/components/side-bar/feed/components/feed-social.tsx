@@ -299,7 +299,7 @@ export default function FeedSocial({
               paywallContentsByKey={paywallContentsByKey}
               hasPaywallAccess={hasPaywallAccess}
               onPaywallPayment={handlePaywallPayment}
-              paidClassName="-right-6"
+              paidClassName="-left-6.5"
             />
           </div>
         ))}

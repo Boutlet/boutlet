@@ -300,6 +300,7 @@ const FeedPostItem = ({
   const showReadMore = clamp && (isClamped === null || isClamped || hasHiddenBlocks);
 
   // BlockView의 내부 PaddingRight 적용을 위해 pl, pr 클래스 분리
+  // NOTE: 현재 showPaidMark 비활성화 이므로 아래 패딩 구분은 의미 없음
   const prClassName = 'pr-4 @sm:pr-5 @2xl:pr-8 @3xl:pr-8.5';
   const plClassName = 'pl-4 @sm:pl-5 @2xl:pl-8 @3xl:pl-8.5';
 
@@ -384,6 +385,7 @@ const FeedPostItem = ({
                   paywallContentsByKey={paywallContentsByKey}
                   hasPaywallAccess={hasPaywallAccess}
                   onPaywallPayment={handlePaywallPayment}
+                  showPaidMark={false}
                   className={prClassName}
                 />
               </div>

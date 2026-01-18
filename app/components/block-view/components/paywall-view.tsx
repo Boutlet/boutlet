@@ -1,14 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IoMdCheckmarkCircleOutline } from 'react-icons/io';
 
+import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
+import Link from '~/components/ui/link';
+import NetworkIcon from '~/components/ui/network-icon';
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components/ui/preview-card';
+import { Skeleton } from '~/components/ui/skeleton';
+import useClipboard from '~/hooks/use-clipboard';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
   PaywallBlock,
   PaywallContentsByKey,
   SocialBlock,
   SocialStructure,
 } from '~/lib/social-note/types/social-block';
-import { cn } from '~/lib/utils';
+import { bts, cn, fetchJson } from '~/lib/utils';
 
 import BlockView from '../block-view';
 
@@ -86,6 +97,7 @@ export function PaywallLockedCard({
 }
 
 export function PaywallUnlockedView({
+  block,
   structure,
   onFullscreen,
   imageMaxH,
@@ -96,6 +108,7 @@ export function PaywallUnlockedView({
   className,
   paidClassName,
 }: {
+  block: PaywallBlock & SocialBlock;
   structure: SocialStructure;
   onFullscreen: (url: string) => void;
   imageMaxH?: number;
@@ -106,39 +119,131 @@ export function PaywallUnlockedView({
   className?: string;
   paidClassName?: string;
 }) {
+  const { t } = useRootLoaderData();
   const [highlight, setHighlight] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  // 모바일: 체크 눌러 하이라이트 켠 뒤, 바깥 탭하면 해제
+
+  const [paywallAccess, setPaywallAccess] = useState<any>(null);
+  const fetchPaywallAccess = async (paywallContentId: string) => {
+    try {
+      const data = await fetchJson(`/api/paywalls/access/${paywallContentId}`);
+      setPaywallAccess(data);
+    } catch (error) {
+      console.error(error);
+    }
+  };
   useEffect(() => {
-    if (!highlight) return;
-    const onDown = (e: PointerEvent) => {
-      const el = rootRef.current;
-      if (!el) return;
-      if (el.contains(e.target as Node)) return;
-      setHighlight(false);
-    };
-    window.addEventListener('pointerdown', onDown, { capture: true });
-    return () =>
-      window.removeEventListener('pointerdown', onDown, { capture: true } as any);
+    if (highlight && block.contentRef && !paywallAccess) {
+      requestAnimationFrame(() => fetchPaywallAccess(bts(block.contentRef)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlight]);
 
+  const { copy, isCopied } = useClipboard(1500);
+
   return (
-    <div ref={rootRef} className={cn('relative', className)}>
+    <div className={cn('relative', className)}>
       {showPaidMark && (
-        <Button
-          variant="ghost"
-          size="icon-xs-tight"
-          className={cn('absolute top-0 right-0 z-10 hover:bg-primary/7', paidClassName)}
-          onMouseEnter={() => setHighlight(true)} // 데스크탑 hover
-          onMouseLeave={() => setHighlight(false)} // 데스크탑 hover out
-          onClick={(e) => {
-            // 모바일 탭 토글
-            e.stopPropagation();
-            setHighlight((v) => !v);
-          }}
-        >
-          <IoMdCheckmarkCircleOutline className="size-4 text-primary/70" />
-        </Button>
+        <PreviewCard open={highlight} onOpenChange={setHighlight}>
+          <PreviewCardTrigger
+            delay={50}
+            onClick={(e) => {
+              e.stopPropagation();
+              setHighlight((v) => !v);
+            }}
+            render={(props) => (
+              <Button
+                {...props}
+                variant="ghost"
+                size="icon-xs-tight"
+                className={cn(
+                  'absolute top-0 right-0 z-10 hover:bg-primary/7',
+                  paidClassName,
+                )}
+              >
+                <IoMdCheckmarkCircleOutline className="size-4 text-primary/70" />
+              </Button>
+            )}
+          />
+          <PreviewCardContent
+            side="bottom"
+            align="end"
+            className="space-y-2.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {paywallAccess ? (
+              <>
+                <h1 className="mb-3 text-sm font-semibold">
+                  {t.words.payment}:{' '}
+                  {new Date(paywallAccess?.payment.updatedAt).toLocaleString()}
+                </h1>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-muted-foreground">{t.words.token}</p>
+                    <p className="text-sm text-foreground/80">
+                      {paywallAccess?.payment.token}
+                    </p>
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-muted-foreground">{t.words.paidAmount}</p>
+                    <p className="text-sm text-foreground/80">
+                      {paywallAccess?.payment.amount}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-muted-foreground">
+                      {t.words.paymentMethod}
+                    </p>
+                    <p className="text-sm text-foreground/80">
+                      {paywallAccess?.payment.method}
+                    </p>
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-muted-foreground">{t.words.network}</p>
+                    <p className="flex items-center text-sm text-foreground/80">
+                      <NetworkIcon
+                        network={paywallAccess?.payment.network}
+                        className="mr-1 size-4"
+                      />
+                      {t.networks[paywallAccess?.payment.network]}
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-xs text-muted-foreground">
+                    {t.blockchains.transaction}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      className="text-sm text-foreground/80 hover:underline"
+                      to={{
+                        pathname: `/blockchains/explorer/${paywallAccess?.payment.network}/tsx/${paywallAccess?.payment.transactionHash}`,
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {paywallAccess?.metadata.transaction.substring(0, 16)}...
+                    </Link>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="hover:bg-muted/90"
+                      onClick={() => copy(paywallAccess?.metadata.transaction || '')}
+                    >
+                      <CopyCheck className="" isCopied={isCopied} />
+                    </Button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-5 w-full" />
+                <Skeleton className="h-5 w-1/3" />
+              </>
+            )}
+          </PreviewCardContent>
+        </PreviewCard>
       )}
       <div
         className={cn({

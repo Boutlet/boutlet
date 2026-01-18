@@ -24,6 +24,7 @@ export default function BlockView({
   paywallContentsByKey,
   hasPaywallAccess,
   onPaywallPayment,
+  showPaidMark,
   className,
   paidClassName,
 }: {
@@ -33,6 +34,7 @@ export default function BlockView({
   paywallContentsByKey?: PaywallContentsByKey;
   hasPaywallAccess?: (key: string) => boolean;
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  showPaidMark?: boolean;
   className?: string;
   paidClassName?: string;
 }) {
@@ -96,12 +98,14 @@ export default function BlockView({
 
       return (
         <PaywallUnlockedView
+          block={pb}
           structure={structure}
           onFullscreen={onFullscreen}
           imageMaxH={imageMaxH}
           paywallContentsByKey={paywallContentsByKey}
           hasPaywallAccess={hasPaywallAccess}
           onPaywallPayment={onPaywallPayment}
+          showPaidMark={showPaidMark}
           className={className}
           paidClassName={paidClassName}
         />

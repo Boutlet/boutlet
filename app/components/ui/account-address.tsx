@@ -18,8 +18,9 @@ export default function AccountAddress({ address }: Props) {
   const { copy, isCopied } = useClipboard(1500);
 
   return (
-    <PreviewCard delay={200}>
+    <PreviewCard>
       <PreviewCardTrigger
+        delay={200}
         render={(props) => (
           <Badge variant="outline" {...props}>
             {address.substring(0, 6)}

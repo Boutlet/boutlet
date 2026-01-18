@@ -20,6 +20,7 @@ import {
   publishSocial,
   removeSocialDraft,
 } from '~/.server/services/socials/social-manage.service';
+import { findSocialPaywallAccess } from '~/.server/services/socials/social-paywall-access.service';
 import { saveSocialDraft } from '~/.server/services/socials/social-save.service';
 import {
   findSocialById,
@@ -151,4 +152,19 @@ export const socialDraftAction = async ({ request, params }: ActionFunctionArgs)
       throw new MethodNotAllowedException();
     }
   }
+};
+
+export const socialPaywallAccessLoader = async ({
+  request,
+  params,
+}: LoaderFunctionArgs) => {
+  const userId = await userIdFromSession(request);
+  if (!userId) {
+    throw new UnauthorizedException();
+  }
+  const paywallContentId = params.paywallContentId;
+  if (!paywallContentId) {
+    throw new InvalidException('Paywall Content ID is required');
+  }
+  return findSocialPaywallAccess(userId, paywallContentId);
 };

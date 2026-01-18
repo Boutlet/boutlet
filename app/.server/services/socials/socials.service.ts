@@ -415,7 +415,6 @@ export const searchNews = async ({
 };
 
 // * 뉴스 소셜 조회: MeiliSearch가 아닌 mongoose에서 직접 ID 리스트로 조회 (PG 데이터 제외)
-
 export const searchNewsByIds = async (ids: string[], orderBy?: OrderBy) => {
   const match: Record<string, any> = {
     _id: { $in: ids.map((id) => new Types.ObjectId(id)) },
@@ -536,6 +535,8 @@ export const findSocialById = async ({
         },
       })
       .lean<Lean<SocialPaywallContent[]>>();
+    // 보호 URL만 Signed URL로 치환
+    await signProtectedImagesInPaywallContents(paywallContents, 120);
   }
 
   return {
