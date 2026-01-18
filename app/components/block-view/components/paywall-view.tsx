@@ -162,10 +162,10 @@ export function PaywallUnlockedView({
                 )}
               >
                 {paywallAccess && !paywallAccess.metadata.isOwner && (
-                  <IoMdCheckmarkCircleOutline className="size-4 text-primary/70" />
+                  <IoMdCheckmarkCircleOutline className="size-3.5 text-primary/70 t:size-4" />
                 )}
                 {paywallAccess && paywallAccess.metadata.isOwner && (
-                  <MdOutlineSell className="size-4 text-primary/70" />
+                  <MdOutlineSell className="size-3.5 text-primary/70 t:size-4" />
                 )}
               </Button>
             )}
