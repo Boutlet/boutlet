@@ -417,7 +417,7 @@ const FeedPostItem = ({
           <div
             ref={ref}
             className={cn(
-              'flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-4 font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-3.25',
+              'flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-normal font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-3.25',
               { 'line-clamp-5': clamp },
             )}
           >
