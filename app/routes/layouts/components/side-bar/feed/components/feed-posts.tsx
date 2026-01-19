@@ -325,6 +325,7 @@ const FeedPostItem = ({
   const prClassName = 'pr-4 @sm:pr-5 @2xl:pr-8 @3xl:pr-8.5';
   const plClassName = 'pl-4 @sm:pl-5 @2xl:pl-8 @3xl:pl-8.5';
 
+  // 결제 함수
   const { paymentPaywallContent } = useX402Payment();
   const handlePaywallPayment = (args: {
     key: string;
@@ -335,6 +336,16 @@ const FeedPostItem = ({
         [args.key]: data,
       });
       addAllowedPaywallKey?.(args.key);
+    });
+  };
+
+  // 403 TTL 만료시 서명 재요청 함수
+  const handleSignPaywallContents = (key: string) => {
+    paymentPaywallContent({ socialId: bts(social._id), key }).then((data) => {
+      addPaywallContentsByKey?.({
+        [key]: data,
+      });
+      addAllowedPaywallKey?.(key);
     });
   };
 
@@ -406,6 +417,7 @@ const FeedPostItem = ({
                   paywallContentsByKey={paywallContentsByKey}
                   hasPaywallAccess={hasPaywallAccess}
                   onPaywallPayment={handlePaywallPayment}
+                  onSignPaywallContents={handleSignPaywallContents}
                   showPaidMark={false}
                   className={prClassName}
                 />

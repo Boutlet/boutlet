@@ -7,12 +7,17 @@ import {
 
 import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
 import SocialModel from '~/.server/db/mongoose/models/social';
-import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
+import SocialPaywallContentModel, {
+  type SocialPaywallContent,
+} from '~/.server/db/mongoose/models/social-paywall-content';
 import prisma from '~/.server/db/prisma/prisma';
 import { NotFoundException } from '~/.server/lib/exceptions';
 import { toJson } from '~/.server/lib/utils';
+import { PROTECTED_RESOURCE_TTL_SEC } from '~/common/config';
+import type { Lean } from '~/common/types';
 import type { PaywallBlock } from '~/lib/social-note/types/social-block';
 
+import { signProtectedImagesInPaywallContents } from '../socials/utils/paywall-signed-url';
 import {
   makeRequirements,
   makeRequirementsHeader,
@@ -66,10 +71,12 @@ export const protectedPaywallContent = async ({
     throw new NotFoundException('Paywall block not found in social structure');
   }
 
-  const paywallContent = await SocialPaywallContentModel().findOne({
-    socialDocId,
-    key,
-  });
+  const paywallContent = await SocialPaywallContentModel()
+    .findOne({
+      socialDocId,
+      key,
+    })
+    .lean<Lean<SocialPaywallContent>>();
   if (!paywallContent) {
     throw new NotFoundException('Paywall content not found after payment');
   }
@@ -86,6 +93,10 @@ export const protectedPaywallContent = async ({
     },
   });
   if (paywallAccess) {
+    await signProtectedImagesInPaywallContents(
+      [paywallContent],
+      PROTECTED_RESOURCE_TTL_SEC,
+    );
     return toJson(paywallContent);
   }
 
@@ -153,6 +164,10 @@ export const protectedPaywallContent = async ({
     });
   });
 
+  await signProtectedImagesInPaywallContents(
+    [paywallContent],
+    PROTECTED_RESOURCE_TTL_SEC,
+  );
   return toJson(paywallContent, {
     status: 200,
     headers: { 'PAYMENT-RESPONSE': settlementHeader },

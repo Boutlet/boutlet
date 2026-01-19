@@ -1,6 +1,6 @@
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 
 import { Skeleton } from '~/components/ui/skeleton';
@@ -56,9 +56,10 @@ function buildSizes(targetW?: number) {
 export const ImageBlockView: React.FC<{
   block: ImageBlock & SocialBlock;
   onFullscreen: (url: string) => void;
+  onSignPaywallContents?: (key?: string) => void;
   maxH?: number;
   className?: string;
-}> = ({ block, onFullscreen, maxH = 400, className }) => {
+}> = ({ block, onFullscreen, onSignPaywallContents, maxH = 400, className }) => {
   const { image, alt, caption, align, style } = block;
   const [loaded, setLoaded] = useState(false);
 
@@ -103,6 +104,17 @@ export const ImageBlockView: React.FC<{
       : hasRatioMeta
         ? { aspectRatio: `${image.width}/${image.height}` } // modern browsers
         : {}),
+  };
+
+  // 에러 발생시 Signed URL 재요청 (최대 2회)
+  const errorCount = useRef(0);
+  const handleError = () => {
+    if (errorCount.current > 1) {
+      setLoaded(true);
+      return;
+    }
+    onSignPaywallContents?.();
+    errorCount.current += 1;
   };
 
   return (
@@ -155,7 +167,7 @@ export const ImageBlockView: React.FC<{
             loading="lazy"
             draggable={false}
             onLoad={() => setLoaded(true)}
-            onError={() => setLoaded(true)} // 에러 나도 placeholder 무한 고정 방지
+            onError={handleError}
             className={cn(
               'relative z-1 block w-full transition-opacity duration-300 select-none',
               loaded ? 'opacity-100' : 'opacity-0',

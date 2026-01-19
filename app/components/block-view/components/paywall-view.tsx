@@ -105,6 +105,7 @@ export function PaywallUnlockedView({
   paywallContentsByKey,
   hasPaywallAccess,
   onPaywallPayment,
+  onSignPaywallContents,
   showPaidMark = true,
   className,
   paidClassName,
@@ -116,6 +117,7 @@ export function PaywallUnlockedView({
   paywallContentsByKey?: PaywallContentsByKey;
   hasPaywallAccess?: (key: string) => boolean;
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  onSignPaywallContents?: (key: string) => void;
   showPaidMark?: boolean;
   className?: string;
   paidClassName?: string;
@@ -140,6 +142,11 @@ export function PaywallUnlockedView({
   }, [showPaidMark]);
 
   const { copy, isCopied } = useClipboard(1500);
+
+  // onSignPaywallContents 함수를 다시 래핑하여 key 고정 전달
+  const handleSignPaywallContents = () => {
+    onSignPaywallContents?.(block.key);
+  };
 
   return (
     <div className={cn('relative', className, { 'mt-9 t:mt-0': showPaidMark })}>
@@ -303,6 +310,7 @@ export function PaywallUnlockedView({
             paywallContentsByKey={paywallContentsByKey}
             hasPaywallAccess={hasPaywallAccess}
             onPaywallPayment={onPaywallPayment}
+            onSignPaywallContents={handleSignPaywallContents}
           />
         ))}
       </div>

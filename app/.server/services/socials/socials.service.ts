@@ -11,6 +11,7 @@ import SocialProviderModel from '~/.server/db/mongoose/models/social-provider';
 import { searchMongoose } from '~/.server/db/mongoose/search';
 import prisma from '~/.server/db/prisma/prisma';
 import { MeiliIndex, search } from '~/.server/lib/meilisearch';
+import { PROTECTED_RESOURCE_TTL_SEC } from '~/common/config';
 import { OrderBy, SocialLang, SocialStatus, type SocialType } from '~/common/constants';
 import type { Lean } from '~/common/types';
 
@@ -238,7 +239,10 @@ export const searchSocials = async ({
       })
       .lean<Lean<SocialPaywallContent[]>>();
     // 보호 URL만 Signed URL로 치환
-    await signProtectedImagesInPaywallContents(paywallContents, 120);
+    await signProtectedImagesInPaywallContents(
+      paywallContents,
+      PROTECTED_RESOURCE_TTL_SEC,
+    );
   }
 
   return {
@@ -536,7 +540,10 @@ export const findSocialById = async ({
       })
       .lean<Lean<SocialPaywallContent[]>>();
     // 보호 URL만 Signed URL로 치환
-    await signProtectedImagesInPaywallContents(paywallContents, 120);
+    await signProtectedImagesInPaywallContents(
+      paywallContents,
+      PROTECTED_RESOURCE_TTL_SEC,
+    );
   }
 
   return {

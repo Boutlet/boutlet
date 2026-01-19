@@ -24,6 +24,7 @@ export default function BlockView({
   paywallContentsByKey,
   hasPaywallAccess,
   onPaywallPayment,
+  onSignPaywallContents,
   showPaidMark,
   className,
   paidClassName,
@@ -34,6 +35,7 @@ export default function BlockView({
   paywallContentsByKey?: PaywallContentsByKey;
   hasPaywallAccess?: (key: string) => boolean;
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  onSignPaywallContents?: (key: string) => void;
   showPaidMark?: boolean;
   className?: string;
   paidClassName?: string;
@@ -59,6 +61,7 @@ export default function BlockView({
           block={block}
           onFullscreen={onFullscreen}
           maxH={imageMaxH}
+          onSignPaywallContents={onSignPaywallContents}
           className={className}
         />
       );
@@ -87,7 +90,7 @@ export default function BlockView({
         return (
           <div
             className={cn(
-              'my-4 rounded-lg border border-border bg-card p-4 text-center text-sm text-muted-foreground',
+              'my-4 rounded-lg border border-border bg-background p-4 text-center text-sm text-muted-foreground',
               className,
             )}
           >
@@ -105,6 +108,7 @@ export default function BlockView({
           paywallContentsByKey={paywallContentsByKey}
           hasPaywallAccess={hasPaywallAccess}
           onPaywallPayment={onPaywallPayment}
+          onSignPaywallContents={onSignPaywallContents}
           showPaidMark={showPaidMark}
           className={className}
           paidClassName={paidClassName}
