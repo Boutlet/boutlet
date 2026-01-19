@@ -6,6 +6,10 @@ import { FaArrowUpLong } from 'react-icons/fa6';
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
 import type { ClientUser } from '~/common/types';
 import BlockView from '~/components/block-view/block-view';
+import {
+  findSecondMediaIndex,
+  flattenBlocksForFeedClamp,
+} from '~/components/block-view/utils/blocks-clamp';
 import { BlurFadeIn } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -61,11 +65,8 @@ export default function FeedCommentDialog({
 }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
+
   // 본문 클램프
-  const blocks = useMemo(() => {
-    const { blocks } = social?.structure || { blocks: [] };
-    return blocks;
-  }, [social]);
   const ref = useRef<HTMLParagraphElement>(null);
   const [isClamped, setIsClamped] = useState<boolean | null>(null);
   const [clamp, setClamp] = useState(true);
@@ -78,22 +79,27 @@ export default function FeedCommentDialog({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const secondImageIndex = (() => {
-    let seen = 0;
-    for (let i = 0; i < blocks.length; i++) {
-      if (blocks[i]?.type === 'image' || blocks[i]?.type === 'paywall') {
-        seen++;
-        if (seen === 2) return i;
-      }
+  const renderBlocks = useMemo(() => {
+    return flattenBlocksForFeedClamp({
+      blocks: (social?.structure.blocks as any as SocialBlock[]) || [],
+      paywallContentsByKey,
+      hasPaywallAccess,
+    });
+  }, [social?.structure.blocks, paywallContentsByKey, hasPaywallAccess]);
+  const secondMediaIndex = useMemo(() => {
+    return findSecondMediaIndex(renderBlocks);
+  }, [renderBlocks]);
+  const clampedBlocks = useMemo(() => {
+    if (!clamp) return renderBlocks;
+    if (secondMediaIndex >= 0) {
+      // "두 번째 이미지/페이월(locked) 블록부터 보이지 않음"
+      return renderBlocks.slice(0, secondMediaIndex);
     }
-    return -1;
-  })();
-  const clampedBlocks =
-    clamp && secondImageIndex >= 0
-      ? blocks.slice(0, secondImageIndex) // 두번째 이미지부터는 전부 숨김
-      : blocks;
-  const visibleBlocks = clamp ? clampedBlocks : blocks;
-  const hasHiddenBlocks = clamp && clampedBlocks.length < blocks.length;
+    return renderBlocks;
+  }, [clamp, renderBlocks, secondMediaIndex]);
+  const visibleBlocks = clamp ? clampedBlocks : renderBlocks;
+  const hasHiddenBlocks = clamp && visibleBlocks.length < renderBlocks.length;
+  // 5줄 초과 clamp + hiddenBlocks 둘 중 하나라도 있으면 readMore 노출
   const showReadMore = clamp && (isClamped === null || isClamped || hasHiddenBlocks);
 
   // * 댓글 목록

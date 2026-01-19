@@ -1,11 +1,23 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
 import BlockView from '~/components/block-view/block-view';
+import {
+  findSecondMediaIndex,
+  flattenBlocksForFeedClamp,
+} from '~/components/block-view/utils/blocks-clamp';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -302,22 +314,27 @@ const FeedPostItem = ({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const secondImageIndex = (() => {
-    let seen = 0;
-    for (let i = 0; i < blocks.length; i++) {
-      if (blocks[i]?.type === 'image' || blocks[i]?.type === 'paywall') {
-        seen++;
-        if (seen === 2) return i;
-      }
+  const renderBlocks = useMemo(() => {
+    return flattenBlocksForFeedClamp({
+      blocks: blocks as any as SocialBlock[],
+      paywallContentsByKey,
+      hasPaywallAccess,
+    });
+  }, [blocks, paywallContentsByKey, hasPaywallAccess]);
+  const secondMediaIndex = useMemo(() => {
+    return findSecondMediaIndex(renderBlocks);
+  }, [renderBlocks]);
+  const clampedBlocks = useMemo(() => {
+    if (!clamp) return renderBlocks;
+    if (secondMediaIndex >= 0) {
+      // "두 번째 이미지/페이월(locked) 블록부터 보이지 않음"
+      return renderBlocks.slice(0, secondMediaIndex);
     }
-    return -1;
-  })();
-  const clampedBlocks =
-    clamp && secondImageIndex >= 0
-      ? blocks.slice(0, secondImageIndex) // 두번째 이미지부터는 전부 숨김
-      : blocks;
-  const visibleBlocks = clamp ? clampedBlocks : blocks;
-  const hasHiddenBlocks = clamp && clampedBlocks.length < blocks.length;
+    return renderBlocks;
+  }, [clamp, renderBlocks, secondMediaIndex]);
+  const visibleBlocks = clamp ? clampedBlocks : renderBlocks;
+  const hasHiddenBlocks = clamp && visibleBlocks.length < renderBlocks.length;
+  // 5줄 초과 clamp + hiddenBlocks 둘 중 하나라도 있으면 readMore 노출
   const showReadMore = clamp && (isClamped === null || isClamped || hasHiddenBlocks);
 
   // BlockView의 내부 PaddingRight 적용을 위해 pl, pr 클래스 분리
