@@ -317,3 +317,18 @@ export function PaywallUnlockedView({
     </div>
   );
 }
+
+export function PaywallLoadFailed({ className }: { className?: string }) {
+  const { t } = useRootLoaderData();
+
+  return (
+    <div
+      className={cn(
+        'my-4 rounded-lg border border-border bg-background p-4 text-center text-sm text-muted-foreground',
+        className,
+      )}
+    >
+      {t.sideBar.feed.paywall.paywallLoadFailed}
+    </div>
+  );
+}

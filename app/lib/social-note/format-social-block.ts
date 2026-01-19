@@ -284,6 +284,8 @@ export function contentBlockToBnBlock(block: ContentBlock, ctx?: BlockConvertCtx
           token: String(pw.config?.token ?? 'USDC'),
           network: String(pw.config?.network ?? 'base'),
           payTo: String(pw.config?.payTo ?? ''),
+          title: String(pw.config?.title ?? ''),
+          contentDescription: String(pw.config?.contentDescription ?? ''),
         },
         content: [],
         children: restoredChildren,

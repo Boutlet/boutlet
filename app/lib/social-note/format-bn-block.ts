@@ -309,6 +309,8 @@ export function bnBlockToContentBlock(block: any): ContentBlock | null {
           token: String(block.props?.token ?? 'USDC') as any,
           network: String(block.props?.network ?? 'base'),
           payTo: String(block.props?.payTo ?? ''),
+          title: String(block.props?.title ?? ''),
+          contentDescription: String(block.props?.contentDescription ?? ''),
         },
         // preview: [{ type: 'text', text: '유료 콘텐츠입니다. 결제 후 열람 가능합니다.' }],
         ...(Object.keys(style).length && { style }),

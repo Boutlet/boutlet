@@ -189,6 +189,8 @@ export interface PaywallConfig {
   token: PayableToken;
   network: string; // 'base' or Network enum string
   payTo: string; // 0x...
+  title?: string;
+  contentDescription?: string;
 }
 
 export interface PaywallBlock {

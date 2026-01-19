@@ -2,6 +2,10 @@ import { en, ja, ko } from '@blocknote/core/locales';
 
 export const enDictionary: typeof en = {
   ...en,
+  toggle_blocks: {
+    ...en.toggle_blocks,
+    add_block_button: 'Click to add content or initialize a Paywall block.',
+  },
 };
 
 export const koDictionary: typeof ko = {
@@ -17,8 +21,17 @@ export const koDictionary: typeof ko = {
       subtext: '이모지를 추가합니다.',
     },
   },
+  toggle_blocks: {
+    ...ko.toggle_blocks,
+    add_block_button: '유료 블록 내용을 추가하거나 초기화하려면 클릭하세요.',
+  },
 };
 
 export const jaDictionary: typeof ja = {
   ...ja,
+  toggle_blocks: {
+    ...ja.toggle_blocks,
+    add_block_button:
+      'コンテンツを追加するか、ペイウォールブロックを初期化するにはクリックしてください。',
+  },
 };

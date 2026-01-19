@@ -242,14 +242,18 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
     });
   };
 
+  // 403 TTL 만료시 서명 재요청 함수
+  const handleSignPaywallContents = (key: string) => {
+    paymentPaywallContent({ socialId: bts(social._id), key }).then((data) => {
+      addPaywallContentsByKey?.({
+        [key]: data,
+      });
+      addAllowedPaywallKey?.(key);
+    });
+  };
+
   // ? Debug
-  useEffect(() => {
-    // console.log('paywallContentsByKey', paywallContentsByKey);
-    // console.log(
-    //   'hasPaywallAccess',
-    //   hasPaywallAccess(Object.keys(paywallContentsByKey || {})[0]),
-    // );
-  }, [paywallContentsByKey]);
+  useEffect(() => {}, []);
 
   return (
     <article className={className} ref={ref}>
@@ -296,6 +300,7 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
               paywallContentsByKey={paywallContentsByKey}
               hasPaywallAccess={hasAllowedSocialPaywallKey}
               onPaywallPayment={handlePaywallPayment}
+              onSignPaywallContents={handleSignPaywallContents}
               paidClassName="-left-0 t:-left-6.5"
             />
           </div>

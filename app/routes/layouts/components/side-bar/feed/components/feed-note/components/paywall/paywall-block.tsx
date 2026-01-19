@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/select';
+import { Separator } from '~/components/ui/separator';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 
 type PayableToken = 'USDC' | 'USDT';
@@ -37,6 +38,8 @@ export const PaywallBlockSpec = createReactBlockSpec(
       token: { default: 'USDC', values: ['USDC'] as PayableToken[] },
       network: { default: Network.BASE, values: [Network.BASE] as string[] },
       payTo: { default: '' },
+      title: { default: '' },
+      contentDescription: { default: '' },
     },
     // inline content (선택)
     content: 'none',
@@ -49,12 +52,16 @@ export const PaywallBlockSpec = createReactBlockSpec(
       const token = String(block.props.token ?? 'USDC') as PayableToken;
       const network = String(block.props.network ?? Network.BASE);
       const payTo = String(block.props.payTo ?? '');
+      const title = String(block.props.title ?? '');
+      const contentDescription = String(block.props.contentDescription ?? '');
       const setProps = (
         next: Partial<{
           price: string;
           token: PayableToken;
           network: Network;
           payTo: string;
+          title: string;
+          contentDescription: string;
         }>,
       ) => {
         // updateBlock으로 props 갱신
@@ -73,7 +80,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
             <div className="flex items-center gap-3">
               {/* price */}
               <div className="flex items-center gap-2">
-                <Label htmlFor="price" className="shrink-0">
+                <Label htmlFor="price" className="min-w-14 shrink-0">
                   {t.words.price}
                 </Label>
                 <NumberInput
@@ -143,15 +150,47 @@ export const PaywallBlockSpec = createReactBlockSpec(
 
             {/* payTo */}
             <div className="mt-3 flex items-center gap-2">
-              <Label htmlFor="payTo" className="shrink-0">
+              <Label htmlFor="payTo" className="min-w-14 shrink-0">
                 {t.words.payTo}
               </Label>
               <Input
                 id="payTo"
                 value={payTo}
                 onChange={(e) => setProps({ payTo: e.target.value })}
-                inputMode="decimal"
+                inputMode="text"
                 placeholder="0x..."
+                className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
+              />
+            </div>
+
+            <Separator className="my-3" />
+
+            {/* title */}
+            <div className="mt-3 flex items-center gap-2">
+              <Label htmlFor="title" className="min-w-14 shrink-0">
+                {t.sideBar.feed.paywall.paywallTitle}
+              </Label>
+              <Input
+                id="title"
+                value={title}
+                onChange={(e) => setProps({ title: e.target.value })}
+                inputMode="text"
+                placeholder={t.sideBar.feed.paywall.paywallTitlePlaceholder}
+                className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
+              />
+            </div>
+
+            {/* contentDescription */}
+            <div className="mt-3 flex items-center gap-2">
+              <Label htmlFor="contentDescription" className="min-w-14 shrink-0">
+                {t.sideBar.feed.paywall.contentDescription}
+              </Label>
+              <Input
+                id="contentDescription"
+                value={contentDescription}
+                onChange={(e) => setProps({ contentDescription: e.target.value })}
+                inputMode="text"
+                placeholder={t.sideBar.feed.paywall.contentDescriptionPlaceholder}
                 className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
               />
             </div>

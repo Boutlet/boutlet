@@ -3,7 +3,6 @@ import type {
   PaywallContentsByKey,
   SocialBlock,
 } from '~/lib/social-note/types/social-block';
-import { cn } from '~/lib/utils';
 
 import { Code } from './components/code-view';
 import { Divider } from './components/divider-view';
@@ -13,7 +12,11 @@ import { Html } from './components/html-view';
 import { ImageBlockView } from './components/image-view';
 import { List } from './components/list-view';
 import { Paragraph } from './components/paragraph-view';
-import { PaywallLockedCard, PaywallUnlockedView } from './components/paywall-view';
+import {
+  PaywallLoadFailed,
+  PaywallLockedCard,
+  PaywallUnlockedView,
+} from './components/paywall-view';
 import { Quote } from './components/quote-view';
 import { VideoBlockView } from './components/video-view';
 
@@ -87,16 +90,7 @@ export default function BlockView({
       const structure = content?.structure;
       // structure가 없으면 (아직 못 불러왔거나 삭제됨) fallback
       if (!structure?.blocks?.length) {
-        return (
-          <div
-            className={cn(
-              'my-4 rounded-lg border border-border bg-background p-4 text-center text-sm text-muted-foreground',
-              className,
-            )}
-          >
-            유료 콘텐츠를 불러올 수 없습니다.
-          </div>
-        );
+        return <PaywallLoadFailed className={className} />;
       }
 
       return (

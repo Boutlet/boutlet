@@ -232,7 +232,7 @@ export default function DefaultLayout() {
         <SocialNoteDialog
           open={socialNoteOpen}
           onOpenChange={handleSocialNoteOpenChange}
-          className="max-h-[calc(100vh-2rem)] min-h-100 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+          className="max-h-[calc(100vh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
         >
           <SocialNote
             className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"

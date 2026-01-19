@@ -145,6 +145,8 @@ const paywallConfigSchema = new Schema(
     token: { type: String, enum: ['USDC', 'USDT'], required: true },
     network: { type: String, required: true },
     payTo: { type: String, default: '' },
+    title: { type: String, default: '' },
+    contentDescription: { type: String, default: '' },
   },
   { _id: false },
 );

@@ -407,6 +407,16 @@ export default function FeedCommentDialog({
     });
   };
 
+  // 403 TTL 만료시 서명 재요청 함수
+  const handleSignPaywallContents = (key: string) => {
+    paymentPaywallContent({ socialId: bts(social._id), key }).then((data) => {
+      addPaywallContentsByKey?.({
+        [key]: data,
+      });
+      addAllowedPaywallKey?.(key);
+    });
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -476,6 +486,7 @@ export default function FeedCommentDialog({
                           paywallContentsByKey={paywallContentsByKey}
                           hasPaywallAccess={hasPaywallAccess}
                           onPaywallPayment={handlePaywallPayment}
+                          onSignPaywallContents={handleSignPaywallContents}
                           showPaidMark={false}
                         />
                       </div>
