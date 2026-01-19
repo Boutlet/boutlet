@@ -15,7 +15,7 @@ import { renderInline } from './inline-view';
 
 type ImgCandidate = { url: string; w: number };
 
-function clamp(n: number, min: number, max: number) {
+export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max);
 }
 

@@ -28,6 +28,7 @@ import { getTimeAgo } from '~/lib/date';
 import type {
   PaywallBlock,
   PaywallContentsByKey,
+  PaywallPreviewsByKey,
   SocialBlock,
 } from '~/lib/social-note/types/social-block';
 import { bts, cn, debounce, fetchJson, formatQuery } from '~/lib/utils';
@@ -47,6 +48,7 @@ interface Props {
   refreshSocial: () => void;
   onImageClick: (url: string) => void;
   paywallContentsByKey?: PaywallContentsByKey;
+  paywallPreviewsByKey?: PaywallPreviewsByKey;
   addPaywallContentsByKey?: (value: PaywallContentsByKey) => void;
   hasPaywallAccess?: (key: string) => boolean;
   addAllowedPaywallKey?: (key: string) => void;
@@ -59,6 +61,7 @@ export default function FeedCommentDialog({
   refreshSocial,
   onImageClick,
   paywallContentsByKey,
+  paywallPreviewsByKey,
   addPaywallContentsByKey,
   hasPaywallAccess,
   addAllowedPaywallKey,
@@ -490,6 +493,7 @@ export default function FeedCommentDialog({
                           onFullscreen={onImageClick}
                           imageMaxH={320}
                           paywallContentsByKey={paywallContentsByKey}
+                          paywallPreviewsByKey={paywallPreviewsByKey}
                           hasPaywallAccess={hasPaywallAccess}
                           onPaywallPayment={handlePaywallPayment}
                           onSignPaywallContents={handleSignPaywallContents}

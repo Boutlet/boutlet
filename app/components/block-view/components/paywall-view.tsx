@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Blurhash } from 'react-blurhash';
 import { IoMdCheckmarkCircleOutline } from 'react-icons/io';
 import { MdOutlineSell } from 'react-icons/md';
 
@@ -16,6 +17,7 @@ import useClipboard from '~/hooks/use-clipboard';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
   PaywallBlock,
+  PaywallContentPreview,
   PaywallContentsByKey,
   SocialBlock,
   SocialStructure,
@@ -23,6 +25,7 @@ import type {
 import { bts, cn, fetchJson } from '~/lib/utils';
 
 import BlockView from '../block-view';
+import { clamp } from './image-view';
 
 export function PaywallLockedCard({
   block,
@@ -33,27 +36,12 @@ export function PaywallLockedCard({
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   className?: string;
 }) {
-  const price = block.config?.price ?? '1';
-  const token = block.config?.token ?? 'USDC';
-  const network = block.config?.network ?? 'base';
-
+  const { config } = block;
   return (
     <div className={cn('my-4', className)}>
       <div className="relative overflow-hidden rounded-xl border border-border bg-card">
         {/* 상단 헤더 */}
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex size-6 items-center justify-center rounded-md bg-muted text-sm">
-              🔒
-            </span>
-            <div className="flex flex-col">
-              <div className="text-sm font-semibold text-foreground">유료 콘텐츠</div>
-              <div className="text-xs text-muted-foreground">
-                {price} {token} · {network}
-              </div>
-            </div>
-          </div>
-
           <button
             type="button"
             className={cn(
@@ -92,6 +80,85 @@ export function PaywallLockedCard({
             결제 완료 후 즉시 열람 가능합니다.
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function PaywallLockedPreviewCard({
+  block,
+  preview,
+  onPaywallPayment,
+  className,
+}: {
+  block: PaywallBlock & SocialBlock;
+  preview: PaywallContentPreview;
+  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
+  className?: string;
+}) {
+  const { t } = useRootLoaderData();
+  const { config } = block;
+  const targetW = preview?.width ? clamp(preview.width, 1, 720) : 720;
+  const maxH = 220;
+  const hasRatioMeta =
+    typeof preview.width === 'number' &&
+    typeof preview.height === 'number' &&
+    preview.width > 0 &&
+    preview.height > 0;
+  const ratio = hasRatioMeta ? preview.height / preview.width : undefined;
+  const naturalH = ratio ? targetW * ratio : undefined;
+  const shouldCover = typeof naturalH === 'number' && naturalH > maxH;
+  const wrapperStyle: React.CSSProperties = {
+    width: `${targetW}px`,
+    maxWidth: '100%',
+    ...(shouldCover
+      ? { height: `${maxH}px` }
+      : hasRatioMeta
+        ? { aspectRatio: `${preview.width}/${preview.height}` } // modern browsers
+        : {}),
+  };
+  return (
+    <div className={cn('my-4', className)}>
+      <div className="relative overflow-hidden rounded-xl bg-card">
+        {preview.type === 'image' && preview.blurhash && (
+          <>
+            <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
+              <Blurhash hash={preview.blurhash} width="100%" height="100%" punch={1} />
+            </div>
+            <div className="absolute top-0 left-0 flex w-full items-center justify-between border-b bg-card/80 px-4 py-3 text-xs text-foreground/60 dark:bg-background/90">
+              <div>
+                <h2 className="text-[17px] font-medium tracking-tight text-foreground">
+                  {config.title || t.sideBar.feed.paywall.paywalledContent}
+                </h2>
+                <div className="mt-0.5 flex items-baseline gap-1">
+                  <h3 className="text-[15px] font-medium text-foreground/75">
+                    {config.price}
+                  </h3>
+                  <h4 className="text-[13px] font-medium text-foreground/75">
+                    {config.token}
+                  </h4>
+                </div>
+              </div>
+              <div>
+                <Button
+                  variant="primary"
+                  className="bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onPaywallPayment?.({ key: block.key, config: block.config });
+                  }}
+                >
+                  {t.sideBar.feed.paywall.payToUnlock}
+                </Button>
+              </div>
+            </div>
+            {config.contentDescription && (
+              <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70">
+                {config.contentDescription}
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );

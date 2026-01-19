@@ -1,6 +1,7 @@
 import type {
   PaywallBlock,
   PaywallContentsByKey,
+  PaywallPreviewsByKey,
   SocialBlock,
 } from '~/lib/social-note/types/social-block';
 
@@ -15,6 +16,7 @@ import { Paragraph } from './components/paragraph-view';
 import {
   PaywallLoadFailed,
   PaywallLockedCard,
+  PaywallLockedPreviewCard,
   PaywallUnlockedView,
 } from './components/paywall-view';
 import { Quote } from './components/quote-view';
@@ -25,6 +27,7 @@ export default function BlockView({
   onFullscreen,
   imageMaxH,
   paywallContentsByKey,
+  paywallPreviewsByKey,
   hasPaywallAccess,
   onPaywallPayment,
   onSignPaywallContents,
@@ -36,6 +39,7 @@ export default function BlockView({
   onFullscreen: (url: string) => void;
   imageMaxH?: number;
   paywallContentsByKey?: PaywallContentsByKey;
+  paywallPreviewsByKey?: PaywallPreviewsByKey;
   hasPaywallAccess?: (key: string) => boolean;
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   onSignPaywallContents?: (key: string) => void;
@@ -77,7 +81,15 @@ export default function BlockView({
       const pb = block as any as PaywallBlock & SocialBlock;
       const allowed = hasPaywallAccess ? hasPaywallAccess(pb.key) : false;
       if (!allowed) {
-        return (
+        const preview = paywallPreviewsByKey?.[pb.key];
+        return preview ? (
+          <PaywallLockedPreviewCard
+            block={pb}
+            preview={preview}
+            onPaywallPayment={onPaywallPayment}
+            className={className}
+          />
+        ) : (
           <PaywallLockedCard
             block={pb}
             onPaywallPayment={onPaywallPayment}

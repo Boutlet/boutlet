@@ -1,4 +1,3 @@
-import { PaywallAccessStatus } from '@prisma/client';
 import { Types } from 'mongoose';
 
 import AssetModel from '~/.server/db/mongoose/models/asset';
@@ -14,7 +13,9 @@ import { MeiliIndex, search } from '~/.server/lib/meilisearch';
 import { PROTECTED_RESOURCE_TTL_SEC } from '~/common/config';
 import { OrderBy, SocialLang, SocialStatus, type SocialType } from '~/common/constants';
 import type { Lean } from '~/common/types';
+import type { PaywallContentPreview } from '~/lib/social-note/types/social-block';
 
+import { buildPaywallContentsAndPreviews } from './utils/build-paywall-contents';
 import { signProtectedImagesInPaywallContents } from './utils/paywall-signed-url';
 
 // * 소셜 검색
@@ -221,23 +222,11 @@ export const searchSocials = async ({
   });
 
   let paywallContents: Lean<SocialPaywallContent[]> = null;
+  let paywallContentPreviews: PaywallContentPreview[] = null;
   if (withPaywallContents && userId) {
-    const paywallAccessList = await prisma.socialPaywallAccess.findMany({
-      where: {
-        userId,
-        socialDocId: { in: merged.map((m) => m._id.toString()) },
-        status: PaywallAccessStatus.active,
-        grantedAt: { lte: new Date() },
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-    });
-    paywallContents = await SocialPaywallContentModel()
-      .find({
-        socialDocId: {
-          $in: paywallAccessList.map((p) => new Types.ObjectId(p.socialDocId)),
-        },
-      })
-      .lean<Lean<SocialPaywallContent[]>>();
+    const res = await buildPaywallContentsAndPreviews({ merged, userId });
+    paywallContents = res.paywallContents;
+    paywallContentPreviews = res.paywallContentPreviews;
     // 보호 URL만 Signed URL로 치환
     await signProtectedImagesInPaywallContents(
       paywallContents,
@@ -247,7 +236,8 @@ export const searchSocials = async ({
 
   return {
     items: merged,
-    paywallContents,
+    paywallContents, // 접근 권한이 있는 유료 컨텐츠
+    paywallContentPreviews, // 접근 권한이 없는 유료 컨텐츠 미리보기
     cursor: searchResult.cursor,
   };
 };
@@ -522,23 +512,11 @@ export const findSocialById = async ({
     ...(pgSocial && { ...pgSocial }),
   };
   let paywallContents: Lean<SocialPaywallContent[]> = null;
+  let paywallContentPreviews: PaywallContentPreview[] = null;
   if (withPaywallContents && userId) {
-    const paywallAccessList = await prisma.socialPaywallAccess.findMany({
-      where: {
-        userId,
-        socialDocId,
-        status: PaywallAccessStatus.active,
-        grantedAt: { lte: new Date() },
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-    });
-    paywallContents = await SocialPaywallContentModel()
-      .find({
-        socialDocId: {
-          $in: paywallAccessList.map((p) => new Types.ObjectId(p.socialDocId)),
-        },
-      })
-      .lean<Lean<SocialPaywallContent[]>>();
+    const res = await buildPaywallContentsAndPreviews({ merged: [merged], userId });
+    paywallContents = res.paywallContents;
+    paywallContentPreviews = res.paywallContentPreviews;
     // 보호 URL만 Signed URL로 치환
     await signProtectedImagesInPaywallContents(
       paywallContents,
@@ -549,6 +527,7 @@ export const findSocialById = async ({
   return {
     social: merged,
     paywallContents,
+    paywallContentPreviews,
   };
 };
 

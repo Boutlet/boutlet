@@ -5,6 +5,7 @@ import { OrderBy, SocialType } from '~/common/constants';
 import { useLanguage } from '~/hooks/use-language';
 import type {
   PaywallContentsByKey,
+  PaywallPreviewsByKey,
   SocialPaywallContent,
 } from '~/lib/social-note/types/social-block';
 import { bts, fetchJson, formatQuery } from '~/lib/utils';
@@ -30,9 +31,10 @@ export default function useFeed() {
     insights: initialInsights,
     news: initialNews,
   } = useDefaultLoaderData();
-  const { social, paywallContents } = socialDetails || {
+  const { social, paywallContents, paywallContentPreviews } = socialDetails || {
     social: null,
     paywallContents: null,
+    paywallContentPreviews: null,
   };
   const socialInitialized = useRef(false); // useEffect 반복 실행 방지
   useEffect(() => {
@@ -53,6 +55,14 @@ export default function useFeed() {
             store.setAllowedSocialPaywallKeys(
               paywallContents ? new Set(paywallContents.map((pc) => pc.key)) : null,
             );
+            store.setSocialPaywallPreviewsByKey(
+              paywallContentPreviews
+                ? (paywallContentPreviews.reduce((acc, pc) => {
+                    acc[pc.key] = pc;
+                    return acc;
+                  }, {} as PaywallPreviewsByKey) as PaywallPreviewsByKey)
+                : null,
+            );
             socialInitialized.current = true;
           }
         })
@@ -69,6 +79,14 @@ export default function useFeed() {
       );
       store.setAllowedSocialPaywallKeys(
         paywallContents ? new Set(paywallContents.map((pc) => pc.key)) : null,
+      );
+      store.setSocialPaywallPreviewsByKey(
+        paywallContentPreviews
+          ? (paywallContentPreviews.reduce((acc, pc) => {
+              acc[pc.key] = pc;
+              return acc;
+            }, {} as PaywallPreviewsByKey) as PaywallPreviewsByKey)
+          : null,
       );
       socialInitialized.current = true;
     }
@@ -123,6 +141,14 @@ export default function useFeed() {
                 }, {} as PaywallContentsByKey),
               );
               store.setAllowedPaywallKeys(new Set(keys));
+            }
+            if (data.paywallContentPreviews && data.paywallContentPreviews.length > 0) {
+              store.setPaywallPreviewsByKey(
+                data.paywallContentPreviews.reduce((acc, pc) => {
+                  acc[pc.key] = pc;
+                  return acc;
+                }, {} as PaywallPreviewsByKey),
+              );
             }
             postsInitialized.current = true;
           }

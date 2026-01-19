@@ -37,6 +37,7 @@ import { getTimeAgo } from '~/lib/date';
 import type {
   PaywallBlock,
   PaywallContentsByKey,
+  PaywallPreviewsByKey,
   SocialBlock,
   SocialPaywallContent,
 } from '~/lib/social-note/types/social-block';
@@ -71,6 +72,8 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
     addAllowedPaywallKey,
     addAllowedPaywallKeys,
     hasAllowedPaywallKey,
+    paywallPreviewsByKey,
+    addPaywallPreviewsByKey,
     setListScroll,
     pendingAdjust,
     setPendingAdjust,
@@ -108,6 +111,14 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
             }, {} as PaywallContentsByKey),
           );
           addAllowedPaywallKeys(keys);
+        }
+        if (data.paywallContentPreviews && data.paywallContentPreviews.length > 0) {
+          addPaywallPreviewsByKey(
+            data.paywallContentPreviews.reduce((acc, pc) => {
+              acc[pc.key] = pc;
+              return acc;
+            }, {} as PaywallPreviewsByKey),
+          );
         }
       } else {
         setPostsCursor(null);
@@ -203,6 +214,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           refreshSocial={refreshSelectedSocial}
           onImageClick={handleImageClick}
           paywallContentsByKey={paywallContentsByKey}
+          paywallPreviewsByKey={paywallPreviewsByKey}
           hasPaywallAccess={hasAllowedPaywallKey}
           addPaywallContentsByKey={addPaywallContentsByKey}
           addAllowedPaywallKey={addAllowedPaywallKey}
@@ -227,6 +239,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
           hasPaywallAccess={hasAllowedPaywallKey}
           addPaywallContentsByKey={addPaywallContentsByKey}
           addAllowedPaywallKey={addAllowedPaywallKey}
+          paywallPreviewsByKey={paywallPreviewsByKey}
           className="cursor-pointer"
         />
       ))}
@@ -259,6 +272,7 @@ interface FeedPostItemProps {
   addPaywallContentsByKey?: (value: PaywallContentsByKey) => void;
   hasPaywallAccess?: (key: string) => boolean;
   addAllowedPaywallKey?: (key: string) => void;
+  paywallPreviewsByKey?: PaywallPreviewsByKey;
   className?: string;
 }
 
@@ -272,6 +286,7 @@ const FeedPostItem = ({
   addPaywallContentsByKey,
   hasPaywallAccess,
   addAllowedPaywallKey,
+  paywallPreviewsByKey,
   className,
 }: FeedPostItemProps) => {
   const { t } = useRootLoaderData();
@@ -432,6 +447,7 @@ const FeedPostItem = ({
                   onFullscreen={onImageClick}
                   imageMaxH={320}
                   paywallContentsByKey={paywallContentsByKey}
+                  paywallPreviewsByKey={paywallPreviewsByKey}
                   hasPaywallAccess={hasPaywallAccess}
                   onPaywallPayment={handlePaywallPayment}
                   onSignPaywallContents={handleSignPaywallContents}

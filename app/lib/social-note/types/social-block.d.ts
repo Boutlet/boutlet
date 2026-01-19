@@ -256,3 +256,20 @@ export type SocialStructureWithPaywalls = {
 };
 
 export type PaywallContentsByKey = Record<string, SocialPaywallContent | undefined>;
+
+export type PaywallContentPreviewType = 'text' | 'image';
+
+export type PaywallContentPreview = {
+  socialDocId: any;
+  key: string;
+  type: PaywallContentPreviewType;
+  // 텍스트 프리뷰일 때
+  textSize?: 'sm' | 'lg';
+  // 이미지 프리뷰일 때
+  blurhash?: string;
+  dominantColorHex?: string;
+  width?: number;
+  height?: number;
+};
+
+export type PaywallPreviewsByKey = Record<string, PaywallContentPreview | undefined>;

@@ -6,7 +6,10 @@ import type {
   ClientSocial,
   ClientSocialDraft,
 } from '~/hooks/use-feed/types/feed';
-import type { PaywallContentsByKey } from '~/lib/social-note/types/social-block';
+import type {
+  PaywallContentsByKey,
+  PaywallPreviewsByKey,
+} from '~/lib/social-note/types/social-block';
 import { bts } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
@@ -31,6 +34,8 @@ interface FeedStore {
   allowedSocialPaywallKeys: Set<string> | null;
   setAllowedSocialPaywallKeys: (value: Set<string> | null) => void;
   hasAllowedSocialPaywallKey: (key: string) => boolean;
+  socialPaywallPreviewsByKey: PaywallPreviewsByKey | null;
+  setSocialPaywallPreviewsByKey: (value: PaywallPreviewsByKey | null) => void;
   fullscreen: boolean;
   handleFullscreenChange: (value: boolean) => void;
 
@@ -64,6 +69,9 @@ interface FeedStore {
   addAllowedPaywallKey: (key: string) => void;
   addAllowedPaywallKeys: (keys: string[]) => void;
   hasAllowedPaywallKey: (key: string) => boolean;
+  paywallPreviewsByKey: PaywallPreviewsByKey | null;
+  setPaywallPreviewsByKey: (value: PaywallPreviewsByKey | null) => void;
+  addPaywallPreviewsByKey: (value: PaywallPreviewsByKey) => void;
 
   // 인사이트
   insights: ClientNews[] | null;
@@ -125,6 +133,8 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     if (!allowedKeys) return false;
     return allowedKeys.has(key);
   },
+  socialPaywallPreviewsByKey: null,
+  setSocialPaywallPreviewsByKey: (value) => set({ socialPaywallPreviewsByKey: value }),
   fullscreen: false,
   handleFullscreenChange: (value) => set({ fullscreen: value }),
 
@@ -207,6 +217,19 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     if (!allowedKeys) return false;
     return allowedKeys.has(key);
   },
+  paywallPreviewsByKey: null,
+  setPaywallPreviewsByKey: (value) => set({ paywallPreviewsByKey: value }),
+  addPaywallPreviewsByKey: (value) =>
+    set((state) => ({
+      socialPaywallPreviewsByKey: {
+        ...(state.socialPaywallPreviewsByKey || {}),
+        ...value,
+      },
+      paywallPreviewsByKey: {
+        ...(state.paywallPreviewsByKey || {}),
+        ...value,
+      },
+    })),
 
   // 인사이트
   insights: null,

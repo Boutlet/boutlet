@@ -70,7 +70,8 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
 
   // 이미지 풀스크린
   const {
-    paywallContentsByKey,
+    socialPaywallContentsByKey,
+    socialPaywallPreviewsByKey,
     addPaywallContentsByKey,
     addAllowedPaywallKey,
     hasAllowedSocialPaywallKey,
@@ -297,7 +298,8 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
               block={b}
               onFullscreen={handleImageClick}
               imageMaxH={480}
-              paywallContentsByKey={paywallContentsByKey}
+              paywallContentsByKey={socialPaywallContentsByKey}
+              paywallPreviewsByKey={socialPaywallPreviewsByKey}
               hasPaywallAccess={hasAllowedSocialPaywallKey}
               onPaywallPayment={handlePaywallPayment}
               onSignPaywallContents={handleSignPaywallContents}
@@ -343,7 +345,8 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
           social={social}
           refreshSocial={refreshSocial}
           onImageClick={handleImageClick}
-          paywallContentsByKey={paywallContentsByKey}
+          paywallContentsByKey={socialPaywallContentsByKey}
+          paywallPreviewsByKey={socialPaywallPreviewsByKey}
           hasPaywallAccess={hasAllowedSocialPaywallKey}
           addPaywallContentsByKey={addPaywallContentsByKey}
           addAllowedPaywallKey={addAllowedPaywallKey}
