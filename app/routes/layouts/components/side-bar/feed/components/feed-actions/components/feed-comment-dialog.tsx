@@ -475,15 +475,15 @@ export default function FeedCommentDialog({
                 )}
               >
                 <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
-                  <p
+                  <div
                     ref={ref}
                     className={cn(
-                      'min-h-10 flex-1 space-y-3 truncate pt-0.5 text-[11px] leading-normal font-normal whitespace-normal text-foreground/80 d:text-[13px] d:leading-3.25',
+                      'min-h-10 flex-1 space-y-3 truncate pt-0.5 leading-normal font-normal whitespace-normal text-foreground/80',
                       { 'line-clamp-3': clamp },
                     )}
                   >
                     {visibleBlocks.map((b, idx) => (
-                      <div key={idx} className="text-sm text-foreground/80">
+                      <div key={idx} className="text-[14px] text-foreground/80">
                         <BlockView
                           key={idx}
                           block={b as SocialBlock}
@@ -497,7 +497,7 @@ export default function FeedCommentDialog({
                         />
                       </div>
                     ))}
-                  </p>
+                  </div>
                 </div>
                 {showReadMore && (
                   <div className="flex w-full justify-start">
