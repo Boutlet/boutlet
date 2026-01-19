@@ -158,7 +158,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                 value={payTo}
                 onChange={(e) => setProps({ payTo: e.target.value })}
                 inputMode="text"
-                placeholder="0x..."
+                placeholder={t.sideBar.feed.paywall.payToPlaceholder}
                 className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
               />
             </div>
@@ -193,6 +193,12 @@ export const PaywallBlockSpec = createReactBlockSpec(
                 placeholder={t.sideBar.feed.paywall.contentDescriptionPlaceholder}
                 className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
               />
+            </div>
+
+            <div className="mt-4 mb-0.5">
+              <i className="text-[14px]! text-muted-foreground">
+                {t.sideBar.feed.paywall.paywallDescription}
+              </i>
             </div>
           </div>
         </ToggleWrapper>

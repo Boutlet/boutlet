@@ -17,7 +17,7 @@ import {
   useEditorChange,
 } from '@blocknote/react';
 import { Loader } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LuRefreshCw } from 'react-icons/lu';
 
 import { Button } from '~/components/ui/button';
@@ -157,34 +157,46 @@ export default function SocialNote({
     debounceMs: 200,
   });
 
+  const isProcessingRef = useRef(false);
+  const languageRef = useRef(language);
+  useEffect(() => {
+    isProcessingRef.current = isProcessing;
+  }, [isProcessing]);
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
   // 초안 저장
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
     if (data.message) console.error(data.message);
     if (data.items && data.items.length > 0) {
-      setLastUpdatedAt(data.items[0].updatedAt);
+      setLastUpdatedAt(new Date(data.items[0].updatedAt));
     }
   });
-  const saveSocial = async (nextBlocks: BNBlock[]) => {
-    if (isProcessing) return;
-    // console.log('BN Blocks', nextBlocks);
-    const { structure, paywallContents } = blockNoteToSocialStructure(nextBlocks);
-    const payload = {
-      structure,
-      paywallContents,
-      lang: language,
-    };
-    // console.log('payload', payload);
-    fetcher.submit(payload as any, {
-      action: `/api/socials/drafts${draft?.id ? `/${draft.id}` : ''}`,
-      method: draft?.id ? 'PUT' : 'POST',
-      encType: 'application/json',
-    });
-  };
-  const handleSaveSocial = debounce(() => {
-    if (isProcessing) return;
-    const blocks = editor.document as unknown as BNBlock[];
-    saveSocial(blocks);
-  }, 1_000);
+  const saveSocial = useCallback(
+    async (nextBlocks: BNBlock[]) => {
+      if (isProcessingRef.current) return;
+      const { structure, paywallContents } = blockNoteToSocialStructure(nextBlocks);
+      const payload = { structure, paywallContents, lang: languageRef.current };
+      fetcher.submit(payload as any, {
+        action: `/api/socials/drafts${draft?.id ? `/${draft.id}` : ''}`,
+        method: draft?.id ? 'PUT' : 'POST',
+        encType: 'application/json',
+      });
+    },
+    [fetcher, draft?.id],
+  );
+  const handleSaveSocial = useMemo(
+    () =>
+      debounce(() => {
+        if (isProcessingRef.current) return;
+        const blocks = editorRef.current?.document as unknown as BNBlock[];
+        if (!blocks) return;
+        saveSocial(blocks);
+      }, 1_000),
+
+    [saveSocial],
+  );
   useEditorChange(() => {
     handleSaveSocial();
   }, editor);
