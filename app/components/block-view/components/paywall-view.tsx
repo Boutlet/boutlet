@@ -109,7 +109,7 @@ export function PaywallLockedPreviewCard({
   const naturalH = ratio ? targetW * ratio : undefined;
   const shouldCover = typeof naturalH === 'number' && naturalH > maxH;
   const wrapperStyle: React.CSSProperties = {
-    width: `${targetW}px`,
+    width: '100%',
     maxWidth: '100%',
     ...(shouldCover
       ? { height: `${maxH}px` }
@@ -130,21 +130,26 @@ export function PaywallLockedPreviewCard({
               {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
               {preview.type === 'image-and-text' && (
                 <div className="absolute inset-4 top-20 space-y-2.25">
-                  <div className="h-3 w-[92%] rounded bg-background/50" />
-                  <div className="h-3 w-[66%] rounded bg-background/50" />
-                  <div className="h-3 w-[78%] rounded bg-background/50" />
-                  {preview.textSize === 'lg' && (
+                  {preview.textSize === 'lg' ? (
                     <>
+                      <div className="h-3 w-[92%] rounded bg-background/50" />
+                      <div className="h-3 w-[66%] rounded bg-background/50" />
+                      <div className="h-3 w-[78%] rounded bg-background/50" />
                       <div className="h-3 w-[80%] rounded bg-background/50" />
                       <div className="h-3 w-[50%] rounded bg-background/50" />
+                    </>
+                  ) : (
+                    <>
+                      <div className="h-4 w-[82%] rounded bg-background/50" />
+                      <div className="h-4 w-[68%] rounded bg-background/50" />
+                      <div className="h-4 w-[46%] rounded bg-background/50" />
                     </>
                   )}
                 </div>
               )}
               {/* blur/gradient overlay */}
-              <div className="pointer-events-none absolute inset-0">
-                {/* 아래로 갈수록 더 가려지게 */}
-                <div className="absolute inset-0 backdrop-blur-[2px]" />
+              <div className="pointer-events-none absolute inset-0 rounded-xl">
+                <div className="absolute inset-1 backdrop-blur-[2px]" />
                 <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
               </div>
 
