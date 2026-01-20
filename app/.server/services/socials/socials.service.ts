@@ -223,15 +223,17 @@ export const searchSocials = async ({
 
   let paywallContents: Lean<SocialPaywallContent[]> = null;
   let paywallContentPreviews: PaywallContentPreview[] = null;
-  if (withPaywallContents && userId) {
+  if (withPaywallContents) {
     const res = await buildPaywallContentsAndPreviews({ merged, userId });
     paywallContents = res.paywallContents;
     paywallContentPreviews = res.paywallContentPreviews;
     // 보호 URL만 Signed URL로 치환
-    await signProtectedImagesInPaywallContents(
-      paywallContents,
-      PROTECTED_RESOURCE_TTL_SEC,
-    );
+    if (paywallContents && paywallContents.length > 0) {
+      await signProtectedImagesInPaywallContents(
+        paywallContents,
+        PROTECTED_RESOURCE_TTL_SEC,
+      );
+    }
   }
 
   return {
@@ -513,15 +515,17 @@ export const findSocialById = async ({
   };
   let paywallContents: Lean<SocialPaywallContent[]> = null;
   let paywallContentPreviews: PaywallContentPreview[] = null;
-  if (withPaywallContents && userId) {
+  if (withPaywallContents) {
     const res = await buildPaywallContentsAndPreviews({ merged: [merged], userId });
     paywallContents = res.paywallContents;
     paywallContentPreviews = res.paywallContentPreviews;
     // 보호 URL만 Signed URL로 치환
-    await signProtectedImagesInPaywallContents(
-      paywallContents,
-      PROTECTED_RESOURCE_TTL_SEC,
-    );
+    if (paywallContents && paywallContents.length > 0) {
+      await signProtectedImagesInPaywallContents(
+        paywallContents,
+        PROTECTED_RESOURCE_TTL_SEC,
+      );
+    }
   }
 
   return {

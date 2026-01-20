@@ -257,7 +257,7 @@ export type SocialStructureWithPaywalls = {
 
 export type PaywallContentsByKey = Record<string, SocialPaywallContent | undefined>;
 
-export type PaywallContentPreviewType = 'text' | 'image';
+export type PaywallContentPreviewType = 'text' | 'image' | 'image-and-text';
 
 export type PaywallContentPreview = {
   socialDocId: any;

@@ -26,7 +26,8 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     lang: language,
     orderBy: OrderBy.DESC,
     limit: 20,
-    ...(userId && { userId, withPaywallContents: true }),
+    withPaywallContents: true,
+    userId,
   });
   const insights = searchNews({
     types: [SocialType.RESEARCH],

@@ -45,7 +45,8 @@ export const socialListLoader = async ({ request }: LoaderFunctionArgs) => {
     symbols,
     ...(from && { from: Number(from) }),
     ...(to && { to: Number(to) }),
-    ...(userId && { withPaywallContents: true, userId }),
+    withPaywallContents: true,
+    userId,
   });
 };
 

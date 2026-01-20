@@ -99,27 +99,50 @@ const blockLineCount = (block: any): number => {
   }
 };
 
+const isTextualBlockType = (type?: string) => {
+  // “텍스트 요소가 있다” 판단용 (내용은 읽지 않음)
+  switch (type) {
+    case 'paragraph':
+    case 'heading':
+    case 'quote':
+    case 'list':
+    case 'code':
+    case 'html':
+    case 'table': // 원치 않으면 빼도 됨
+      return true;
+    default:
+      return false;
+  }
+};
+
 const makePreviewFromPaywallContent = (
   doc: Lean<SocialPaywallContent>,
 ): PaywallContentPreview => {
   const blocks = doc?.structure?.blocks ?? [];
 
-  // 정책: 이미지가 하나라도 있으면 image
+  // 1) 이미지 1개라도 있으면 “대표 이미지 메타”는 첫 이미지로 잡기
+  let firstImageBlock: any | null = null;
+  let hasTextual = false;
+
   for (const b of blocks) {
-    if (b?.type === 'image' && b?.image) {
-      return {
-        socialDocId: doc.socialDocId,
-        key: doc.key,
-        type: 'image',
-        blurhash: b.image.blurhash,
-        dominantColorHex: b.image.dominantColorHex,
-        width: b.image.width,
-        height: b.image.height,
-      };
+    if (!b) continue;
+
+    if (!firstImageBlock && b.type === 'image' && b.image) {
+      firstImageBlock = b;
+      // NOTE: break 하지 말고 textual도 같이 체크해야 하므로 계속 순회
     }
+
+    if (!hasTextual && isTextualBlockType(b.type)) {
+      hasTextual = true;
+    }
+
+    // 둘 다 충족되면 더 볼 필요 없음
+    if (firstImageBlock && hasTextual) break;
   }
 
-  // 이미지 없으면 text
+  const hasImage = !!firstImageBlock;
+
+  // 2) textSize 계산 (text / image-and-text에서 사용 가능)
   const blockCount = blocks.length;
   let isLg = blockCount >= 4;
 
@@ -132,12 +155,45 @@ const makePreviewFromPaywallContent = (
     }
   }
 
+  // 3) 타입 결정
+  if (hasImage) {
+    const base = {
+      socialDocId: doc.socialDocId,
+      key: doc.key,
+      blurhash: firstImageBlock?.image?.blurhash,
+      dominantColorHex: firstImageBlock?.image?.dominantColorHex,
+      width: firstImageBlock?.image?.width,
+      height: firstImageBlock?.image?.height,
+    } satisfies Omit<PaywallContentPreview, 'type' | 'textSize'>;
+
+    if (hasTextual) {
+      return {
+        ...base,
+        type: 'image-and-text',
+        textSize: isLg ? 'lg' : 'sm', // 같이 보여줄 스켈레톤 크기
+      };
+    }
+
+    return {
+      ...base,
+      type: 'image',
+    };
+  }
+
+  // 4) 이미지 없으면 text
   return {
     socialDocId: doc.socialDocId,
     key: doc.key,
     type: 'text',
     textSize: isLg ? 'lg' : 'sm',
   };
+};
+
+const chunk = <T>(arr: T[], size: number): T[][] => {
+  if (size <= 0) return [arr];
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
 };
 
 /**
@@ -148,85 +204,110 @@ const makePreviewFromPaywallContent = (
  */
 export const buildPaywallContentsAndPreviews = async (args: {
   merged: MergedSocialLike[];
-  userId: string;
+  userId?: string | null;
 }): Promise<BuildPaywallResult> => {
-  const { merged, userId } = args;
+  const { merged } = args;
+  const userId = args.userId ?? undefined;
 
-  const paywallPairs = collectPaywallPairs(merged);
-  if (paywallPairs.length === 0) {
+  const paywallPairsRaw = collectPaywallPairs(merged);
+  if (paywallPairsRaw.length === 0) {
     return { paywallContents: [], paywallContentPreviews: [] };
   }
 
-  // Access lookup
-  const paywallAccessList = await prisma.socialPaywallAccess.findMany({
-    where: {
-      userId,
-      socialDocId: { in: [...new Set(paywallPairs.map((p) => p.socialDocId))] },
-      status: PaywallAccessStatus.active,
-      grantedAt: { lte: new Date() },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-    },
-    select: {
-      socialDocId: true,
-      paywallKey: true,
-      paywallContentDocId: true,
-    },
-  });
+  // 같은 소셜에서 같은 key가 중복으로 등장할 수 있으니 dedupe
+  const paywallPairs = (() => {
+    const seen = new Set<string>();
+    const out: PaywallPair[] = [];
+    for (const p of paywallPairsRaw) {
+      const k = `${p.socialDocId}:${p.key}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(p);
+    }
+    return out;
+  })();
+
+  // 1) 로그인 상태에서만 access 조회
+  const paywallAccessList = userId
+    ? await prisma.socialPaywallAccess.findMany({
+        where: {
+          userId,
+          socialDocId: { in: [...new Set(paywallPairs.map((p) => p.socialDocId))] },
+          status: PaywallAccessStatus.active,
+          grantedAt: { lte: new Date() },
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+        select: {
+          socialDocId: true,
+          paywallKey: true,
+          paywallContentDocId: true,
+        },
+      })
+    : [];
 
   const accessKeySet = new Set(
     paywallAccessList.map((a) => `${a.socialDocId}:${a.paywallKey}`),
   );
 
-  // granted contents: paywallContentDocId로 정확 조회
-  const grantedIds = paywallAccessList
-    .map((a) => a.paywallContentDocId)
-    .filter(Boolean)
-    .map((id) => new Types.ObjectId(id));
+  // 2) 로그인 상태에서만 paywallContents 조회 (비로그인은 항상 빈 배열)
+  const grantedIds = userId
+    ? paywallAccessList
+        .map((a) => a.paywallContentDocId)
+        .filter(Boolean)
+        .map((id) => new Types.ObjectId(id))
+    : [];
 
-  const paywallContents =
-    grantedIds.length > 0
+  const paywallContents: Lean<SocialPaywallContent[]> =
+    userId && grantedIds.length > 0
       ? await SocialPaywallContentModel()
           .find({ _id: { $in: grantedIds } })
           .lean<Lean<SocialPaywallContent[]>>()
       : ([] as any);
 
-  // denied pairs
-  const deniedPairs = paywallPairs.filter(
-    (p) => !accessKeySet.has(`${p.socialDocId}:${p.key}`),
-  );
+  // 3) deniedPairs
+  const deniedPairs = userId
+    ? paywallPairs.filter((p) => !accessKeySet.has(`${p.socialDocId}:${p.key}`))
+    : paywallPairs;
 
   if (deniedPairs.length === 0) {
     return { paywallContents, paywallContentPreviews: [] };
   }
 
-  // denied previews: 필요한 socialDocId들만 로드 후 key로 매칭
-  const deniedSocialDocIds = [...new Set(deniedPairs.map((p) => p.socialDocId))].map(
-    (id) => new Types.ObjectId(id),
-  );
+  // 4) deniedDocs는 (socialDocId + key)로 정확히 좁혀서 조회 (OR chunking)
+  const OR_CHUNK_SIZE = 200; // 너무 커지면 Mongo query 제한/성능 이슈가 생길 수 있어 보수적으로
+  const deniedDocsAll: Lean<SocialPaywallContent[]> = [];
 
-  const deniedDocs = await SocialPaywallContentModel()
-    .find({ socialDocId: { $in: deniedSocialDocIds } })
-    // preview 생성에 필요한 최소 필드만
-    .select(
-      [
-        'socialDocId',
-        'key',
-        // structure 내에서는 "라인 수 판단용" + "이미지 메타"만
-        'structure.blocks.type',
-        'structure.blocks.children',
-        'structure.blocks.items',
-        'structure.blocks.code',
-        'structure.blocks.html',
-        'structure.blocks.image.blurhash',
-        'structure.blocks.image.width',
-        'structure.blocks.image.height',
-        'structure.blocks.image.dominantColorHex',
-      ].join(' '),
-    )
-    .lean<Lean<SocialPaywallContent[]>>();
+  const deniedPairsObjId = deniedPairs.map((p) => ({
+    socialDocId: new Types.ObjectId(p.socialDocId),
+    key: p.key,
+  }));
+
+  for (const c of chunk(deniedPairsObjId, OR_CHUNK_SIZE)) {
+    const docs = await SocialPaywallContentModel()
+      .find({ $or: c })
+      .select(
+        [
+          'socialDocId',
+          'key',
+          // structure 내에서는 "라인 수 판단용" + "이미지 메타"만
+          'structure.blocks.type',
+          'structure.blocks.children',
+          'structure.blocks.items',
+          'structure.blocks.code',
+          'structure.blocks.html',
+          'structure.blocks.image.blurhash',
+          'structure.blocks.image.width',
+          'structure.blocks.image.height',
+          'structure.blocks.image.dominantColorHex',
+        ].join(' '),
+      )
+      .lean<Lean<SocialPaywallContent[]>>();
+
+    deniedDocsAll.push(...docs);
+  }
 
   const map = new Map<string, Lean<SocialPaywallContent>>();
-  for (const d of deniedDocs) {
+  for (const d of deniedDocsAll) {
     map.set(`${d.socialDocId.toString()}:${d.key}`, d);
   }
 

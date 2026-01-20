@@ -119,46 +119,71 @@ export function PaywallLockedPreviewCard({
   };
   return (
     <div className={cn('my-4', className)}>
-      <div className="relative overflow-hidden rounded-xl bg-card">
-        {preview.type === 'image' && preview.blurhash && (
-          <>
-            <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
-              <Blurhash hash={preview.blurhash} width="100%" height="100%" punch={1} />
-            </div>
-            <div className="absolute top-0 left-0 flex w-full items-center justify-between border-b bg-card/80 px-4 py-3 text-xs text-foreground/60 dark:bg-background/90">
-              <div>
-                <h2 className="text-[17px] font-medium tracking-tight text-foreground">
-                  {config.title || t.sideBar.feed.paywall.paywalledContent}
-                </h2>
-                <div className="mt-0.5 flex items-baseline gap-1">
-                  <h3 className="text-[15px] font-medium text-foreground/75">
-                    {config.price}
-                  </h3>
-                  <h4 className="text-[13px] font-medium text-foreground/75">
-                    {config.token}
-                  </h4>
+      <div className="relative overflow-hidden rounded-xl border bg-card">
+        {(preview.type === 'image' || preview.type === 'image-and-text') &&
+          preview.blurhash && (
+            <>
+              <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
+                <Blurhash hash={preview.blurhash} width="100%" height="100%" punch={1} />
+              </div>
+
+              {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
+              {preview.type === 'image-and-text' && (
+                <div className="absolute inset-4 top-20 space-y-2.25">
+                  <div className="h-3 w-[92%] rounded bg-background/50" />
+                  <div className="h-3 w-[66%] rounded bg-background/50" />
+                  <div className="h-3 w-[78%] rounded bg-background/50" />
+                  {preview.textSize === 'lg' && (
+                    <>
+                      <div className="h-3 w-[80%] rounded bg-background/50" />
+                      <div className="h-3 w-[50%] rounded bg-background/50" />
+                    </>
+                  )}
+                </div>
+              )}
+              {/* blur/gradient overlay */}
+              <div className="pointer-events-none absolute inset-0">
+                {/* 아래로 갈수록 더 가려지게 */}
+                <div className="absolute inset-0 backdrop-blur-[2px]" />
+                <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
+              </div>
+
+              <div className="absolute top-0 left-0 flex w-full items-center justify-between border-b bg-background/90 px-4 py-3 text-xs text-foreground/60">
+                <div className="z-1">
+                  <h2 className="text-[17px] font-medium tracking-tight text-foreground">
+                    {config.title || t.sideBar.feed.paywall.paywalledContent}
+                  </h2>
+                  <div className="mt-0.5 flex items-baseline gap-1">
+                    <h3 className="text-[15px] font-medium text-foreground/75">
+                      {config.price}
+                    </h3>
+                    <h4 className="text-[13px] font-medium text-foreground/75">
+                      {config.token}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="z-1">
+                  <Button
+                    variant="primary"
+                    className="bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPaywallPayment?.({ key: block.key, config: block.config });
+                    }}
+                  >
+                    {t.sideBar.feed.paywall.payToUnlock}
+                  </Button>
                 </div>
               </div>
-              <div>
-                <Button
-                  variant="primary"
-                  className="bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onPaywallPayment?.({ key: block.key, config: block.config });
-                  }}
-                >
-                  {t.sideBar.feed.paywall.payToUnlock}
-                </Button>
-              </div>
-            </div>
-            {config.contentDescription && (
-              <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70">
-                {config.contentDescription}
-              </div>
-            )}
-          </>
-        )}
+
+              {config.contentDescription && (
+                <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
+                  {config.contentDescription}
+                </div>
+              )}
+            </>
+          )}
       </div>
     </div>
   );
