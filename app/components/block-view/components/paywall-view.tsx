@@ -3,8 +3,10 @@ import { Blurhash } from 'react-blurhash';
 import { IoMdCheckmarkCircleOutline } from 'react-icons/io';
 import { MdOutlineSell } from 'react-icons/md';
 
+import { Currency } from '~/common/config';
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
+import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import {
@@ -14,6 +16,7 @@ import {
 } from '~/components/ui/preview-card';
 import { Skeleton } from '~/components/ui/skeleton';
 import useClipboard from '~/hooks/use-clipboard';
+import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
   PaywallBlock,
@@ -22,68 +25,10 @@ import type {
   SocialBlock,
   SocialStructure,
 } from '~/lib/social-note/types/social-block';
-import { bts, cn, fetchJson } from '~/lib/utils';
+import { bts, cn, fetchJson, toComma } from '~/lib/utils';
 
 import BlockView from '../block-view';
 import { clamp } from './image-view';
-
-export function PaywallLockedCard({
-  block,
-  onPaywallPayment,
-  className,
-}: {
-  block: PaywallBlock & SocialBlock;
-  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
-  className?: string;
-}) {
-  const { config } = block;
-  return (
-    <div className={cn('my-4', className)}>
-      <div className="relative overflow-hidden rounded-xl border border-border bg-card">
-        {/* 상단 헤더 */}
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <button
-            type="button"
-            className={cn(
-              'rounded-lg px-3 py-2 text-sm font-semibold',
-              'bg-foreground text-background hover:opacity-90',
-            )}
-            onClick={(e) => {
-              e.stopPropagation();
-              onPaywallPayment?.({ key: block.key, config: block.config });
-            }}
-          >
-            결제하고 열람
-          </button>
-        </div>
-
-        {/* body: preview 없이 "잠금 영역"만 표현 */}
-        <div className="relative px-4 py-4">
-          {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
-          <div className="space-y-2">
-            <div className="h-3 w-[92%] rounded bg-muted" />
-            <div className="h-3 w-[86%] rounded bg-muted" />
-            <div className="h-3 w-[78%] rounded bg-muted" />
-            <div className="h-3 w-[90%] rounded bg-muted" />
-            <div className="h-3 w-[70%] rounded bg-muted" />
-          </div>
-
-          {/* blur/gradient overlay */}
-          <div className="pointer-events-none absolute inset-0">
-            {/* 아래로 갈수록 더 가려지게 */}
-            <div className="absolute inset-0 backdrop-blur-[2px]" />
-            <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/60 to-card" />
-          </div>
-
-          {/* 하단 안내 */}
-          <div className="relative mt-4 rounded-lg border border-dashed border-border bg-background/50 p-3 text-xs text-muted-foreground">
-            결제 완료 후 즉시 열람 가능합니다.
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function PaywallLockedPreviewCard({
   block,
@@ -92,19 +37,20 @@ export function PaywallLockedPreviewCard({
   className,
 }: {
   block: PaywallBlock & SocialBlock;
-  preview: PaywallContentPreview;
+  preview?: PaywallContentPreview;
   onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   className?: string;
 }) {
   const { t } = useRootLoaderData();
+  const [currency] = useCurrency();
   const { config } = block;
   const targetW = preview?.width ? clamp(preview.width, 1, 720) : 720;
   const maxH = 220;
   const hasRatioMeta =
-    typeof preview.width === 'number' &&
-    typeof preview.height === 'number' &&
-    preview.width > 0 &&
-    preview.height > 0;
+    typeof preview?.width === 'number' &&
+    typeof preview?.height === 'number' &&
+    preview?.width > 0 &&
+    preview?.height > 0;
   const ratio = hasRatioMeta ? preview.height / preview.width : undefined;
   const naturalH = ratio ? targetW * ratio : undefined;
   const shouldCover = typeof naturalH === 'number' && naturalH > maxH;
@@ -117,78 +63,101 @@ export function PaywallLockedPreviewCard({
         ? { aspectRatio: `${preview.width}/${preview.height}` } // modern browsers
         : {}),
   };
+  const maxDecimals = currency === Currency.JPY ? 2 : 1;
+
   return (
     <div className={cn('my-4', className)}>
-      <div className="relative overflow-hidden rounded-xl border bg-card">
-        {(preview.type === 'image' || preview.type === 'image-and-text') &&
-          preview.blurhash && (
-            <>
-              <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
-                <Blurhash hash={preview.blurhash} width="100%" height="100%" punch={1} />
+      <div className="relative overflow-hidden rounded-xl border bg-card select-none">
+        {preview?.blurhash ? (
+          <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
+            <Blurhash hash={preview.blurhash} width="100%" height="100%" punch={1} />
+          </div>
+        ) : (
+          <div className="bg-foreground/30 dark:bg-accent" style={{ height: maxH }} />
+        )}
+
+        {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
+        {(preview?.type === 'image-and-text' || preview?.type === 'text') && (
+          <div
+            className={cn('absolute inset-4 top-20', {
+              'space-y-2.25': preview.textSize === 'lg',
+              'space-y-2.5': preview.textSize !== 'lg',
+            })}
+          >
+            {preview.textSize === 'lg' ? (
+              <>
+                <div className="h-3 w-[92%] rounded bg-background/50" />
+                <div className="h-3 w-[66%] rounded bg-background/50" />
+                <div className="h-3 w-[82%] rounded bg-background/50" />
+                <div className="h-3 w-[75%] rounded bg-background/50" />
+              </>
+            ) : (
+              <>
+                <div className="mt-1 h-4 w-[82%] rounded bg-background/50" />
+                <div className="h-4 w-[68%] rounded bg-background/50" />
+                <div className="h-4 w-[46%] rounded bg-background/50" />
+              </>
+            )}
+          </div>
+        )}
+        {/* blur/gradient overlay */}
+        <div className="pointer-events-none absolute inset-0 rounded-xl">
+          <div className="absolute inset-1 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
+        </div>
+
+        <div className="absolute top-0 left-0 flex w-full flex-col items-start justify-between gap-0.5 border-b bg-background/90 px-4 py-3 text-xs text-foreground/60 @md:flex-row @md:items-center @md:gap-2">
+          <div className="z-1">
+            <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
+              {config.title || t.sideBar.feed.paywall.paywalledContent}
+            </h2>
+            <div className="mt-0.5 flex items-center gap-1">
+              <NetworkIcon network={config.network} className="size-4" />
+              <div className="flex items-baseline gap-0.75">
+                <h3 className="text-[15px] font-medium text-foreground/75">
+                  {toComma(config.price)}
+                </h3>
+                <h4 className="text-[13px] font-medium text-foreground/75">
+                  {config.token}
+                </h4>
+                {currency !== Currency.USD && (
+                  <p className="ml-0.75 text-[11px] text-muted-foreground/85">
+                    (
+                    <FiatDecimalsValue
+                      value={Number(config.price)}
+                      quote={config.token}
+                      className="px-px text-sm text-muted-foreground/85"
+                      symbolClassName="text-[11px]"
+                      valueClassName="text-[13px]"
+                      decimalsClassName="text-[13px]"
+                      maxDecimals={maxDecimals}
+                    />
+                    )
+                  </p>
+                )}
               </div>
+            </div>
+          </div>
 
-              {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
-              {preview.type === 'image-and-text' && (
-                <div className="absolute inset-4 top-20 space-y-2.25">
-                  {preview.textSize === 'lg' ? (
-                    <>
-                      <div className="h-3 w-[92%] rounded bg-background/50" />
-                      <div className="h-3 w-[66%] rounded bg-background/50" />
-                      <div className="h-3 w-[78%] rounded bg-background/50" />
-                      <div className="h-3 w-[80%] rounded bg-background/50" />
-                      <div className="h-3 w-[50%] rounded bg-background/50" />
-                    </>
-                  ) : (
-                    <>
-                      <div className="h-4 w-[82%] rounded bg-background/50" />
-                      <div className="h-4 w-[68%] rounded bg-background/50" />
-                      <div className="h-4 w-[46%] rounded bg-background/50" />
-                    </>
-                  )}
-                </div>
-              )}
-              {/* blur/gradient overlay */}
-              <div className="pointer-events-none absolute inset-0 rounded-xl">
-                <div className="absolute inset-1 backdrop-blur-[2px]" />
-                <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
-              </div>
+          <div className="z-1 mt-2 self-end @md:mt-0 @md:self-auto">
+            <Button
+              variant="primary"
+              className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPaywallPayment?.({ key: block.key, config: block.config });
+              }}
+            >
+              {t.sideBar.feed.paywall.payToUnlock}
+            </Button>
+          </div>
+        </div>
 
-              <div className="absolute top-0 left-0 flex w-full items-center justify-between border-b bg-background/90 px-4 py-3 text-xs text-foreground/60">
-                <div className="z-1">
-                  <h2 className="text-[17px] font-medium tracking-tight text-foreground">
-                    {config.title || t.sideBar.feed.paywall.paywalledContent}
-                  </h2>
-                  <div className="mt-0.5 flex items-baseline gap-1">
-                    <h3 className="text-[15px] font-medium text-foreground/75">
-                      {config.price}
-                    </h3>
-                    <h4 className="text-[13px] font-medium text-foreground/75">
-                      {config.token}
-                    </h4>
-                  </div>
-                </div>
-
-                <div className="z-1">
-                  <Button
-                    variant="primary"
-                    className="bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onPaywallPayment?.({ key: block.key, config: block.config });
-                    }}
-                  >
-                    {t.sideBar.feed.paywall.payToUnlock}
-                  </Button>
-                </div>
-              </div>
-
-              {config.contentDescription && (
-                <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
-                  {config.contentDescription}
-                </div>
-              )}
-            </>
-          )}
+        {config.contentDescription && (
+          <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
+            <p className="line-clamp-2">{config.contentDescription}</p>
+          </div>
+        )}
       </div>
     </div>
   );

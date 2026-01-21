@@ -15,7 +15,6 @@ import { List } from './components/list-view';
 import { Paragraph } from './components/paragraph-view';
 import {
   PaywallLoadFailed,
-  PaywallLockedCard,
   PaywallLockedPreviewCard,
   PaywallUnlockedView,
 } from './components/paywall-view';
@@ -82,16 +81,10 @@ export default function BlockView({
       const allowed = hasPaywallAccess ? hasPaywallAccess(pb.key) : false;
       if (!allowed) {
         const preview = paywallPreviewsByKey?.[pb.key];
-        return preview ? (
+        return (
           <PaywallLockedPreviewCard
             block={pb}
             preview={preview}
-            onPaywallPayment={onPaywallPayment}
-            className={className}
-          />
-        ) : (
-          <PaywallLockedCard
-            block={pb}
             onPaywallPayment={onPaywallPayment}
             className={className}
           />

@@ -10,6 +10,7 @@ interface Props {
   value: number;
   quote?: string;
   priceScale?: number;
+  maxDecimals?: number;
   className?: string;
   valueClassName?: string;
   symbolClassName?: string;
@@ -20,6 +21,7 @@ export default memo(function FiatDecimalsValue({
   value,
   quote,
   priceScale = 100,
+  maxDecimals,
   className,
   valueClassName,
   symbolClassName,
@@ -42,7 +44,7 @@ export default memo(function FiatDecimalsValue({
             : priceScale / 10
         : priceScale,
   );
-  const priceComma = toComma(price, minMax, minMax);
+  const priceComma = toComma(price, maxDecimals ?? minMax, minMax);
   const [integerPart, decimalPart] = priceComma.split('.');
 
   return (
