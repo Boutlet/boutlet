@@ -22,25 +22,25 @@ import { Quote } from './components/quote-view';
 import { VideoBlockView } from './components/video-view';
 
 export default function BlockView({
+  socialId,
   block,
   onFullscreen,
   imageMaxH,
   paywallContentsByKey,
   paywallPreviewsByKey,
   hasPaywallAccess,
-  onPaywallPayment,
   onSignPaywallContents,
   showPaidMark,
   className,
   paidClassName,
 }: {
+  socialId?: string;
   block: SocialBlock;
   onFullscreen: (url: string) => void;
   imageMaxH?: number;
   paywallContentsByKey?: PaywallContentsByKey;
   paywallPreviewsByKey?: PaywallPreviewsByKey;
   hasPaywallAccess?: (key: string) => boolean;
-  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   onSignPaywallContents?: (key: string) => void;
   showPaidMark?: boolean;
   className?: string;
@@ -83,9 +83,9 @@ export default function BlockView({
         const preview = paywallPreviewsByKey?.[pb.key];
         return (
           <PaywallLockedPreviewCard
+            socialId={socialId}
             block={pb}
             preview={preview}
-            onPaywallPayment={onPaywallPayment}
             className={className}
           />
         );
@@ -100,13 +100,13 @@ export default function BlockView({
 
       return (
         <PaywallUnlockedView
+          socialId={socialId}
           block={pb}
           structure={structure}
           onFullscreen={onFullscreen}
           imageMaxH={imageMaxH}
           paywallContentsByKey={paywallContentsByKey}
           hasPaywallAccess={hasPaywallAccess}
-          onPaywallPayment={onPaywallPayment}
           onSignPaywallContents={onSignPaywallContents}
           showPaidMark={showPaidMark}
           className={className}

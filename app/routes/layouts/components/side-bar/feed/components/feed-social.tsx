@@ -16,7 +16,7 @@ import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
 import { getTimeAgo } from '~/lib/date';
-import type { ContentBlock, PaywallBlock } from '~/lib/social-note/types/social-block';
+import type { ContentBlock } from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
@@ -232,18 +232,8 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [social.id]);
 
-  const { paymentPaywallContent } = useX402Payment();
-  const handlePaywallPayment = (args: {
-    key: string;
-    config: PaywallBlock['config'];
-  }) => {
-    paymentPaywallContent({ socialId: bts(social._id), key: args.key }).then((data) => {
-      addPaywallContentsByKey({ [args.key]: data });
-      addAllowedPaywallKey(args.key);
-    });
-  };
-
   // 403 TTL 만료시 서명 재요청 함수
+  const { paymentPaywallContent } = useX402Payment();
   const handleSignPaywallContents = (key: string) => {
     paymentPaywallContent({ socialId: bts(social._id), key }).then((data) => {
       addPaywallContentsByKey?.({
@@ -295,13 +285,13 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
           <div key={idx} className="text-[15px] leading-normal text-foreground/80">
             <BlockView
               key={idx}
+              socialId={bts(social._id)}
               block={b}
               onFullscreen={handleImageClick}
               imageMaxH={480}
               paywallContentsByKey={socialPaywallContentsByKey}
               paywallPreviewsByKey={socialPaywallPreviewsByKey}
               hasPaywallAccess={hasAllowedSocialPaywallKey}
-              onPaywallPayment={handlePaywallPayment}
               onSignPaywallContents={handleSignPaywallContents}
               paidClassName="-left-0 t:-left-6.5"
             />

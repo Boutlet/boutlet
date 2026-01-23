@@ -1,14 +1,14 @@
-import { createConfig, http } from 'wagmi';
-import { base, baseSepolia, mainnet } from 'wagmi/chains';
+import { type Connector, createConfig, type CreateConnectorFn, http } from 'wagmi';
+import { base, mainnet } from 'wagmi/chains';
 import { injected, metaMask } from 'wagmi/connectors';
 
 // 가장 무난한 구성: "MetaMask 전용" + "Injected(기타 지갑 포함)" 둘 다 제공
 export const wagmiConfig = createConfig({
-  chains: [mainnet, base, baseSepolia],
+  chains: [mainnet, base],
   transports: {
     [mainnet.id]: http('https://ethereum-public.nodies.app'),
     [base.id]: http('https://mainnet.base.org'),
-    [baseSepolia.id]: http('https://sepolia.base.org'),
+    // [baseSepolia.id]: http('https://sepolia.base.org'),
   },
   connectors: [
     // MetaMask 전용 커넥터 (EIP-6963 MetaMask provider를 우선적으로 잡는 동작이 문서에 언급됨)
@@ -21,3 +21,22 @@ export const wagmiConfig = createConfig({
     }),
   ],
 });
+
+export const checkConnectors = (connectors: readonly Connector<CreateConnectorFn>[]) => {
+  let uninstalled = true;
+  for (const connector of connectors) {
+    if (connector.id === 'injected') {
+      uninstalled = false;
+      break;
+    }
+    if (connector.id === 'metaMaskSDK') {
+      uninstalled = false;
+      break;
+    }
+    if (connector.id === 'app.phantom') {
+      uninstalled = false;
+      break;
+    }
+  }
+  return uninstalled;
+};

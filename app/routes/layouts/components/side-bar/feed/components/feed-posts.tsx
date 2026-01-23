@@ -35,7 +35,6 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
 import { getTimeAgo } from '~/lib/date';
 import type {
-  PaywallBlock,
   PaywallContentsByKey,
   PaywallPreviewsByKey,
   SocialBlock,
@@ -357,21 +356,8 @@ const FeedPostItem = ({
   const prClassName = 'pr-4 @sm:pr-5 @2xl:pr-8 @3xl:pr-8.5';
   const plClassName = 'pl-4 @sm:pl-5 @2xl:pl-8 @3xl:pl-8.5';
 
-  // 결제 함수
-  const { paymentPaywallContent } = useX402Payment();
-  const handlePaywallPayment = (args: {
-    key: string;
-    config: PaywallBlock['config'];
-  }) => {
-    paymentPaywallContent({ socialId: bts(social._id), key: args.key }).then((data) => {
-      addPaywallContentsByKey?.({
-        [args.key]: data,
-      });
-      addAllowedPaywallKey?.(args.key);
-    });
-  };
-
   // 403 TTL 만료시 서명 재요청 함수
+  const { paymentPaywallContent } = useX402Payment();
   const handleSignPaywallContents = (key: string) => {
     paymentPaywallContent({ socialId: bts(social._id), key }).then((data) => {
       addPaywallContentsByKey?.({
@@ -443,13 +429,13 @@ const FeedPostItem = ({
               >
                 <BlockView
                   key={idx}
+                  socialId={bts(social._id)}
                   block={b as SocialBlock}
                   onFullscreen={onImageClick}
                   imageMaxH={320}
                   paywallContentsByKey={paywallContentsByKey}
                   paywallPreviewsByKey={paywallPreviewsByKey}
                   hasPaywallAccess={hasPaywallAccess}
-                  onPaywallPayment={handlePaywallPayment}
                   onSignPaywallContents={handleSignPaywallContents}
                   showPaidMark={false}
                   className={prClassName}

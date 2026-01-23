@@ -1,3 +1,4 @@
+import { Loader } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { IoMdCheckmarkCircleOutline } from 'react-icons/io';
@@ -18,6 +19,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import useClipboard from '~/hooks/use-clipboard';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
 import type {
   PaywallBlock,
   PaywallContentPreview,
@@ -26,19 +28,20 @@ import type {
   SocialStructure,
 } from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, toComma } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import BlockView from '../block-view';
 import { clamp } from './image-view';
 
 export function PaywallLockedPreviewCard({
+  socialId,
   block,
   preview,
-  onPaywallPayment,
   className,
 }: {
+  socialId?: string;
   block: PaywallBlock & SocialBlock;
   preview?: PaywallContentPreview;
-  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   className?: string;
 }) {
   const { t } = useRootLoaderData();
@@ -64,6 +67,22 @@ export function PaywallLockedPreviewCard({
         : {}),
   };
   const maxDecimals = currency === Currency.JPY ? 2 : 1;
+
+  // * 결제 함수
+  const { addPaywallContentsByKey, addAllowedPaywallKey } = useFeedStore();
+  const { status, isFetching, paymentPaywallContent } = useX402Payment();
+  const handlePaywallPayment = (args: {
+    key: string;
+    // config: PaywallBlock['config'];
+  }) => {
+    if (!socialId || status !== 'idle' || isFetching) return;
+    paymentPaywallContent({ socialId, key: args.key }).then((data) => {
+      addPaywallContentsByKey({
+        [args.key]: data,
+      });
+      addAllowedPaywallKey(args.key);
+    });
+  };
 
   return (
     <div className={cn('my-4', className)}>
@@ -145,9 +164,13 @@ export function PaywallLockedPreviewCard({
               className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
               onClick={(e) => {
                 e.stopPropagation();
-                onPaywallPayment?.({ key: block.key, config: block.config });
+                handlePaywallPayment({ key: block.key });
               }}
+              disabled={status !== 'idle' || isFetching}
             >
+              {status !== 'idle' && status !== 'disconnected' && (
+                <Loader className="animate-spin" />
+              )}
               {t.sideBar.feed.paywall.payToUnlock}
             </Button>
           </div>
@@ -164,25 +187,25 @@ export function PaywallLockedPreviewCard({
 }
 
 export function PaywallUnlockedView({
+  socialId,
   block,
   structure,
   onFullscreen,
   imageMaxH,
   paywallContentsByKey,
   hasPaywallAccess,
-  onPaywallPayment,
   onSignPaywallContents,
   showPaidMark = true,
   className,
   paidClassName,
 }: {
+  socialId?: string;
   block: PaywallBlock & SocialBlock;
   structure: SocialStructure;
   onFullscreen: (url: string) => void;
   imageMaxH?: number;
   paywallContentsByKey?: PaywallContentsByKey;
   hasPaywallAccess?: (key: string) => boolean;
-  onPaywallPayment?: (args: { key: string; config: PaywallBlock['config'] }) => void;
   onSignPaywallContents?: (key: string) => void;
   showPaidMark?: boolean;
   className?: string;
@@ -333,7 +356,7 @@ export function PaywallUnlockedView({
                       <Link
                         className="text-sm text-foreground/80 hover:underline"
                         to={{
-                          pathname: `/blockchains/explorer/${paywallAccess?.payment.network}/tsx/${paywallAccess?.payment.transactionHash}`,
+                          pathname: `/blockchains/explorer/${paywallAccess?.payment.network}/txs/${paywallAccess?.metadata.transaction}`,
                         }}
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -370,12 +393,12 @@ export function PaywallUnlockedView({
         {structure.blocks.map((b: any, i) => (
           <BlockView
             key={i}
+            socialId={socialId}
             block={b}
             onFullscreen={onFullscreen}
             imageMaxH={imageMaxH}
             paywallContentsByKey={paywallContentsByKey}
             hasPaywallAccess={hasPaywallAccess}
-            onPaywallPayment={onPaywallPayment}
             onSignPaywallContents={handleSignPaywallContents}
           />
         ))}

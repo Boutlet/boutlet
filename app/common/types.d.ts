@@ -127,6 +127,25 @@ export type Lean<T> = T extends string | number | boolean | null
                       ? Array<Lean<U>> // 배열은 재귀적으로 변환
                       : { [K in keyof T]: Lean<T[K]> };
 
+export type CommonCandleUnit =
+  | '1m'
+  | '3m'
+  | '5m'
+  | '10m'
+  | '15m'
+  | '30m'
+  | '1h'
+  | '2h'
+  | '4h'
+  | '6h'
+  | '8h'
+  | '12h'
+  | '1d'
+  | '3d'
+  | '1w'
+  | '1M'
+  | '1y';
+
 // * React Router 유틸리티 타입
 // NOTE: React Router 프레임워크 내부에서 사용되는 타입들로, 참고 및 필요시 외부에서 사용하기 위해 재작성
 // export type Serializable =

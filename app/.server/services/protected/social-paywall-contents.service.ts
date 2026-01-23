@@ -102,6 +102,7 @@ export const protectedPaywallContent = async ({
 
   // 결제 요구사항
   const { requirement, config } = await makeRequirements({
+    network: paywall.config.network,
     price: paywall.config.price.toString(),
     payTo: paywall.config.payTo,
   });
@@ -145,7 +146,7 @@ export const protectedPaywallContent = async ({
         paywallKey: key,
         amount: paywall.config.price,
         token: 'USDC',
-        network: 'base',
+        network: paywall.config.network,
         payTo: paywall.config.payTo,
         sellerUserId: socialPost.authorId,
       },

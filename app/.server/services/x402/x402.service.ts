@@ -3,6 +3,7 @@ import type { PaymentRequirements } from '@x402/core/types';
 import { ExactEvmScheme } from '@x402/evm/exact/server';
 
 import { ForbiddenException } from '~/.server/lib/exceptions';
+import { networkToChain } from '~/lib/web3/chains';
 
 import { getFacilitatorClient } from './utils/facilitator-client';
 
@@ -14,19 +15,28 @@ export interface PaymentConfig extends ResourceConfig {
 
 // * x402 결제 요구사항 생성
 interface MakeRequirementsArgs {
+  network: string;
   price: string;
   payTo: string;
 }
 
-export const makeRequirements = async ({ price, payTo }: MakeRequirementsArgs) => {
+export const makeRequirements = async ({
+  network,
+  price,
+  payTo,
+}: MakeRequirementsArgs) => {
   const facilitatorClient = await getFacilitatorClient();
   const server = new x402ResourceServer(facilitatorClient);
   await server.initialize();
-  server.register('eip155:84532', new ExactEvmScheme());
+  const chain = networkToChain[network];
+  if (!chain) {
+    throw new ForbiddenException(`Unsupported network: ${network}`);
+  }
+  server.register(`eip155:${chain.id}`, new ExactEvmScheme());
   const config: PaymentConfig = {
     scheme: 'exact',
     price: `$${price}`,
-    network: 'eip155:84532',
+    network: `eip155:${chain.id}`,
     payTo,
     mimeType: 'application/json',
   };
@@ -43,7 +53,7 @@ export const makeRequirementsHeader = async (
   const facilitatorClient = await getFacilitatorClient();
   const server = new x402ResourceServer(facilitatorClient);
   await server.initialize();
-  server.register('eip155:84532', new ExactEvmScheme());
+  server.register(`eip155:${requirement.network.split(':')[1]}`, new ExactEvmScheme());
   const paymentRequired = server.createPaymentRequiredResponse([requirement], {
     url: '', // not used
     description: config.description,
