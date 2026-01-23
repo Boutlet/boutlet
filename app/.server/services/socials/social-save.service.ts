@@ -6,6 +6,7 @@ import SocialModel from '~/.server/db/mongoose/models/social';
 import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
 import prisma from '~/.server/db/prisma/prisma';
 import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
+import { env } from '~/.server/lib/utils';
 import { SocialLang, SocialType } from '~/common/constants';
 import { structureToMarkdown } from '~/lib/social-note/parse-structure';
 import type { PaywallExtracted } from '~/lib/social-note/types/social-block';
@@ -57,7 +58,15 @@ export const saveSocialDraft = async ({
     }
   }
 
-  const markdown = (structureToMarkdown(structure) || '').trim();
+  const markdown = (
+    structureToMarkdown(structure, {
+      ...(existing && { socialId: existing.docId }),
+      baseUrl:
+        env('NODE_ENV') === 'production'
+          ? 'https://www.boutlet.io'
+          : 'http://localhost:3001',
+    }) || ''
+  ).trim();
   const hash = `${userId}:__DRAFT__`; // draft 상태 해시, publish 시점에 실제 해시로 변경
   const versionHash = sha256(`${userId}:${markdown}`).toString();
 
@@ -68,7 +77,7 @@ export const saveSocialDraft = async ({
         hash,
         versionHash,
         lang,
-        markdown,
+        markdown: [markdown],
         structure,
         status: SocialStatus.draft,
       })
@@ -129,12 +138,14 @@ export const saveSocialDraft = async ({
     const upserted = new Map<string, any>(); // key -> doc
     for (const key of keysToUpsert) {
       const item = incomingByKey.get(key)!;
+      const paywallMarkdown = (structureToMarkdown(item.structure) || '').trim();
       let doc = await SocialPaywallContentModel().findOneAndUpdate(
         { socialDocId: socialDoc._id, key },
         {
           $set: {
             socialDocId: socialDoc._id,
             key,
+            markdown: [paywallMarkdown],
             structure: item.structure,
             updatedAt: new Date(),
           },

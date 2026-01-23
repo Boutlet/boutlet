@@ -3,9 +3,12 @@ import type {
   ContentBlock,
   InlineNode,
   ListBlock,
+  PaywallBlock,
   SocialStructure,
   TableBlock,
 } from '~/lib/social-note/types/social-block';
+
+import { formatQuery, truncateString } from '../utils';
 
 type Options = {
   // 검색/미리보기용이면 이미지/비디오/임베드 같은 비텍스트를 최대한 짧게 처리
@@ -14,12 +17,25 @@ type Options = {
   hardLineBreak?: boolean;
   // mention 출력 포맷 결정
   mentionFormat?: 'handle' | 'nameOrHandle';
+
+  // ✅ paywall 링크 생성용(추가)
+  socialId?: string; // Social._id string
+  baseUrl?: string; // e.g. https://boutlet.com (또는 API 도메인)
+  x402PurchasePath?: string; // e.g. /x402/paywall (API 엔드포인트)
+  x402SchemaUrl?: string; // e.g. https://docs.boutlet.com/x402
+  // 링크에서 노출할 payTo 줄임 여부
+  shortenAddress?: boolean; // default false
 };
 
 const DEFAULT_OPTIONS: Required<Options> = {
   compactMedia: false,
   hardLineBreak: true,
   mentionFormat: 'handle',
+  socialId: undefined,
+  baseUrl: undefined,
+  x402PurchasePath: '/md/socials', // ✅ 기본값(원하는 경로로 바꾸면 됨)
+  x402SchemaUrl: undefined,
+  shortenAddress: false,
 };
 
 /** 구조화 문서 → 하나의 markdown plain text */
@@ -154,10 +170,73 @@ function blockToMarkdown(
     }
 
     case 'paywall': {
-      // TODO: paywall 블록은 결제 정보의 링크 마크다운 요소로 치환
-      // 결제 API 링크 예시: [결제링크](https://${host}/protected/socials/${socialId}/paywalls/${block.key})
-      // 결제 API 스키마 문서 예시: [문서링크](https://${host}/protected/socials/${socialId}/paywalls/${block.key}/schema)
-      break;
+      const pw = block as any as PaywallBlock;
+      // ---- 메타 추출
+      const cfg = pw.config ?? ({} as any);
+      const price = String(cfg.price ?? '').trim();
+      const token = String(cfg.token ?? '').trim();
+      const network = String(cfg.network ?? '').trim();
+      const payTo = String(cfg.payTo ?? '').trim();
+      const title = String(cfg.title ?? '').trim();
+      const desc = String(cfg.contentDescription ?? '').trim();
+      // preview 텍스트 (선택)
+      const previewText = inlineNodesToMarkdown(pw.preview ?? [], opt).trim();
+      // ---- 링크 생성
+      // baseUrl + purchasePath?socialId=...&key=...
+      // (서버 라우팅이 다르면 query/key 방식만 맞춰주세요)
+      const base = (opt.baseUrl ?? '').replace(/\/$/, '');
+      const socialId = opt.socialId ?? '';
+      const key = String(pw.key ?? '').trim();
+      // socialId/key 없으면 링크를 만들 수 없으니 안전 처리
+      const query = formatQuery({ key });
+      const purchaseUrl =
+        base && socialId && key
+          ? `${base}${opt.x402PurchasePath}/${socialId}/paywalls?${query}`
+          : '';
+      // 스키마 문서 링크는 고정 URL (선택)
+      const schemaUrl = (opt.x402SchemaUrl ?? '').trim();
+      // payTo 축약
+      const payToLabel = payTo && opt.shortenAddress ? truncateString(payTo, 16) : payTo;
+      // HTML 주석 앵커 (BEGIN/END)
+      // - 파서/치환 안정성을 위해 한 줄에 필요한 값만 넣고 줄바꿈 없이 유지
+      // - key는 필수, socialId는 권장
+      const anchorBegin = `<!--PAYWALL:BEGIN socialId=${socialId || '-'} key=${key || '-'}-->`;
+      const anchorEnd = `<!--PAYWALL:END-->`;
+      // ---- 마크다운 카드 구성 (AEO-friendly)
+      // heading은 너무 강하면 검색/요약에서 구조가 깨질 수 있어 blockquote 형태가 무난
+      const lines: string[] = [];
+      // BEGIN
+      lines.push(anchorBegin);
+      lines.push(
+        `> 🔒 **Paywalled content**${title ? ` — ${escapeMarkdownText(title)}` : ''}`,
+      );
+      // 카드 본문 (blockquote)
+      lines.push(`> - key: \`${escapeMarkdownText(key)}\``);
+      // price/token/network/payTo는 에이전트가 결제 판단에 직접 쓰는 정보라 남겨두는 게 좋음
+      if (price || token || network) {
+        const p = [price && `${price}`, token && `${token}`, network && `on ${network}`]
+          .filter(Boolean)
+          .join(' ');
+        if (p.trim()) lines.push(`> - price: **${escapeMarkdownText(p.trim())}**`);
+      }
+      if (payToLabel) lines.push(`> - payTo: \`${escapeMarkdownText(payToLabel)}\``);
+      if (desc) lines.push(`> - description: ${escapeMarkdownText(desc)}`);
+      if (previewText) lines.push(`> - preview: ${escapeMarkdownText(previewText)}`);
+      // 링크 2종: Purchase(필수), API schema(선택)
+      if (purchaseUrl) {
+        lines.push(
+          `> - Unlock (x402): [Pay to unlock and fetch content](${purchaseUrl})`,
+        );
+      } else {
+        // 컨텍스트 부족 시에도 "결제 필요" 정보는 남겨줌
+        lines.push(`> - Unlock (x402): *(missing socialId/baseUrl to build link)*`);
+      }
+      if (schemaUrl) {
+        lines.push(`> - API schema: [x402 spec](${schemaUrl})`);
+      }
+      // END
+      lines.push(anchorEnd);
+      return lines.join('\n');
     }
 
     default:

@@ -7,7 +7,7 @@ import prisma from '~/.server/db/prisma/prisma';
 import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 import { socialIndex } from '~/.server/lib/meilisearch';
 import { addQueue } from '~/.server/lib/stream/queue';
-import { getNowUtc } from '~/.server/lib/utils';
+import { env, getNowUtc } from '~/.server/lib/utils';
 import { SocialStatus as SocialStatusEnum } from '~/common/constants';
 import { StreamTopic } from '~/common/stream-topics';
 import { structureToMarkdown } from '~/lib/social-note/parse-structure';
@@ -47,7 +47,15 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
     throw new NotFoundException('Draft document not found');
   }
 
-  const markdown = (structureToMarkdown(socialDoc.structure) || '').trim();
+  const markdown = (
+    structureToMarkdown(socialDoc.structure, {
+      socialId: socialDoc._id.toString(),
+      baseUrl:
+        env('NODE_ENV') === 'production'
+          ? 'https://www.boutlet.io'
+          : 'http://localhost:3001',
+    }) || ''
+  ).trim();
   if (markdown.length === 0) {
     throw new ForbiddenException('Cannot create empty social post');
   }
