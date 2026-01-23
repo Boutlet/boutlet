@@ -153,6 +153,13 @@ function blockToMarkdown(
       return opt.compactMedia ? '' : `<!-- html omitted -->`;
     }
 
+    case 'paywall': {
+      // TODO: paywall 블록은 결제 정보의 링크 마크다운 요소로 치환
+      // 결제 API 링크 예시: [결제링크](https://${host}/protected/socials/${socialId}/paywalls/${block.key})
+      // 결제 API 스키마 문서 예시: [문서링크](https://${host}/protected/socials/${socialId}/paywalls/${block.key}/schema)
+      break;
+    }
+
     default:
       return '';
   }

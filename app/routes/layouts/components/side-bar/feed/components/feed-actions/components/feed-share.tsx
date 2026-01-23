@@ -1,3 +1,4 @@
+import { FaMarkdown } from 'react-icons/fa';
 import { FiPaperclip } from 'react-icons/fi';
 import { RiShare2Line } from 'react-icons/ri';
 
@@ -51,15 +52,25 @@ export default function FeedShare({ social, size = 'sm' }: Props) {
         )}
         onClick={(e) => e.stopPropagation()}
       />
-      <DropdownMenuContent
-        onClick={(e) => {
-          e.stopPropagation();
-          copy(`${window.location.href}&feed=${bts(social._id)}`);
-        }}
-      >
-        <DropdownMenuItem>
+      <DropdownMenuContent>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            copy(`${window.location.href}&feed=${bts(social._id)}`);
+          }}
+        >
           <FiPaperclip />
           {t.sideBar.feed.reactions.copyLink}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            const { protocol, host } = window.location;
+            copy(`${protocol}//${host}/md/socials/${bts(social._id)}`);
+          }}
+        >
+          <FaMarkdown />
+          {t.sideBar.feed.reactions.copyMdLink}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
