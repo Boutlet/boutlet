@@ -9,6 +9,19 @@ interface NavigationMenuItem {
 
 export const NAVIGATION_MENU: NavigationMenuItem[] = [
   {
+    name: 'store',
+    children: [
+      {
+        name: 'bazaar',
+        to: '/store/bazaar',
+        // query: {
+        //   orderBy: 'volume',
+        // },
+        desc: 'bazaarDesc',
+      },
+    ],
+  },
+  {
     name: 'markets',
     children: [
       {
@@ -19,18 +32,8 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         },
         desc: 'cryptoDesc',
       },
-      /* {
-        name: 'insights',
-        to: '/markets/insights',
-        desc: 'insightsDesc',
-      }, */
-    ],
-  },
-  {
-    name: 'collectibles',
-    children: [
       {
-        name: 'discover',
+        name: 'collectibles',
         to: '/collectibles/discover',
         query: {
           orderBy: 'trending',
