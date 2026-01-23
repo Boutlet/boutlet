@@ -311,6 +311,26 @@ export function PaywallUnlockedView({
                       </p>
                     </div>
                   </div>
+                  {block.config.title && (
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">
+                        {t.sideBar.feed.paywall.paywallTitle}
+                      </p>
+                      <p className="line-clamp-2 text-sm text-foreground/80">
+                        {block.config.title}
+                      </p>
+                    </div>
+                  )}
+                  {block.config.contentDescription && (
+                    <div className="space-y-0.5">
+                      <p className="text-xs text-muted-foreground">
+                        {t.sideBar.feed.paywall.contentDescription}
+                      </p>
+                      <p className="line-clamp-2 text-sm text-foreground/80">
+                        {block.config.contentDescription}
+                      </p>
+                    </div>
+                  )}
                 </>
               ) : (
                 <>
