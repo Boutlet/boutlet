@@ -29,6 +29,7 @@ import type {
 } from '~/lib/social-note/types/social-block';
 import { bts, cn, fetchJson, toComma } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import BlockView from '../block-view';
 import { clamp } from './image-view';
@@ -44,7 +45,7 @@ export function PaywallLockedPreviewCard({
   preview?: PaywallContentPreview;
   className?: string;
 }) {
-  const { t } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const [currency] = useCurrency();
   const { config } = block;
   const targetW = preview?.width ? clamp(preview.width, 1, 720) : 720;
@@ -69,12 +70,17 @@ export function PaywallLockedPreviewCard({
   const maxDecimals = currency === Currency.JPY ? 2 : 1;
 
   // * 결제 함수
+  const { handleLoginOpenChange } = useSideBarStore();
   const { addPaywallContentsByKey, addAllowedPaywallKey } = useFeedStore();
   const { status, isFetching, paymentPaywallContent } = useX402Payment();
   const handlePaywallPayment = (args: {
     key: string;
     // config: PaywallBlock['config'];
   }) => {
+    if (!user) {
+      handleLoginOpenChange(true);
+      return;
+    }
     if (!socialId || status !== 'idle' || isFetching) return;
     paymentPaywallContent({ socialId, key: args.key }).then((data) => {
       addPaywallContentsByKey({
