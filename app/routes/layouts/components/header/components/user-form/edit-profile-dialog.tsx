@@ -126,7 +126,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     setIsSubmitting(true);
     try {
       const values = getValues();
-      const response = await fetchJson<{ message?: string }>('/api/user', {
+      const response = await fetchJson<{ message?: string }>('/me/user', {
         method: 'PUT',
         credentials: 'include',
         body: JSON.stringify({
