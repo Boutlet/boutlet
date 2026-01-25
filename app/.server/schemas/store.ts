@@ -33,7 +33,7 @@ export const bazaarLoaderSchema = {
     },
   },
   required: [],
-  additionalProperties: false,
+  additionalProperties: true,
 } as const;
 
 export type BazaarLoaderSchema = FromSchema<typeof bazaarLoaderSchema>;

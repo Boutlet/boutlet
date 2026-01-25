@@ -1,6 +1,7 @@
 import { Loader } from 'lucide-react';
 import { Blurhash } from 'react-blurhash';
 import { flushSync } from 'react-dom';
+import { useFetcher } from 'react-router';
 
 import { Currency } from '~/common/config';
 import type { ClientListing } from '~/common/types';
@@ -81,6 +82,7 @@ export function PaywallPreviewCard({
       },
     );
   };
+  const fetcher = useFetcher();
   const handleSeeContent = (socialDocId: string) => {
     flushSync(() => {
       setQueries(() => {
@@ -88,6 +90,7 @@ export function PaywallPreviewCard({
         params.set('feed', socialDocId);
         return params;
       });
+      fetcher.submit({ content: 'ping' }, { action: '/api/health', method: 'post' });
     });
   };
 

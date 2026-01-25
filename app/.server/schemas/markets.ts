@@ -42,14 +42,9 @@ export const cryptoLoaderSchema = {
       type: 'string',
       description: '상세 페이지 아이디',
     },
-    // 사이드바 쿼리
-    feed: {
-      type: 'string',
-      description: '피드 아이디',
-    },
   },
   required: [],
-  additionalProperties: false,
+  additionalProperties: true,
 } as const;
 
 export type CryptoLoader = FromSchema<typeof cryptoLoaderSchema>;

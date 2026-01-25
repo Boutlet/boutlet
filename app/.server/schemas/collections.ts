@@ -12,14 +12,9 @@ export const collectionPageLoaderSchema = {
       type: 'string',
       description: '컬렉션 ID',
     },
-    // 사이드바 쿼리
-    feed: {
-      type: 'string',
-      description: '피드 아이디',
-    },
   },
   required: [],
-  additionalProperties: false,
+  additionalProperties: true,
 } as const;
 
 export type CollectionPageLoader = FromSchema<typeof collectionPageLoaderSchema>;

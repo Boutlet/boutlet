@@ -53,14 +53,9 @@ export const discoverLoaderSchema = {
       type: 'string',
       description: '상세 다이얼로그용 아이템 ID',
     },
-    // 사이드바 쿼리
-    feed: {
-      type: 'string',
-      description: '피드 아이디',
-    },
   },
   required: [],
-  additionalProperties: false,
+  additionalProperties: true,
 } as const;
 
 export type DiscoverLoader = FromSchema<typeof discoverLoaderSchema>;
