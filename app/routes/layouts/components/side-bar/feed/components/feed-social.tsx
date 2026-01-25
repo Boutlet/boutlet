@@ -28,6 +28,7 @@ import FeedCommentItem from './feed-actions/components/feed-comment-item';
 import FeedCommentMobileDrawer from './feed-actions/components/feed-comment-mobile-drawer';
 import FeedCommentRemoveAlert from './feed-actions/components/feed-comment-remove-alert';
 import FeedCommentSkeleton from './feed-actions/components/feed-comment-skeleton';
+import FeedMore from './feed-actions/components/feed-more';
 import FeedActions from './feed-actions/feed-actions';
 import FeedFullscreen from './feed-fullscreen';
 
@@ -278,6 +279,8 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
             </p>
           </div>
         </div>
+        {/* 추가 메뉴 */}
+        <FeedMore social={social} size="md" />
       </div>
 
       <section className="mt-6 space-y-4 t:mt-8">

@@ -45,6 +45,7 @@ import type { loader as socialListLoader } from '~/routes/apis/socials/social-li
 
 import FeedCommentDialog from './feed-actions/components/feed-comment-dialog';
 import FeedCommentMobileDrawer from './feed-actions/components/feed-comment-mobile-drawer';
+import FeedMore from './feed-actions/components/feed-more';
 import FeedActions from './feed-actions/feed-actions';
 import FeedFullscreen from './feed-fullscreen';
 
@@ -377,36 +378,40 @@ const FeedPostItem = ({
         className,
       )}
     >
-      <div className={cn('flex items-center gap-2.5', prClassName)}>
-        <Avatar
-          src={item.author?.currentAvatar?.largeUrl}
-          fallback={
-            item.author?.currentAvatar?.blurhash ? (
-              <AvatarBlurhash hash={item.author.currentAvatar.blurhash} />
-            ) : (
-              item.author.name.substring(0, 2)
-            )
-          }
-          className="size-11 t:size-10"
-        />
-        <div className="flex flex-col gap-1">
-          <div className="flex items-baseline gap-1.5">
-            <h4 className="text-[15px] font-semibold t:text-sm">{item.author.name}</h4>
-            {item.author.handle && (
-              <p className="text-sm text-muted-foreground t:text-xs">
-                @{item.author.handle}
-              </p>
-            )}
+      <div className={cn('flex w-full items-start justify-between gap-4', prClassName)}>
+        <div className="flex items-center gap-2.5">
+          <Avatar
+            src={item.author?.currentAvatar?.largeUrl}
+            fallback={
+              item.author?.currentAvatar?.blurhash ? (
+                <AvatarBlurhash hash={item.author.currentAvatar.blurhash} />
+              ) : (
+                item.author.name.substring(0, 2)
+              )
+            }
+            className="size-11 t:size-10"
+          />
+          <div className="flex flex-col gap-1">
+            <div className="flex items-baseline gap-1.5">
+              <h4 className="text-[15px] font-semibold t:text-sm">{item.author.name}</h4>
+              {item.author.handle && (
+                <p className="text-sm text-muted-foreground t:text-xs">
+                  @{item.author.handle}
+                </p>
+              )}
+            </div>
+            <p
+              className={cn(
+                'text-muted-foreground',
+                'text-[13px] leading-3 text-muted-foreground t:text-[12px] @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
+              )}
+            >
+              {getTimeAgo(item.publishedAt, language)}
+            </p>
           </div>
-          <p
-            className={cn(
-              'text-muted-foreground',
-              'text-[13px] leading-3 text-muted-foreground t:text-[12px] @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
-            )}
-          >
-            {getTimeAgo(item.publishedAt, language)}
-          </p>
         </div>
+        {/* 추가 메뉴 */}
+        <FeedMore social={social} />
       </div>
       <div
         className={cn(
