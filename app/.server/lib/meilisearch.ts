@@ -12,12 +12,14 @@ export enum MeiliIndex {
   COLLECTIONS = 'collections',
   COLLECTIBLES = 'collectibles',
   SOCIAL = 'socials',
+  LISTINGS = 'listings',
 }
 
 export const assetIndex = meili.index(MeiliIndex.ASSETS);
 export const collectionIndex = meili.index(MeiliIndex.COLLECTIONS);
 export const collectibleIndex = meili.index(MeiliIndex.COLLECTIBLES);
 export const socialIndex = meili.index(MeiliIndex.SOCIAL);
+export const listingIndex = meili.index(MeiliIndex.LISTINGS);
 
 // 검색 결과 인터페이스 (searchMongoose와 동일)
 interface SearchResult<T> {
@@ -174,7 +176,7 @@ const generateCursor = <T extends Record<string, any>>(
 /**
  * MeiliSearch 커서 기반 검색 함수 (searchMongoose 로직 기반)
  */
-export const search = async <T extends { _id: string; id: number }>(
+export const search = async <T extends { _id?: string; id: number | string }>(
   index: MeiliIndex,
   options: SearchOptions = {},
 ): Promise<SearchResult<T>> => {

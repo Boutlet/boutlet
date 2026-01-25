@@ -6,7 +6,7 @@ import SocialModel, { type SearchableSocial } from '~/.server/db/mongoose/models
 import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
 import prisma from '~/.server/db/prisma/prisma';
 import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
-import { socialIndex } from '~/.server/lib/meilisearch';
+import { listingIndex, socialIndex } from '~/.server/lib/meilisearch';
 import { addQueue } from '~/.server/lib/stream/queue';
 import { env, getNowUtc } from '~/.server/lib/utils';
 import { SocialStatus as SocialStatusEnum } from '~/common/constants';
@@ -16,6 +16,7 @@ import type { PaywallBlock } from '~/lib/social-note/types/social-block';
 import { extractMentionIds, objectIdToNumber } from '~/lib/utils';
 import { networkToEip155 } from '~/lib/web3/chains';
 
+import { toSearchableListing } from '../store/utils/listing-utils';
 import type { searchSocials } from './socials.service';
 
 // BigInt JSON 직렬화 처리
@@ -90,6 +91,9 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
     socialDocId: socialDoc._id,
   });
 
+  // meilisearch 색인 추가/갱신용 데이터 준비
+  const listingsToIndex: any[] = [];
+
   const social = await prisma.$transaction(async (tx) => {
     const soc = await tx.social.update({
       where: { id: socialId },
@@ -140,9 +144,8 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
             socialDoc.thumbnail?.smallKey ??
             socialDoc.thumbnail?.originalKey ??
             undefined;
-          // ✅ Listing 생성/갱신
-          // NOTE: 이 upsert를 쓰려면 schema에 @@unique([sourceType, socialDocId, paywallKey])가 있어야 함
-          await tx.listing.upsert({
+          // Listing 생성/갱신
+          const listing = await tx.listing.upsert({
             where: {
               sourceType_socialDocId_paywallKey: {
                 sourceType: 'internalPaywall',
@@ -198,6 +201,8 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
               // maxSupply/saleEndsAt 등은 "상품 관리 UI"에서 바뀔 수 있으니까
             },
           });
+          // meilisearch 색인용 데이터 수집
+          listingsToIndex.push(listing);
           // 3) 오너는 접근권한 생성
           await tx.socialPaywallAccess.upsert({
             where: {
@@ -274,6 +279,7 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
     return soc;
   });
 
+  // meilisearch 색인 추가
   const searchableSocial: SearchableSocial = {
     _id: socialDoc._id.toString(),
     id: objectIdToNumber(socialDoc._id.toString()),
@@ -286,6 +292,10 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
     publishedAt: socialDoc.publishedAt.getTime(),
   };
   await socialIndex.addDocuments([searchableSocial]);
+  if (listingsToIndex.length > 0) {
+    const docs = listingsToIndex.map((l) => toSearchableListing(l, now));
+    await listingIndex.addDocuments(docs);
+  }
 
   // 작성한 소셜 포스트 큐에 추가
   await addQueue({

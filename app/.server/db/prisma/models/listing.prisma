@@ -70,6 +70,15 @@ model Listing {
   thumbnailKey String? @db.VarChar(1024) // S3 key
   thumbnailUrl String? @db.Text // 내부는 소셜 썸네일/커버, 외부는 metadata에서 추출 가능하면
 
+  // -------- trending (cache) --------
+  trendingScore     Float     @default(0)
+  trendingUpdatedAt DateTime? @db.Timestamptz
+  trendedAt         DateTime? @db.Timestamptz
+
+  // 필터/검색 키워드
+  categories String[] @default([])
+  tags       String[] @default([])
+
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz
 
@@ -83,4 +92,5 @@ model Listing {
   @@index([socialId])
   @@index([socialDocId, paywallKey])
   @@index([resourceUrl])
+  @@index([status, trendingScore, trendedAt])
 }

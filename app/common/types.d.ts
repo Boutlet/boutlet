@@ -1,6 +1,7 @@
 import type { Avatar, User } from '@prisma/client';
 import type { ObjectId } from 'mongoose';
 
+import type { bazaarLoader } from '~/.server/controllers/store/bazaar.controller';
 import type { useRootLoaderData } from '~/hooks/use-root-loader-data';
 import type { useToast } from '~/hooks/use-toast';
 import type { useWaitForStatus } from '~/hooks/use-wait-for-status';
@@ -37,6 +38,9 @@ export type Translation = ReturnType<typeof useRootLoaderData>['t'];
 export type Language = ReturnType<typeof useRootLoaderData>['language'];
 export type ClientAvatar = ToJson<Avatar>;
 export type ClientUser = ToJson<User> & { currentAvatar: ClientAvatar | null };
+export type ClientListing = Awaited<
+  Awaited<ReturnType<typeof bazaarLoader>>['listings']
+>['items'][number];
 
 // * Serialized 직렬화 타입 추론
 // NOTE: React Router 프레임워크가 처리하는 Serialize 타입 추론을 단순화 시킨 버전
