@@ -115,7 +115,7 @@ const isTextualBlockType = (type?: string) => {
   }
 };
 
-const makePreviewFromPaywallContent = (
+export const makePreviewFromPaywallContent = (
   doc: Lean<SocialPaywallContent>,
 ): PaywallContentPreview => {
   const blocks = doc?.structure?.blocks ?? [];
