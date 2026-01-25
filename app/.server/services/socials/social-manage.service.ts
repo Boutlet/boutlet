@@ -1,6 +1,7 @@
-import { NotificationType, SocialStatus } from '@prisma/client';
+import { NotificationType, PaywallAccessStatus, SocialStatus } from '@prisma/client';
 import sha256 from 'crypto-js/sha256';
 
+import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
 import SocialModel, { type SearchableSocial } from '~/.server/db/mongoose/models/social';
 import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
 import prisma from '~/.server/db/prisma/prisma';
@@ -11,7 +12,9 @@ import { env, getNowUtc } from '~/.server/lib/utils';
 import { SocialStatus as SocialStatusEnum } from '~/common/constants';
 import { StreamTopic } from '~/common/stream-topics';
 import { structureToMarkdown } from '~/lib/social-note/parse-structure';
+import type { PaywallBlock } from '~/lib/social-note/types/social-block';
 import { extractMentionIds, objectIdToNumber } from '~/lib/utils';
+import { networkToEip155 } from '~/lib/web3/chains';
 
 import type { searchSocials } from './socials.service';
 
@@ -99,19 +102,129 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
     });
     // paywallContents 있는 경우
     if (paywallContents.length > 0) {
+      // 1) 소셜 구조에서 paywall block config를 key로 매핑
+      const blocks = (socialDoc.structure as SocialStructure)?.blocks ?? [];
+      const paywallByKey = new Map<string, PaywallBlock>();
+      for (const b of blocks as any[]) {
+        if (b?.type === 'paywall' && typeof b?.key === 'string') {
+          paywallByKey.set(b.key, b as PaywallBlock);
+        }
+      }
+      // 2) Listing upsert (중복 생성 방지)
+      // - internalPaywall listing은 (sourceType + socialDocId + paywallKey)로 1개가 정합
+      // - paywallContentDocId는 mongo doc id를 연결
       await Promise.all(
-        paywallContents.map((pc) =>
-          tx.socialPaywallAccess.create({
-            data: {
+        paywallContents.map(async (pc) => {
+          const pw = paywallByKey.get(pc.key);
+          // paywallContent가 있는데 구조에 paywall block이 없으면 스킵/로그 (데이터 이상)
+          if (!pw) return;
+          // 제목/설명은 paywall config 우선, 없으면 socialDoc의 title/preview 같은 걸 fallback
+          const title =
+            (pw.config?.title ?? '').trim() ||
+            (socialDoc.title ?? '').trim() ||
+            undefined;
+          const description =
+            (pw.config?.contentDescription ?? '').trim() ||
+            (socialDoc.preview ?? '').trim() ||
+            undefined;
+          // 썸네일은 socialDoc.thumbnail 우선 (있으면)
+          const thumbnailUrl =
+            socialDoc.thumbnail?.largeUrl ??
+            socialDoc.thumbnail?.mediumUrl ??
+            socialDoc.thumbnail?.smallUrl ??
+            socialDoc.thumbnail?.originalUrl ??
+            undefined;
+          const thumbnailKey =
+            socialDoc.thumbnail?.largeKey ??
+            socialDoc.thumbnail?.mediumKey ??
+            socialDoc.thumbnail?.smallKey ??
+            socialDoc.thumbnail?.originalKey ??
+            undefined;
+          // ✅ Listing 생성/갱신
+          // NOTE: 이 upsert를 쓰려면 schema에 @@unique([sourceType, socialDocId, paywallKey])가 있어야 함
+          await tx.listing.upsert({
+            where: {
+              sourceType_socialDocId_paywallKey: {
+                sourceType: 'internalPaywall',
+                socialDocId: pc.socialDocId.toString(),
+                paywallKey: pc.key,
+              },
+            },
+            create: {
+              sourceType: 'internalPaywall',
+              status: 'active',
+              // seller (internal)
+              sellerUserId: soc.authorId, // = userId
+              sellerWallet: pw.config?.payTo || undefined,
+              // price
+              priceAmount:
+                pw.config?.price?.toString?.() ?? String(pw.config?.price ?? ''),
+              token: pw.config?.token ?? 'USDC',
+              network: pw.config?.network ?? undefined,
+              chain: networkToEip155(pw.config?.network) ?? undefined,
+              payTo: pw.config?.payTo ?? undefined,
+              // internal links
+              socialId: soc.id,
+              socialDocId: pc.socialDocId.toString(),
+              paywallKey: pc.key,
+              paywallContentDocId: pc._id.toString(),
+              // display
+              title,
+              description,
+              thumbnailKey,
+              thumbnailUrl,
+              // 판매 시작/종료는 지금은 미정이면 null
+              // saleStartsAt: null,
+              // saleEndsAt: null,
+            },
+            update: {
+              // publish 재실행/재발행 시 최신 값으로 덮어쓰기
+              status: 'active',
+              sellerUserId: soc.authorId,
+              sellerWallet: pw.config?.payTo || undefined,
+              priceAmount:
+                pw.config?.price?.toString?.() ?? String(pw.config?.price ?? ''),
+              token: pw.config?.token ?? 'USDC',
+              network: pw.config?.network ?? undefined,
+              chain: networkToEip155(pw.config?.network) ?? undefined,
+              payTo: pw.config?.payTo ?? undefined,
+              socialId: soc.id,
+              paywallContentDocId: pc._id.toString(),
+              title,
+              description,
+              thumbnailKey,
+              thumbnailUrl,
+              // 판매 종료 관련 필드는 여기서 건드리지 않는 게 안전(운영 중이면 덮어쓰면 안 됨)
+              // maxSupply/saleEndsAt 등은 "상품 관리 UI"에서 바뀔 수 있으니까
+            },
+          });
+          // 3) 오너는 접근권한 생성
+          await tx.socialPaywallAccess.upsert({
+            where: {
+              userId_socialDocId_paywallKey: {
+                userId,
+                socialDocId: pc.socialDocId.toString(),
+                paywallKey: pc.key,
+              },
+            },
+            create: {
               userId,
               socialId: soc.id,
               socialDocId: pc.socialDocId.toString(),
               paywallContentDocId: pc._id.toString(),
               paywallKey: pc.key,
+              status: PaywallAccessStatus.active,
               metadata: { isOwner: true },
             },
-          }),
-        ),
+            update: {
+              // publish 재시도/재발행 시에도 안전
+              status: PaywallAccessStatus.active,
+              revokedAt: null,
+              expiresAt: null,
+              metadata: { isOwner: true },
+            },
+          });
+        }),
       );
     }
     // 멘션 처리

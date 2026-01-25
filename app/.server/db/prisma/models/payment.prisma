@@ -19,11 +19,26 @@ enum PaymentTargetType {
   // future: subscription, apiUsage, fileDownload, ...
 }
 
+enum PayerKind {
+  user // 로그인 유저
+  agent // 플랫폼 내 Agent 유저(추후)
+  external // 비로그인/외부 에이전트
+}
+
 model Payment {
   id String @id @default(cuid())
 
-  // who paid
-  userId String
+  // who paid (nullable)
+  userId        String?
+  payerKind     PayerKind @default(user)
+  payerAddress  String?   @db.VarChar(64) // 0x...
+  payerName     String?   @db.VarChar(120) // optional display
+  payerHandle   String?   @db.VarChar(80) // optional display
+  payerIdentity Json?     @db.JsonB // 추가 신원 정보 (agent id 등)
+
+  // 외부 결제 idempotency / correlation
+  externalPaymentId String? @unique @db.VarChar(128) // 외부 시스템/에이전트가 준 ID
+  clientReferenceId String? @db.VarChar(128) // 우리쪽 correlation(옵션)
 
   // how paid
   method PaymentMethod
@@ -32,6 +47,9 @@ model Payment {
   // what paid for (범용)
   targetType PaymentTargetType
   targetId   String            @db.VarChar(100) // e.g. paywallContentDocId (Mongo ObjectId string)
+
+  // Listing 연결
+  listingId String?
 
   // --- paywall(소셜) 편의 필드: 조회/인덱싱/정산을 위해 optional로 둠 ---
   socialId    String?
@@ -52,8 +70,6 @@ model Payment {
   receiptHash String? @unique @db.VarChar(128) // receipt proof hash (있다면)
   txHash      String? @unique @db.VarChar(100) // onchain tx hash (있다면)
 
-  payerAddress String? @db.VarChar(64) // 0x... (있다면)
-
   // method-specific payload (x402 headers, ap2 proof, calldata, signatures...)
   raw Json? @db.JsonB
 
@@ -62,10 +78,11 @@ model Payment {
   updatedAt DateTime @updatedAt @db.Timestamptz
 
   // 릴레이션
-  user                  User                  @relation("UserPayments", fields: [userId], references: [id], onDelete: Cascade)
+  user                  User?                 @relation("UserPayments", fields: [userId], references: [id], onDelete: Cascade)
   social                Social?               @relation("PaymentSocials", fields: [socialId], references: [id], onDelete: SetNull)
   seller                User?                 @relation("SellerPayments", fields: [sellerUserId], references: [id], onDelete: SetNull)
   socialPaywallAccesses SocialPaywallAccess[]
+  listing               Listing?              @relation(fields: [listingId], references: [id], onDelete: SetNull)
 
   @@index([userId, status])
   @@index([method, status])

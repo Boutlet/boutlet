@@ -147,6 +147,12 @@ const paywallConfigSchema = new Schema(
     payTo: { type: String, default: '' },
     title: { type: String, default: '' },
     contentDescription: { type: String, default: '' },
+    limitedSale: {
+      enabled: { type: Boolean, default: false },
+      maxSupply: { type: Number }, // 선착순 N
+      saleEndsAt: { type: Date }, // 시간 종료
+      reserveSeconds: { type: Number }, // 예약 TTL
+    },
   },
   { _id: false },
 );

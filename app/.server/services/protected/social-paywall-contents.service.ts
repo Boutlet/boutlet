@@ -1,4 +1,7 @@
 import {
+  ListingEndReason,
+  ListingStatus,
+  PayerKind,
   PaymentMethod,
   PaymentStatus,
   PaymentTargetType,
@@ -132,15 +135,82 @@ export const protectedPaywallContent = async ({
     requirement,
   });
 
-  // paywall access 생성
+  // 결제 데이터 처리 -> paywall access 생성
   await prisma.$transaction(async (tx) => {
+    const now = new Date();
+
+    // Listing 조회 (internal paywall 기준)
+    const listing = await tx.listing.findFirst({
+      where: {
+        // internal만 카운트/연결하려면 sourceType 조건 추가 가능
+        sourceType: 'internalPaywall',
+        socialDocId,
+        paywallKey: key,
+        // 또는 paywallContentDocId: paywallContent._id.toString(),
+      },
+      select: {
+        id: true,
+        status: true,
+        maxSupply: true,
+        soldCount: true,
+        saleStartsAt: true,
+        saleEndsAt: true,
+      },
+    });
+    let listingId: string | undefined = undefined;
+    if (listing) {
+      // 상태/기간 체크를 DB updateMany 조건으로 "원자적으로" 처리
+      // (read 후 update는 레이스가 생기기 쉬움)
+      const maxSupply = listing.maxSupply; // number | null
+      const updated = await tx.listing.updateMany({
+        where: {
+          id: listing.id,
+          status: ListingStatus.active,
+          AND: [
+            // 시작시간: null 이면 제한 없음, 있으면 now 이후만
+            { OR: [{ saleStartsAt: null }, { saleStartsAt: { lte: now } }] },
+            // 종료시간: null 이면 제한 없음, 있으면 now 이전(=아직 안 끝남)
+            { OR: [{ saleEndsAt: null }, { saleEndsAt: { gt: now } }] },
+            // 수량 제한: maxSupply null이면 무제한, 있으면 soldCount < maxSupply
+            {
+              OR: [
+                { maxSupply: null },
+                ...(maxSupply == null ? [] : [{ soldCount: { lt: maxSupply } }]),
+              ],
+            },
+          ],
+        },
+        data: { soldCount: { increment: 1 } },
+      });
+      if (updated.count !== 1) {
+        // 여기서 결제는 이미 settlePayment까지 성공한 상태라
+        // "판매 조건 불가"면 운영상 환불/취소 처리가 필요할 수 있음.
+        // MVP에선 409로 막고 settlePayment를 이 트랜잭션 전에 하지 않는 구조가 더 안전하지만,
+        // 현재 구조를 유지한다면 최소한 명확히 실패를 반환해야 함.
+        // TODO: 예약 결제 블로킹으로 관련 문제 해결 고려
+        throw new Error('LISTING_NOT_AVAILABLE'); // 상위에서 409 처리 권장
+      }
+      listingId = listing.id;
+      // (선택) 만약 방금 increment로 soldCount가 maxSupply에 도달했으면 soldout 마킹
+      // DB에서 soldCount를 다시 읽는 비용이 싫으면, ">= maxSupply-1" 케이스에서만 추가 쿼리
+      if (listing.maxSupply != null && listing.soldCount + 1 >= listing.maxSupply) {
+        await tx.listing.update({
+          where: { id: listing.id },
+          data: { status: ListingStatus.soldout, endReason: ListingEndReason.soldout },
+        });
+      }
+    }
+
+    // Payment 생성 (listingId 연결)
     const payment = await tx.payment.create({
       data: {
         userId,
+        payerKind: PayerKind.user, // (외부 결제면 여기 달라짐)
         method: PaymentMethod.x402,
         status: PaymentStatus.succeeded,
         targetType: PaymentTargetType.socialPaywallContent,
         targetId: paywallContent._id.toString(),
+        listingId,
         socialId: socialPost.id,
         socialDocId,
         paywallKey: key,
@@ -149,10 +219,19 @@ export const protectedPaywallContent = async ({
         network: paywall.config.network,
         payTo: paywall.config.payTo,
         sellerUserId: socialPost.authorId,
+        raw: result, // 결제 증빙은 payment.raw에도 같이 저장해두면 추적이 쉬움
       },
     });
-    await tx.socialPaywallAccess.create({
-      data: {
+    // SocialPaywallAccess 생성/업데이트
+    await tx.socialPaywallAccess.upsert({
+      where: {
+        userId_socialDocId_paywallKey: {
+          userId,
+          socialDocId,
+          paywallKey: key,
+        },
+      },
+      create: {
         userId,
         socialId: socialPost.id,
         socialDocId,
@@ -160,6 +239,15 @@ export const protectedPaywallContent = async ({
         paywallKey: key,
         paymentId: payment.id,
         status: PaywallAccessStatus.active,
+        grantedAt: new Date(),
+        metadata: result,
+      },
+      update: {
+        // 이미 owner 권한이 있던 경우도 포함
+        paymentId: payment.id,
+        status: PaywallAccessStatus.active,
+        revokedAt: null,
+        expiresAt: null,
         metadata: result,
       },
     });

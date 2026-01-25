@@ -1,0 +1,86 @@
+enum ListingSourceType {
+  internalPaywall // Boutlet SocialPaywallContent 기반
+  externalBazaar // x402 Bazaar 디스커버리 기반
+}
+
+enum ListingStatus {
+  active
+  hidden
+  soldout
+  archived
+}
+
+enum ListingEndReason {
+  none
+  soldout
+  endedByTime
+  pausedBySeller
+  archived
+}
+
+model Listing {
+  id String @id @default(cuid())
+
+  sourceType ListingSourceType
+  status     ListingStatus     @default(active)
+
+  // -------- 판매자(다형) --------
+  sellerUserId String? // internal일 때만 FK로 연결
+
+  // 외부/내부 공통 "스냅샷" (User 없어도 표시 가능)
+  sellerWallet String? @db.VarChar(64) // 0x... (accepts.payTo에서 추출)
+  sellerName   String? @db.VarChar(120) // external이면 없을 수 있음
+  sellerUrl    String? @db.Text // external이면 resource host 등
+
+  // -------- 가격/결제 --------
+  // 내부 paywall: config 기반
+  // 외부 bazaar: accepts[0]에서 대표값 선택 or acceptsJson 그대로 저장
+  priceAmount  String?          @db.VarChar(64) // decimal string or amount string
+  token        String?          @db.VarChar(32) // 'USDC' 등 (external이면 asset address만 있을 수도)
+  network      String?          @db.VarChar(64) // ethereum, base 등 네트워크 아이디
+  chain        String?          @db.VarChar(64) // eip155:8453 같은 CAIP-2
+  payTo        String?          @db.VarChar(64) // sellerWallet과 동일하게 둘 수도 있음
+  maxSupply    Int? // 총 판매 가능 수량 (null이면 무제한)
+  soldCount    Int              @default(0) // 현재 판매된 수량 캐시 (정렬/표시/빠른 체크용)
+  saleStartsAt DateTime?        @db.Timestamptz
+  saleEndsAt   DateTime?        @db.Timestamptz
+  endReason    ListingEndReason @default(none) // 판매 종료 사유
+
+  // -------- 내부(paywall) 연결 --------
+  socialId            String? // Prisma Social.id
+  socialDocId         String? @db.VarChar(100) // Mongo Social docId
+  paywallKey          String? @db.VarChar(100)
+  paywallContentDocId String? @db.VarChar(100) // Mongo SocialPaywallContent _id
+
+  // -------- 외부(bazaar) 연결 --------
+  resourceUrl   String?   @db.Text // discovery.items[].resource
+  resourceType  String?   @db.VarChar(32) // discovery.items[].type (e.g. "http")
+  x402Version   Int?
+  acceptsJson   Json?     @db.JsonB // discovery.items[].accepts 그대로
+  metadataJson  Json?     @db.JsonB // discovery.items[].metadata 그대로
+  lastUpdatedAt DateTime? @db.Timestamptz
+
+  // 어디서 수집했는지(중요)
+  discoveredFrom String?   @db.Text // facilitator_url
+  discoveredAt   DateTime? @db.Timestamptz
+
+  // -------- 표시 최적화 --------
+  title        String? @db.VarChar(200)
+  description  String? @db.Text
+  thumbnailKey String? @db.VarChar(1024) // S3 key
+  thumbnailUrl String? @db.Text // 내부는 소셜 썸네일/커버, 외부는 metadata에서 추출 가능하면
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  // 릴레이션
+  seller   User?     @relation(fields: [sellerUserId], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@unique([sourceType, socialDocId, paywallKey])
+  @@index([sourceType, status, createdAt])
+  @@index([sellerUserId])
+  @@index([socialId])
+  @@index([socialDocId, paywallKey])
+  @@index([resourceUrl])
+}

@@ -53,6 +53,7 @@ model User {
   payments              Payment[]             @relation("UserPayments")
   socialPaywallAccesses SocialPaywallAccess[]
   sellPayments          Payment[]             @relation("SellerPayments")
+  listings              Listing[]
 
   @@index([email])
   @@map("users")
