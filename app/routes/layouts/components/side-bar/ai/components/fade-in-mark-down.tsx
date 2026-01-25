@@ -7,7 +7,12 @@ import rehypeRaw from 'rehype-raw';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 
+import type { ClientListing } from '~/common/types';
+import type { ClientAiChat } from '~/hooks/use-ai/types/ai';
+import type { PaywallContentPreview } from '~/lib/social-note/types/social-block';
 import { cn } from '~/lib/utils';
+
+import { PaywallPreviewCard } from './widgets/paywall-preview-card';
 
 /** 코드펜스 내부는 건드리지 않고, 빈 줄 기준으로 블록을 묶어줍니다. */
 function splitMarkdownIntoBlocks(src?: string): string[] {
@@ -47,7 +52,7 @@ function splitMarkdownIntoBlocks(src?: string): string[] {
 
     buf.push(line);
   }
-  // 남은 버퍼
+
   pushBlock();
   return blocks.filter(Boolean);
 }
@@ -64,10 +69,8 @@ function FadeInOnce({
   const didMount = useRef(false);
 
   useEffect(() => {
-    // 마운트 직후 한 번만 트리거
     if (!didMount.current) {
       didMount.current = true;
-      // 다음 프레임에서 opacity 전환 시작
       requestAnimationFrame(() => setMounted(true));
     }
   }, []);
@@ -87,18 +90,123 @@ function FadeInOnce({
   );
 }
 
+type PaywallWidgetPayload = {
+  method?: string;
+  version?: number;
+  sourceType?: 'internalPaywall' | 'externalBazaar' | string;
+
+  // listing identity
+  id?: string;
+
+  // required for paywall card
+  socialDocId?: string;
+  paywallKey?: string;
+  paywallContentDocId?: string;
+
+  // display
+  title?: string;
+  description?: string;
+
+  // pricing
+  priceAmount?: string | number;
+  token?: string;
+  network?: string;
+  chain?: string;
+  payTo?: string;
+
+  // merged fields
+  paywallPreview?: PaywallContentPreview;
+  isAllowed?: boolean;
+};
+
+function isPaywallBlock(block: string) {
+  return block.includes('<!--PAYWALL:BEGIN') && block.includes('<!--PAYWALL:END');
+}
+
+function extractPaywallJson(block: string): string | null {
+  // paywall+json fenced code block extraction
+  // supports:
+  // ```paywall+json
+  // {...}
+  // ```
+  const re = /```paywall\+json\s*\n([\s\S]*?)\n```/m;
+  const m = block.match(re);
+  if (!m) return null;
+  return m[1]?.trim() ?? null;
+}
+
+function safeJsonParse<T>(raw: string): T | null {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeToClientListing(payload: PaywallWidgetPayload): ClientListing | null {
+  // PaywallPreviewCard가 기대하는 listing 최소 필드들을 맞춤
+  // (ClientListing 타입이 더 많은 필드를 요구한다면, 그 부분은 프로젝트 타입 정의에 맞게 보강 필요)
+  if (!payload) return null;
+
+  const socialDocId =
+    typeof payload.socialDocId === 'string' ? payload.socialDocId : undefined;
+  const paywallKey =
+    typeof payload.paywallKey === 'string' ? payload.paywallKey : undefined;
+  const paywallContentDocId =
+    typeof payload.paywallContentDocId === 'string'
+      ? payload.paywallContentDocId
+      : undefined;
+
+  if (!socialDocId || !paywallKey) return null;
+
+  const priceAmount =
+    typeof payload.priceAmount === 'number'
+      ? payload.priceAmount
+      : typeof payload.priceAmount === 'string'
+        ? Number(payload.priceAmount)
+        : undefined;
+
+  // priceAmount는 UI에서 toComma(Number) 하므로 number로 정규화 권장
+  // (NaN 방지)
+  const safePriceAmount =
+    typeof priceAmount === 'number' && Number.isFinite(priceAmount) ? priceAmount : 0;
+
+  const listing: Partial<ClientListing> = {
+    id: payload.id ?? '',
+    sourceType: (payload.sourceType as any) ?? 'internalPaywall',
+    socialDocId,
+    paywallKey,
+    paywallContentDocId,
+    title: payload.title ?? undefined,
+    description: payload.description ?? undefined,
+    priceAmount: safePriceAmount as any,
+    token: payload.token ?? undefined,
+    network: payload.network ?? undefined,
+    chain: payload.chain ?? undefined,
+    payTo: payload.payTo ?? undefined,
+  };
+
+  return listing as ClientListing;
+}
+
 interface Props {
   content?: string; // SSE로 누적되는 마크다운 raw 텍스트
+  activeAiChat?: ClientAiChat;
+  submit: (content: string, mode: string, activeAiChat?: string) => void;
   className?: string; // 추가 스타일링 클래스
 }
 
-export default function FadeInMarkDown({ content, className }: Props) {
+export default function FadeInMarkDown({
+  content,
+  activeAiChat,
+  submit,
+  className,
+}: Props) {
   // NOTE: **'text'** → <strong>'text'</strong> 치환 (사용자 로직 그대로)
   const processedContent = content
     ?.replace(/\*\*'([^']+)'\*\*/g, "<strong>'$1'</strong>")
     ?.replace(/\*\*([^*']+)\*\*/g, '<strong>$1</strong>');
 
-  // 1) 블록화: append-only 스트림이므로 index key만으로도 안전
   const blocks = useMemo(
     () => splitMarkdownIntoBlocks(processedContent),
     [processedContent],
@@ -107,8 +215,28 @@ export default function FadeInMarkDown({ content, className }: Props) {
   return (
     <div className={cn('space-y-2', className)}>
       {blocks.map((block, idx) => {
-        // 2) 새로 추가된 블록은 처음 마운트되며 FadeInOnce가 동작
-        // 3) 마지막 블록은 SSE로 계속 늘어날 수 있지만, key가 유지되어 재-애니메이션은 없음
+        // 1) PAYWALL 블록 감지 → JSON payload 파싱 → PaywallPreviewCard로 치환
+        if (isPaywallBlock(block)) {
+          const jsonRaw = extractPaywallJson(block);
+          const payload = jsonRaw ? safeJsonParse<PaywallWidgetPayload>(jsonRaw) : null;
+          const listing = payload ? normalizeToClientListing(payload) : null;
+          const preview = payload?.paywallPreview;
+          // payload가 유효하면 카드 렌더, 아니면 fallback markdown
+          if (listing) {
+            return (
+              <FadeInOnce key={idx}>
+                <PaywallPreviewCard
+                  listing={listing}
+                  preview={preview}
+                  activeAiChat={activeAiChat}
+                  submit={submit}
+                />
+              </FadeInOnce>
+            );
+          }
+        }
+
+        // 2) 기본 마크다운 렌더
         return (
           <FadeInOnce key={idx}>
             <Markdown

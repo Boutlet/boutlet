@@ -170,7 +170,7 @@ export const CommandCuratingItem = ({
         variant="outline"
         onClick={onClick}
         className={cn(
-          'flex h-full w-full cursor-pointer flex-row items-center gap-4 rounded-xl border-1 bg-background p-4 transition-all duration-100 hover:bg-muted/90',
+          'flex h-full w-full cursor-pointer flex-row items-center gap-4 rounded-xl border bg-background p-4 transition-all duration-100 hover:bg-muted/90',
           className,
         )}
       >
@@ -180,7 +180,7 @@ export const CommandCuratingItem = ({
           alt={collection.name}
           fallback={collection.name.substring(0, 2).toUpperCase()}
         />
-        <div className="shrink-1 grow-1 space-y-0.5 overflow-hidden text-left">
+        <div className="shrink grow space-y-0.5 overflow-hidden text-left">
           <p className="truncate overflow-hidden text-base font-semibold whitespace-nowrap">
             {collection.name}
           </p>

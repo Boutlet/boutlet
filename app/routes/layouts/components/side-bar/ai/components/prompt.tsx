@@ -19,6 +19,7 @@ import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface Props {
   activeChat?: ClientAiChat;
@@ -32,7 +33,7 @@ export default function Prompt({
   isStreaming,
   submit /* , onModeChange */,
 }: Props) {
-  const { t } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
   const formRef = useRef<HTMLFormElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -94,11 +95,13 @@ export default function Prompt({
   // };
 
   const isMobile = useMobileQuery();
+  const { handleLoginOpenChange } = useSideBarStore();
 
   // * 폼 제출 핸들러
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!textAreaRef.current || isStreaming) return;
+    if (!user) return handleLoginOpenChange(true);
     const formData = new FormData(e.currentTarget);
     const text = (formData.get('prompt-text') as string).trim();
     if (!text) return;

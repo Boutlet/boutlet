@@ -117,7 +117,11 @@ export default memo(function Ai({ ai }: Props) {
               </div>
             ) : (
               <div key={i} className="space-y-3.5">
-                <AnswerRenderer message={message} />
+                <AnswerRenderer
+                  message={message}
+                  activeAiChat={activeAiChat}
+                  submit={submit}
+                />
                 {message.completedAt && (
                   <Feedbacks
                     message={message}

@@ -156,7 +156,7 @@ export const CommandCuratingItem = ({ collectible, onClick, className }: Props) 
         variant="outline"
         onClick={onClick}
         className={cn(
-          'h-full w-full cursor-pointer flex-col items-start gap-0 rounded-xl border-1 bg-background transition-all duration-100 hover:bg-muted/90',
+          'h-full w-full cursor-pointer flex-col items-start gap-0 rounded-xl border bg-background transition-all duration-100 hover:bg-muted/90',
           'p-0 @md:p-2 @lg:p-3',
           className,
         )}

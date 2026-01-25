@@ -1,7 +1,7 @@
 import { Loader } from 'lucide-react';
+import { useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { flushSync } from 'react-dom';
-import { useFetcher } from 'react-router';
 
 import { Currency } from '~/common/config';
 import type { ClientListing } from '~/common/types';
@@ -21,7 +21,7 @@ import { useSideBarStore } from '~/stores/use-side-bar-store';
 export function PaywallPreviewCard({
   listing,
   preview,
-  isAllowed,
+  isAllowed: initialIsAllowed,
   className,
 }: {
   listing: ClientListing;
@@ -82,7 +82,7 @@ export function PaywallPreviewCard({
       },
     );
   };
-  const fetcher = useFetcher();
+  const [isAllowed, setIsAllowed] = useState<boolean | null>(initialIsAllowed ?? null);
   const handleSeeContent = (socialDocId: string) => {
     flushSync(() => {
       setQueries(() => {
@@ -90,7 +90,7 @@ export function PaywallPreviewCard({
         params.set('feed', socialDocId);
         return params;
       });
-      fetcher.submit({ content: 'ping' }, { action: '/api/health', method: 'post' });
+      setIsAllowed(true);
     });
   };
 
@@ -191,7 +191,7 @@ export function PaywallPreviewCard({
                   handleSeeContent(listing.socialDocId);
                 }}
               >
-                보기
+                {t.sideBar.feed.paywall.seeContent}
               </Button>
             )}
           </div>
