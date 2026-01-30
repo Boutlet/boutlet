@@ -236,8 +236,6 @@ export default function DefaultLayout() {
         >
           <SocialNote
             className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            draft={feed.socialDraft}
-            draftPaywallContents={feed.draftPaywallContents}
             isOpen={socialNoteOpen}
             close={() => handleSocialNoteOpenChange(false)}
           />
