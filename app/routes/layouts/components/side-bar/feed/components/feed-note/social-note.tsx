@@ -23,10 +23,6 @@ import { LuRefreshCw } from 'react-icons/lu';
 import { Button } from '~/components/ui/button';
 import { useBlockNoteImageUpload } from '~/hooks/use-bn-upload.ts/use-bn-image-upload';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type {
-  ClientPaywallContent,
-  ClientSocialDraft,
-} from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -34,7 +30,7 @@ import { useToast } from '~/hooks/use-toast';
 import { blockNoteToSocialStructure } from '~/lib/social-note/format-bn-block';
 import { socialStructureToBlockNote } from '~/lib/social-note/format-social-block';
 import type { BNBlock } from '~/lib/social-note/types/bn-block';
-import { cn, debounce } from '~/lib/utils';
+import { cn, debounce, fetchJson } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/social-draft';
 import { useFeedStore } from '~/stores/use-feed-store';
 
@@ -90,24 +86,17 @@ const schema = BlockNoteSchema.create({
 });
 
 interface Props {
-  draft?: ClientSocialDraft;
-  draftPaywallContents?: ClientPaywallContent[];
   className?: string;
   isOpen: boolean;
   close: () => void;
 }
 
-export default function SocialNote({
-  draft,
-  draftPaywallContents,
-  className,
-  isOpen,
-  close,
-}: Props) {
+export default function SocialNote({ className, isOpen, close }: Props) {
   const { t, awsCfDomainUrl } = useRootLoaderData();
   const [isClient, setIsClient] = useState(false);
   const [language] = useLanguage();
-  const [lastUpdatedAt, setLastUpdatedAt] = useState(draft?.updatedAt || null);
+  const { socialDraft, setSocialDraft, draftPaywallContents, setDraftPaywallContents } =
+    useFeedStore();
   const editorRef = useRef<any>(null);
 
   // SSR 회피
@@ -115,7 +104,7 @@ export default function SocialNote({
 
   // 초기 문서 블록 세팅
   const initialBnBlocks = useMemo(() => {
-    const structure = draft?.structure;
+    const structure = socialDraft?.structure;
     // 비어있으면 paragraph 하나 기본 생성
     if (!structure?.blocks?.length) {
       return [
@@ -129,7 +118,7 @@ export default function SocialNote({
       ];
     }
     return socialStructureToBlockNote(structure as any, draftPaywallContents as any);
-  }, [draft?.structure, draftPaywallContents]);
+  }, [socialDraft, draftPaywallContents]);
 
   // 파일 업로드 함수
   const { uploadFile, isProcessing } = useBlockNoteImageUpload({
@@ -167,24 +156,48 @@ export default function SocialNote({
   }, [language]);
 
   // 초안 저장
-  const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if (data.message) console.error(data.message);
-    if (data.items && data.items.length > 0) {
-      setLastUpdatedAt(new Date(data.items[0].updatedAt));
+  // const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
+  //   if (data.message) console.error(data.message);
+  //   if (data.items && data.items.length > 0) {
+  //     setLastUpdatedAt(new Date(data.items[0].updatedAt));
+  //   }
+  // });
+  const [isLoading, setIsLoading] = useState(false);
+  const fetchSocialSave = async (payload: any) => {
+    try {
+      setIsLoading(true);
+      const res = await fetchJson('/social/save', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.items && res.items.length > 0) {
+        setSocialDraft(res.items[0]);
+        if (res.paywallContents) {
+          setDraftPaywallContents(res.paywallContents);
+        }
+      } else if (res.message) {
+        console.error(res.message);
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsLoading(false);
     }
-  });
+  };
   const saveSocial = useCallback(
     async (nextBlocks: BNBlock[]) => {
       if (isProcessingRef.current) return;
       const { structure, paywallContents } = blockNoteToSocialStructure(nextBlocks);
-      const payload = { structure, paywallContents, lang: languageRef.current };
-      fetcher.submit(payload as any, {
-        action: `/api/socials/drafts${draft?.id ? `/${draft.id}` : ''}`,
-        method: draft?.id ? 'PUT' : 'POST',
-        encType: 'application/json',
-      });
+      const payload = {
+        structure,
+        paywallContents,
+        lang: languageRef.current,
+        ...(socialDraft?.id && { socialId: socialDraft.id }), // 새 초안일 때만 제목 빈값 포함
+      };
+      fetchSocialSave(payload);
     },
-    [fetcher, draft?.id],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [socialDraft?.id],
   );
   const handleSaveSocial = useMemo(
     () =>
@@ -216,13 +229,10 @@ export default function SocialNote({
 
   // 초안 삭제
   const [removeDraftOpen, setRemoveDraftOpen] = useState(false);
-  const feedStore = useFeedStore();
   const resetEditor = () => {
-    setLastUpdatedAt(null);
     editor.removeBlocks(editor.document.map((b) => b.id));
-    setLastUpdatedAt(null);
-    feedStore.setSocialDraft(null);
-    feedStore.setDraftPaywallContents(null);
+    setSocialDraft(null);
+    setDraftPaywallContents(null);
   };
 
   // 초안 게시
@@ -249,7 +259,7 @@ export default function SocialNote({
   });
   const publishSocial = async () => {
     publishFetcher.submit(null, {
-      action: `/api/socials/drafts/${draft.id}`,
+      action: `/api/socials/drafts/${socialDraft.id}`,
       method: 'POST',
       encType: 'application/json',
     });
@@ -288,16 +298,16 @@ export default function SocialNote({
               ) : (
                 <LuRefreshCw className="size-3" />
               )}
-              {lastUpdatedAt ? (
+              {socialDraft?.updatedAt ? (
                 <span className="hidden t:inline">
-                  {new Date(lastUpdatedAt).toLocaleString()}
+                  {new Date(socialDraft.updatedAt).toLocaleString()}
                 </span>
               ) : (
                 <span className="hidden t:inline">{t.sideBar.feed.post.autoSave}</span>
               )}
             </div>
           </div>
-          {lastUpdatedAt && (
+          {socialDraft && (
             <Button
               variant="ghost"
               size="sm"
@@ -352,7 +362,7 @@ export default function SocialNote({
       <SocialDraftRemoveAlert
         open={removeDraftOpen}
         onOpenChange={setRemoveDraftOpen}
-        socialId={draft?.id}
+        socialId={socialDraft?.id}
         onRemove={resetEditor}
       />
     </div>
