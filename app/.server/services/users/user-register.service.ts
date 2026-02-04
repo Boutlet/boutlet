@@ -1,7 +1,7 @@
 import { CredentialKind } from '@prisma/client';
 
 import type { RegisterInfo } from '~/.server/controllers/users/register.controller';
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { AlreadyExistsException, NotFoundException } from '~/.server/lib/exceptions';
 
 interface RegisterUserArgs {
@@ -20,7 +20,7 @@ export const registerUser = async ({
   const normalizedEmail = registerInfo.email.trim().toLowerCase();
   const normalizedHandle = handle.toLowerCase();
 
-  return prisma.$transaction(async (tx) => {
+  return prisma().$transaction(async (tx) => {
     const visitor = await tx.visitor.findUnique({
       where: { id: visitorId },
       select: { id: true },

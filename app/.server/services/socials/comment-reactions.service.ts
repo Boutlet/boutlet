@@ -1,6 +1,6 @@
 import { CommentStatus, type ReactionKind as PrismaReactionKind } from '@prisma/client';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { AlreadyExistsException, NotFoundException } from '~/.server/lib/exceptions';
 import { addQueue } from '~/.server/lib/stream/queue';
 import { StreamTopic } from '~/common/stream-topics';
@@ -20,15 +20,15 @@ export const addCommentReaction = async ({
 }: AddCommentReactionArgs) => {
   const kind = reactionKind as PrismaReactionKind;
   const [user, social, comment] = await Promise.all([
-    prisma.user.findUnique({
+    prisma().user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma.social.findUnique({
+    prisma().social.findUnique({
       where: { id: socialId },
       select: { id: true, docId: true },
     }),
-    prisma.comment.findUnique({
+    prisma().comment.findUnique({
       where: { id: commentId, status: CommentStatus.active },
       select: { id: true },
     }),
@@ -43,7 +43,7 @@ export const addCommentReaction = async ({
     throw new NotFoundException('Comment not found');
   }
 
-  const existingCommentReaction = await prisma.commentReaction.findUnique({
+  const existingCommentReaction = await prisma().commentReaction.findUnique({
     where: {
       uniq_reaction_per_kind: {
         commentId,
@@ -57,7 +57,7 @@ export const addCommentReaction = async ({
     throw new AlreadyExistsException('Reaction already exists');
   }
 
-  const commentReaction = await prisma.$transaction(async (tx) => {
+  const commentReaction = await prisma().$transaction(async (tx) => {
     const created = await tx.commentReaction.create({
       data: {
         commentId,
@@ -115,15 +115,15 @@ export const removeCommentReaction = async ({
 }: RemoveCommentReactionArgs) => {
   const kind = reactionKind as PrismaReactionKind;
   const [user, social, comment] = await Promise.all([
-    prisma.user.findUnique({
+    prisma().user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma.social.findUnique({
+    prisma().social.findUnique({
       where: { id: socialId },
       select: { id: true, docId: true },
     }),
-    prisma.comment.findUnique({
+    prisma().comment.findUnique({
       where: { id: commentId, status: CommentStatus.active },
       select: { id: true },
     }),
@@ -138,7 +138,7 @@ export const removeCommentReaction = async ({
     throw new NotFoundException('Comment not found');
   }
 
-  const existingCommentReaction = await prisma.commentReaction.findUnique({
+  const existingCommentReaction = await prisma().commentReaction.findUnique({
     where: {
       uniq_reaction_per_kind: {
         commentId,
@@ -152,7 +152,7 @@ export const removeCommentReaction = async ({
     throw new NotFoundException('Reaction not found');
   }
 
-  await prisma.$transaction(async (tx) => {
+  await prisma().$transaction(async (tx) => {
     await tx.commentReaction.delete({
       where: { id: existingCommentReaction.id },
     });

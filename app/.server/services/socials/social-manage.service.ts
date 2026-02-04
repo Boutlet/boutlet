@@ -4,7 +4,7 @@ import sha256 from 'crypto-js/sha256';
 import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
 import SocialModel, { type SearchableSocial } from '~/.server/db/mongoose/models/social';
 import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 import { listingIndex, socialIndex } from '~/.server/lib/meilisearch';
 import { addQueue } from '~/.server/lib/stream/queue';
@@ -31,11 +31,11 @@ interface PublishSocialArgs {
 
 export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => {
   const [user, draft] = await Promise.all([
-    prisma.user.findUnique({
+    prisma().user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma.social.findUnique({
+    prisma().social.findUnique({
       where: { id: socialId },
       select: { id: true, docId: true },
     }),
@@ -68,7 +68,7 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
   const hash = sha256(`${userId}:${markdown}`).toString(); // 스팸 방지
   const now = getNowUtc().toDate();
 
-  const existingHashSocial = await prisma.social.findFirst({
+  const existingHashSocial = await prisma().social.findFirst({
     where: {
       authorId: userId,
       hash,
@@ -94,7 +94,7 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
   // meilisearch 색인 추가/갱신용 데이터 준비
   const listingsToIndex: any[] = [];
 
-  const social = await prisma.$transaction(async (tx) => {
+  const social = await prisma().$transaction(async (tx) => {
     const soc = await tx.social.update({
       where: { id: socialId },
       data: {
@@ -316,7 +316,7 @@ export const publishSocial = async ({ userId, socialId }: PublishSocialArgs) => 
 };
 
 export const removeSocialDraft = async (socialId: string, userId: string) => {
-  const existing = await prisma.social.findUnique({
+  const existing = await prisma().social.findUnique({
     where: {
       id: socialId,
     },
@@ -327,7 +327,7 @@ export const removeSocialDraft = async (socialId: string, userId: string) => {
   if (existing.authorId !== userId) {
     throw new ForbiddenException('You do not have permission to delete this post');
   }
-  await prisma.social.delete({
+  await prisma().social.delete({
     where: {
       id: socialId,
     },

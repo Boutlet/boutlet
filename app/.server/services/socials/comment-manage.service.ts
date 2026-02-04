@@ -1,6 +1,6 @@
 import { CommentStatus, NotificationType } from '@prisma/client';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { NotFoundException } from '~/.server/lib/exceptions';
 import { normalizeComment } from '~/.server/lib/normalize-text';
 import { addQueue } from '~/.server/lib/stream/queue';
@@ -15,11 +15,11 @@ interface AddCommentArgs {
 
 export const addComment = async ({ userId, socialId, content }: AddCommentArgs) => {
   const [user, social] = await Promise.all([
-    prisma.user.findUnique({
+    prisma().user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma.social.findUnique({
+    prisma().social.findUnique({
       where: { id: socialId },
       select: { id: true, docId: true },
     }),
@@ -35,7 +35,7 @@ export const addComment = async ({ userId, socialId, content }: AddCommentArgs) 
   const mentionIds = extractMentionIds(normalizedContent);
   const mentionHandles = mentionIds.map((id) => id.toLowerCase());
 
-  const comment = await prisma.$transaction(async (tx) => {
+  const comment = await prisma().$transaction(async (tx) => {
     const created = await tx.comment.create({
       data: {
         socialId,
@@ -129,15 +129,15 @@ export const removeComment = async ({
   commentId,
 }: RemoveCommentArgs) => {
   const [user, social, comment] = await Promise.all([
-    prisma.user.findUnique({
+    prisma().user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma.social.findUnique({
+    prisma().social.findUnique({
       where: { id: socialId },
       select: { id: true, docId: true },
     }),
-    prisma.comment.findUnique({
+    prisma().comment.findUnique({
       where: { id: commentId, socialId, authorId: userId, status: CommentStatus.active },
       select: { id: true },
     }),
@@ -152,7 +152,7 @@ export const removeComment = async ({
     throw new NotFoundException('Comment not found');
   }
 
-  await prisma.$transaction(async (tx) => {
+  await prisma().$transaction(async (tx) => {
     await tx.comment.update({
       where: { id: commentId },
       data: { status: CommentStatus.deleted, deletedAt: new Date() },

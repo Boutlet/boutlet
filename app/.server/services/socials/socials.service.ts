@@ -8,7 +8,7 @@ import SocialPaywallContentModel, {
 } from '~/.server/db/mongoose/models/social-paywall-content';
 import SocialProviderModel from '~/.server/db/mongoose/models/social-provider';
 import { searchMongoose } from '~/.server/db/mongoose/search';
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { MeiliIndex, search } from '~/.server/lib/meilisearch';
 import { PROTECTED_RESOURCE_TTL_SEC } from '~/common/config';
 import { OrderBy, SocialLang, SocialStatus, type SocialType } from '~/common/constants';
@@ -193,7 +193,7 @@ export const searchSocials = async ({
     }
   })();
   // PG에서 postId로 정렬된 결과 가져오기
-  const pgResult = await prisma.social.findMany({
+  const pgResult = await prisma().social.findMany({
     where: {
       id: { in: searchResult.items.map((item) => item.postId) },
     },
@@ -491,7 +491,7 @@ export const findSocialById = async ({
         options: { lean: true },
       })
       .lean<Lean<Social>>(),
-    prisma.social.findFirst({
+    prisma().social.findFirst({
       where: {
         docId: socialDocId,
       },
@@ -566,7 +566,7 @@ export const findSocialDraft = async (
   if (!socialDoc) {
     return null;
   }
-  const pgSocial = await prisma.social.findFirst({
+  const pgSocial = await prisma().social.findFirst({
     where: {
       docId: socialDoc._id.toString(),
     },

@@ -5,7 +5,7 @@ import {
   redirectDocument,
 } from 'react-router';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import {
   InvalidException,
   MethodNotAllowedException,
@@ -35,7 +35,7 @@ export const avatarList = async ({ request }: LoaderFunctionArgs) => {
   if (!userId) {
     throw new UnauthorizedException();
   }
-  return prisma.avatar.findMany({
+  return prisma().avatar.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' },
   });
@@ -65,7 +65,7 @@ export const userAction = async ({ request }: ActionFunctionArgs) => {
           throw new InvalidException('must match the required pattern', 'name');
         }
       }
-      await prisma.$transaction(async (tx) => {
+      await prisma().$transaction(async (tx) => {
         const { currentAvatarId } = await tx.user.findUnique({
           where: { id: userId },
           select: { currentAvatarId: true },
@@ -96,7 +96,7 @@ export const userAction = async ({ request }: ActionFunctionArgs) => {
           });
         }
       });
-      const user = await prisma.user.findUnique({
+      const user = await prisma().user.findUnique({
         where: { id: userId },
         include: { currentAvatar: true },
       });
@@ -134,7 +134,7 @@ export const notificationsAction = async ({ request }: ActionFunctionArgs) => {
   switch (request.method) {
     // 모든 알림 읽음 처리
     case 'PUT': {
-      await prisma.notification.updateMany({
+      await prisma().notification.updateMany({
         where: {
           recipientId: userId,
           readAt: null,

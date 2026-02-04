@@ -1,6 +1,6 @@
 import { CommentStatus } from '@prisma/client';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
 
 interface FindCommentListArgs {
@@ -20,7 +20,7 @@ export const findCommentList = async ({
   limit = COMMENTS_PAGE_SIZE,
   status = CommentStatus.active,
 }: FindCommentListArgs) => {
-  const comments = await prisma.comment.findMany({
+  const comments = await prisma().comment.findMany({
     where: {
       ...(socialId && { socialId }),
       ...(ids && { id: { in: ids } }),

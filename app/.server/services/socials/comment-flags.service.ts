@@ -1,6 +1,6 @@
 import { CommentStatus } from '@prisma/client';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { NotFoundException } from '~/.server/lib/exceptions';
 
 interface CreateCommentFlagArgs {
@@ -17,15 +17,15 @@ export const createCommentFlag = async ({
   reason,
 }: CreateCommentFlagArgs) => {
   const [user, social, comment] = await Promise.all([
-    prisma.user.findUnique({
+    prisma().user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma.social.findUnique({
+    prisma().social.findUnique({
       where: { id: socialId },
       select: { id: true },
     }),
-    prisma.comment.findUnique({
+    prisma().comment.findUnique({
       where: { id: commentId, socialId, status: CommentStatus.active },
       select: { id: true },
     }),
@@ -40,7 +40,7 @@ export const createCommentFlag = async ({
     throw new NotFoundException('Comment not found');
   }
 
-  const flag = await prisma.commentFlag.create({
+  const flag = await prisma().commentFlag.create({
     data: {
       commentId,
       reporterId: userId,

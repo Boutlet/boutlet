@@ -1,6 +1,6 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from 'react-router';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException } from '~/.server/lib/exceptions';
 import { localize } from '~/.server/lib/localization';
 import { delRedis, getRedisJson, RedisDB } from '~/.server/lib/redis';
@@ -77,7 +77,7 @@ export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
       path: 'handle',
     };
   }
-  const exists = await prisma.user.count({
+  const exists = await prisma().user.count({
     where: { handle },
   });
   return { available: exists === 0 };

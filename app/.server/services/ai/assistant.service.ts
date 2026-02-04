@@ -1,7 +1,7 @@
 import type { Content, GenerateContentResponseUsageMetadata } from '@google/genai';
 import { AiChatStatus, type AiMessage, AiMessageStatus } from '@prisma/client';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import type { Language } from '~/common/config';
 import { AiStreamType } from '~/common/constants';
 
@@ -55,7 +55,7 @@ export const makeAnswerStream = async ({
   } catch (error) {
     console.error(error);
     const endedAt = new Date();
-    await prisma.aiMessage.update({
+    await prisma().aiMessage.update({
       where: { id: answerId },
       data: {
         isError: true,
@@ -72,7 +72,7 @@ export const makeAnswerStream = async ({
         },
       },
     });
-    await prisma.aiChat.update({
+    await prisma().aiChat.update({
       where: { id: askMessage.aiChatId },
       data: {
         errorCount: { increment: 1 },
@@ -96,7 +96,7 @@ export const makeAnswerStream = async ({
     answers: [],
   };
   let [answerMessage, aiChat] = await Promise.all([
-    prisma.aiMessage.update({
+    prisma().aiMessage.update({
       where: { id: answerId },
       data: {
         responseTime,
@@ -105,7 +105,7 @@ export const makeAnswerStream = async ({
         status: AiMessageStatus.streaming,
       },
     }),
-    prisma.aiChat.update({
+    prisma().aiChat.update({
       where: { id: askMessage.aiChatId, closedAt: null },
       data: { status: AiChatStatus.answering },
     }),
@@ -153,7 +153,7 @@ export const makeAnswerStream = async ({
         const endedAt = new Date();
 
         // 답변 메시지 업데이트
-        answerMessage = await prisma.aiMessage.update({
+        answerMessage = await prisma().aiMessage.update({
           where: { id: answerId },
           data: {
             text: answerText,
@@ -172,7 +172,7 @@ export const makeAnswerStream = async ({
         if (needTitle) {
           title = await generateAiChatTitle(answerMessage.text, language);
         }
-        aiChat = await prisma.aiChat.update({
+        aiChat = await prisma().aiChat.update({
           where: { id: aiChat.id },
           data: {
             ...(needTitle && { title }),
@@ -190,11 +190,11 @@ export const makeAnswerStream = async ({
         });
 
         // aiUsage 업데이트
-        const aiUsage = await prisma.aiUsage.findUnique({
+        const aiUsage = await prisma().aiUsage.findUnique({
           where: { id: aiUsageId },
         });
         const prevModelUsage = aiUsage.modelUsage?.[answerModel.model];
-        await prisma.aiUsage.update({
+        await prisma().aiUsage.update({
           where: { id: aiUsageId },
           data: {
             totalAnswers: { increment: 1 },
@@ -203,7 +203,7 @@ export const makeAnswerStream = async ({
             dailyTokens: { increment: answerMessage.totalTokens },
             lastUsedAt: endedAt,
             modelUsage: {
-              // eslint-disable-next-line @typescript-eslint/ban-types
+              // eslint-disable-next-line @typescript-eslint/no-empty-object-type
               ...(aiUsage.modelUsage as {}),
               [answerModel.model]: {
                 inputTokens: prevModelUsage?.inputTokens
@@ -230,7 +230,7 @@ export const makeAnswerStream = async ({
       } catch (error) {
         // 에러 처리
         const endedAt = new Date();
-        await prisma.aiMessage.update({
+        await prisma().aiMessage.update({
           where: { id: answerId },
           data: {
             models: [answerModel as any],
@@ -249,7 +249,7 @@ export const makeAnswerStream = async ({
             },
           },
         });
-        await prisma.aiChat.update({
+        await prisma().aiChat.update({
           where: { id: aiChat.id },
           data: {
             errorAt: endedAt,

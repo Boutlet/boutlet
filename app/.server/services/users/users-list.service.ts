@@ -1,4 +1,4 @@
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 
 interface FindUsersArgs {
   ids?: string[];
@@ -21,7 +21,7 @@ export const findUsers = async ({
   limit = 20,
   isActive = true,
 }: FindUsersArgs) => {
-  const users = await prisma.user.findMany({
+  const users = await prisma().user.findMany({
     where: {
       ...(ids && { id: { in: ids } }),
       ...(handles && { handle: { in: handles } }),

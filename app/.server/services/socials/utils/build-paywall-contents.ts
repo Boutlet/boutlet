@@ -4,7 +4,7 @@ import { Types } from 'mongoose';
 import SocialPaywallContentModel, {
   type SocialPaywallContent,
 } from '~/.server/db/mongoose/models/social-paywall-content';
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import type { Lean } from '~/common/types';
 import type { PaywallContentPreview } from '~/lib/social-note/types/social-block';
 
@@ -229,7 +229,7 @@ export const buildPaywallContentsAndPreviews = async (args: {
 
   // 1) 로그인 상태에서만 access 조회
   const paywallAccessList = userId
-    ? await prisma.socialPaywallAccess.findMany({
+    ? await prisma().socialPaywallAccess.findMany({
         where: {
           userId,
           socialDocId: { in: [...new Set(paywallPairs.map((p) => p.socialDocId))] },

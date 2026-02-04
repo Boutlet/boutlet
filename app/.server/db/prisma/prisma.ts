@@ -1,28 +1,18 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import type { DefaultArgs } from '@prisma/client/runtime/library';
+import type { DefaultArgs } from '@prisma/client/runtime/client';
 
 export type PrismaTx = Omit<
-  PrismaClient<Prisma.PrismaClientOptions, never, DefaultArgs>,
-  '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
+  PrismaClient<Prisma.PrismaClientOptions, Prisma.LogLevel, DefaultArgs>,
+  '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends'
 >;
 
-declare global {
-  var __prisma: PrismaClient | undefined;
-}
+let prismaClient: PrismaClient;
 
-let prisma: PrismaClient;
+export const setPrisma = (client: PrismaClient) => {
+  prismaClient = client;
+};
 
-if (process.env.NODE_ENV === 'production') {
-  prisma = new PrismaClient({
-    log: ['error', 'warn'],
-  });
-} else {
-  if (!global.__prisma) {
-    global.__prisma = new PrismaClient({
-      log: ['query', 'info', 'warn', 'error'],
-    });
-  }
-  prisma = global.__prisma;
-}
-
-export default prisma;
+export const prisma = () => {
+  if (!prismaClient) throw new Error('Prisma not initialized');
+  return prismaClient;
+};

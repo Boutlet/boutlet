@@ -1,6 +1,6 @@
 import { type Prisma, UserFileVisibility } from '@prisma/client';
 
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 
 export const buildSocialImage = (file: any) => {
   const d = Array.isArray(file.derivedFiles) ? file.derivedFiles : [];
@@ -88,7 +88,7 @@ export const matchSocialImageBlocks = async ({
 
     for (const ib of imageBlocks) {
       if (ib.block.image.blurhash) continue;
-      const userFile = await prisma.userFile.findFirst({
+      const userFile = await prisma().userFile.findFirst({
         where: {
           userId,
           OR: [
@@ -115,7 +115,7 @@ export const matchSocialImageBlocks = async ({
         continue;
       }
       // 보호 설정 업데이트
-      await prisma.userFile.update({
+      await prisma().userFile.update({
         where: { id: userFile.id },
         data: {
           visibility: isProtected
@@ -160,7 +160,7 @@ export const matchSocialImageBlocks = async ({
     // 6) prisma 트랜잭션에서 SocialAttachment 생성: 중복 방지 위해 upsert/unique 전략 필요
     if (attachmentsToCreate.length > 0) {
       // 기존 order attachment 정리
-      await prisma.socialAttachment.deleteMany({
+      await prisma().socialAttachment.deleteMany({
         where: {
           socialId: socialId ?? undefined,
           docNodeId: {
@@ -169,7 +169,7 @@ export const matchSocialImageBlocks = async ({
         },
       });
       // 신규 생성
-      await prisma.socialAttachment.createMany({
+      await prisma().socialAttachment.createMany({
         data: attachmentsToCreate.map((a) => ({
           socialId,
           userFileId: a.userFileId,

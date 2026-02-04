@@ -1,6 +1,6 @@
 import type { AiChatMode } from '@prisma/client';
 
-import prisma, { type PrismaTx } from '~/.server/db/prisma/prisma';
+import { prisma, type PrismaTx } from '~/.server/db/prisma/prisma';
 import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
 
 import { getVisitor } from '../visitor/visitor.service';
@@ -17,7 +17,7 @@ export const createAiChat = async ({ tx, visitorId, userId, mode }: CreateAiChat
   if (!visitorId && !userId) {
     throw new InvalidException('Either visitorId or userId must be provided');
   }
-  return (tx || prisma).aiChat.create({
+  return (tx || prisma()).aiChat.create({
     data: {
       mode,
       ...(visitorId && { visitorId }),
@@ -49,7 +49,7 @@ export const findAiChatList = async ({
   if (!visitorId && !userId) {
     throw new InvalidException('Either visitorId or userId must be provided');
   }
-  const aiChats = await (tx || prisma).aiChat.findMany({
+  const aiChats = await (tx || prisma()).aiChat.findMany({
     where: {
       closedAt: null,
       ...(visitorId && { visitorId }),
@@ -88,7 +88,7 @@ export const searchAiChatList = async ({
   }
 
   const [total, aiChats] = await Promise.all([
-    (tx || prisma).aiChat.count({
+    (tx || prisma()).aiChat.count({
       where: {
         closedAt: null,
         ...(visitorId && { visitorId }),
@@ -97,7 +97,7 @@ export const searchAiChatList = async ({
         ...(keyword && { title: { contains: keyword } }),
       },
     }),
-    (tx || prisma).aiChat.findMany({
+    (tx || prisma()).aiChat.findMany({
       where: {
         closedAt: null,
         ...(visitorId && { visitorId }),
@@ -137,7 +137,7 @@ export const findAiChat = async ({
   if (!visitorId && !userId) {
     throw new InvalidException('Either visitorId or userId must be provided');
   }
-  const aiChat = await (tx || prisma).aiChat.findUnique({
+  const aiChat = await (tx || prisma()).aiChat.findUnique({
     where: {
       closedAt: null,
       id: aiChatId,
@@ -176,7 +176,7 @@ export const findAiMessageList = async ({
   skip = 0,
   cursor,
 }: FindAiMessageArgs) => {
-  const aiMessages = await (tx || prisma).aiMessage.findMany({
+  const aiMessages = await (tx || prisma()).aiMessage.findMany({
     where: {
       aiChatId,
       status: 'completed', // 완료된 메세지만
@@ -222,31 +222,6 @@ export const searchAiMessageList = async ({
   };
 };
 
-// * AI 챗 세션을 활성화
-// ? activeAiChatId 필드 deprecated
-/* interface UpdateActiveAiChatArgs {
-  visitorId?: string;
-  userId?: string;
-  aiChatId: string;
-}
-
-export const updateActiveAiChat = async ({
-  visitorId,
-  userId,
-  aiChatId,
-}: UpdateActiveAiChatArgs) => {
-  if (!visitorId && !userId) {
-    throw new InvalidException('Either visitorId or userId must be provided');
-  }
-  if (userId) {
-    // TODO: userId가 있는 경우
-  }
-  return prisma.visitor.update({
-    where: { id: visitorId },
-    data: { activeAiChatId: aiChatId },
-  });
-}; */
-
 // * AI 챗 세션 업데이트
 interface UpdateAiChatArgs {
   request: Request;
@@ -258,7 +233,7 @@ export const updateAiChat = async ({ request, aiChatId, mode }: UpdateAiChatArgs
   const { id: visitorId } = await getVisitor(request);
   // TODO: userId도 체크
   if (mode) {
-    return prisma.aiChat.update({
+    return prisma().aiChat.update({
       where: {
         id: aiChatId,
         ...(visitorId && { visitorId }),
@@ -277,7 +252,7 @@ interface DeleteAiChatArgs {
 export const deleteAiChat = async ({ request, aiChatId }: DeleteAiChatArgs) => {
   const { id: visitorId } = await getVisitor(request);
   // TODO: userId도 체크
-  return prisma.aiChat.update({
+  return prisma().aiChat.update({
     where: {
       id: aiChatId,
       ...(visitorId && { visitorId }),

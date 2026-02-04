@@ -4,7 +4,7 @@ import sha256 from 'crypto-js/sha256';
 import type { SocialStructure } from '~/.server/db/mongoose/models/child-schemas/social-structure/social-structure';
 import SocialModel from '~/.server/db/mongoose/models/social';
 import SocialPaywallContentModel from '~/.server/db/mongoose/models/social-paywall-content';
-import prisma from '~/.server/db/prisma/prisma';
+import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 import { env } from '~/.server/lib/utils';
 import { SocialLang, SocialType } from '~/common/constants';
@@ -34,7 +34,7 @@ export const saveSocialDraft = async ({
   lang,
   socialId,
 }: SaveSocialDraftArgs) => {
-  const user = await prisma.user.findUnique({
+  const user = await prisma().user.findUnique({
     where: { id: userId },
     select: { id: true },
   });
@@ -44,7 +44,7 @@ export const saveSocialDraft = async ({
   // socialId가 있으면 수정 권한 체크
   let existing: Social = null;
   if (socialId) {
-    existing = await prisma.social.findUnique({
+    existing = await prisma().social.findUnique({
       where: {
         id: socialId,
         status: SocialStatus.draft, // draft 상태인 것만 save 허용
@@ -194,7 +194,7 @@ export const saveSocialDraft = async ({
   await socialDoc.save();
 
   const social = !socialId
-    ? await prisma.social.create({
+    ? await prisma().social.create({
         data: {
           authorId: userId,
           docId: socialDoc._id.toString(),
@@ -204,7 +204,7 @@ export const saveSocialDraft = async ({
           status: SocialStatus.draft,
         },
       })
-    : await prisma.social.update({
+    : await prisma().social.update({
         where: { id: socialId },
         data: {
           versionHash,
