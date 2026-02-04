@@ -11,7 +11,7 @@ import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
-import { bts, cn, replaceT } from '~/lib/utils';
+import { bts, cn, interpolate } from '~/lib/utils';
 import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -144,7 +144,7 @@ export default memo(function CryptoResearches({
               className="h-39.5 w-70 cursor-pointer rounded-xl py-2 wrap-break-word whitespace-normal"
               onClick={seeMoreRelatedNews}
             >
-              {replaceT(t.seeMoreInsights, { name })}
+              {interpolate(t.seeMoreInsights, { name })}
             </Button>
           </div>
         )}

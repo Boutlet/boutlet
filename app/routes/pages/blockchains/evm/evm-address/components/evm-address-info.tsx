@@ -7,7 +7,7 @@ import { Button } from '~/components/ui/button';
 import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import { Skeleton } from '~/components/ui/skeleton';
 import useClipboard from '~/hooks/use-clipboard';
-import { replaceT, toComma, truncateString } from '~/lib/utils';
+import { interpolate, toComma, truncateString } from '~/lib/utils';
 
 import useEvmAddressLoaderData from '../hooks/use-evm-tx-loader-data';
 
@@ -67,7 +67,7 @@ export default function EvmAddressInfo({ balance, isContract, className }: Props
             <div className="mt-4 @4xl:mt-0">
               <p className="flex items-center gap-1 text-foreground/70">
                 <QuestionTooltip>
-                  {replaceT(t.tooltips.evmBalance, { network: t.networks[network] })}
+                  {interpolate(t.tooltips.evmBalance, { network: t.networks[network] })}
                 </QuestionTooltip>
                 {t.explorer.balance}
               </p>

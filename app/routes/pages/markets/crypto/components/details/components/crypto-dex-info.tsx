@@ -14,7 +14,7 @@ import useDexScreener from '~/hooks/use-dex/use-dex-screener';
 import { useLanguage } from '~/hooks/use-language';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import type { DexScreenerPair } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
-import { cn, replaceT, toComma } from '~/lib/utils';
+import { cn, interpolate, toComma } from '~/lib/utils';
 import type { ClientAsset } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
@@ -66,7 +66,7 @@ export default function CryptoDexInfo({ asset, ticker }: Props) {
       {isInitialized && pairs.length > 0 && (
         <div>
           <h3 className="mb-1.5 text-sm text-muted-foreground/90">
-            {replaceT(t.details.dexCount, { n: toComma(pairs.length) })}
+            {interpolate(t.details.dexCount, { n: toComma(pairs.length) })}
           </h3>
           <DragScroll showScrollbar={false} className="">
             {pairs.map((pair) => (
@@ -116,6 +116,7 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
       if (fadeTimeout.current) {
         window.clearTimeout(fadeTimeout.current);
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setColor(diff > 0 ? 'up' : 'down');
       fadeTimeout.current = window.setTimeout(() => {
         setColor('');

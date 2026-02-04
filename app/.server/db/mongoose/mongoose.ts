@@ -1,4 +1,3 @@
-/* eslint-disable no-var */
 import type { Schema } from 'mongoose';
 import mongoose from 'mongoose';
 
@@ -44,7 +43,6 @@ export const connections = {
 // * 모델 생성 함수
 export const generateModel = <T>(dbs: MongoDB[], modelName: string, schema: Schema) => {
   const models: Record<MongoDB, mongoose.Model<T> | undefined> = {} as any;
-
   dbs.forEach((db) => {
     if (!connections[db]) {
       throw new Error(`Connection for ${db} does not exist.`);
@@ -52,13 +50,30 @@ export const generateModel = <T>(dbs: MongoDB[], modelName: string, schema: Sche
     models[db] =
       connections[db].models[modelName] || connections[db].model<T>(modelName, schema);
   });
-
   const getModel = (db: MongoDB = DEFAULT_DB): mongoose.Model<T> => {
     if (!models[db]) {
       throw new Error(`Model for ${modelName} in ${db} does not exist.`);
     }
     return models[db]!;
   };
-
   return { ...models, getModel };
+};
+
+// * 동적 컬렉션 모델 캐시
+const dynamicModelCache = new Map<string, mongoose.Model<any>>();
+
+export const getDynamicCollectionModel = <T>(
+  db: MongoDB,
+  modelName: string,
+  schema: Schema,
+  collectionName: string,
+): mongoose.Model<T> => {
+  const conn = connections[db];
+  if (!conn) throw new Error(`Connection for ${db} does not exist.`);
+  const cacheKey = `${db}::${modelName}::${collectionName}`;
+  const cached = dynamicModelCache.get(cacheKey);
+  if (cached) return cached as mongoose.Model<T>;
+  const model = conn.model<T>(`${modelName}_${collectionName}`, schema, collectionName);
+  dynamicModelCache.set(cacheKey, model as mongoose.Model<any>);
+  return model;
 };

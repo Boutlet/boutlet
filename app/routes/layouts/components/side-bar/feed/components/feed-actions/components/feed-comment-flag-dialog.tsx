@@ -23,7 +23,7 @@ import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import type { ClientComment } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
-import { debounce, replaceT } from '~/lib/utils';
+import { debounce, interpolate } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/comment';
 
 interface Props {
@@ -108,7 +108,7 @@ export default function FeedCommentFlagDialog({
           <DialogTitle>{t.sideBar.feed.comments.reportComment}</DialogTitle>
           <DialogDescription>
             <p className="text-sm text-muted-foreground">
-              {replaceT(t.sideBar.feed.comments.writeReportReason, {
+              {interpolate(t.sideBar.feed.comments.writeReportReason, {
                 comment: `"${comment.content.slice(0, 10)}${comment.content.length > 10 ? '...' : ''}"`,
               })}
             </p>

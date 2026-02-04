@@ -2,7 +2,7 @@ import { FaArrowUp } from 'react-icons/fa6';
 
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { replaceT, toComma } from '~/lib/utils';
+import { interpolate, toComma } from '~/lib/utils';
 
 interface Props {
   count: number;
@@ -24,7 +24,7 @@ export default function NewInsights({ count, scrollRef }: Props) {
         }}
       >
         {count > 1
-          ? replaceT(t.sideBar.feed.newInsightsWithCount, { count: toComma(count) })
+          ? interpolate(t.sideBar.feed.newInsightsWithCount, { count: toComma(count) })
           : t.sideBar.feed.newInsights}
         <FaArrowUp className="size-3.5" />
       </Button>

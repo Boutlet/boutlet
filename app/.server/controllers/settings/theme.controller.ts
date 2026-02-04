@@ -4,7 +4,7 @@ import { InvalidException, MethodNotAllowedException } from '~/.server/lib/excep
 import { localizedError } from '~/.server/lib/localization';
 import { themeCookie } from '~/.server/services/cookie.service';
 import { isTheme, Theme } from '~/hooks/use-theme';
-import { replaceT } from '~/lib/utils';
+import { interpolate } from '~/lib/utils';
 
 export const themeAction = async ({ request }: ActionFunctionArgs) => {
   switch (request.method) {
@@ -13,7 +13,7 @@ export const themeAction = async ({ request }: ActionFunctionArgs) => {
       if (!isTheme(theme)) {
         const t = await localizedError(request);
         throw new InvalidException(
-          replaceT(t.invalid, { path: t.words.theme, value: theme }),
+          interpolate(t.invalid, { path: t.words.theme, value: theme }),
         );
       }
       const { setTheme } = await themeCookie(request);

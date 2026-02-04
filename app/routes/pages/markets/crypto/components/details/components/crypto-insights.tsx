@@ -2,7 +2,7 @@ import { memo } from 'react';
 
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { replaceT } from '~/lib/utils';
+import { interpolate } from '~/lib/utils';
 import { useGlobalPromptStore } from '~/stores/use-global-prompt-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -24,10 +24,10 @@ export default memo(function CryptoInsights({ name }: { name: string }) {
           {prompts.map((prompt, i) => (
             <CryptoAiPrompt
               key={i}
-              prompt={replaceT(t.sideBar.ai.promptExample[prompt], { name })}
+              prompt={interpolate(t.sideBar.ai.promptExample[prompt], { name })}
               onClick={() => {
                 store.handleTabChange(SideBarTab.AI);
-                globalPrompt(replaceT(t.sideBar.ai.promptExample[prompt], { name }));
+                globalPrompt(interpolate(t.sideBar.ai.promptExample[prompt], { name }));
               }}
             />
           ))}
