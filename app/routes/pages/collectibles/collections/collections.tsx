@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
+import { type MetaFunction, useLoaderData } from 'react-router';
 
 import { collectionsPageLoader } from '~/.server/controllers/collectibles/collections.controller';
-import { control } from '~/.server/lib/utils';
 import { OrderBy } from '~/common/constants';
+import type {
+  ClientCollectible,
+  ClientCollection,
+} from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import Link from '~/components/ui/link';
@@ -14,16 +17,12 @@ import { bts, formatQuery, shuffleArray } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
 import type { loader as collectionLoader } from '~/routes/apis/collectibles/collection';
 
-import type { ClientCollection } from '../types/collections';
-import type { ClientCollectible } from '../types/discover';
 import CollectionHeader from './components/collection-header';
 import CollectionInfo from './components/collection-info';
 import CollectionItems from './components/collection-items';
 import CollectionTicker from './components/collection-ticker';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(collectionsPageLoader, args);
-};
+export const loader = collectionsPageLoader;
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });
@@ -52,13 +51,13 @@ export default function CollectionsPage() {
 
   // * 티커 컬렉션 선택
   const [queries, setQueries] = useQueries<{ collection?: string }>();
-  const [selected, setSelected] = useState<ClientCollection>(collection);
+  const [selected, setSelected] = useState<typeof collection>(collection);
   const [collectibles, setCollectibles] = useState<ClientCollectible[]>([]);
 
   // * 컬렉티블 페치
   const { fetcher: collectiblesFetcher, isLoading: isCollectiblesLoading } =
     useEasyFetcher<typeof collectiblesLoader>((data) => {
-      if (data.message) return console.error(data.message);
+      if ('error' in data) return console.error(data.error.message);
       if (data.items && data.items.length > 0) {
         setCollectibles(data.items);
       } else {
@@ -85,7 +84,7 @@ export default function CollectionsPage() {
   const { fetcher: collectionFetcher, isLoading: isCollectionLoading } = useEasyFetcher<
     typeof collectionLoader
   >((data) => {
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     if (data) {
       setSelected(data);
     }
@@ -100,7 +99,7 @@ export default function CollectionsPage() {
 
   return (
     <div className="@container flex flex-col overflow-x-hidden pb-4">
-      <section className="h-full space-y-10 bg-gradient-to-b from-primary/16 via-primary/8 via-35% to-background to-70% py-10">
+      <section className="h-full space-y-10 bg-linear-to-b from-primary/16 via-primary/8 via-35% to-background to-70% py-10">
         <CollectionTicker collections={trendingCollections} setSelected={setSelected} />
         <BlurFadeIn>
           <BlurFadeInContent

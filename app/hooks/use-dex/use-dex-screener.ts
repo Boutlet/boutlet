@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AssetType } from '~/common/constants';
+import type { ClientAsset } from '~/common/types/client-data.types';
 import { fetchDexTokenPairs } from '~/lib/fetchers/dex-screener/dex-screener-search';
 import type { DexScreenerSearchResult } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
-import type { ClientAsset } from '~/routes/pages/markets/types/crypto';
 
 import { dexQuoteTokenInfo, dexTokenInfo } from './dex-token-address';
 
@@ -70,7 +70,7 @@ export default function useDexScreener(cryptoAsset?: ClientAsset) {
         ) {
           return false;
         }
-        if (cryptoAsset.types?.includes(AssetType.STABLE)) {
+        if (cryptoAsset?.types?.includes(AssetType.STABLE)) {
           return (
             stableCoins.includes(pair.baseToken.symbol) &&
             stableCoins.includes(pair.quoteToken.symbol)

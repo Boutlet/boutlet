@@ -3,6 +3,7 @@ import { FaMarkdown } from 'react-icons/fa';
 import { IoIosMore } from 'react-icons/io';
 import { TbFlag } from 'react-icons/tb';
 
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -10,7 +11,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { bts, cn } from '~/lib/utils';
 

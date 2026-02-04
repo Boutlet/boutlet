@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 
 import { OrderBy } from '~/common/constants';
+import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
 import GlobalForexItem from '~/components/ui/global-forex-item';
 import GlobalStableItem from '~/components/ui/global-stable-item';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
-import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 
 interface Props {
   stableAssetStats: ClientAssetStat[];

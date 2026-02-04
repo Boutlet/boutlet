@@ -1,7 +1,7 @@
 import { memo } from 'react';
 
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { useLanguage } from '~/hooks/use-language';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 

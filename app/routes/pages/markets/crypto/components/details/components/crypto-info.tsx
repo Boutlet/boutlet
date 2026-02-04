@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from 'react';
 
 import { Language } from '~/common/config';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import FillStar from '~/components/motion/icons/fill-star';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -14,7 +15,6 @@ import {
 } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 

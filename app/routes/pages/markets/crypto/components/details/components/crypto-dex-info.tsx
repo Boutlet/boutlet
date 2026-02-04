@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IoIosSwap } from 'react-icons/io';
 
 import { Currency, Language } from '~/common/config';
+import type { ClientAsset } from '~/common/types/client-data.types';
 import DiffValue from '~/components/ui/diff-value';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
@@ -15,7 +16,6 @@ import { useLanguage } from '~/hooks/use-language';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import type { DexScreenerPair } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
 import { cn, interpolate, toComma } from '~/lib/utils';
-import type { ClientAsset } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 

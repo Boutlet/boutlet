@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
+import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -15,7 +16,7 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientSocial, FeedType } from '~/hooks/use-feed/types/feed';
+import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
@@ -23,7 +24,6 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, formatQuery } from '~/lib/utils';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 interface FeedNewsProps {
   feed: FeedType;
@@ -57,7 +57,11 @@ export default memo(function FeedNews({ feed, scrollRef }: FeedNewsProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof socialListLoader>(
     (data) => {
-      if (data.message) return console.error(data.message);
+      if ('error' in data) {
+        console.error(data.error.message);
+        setIsLoading(false);
+        return;
+      }
       if (data.items?.length > 0) {
         addNews(data.items as ClientSocial[]);
         setNewsCursor(data.cursor || null);
@@ -165,8 +169,8 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
             'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
           )}
         >
-          <PreviewCard delay={200} closeDelay={0}>
-            <PreviewCardTrigger>
+          <PreviewCard>
+            <PreviewCardTrigger delay={200} closeDelay={0}>
               <LazyImage src={item.thumbnail.smallUrl ?? item.thumbnail.originalUrl} />
             </PreviewCardTrigger>
             <PreviewCardContent className="w-80 overflow-hidden bg-background object-contain p-0">
@@ -213,8 +217,10 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
         </div>
 
         <div className="flex items-center gap-2">
-          <PreviewCard delay={200} closeDelay={0}>
+          <PreviewCard>
             <PreviewCardTrigger
+              delay={200}
+              closeDelay={0}
               render={(props) => (
                 <div
                   className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5"

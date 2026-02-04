@@ -2,17 +2,16 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
+import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { Skeleton } from '~/components/ui/skeleton';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, interpolate } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';

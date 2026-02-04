@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { Exchange, ExchangeType, OrderBy, SocialType } from '~/common/constants';
 import type { ItemsData } from '~/common/types';
+import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
@@ -11,7 +12,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerDataStore } from '~/hooks/use-tickers/types/types';
@@ -19,7 +19,6 @@ import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { getPriceScale } from '~/lib/price-scale';
 import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
 
-import type { ClientAssetStat } from '../../../types/crypto';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { getTickers } from '../../utils/select-ticker';
 import CryptoChart from './components/crypto-chart';

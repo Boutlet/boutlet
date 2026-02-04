@@ -1,5 +1,10 @@
 import { Language } from '~/common/config';
 import { OrderBy } from '~/common/constants';
+import type {
+  ClientAsset,
+  ClientAssetStat,
+  ClientTicker,
+} from '~/common/types/client-data.types';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import ChangeQuantity from '~/components/ui/change-quantity';
@@ -8,8 +13,6 @@ import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
 import { bts, cn, formatQuery } from '~/lib/utils';
-import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
-import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 
 interface Props {
   orderBy: OrderBy;

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-types */
 import type { ClientLoaderFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
 // * 서버와 클라이언트 데이터 병합

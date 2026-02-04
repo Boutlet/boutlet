@@ -5,6 +5,7 @@ import { CgProfile } from 'react-icons/cg';
 import { IoIosMore } from 'react-icons/io';
 import { TbFlag } from 'react-icons/tb';
 
+import type { ClientComment } from '~/common/types/client-data.types';
 import { BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -15,7 +16,6 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientComment } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useRenderMentions } from '~/hooks/use-render-mentions';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -84,7 +84,7 @@ export default function FeedCommentItem({
 
   // * 댓글 반응 추가/삭제
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if (data.message) console.error(data.message);
+    if ('error' in data) console.error(data.error.message);
   });
   const addCommentReaction = debounce(async (reactionKind: string) => {
     if (isLoading || !REACTION_KINDS[reactionKind]) return;

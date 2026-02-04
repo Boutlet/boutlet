@@ -1,4 +1,4 @@
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { cn } from '~/lib/utils';
 
 import FeedComment from './components/feed-comment';

@@ -1,6 +1,12 @@
 import { Search, XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import type {
+  ClientAssetStat,
+  ClientCollectible,
+  ClientCollection,
+  ClientTicker,
+} from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -14,10 +20,6 @@ import {
 } from '~/components/ui/side-tabs';
 import useGlobalSearch from '~/hooks/use-global-search';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
-import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
-import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 
 import GlobalAll from './components/global-all';
 import GlobalCollectibles from './components/global-collectibles';

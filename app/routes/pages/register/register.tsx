@@ -2,17 +2,12 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useMemo, useState } from 'react';
 import { FaCircleCheck } from 'react-icons/fa6';
-import {
-  type ActionFunctionArgs,
-  type LoaderFunctionArgs,
-  useLoaderData,
-} from 'react-router';
+import { useLoaderData } from 'react-router';
 
 import {
   registerAction,
   registerLoader,
 } from '~/.server/controllers/users/register.controller';
-import { control } from '~/.server/lib/utils';
 import { ValidityStatus } from '~/common/constants';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
@@ -41,13 +36,8 @@ import { debounce, fetchJson, formatQuery } from '~/lib/utils';
 
 import TermsDialog from './components/terms-dialog';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(registerLoader, args);
-};
-
-export const action = async (args: ActionFunctionArgs) => {
-  return control(registerAction, args);
-};
+export const loader = registerLoader;
+export const action = registerAction;
 
 export default function RegisterPage() {
   const { t, registerInfo, termsKo, termsEn, termsJa, privacyKo, privacyEn, privacyJa } =
@@ -205,7 +195,7 @@ export default function RegisterPage() {
   // * 회원가입
   const toast = useToast();
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if (data.message) {
+    if ('error' in data) {
       toast.add({
         description: t.toast.mustValid,
         type: 'error',

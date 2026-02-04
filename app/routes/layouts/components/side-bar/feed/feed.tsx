@@ -4,7 +4,7 @@ import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in'
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
-import type { FeedType } from '~/hooks/use-feed/types/feed';
+import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { restoreWithRaf, scrollToTopInstant } from '~/lib/scroll';
 import { bts, cn } from '~/lib/utils';

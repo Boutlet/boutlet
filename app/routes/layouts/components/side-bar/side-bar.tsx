@@ -26,7 +26,7 @@ import {
 } from '~/components/ui/tooltip';
 import type { AiType } from '~/hooks/use-ai/types/ai';
 import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
-import type { FeedType } from '~/hooks/use-feed/types/feed';
+import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';

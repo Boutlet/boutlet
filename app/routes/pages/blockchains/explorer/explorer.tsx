@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
-import { type LoaderFunctionArgs, type MetaFunction, useLoaderData } from 'react-router';
+import { type MetaFunction, useLoaderData } from 'react-router';
 
-import { explorerLoader } from '~/.server/controllers/blockchains/blockchains.controller';
-import { control } from '~/.server/lib/utils';
+import { explorerPageLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { Network } from '~/common/network';
 import useQueries from '~/hooks/use-queries';
 import { useRecentSearches } from '~/hooks/use-recent-search';
@@ -14,9 +13,7 @@ import ExplorerSearch from './components/explorer-search';
 import SearchResults from './components/search-results';
 import { useExplorerBoard } from './hooks/use-explorer-board';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(explorerLoader, args);
-};
+export const loader = explorerPageLoader;
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });

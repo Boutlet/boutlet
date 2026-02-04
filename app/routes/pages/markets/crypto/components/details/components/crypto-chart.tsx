@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { Currency } from '~/common/config';
 import { Exchange } from '~/common/constants';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import MotionCandleChart from '~/components/motion/chart/chart';
 import CandleChart from '~/components/svg/links/candle-chart.svg?react';
@@ -16,7 +17,6 @@ import {
 } from '~/components/ui/tooltip';
 import useChart from '~/hooks/use-chart/use-chart';
 import { useContainerBreakpoints } from '~/hooks/use-container-breakpoint';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import type { TickerData } from '~/hooks/use-tickers/types/types';
 import { binanceUnits } from '~/lib/fetchers/binance/binance-util';

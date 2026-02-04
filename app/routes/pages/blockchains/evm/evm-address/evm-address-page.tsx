@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   type ClientLoaderFunctionArgs,
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
-import { evmAddressLoader } from '~/.server/controllers/blockchains/blockchains.controller';
-import { control } from '~/.server/lib/utils';
+import { evmAddressPageLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import type { MoralisWalletHistory } from '~/.server/services/moralis/types/moralis-wallet-history';
 import type { MoralisWalletStats } from '~/.server/services/moralis/types/moralis-wallet-stats';
 import { evmAddressClientLoader } from '~/client/evm.client';
@@ -23,9 +21,7 @@ import EvmTransactionsInfoScrolling, {
   AdditionalHistorySkeleton,
 } from './components/evm-transactions-info-scrolling';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(evmAddressLoader, args);
-};
+export const loader = evmAddressPageLoader;
 
 export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   return hydrateData<typeof loader, typeof evmAddressClientLoader>(

@@ -1,9 +1,11 @@
 import { OrderBy } from '~/common/constants';
+import type {
+  ClientAssetStat,
+  ClientCollectible,
+  ClientCollection,
+  ClientTicker,
+} from '~/common/types/client-data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
-import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
-import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 
 import CollectiblesSection from './collectibles-section';
 import CollectionsSection from './collections-section';

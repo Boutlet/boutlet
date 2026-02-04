@@ -2,6 +2,7 @@ import { FaMarkdown } from 'react-icons/fa';
 import { FiPaperclip } from 'react-icons/fi';
 import { RiShare2Line } from 'react-icons/ri';
 
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -11,7 +12,6 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { bts, cn } from '~/lib/utils';
 

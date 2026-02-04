@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
@@ -10,9 +9,9 @@ import {
 } from 'react-router';
 
 import { discoverLoader } from '~/.server/controllers/collectibles/collectibles.controller';
-import { control } from '~/.server/lib/utils';
 import { OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
+import type { ClientCollectible } from '~/common/types/client-data.types';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
@@ -22,7 +21,6 @@ import { bts, formatQuery, parseQuery } from '~/lib/utils';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
-import type { ClientCollectible } from '../types/discover';
 import CollectibleDetails from './components/collectible-details/collectible-details';
 import MobileCollectibleDetails from './components/collectible-details/mobile-collectible-details';
 import CollectibleHeader from './components/collectible-header';
@@ -38,9 +36,7 @@ import {
   MobileFilterDrawer,
 } from './components/mobile-filter-drawer/mobile-filter-drawer';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(discoverLoader, args);
-};
+export const loader = discoverLoader;
 
 export const shouldRevalidate = ({
   currentUrl,
@@ -161,7 +157,7 @@ export default function DiscoverPage() {
 
   // * 무한 스크롤
   const { fetcher, isLoading } = useEasyFetcher<typeof collectiblesLoader>((data) => {
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     if (data.items?.length > 0) {
       setCollectibles((prev) => [...prev, ...data.items]);
       setCursor(data.cursor || null);

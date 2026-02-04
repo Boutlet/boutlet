@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Sheet, SheetTrigger } from '~/components/ui/sheet';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import FilterSheetContent from './components/filter-sheet-content';

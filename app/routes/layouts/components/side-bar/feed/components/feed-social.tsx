@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
-import BlockView from '~/components/block-view/block-view';
-import { BlurFadeIn } from '~/components/motion/blur-fade-in';
-import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
-import { Separator } from '~/components/ui/separator';
 import type {
   ClientComment,
   ClientPaywallContent,
   ClientSocial,
-} from '~/hooks/use-feed/types/feed';
+} from '~/common/types/client-data.types';
+import BlockView from '~/components/block-view/block-view';
+import { BlurFadeIn } from '~/components/motion/blur-fade-in';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import { Separator } from '~/components/ui/separator';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
@@ -49,8 +49,8 @@ export default function FeedSocial({ social: initialSocial, ref, className }: Pr
         social: ClientSocial;
         paywallContents: ClientPaywallContent[];
       }>(`/api/socials/${bts(social._id)}`);
-      if ((res as any).message) {
-        throw new Error((res as any).message);
+      if ((res as any).error?.message) {
+        throw new Error((res as any).error.message);
       }
       return res;
     } catch (error) {

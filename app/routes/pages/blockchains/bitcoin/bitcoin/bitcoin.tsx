@@ -1,14 +1,12 @@
 import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
 import { bitcoinLoader } from '~/.server/controllers/blockchains/blockchains.controller';
-import { control } from '~/.server/lib/utils';
 import { Skeleton } from '~/components/ui/skeleton';
 import { mergeMeta } from '~/lib/meta';
 import { bitcoinBlockTxs } from '~/lib/nodes/mempool/mempool-blocks';
@@ -21,9 +19,7 @@ import BitcoinInfo from './components/bitcoin-info';
 import BitcoinLatestTxs from './components/bitcoin-latest-txs';
 import { useBitcoinBoard } from './hooks/use-bitcoin-board';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(bitcoinLoader, args);
-};
+export const loader = bitcoinLoader;
 
 export const shouldRevalidate = ({
   currentUrl,

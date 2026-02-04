@@ -5,6 +5,7 @@ import { FaArrowUpLong } from 'react-icons/fa6';
 
 import { COMMENTS_PAGE_SIZE } from '~/common/config';
 import type { ClientUser } from '~/common/types';
+import type { ClientComment, ClientSocial } from '~/common/types/client-data.types';
 import BlockView from '~/components/block-view/block-view';
 import {
   findSecondMediaIndex,
@@ -18,7 +19,6 @@ import MentionsInput from '~/components/ui/mentions-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useClickAway } from '~/hooks/use-click-away';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
@@ -274,10 +274,10 @@ export default function FeedCommentDialog({
   // * 폼 제출 핸들러
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
     refreshSocial();
-    if (data?.message) {
-      console.error(data.message);
+    if ('error' in data) {
+      return console.error(data.error.message);
     }
-    if (data?.items?.length > 0) {
+    if ('items' in data && data.items.length > 0) {
       setComments((prev) => {
         if (prev) {
           return [...prev, ...(data.items as unknown as ClientComment[])];

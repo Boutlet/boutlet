@@ -1,7 +1,7 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
-import { validateSearchParams } from '~/.server/lib/utils';
+import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
 import type { ExplorerJson } from '~/.server/locales/types';
 import {
   type EvmWalletHistoryLoader,
@@ -22,7 +22,7 @@ import {
 } from '~/.server/services/moralis/moralis-wallet.service';
 import { Network } from '~/common/network';
 
-export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
+export const explorerPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinBlocks = getBitcoinLatestBlocks();
   const ethereumBlocks = getEvmLatestBlocks(Network.ETHEREUM);
   const baseBlocks = getEvmLatestBlocks(Network.BASE);
@@ -45,7 +45,7 @@ export const explorerLoader = async ({ request }: LoaderFunctionArgs) => {
   };
 };
 
-export const blockchainLoader = async ({ request, params }: LoaderFunctionArgs) => {
+export const blockchainPageLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const network = params.network;
   const t = await localize<ExplorerJson>(request, 'explorer');
   return { t, network };
@@ -91,7 +91,7 @@ export const evmLayoutLoader = async ({ request, params }: LoaderFunctionArgs) =
   };
 };
 
-export const evmLoader = async ({ request, params }: LoaderFunctionArgs) => {
+export const evmPageLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { network } = params;
   if (!network || !(network in Network)) {
     redirect('/blockchains/explorer');
@@ -107,7 +107,7 @@ export const evmLoader = async ({ request, params }: LoaderFunctionArgs) => {
   };
 };
 
-export const evmAddressLoader = async ({ request, params }: LoaderFunctionArgs) => {
+export const evmAddressPageLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { network, address } = params;
   if (!network || !address) {
     redirect('/blockchains/explorer');
@@ -131,20 +131,24 @@ export const evmAddressLoader = async ({ request, params }: LoaderFunctionArgs) 
 };
 
 export const evmWalletHistoryLoader = async ({ request, params }: LoaderFunctionArgs) => {
-  const { network, address } = params;
-  if (!network || !address) {
-    throw new Error('Invalid network or address');
+  try {
+    const { network, address } = params;
+    if (!network || !address) {
+      throw new Error('Invalid network or address');
+    }
+    const { order, limit, cursor } = validateSearchParams<EvmWalletHistoryLoader>(
+      request,
+      evmWalletHistoryLoaderSchema,
+    );
+    const walletHistory = await moralisWalletHistory({
+      address,
+      network: network as Network,
+      order,
+      limit,
+      cursor,
+    });
+    return walletHistory;
+  } catch (error) {
+    return handleServerError(error);
   }
-  const { order, limit, cursor } = validateSearchParams<EvmWalletHistoryLoader>(
-    request,
-    evmWalletHistoryLoaderSchema,
-  );
-  const walletHistory = await moralisWalletHistory({
-    address,
-    network: network as Network,
-    order,
-    limit,
-    cursor,
-  });
-  return walletHistory;
 };

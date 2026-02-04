@@ -4,6 +4,12 @@ import { XIcon } from 'lucide-react';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AssetType, OrderBy } from '~/common/constants';
+import type {
+  ClientAsset,
+  ClientAssetStat,
+  ClientSocial,
+  ClientTicker,
+} from '~/common/types/client-data.types';
 import BlockView from '~/components/block-view/block-view';
 import { Avatar } from '~/components/ui/avatar';
 import { Badge } from '~/components/ui/badge';
@@ -19,12 +25,9 @@ import {
 } from '~/components/ui/preview-card';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useCurrency } from '~/hooks/use-currency';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ContentBlock } from '~/lib/social-note/types/social-block';
-import type { ClientAsset, ClientAssetStat } from '~/routes/pages/markets/types/crypto';
-import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 interface Props {

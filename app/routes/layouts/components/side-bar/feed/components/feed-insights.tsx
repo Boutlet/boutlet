@@ -3,11 +3,12 @@ import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientSocial, FeedType } from '~/hooks/use-feed/types/feed';
+import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
@@ -58,7 +59,7 @@ export default memo(function FeedInsights({ feed, scrollRef }: FeedNewsProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof socialListLoader>(
     (data) => {
-      if (data.message) return console.error(data.message);
+      if ('error' in data) return console.error(data.error.message);
       if (data.items?.length > 0) {
         addInsights(data.items as ClientSocial[]);
         setInsightsCursor(data.cursor || null);

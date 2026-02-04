@@ -4,9 +4,9 @@
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import BlockView from '~/components/block-view/block-view';
 import { Avatar } from '~/components/ui/avatar';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';

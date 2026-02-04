@@ -9,7 +9,7 @@ import { searchListings } from '~/.server/services/store/listings.service';
 
 const DEFAULT_LIMIT = 20;
 
-export const bazaarLoader = async ({ request }: LoaderFunctionArgs) => {
+export const bazaarPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize<CryptoJson>(request, 'crypto');
   const { cursor, orderBy, limit, keyword } = validateSearchParams<BazaarLoaderSchema>(
     request,

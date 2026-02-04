@@ -1,6 +1,6 @@
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import { cn } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 import CryptoCountStat from './crypto-count-stat';

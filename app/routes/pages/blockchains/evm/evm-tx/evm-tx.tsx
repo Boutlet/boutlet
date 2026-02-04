@@ -2,14 +2,12 @@ import type { Block, TransactionReceipt, TransactionResponse } from 'ethers';
 import { useEffect, useMemo, useState } from 'react';
 import {
   type ClientLoaderFunctionArgs,
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
-import { blockchainLoader } from '~/.server/controllers/blockchains/blockchains.controller';
-import { control } from '~/.server/lib/utils';
+import { blockchainPageLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { evmTxClientLoader } from '~/client/evm.client';
 import { parseTokenLogs } from '~/lib/evm/parse-tx-logs';
 import { hydrateData } from '~/lib/hydrate';
@@ -24,9 +22,7 @@ import EvmTxTokenTransfers from './components/evm-tx-token-transfers';
 import EvmTxTransfers from './components/evm-tx-transfers';
 import EvmTxTransfersSkeleton from './components/evm-tx-transfers-skeleton';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(blockchainLoader, args);
-};
+export const loader = blockchainPageLoader;
 
 export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   return hydrateData<typeof loader, typeof evmTxClientLoader>(args, evmTxClientLoader);

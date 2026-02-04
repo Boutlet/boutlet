@@ -13,6 +13,10 @@ import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
+import type {
+  ClientPaywallContent,
+  ClientSocial,
+} from '~/common/types/client-data.types';
 import BlockView from '~/components/block-view/block-view';
 import {
   findSecondMediaIndex,
@@ -22,11 +26,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type {
-  ClientPaywallContent,
-  ClientSocial,
-  FeedType,
-} from '~/hooks/use-feed/types/feed';
+import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
@@ -97,7 +97,7 @@ export default memo(function FeedPosts({ feed, scrollRef }: FeedPostsProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof socialListLoader>(
     (data) => {
-      if (data.message) return console.error(data.message);
+      if ('error' in data) return console.error(data.error.message);
       if (data.items?.length > 0) {
         addPosts(data.items as ClientSocial[]);
         setPostsCursor(data.cursor || null);
@@ -299,8 +299,8 @@ const FeedPostItem = ({
         social: ClientSocial;
         paywallContents: ClientPaywallContent[];
       }>(`/api/socials/${bts(item._id)}`);
-      if ((res as any).message) {
-        throw new Error((res as any).message);
+      if ((res as any).error?.message) {
+        throw new Error((res as any).error.message);
       }
       return res;
     } catch (error) {

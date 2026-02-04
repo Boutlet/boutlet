@@ -1,14 +1,12 @@
 import type { TransactionResponse } from 'ethers';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
-import { evmLoader } from '~/.server/controllers/blockchains/blockchains.controller';
-import { control } from '~/.server/lib/utils';
+import { evmPageLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { Skeleton } from '~/components/ui/skeleton';
 import { mergeMeta } from '~/lib/meta';
 import { evmProviderFromPools } from '~/lib/nodes/ethers/ethers';
@@ -22,9 +20,7 @@ import EvmCongestion from './components/evm-congestion';
 import EvmInfo from './components/evm-info';
 import { useEvmBoard } from './hooks/use-evm-board';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(evmLoader, args);
-};
+export const loader = evmPageLoader;
 
 export const shouldRevalidate = ({
   currentUrl,

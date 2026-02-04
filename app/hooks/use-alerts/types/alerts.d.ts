@@ -1,7 +1,7 @@
 import type { Notification } from '@prisma/client';
 
 import type { ClientUser, ToJson } from '~/common/types';
-import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
+import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed.types';
 
 import type useAlerts from '../use-alerts';
 

@@ -2,11 +2,11 @@ import { memo, useMemo } from 'react';
 
 import { Currency } from '~/common/config';
 import { AssetType } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import useCalcFiat from '~/hooks/use-calc-fiat';
 import { useCurrency } from '~/hooks/use-currency';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import { cn, decimalPlaces } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import CryptoForexTicker from './crypto-forex-ticker';
 import CryptoMainTicker from './crypto-main-ticker';

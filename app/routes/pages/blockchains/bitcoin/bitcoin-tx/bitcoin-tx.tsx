@@ -2,14 +2,12 @@ import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions
 import { useEffect, useState } from 'react';
 import {
   type ClientLoaderFunctionArgs,
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
-import { blockchainLoader } from '~/.server/controllers/blockchains/blockchains.controller';
-import { control } from '~/.server/lib/utils';
+import { blockchainPageLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { bitcoinTxClientLoader } from '~/client/bitcoin.client';
 import { hydrateData } from '~/lib/hydrate';
 import { mergeMeta } from '~/lib/meta';
@@ -20,9 +18,7 @@ import BitcoinTxInfoSkeleton from './components/bitcoin-tx-info-skeleton';
 import BitcoinTransfers from './components/bitcoin-tx-transfers';
 import BitcoinTxTransfersSkeleton from './components/bitcoin-tx-transfers-skeleton';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(blockchainLoader, args);
-};
+export const loader = blockchainPageLoader;
 
 export const clientLoader = async (args: ClientLoaderFunctionArgs) => {
   return hydrateData<typeof loader, typeof bitcoinTxClientLoader>(

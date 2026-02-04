@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CgClose } from 'react-icons/cg';
 
 import { OrderBy } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
@@ -15,7 +16,6 @@ import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 interface Props {
   open: boolean;

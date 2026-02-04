@@ -2,29 +2,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Freeze } from 'react-freeze';
 import {
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
 import { cryptoLoader } from '~/.server/controllers/markets/markets.controller';
-import { control } from '~/.server/lib/utils';
 import { MIN, OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
+import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
-// import useDirectTickers from '~/hooks/use-tickers/use-direct-tickers';
 import useProxyTickers from '~/hooks/use-tickers/use-proxy-tickers';
 import { mergeMeta } from '~/lib/meta';
 import { bts, formatQuery } from '~/lib/utils';
 import type { loader as assetStatsLoader } from '~/routes/apis/markets/asset-stat-list';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
-import type { ClientAssetStat } from '../types/crypto';
-import type { ClientTicker } from '../types/exchanges';
 import CryptoHeader from './components/crypto-header';
 import CryptoDetails from './components/details/crypto-details';
 import CryptoCategory from './components/filters/crypto-category';
@@ -42,9 +38,7 @@ import {
 import TickerSettingsSheet from './components/settings/ticker-settings-sheet';
 import { sortAssetStats } from './utils/utils';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(cryptoLoader, args);
-};
+export const loader = cryptoLoader;
 
 export const shouldRevalidate = ({
   currentUrl,
@@ -163,7 +157,7 @@ export default function CryptoPage() {
 
   // * 무한 스크롤
   const { fetcher, isLoading } = useEasyFetcher<typeof assetStatsLoader>((data) => {
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     if (data.items?.length > 0) {
       if (
         bookmarkStats[bookmarkStats.length - 1]?.asset.slug ===

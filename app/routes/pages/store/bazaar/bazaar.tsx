@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  type LoaderFunctionArgs,
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
 } from 'react-router';
 
-import { bazaarLoader } from '~/.server/controllers/store/bazaar.controller';
-import { control } from '~/.server/lib/utils';
+import { bazaarPageLoader } from '~/.server/controllers/store/bazaar.controller';
 import type { ClientListing } from '~/common/types';
 import { mergeMeta } from '~/lib/meta';
 import type { PaywallPreviewsByKey } from '~/lib/social-note/types/social-block';
@@ -16,9 +14,7 @@ import { bts } from '~/lib/utils';
 import CryptoGrid from '../../markets/crypto/components/grid/crypto-grid';
 import { PaywallPreviewCard } from './components/paywall-preview-card';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return control(bazaarLoader, args);
-};
+export const loader = bazaarPageLoader;
 
 export const shouldRevalidate = ({
   currentUrl,

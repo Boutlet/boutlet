@@ -4,7 +4,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';

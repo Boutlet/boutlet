@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { ValidityStatus } from '~/common/constants';
+import type { ClientComment } from '~/common/types/client-data.types';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -20,7 +21,6 @@ import {
   FieldValidity,
 } from '~/components/ui/field';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientComment } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { debounce, interpolate } from '~/lib/utils';
@@ -66,10 +66,10 @@ export default function FeedCommentFlagDialog({
 
   const toast = useToast();
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if (data.message) {
-      console.error(data.message);
+    if ('error' in data) {
+      console.error(data.error.message);
       toast.add({
-        title: data.message,
+        title: data.error.message,
         type: 'error',
       });
       return;

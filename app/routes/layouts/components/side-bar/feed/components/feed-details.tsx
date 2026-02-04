@@ -1,6 +1,6 @@
 import { SocialType } from '~/common/constants';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useTheme } from '~/hooks/use-theme';
 
 import FeedArticle from './feed-article';

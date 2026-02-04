@@ -1,6 +1,7 @@
 import { memo, useState } from 'react';
 
 import { AssetType } from '~/common/constants';
+import type { ClientAsset } from '~/common/types/client-data.types';
 import NetworkIcon from '~/components/ui/network-icon';
 import {
   PreviewCard,
@@ -10,7 +11,6 @@ import {
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import type { ClientAsset } from '~/routes/pages/markets/types/crypto';
 
 interface Props {
   asset: ClientAsset;
@@ -56,8 +56,9 @@ export default memo(function CryptoNetworks({ asset }: Props) {
         </div>
       )}
       {asset.networks.length > 1 && asset.networks.length < 6 && (
-        <PreviewCard delay={200} open={open} onOpenChange={setOpen}>
+        <PreviewCard open={open} onOpenChange={setOpen}>
           <PreviewCardTrigger
+            delay={200}
             onClick={() => setOpen(!open)}
             render={(props) => (
               <div className="flex items-center gap-1" {...props}>
@@ -85,8 +86,9 @@ export default memo(function CryptoNetworks({ asset }: Props) {
         </PreviewCard>
       )}
       {asset.networks.length >= 6 && (
-        <PreviewCard delay={200} open={open} onOpenChange={setOpen}>
+        <PreviewCard open={open} onOpenChange={setOpen}>
           <PreviewCardTrigger
+            delay={200}
             onClick={() => setOpen(!open)}
             render={(props) => (
               <div className="flex items-center gap-1" {...props}>

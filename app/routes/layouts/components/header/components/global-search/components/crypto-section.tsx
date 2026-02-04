@@ -1,6 +1,6 @@
 import { OrderBy } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import GlobalCryptoItem from '~/components/ui/global-crypto-item';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 interface Props {
   title: string;

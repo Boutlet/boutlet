@@ -1,17 +1,17 @@
 import { create } from 'zustand';
 
 import type {
+  ClientAssetStat,
   ClientNews,
   ClientPaywallContent,
   ClientSocial,
   ClientSocialDraft,
-} from '~/hooks/use-feed/types/feed';
+} from '~/common/types/client-data.types';
 import type {
   PaywallContentsByKey,
   PaywallPreviewsByKey,
 } from '~/lib/social-note/types/social-block';
 import { bts } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 export enum FeedTab {
   POSTS = 'posts',

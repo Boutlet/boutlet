@@ -5,7 +5,7 @@ import {
   MethodNotAllowedException,
   UnauthorizedException,
 } from '~/.server/lib/exceptions';
-import { validateFormData } from '~/.server/lib/utils';
+import { handleServerError, validateFormData } from '~/.server/lib/utils';
 import { type AddReactionSchema, addReactionSchema } from '~/.server/schemas/social';
 import { userIdFromSession } from '~/.server/services/session.service';
 import {
@@ -14,30 +14,34 @@ import {
 } from '~/.server/services/socials/reactions.service';
 
 export const reactionsAction = async ({ params, request }: ActionFunctionArgs) => {
-  const { id } = params;
-  if (!id) throw new InvalidException('Social ID is required');
-  const userId = await userIdFromSession(request);
-  if (!userId) throw new UnauthorizedException();
+  try {
+    const { id } = params;
+    if (!id) throw new InvalidException('Social ID is required');
+    const userId = await userIdFromSession(request);
+    if (!userId) throw new UnauthorizedException();
 
-  switch (request.method) {
-    case 'POST': {
-      const { reactionKind } = await validateFormData<AddReactionSchema>(
-        request,
-        addReactionSchema,
-      );
-      return addReaction({ userId, socialId: id, reactionKind });
-    }
+    switch (request.method) {
+      case 'POST': {
+        const { reactionKind } = await validateFormData<AddReactionSchema>(
+          request,
+          addReactionSchema,
+        );
+        return addReaction({ userId, socialId: id, reactionKind });
+      }
 
-    case 'DELETE': {
-      const { reactionKind } = await validateFormData<AddReactionSchema>(
-        request,
-        addReactionSchema,
-      );
-      return removeReaction({ userId, socialId: id, reactionKind });
-    }
+      case 'DELETE': {
+        const { reactionKind } = await validateFormData<AddReactionSchema>(
+          request,
+          addReactionSchema,
+        );
+        return removeReaction({ userId, socialId: id, reactionKind });
+      }
 
-    default: {
-      throw new MethodNotAllowedException();
+      default: {
+        throw new MethodNotAllowedException();
+      }
     }
+  } catch (error) {
+    return handleServerError(error);
   }
 };

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 
 import { OrderBy, SocialType } from '~/common/constants';
+import type { ClientNews, ClientSocial } from '~/common/types/client-data.types';
 import { useLanguage } from '~/hooks/use-language';
 import type {
   PaywallContentsByKey,
@@ -15,7 +16,6 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
 
 import useRootLoaderData from '../use-root-loader-data';
-import type { ClientNews, ClientSocial } from './types/feed';
 
 export default function useFeed() {
   const store = useFeedStore();

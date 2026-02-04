@@ -4,7 +4,7 @@ import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 import { MENTION_MARKUP_RE } from '~/common/regex';
-import type { ToJson } from '~/common/types';
+import type { ToJson } from '~/common/types/serialize.types';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

@@ -2,6 +2,7 @@ import { AnimateNumber } from 'motion-plus/react';
 import { useEffect, useState } from 'react';
 import { MdOutlineAddReaction } from 'react-icons/md';
 
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -10,7 +11,6 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce } from '~/lib/utils';
@@ -52,7 +52,7 @@ export default function FeedReaction({ social, refreshSocial, size = 'sm' }: Pro
 
   // * 반응 추가/삭제
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if (data.items) {
+    if ('items' in data) {
       refreshSocial();
     }
   });

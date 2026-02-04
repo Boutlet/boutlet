@@ -2,7 +2,7 @@ import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
 import { localize } from '~/.server/lib/localization';
-import { validateSearchParams } from '~/.server/lib/utils';
+import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
 import type { CryptoJson } from '~/.server/locales/types';
 import {
   type AssetStatsLoader,
@@ -57,24 +57,32 @@ export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const assetStatsLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { cursor, orderBy, limit, keyword, symbols, networks, group } =
-    validateSearchParams<AssetStatsLoader>(request, assetStatsLoaderSchema);
-  return searchAssetStats({
-    cursor,
-    orderBy,
-    limit: limit || DEFAULT_LIMIT,
-    keyword,
-    symbols,
-    networks,
-    group,
-    withAsset: true,
-  });
+  try {
+    const { cursor, orderBy, limit, keyword, symbols, networks, group } =
+      validateSearchParams<AssetStatsLoader>(request, assetStatsLoaderSchema);
+    return searchAssetStats({
+      cursor,
+      orderBy,
+      limit: limit || DEFAULT_LIMIT,
+      keyword,
+      symbols,
+      networks,
+      group,
+      withAsset: true,
+    });
+  } catch (error) {
+    return handleServerError(error);
+  }
 };
 
 export const assetStatLoader = async ({ params }: LoaderFunctionArgs) => {
-  const { id } = params;
-  if (!id) throw new InvalidException('Asset stat ID is required');
-  const result = await findAssetStatById(id, true);
-  if (!result) throw new NotFoundException('Asset stat not found');
-  return result;
+  try {
+    const { id } = params;
+    if (!id) throw new InvalidException('Asset stat ID is required');
+    const result = await findAssetStatById(id, true);
+    if (!result) throw new NotFoundException('Asset stat not found');
+    return result;
+  } catch (error) {
+    return handleServerError(error);
+  }
 };

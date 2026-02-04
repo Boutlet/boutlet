@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
+import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -12,12 +13,10 @@ import {
   PreviewCardTrigger,
 } from '~/components/ui/preview-card';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, interpolate } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -160,8 +159,8 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
     >
       {item.thumbnail ? (
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md d:h-11 d:w-11">
-          <PreviewCard delay={200} closeDelay={0}>
-            <PreviewCardTrigger>
+          <PreviewCard>
+            <PreviewCardTrigger delay={200} closeDelay={0}>
               <LazyImage src={item.thumbnail.smallUrl ?? item.thumbnail.originalUrl} />
             </PreviewCardTrigger>
             <PreviewCardContent className="w-80 overflow-hidden bg-background object-contain p-0">
@@ -188,8 +187,10 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
         </div>
 
         <div className="flex items-center gap-2">
-          <PreviewCard delay={200} closeDelay={0}>
+          <PreviewCard>
             <PreviewCardTrigger
+              delay={200}
+              closeDelay={0}
               render={(props) => (
                 <div
                   className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5"

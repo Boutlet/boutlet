@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 
 import { Currency } from '~/common/config';
 import { AssetType } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import ChangePercent from '~/components/ui/change-percent';
 import ChangeQuantity from '~/components/ui/change-quantity';
 import { ExchangeIconExternal } from '~/components/ui/exchange-icon';
@@ -11,7 +12,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useCurrency } from '~/hooks/use-currency';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import { cn } from '~/lib/utils';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
@@ -34,6 +34,7 @@ export default memo(function CryptoMainTicker({ crypto, ticker, priceScale }: Pr
       if (fadeTimeout.current) {
         window.clearTimeout(fadeTimeout.current);
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setColor(diff > 0 ? 'up' : 'down');
       fadeTimeout.current = window.setTimeout(() => {
         setColor('');

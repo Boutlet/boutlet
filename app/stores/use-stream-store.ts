@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
+import type { ClientComment, ClientSocial } from '~/common/types/client-data.types';
 import type { ClientNotification } from '~/hooks/use-alerts/types/alerts';
-import type { ClientComment, ClientSocial } from '~/hooks/use-feed/types/feed';
 
 interface CryptoResearchMessage {
   assetId: string;

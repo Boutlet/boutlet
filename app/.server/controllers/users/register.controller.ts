@@ -4,7 +4,11 @@ import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException } from '~/.server/lib/exceptions';
 import { localize } from '~/.server/lib/localization';
 import { delRedis, getRedisJson, RedisDB } from '~/.server/lib/redis';
-import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
+import {
+  handleServerError,
+  validateJsonData,
+  validateSearchParams,
+} from '~/.server/lib/utils';
 import type { RegisterJson } from '~/.server/locales/types';
 import {
   type CheckHandleLoader,
@@ -58,95 +62,103 @@ export const registerLoader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
-  const visitor = await getVisitor(request);
-  if (!visitor) {
-    throw new ForbiddenException('No visitor found');
+  try {
+    const visitor = await getVisitor(request);
+    if (!visitor) {
+      throw new ForbiddenException('No visitor found');
+    }
+    let { handle } = validateSearchParams<CheckHandleLoader>(
+      request,
+      checkHandleLoaderSchema,
+    );
+    handle = handle.toLowerCase();
+    // 추가 유효성 검사
+    if (!START_WITH_EN_LETTER.test(handle)) {
+      return { message: 'must start with a letter', path: 'handle' };
+    }
+    if (NO_CONSECUTIVE_UNDERSCORES.test(handle)) {
+      return {
+        message: 'must not contain consecutive underscores',
+        path: 'handle',
+      };
+    }
+    const exists = await prisma().user.count({
+      where: { handle },
+    });
+    return { available: exists === 0 };
+  } catch (error) {
+    return handleServerError(error);
   }
-  let { handle } = validateSearchParams<CheckHandleLoader>(
-    request,
-    checkHandleLoaderSchema,
-  );
-  handle = handle.toLowerCase();
-  // 추가 유효성 검사
-  if (!START_WITH_EN_LETTER.test(handle)) {
-    return { message: 'must start with a letter', path: 'handle' };
-  }
-  if (NO_CONSECUTIVE_UNDERSCORES.test(handle)) {
-    return {
-      message: 'must not contain consecutive underscores',
-      path: 'handle',
-    };
-  }
-  const exists = await prisma().user.count({
-    where: { handle },
-  });
-  return { available: exists === 0 };
 };
 
 export const registerAction = async ({ request }: ActionFunctionArgs) => {
-  const visitor = await getVisitor(request);
-  if (!visitor) {
-    throw new ForbiddenException('No visitor found');
-  }
-  let { name, handle, agreeTermsAndPrivacy } = await validateJsonData<RegisterAction>(
-    request,
-    registerActionSchema,
-  );
-  name = name.trim();
-  handle = handle.trim().toLowerCase();
-  // 추가 유효성 검사
-  if (!START_LETTER_REGEX.test(name)) {
-    return { message: 'must start with a letter', path: 'name' };
-  }
-  if (CONTAINS_HANGUL_JAMO_REGEX.test(name)) {
-    return { message: 'must not contain Hangul Jamo characters', path: 'name' };
-  }
-  if (USER_NAME_REGEX.test(name) === false) {
-    return { message: 'must match the required pattern', path: 'name' };
-  }
-  if (!START_WITH_EN_LETTER.test(handle)) {
-    return { message: 'must start with a letter', path: 'handle' };
-  }
-  if (NO_CONSECUTIVE_UNDERSCORES.test(handle)) {
-    return {
-      message: 'must not contain consecutive underscores',
-      path: 'handle',
-    };
-  }
-  if (USER_HANDLE_REGEX.test(handle) === false) {
-    return { message: 'must match the required pattern', path: 'handle' };
-  }
-  if (INVALID_HANDLES.includes(handle)) {
-    return { message: 'this handle is not allowed', path: 'handle' };
-  }
-  if (!agreeTermsAndPrivacy) {
-    return {
-      message: 'must agree to terms and privacy policy',
-      path: 'agreeTermsAndPrivacy',
-    };
-  }
-  const registerKey = `register:${visitor.id}`;
-  const registerInfo = await getRedisJson<RegisterInfo>(registerKey, RedisDB.SESSION);
-  if (!registerInfo) {
-    throw new ForbiddenException('No register info found');
-  }
+  try {
+    const visitor = await getVisitor(request);
+    if (!visitor) {
+      throw new ForbiddenException('No visitor found');
+    }
+    let { name, handle, agreeTermsAndPrivacy } = await validateJsonData<RegisterAction>(
+      request,
+      registerActionSchema,
+    );
+    name = name.trim();
+    handle = handle.trim().toLowerCase();
+    // 추가 유효성 검사
+    if (!START_LETTER_REGEX.test(name)) {
+      return { message: 'must start with a letter', path: 'name' };
+    }
+    if (CONTAINS_HANGUL_JAMO_REGEX.test(name)) {
+      return { message: 'must not contain Hangul Jamo characters', path: 'name' };
+    }
+    if (USER_NAME_REGEX.test(name) === false) {
+      return { message: 'must match the required pattern', path: 'name' };
+    }
+    if (!START_WITH_EN_LETTER.test(handle)) {
+      return { message: 'must start with a letter', path: 'handle' };
+    }
+    if (NO_CONSECUTIVE_UNDERSCORES.test(handle)) {
+      return {
+        message: 'must not contain consecutive underscores',
+        path: 'handle',
+      };
+    }
+    if (USER_HANDLE_REGEX.test(handle) === false) {
+      return { message: 'must match the required pattern', path: 'handle' };
+    }
+    if (INVALID_HANDLES.includes(handle)) {
+      return { message: 'this handle is not allowed', path: 'handle' };
+    }
+    if (!agreeTermsAndPrivacy) {
+      return {
+        message: 'must agree to terms and privacy policy',
+        path: 'agreeTermsAndPrivacy',
+      };
+    }
+    const registerKey = `register:${visitor.id}`;
+    const registerInfo = await getRedisJson<RegisterInfo>(registerKey, RedisDB.SESSION);
+    if (!registerInfo) {
+      throw new ForbiddenException('No register info found');
+    }
 
-  // 회원가입 처리
-  const user = await registerUser({
-    visitorId: visitor.id,
-    name,
-    handle,
-    registerInfo: registerInfo!,
-  });
-  await delRedis(registerKey, RedisDB.SESSION);
+    // 회원가입 처리
+    const user = await registerUser({
+      visitorId: visitor.id,
+      name,
+      handle,
+      registerInfo: registerInfo!,
+    });
+    await delRedis(registerKey, RedisDB.SESSION);
 
-  // 로그인 세션 생성
-  const session = await userSession(request);
-  await session.setUser({ id: user.id, visitorId: visitor.id });
-  const sessionCookie = session.commitUser();
-  return redirect(registerInfo?.finalRedirect || '/', {
-    headers: {
-      'Set-Cookie': sessionCookie,
-    },
-  });
+    // 로그인 세션 생성
+    const session = await userSession(request);
+    await session.setUser({ id: user.id, visitorId: visitor.id });
+    const sessionCookie = session.commitUser();
+    return redirect(registerInfo?.finalRedirect || '/', {
+      headers: {
+        'Set-Cookie': sessionCookie,
+      },
+    });
+  } catch (error) {
+    return handleServerError(error);
+  }
 };

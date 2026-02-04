@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react';
 
+import type {
+  ClientAssetStat,
+  ClientCollectible,
+  ClientCollection,
+} from '~/common/types/client-data.types';
 import { formatQuery } from '~/lib/utils';
 import type { loader } from '~/routes/apis/global-search';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
-import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import { useDebounce } from './use-debounce';
 import useEasyFetcher from './use-easy-fetcher';
-
-// export type ClientAssetWithTicker = Awaited<
-//   Exclude<Awaited<ReturnType<typeof loader>>, Response>['assetWithTickers']
-// >['items'][number];
 
 export default function useGlobalSearch() {
   const [text, setText] = useState('');
@@ -28,6 +26,7 @@ export default function useGlobalSearch() {
   const [collectibles, setCollectibles] = useState<ClientCollectible[]>([]);
 
   const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof loader>((data) => {
+    if ('error' in data) return console.error(data.error.message);
     if (data.assetStats instanceof Promise) {
       data.assetStats.then((res) => {
         setIsMarketsLoading(false);

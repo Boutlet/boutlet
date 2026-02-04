@@ -3,6 +3,7 @@ import { LuInfo } from 'react-icons/lu';
 
 import { Currency } from '~/common/config';
 import { AssetTag, MIN } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import DiffValue from '~/components/ui/diff-value';
 import ForexAvatar from '~/components/ui/forex-avatar';
 import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
@@ -11,7 +12,6 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import useForexTickers from '~/hooks/use-tickers/use-forex-tickers';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 

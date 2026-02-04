@@ -1,7 +1,11 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
 
 import { MethodNotAllowedException } from '~/.server/lib/exceptions';
-import { validateJsonData, validateSearchParams } from '~/.server/lib/utils';
+import {
+  handleServerError,
+  validateJsonData,
+  validateSearchParams,
+} from '~/.server/lib/utils';
 import {
   type AiPromptSchema,
   aiPromptSchema,
@@ -29,77 +33,99 @@ import { visitorIdFromSession } from '~/.server/services/session.service';
 
 // * AI 프롬프트 입력 (스트림 응답)
 export const aiPromptLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { aiChatId, mode, text, checkOnly } = validateSearchParams<AiPromptSchema>(
-    request,
-    aiPromptSchema,
-  );
-  return aiPromptStream({ request, aiChatId, mode, text, checkOnly });
+  try {
+    const { aiChatId, mode, text, checkOnly } = validateSearchParams<AiPromptSchema>(
+      request,
+      aiPromptSchema,
+    );
+    return aiPromptStream({ request, aiChatId, mode, text, checkOnly });
+  } catch (error) {
+    return handleServerError(error);
+  }
 };
 
 // * AI 챗 세션 리스트 조회
 export const aiChatListLoader = async ({ request }: LoaderFunctionArgs) => {
-  const visitorId = await visitorIdFromSession(request);
-  const { aiChatIds, limit, offset, keyword } = validateSearchParams<GetAiChatListSchema>(
-    request,
-    getAiChatListSchema,
-  );
-  return searchAiChatList({ visitorId, aiChatIds, limit, offset, keyword });
+  try {
+    const visitorId = await visitorIdFromSession(request);
+    const { aiChatIds, limit, offset, keyword } =
+      validateSearchParams<GetAiChatListSchema>(request, getAiChatListSchema);
+    return searchAiChatList({ visitorId, aiChatIds, limit, offset, keyword });
+  } catch (error) {
+    return handleServerError(error);
+  }
 };
 
 // * AI 챗 세션 조회
 export const aiChatLoader = async ({ request, params }: LoaderFunctionArgs) => {
-  const visitorId = await visitorIdFromSession(request);
-  const { includesMessages } = validateSearchParams<GetAiChatSchema>(
-    request,
-    getAiChatSchema,
-  );
-  return findAiChat({ visitorId, aiChatId: params.id, includesMessages });
+  try {
+    const visitorId = await visitorIdFromSession(request);
+    const { includesMessages } = validateSearchParams<GetAiChatSchema>(
+      request,
+      getAiChatSchema,
+    );
+    return findAiChat({ visitorId, aiChatId: params.id, includesMessages });
+  } catch (error) {
+    return handleServerError(error);
+  }
 };
 
 // * AI 챗 세션 관리
 export const aiChatAction = async ({ request, params }: ActionFunctionArgs) => {
-  const method = request.method;
-  switch (method) {
-    // * AI 채팅 세션 변경 및 모드 업데이트
-    case 'PUT': {
-      const { mode } = await validateJsonData<UpdateAiChatSchema>(
-        request,
-        updateAiChatSchema,
-      );
-      return updateAiChat({ request, aiChatId: params.id, mode });
-    }
+  try {
+    const method = request.method;
+    switch (method) {
+      // * AI 채팅 세션 변경 및 모드 업데이트
+      case 'PUT': {
+        const { mode } = await validateJsonData<UpdateAiChatSchema>(
+          request,
+          updateAiChatSchema,
+        );
+        return updateAiChat({ request, aiChatId: params.id, mode });
+      }
 
-    // * AI 채팅 세션 삭제 (close 처리)
-    case 'DELETE': {
-      return deleteAiChat({ request, aiChatId: params.id });
+      // * AI 채팅 세션 삭제 (close 처리)
+      case 'DELETE': {
+        return deleteAiChat({ request, aiChatId: params.id });
+      }
+      default: {
+        throw new MethodNotAllowedException();
+      }
     }
-    default: {
-      throw new MethodNotAllowedException();
-    }
+  } catch (error) {
+    return handleServerError(error);
   }
 };
 
 // * AI 챗 메세지 리스트 검색
 export const aiMessageListLoader = async ({ request }: LoaderFunctionArgs) => {
-  const visitorId = await visitorIdFromSession(request);
-  const { aiChatId, limit, cursor } = validateSearchParams<GetAiMessageListSchema>(
-    request,
-    getAiMessageListSchema,
-  );
-  return searchAiMessageList({ visitorId, aiChatId, limit, cursor });
+  try {
+    const visitorId = await visitorIdFromSession(request);
+    const { aiChatId, limit, cursor } = validateSearchParams<GetAiMessageListSchema>(
+      request,
+      getAiMessageListSchema,
+    );
+    return searchAiMessageList({ visitorId, aiChatId, limit, cursor });
+  } catch (error) {
+    return handleServerError(error);
+  }
 };
 
 // * AI 챗 메세지 관리
 export const aiMessageAction = async ({ request, params }: ActionFunctionArgs) => {
-  const method = request.method;
-  switch (method) {
-    // * AI 메세지 피드백 업데이트
-    case 'PUT': {
-      const { feedback } = await validateJsonData<FeedbackAiMessageSchema>(
-        request,
-        feedbackAiMessageSchema,
-      );
-      return setAiMessageFeedback({ request, aiMessageId: params.id, feedback });
+  try {
+    const method = request.method;
+    switch (method) {
+      // * AI 메세지 피드백 업데이트
+      case 'PUT': {
+        const { feedback } = await validateJsonData<FeedbackAiMessageSchema>(
+          request,
+          feedbackAiMessageSchema,
+        );
+        return setAiMessageFeedback({ request, aiMessageId: params.id, feedback });
+      }
     }
+  } catch (error) {
+    return handleServerError(error);
   }
 };

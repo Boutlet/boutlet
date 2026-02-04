@@ -1,7 +1,7 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
-import { validateSearchParams } from '~/.server/lib/utils';
+import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
 import type { DiscoverJson } from '~/.server/locales/types';
 import {
   type CollectiblesLoader,
@@ -90,16 +90,20 @@ export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const collectiblesLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { cursor, orderBy, limit, keyword, networks, categories, collections } =
-    validateSearchParams<CollectiblesLoader>(request, collectiblesLoaderSchema);
-  return searchCollectibles({
-    orderBy,
-    limit: limit ?? DEFAULT_LIMIT,
-    keyword,
-    networks,
-    categories,
-    collections,
-    cursor,
-    withCollection: true,
-  });
+  try {
+    const { cursor, orderBy, limit, keyword, networks, categories, collections } =
+      validateSearchParams<CollectiblesLoader>(request, collectiblesLoaderSchema);
+    return searchCollectibles({
+      orderBy,
+      limit: limit ?? DEFAULT_LIMIT,
+      keyword,
+      networks,
+      categories,
+      collections,
+      cursor,
+      withCollection: true,
+    });
+  } catch (error) {
+    return handleServerError(error);
+  }
 };

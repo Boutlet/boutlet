@@ -2,9 +2,9 @@ import { AnimateNumber } from 'motion-plus/react';
 import { useEffect, useState } from 'react';
 import { HiOutlineChatBubbleOvalLeft } from 'react-icons/hi2';
 
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
-import type { ClientSocial } from '~/hooks/use-feed/types/feed';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useStreamStore } from '~/stores/use-stream-store';

@@ -1,6 +1,6 @@
 import { OrderBy } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import CryptoSection from './crypto-section';
 import SearchingSkeleton from './searching-skeleton';

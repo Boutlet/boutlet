@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { AssetType, OrderBy } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { formatQuery } from '~/lib/utils';
 import type { loader } from '~/routes/apis/markets/asset-stat-list';
-import type { ClientAssetStat } from '~/routes/pages/markets/types/crypto';
 
 import GlobalCryptoItem from '../ui/global-crypto-item';
 import GlobalCryptoSkeleton from '../ui/global-crypto-skeleton';
@@ -19,7 +19,7 @@ interface Props {
 export default function TickerWidget({ symbol }: Props) {
   const [crypto, setCrypto] = useState<ClientAssetStat>(null);
   const { fetcher } = useEasyFetcher<typeof loader>((data) => {
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     if (data.items.length > 0) {
       setCrypto(data.items[0]);
     }
