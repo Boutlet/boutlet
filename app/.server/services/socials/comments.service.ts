@@ -20,7 +20,7 @@ export const findCommentList = async ({
   limit = COMMENTS_PAGE_SIZE,
   status = CommentStatus.active,
 }: FindCommentListArgs) => {
-  const comments = await prisma().comment.findMany({
+  const comments = await prisma.comment.findMany({
     where: {
       ...(socialId && { socialId }),
       ...(ids && { id: { in: ids } }),

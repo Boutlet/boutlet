@@ -41,12 +41,12 @@ export const protectedPaywallContent = async ({
   paymentHeader,
 }: ProtectedPaywallContentArgs) => {
   const [user, socialDoc, socialPost, paywallContentExists] = await Promise.all([
-    prisma().user.findUnique({
+    prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
     SocialModel().findById(socialDocId),
-    prisma().social.findFirst({
+    prisma.social.findFirst({
       where: { docId: socialDocId },
     }),
     SocialPaywallContentModel().exists({
@@ -85,7 +85,7 @@ export const protectedPaywallContent = async ({
   }
 
   // * Paywall Access 체크해서 있으면 바로 컨텐츠 반환
-  const paywallAccess = await prisma().socialPaywallAccess.findFirst({
+  const paywallAccess = await prisma.socialPaywallAccess.findFirst({
     where: {
       userId,
       socialDocId,
@@ -136,7 +136,7 @@ export const protectedPaywallContent = async ({
   });
 
   // 결제 데이터 처리 -> paywall access 생성
-  await prisma().$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     const now = new Date();
 
     // Listing 조회 (internal paywall 기준)

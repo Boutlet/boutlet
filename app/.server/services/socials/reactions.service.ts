@@ -18,11 +18,11 @@ export const addReaction = async ({
 }: AddReactionArgs) => {
   const kind = reactionKind as PrismaReactionKind;
   const [user, social] = await Promise.all([
-    prisma().user.findUnique({
+    prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma().social.findUnique({
+    prisma.social.findUnique({
       where: { id: socialId },
       select: { id: true, docId: true },
     }),
@@ -34,7 +34,7 @@ export const addReaction = async ({
     throw new NotFoundException('Social post not found');
   }
 
-  const existingReaction = await prisma().socialReaction.findUnique({
+  const existingReaction = await prisma.socialReaction.findUnique({
     where: {
       uniq_social_reaction_per_kind: {
         socialId,
@@ -48,7 +48,7 @@ export const addReaction = async ({
     throw new AlreadyExistsException('Reaction already exists');
   }
 
-  const reaction = await prisma().$transaction(async (tx) => {
+  const reaction = await prisma.$transaction(async (tx) => {
     const created = await tx.socialReaction.create({
       data: {
         socialId,
@@ -102,11 +102,11 @@ export const removeReaction = async ({
 }: RemoveReactionArgs) => {
   const kind = reactionKind as PrismaReactionKind;
   const [user, social] = await Promise.all([
-    prisma().user.findUnique({
+    prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
     }),
-    prisma().social.findUnique({
+    prisma.social.findUnique({
       where: { id: socialId },
       select: { id: true, docId: true },
     }),
@@ -118,7 +118,7 @@ export const removeReaction = async ({
     throw new NotFoundException('Social post not found');
   }
 
-  const existingReaction = await prisma().socialReaction.findUnique({
+  const existingReaction = await prisma.socialReaction.findUnique({
     where: {
       uniq_social_reaction_per_kind: {
         socialId,
@@ -132,7 +132,7 @@ export const removeReaction = async ({
     throw new NotFoundException('Reaction not found');
   }
 
-  await prisma().$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     await tx.socialReaction.delete({
       where: { id: existingReaction.id },
     });

@@ -229,7 +229,7 @@ export const buildPaywallContentsAndPreviews = async (args: {
 
   // 1) 로그인 상태에서만 access 조회
   const paywallAccessList = userId
-    ? await prisma().socialPaywallAccess.findMany({
+    ? await prisma.socialPaywallAccess.findMany({
         where: {
           userId,
           socialDocId: { in: [...new Set(paywallPairs.map((p) => p.socialDocId))] },

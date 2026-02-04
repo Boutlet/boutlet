@@ -52,7 +52,7 @@ export const aiPromptStream = async ({
   aiUsage = await findOrCreateAiUsage({ visitorId: visitor.id });
   const startOfToday = dayjs().utc().startOf('day');
   if (startOfToday.isAfter(aiUsage.lastResetDate)) {
-    aiUsage = await prisma().aiUsage.update({
+    aiUsage = await prisma.aiUsage.update({
       where: { id: aiUsage.id },
       data: {
         ...(startOfToday.isAfter(aiUsage.lastResetDate) && {
@@ -84,7 +84,7 @@ export const aiPromptStream = async ({
   // 체크 모드일 때 더 이상 진행하지 않고 조기 종료
   if (checkOnly) return toJson({ status: 'ok' });
 
-  await prisma().$transaction(async (tx) => {
+  await prisma.$transaction(async (tx) => {
     // AI 챗 세션 찾기 또는 생성
     aiChat = await (aiChatId
       ? tx.aiChat.findUnique({ where: { id: aiChatId, closedAt: null } })

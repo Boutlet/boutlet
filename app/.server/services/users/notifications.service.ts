@@ -31,7 +31,7 @@ export const findNotifications = async ({
   if (!recipientId && !actorId) {
     throw new ForbiddenException('Either recipientId or actorId must be provided');
   }
-  const notifications = await prisma().notification.findMany({
+  const notifications = await prisma.notification.findMany({
     where: {
       ...(recipientId && { recipientId }),
       ...(actorId && { actorId }),
@@ -68,7 +68,7 @@ export const findNotifications = async ({
 };
 
 export const countUnreadNotifications = async (recipientId: string) => {
-  return prisma().notification.count({
+  return prisma.notification.count({
     where: {
       recipientId,
       readAt: null,

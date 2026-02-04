@@ -18,7 +18,7 @@ export const setAiMessageFeedback = async ({
   if (!visitorId) {
     throw new ForbiddenException('Either visitorId or userId must be provided');
   }
-  return prisma().aiMessage.update({
+  return prisma.aiMessage.update({
     where: { id: aiMessageId },
     data: { feedback, feedbackAt: new Date() },
   });

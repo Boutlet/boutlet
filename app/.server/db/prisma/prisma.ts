@@ -1,18 +1,13 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '@prisma/client';
 import type { DefaultArgs } from '@prisma/client/runtime/client';
+
+import { env } from '~/.server/lib/utils';
 
 export type PrismaTx = Omit<
   PrismaClient<Prisma.PrismaClientOptions, Prisma.LogLevel, DefaultArgs>,
   '$connect' | '$disconnect' | '$on' | '$transaction' | '$extends'
 >;
 
-let prismaClient: PrismaClient;
-
-export const setPrisma = (client: PrismaClient) => {
-  prismaClient = client;
-};
-
-export const prisma = () => {
-  if (!prismaClient) throw new Error('Prisma not initialized');
-  return prismaClient;
-};
+const adapter = new PrismaPg({ connectionString: env('POSTGRESQL_URL') });
+export const prisma = new PrismaClient({ adapter });

@@ -4,7 +4,7 @@ export const findSocialPaywallAccess = async (
   userId: string,
   paywallContentDocId: string,
 ) => {
-  return prisma().socialPaywallAccess.findFirst({
+  return prisma.socialPaywallAccess.findFirst({
     where: {
       userId,
       paywallContentDocId,

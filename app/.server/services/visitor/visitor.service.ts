@@ -10,11 +10,11 @@ import { extractVisitorData, extractVisitorPageData, generateRandomName } from '
 
 export const createOrFindVisitor = async (request: Request) => {
   const visitorData = await extractVisitorData(request);
-  const visitor: Visitor = await prisma().visitor.findUnique({
+  const visitor: Visitor = await prisma.visitor.findUnique({
     where: { fingerprint: visitorData.fingerprint },
   });
   if (visitor) return visitor;
-  return await prisma().visitor.create({
+  return await prisma.visitor.create({
     data: {
       name: generateRandomName(),
       ...visitorData,
@@ -29,14 +29,14 @@ export const visit = async (request: Request) => {
   let visitor: Visitor = null;
   if (existingVisitor) {
     const { currentPage, currentSearch } = extractVisitorPageData(request);
-    visitor = await prisma().visitor.findUnique({
+    visitor = await prisma.visitor.findUnique({
       where: { id: existingVisitor.id },
     });
     if (!visitor) {
       visitor = await createOrFindVisitor(request);
       setVisitor({ id: visitor.id });
     } else {
-      visitor = await prisma().visitor.update({
+      visitor = await prisma.visitor.update({
         where: { id: existingVisitor.id },
         data: {
           currentPage,
@@ -59,7 +59,7 @@ export const visit = async (request: Request) => {
   let user: User & { currentAvatar: Avatar } = null;
   let extendUserSessionCookie = null;
   if (ExistingUser) {
-    user = await prisma().user.findUnique({
+    user = await prisma.user.findUnique({
       where: { id: ExistingUser.id },
       include: { currentAvatar: true },
     });
@@ -91,7 +91,7 @@ export const getVisitor = async (request: Request) => {
   const { getVisitor } = await visitorSession(request);
   const existingVisitor = getVisitor();
   if (existingVisitor) {
-    return prisma().visitor.findUnique({
+    return prisma.visitor.findUnique({
       where: { id: existingVisitor.id },
     });
   }

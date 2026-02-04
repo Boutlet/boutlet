@@ -20,7 +20,7 @@ export const registerUser = async ({
   const normalizedEmail = registerInfo.email.trim().toLowerCase();
   const normalizedHandle = handle.toLowerCase();
 
-  return prisma().$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     const visitor = await tx.visitor.findUnique({
       where: { id: visitorId },
       select: { id: true },

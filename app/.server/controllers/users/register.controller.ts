@@ -82,7 +82,7 @@ export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
         path: 'handle',
       };
     }
-    const exists = await prisma().user.count({
+    const exists = await prisma.user.count({
       where: { handle },
     });
     return { available: exists === 0 };

@@ -103,7 +103,7 @@ export const searchListings = async ({
     }
   })();
   // PG에서 id로 정렬된 결과 가져오기
-  const pgResult = await prisma().listing.findMany({
+  const pgResult = await prisma.listing.findMany({
     where: {
       id: { in: searchResult.items.map((item) => item.id) },
     },
@@ -153,7 +153,7 @@ export const searchListings = async ({
       // 3) DB access 조회 (active + 기간 유효)
       const uniqueSocialDocIds = [...new Set(pairs.map((p) => p.socialDocId))];
       const now = new Date();
-      const accessList = await prisma().socialPaywallAccess.findMany({
+      const accessList = await prisma.socialPaywallAccess.findMany({
         where: {
           userId,
           socialDocId: { in: uniqueSocialDocIds },
