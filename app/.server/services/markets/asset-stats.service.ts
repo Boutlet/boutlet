@@ -67,8 +67,8 @@ export const searchAssetStats = async ({
 
   const filter = (() => {
     const filters: string[] = [];
-    switch (orderBy) {
-    }
+    // switch (orderBy) {
+    // }
     if (networks && networks.length > 0) {
       if (networks.includes(Network.POLYGON)) networks.push(Network.POLYGON_ZK);
       if (networks.includes(Network.AVALANCHE)) networks.push(Network.AVALANCHE_C);

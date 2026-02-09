@@ -237,13 +237,11 @@ export default function SocialNote({ className, isOpen, close }: Props) {
 
   // 초안 게시
   const toast = useToast();
-  const { fetcher: publishFetcher, isLoading: isPublishing } = useEasyFetcher<
-    typeof action
-  >((data) => {
-    if (data.message) {
-      console.error(data.message);
+  const { isLoading: isPublishing } = useEasyFetcher<typeof action>((data) => {
+    if ('error' in data) {
+      console.error(data.error.message);
       toast.add({
-        title: data.message,
+        title: data.error.message,
         type: 'error',
       });
       return;
@@ -258,10 +256,13 @@ export default function SocialNote({ className, isOpen, close }: Props) {
     }
   });
   const publishSocial = async () => {
-    publishFetcher.submit(null, {
-      action: `/api/socials/drafts/${socialDraft.id}`,
+    // publishFetcher.submit(null, {
+    //   action: `/api/socials/drafts/${socialDraft.id}`,
+    //   method: 'POST',
+    //   encType: 'application/json',
+    // });
+    await fetchJson(`/api/socials/drafts/${socialDraft.id}`, {
       method: 'POST',
-      encType: 'application/json',
     });
   };
   const handlePublishSocial = debounce(() => {
