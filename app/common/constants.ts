@@ -298,6 +298,7 @@ export enum OrderBy {
   HIGHEST_PRICE = 'highest-price', // 최고가순
   FLOOR_PRICE = 'floor-price', // 바닥가순
   SALES = 'sales', // 판매량순
+  LIFETIME_AVG_SCORE = 'lifetime-avg-score', // 평점순
 }
 
 // * Validity Status

@@ -9,8 +9,16 @@ interface NavigationMenuItem {
 
 export const NAVIGATION_MENU: NavigationMenuItem[] = [
   {
-    name: 'store',
+    name: 'agents',
     children: [
+      {
+        name: 'aiAgents',
+        to: '/agents/discover',
+        query: {
+          orderBy: 'lifetime-avg-score',
+        },
+        desc: 'aiAgentsDesc',
+      },
       {
         name: 'bazaar',
         to: '/store/bazaar',
