@@ -1,0 +1,42 @@
+import { safeFetch } from '../fetch';
+import { formatQuery } from '../utils';
+import type { WarehouseError, WarehouseItemsData } from './types/warehouse.types';
+import type { Erc8004Agent } from './types/warehouse-agents.types';
+import {
+  handleWarehouseError,
+  WAREHOUSE_API_URL,
+  WAREHOUSE_HEADERS,
+} from './warehouse-utils';
+
+interface FetchErc8004AgentsListArgs {
+  network?: string;
+  orderBy?: string;
+  limit?: number;
+  cursor?: string;
+}
+
+export const fetchErc8004AgentsList = async ({
+  network,
+  orderBy,
+  limit,
+  cursor,
+}: FetchErc8004AgentsListArgs) => {
+  const path = '/v1/agents/8004/agents';
+  const query = formatQuery({
+    network,
+    orderBy,
+    limit,
+    cursor,
+  });
+  const result = await safeFetch<WarehouseItemsData<Erc8004Agent>, WarehouseError>(
+    `${WAREHOUSE_API_URL}${path}?${query}`,
+    {
+      method: 'GET',
+      headers: WAREHOUSE_HEADERS,
+    },
+  );
+  if (result.ok === false) {
+    throw handleWarehouseError(result);
+  }
+  return result.data;
+};

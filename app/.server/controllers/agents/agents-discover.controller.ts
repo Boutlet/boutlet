@@ -7,7 +7,8 @@ import {
   type AgentsDiscoverPageLoaderSchema,
   agentsDiscoverPageLoaderSchema,
 } from '~/.server/schemas/agents';
-import { searchListings } from '~/.server/services/store/listings.service';
+import { OrderBy } from '~/common/constants';
+import { fetchErc8004AgentsList } from '~/lib/warehouse/warehouse-agents';
 
 export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize<CryptoJson>(request, 'crypto');
@@ -15,10 +16,15 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
     request,
     agentsDiscoverPageLoaderSchema,
   );
+  const orderByValue =
+    orderBy === OrderBy.LIFETIME_AVG_SCORE
+      ? 'lifetimeAvgScore'
+      : orderBy || 'lifetimeAvgScore';
   return {
     t,
-    listings: searchListings({
-      orderBy,
+    erc8004Agents: fetchErc8004AgentsList({
+      orderBy: orderByValue,
+      limit: 100,
     }),
   };
 };
