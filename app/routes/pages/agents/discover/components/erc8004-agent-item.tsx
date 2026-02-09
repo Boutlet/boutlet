@@ -27,7 +27,7 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
       variant="outline"
       onClick={() => onClick?.(agent)}
       className={cn(
-        'h-[152px] w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 dark:shadow-none',
+        'h-[160px] w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 dark:shadow-none',
         'group relative overflow-hidden rounded-xl bg-muted/40 p-3.5 @5xl:p-4 dark:bg-muted/20',
         'transform border border-transparent transition-[translate,border-color,background-color,box-shadow] duration-150 dark:border-border/60',
         'hover:-translate-y-1 hover:border-border hover:bg-muted/20 hover:shadow-lg dark:shadow-none dark:hover:border-ring/50 dark:hover:bg-background',
@@ -60,7 +60,7 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
         </div>
         {/* 설명 */}
         <div className="mt-3 w-full overflow-hidden text-left">
-          <p className="line-clamp-2 max-h-14 text-left text-[13px] whitespace-normal text-foreground/70">
+          <p className="line-clamp-3 max-h-14 text-left text-[13px] whitespace-normal text-foreground/70">
             {description}
           </p>
           {!description && (

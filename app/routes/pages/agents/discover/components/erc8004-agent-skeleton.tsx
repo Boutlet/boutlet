@@ -9,7 +9,7 @@ export default function Erc8004AgentSkeleton({ className }: Props) {
   return (
     <div
       className={cn(
-        'flex h-[152px] w-full flex-col justify-between rounded-xl p-4 shadow-sm shadow-border/70 dark:border-1 dark:border-border/60 dark:shadow-none',
+        'flex h-[160px] w-full flex-col justify-between rounded-xl p-4 shadow-sm shadow-border/70 dark:border-1 dark:border-border/60 dark:shadow-none',
         className,
       )}
     >
