@@ -224,8 +224,8 @@ export default function Prompt({
               <p className="text-xs text-muted-foreground/80">{t.sideBar.ai.modelDesc}</p>
               <Separator className="my-2" />
               <ul className="text-sm text-muted-foreground">
+                <li>gemini-3.0-flash-preview</li>
                 <li>gemini-2.5-flash</li>
-                <li>gemini-2.0-flash</li>
               </ul>
             </PreviewCardContent>
           </PreviewCard>
