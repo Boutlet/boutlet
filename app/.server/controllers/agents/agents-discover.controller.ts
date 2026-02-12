@@ -12,7 +12,7 @@ import { fetchErc8004AgentsList } from '~/lib/warehouse/warehouse-agents';
 
 export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize<CryptoJson>(request, 'crypto');
-  const { orderBy } = validateSearchParams<AgentsDiscoverPageLoaderSchema>(
+  const { orderBy, networks } = validateSearchParams<AgentsDiscoverPageLoaderSchema>(
     request,
     agentsDiscoverPageLoaderSchema,
   );
@@ -24,6 +24,7 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
     t,
     erc8004Agents: fetchErc8004AgentsList({
       orderBy: orderByValue,
+      network: networks ? networks[0] : undefined,
       limit: 100,
     }),
   };

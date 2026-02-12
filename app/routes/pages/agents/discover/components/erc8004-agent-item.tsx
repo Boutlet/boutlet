@@ -49,14 +49,14 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
             </h3>
           </div>
           {/* 평점 */}
-          <div className="flex shrink-0 items-center gap-1.5">
-            <PiTrophyBold className="size-4.5 text-foreground/60" />
-            <p className="text-lg font-medium text-foreground/90">
-              {agent.stats?.lifetimeAvgScore
-                ? agent.stats.lifetimeAvgScore.toFixed(0)
-                : 'N/A'}
-            </p>
-          </div>
+          {typeof agent.stats?.lifetimeAvgScore === 'number' && (
+            <div className="flex shrink-0 items-center gap-1.5">
+              <PiTrophyBold className="size-4.5 text-foreground/60" />
+              <p className="h-7 text-lg font-medium text-foreground/90">
+                {agent.stats.lifetimeAvgScore.toFixed(0)}
+              </p>
+            </div>
+          )}
         </div>
         {/* 설명 */}
         <div className="mt-3 w-full overflow-hidden text-left">

@@ -1,6 +1,7 @@
 import type { FromSchema } from 'json-schema-to-ts';
 
 import { OrderBy } from '~/common/constants';
+import { Network } from '~/common/network';
 
 export const agentsDiscoverPageLoaderSchema = {
   type: 'object',
@@ -10,6 +11,11 @@ export const agentsDiscoverPageLoaderSchema = {
       enum: [OrderBy.DESC, OrderBy.ASC, OrderBy.LIFETIME_AVG_SCORE],
       description: '정렬 기준',
     },
+    networks: {
+      type: 'string',
+      enum: [Network.ETHEREUM, Network.BASE],
+      description: '네트워크 필터',
+    },
   },
   required: [],
   additionalProperties: true,
@@ -18,3 +24,33 @@ export const agentsDiscoverPageLoaderSchema = {
 export type AgentsDiscoverPageLoaderSchema = FromSchema<
   typeof agentsDiscoverPageLoaderSchema
 >;
+
+export const erc8004ListSchema = {
+  type: 'object',
+  properties: {
+    orderBy: {
+      type: 'string',
+      enum: [OrderBy.DESC, OrderBy.ASC, OrderBy.LIFETIME_AVG_SCORE],
+      description: '정렬 기준',
+    },
+    networks: {
+      type: 'string',
+      enum: [Network.ETHEREUM, Network.BASE],
+      description: '네트워크 필터',
+    },
+    limit: {
+      type: 'number',
+      minimum: 1,
+      maximum: 100,
+      description: '페이지당 아이템 수',
+    },
+    cursor: {
+      type: 'string',
+      description: '다음페이지 커서',
+    },
+  },
+  required: [],
+  additionalProperties: true,
+} as const;
+
+export type Erc8004ListSchema = FromSchema<typeof erc8004ListSchema>;
