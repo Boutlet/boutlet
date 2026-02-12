@@ -18,7 +18,7 @@ interface Props {
 export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
   const [language] = useLanguage();
   const [description] = useTranslate(
-    agent.agentCache?.json?.description,
+    agent.description,
     language !== Language.EN && language,
   );
 
@@ -40,12 +40,12 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
           {/* 아바타, 이름 */}
           <div className="flex max-w-3/4 shrink-1 items-center gap-2.5 overflow-hidden">
             <Avatar
-              src={agent.agentCache?.json?.image}
-              fallback={agent.agentCache?.json?.name?.substring(0, 2) || 'AI'}
+              src={agent.image}
+              fallback={agent.name?.substring(0, 2) || 'AI'}
               className="size-8 shrink-0"
             />
             <h3 className={cn('truncate text-sm font-medium tracking-tight')}>
-              {agent.agentCache?.json?.name || agent.id}
+              {agent.name || agent.id}
             </h3>
           </div>
           {/* 평점 */}
@@ -65,9 +65,7 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
           </p>
           {!description && (
             <p className="text-left text-[13px] text-foreground/50 italic">
-              {agent.agentCache?.json
-                ? 'No description available.'
-                : 'No metadata available.'}
+              No description available.
             </p>
           )}
         </div>
@@ -80,7 +78,7 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
             />
             <span className="tracking-tight">{agent.network.toUpperCase()}</span>
           </span>
-          {agent.agentCache?.json?.x402Support && (
+          {agent.x402Support && (
             <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70">
               x402
             </span>

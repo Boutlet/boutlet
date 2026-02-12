@@ -8,20 +8,44 @@ export interface Erc8004Agent {
   agentTokenId: string;
   owner: string;
   agentUri: string;
-  agentCache: AgentCache;
-  agentWallet: string;
+  agentCache?: AgentCache;
+  agentWallet?: string;
+  name?: string;
+  description?: string;
+  image?: string;
+  services?: Service[];
+  serviceNames?: string[];
+  x402Support?: boolean;
+  active?: boolean;
+  registrations?: Registration[];
+  supportedTrust?: string[];
+  supportedTrustKeys?: string[];
+  lastCachedAt?: string;
   mintedAtBlock: string;
   mintedAt: string;
-  lastSeenBlock: string;
-  lastSeenAt: string;
-  metaJson: MetaJSON;
-  metaHash: string;
-  metaUpdatedAt: string;
-  metaBlockNumber: string;
-  extra: any;
+  // lastSeenBlock: string;
+  // lastSeenAt: string;
+  metaJson?: MetaJSON;
+  // metaHash: string;
+  // metaUpdatedAt: string;
+  // metaBlockNumber: string;
+  // extra: any;
   createdAt: string;
   updatedAt: string;
   stats: Stats;
+}
+
+interface Service {
+  name: string;
+  endpoint: string;
+  version?: string;
+  skills?: string[];
+  domains?: string[];
+}
+
+interface Registration {
+  agentId: number | null | string;
+  agentRegistry: string;
 }
 
 interface AgentCache {
