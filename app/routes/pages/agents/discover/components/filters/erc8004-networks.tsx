@@ -39,8 +39,8 @@ export default function Erc8004Networks({ className }: Props) {
 
   useEffect(() => {
     setQueries((params) => {
-      params.delete('network');
-      selected.forEach((n) => params.append('network', n));
+      params.delete('networks');
+      selected.forEach((n) => params.append('networks', n));
       return params;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,7 +73,7 @@ export default function Erc8004Networks({ className }: Props) {
           </Button>
         )}
       />
-      <DropdownMenuContent className="min-w-[11rem]">
+      <DropdownMenuContent className="min-w-44">
         <DropdownMenuGroup>
           <DropdownMenuGroup>
             <DropdownMenuItem className="p-1" closeOnClick={true}>
@@ -81,7 +81,7 @@ export default function Erc8004Networks({ className }: Props) {
                 checked={isAll}
                 onCheckedChange={(checked) => checked && setSelected([])}
               >
-                <div className="flex grow-1 items-center justify-between">
+                <div className="flex grow items-center justify-between">
                   {t.words.all}
                   <LayerGroup className="size-4" />
                 </div>
@@ -96,7 +96,7 @@ export default function Erc8004Networks({ className }: Props) {
                   checked={selected.includes(option.value)}
                   onCheckedChange={() => toggleOption(option.value)}
                 >
-                  <div className="flex grow-1 items-center justify-between">
+                  <div className="flex grow items-center justify-between">
                     {t.networks[option.label]}
                     <NetworkIcon network={option.value} />
                   </div>

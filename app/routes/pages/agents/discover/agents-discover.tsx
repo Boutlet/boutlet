@@ -21,7 +21,7 @@ import CryptoGrid from '../../markets/crypto/components/grid/crypto-grid';
 import Erc8004AgentItem from './components/erc8004-agent-item';
 import Erc8004AgentSkeleton from './components/erc8004-agent-skeleton';
 import Erc8004Header from './components/erc8004-header';
-// import Erc8004Networks from './components/filters/erc8004-networks';
+import Erc8004Networks from './components/filters/erc8004-networks';
 import Erc8004Order from './components/filters/erc8004-order';
 
 export const loader = AgentsDiscoverPageLoader;
@@ -103,7 +103,7 @@ export default function AgentsDiscoverPage() {
         cursor,
         orderBy: queries.orderBy,
         // keyword: queries.keyword,
-        // networks: queries.networks,
+        networks: queries.networks,
         // group: queries.group,
         limit: 30,
       });
@@ -154,7 +154,7 @@ export default function AgentsDiscoverPage() {
                 </div> */}
           <div className="hidden items-center gap-3 @5xl:flex">
             {/* <CryptoSearch /> */}
-            {/* <Erc8004Networks /> */}
+            <Erc8004Networks />
             <Erc8004Order />
           </div>
         </div>

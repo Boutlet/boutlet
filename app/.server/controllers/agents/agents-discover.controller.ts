@@ -24,7 +24,7 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
     t,
     erc8004Agents: fetchErc8004AgentsList({
       orderBy: orderByValue,
-      network: networks ? networks[0] : undefined,
+      network: networks,
       limit: 100,
     }),
   };
