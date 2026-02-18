@@ -13,6 +13,7 @@ interface FetchErc8004AgentsListArgs {
   orderBy?: string;
   limit?: number;
   cursor?: string;
+  keyword?: string;
 }
 
 export const fetchErc8004AgentsList = async ({
@@ -20,6 +21,7 @@ export const fetchErc8004AgentsList = async ({
   orderBy,
   limit,
   cursor,
+  keyword,
 }: FetchErc8004AgentsListArgs) => {
   const path = '/v1/agents/8004/agents';
   const query = formatQuery({
@@ -27,6 +29,7 @@ export const fetchErc8004AgentsList = async ({
     orderBy,
     limit,
     cursor,
+    keyword,
   });
   const result = await safeFetch<WarehouseItemsData<Erc8004Agent>, WarehouseError>(
     `${WAREHOUSE_API_URL}${path}?${query}`,

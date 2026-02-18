@@ -2,7 +2,6 @@ import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
 import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
-import type { DiscoverJson } from '~/.server/locales/types';
 import {
   type CollectiblesLoader,
   collectiblesLoaderSchema,
@@ -23,7 +22,7 @@ import { formatQuery } from '~/lib/utils';
 const DEFAULT_LIMIT = 30;
 
 export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
-  const t = await localize<DiscoverJson>(request, 'discover');
+  const t = await localize(request, 'discover');
   const {
     orderBy,
     limit,

@@ -3,7 +3,6 @@ import { type LoaderFunctionArgs, redirect } from 'react-router';
 import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
 import { localize } from '~/.server/lib/localization';
 import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
-import type { CryptoJson } from '~/.server/locales/types';
 import {
   type AssetStatsLoader,
   assetStatsLoaderSchema,
@@ -30,7 +29,7 @@ const EXCHANGES = [
 ];
 
 export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
-  const t = await localize<CryptoJson>(request, 'crypto');
+  const t = await localize(request, 'crypto');
   const { orderBy, keyword, networks, group, details } =
     validateSearchParams<CryptoLoader>(request, cryptoLoaderSchema);
   if (!orderBy) {

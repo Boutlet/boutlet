@@ -2,7 +2,6 @@ import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
 import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
-import type { ExplorerJson } from '~/.server/locales/types';
 import {
   type EvmWalletHistoryLoader,
   evmWalletHistoryLoaderSchema,
@@ -31,7 +30,7 @@ export const explorerPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinHashrates = getBitcoinHashrate();
   const bitcoinDifficulty = getBitcoinDifficulty();
   const ethereumApr = getLidoApr();
-  const t = await localize<ExplorerJson>(request, 'explorer');
+  const t = await localize(request, 'explorer');
   return {
     t,
     bitcoinBlocks,
@@ -47,13 +46,13 @@ export const explorerPageLoader = async ({ request }: LoaderFunctionArgs) => {
 
 export const blockchainPageLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const network = params.network;
-  const t = await localize<ExplorerJson>(request, 'explorer');
+  const t = await localize(request, 'explorer');
   return { t, network };
 };
 
 export const bitcoinLayoutLoader = async ({ request }: LoaderFunctionArgs) => {
   const recommendedFee = getBitcoinRecommendedFee();
-  const t = await localize<ExplorerJson>(request, 'explorer');
+  const t = await localize(request, 'explorer');
   return {
     t,
     recommendedFee,
@@ -66,7 +65,7 @@ export const bitcoinLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinFee = getBitcoinRecommendedFee();
   const bitcoinHashrates = getBitcoinHashrate();
   const bitcoinDifficulty = getBitcoinDifficulty();
-  const t = await localize<ExplorerJson>(request, 'explorer');
+  const t = await localize(request, 'explorer');
   return {
     t,
     bitcoinBlocks,
@@ -83,7 +82,7 @@ export const evmLayoutLoader = async ({ request, params }: LoaderFunctionArgs) =
     redirect('/blockchains/explorer');
   }
   const evmBlocks = getEvmLatestBlocks(network as Network);
-  const t = await localize<ExplorerJson>(request, 'explorer');
+  const t = await localize(request, 'explorer');
   return {
     t,
     network: network as Network,
@@ -98,7 +97,7 @@ export const evmPageLoader = async ({ request, params }: LoaderFunctionArgs) => 
   }
   const evmBlocks = getEvmLatestBlocks(network as Network);
   const ethereumApr = network === 'ethereum' ? getLidoApr() : null;
-  const t = await localize<ExplorerJson>(request, 'explorer');
+  const t = await localize(request, 'explorer');
   return {
     t,
     network: network as Network,
@@ -112,7 +111,7 @@ export const evmAddressPageLoader = async ({ request, params }: LoaderFunctionAr
   if (!network || !address) {
     redirect('/blockchains/explorer');
   }
-  const t = await localize<ExplorerJson>(request, 'explorer');
+  const t = await localize(request, 'explorer');
   const walletHistory = moralisWalletHistory({
     address,
     network: network as Network,

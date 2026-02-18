@@ -16,6 +16,10 @@ export const agentsDiscoverPageLoaderSchema = {
       enum: [Network.ETHEREUM, Network.BASE],
       description: '네트워크 필터',
     },
+    keyword: {
+      type: 'string',
+      description: '검색 키워드',
+    },
   },
   required: [],
   additionalProperties: true,

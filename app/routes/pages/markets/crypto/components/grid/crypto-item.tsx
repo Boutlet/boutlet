@@ -2,9 +2,9 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { memo, useCallback, useMemo, useState } from 'react';
 
-import type { CommonJson, CryptoJson } from '~/.server/locales/types';
 import { Currency, Language } from '~/common/config';
 import { Exchange } from '~/common/constants';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import FillStar from '~/components/motion/icons/fill-star';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -15,7 +15,6 @@ import type { TickerDataStore } from '~/hooks/use-tickers/types/types';
 import { getPriceScale } from '~/lib/price-scale';
 import { cn } from '~/lib/utils';
 
-import type { ClientAssetStat } from '../../../types/crypto';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { getTickers } from '../../utils/select-ticker';
 import MainTicker from './main-ticker';
@@ -116,7 +115,7 @@ export default function CryptoItem({
 }
 
 interface CryptoItemContentProps {
-  t: CommonJson & CryptoJson;
+  t: ReturnType<typeof useCryptoLoaderData>['t'];
   assetStat: ClientAssetStat;
   onClick?: (assetStat: ClientAssetStat) => void;
   className?: string;

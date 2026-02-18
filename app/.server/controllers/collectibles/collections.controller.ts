@@ -4,7 +4,6 @@ import CollectionModel from '~/.server/db/mongoose/models/collection';
 import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
 import { localize } from '~/.server/lib/localization';
 import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
-import type { CollectionsJson } from '~/.server/locales/types';
 import {
   type CollectionActivityListLoader,
   collectionActivityListLoaderSchema,
@@ -21,7 +20,7 @@ import { randomInt } from '~/lib/utils';
 const DEFAULT_LIMIT = 15;
 
 export const collectionsPageLoader = async ({ request }) => {
-  const t = await localize<CollectionsJson>(request, 'collections');
+  const t = await localize(request, 'collections');
   const { collection: collectionId } = validateSearchParams<CollectionPageLoader>(
     request,
     collectionPageLoaderSchema,

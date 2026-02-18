@@ -2,7 +2,6 @@ import type { LoaderFunctionArgs } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
 import { validateSearchParams } from '~/.server/lib/utils';
-import type { CryptoJson } from '~/.server/locales/types';
 import {
   type AgentsDiscoverPageLoaderSchema,
   agentsDiscoverPageLoaderSchema,
@@ -11,11 +10,12 @@ import { OrderBy } from '~/common/constants';
 import { fetchErc8004AgentsList } from '~/lib/warehouse/warehouse-agents';
 
 export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) => {
-  const t = await localize<CryptoJson>(request, 'crypto');
-  const { orderBy, networks } = validateSearchParams<AgentsDiscoverPageLoaderSchema>(
-    request,
-    agentsDiscoverPageLoaderSchema,
-  );
+  const t = await localize(request, 'agents-discover');
+  const { orderBy, networks, keyword } =
+    validateSearchParams<AgentsDiscoverPageLoaderSchema>(
+      request,
+      agentsDiscoverPageLoaderSchema,
+    );
   const orderByValue =
     orderBy === OrderBy.LIFETIME_AVG_SCORE
       ? 'lifetimeAvgScore'
@@ -25,6 +25,7 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
     erc8004Agents: fetchErc8004AgentsList({
       orderBy: orderByValue,
       network: networks,
+      keyword,
       limit: 100,
     }),
   };

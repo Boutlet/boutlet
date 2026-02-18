@@ -23,6 +23,7 @@ import Erc8004AgentSkeleton from './components/erc8004-agent-skeleton';
 import Erc8004Header from './components/erc8004-header';
 import Erc8004Networks from './components/filters/erc8004-networks';
 import Erc8004Order from './components/filters/erc8004-order';
+import Erc8004Search from './components/filters/erc8004-search';
 
 export const loader = AgentsDiscoverPageLoader;
 
@@ -102,7 +103,7 @@ export default function AgentsDiscoverPage() {
       const query = formatQuery({
         cursor,
         orderBy: queries.orderBy,
-        // keyword: queries.keyword,
+        keyword: queries.keyword,
         networks: queries.networks,
         // group: queries.group,
         limit: 30,
@@ -153,7 +154,7 @@ export default function AgentsDiscoverPage() {
                   <MobileCryptoFilterButton />
                 </div> */}
           <div className="hidden items-center gap-3 @5xl:flex">
-            {/* <CryptoSearch /> */}
+            <Erc8004Search />
             <Erc8004Networks />
             <Erc8004Order />
           </div>

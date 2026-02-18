@@ -2,7 +2,6 @@ import { data, type LoaderFunctionArgs } from 'react-router';
 
 import { localize } from '../lib/localization';
 import { env } from '../lib/utils';
-import type { CommonJson } from '../locales/types';
 import {
   cryptoTickerCookie,
   currencyCookie,
@@ -28,7 +27,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     { visitor, user, headers, recentlyAiChats },
     rates,
   ] = await Promise.all([
-    localize<CommonJson>(request),
+    localize(request, 'common'),
     languageCookie(request),
     themeCookie(request),
     currencyCookie(request),
