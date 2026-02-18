@@ -24,6 +24,10 @@ import Erc8004Header from './components/erc8004-header';
 import Erc8004Networks from './components/filters/erc8004-networks';
 import Erc8004Order from './components/filters/erc8004-order';
 import Erc8004Search from './components/filters/erc8004-search';
+import {
+  MobileAgentsFilterButton,
+  MobileAgentsFilterDrawer,
+} from './components/mobile-filters/mobile-filter-drawer';
 
 export const loader = AgentsDiscoverPageLoader;
 
@@ -128,38 +132,32 @@ export default function AgentsDiscoverPage() {
           <div className="flex flex-1">
             <div className="flex flex-1 flex-col items-start @4xl:flex-row @4xl:gap-3">
               <div className="flex w-full justify-between gap-4 @4xl:w-auto">
-                {/* <TickerSettingsSheet
-                  open={settingsOpen}
-                  setOpen={setSettingsOpen}
-                  exchanges={exchanges}
-                  changeExchanges={changeExchanges}
-                />
-                <div className="hidden h-9 items-center @4xl:flex">
-                  <CryptoCategory />
-                </div> */}
-                {/* 모바일*/}
-                {/* <div className="flex items-center gap-2 @4xl:hidden">
-                        <CryptoSearch className="text-xs" />
-                        <MobileCryptoFilterButton />
-                      </div> */}
+                {/* 임시 타이틀 텍스트 */}
                 <div className="flex h-9 items-center">
-                  <h2 className="text-xl font-medium">ERC-8004 AI Agents</h2>
+                  <h2 className="hidden text-xl font-medium @4xl:block">
+                    ERC-8004 AI Agents
+                  </h2>
+                </div>
+                {/* 모바일*/}
+                <div className="flex items-center gap-2 @4xl:hidden">
+                  <Erc8004Search className="text-xs" />
+                  <MobileAgentsFilterButton />
                 </div>
               </div>
             </div>
           </div>
           {/* 모바일 필터 드로워 버튼 */}
-          {/* <div className="hidden items-center gap-3 @4xl:flex @5xl:hidden">
-                  <CryptoSearch />
-                  <MobileCryptoFilterButton />
-                </div> */}
+          <div className="hidden items-center gap-3 @4xl:flex @5xl:hidden">
+            <Erc8004Search />
+            <MobileAgentsFilterButton />
+          </div>
           <div className="hidden items-center gap-3 @5xl:flex">
             <Erc8004Search />
             <Erc8004Networks />
             <Erc8004Order />
           </div>
         </div>
-        {/* <MobileCryptoFilterDrawer /> */}
+        <MobileAgentsFilterDrawer />
       </Erc8004Header>
       <div className="px-4 py-8">
         <CryptoGrid className="mt-5">
