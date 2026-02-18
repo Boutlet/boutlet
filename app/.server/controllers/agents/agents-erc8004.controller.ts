@@ -7,10 +7,8 @@ import { fetchErc8004AgentsList } from '~/lib/warehouse/warehouse-agents';
 
 export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { orderBy, networks, limit, cursor } = validateSearchParams<Erc8004ListSchema>(
-      request,
-      erc8004ListSchema,
-    );
+    const { orderBy, networks, limit, cursor, keyword } =
+      validateSearchParams<Erc8004ListSchema>(request, erc8004ListSchema);
     const orderByValue =
       orderBy === OrderBy.LIFETIME_AVG_SCORE
         ? 'lifetimeAvgScore'
@@ -20,6 +18,7 @@ export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) =
       network: networks ? networks[0] : undefined,
       limit: limit || 30,
       cursor,
+      keyword,
     });
   } catch (error) {
     return handleServerError(error);

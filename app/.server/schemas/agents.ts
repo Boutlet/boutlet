@@ -52,6 +52,10 @@ export const erc8004ListSchema = {
       type: 'string',
       description: '다음페이지 커서',
     },
+    keyword: {
+      type: 'string',
+      description: '검색 키워드',
+    },
   },
   required: [],
   additionalProperties: true,

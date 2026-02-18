@@ -26,7 +26,7 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
       orderBy: orderByValue,
       network: networks,
       keyword,
-      limit: 100,
+      limit: 40,
     }),
   };
 };
