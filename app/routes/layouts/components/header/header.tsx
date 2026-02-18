@@ -10,6 +10,7 @@ import MenuDrawer from './components/menu-drawer';
 import Profile from './components/profile';
 
 const NO_MOBILE_BORDER_PATHNAMES: readonly string[] = [
+  '/agents/discover',
   '/markets/crypto',
   '/collectibles/discover',
   '/blockchains/explorer/bitcoin',
