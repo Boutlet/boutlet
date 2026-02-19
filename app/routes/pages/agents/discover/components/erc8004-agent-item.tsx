@@ -6,8 +6,10 @@ import { Button } from '~/components/ui/button';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
 import { useTranslate } from '~/hooks/use-translate';
-import { cn } from '~/lib/utils';
+import { cfl, cn, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+
+import useAgentsDiscoverLoaderData from '../hooks/use-agents-discover-loader-data';
 
 interface Props {
   agent: Erc8004Agent;
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
+  const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
   const [description] = useTranslate(
     agent.description,
@@ -27,33 +30,39 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
       variant="outline"
       onClick={() => onClick?.(agent)}
       className={cn(
-        'h-[160px] w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 dark:shadow-none',
+        'h-42 w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 dark:shadow-none',
         'group relative overflow-hidden rounded-xl bg-muted/40 p-3.5 @5xl:p-4 dark:bg-muted/20',
         'transform border border-transparent transition-[translate,border-color,background-color,box-shadow] duration-150 dark:border-border/60',
         'hover:-translate-y-1 hover:border-border hover:bg-muted/20 hover:shadow-lg dark:shadow-none dark:hover:border-ring/50 dark:hover:bg-background',
         className,
       )}
     >
-      <div className="w-full">
+      <div className="w-full grow">
         {/* 아바타, 이름, 평점 */}
         <div className="flex w-full items-start justify-between gap-1">
           {/* 아바타, 이름 */}
-          <div className="flex max-w-3/4 shrink-1 items-center gap-2.5 overflow-hidden">
+          <div className="flex max-w-3/4 shrink items-center gap-2.5 overflow-hidden">
             <Avatar
               src={agent.image}
               fallback={agent.name?.substring(0, 2) || 'AI'}
               className="size-8 shrink-0"
             />
-            <h3 className={cn('truncate text-sm font-medium tracking-tight')}>
+            <h3 className={cn('truncate text-[15px] font-medium tracking-tight')}>
               {agent.name || agent.id}
             </h3>
           </div>
           {/* 평점 */}
           {typeof agent.stats?.lifetimeAvgScore === 'number' && (
-            <div className="flex shrink-0 items-center gap-1.5">
-              <PiTrophyBold className="size-4.5 text-foreground/60" />
-              <p className="h-7 text-lg font-medium text-foreground/90">
-                {agent.stats.lifetimeAvgScore.toFixed(0)}
+            <div className="flex flex-col items-end">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <PiTrophyBold className={cn(`size-4 text-yellow-500/80`)} />
+                <p className="text-base leading-none font-medium text-foreground tabular-nums">
+                  {toComma(agent.stats.lifetimeAvgScore, 2, 0)}
+                </p>
+              </div>
+              <p className="mt-0.75 text-[11px] text-foreground/45 tabular-nums">
+                {toComma(agent.stats.feedbackCount, 0)}
+                <span className="ml-0.5 tracking-tight">{t.reviews}</span>
               </p>
             </div>
           )}
@@ -69,20 +78,32 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
             </p>
           )}
         </div>
-        {/* 태그 */}
-        <div className="absolute bottom-3.75 mt-4 flex flex-wrap gap-1.5">
+      </div>
+      {/* 태그 */}
+      <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
           <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70">
             <NetworkIcon
               network={agent.network}
               className="-mt-0.5 mr-1 inline-block size-3"
             />
-            <span className="tracking-tight">{agent.network.toUpperCase()}</span>
+            <span className="tracking-tight">{cfl(agent.network)}</span>
           </span>
           {agent.x402Support && (
-            <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70">
+            <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium tracking-tight text-foreground/70">
               x402
             </span>
           )}
+        </div>
+        <div className="flex grow items-center justify-end gap-1.75">
+          {agent.active ? (
+            <span className="inline-block size-1.5 rounded-full bg-positive outline-2 outline-positive/40" />
+          ) : (
+            <span className="inline-block size-1.5 rounded-full bg-negative outline-2 outline-negative/40" />
+          )}
+          <span className="text-[11px] font-medium text-foreground/70">
+            {agent.active ? t.active : t.inactive}
+          </span>
         </div>
       </div>
     </Button>

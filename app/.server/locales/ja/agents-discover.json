@@ -3,5 +3,8 @@
     "title": "AIエージェント | Boutlet",
     "description": "AIが支えるデジタル資産情報プラットフォーム"
   },
-  "searchPlaceholder": "名前で検索"
+  "searchPlaceholder": "名前で検索",
+  "reviews": "レビュー",
+  "active": "アクティブ",
+  "inactive": "非アクティブ"
 }
