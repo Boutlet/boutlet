@@ -160,7 +160,7 @@ export default function AgentsDiscoverPage() {
         <MobileAgentsFilterDrawer />
       </Erc8004Header>
       <div className="px-4 py-8">
-        <CryptoGrid className="mt-5">
+        <CryptoGrid>
           {erc8004Agents?.map((erc8004Agent) => (
             <Erc8004AgentItem key={erc8004Agent.id} agent={erc8004Agent} />
           ))}
