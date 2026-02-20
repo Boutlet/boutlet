@@ -5,8 +5,8 @@ import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
-import { useTranslate } from '~/hooks/use-translate';
-import { cfl, cn, toComma } from '~/lib/utils';
+import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
+import { cn, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 
 import useAgentsDiscoverLoaderData from '../hooks/use-agents-discover-loader-data';
@@ -20,7 +20,7 @@ interface Props {
 export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
   const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
-  const [description] = useTranslate(
+  const [description] = useCachedTranslate(
     agent.description,
     language !== Language.EN && language,
   );
@@ -87,7 +87,7 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
               network={agent.network}
               className="-mt-0.5 mr-1 inline-block size-3"
             />
-            <span className="tracking-tight">{cfl(agent.network)}</span>
+            <span className="tracking-tight">{t.networks[agent.network]}</span>
           </span>
           {agent.x402Support && (
             <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium tracking-tight text-foreground/70">

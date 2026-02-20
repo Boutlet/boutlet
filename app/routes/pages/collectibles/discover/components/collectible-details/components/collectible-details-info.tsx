@@ -1,16 +1,16 @@
 import { Language } from '~/common/config';
 import { CollectibleType } from '~/common/constants';
+import type {
+  ClientCollectible,
+  ClientCollection,
+} from '~/common/types/client-data.types';
 import AccountAddress from '~/components/ui/account-address';
 import MarkDown from '~/components/ui/mark-down';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useTranslate } from '~/hooks/use-translate';
-import type {
-  ClientCollectible,
-  ClientCollection,
-} from '~/routes/pages/collectibles/types/discover';
+import { useTranslate } from '~/hooks/use-translate/use-translate';
 
 interface Props {
   isLoading: boolean;

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Freeze } from 'react-freeze';
 import {
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
@@ -16,8 +17,10 @@ import { mergeMeta } from '~/lib/meta';
 import { formatQuery } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import type { loader as erc8004AgentsListLoader } from '~/routes/apis/agents/erc8004-agents';
+import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
 import CryptoGrid from '../../markets/crypto/components/grid/crypto-grid';
+import AgentsDetails from './components/details/agents-details';
 import Erc8004AgentItem from './components/erc8004-agent-item';
 import Erc8004AgentSkeleton from './components/erc8004-agent-skeleton';
 import Erc8004Header from './components/erc8004-header';
@@ -51,7 +54,7 @@ export default function AgentsDiscoverPage() {
   const { erc8004Agents: promiseErc8004Agents } = useLoaderData<typeof loader>();
   const [erc8004Agents, setErc8004Agents] = useState<Erc8004Agent[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [queries, _setQueries] = useQueries<{
+  const [queries, setQueries] = useQueries<{
     orderBy?: OrderBy;
     keyword?: string;
     networks?: Network[];
@@ -120,6 +123,69 @@ export default function AgentsDiscoverPage() {
     },
   );
 
+  // * 상세 다이얼로그
+  const [agent, setAgent] = useState<Erc8004Agent | null>(null);
+  const { open, handleOpen, handleClose } = useDetailsDialogStore();
+  const [paused, setPaused] = useState(false);
+  const opened = useRef(false);
+  const handleDetailsOpen = useCallback(
+    (ag: Erc8004Agent) => {
+      setAgent(ag);
+      handleOpen();
+      opened.current = true;
+      requestAnimationFrame(() => {
+        setQueries(() => {
+          const params = new URLSearchParams(window.location.search);
+          params.set('details', ag.id);
+          return params;
+        });
+      });
+    },
+    [setQueries, handleOpen],
+  );
+  const handleDetailsClose = useCallback(() => {
+    flushSync(() => document.startViewTransition(() => setPaused(false)));
+    setTimeout(() => {
+      flushSync(() => handleClose());
+    }, 10);
+    setTimeout(() => {
+      setAgent(null);
+    }, 300);
+  }, [handleClose]);
+  const pauseTimeId = useRef<NodeJS.Timeout | null>(null);
+  useEffect(() => {
+    if (open) {
+      pauseTimeId.current = setTimeout(() => {
+        setPaused(true);
+      }, 300);
+    } else if (!open && paused) {
+      document.startViewTransition(() => setPaused(false));
+    }
+    if (!open && opened.current) {
+      setQueries(() => {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('details');
+        return params;
+      });
+    }
+    return () => {
+      if (pauseTimeId.current) {
+        clearTimeout(pauseTimeId.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  // useEffect(() => {
+  //   if (initialDetails && tickersInitialized) {
+  //     requestAnimationFrame(() => {
+  //       setAgent(initialDetails);
+  //       handleOpen();
+  //       opened.current = true;
+  //     });
+  //   }
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [initialDetails, tickersInitialized]);
+
   // ? 디버그
   useEffect(() => {
     // console.log('erc8004Agents', erc8004Agents);
@@ -127,6 +193,7 @@ export default function AgentsDiscoverPage() {
 
   return (
     <div className="relative pb-8">
+      <AgentsDetails open={open} onClose={handleDetailsClose} agent={agent} />
       <Erc8004Header>
         <div className="flex w-full flex-wrap items-start justify-between">
           <div className="flex flex-1">
@@ -160,14 +227,27 @@ export default function AgentsDiscoverPage() {
         <MobileAgentsFilterDrawer />
       </Erc8004Header>
       <div className="px-4 py-8">
-        <CryptoGrid>
-          {erc8004Agents?.map((erc8004Agent) => (
-            <Erc8004AgentItem key={erc8004Agent.id} agent={erc8004Agent} />
-          ))}
-          {(!erc8004Agents || isLoading) &&
-            Array.from({ length: 30 }).map((_, i) => <Erc8004AgentSkeleton key={i} />)}
-          {cursor && <div ref={observerTarget} />}
-        </CryptoGrid>
+        <Freeze freeze={paused}>
+          <CryptoGrid>
+            {erc8004Agents?.map((erc8004Agent) => (
+              <Erc8004AgentItem
+                key={erc8004Agent.id}
+                agent={erc8004Agent}
+                onClick={handleDetailsOpen}
+              />
+            ))}
+            {(!erc8004Agents || isLoading) &&
+              Array.from({ length: 30 }).map((_, i) => <Erc8004AgentSkeleton key={i} />)}
+            {cursor && <div ref={observerTarget} />}
+          </CryptoGrid>
+        </Freeze>
+        {paused && (
+          <CryptoGrid>
+            {Array.from({ length: erc8004Agents.length }).map((_, i) => (
+              <Erc8004AgentSkeleton key={i} />
+            ))}
+          </CryptoGrid>
+        )}
       </div>
     </div>
   );

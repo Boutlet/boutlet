@@ -1,4 +1,4 @@
-import type { JsonValue } from '@prisma/client/runtime/library';
+import type { JsonValue } from '@prisma/client/runtime/client';
 import { memo, useEffect, useRef, useState } from 'react';
 
 import { Language } from '~/common/config';
@@ -8,7 +8,7 @@ import { ScrollArea } from '~/components/ui/scroll-area';
 import useAi from '~/hooks/use-ai/use-ai';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useTranslate } from '~/hooks/use-translate';
+import { useTranslate } from '~/hooks/use-translate/use-translate';
 import { cn } from '~/lib/utils';
 
 import AnswerRenderer from './components/answer-renderer';
@@ -115,7 +115,7 @@ export default memo(function MobileAi({ ai }: Props) {
               </div>
             ) : (
               <div key={i} className="space-y-2.5">
-                <AnswerRenderer message={message} />
+                <AnswerRenderer message={message} submit={submit} />
                 {message.completedAt && (
                   <Feedbacks
                     message={message}

@@ -1,4 +1,5 @@
 import { Language } from '~/common/config';
+import type { ClientCollection } from '~/common/types/client-data.types';
 import FiatValue from '~/components/ui/fiat-value';
 import MarkDown from '~/components/ui/mark-down';
 import QuoteValue from '~/components/ui/quote-value';
@@ -9,10 +10,9 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
-import { useTranslate } from '~/hooks/use-translate';
+import { useTranslate } from '~/hooks/use-translate/use-translate';
 import { toComma } from '~/lib/utils';
 
-import type { ClientCollection } from '../../types/collections';
 import useCollectionsLoaderData from '../hooks/use-collections-loader-data';
 
 interface Props {
