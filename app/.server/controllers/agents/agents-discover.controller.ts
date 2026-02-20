@@ -19,7 +19,9 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
   const orderByValue =
     orderBy === OrderBy.LIFETIME_AVG_SCORE
       ? 'lifetimeAvgScore'
-      : orderBy || 'lifetimeAvgScore';
+      : orderBy === OrderBy.FEEDBACK_COUNT
+        ? 'feedbackCount'
+        : orderBy || 'lifetimeAvgScore';
   return {
     t,
     erc8004Agents: fetchErc8004AgentsList({

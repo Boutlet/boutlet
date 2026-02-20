@@ -6,6 +6,10 @@ export const ERC8004_ORDER_OPTIONS = [
     value: OrderBy.LIFETIME_AVG_SCORE,
   },
   {
+    label: OrderBy.FEEDBACK_COUNT,
+    value: OrderBy.FEEDBACK_COUNT,
+  },
+  {
     label: OrderBy.DESC,
     value: OrderBy.DESC,
   },

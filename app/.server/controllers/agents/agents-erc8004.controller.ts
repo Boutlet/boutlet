@@ -12,7 +12,9 @@ export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) =
     const orderByValue =
       orderBy === OrderBy.LIFETIME_AVG_SCORE
         ? 'lifetimeAvgScore'
-        : orderBy || 'lifetimeAvgScore';
+        : orderBy === OrderBy.FEEDBACK_COUNT
+          ? 'feedbackCount'
+          : orderBy || 'lifetimeAvgScore';
     return fetchErc8004AgentsList({
       orderBy: orderByValue,
       network: networks ? networks[0] : undefined,

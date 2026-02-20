@@ -8,7 +8,12 @@ export const agentsDiscoverPageLoaderSchema = {
   properties: {
     orderBy: {
       type: 'string',
-      enum: [OrderBy.DESC, OrderBy.ASC, OrderBy.LIFETIME_AVG_SCORE],
+      enum: [
+        OrderBy.DESC,
+        OrderBy.ASC,
+        OrderBy.LIFETIME_AVG_SCORE,
+        OrderBy.FEEDBACK_COUNT,
+      ],
       description: '정렬 기준',
     },
     networks: {
@@ -34,7 +39,12 @@ export const erc8004ListSchema = {
   properties: {
     orderBy: {
       type: 'string',
-      enum: [OrderBy.DESC, OrderBy.ASC, OrderBy.LIFETIME_AVG_SCORE],
+      enum: [
+        OrderBy.DESC,
+        OrderBy.ASC,
+        OrderBy.LIFETIME_AVG_SCORE,
+        OrderBy.FEEDBACK_COUNT,
+      ],
       description: '정렬 기준',
     },
     networks: {

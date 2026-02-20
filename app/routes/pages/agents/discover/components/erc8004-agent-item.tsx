@@ -97,9 +97,9 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
         </div>
         <div className="flex grow items-center justify-end gap-1.75">
           {agent.active ? (
-            <span className="inline-block size-1.5 rounded-full bg-positive outline-2 outline-positive/40" />
+            <span className="inline-block size-1.5 rounded-full bg-positive outline-2 outline-positive/30" />
           ) : (
-            <span className="inline-block size-1.5 rounded-full bg-negative outline-2 outline-negative/40" />
+            <span className="inline-block size-1.5 rounded-full bg-negative outline-2 outline-negative/30" />
           )}
           <span className="text-[11px] font-medium text-foreground/70">
             {agent.active ? t.active : t.inactive}

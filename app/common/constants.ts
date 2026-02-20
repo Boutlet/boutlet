@@ -299,6 +299,7 @@ export enum OrderBy {
   FLOOR_PRICE = 'floor-price', // 바닥가순
   SALES = 'sales', // 판매량순
   LIFETIME_AVG_SCORE = 'lifetime-avg-score', // 평점순
+  FEEDBACK_COUNT = 'feedback-count', // 피드백 수순
 }
 
 // * Validity Status
