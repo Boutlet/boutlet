@@ -25,6 +25,10 @@ export const agentsDiscoverPageLoaderSchema = {
       type: 'string',
       description: '검색 키워드',
     },
+    details: {
+      type: 'string',
+      description: '상세 페이지 아이디',
+    },
   },
   required: [],
   additionalProperties: true,

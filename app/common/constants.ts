@@ -232,6 +232,7 @@ export enum CollectibleType {
 // * 외부 링크 이름
 export enum LinkName {
   WEBSITE = 'website',
+  EMAIL = 'email',
   X = 'x', // Twitter
   FACEBOOK = 'facebook',
   INSTAGRAM = 'instagram',

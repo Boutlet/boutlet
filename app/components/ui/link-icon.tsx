@@ -4,6 +4,7 @@ import { DataSource, LinkName } from '~/common/constants';
 import type { Network } from '~/common/network';
 import Discord from '~/components/svg/links/discord.svg?react';
 import Doc from '~/components/svg/links/doc.svg?react';
+import Email from '~/components/svg/links/email.svg?react';
 import Facebook from '~/components/svg/links/facebook.svg?react';
 import Gamma from '~/components/svg/links/gamma.svg?react';
 import Github from '~/components/svg/links/github.svg?react';
@@ -28,6 +29,8 @@ export const LinkIcon = ({ linkName, className }: LinkIconProps) => {
   switch (linkName) {
     case LinkName.WEBSITE:
       return <Web className={className} />;
+    case LinkName.EMAIL:
+      return <Email className={className} />;
     case LinkName.X:
       return <X className={className} />;
     case LinkName.FACEBOOK:

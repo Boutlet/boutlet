@@ -1,4 +1,4 @@
-import type { LoaderFunctionArgs } from 'react-router';
+import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
 import { validateSearchParams } from '~/.server/lib/utils';
@@ -7,11 +7,14 @@ import {
   agentsDiscoverPageLoaderSchema,
 } from '~/.server/schemas/agents';
 import { OrderBy } from '~/common/constants';
-import { fetchErc8004AgentsList } from '~/lib/warehouse/warehouse-agents';
+import {
+  fetchErc8004Agent,
+  fetchErc8004AgentsList,
+} from '~/lib/warehouse/warehouse-agents';
 
 export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize(request, 'agents-discover');
-  const { orderBy, networks, keyword } =
+  const { orderBy, networks, keyword, details } =
     validateSearchParams<AgentsDiscoverPageLoaderSchema>(
       request,
       agentsDiscoverPageLoaderSchema,
@@ -22,6 +25,10 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
       : orderBy === OrderBy.FEEDBACK_COUNT
         ? 'feedbackCount'
         : orderBy || 'lifetimeAvgScore';
+  const itemDetails = details ? await fetchErc8004Agent(details) : null;
+  if (details && !itemDetails) {
+    return redirect('/markets/crypto?orderBy=volume');
+  }
   return {
     t,
     erc8004Agents: fetchErc8004AgentsList({
@@ -30,5 +37,6 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
       keyword,
       limit: 40,
     }),
+    details: itemDetails,
   };
 };

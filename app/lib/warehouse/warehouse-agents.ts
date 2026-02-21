@@ -43,3 +43,18 @@ export const fetchErc8004AgentsList = async ({
   }
   return result.data;
 };
+
+export const fetchErc8004Agent = async (agentId: string) => {
+  const path = `/v1/agents/8004/agents/${agentId}`;
+  const result = await safeFetch<Erc8004Agent, WarehouseError>(
+    `${WAREHOUSE_API_URL}${path}`,
+    {
+      method: 'GET',
+      headers: WAREHOUSE_HEADERS,
+    },
+  );
+  if (result.ok === false) {
+    throw handleWarehouseError(result);
+  }
+  return result.data;
+};

@@ -20,7 +20,7 @@ import type { loader as erc8004AgentsListLoader } from '~/routes/apis/agents/erc
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
 import CryptoGrid from '../../markets/crypto/components/grid/crypto-grid';
-import AgentsDetails from './components/details/agents-details';
+import AgentDetails from './components/details/agent-details';
 import Erc8004AgentItem from './components/erc8004-agent-item';
 import Erc8004AgentSkeleton from './components/erc8004-agent-skeleton';
 import Erc8004Header from './components/erc8004-header';
@@ -38,7 +38,7 @@ export const shouldRevalidate = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) => {
-  const paramsToCheck = ['orderBy', 'networks', 'keyword'];
+  const paramsToCheck = ['orderBy', 'networks', 'keyword', 'details'];
   return paramsToCheck.some((key) => {
     const currentVal = currentUrl.searchParams.get(key);
     const nextVal = nextUrl.searchParams.get(key);
@@ -51,7 +51,8 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 };
 
 export default function AgentsDiscoverPage() {
-  const { erc8004Agents: promiseErc8004Agents } = useLoaderData<typeof loader>();
+  const { erc8004Agents: promiseErc8004Agents, details: initialDetails } =
+    useLoaderData<typeof loader>();
   const [erc8004Agents, setErc8004Agents] = useState<Erc8004Agent[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [queries, setQueries] = useQueries<{
@@ -175,16 +176,16 @@ export default function AgentsDiscoverPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  // useEffect(() => {
-  //   if (initialDetails && tickersInitialized) {
-  //     requestAnimationFrame(() => {
-  //       setAgent(initialDetails);
-  //       handleOpen();
-  //       opened.current = true;
-  //     });
-  //   }
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [initialDetails, tickersInitialized]);
+  useEffect(() => {
+    if (initialDetails) {
+      requestAnimationFrame(() => {
+        setAgent(initialDetails);
+        handleOpen();
+        opened.current = true;
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialDetails]);
 
   // ? 디버그
   useEffect(() => {
@@ -193,7 +194,7 @@ export default function AgentsDiscoverPage() {
 
   return (
     <div className="relative pb-8">
-      <AgentsDetails open={open} onClose={handleDetailsClose} agent={agent} />
+      <AgentDetails open={open} onClose={handleDetailsClose} agent={agent} />
       <Erc8004Header>
         <div className="flex w-full flex-wrap items-start justify-between">
           <div className="flex flex-1">
