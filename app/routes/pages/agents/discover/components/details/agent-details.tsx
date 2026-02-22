@@ -6,6 +6,7 @@ import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/c
 
 import useAgentsDiscoverLoaderData from '../../hooks/use-agents-discover-loader-data';
 import AgentIdentity from './components/agent-identity';
+import AgentScore from './components/agent-score';
 
 interface Props {
   open: boolean;
@@ -30,6 +31,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
             {/* @4xl이상: 좌측 기본정보 */}
             <div className="mt-6 hidden flex-col gap-4 pl-4 @4xl:flex @4xl:w-100 @6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24">
               <AgentIdentity agent={agent} />
+              <AgentScore agent={agent} />
             </div>
           </div>
         )}

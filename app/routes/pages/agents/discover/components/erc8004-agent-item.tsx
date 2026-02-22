@@ -4,6 +4,7 @@ import { Language } from '~/common/config';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import NetworkIcon from '~/components/ui/network-icon';
+// import { StarMeter } from '~/components/ui/star-rating';
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn, toComma } from '~/lib/utils';
@@ -54,11 +55,20 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
           {/* 평점 */}
           {typeof agent.stats?.lifetimeAvgScore === 'number' && (
             <div className="flex flex-col items-end">
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
                 <PiTrophyBold className={cn(`size-4 text-yellow-500/80`)} />
                 <p className="text-base leading-none font-medium text-foreground tabular-nums">
                   {toComma(agent.stats.lifetimeAvgScore, 2, 0)}
                 </p>
+                {/* <StarMeter
+                  fraction={0}
+                  className="size-3!"
+                  outlineClassName="text-yellow-500"
+                  unfilledStyle="outline"
+                /> */}
+                {/* <p className="text-sm leading-none font-medium text-foreground tabular-nums">
+                  {normalizeScoreToFive(agent.stats.lifetimeAvgScore ?? 0).toFixed(1)}
+                </p> */}
               </div>
               <p className="mt-0.75 text-[11px] text-foreground/45 tabular-nums">
                 {toComma(agent.stats.feedbackCount, 0)}

@@ -318,3 +318,9 @@ export const objectIdToNumber = (objectId: string) => {
   const sequence = parseInt(objectId.substring(18, 24), 16);
   return timestamp * 1000000 + sequence;
 };
+
+// * 별점 정규화 0..100 -> 0..5
+export function normalizeScoreToFive(score: number): number {
+  const clamped = Math.min(100, Math.max(0, score));
+  return Math.round((clamped / 20) * 10) / 10;
+}
