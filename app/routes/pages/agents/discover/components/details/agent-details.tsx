@@ -6,9 +6,9 @@ import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types'
 import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/components/crypto-dialog';
 
 import useAgentsDiscoverLoaderData from '../../hooks/use-agents-discover-loader-data';
-import AgentBasicInfo from './components/agent-basic-info';
 import AgentDesc from './components/agent-desc';
 import AgentIdentity from './components/agent-identity';
+import AgentReviewSummary from './components/agent-review-summary';
 import AgentScore from './components/agent-score';
 
 interface Props {
@@ -48,7 +48,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
             <div className="mt-6 hidden flex-col gap-4 pl-4 @4xl:flex @4xl:w-100 @6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24">
               <AgentIdentity agent={agent} />
               <AgentScore agent={agent} />
-              <AgentBasicInfo agent={agent} />
+              <AgentReviewSummary agent={agent} />
               {agent.description && <AgentDesc agent={agent} />}
             </div>
 
@@ -60,7 +60,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
               <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
                 <AgentIdentity agent={agent} />
                 <AgentScore agent={agent} />
-                <AgentBasicInfo agent={agent} />
+                <AgentReviewSummary agent={agent} />
                 {agent.description && <AgentDesc agent={agent} />}
               </div>
             </ScrollArea>

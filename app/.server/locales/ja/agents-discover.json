@@ -10,7 +10,7 @@
   "aiFeedbackReviewSummary": "最近のレビューまとめ",
   "noAiFeedbackReview": "AIレビューはまだありません",
   "serviceNames": {
-    "x402": "x402",
+    "x402": "x402 サポート",
     "web": "ウェブ",
     "mcp": "MCP",
     "oasf": "OASF",
@@ -18,5 +18,10 @@
     "twitter": "X.com",
     "custom": "カスタム",
     "email": "メール"
+  },
+  "supportedTrust": {
+    "crypto-economic": "暗号経済",
+    "reputation": "評判",
+    "tee-attestation": "TEE認証"
   }
 }

@@ -10,7 +10,7 @@
   "aiFeedbackReviewSummary": "Recently review summary",
   "noAiFeedbackReview": "No AI review yet",
   "serviceNames": {
-    "x402": "x402",
+    "x402": "x402 support",
     "web": "Web",
     "mcp": "MCP",
     "oasf": "OASF",
@@ -18,5 +18,10 @@
     "twitter": "X.com",
     "custom": "Custom",
     "email": "Email"
+  },
+  "supportedTrust": {
+    "crypto-economic": "Crypto economic",
+    "reputation": "Reputation",
+    "tee-attestation": "TEE attestation"
   }
 }

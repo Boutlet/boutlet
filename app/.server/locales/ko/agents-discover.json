@@ -10,7 +10,7 @@
   "aiFeedbackReviewSummary": "최근 리뷰 분석",
   "noAiFeedbackReview": "AI 리뷰가 아직 없습니다",
   "serviceNames": {
-    "x402": "x402",
+    "x402": "x402 지원",
     "web": "웹",
     "mcp": "MCP",
     "oasf": "OASF",
@@ -18,5 +18,10 @@
     "twitter": "X.com",
     "custom": "커스텀",
     "email": "이메일"
+  },
+  "supportedTrust": {
+    "crypto-economic": "디지털자산 경제",
+    "reputation": "평판",
+    "tee-attestation": "TEE 인증"
   }
 }
