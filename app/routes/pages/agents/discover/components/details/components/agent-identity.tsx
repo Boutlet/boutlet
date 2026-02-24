@@ -46,13 +46,13 @@ export default memo(function AgentIdentity({ agent }: Props) {
 
   return (
     <div>
-      <div className="flex items-center gap-3 @2xl:gap-4">
+      <div className="flex items-center gap-3.5 @2xl:gap-4">
         {/* 아바타 */}
-        <div className="relative">
+        <div className="relative left-0.5 @4xl:left-0">
           <Avatar
             src={agent.image}
             fallback={agent.name?.substring(0, 2) || 'AI'}
-            className="size-12! shrink-0 rounded-2xl outline-2 outline-accent @2xl:size-16!"
+            className="size-14! shrink-0 rounded-2xl outline-2 outline-accent @2xl:size-16!"
           />
           <span className="absolute right-0 bottom-0 size-2.5 rounded-full bg-accent outline-5 outline-accent" />
           <span
@@ -111,7 +111,9 @@ export default memo(function AgentIdentity({ agent }: Props) {
                         className="text-muted-foreground"
                       />
                     </TooltipTrigger>
-                    <TooltipContent side="bottom">{t.links[link.name]}</TooltipContent>
+                    <TooltipContent side="bottom" className="hidden @4xl:block">
+                      {t.links[link.name]}
+                    </TooltipContent>
                   </Tooltip>
                 ))}
               </TooltipProvider>
