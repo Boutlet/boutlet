@@ -33,8 +33,8 @@ export default memo(function AgentReviewSummary({ agent }: Props) {
 
   return (
     <section className="space-y-3.5 rounded-xl border bg-accent/80 px-4 py-5 dark:bg-accent/60">
-      <h4 className="mb-2.5 flex items-center gap-1.5 text-[13px] font-medium tracking-tight">
-        <Ai className="size-3 text-primary/80" />
+      <h4 className="mb-2.5 flex items-center gap-1.5 text-base font-medium tracking-tight">
+        <Ai className="size-4 text-primary/80" />
         <span className="pt-px text-primary/80">{t.aiFeedbackReviewSummary}</span>
       </h4>
       {reviewSummary && summaryText ? (
@@ -43,7 +43,7 @@ export default memo(function AgentReviewSummary({ agent }: Props) {
         <p className="text-sm text-muted-foreground/80 italic">{t.noAiFeedbackReview}</p>
       )}
       {topics.length > 0 && (
-        <div className="mt-4.5 space-y-4 rounded-xl border bg-background/60 p-4 @4xl:px-5.5 @4xl:py-5">
+        <div className="mt-5 space-y-4 rounded-xl border bg-background/60 p-4 @4xl:px-5.5 @4xl:py-5">
           {topics.map((topic) => (
             <AgentReviewTopicMeter key={topic.topic} topic={topic} />
           ))}
