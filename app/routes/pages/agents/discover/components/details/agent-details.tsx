@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
+import { ScrollArea } from '~/components/ui/scroll-area';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/components/crypto-dialog';
@@ -20,6 +21,19 @@ interface Props {
 export default function AgentDetails({ open, onClose, agent, className }: Props) {
   const { t: _t } = useAgentsDiscoverLoaderData();
 
+  // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!contentRef.current || !viewportRef.current) return;
+    const ro = new ResizeObserver(() => {
+      const v = viewportRef.current!;
+      v.dispatchEvent(new Event('scroll'));
+    });
+    ro.observe(contentRef.current);
+    return () => ro.disconnect();
+  }, []);
+
   // ? Debug
   useEffect(() => {
     // console.log('agent', agent);
@@ -37,6 +51,19 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
               <AgentBasicInfo agent={agent} />
               {agent.description && <AgentDesc agent={agent} />}
             </div>
+
+            {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}
+            <ScrollArea
+              ref={viewportRef}
+              className="h-[calc(100dvh-3rem-1px)] px-4 pt-4 t:h-[calc(100vh-var(--header-t-h)-6rem)] d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
+            >
+              <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
+                <AgentIdentity agent={agent} />
+                <AgentScore agent={agent} />
+                <AgentBasicInfo agent={agent} />
+                {agent.description && <AgentDesc agent={agent} />}
+              </div>
+            </ScrollArea>
           </div>
         )}
       </div>
