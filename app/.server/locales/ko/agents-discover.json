@@ -6,5 +6,17 @@
   "searchPlaceholder": "이름으로 검색",
   "reviews": "리뷰",
   "active": "LIVE",
-  "inactive": "OFFLINE"
+  "inactive": "OFFLINE",
+  "aiFeedbackReviewSummary": "최근 리뷰 분석",
+  "noAiFeedbackReview": "AI 리뷰가 아직 없습니다",
+  "serviceNames": {
+    "x402": "x402",
+    "web": "웹",
+    "mcp": "MCP",
+    "oasf": "OASF",
+    "a2a": "A2A",
+    "twitter": "X.com",
+    "custom": "커스텀",
+    "email": "이메일"
+  }
 }

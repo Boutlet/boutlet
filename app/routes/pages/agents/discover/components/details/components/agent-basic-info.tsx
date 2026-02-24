@@ -1,5 +1,9 @@
 import { memo } from 'react';
 
+import { Language } from '~/common/config';
+import Ai from '~/components/svg/ai-sparkle.svg?react';
+import { useLanguage } from '~/hooks/use-language';
+import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 // import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 
@@ -9,8 +13,28 @@ interface Props {
   agent: Erc8004Agent;
 }
 
-export default memo(function AgentBasicInfo({ agent: _agent }: Props) {
-  const { t: _t } = useAgentsDiscoverLoaderData();
+export default memo(function AgentBasicInfo({ agent }: Props) {
+  const { t } = useAgentsDiscoverLoaderData();
+  const [language] = useLanguage();
+  const reviewSummary = agent.reviewSummaries.find(
+    (summary) => summary.lang === Language.EN,
+  );
+  const [summaryText] = useCachedTranslate(
+    reviewSummary?.summaryText,
+    language !== Language.EN && language,
+  );
 
-  return <div className="space-y-5 rounded-xl border px-4 py-5">test</div>;
+  return (
+    <section className="space-y-3.5 rounded-xl border bg-accent/80 px-4 py-5 dark:bg-accent/60">
+      <h4 className="mb-2.5 flex items-center gap-1.5 text-[13px] font-medium tracking-tight">
+        <Ai className="size-3 text-brand/70" />
+        <span className="pt-px text-brand/70">{t.aiFeedbackReviewSummary}</span>
+      </h4>
+      {reviewSummary && summaryText ? (
+        <p>{summaryText}</p>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t.noAiFeedbackReview}</p>
+      )}
+    </section>
+  );
 });

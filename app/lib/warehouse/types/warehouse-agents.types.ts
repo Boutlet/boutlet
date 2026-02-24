@@ -8,99 +8,75 @@ export interface Erc8004Agent {
   agentTokenId: string;
   owner: string;
   agentUri: string;
-  agentCache?: AgentCache;
-  agentWallet?: string;
-  name?: string;
-  description?: string;
-  image?: string;
-  services?: Service[];
-  serviceNames?: string[];
-  x402Support?: boolean;
-  active?: boolean;
-  registrations?: Registration[];
-  supportedTrust?: string[];
-  supportedTrustKeys?: string[];
-  lastCachedAt?: string;
+  agentWallet: string;
+  name: string;
+  description: string;
+  image: string;
+  services: Service[];
+  serviceNames: string[];
+  x402Support: boolean;
+  active: boolean;
+  registrations: Registration[];
+  supportedTrust: string[];
+  supportedTrustKeys: string[];
+  lastCachedAt: string;
   mintedAtBlock: string;
   mintedAt: string;
-  // lastSeenBlock: string;
-  // lastSeenAt: string;
-  metaJson?: MetaJSON;
-  // metaHash: string;
-  // metaUpdatedAt: string;
-  // metaBlockNumber: string;
-  // extra: any;
   createdAt: string;
   updatedAt: string;
   stats: Stats;
-}
-
-interface Service {
-  name: string;
-  endpoint: string;
-  version?: string;
-  skills?: string[];
-  domains?: string[];
+  reviewSummaries: ReviewSummary[];
 }
 
 interface Registration {
-  agentId: number | null | string;
+  agentId: number;
   agentRegistry: string;
+  chainId?: number;
 }
 
-interface AgentCache {
-  json?: any;
-  kind: string;
-  mime?: string;
-  bytes?: number;
-  isBase64?: boolean;
-  url?: string;
-  host?: string;
-  origin?: string;
-  original?: string;
-  pathname?: string;
-  cid?: string;
-  gatewayUrl?: string;
-  enc?: string;
+interface ReviewSummary {
+  lang: string;
+  reviewCount: number;
+  uniqueRaters: number;
+  summaryText: string;
+  sentiment: number;
+  pros: string[];
+  cons: string[];
+  highlights: string[];
+  topics: Topic[];
 }
 
-interface MetaJSON {
-  _raw: Raw;
-  agentWallet: string;
-  source?: string;
+interface Topic {
+  count: number;
+  topic: string;
+  keywords: string[];
+  scoreAvg: number;
+  sentiment: number;
+}
+
+interface Service {
+  name?: string;
+  endpoint: string;
+  tools?: string[];
+  prompts?: string[];
   version?: string;
-  meshAgentId?: string;
-  tags?: string[];
-  email?: string;
-  chainId?: string;
-  twitter?: string;
-  website?: string;
-  protocols?: string[];
-  description?: string;
-  agentUrl?: string;
-  agentType?: string;
-  agent_type?: string;
-  categories?: string[];
   capabilities?: string[];
-}
-
-interface Raw {
-  agentWallet: string;
-  source?: string;
-  version?: string;
-  meshAgentId?: string;
-  tags?: string;
-  email?: string;
-  chainId?: string;
-  twitter?: string;
-  website?: string;
-  protocols?: string;
+  skills?: string[];
+  domains?: Array<number | string>;
+  a2aSkills?: string[];
+  type?: string;
+  mcpTools?: string[];
+  mcpPrompts?: string[];
   description?: string;
-  agentUrl?: string;
-  agentType?: string;
-  agent_type?: string;
-  categories?: string;
-  capabilities?: string;
+  repository?: string;
+  handle?: string;
+  platform?: string;
+  chain?: string;
+  docker?: string;
+  endpoints?: string[];
+  status?: string;
+  healthCheck?: string;
+  toolsEndpoint?: string;
 }
 
 interface Stats {

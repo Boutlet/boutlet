@@ -6,5 +6,17 @@
   "searchPlaceholder": "Search by name",
   "reviews": "reviews",
   "active": "Active",
-  "inactive": "Inactive"
+  "inactive": "Inactive",
+  "aiFeedbackReviewSummary": "Recently review summary",
+  "noAiFeedbackReview": "No AI review yet",
+  "serviceNames": {
+    "x402": "x402",
+    "web": "Web",
+    "mcp": "MCP",
+    "oasf": "OASF",
+    "a2a": "A2A",
+    "twitter": "X.com",
+    "custom": "Custom",
+    "email": "Email"
+  }
 }

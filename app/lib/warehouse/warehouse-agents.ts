@@ -2,6 +2,7 @@ import { safeFetch } from '../fetch';
 import { formatQuery } from '../utils';
 import type { WarehouseError, WarehouseItemsData } from './types/warehouse.types';
 import type { Erc8004Agent } from './types/warehouse-agents.types';
+import type { Erc8004FeedbackReview } from './types/warehouse-feedback-review.types';
 import {
   handleWarehouseError,
   WAREHOUSE_API_URL,
@@ -48,6 +49,27 @@ export const fetchErc8004Agent = async (agentId: string) => {
   const path = `/v1/agents/8004/agents/${agentId}`;
   const result = await safeFetch<Erc8004Agent, WarehouseError>(
     `${WAREHOUSE_API_URL}${path}`,
+    {
+      method: 'GET',
+      headers: WAREHOUSE_HEADERS,
+    },
+  );
+  if (result.ok === false) {
+    throw handleWarehouseError(result);
+  }
+  return result.data;
+};
+
+export const fetchErc8004FeedbackReview = async (
+  agentId: string,
+  lang: string = 'en',
+) => {
+  const path = `/v1/agents/8004/agents/${agentId}/review`;
+  const query = formatQuery({
+    lang,
+  });
+  const result = await safeFetch<Erc8004FeedbackReview, WarehouseError>(
+    `${WAREHOUSE_API_URL}${path}?${query}`,
     {
       method: 'GET',
       headers: WAREHOUSE_HEADERS,
