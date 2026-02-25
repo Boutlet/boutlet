@@ -15,8 +15,9 @@ export const QuestionTooltip = ({ children, className, contentClassName }: Props
   const [open, setOpen] = useState(false);
 
   return (
-    <Tooltip open={open} onOpenChange={setOpen} delay={150}>
+    <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger
+        delay={150}
         render={(props) => (
           <RiQuestionLine
             className={cn('hidden lg:inline-block', className)}

@@ -23,5 +23,11 @@
     "crypto-economic": "디지털자산 경제",
     "reputation": "평판",
     "tee-attestation": "TEE 인증"
+  },
+  "tabs": {
+    "overview": "전체보기",
+    "reviews": "리뷰",
+    "services": "서비스",
+    "metadata": "메타데이터"
   }
 }

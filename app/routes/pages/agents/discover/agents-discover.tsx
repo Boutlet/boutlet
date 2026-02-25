@@ -219,6 +219,7 @@ export default function AgentsDiscoverPage() {
             <Erc8004Search />
             <MobileAgentsFilterButton />
           </div>
+          {/* 데스크탑 필터 */}
           <div className="hidden items-center gap-3 @5xl:flex">
             <Erc8004Search />
             <Erc8004Networks />

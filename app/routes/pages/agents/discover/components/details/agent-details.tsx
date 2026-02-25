@@ -1,6 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+// import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/components/crypto-dialog';
@@ -11,6 +14,13 @@ import AgentIdentity from './components/agent-identity';
 import AgentReviewSummary from './components/agent-review-summary';
 import AgentScore from './components/agent-score';
 
+enum DetailsTab {
+  OVERVIEW = 'overview',
+  REVIEWS = 'reviews',
+  SERVICES = 'services',
+  METADATA = 'metadata',
+}
+
 interface Props {
   open: boolean;
   onClose?: () => void;
@@ -19,7 +29,7 @@ interface Props {
 }
 
 export default function AgentDetails({ open, onClose, agent, className }: Props) {
-  const { t: _t } = useAgentsDiscoverLoaderData();
+  const { t } = useAgentsDiscoverLoaderData();
 
   // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -33,6 +43,10 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
     ro.observe(contentRef.current);
     return () => ro.disconnect();
   }, []);
+  const [scrolled, setScrolled] = useState(false);
+
+  // * 상세 정보 탭
+  const [detailsTab, setDetailsTab] = useState<DetailsTab>(DetailsTab.OVERVIEW);
 
   // ? Debug
   useEffect(() => {
@@ -52,16 +66,95 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
               {agent.description && <AgentDesc agent={agent} />}
             </div>
 
-            {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}
+            {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 상세정보 */}
             <ScrollArea
               ref={viewportRef}
               className="h-[calc(100dvh-3rem-1px)] px-4 pt-4 t:h-[calc(100vh-var(--header-t-h)-6rem)] d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
+              onScroll={(e) => {
+                if (e.currentTarget.scrollTop > 8 && !scrolled) {
+                  setScrolled(true);
+                } else if (e.currentTarget.scrollTop <= 8 && scrolled) {
+                  setScrolled(false);
+                }
+              }}
             >
+              {/* @4xl미만 기본정보 디스플레이 */}
               <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
                 <AgentIdentity agent={agent} />
                 <AgentScore agent={agent} />
                 <AgentReviewSummary agent={agent} />
                 {agent.description && <AgentDesc agent={agent} />}
+              </div>
+
+              {/* 상세정보 탭 */}
+              <div className="min-w-0">
+                <Tabs
+                  defaultValue={DetailsTab.OVERVIEW}
+                  value={detailsTab}
+                  onValueChange={setDetailsTab}
+                  variant="capsule-underline"
+                >
+                  <div
+                    className={cn(
+                      'sticky top-0 z-10 flex w-full flex-col justify-between gap-4 bg-background @2xl:flex-row @2xl:items-center @4xl:items-end',
+                      { 'border-b': scrolled },
+                    )}
+                  >
+                    <TabsList
+                      className={cn('z-10 w-full')}
+                      indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+                    >
+                      {Object.values(DetailsTab).map((tab) => (
+                        <TabsTrigger
+                          key={tab}
+                          value={tab}
+                          className="min-h-8 text-sm tracking-tight data-active:text-primary/80 @6xl:text-base @6xl:tracking-normal"
+                        >
+                          {t.tabs[tab]}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </div>
+
+                  <BlurFadeIn>
+                    <TabsContent
+                      value={DetailsTab.OVERVIEW}
+                      key={DetailsTab.OVERVIEW}
+                      className="pb-8"
+                    >
+                      <BlurFadeInContent>
+                        <div className="h-200">OVERVIEW</div>
+                      </BlurFadeInContent>
+                    </TabsContent>
+                    <TabsContent
+                      value={DetailsTab.REVIEWS}
+                      key={DetailsTab.REVIEWS}
+                      className="pb-8"
+                    >
+                      <BlurFadeInContent>
+                        <div className="h-100">REVIEWS</div>
+                      </BlurFadeInContent>
+                    </TabsContent>
+                    <TabsContent
+                      value={DetailsTab.SERVICES}
+                      key={DetailsTab.SERVICES}
+                      className="pb-8"
+                    >
+                      <BlurFadeInContent>
+                        <div className="h-100">SERVICES</div>
+                      </BlurFadeInContent>
+                    </TabsContent>
+                    <TabsContent
+                      value={DetailsTab.METADATA}
+                      key={DetailsTab.METADATA}
+                      className="pb-8"
+                    >
+                      <BlurFadeInContent>
+                        <div className="h-100">METADATA</div>
+                      </BlurFadeInContent>
+                    </TabsContent>
+                  </BlurFadeIn>
+                </Tabs>
               </div>
             </ScrollArea>
           </div>

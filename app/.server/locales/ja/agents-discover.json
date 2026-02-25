@@ -23,5 +23,11 @@
     "crypto-economic": "暗号経済",
     "reputation": "評判",
     "tee-attestation": "TEE認証"
+  },
+  "tabs": {
+    "overview": "概要",
+    "reviews": "レビュー",
+    "services": "サービス",
+    "metadata": "メタデータ"
   }
 }

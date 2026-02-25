@@ -3,7 +3,7 @@ import * as React from 'react';
 
 import { cn } from '~/lib/utils';
 
-type TabsVariant = 'capsule' | 'underline';
+type TabsVariant = 'capsule' | 'underline' | 'capsule-underline';
 
 type TabsContextType = {
   variant: TabsVariant;
@@ -85,17 +85,29 @@ function TabIndicator({
   const { variant } = useTabs();
 
   return (
-    <BaseTabs.Indicator
-      data-slot="tab-indicator"
-      className={cn(
-        'absolute left-0 w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-1/2 transition-all duration-300 ease-in-out',
-        variant === 'underline'
-          ? 'top-full z-10 h-px bg-primary'
-          : 'top-1/2 -z-1 h-(--active-tab-height) rounded-md border bg-input shadow-sm',
-        className,
+    <>
+      {variant === 'capsule-underline' && (
+        <BaseTabs.Indicator
+          data-slot="tab-indicator"
+          className={cn(
+            'absolute left-0 w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-1/2 transition-all duration-300 ease-in-out',
+            'top-1/2 -z-1 h-(--active-tab-height) bg-primary/5 shadow-sm dark:bg-primary/3',
+          )}
+          {...props}
+        />
       )}
-      {...props}
-    />
+      <BaseTabs.Indicator
+        data-slot="tab-indicator"
+        className={cn(
+          'absolute left-0 w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-1/2 transition-all duration-300 ease-in-out',
+          variant === 'underline' || variant === 'capsule-underline'
+            ? 'top-full z-10 h-px bg-primary'
+            : 'top-1/2 -z-1 h-(--active-tab-height) rounded-md border bg-input shadow-sm',
+          className,
+        )}
+        {...props}
+      />
+    </>
   );
 }
 

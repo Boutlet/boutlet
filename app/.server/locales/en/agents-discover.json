@@ -23,5 +23,11 @@
     "crypto-economic": "Crypto economic",
     "reputation": "Reputation",
     "tee-attestation": "TEE attestation"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "reviews": "Reviews",
+    "services": "Services",
+    "metadata": "Metadata"
   }
 }
