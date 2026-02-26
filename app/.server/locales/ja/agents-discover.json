@@ -31,9 +31,9 @@
     "metadata": "メタデータ"
   },
   "overview": {
-    "reviewScore": "💬 レビュー平点",
-    "agentServices": "🛠️ エージェントサービス",
-    "overallScore": "🏆 総合スコア",
+    "reviewScore": "レビュー平点",
+    "agentServices": "エージェントサービス",
+    "overallScore": "総合スコア",
     "reviews": "レビュー",
     "last7Days": "最近7日",
     "last30Days": "最近30日",

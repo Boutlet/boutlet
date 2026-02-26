@@ -1,3 +1,5 @@
+import { CheckIcon } from 'lucide-react';
+
 import RoundProgress from '~/components/motion/rounded-progress';
 import { StarMeter } from '~/components/ui/star-rating';
 import { useLanguage } from '~/hooks/use-language';
@@ -18,7 +20,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
   return (
     <div className={cn('grid w-full grid-cols-1 gap-4 @2xl:grid-cols-3', className)}>
       {/* 리뷰 점수 */}
-      <div className="rounded-lg border bg-accent/30 px-4 py-5 @4xl:px-4.5">
+      <div className="rounded-lg border bg-accent/30 px-4.5 py-5 @2xl:px-4 @4xl:px-4.5">
         <h3 className="text-sm font-medium text-foreground/80">
           {t.overview.reviewScore}
         </h3>
@@ -59,7 +61,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
               </div>
             </div>
 
-            <div className="mt-0.5 mb-1 flex w-full items-center justify-baseline gap-2">
+            <div className="mt-0.5 mb-1.5 flex w-full items-center justify-baseline gap-2">
               <h6 className="grow text-[13px] text-muted-foreground">
                 {t.overview.lastReview}
               </h6>
@@ -72,14 +74,24 @@ export default function AgentPlatformScore({ agent, className }: Props) {
       </div>
 
       {/* 서비스 점수 */}
-      <div className="rounded-lg border bg-accent/30 px-4 py-5 @4xl:px-4.5">
+      <div className="rounded-lg border bg-accent/30 px-4.5 py-5 @2xl:px-4 @4xl:px-4.5">
         <h3 className="text-sm font-medium text-foreground/80">
           {t.overview.agentServices}
         </h3>
+        <div className="flex h-full w-full flex-col justify-center gap-2 pt-2 pb-3">
+          {['a2a', 'mcp', 'oasf'].map((service) => (
+            <AgentServiceActive
+              key={service}
+              serviceName={service.toUpperCase()}
+              isActive={agent.serviceNames.includes(service)}
+            />
+          ))}
+          <AgentServiceActive serviceName="x402" isActive={agent.x402Support} />
+        </div>
       </div>
 
       {/* 총점 */}
-      <div className="rounded-lg border border-brand/60 bg-brand/3 px-4 py-5 @4xl:px-4.5">
+      <div className="rounded-lg border border-brand/60 bg-brand/3 px-4.5 py-5 @2xl:px-4 @4xl:px-4.5">
         <h3 className="mb-3 text-sm font-medium text-foreground/80">
           {t.overview.overallScore}
         </h3>
@@ -91,6 +103,25 @@ export default function AgentPlatformScore({ agent, className }: Props) {
           valueClassName="text-brand"
         />
       </div>
+    </div>
+  );
+}
+
+interface AgentServiceActiveProps {
+  serviceName: string;
+  isActive: boolean;
+}
+
+function AgentServiceActive({ serviceName, isActive }: AgentServiceActiveProps) {
+  return (
+    <div
+      className={cn(
+        'flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-1 text-sm font-medium text-muted-foreground',
+        { 'bg-positive/10 text-positive': isActive },
+      )}
+    >
+      <div>{serviceName}</div>
+      <div>{isActive && <CheckIcon className="size-3.5 text-positive" />}</div>
     </div>
   );
 }
