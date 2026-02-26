@@ -10,11 +10,13 @@ export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) =
     const { orderBy, networks, limit, cursor, keyword } =
       validateSearchParams<Erc8004ListSchema>(request, erc8004ListSchema);
     const orderByValue =
-      orderBy === OrderBy.LIFETIME_AVG_SCORE
-        ? 'lifetimeAvgScore'
-        : orderBy === OrderBy.FEEDBACK_COUNT
-          ? 'feedbackCount'
-          : orderBy || 'lifetimeAvgScore';
+      orderBy === OrderBy.PLATFORM_SCORE
+        ? 'platformScore'
+        : orderBy === OrderBy.LIFETIME_AVG_SCORE
+          ? 'lifetimeAvgScore'
+          : orderBy === OrderBy.FEEDBACK_COUNT
+            ? 'feedbackCount'
+            : orderBy || 'lifetimeAvgScore';
     return fetchErc8004AgentsList({
       orderBy: orderByValue,
       network: networks ? networks[0] : undefined,

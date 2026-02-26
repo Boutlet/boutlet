@@ -15,7 +15,7 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         name: 'aiAgents',
         to: '/agents/discover',
         query: {
-          orderBy: 'lifetime-avg-score',
+          orderBy: 'platform-score',
         },
         desc: 'aiAgentsDesc',
       },

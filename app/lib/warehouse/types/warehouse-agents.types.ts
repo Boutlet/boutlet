@@ -29,9 +29,8 @@ export interface Erc8004Agent {
 }
 
 interface Registration {
-  agentId: number;
+  agentId: number | null;
   agentRegistry: string;
-  chainId?: number;
 }
 
 interface ReviewSummary {
@@ -56,27 +55,87 @@ interface Topic {
 
 interface Service {
   name?: string;
-  endpoint: string;
-  tools?: string[];
-  prompts?: string[];
   version?: string;
-  capabilities?: string[];
-  skills?: string[];
-  domains?: Array<number | string>;
-  a2aSkills?: string[];
-  type?: string;
+  endpoint: string;
   mcpTools?: string[];
   mcpPrompts?: string[];
+  a2aSkills?: string[];
+  skills?: Array<number | string>;
+  domains?: Array<number | string>;
+  tools?: string[];
+  prompts?: string[];
+  capabilities?: string[];
   description?: string;
+  a2a?: boolean;
+  price?: string;
+  method?: string;
+  inputSchema?: InputSchema;
+  outputSchema?: OutputSchema;
+  type?: string;
   repository?: string;
   handle?: string;
   platform?: string;
   chain?: string;
   docker?: string;
   endpoints?: string[];
-  status?: string;
-  healthCheck?: string;
-  toolsEndpoint?: string;
+  address?: string;
+  account?: string;
+}
+
+interface InputSchema {
+  type: string;
+  properties: InputSchemaProperties;
+}
+
+interface InputSchemaProperties {
+  message?: PurpleButton;
+  button?: PurpleButton;
+}
+
+interface PurpleButton {
+  type: string;
+  description: string;
+}
+
+interface OutputSchema {
+  type: string;
+  properties: OutputSchemaProperties;
+}
+
+interface OutputSchemaProperties {
+  data?: Data;
+  count?: CountClass;
+  source?: CountClass;
+  timestamp?: CountClass;
+  defi_trending?: CountClass;
+  crypto_trending?: CountClass;
+  message?: CountClass;
+  button?: CountClass;
+}
+
+interface CountClass {
+  type: string;
+}
+
+interface Data {
+  type: string;
+  items?: Items;
+}
+
+interface Items {
+  type: string;
+  properties: ItemsProperties;
+}
+
+interface ItemsProperties {
+  id: CountClass;
+  name: CountClass;
+  rank: CountClass;
+  price: CountClass;
+  symbol: CountClass;
+  market_cap: CountClass;
+  volume_24h: CountClass;
+  percent_change_24h: CountClass;
 }
 
 interface Stats {
@@ -86,5 +145,38 @@ interface Stats {
   last30dAvgScore: number;
   last7dAvgScore: number;
   confidence: number;
+  platformScore: number;
+  platformScoreBreakdown: PlatformScoreBreakdown;
   updatedAt: string;
+}
+
+interface PlatformScoreBreakdown {
+  caps: any[];
+  inputs: Inputs;
+  version: number;
+  components: Components;
+  platformScore: number;
+}
+
+interface Components {
+  qualityScore: number;
+  freshnessScore: number;
+  confidenceScore: number;
+  volumeDiversityScore: number;
+  featuresMetadataScore: number;
+}
+
+interface Inputs {
+  hasDesc: boolean;
+  hasName: boolean;
+  imageOk: boolean | null;
+  hasImage: boolean;
+  confidence: number;
+  x402Support: boolean | null;
+  uniqueRaters: number;
+  feedbackCount: number;
+  freshnessDays: number;
+  lastFeedbackAt: string;
+  serviceMatched: string[];
+  lifetimeAvgScore: number;
 }

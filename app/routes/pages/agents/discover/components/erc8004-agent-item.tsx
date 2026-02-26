@@ -1,24 +1,26 @@
 import { PiTrophyBold } from 'react-icons/pi';
 
 import { Language } from '~/common/config';
+import { OrderBy } from '~/common/constants';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import NetworkIcon from '~/components/ui/network-icon';
-// import { StarMeter } from '~/components/ui/star-rating';
+import { StarMeter } from '~/components/ui/star-rating';
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
-import { cn, toComma } from '~/lib/utils';
+import { cn, normalizeScoreToFive, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 
 import useAgentsDiscoverLoaderData from '../hooks/use-agents-discover-loader-data';
 
 interface Props {
   agent: Erc8004Agent;
+  orderBy?: OrderBy;
   onClick?: (agent: Erc8004Agent) => void;
   className?: string;
 }
 
-export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
+export default function Erc8004AgentItem({ agent, orderBy, onClick, className }: Props) {
   const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
   const [description] = useCachedTranslate(
@@ -55,21 +57,26 @@ export default function Erc8004AgentItem({ agent, onClick, className }: Props) {
           {/* 평점 */}
           {typeof agent.stats?.lifetimeAvgScore === 'number' && (
             <div className="flex flex-col items-end">
-              <div className="flex shrink-0 items-center gap-1">
-                <PiTrophyBold className={cn(`size-4 text-yellow-500/80`)} />
-                <p className="text-base leading-none font-medium text-foreground tabular-nums">
-                  {toComma(agent.stats.lifetimeAvgScore, 2, 0)}
-                </p>
-                {/* <StarMeter
-                  fraction={0}
-                  className="size-3!"
-                  outlineClassName="text-yellow-500"
-                  unfilledStyle="outline"
-                /> */}
-                {/* <p className="text-sm leading-none font-medium text-foreground tabular-nums">
-                  {normalizeScoreToFive(agent.stats.lifetimeAvgScore ?? 0).toFixed(1)}
-                </p> */}
-              </div>
+              {orderBy === OrderBy.LIFETIME_AVG_SCORE ? (
+                <div className="flex shrink-0 items-center gap-1">
+                  <StarMeter
+                    fraction={0}
+                    className="size-3!"
+                    outlineClassName="text-yellow-500/90"
+                    unfilledStyle="outline"
+                  />
+                  <p className="text-sm leading-none font-medium text-foreground tabular-nums">
+                    {normalizeScoreToFive(agent.stats.lifetimeAvgScore ?? 0).toFixed(1)}
+                  </p>
+                </div>
+              ) : (
+                <div className="flex shrink-0 items-center gap-1">
+                  <PiTrophyBold className={cn(`size-4 text-yellow-500/80`)} />
+                  <p className="text-base leading-none font-medium text-foreground tabular-nums">
+                    {toComma(agent.stats.platformScore, 2, 0)}
+                  </p>
+                </div>
+              )}
               <p className="mt-0.75 text-[11px] text-foreground/45 tabular-nums">
                 {toComma(agent.stats.feedbackCount, 0)}
                 <span className="ml-0.5 tracking-tight">{t.reviews}</span>

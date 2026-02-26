@@ -120,7 +120,7 @@ export default function AgentsDiscoverPage() {
     },
     {
       threshold: 1,
-      rootMargin: '50px',
+      rootMargin: '1000px',
     },
   );
 
@@ -235,6 +235,7 @@ export default function AgentsDiscoverPage() {
               <Erc8004AgentItem
                 key={erc8004Agent.id}
                 agent={erc8004Agent}
+                orderBy={queries.orderBy}
                 onClick={handleDetailsOpen}
               />
             ))}

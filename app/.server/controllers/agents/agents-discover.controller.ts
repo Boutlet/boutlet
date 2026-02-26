@@ -19,15 +19,18 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
       request,
       agentsDiscoverPageLoaderSchema,
     );
+  if (!orderBy) return redirect('/agents/discover?orderBy=platform-score');
   const orderByValue =
-    orderBy === OrderBy.LIFETIME_AVG_SCORE
-      ? 'lifetimeAvgScore'
-      : orderBy === OrderBy.FEEDBACK_COUNT
-        ? 'feedbackCount'
-        : orderBy || 'lifetimeAvgScore';
+    orderBy === OrderBy.PLATFORM_SCORE
+      ? 'platformScore'
+      : orderBy === OrderBy.LIFETIME_AVG_SCORE
+        ? 'lifetimeAvgScore'
+        : orderBy === OrderBy.FEEDBACK_COUNT
+          ? 'feedbackCount'
+          : orderBy || 'lifetimeAvgScore';
   const itemDetails = details ? await fetchErc8004Agent(details) : null;
   if (details && !itemDetails) {
-    return redirect('/markets/crypto?orderBy=volume');
+    return redirect('/agents/discover?orderBy=platform-score');
   }
   return {
     t,

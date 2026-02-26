@@ -11,6 +11,7 @@ export const agentsDiscoverPageLoaderSchema = {
       enum: [
         OrderBy.DESC,
         OrderBy.ASC,
+        OrderBy.PLATFORM_SCORE,
         OrderBy.LIFETIME_AVG_SCORE,
         OrderBy.FEEDBACK_COUNT,
       ],
@@ -46,6 +47,7 @@ export const erc8004ListSchema = {
       enum: [
         OrderBy.DESC,
         OrderBy.ASC,
+        OrderBy.PLATFORM_SCORE,
         OrderBy.LIFETIME_AVG_SCORE,
         OrderBy.FEEDBACK_COUNT,
       ],
