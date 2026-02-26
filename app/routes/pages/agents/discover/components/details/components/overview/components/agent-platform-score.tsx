@@ -78,7 +78,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
         <h3 className="text-sm font-medium text-foreground/80">
           {t.overview.agentServices}
         </h3>
-        <div className="flex h-full w-full flex-col justify-center gap-2 pt-2 pb-3">
+        <div className="grid h-full w-full grid-cols-2 content-center justify-center gap-2 pt-3 pb-4 @2xl:grid-cols-1 @2xl:pt-2 @2xl:pb-3">
           {['a2a', 'mcp', 'oasf'].map((service) => (
             <AgentServiceActive
               key={service}
@@ -116,12 +116,14 @@ function AgentServiceActive({ serviceName, isActive }: AgentServiceActiveProps) 
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-1 text-sm font-medium text-muted-foreground',
+        'flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-base font-medium text-muted-foreground @2xl:py-1 @2xl:text-sm',
         { 'bg-positive/10 text-positive': isActive },
       )}
     >
       <div>{serviceName}</div>
-      <div>{isActive && <CheckIcon className="size-3.5 text-positive" />}</div>
+      <div>
+        {isActive && <CheckIcon className="size-4 text-positive @2xl:size-3.5" />}
+      </div>
     </div>
   );
 }
