@@ -13,11 +13,12 @@ import AgentDesc from './components/agent-desc';
 import AgentIdentity from './components/agent-identity';
 import AgentReviewSummary from './components/agent-review-summary';
 import AgentScore from './components/agent-score';
+import AgentOverview from './components/overview/agent-overview';
 
 enum DetailsTab {
   OVERVIEW = 'overview',
-  REVIEWS = 'reviews',
   SERVICES = 'services',
+  REVIEWS = 'reviews',
   METADATA = 'metadata',
 }
 
@@ -116,6 +117,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                     </TabsList>
                   </div>
 
+                  {/* 상세정보 탭 내용 */}
                   <BlurFadeIn>
                     <TabsContent
                       value={DetailsTab.OVERVIEW}
@@ -123,16 +125,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                     >
                       <BlurFadeInContent>
-                        <div className="h-200">OVERVIEW</div>
-                      </BlurFadeInContent>
-                    </TabsContent>
-                    <TabsContent
-                      value={DetailsTab.REVIEWS}
-                      key={DetailsTab.REVIEWS}
-                      className="pb-8"
-                    >
-                      <BlurFadeInContent>
-                        <div className="h-100">REVIEWS</div>
+                        <AgentOverview agent={agent} />
                       </BlurFadeInContent>
                     </TabsContent>
                     <TabsContent
@@ -144,6 +137,16 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                         <div className="h-100">SERVICES</div>
                       </BlurFadeInContent>
                     </TabsContent>
+                    <TabsContent
+                      value={DetailsTab.REVIEWS}
+                      key={DetailsTab.REVIEWS}
+                      className="pb-8"
+                    >
+                      <BlurFadeInContent>
+                        <div className="h-100">REVIEWS</div>
+                      </BlurFadeInContent>
+                    </TabsContent>
+
                     <TabsContent
                       value={DetailsTab.METADATA}
                       key={DetailsTab.METADATA}

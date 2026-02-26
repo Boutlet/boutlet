@@ -51,10 +51,10 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
               className="size-8 shrink-0"
             />
             <h3 className={cn('truncate text-[15px] font-medium tracking-tight')}>
-              {agent.name || agent.id}
+              {agent.name || 'No Name'}
             </h3>
           </div>
-          {/* 평점 */}
+          {/* 점수 */}
           {typeof agent.stats?.lifetimeAvgScore === 'number' && (
             <div className="flex flex-col items-end">
               {orderBy === OrderBy.LIFETIME_AVG_SCORE ? (
@@ -71,7 +71,7 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
                 </div>
               ) : (
                 <div className="flex shrink-0 items-center gap-1">
-                  <PiTrophyBold className={cn(`size-4 text-yellow-500/80`)} />
+                  <PiTrophyBold className={cn(`size-4 text-brand/90`)} />
                   <p className="text-base leading-none font-medium text-foreground tabular-nums">
                     {toComma(agent.stats.platformScore, 2, 0)}
                   </p>

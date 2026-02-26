@@ -10,7 +10,7 @@
   "aiFeedbackReviewSummary": "최근 리뷰 분석",
   "noAiFeedbackReview": "AI 리뷰가 아직 없습니다",
   "serviceNames": {
-    "x402": "x402 지원",
+    "x402": "x402",
     "web": "웹",
     "mcp": "MCP",
     "oasf": "OASF",
@@ -29,5 +29,14 @@
     "reviews": "리뷰",
     "services": "서비스",
     "metadata": "메타데이터"
+  },
+  "overview": {
+    "reviewScore": "💬 리뷰 평점",
+    "agentServices": "🛠️ 에이전트 서비스",
+    "overallScore": "🏆 종합 점수",
+    "reviews": "리뷰",
+    "last7Days": "최근 7일",
+    "last30Days": "최근 30일",
+    "lastReview": "마지막 리뷰"
   }
 }

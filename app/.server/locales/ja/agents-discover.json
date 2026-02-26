@@ -10,7 +10,7 @@
   "aiFeedbackReviewSummary": "最近のレビューまとめ",
   "noAiFeedbackReview": "AIレビューはまだありません",
   "serviceNames": {
-    "x402": "x402 サポート",
+    "x402": "x402",
     "web": "ウェブ",
     "mcp": "MCP",
     "oasf": "OASF",
@@ -29,5 +29,14 @@
     "reviews": "レビュー",
     "services": "サービス",
     "metadata": "メタデータ"
+  },
+  "overview": {
+    "reviewScore": "💬 レビュー平点",
+    "agentServices": "🛠️ エージェントサービス",
+    "overallScore": "🏆 総合スコア",
+    "reviews": "レビュー",
+    "last7Days": "最近7日",
+    "last30Days": "最近30日",
+    "lastReview": "最後のレビュー"
   }
 }

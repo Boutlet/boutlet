@@ -146,6 +146,7 @@ interface Stats {
   last7dAvgScore: number;
   confidence: number;
   platformScore: number;
+  lastFeedbackAt: string;
   platformScoreBreakdown: PlatformScoreBreakdown;
   updatedAt: string;
 }

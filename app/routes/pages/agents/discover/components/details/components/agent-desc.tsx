@@ -8,7 +8,7 @@ import {
 } from '~/components/ui/preview-card';
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
-import { cs } from '~/lib/utils';
+import { cn, cs } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 
 import useAgentsDiscoverLoaderData from '../../../hooks/use-agents-discover-loader-data';
@@ -27,23 +27,32 @@ export default memo(function AgentDesc({ agent }: Props) {
 
   return (
     <div className="space-y-3">
-      {(agent.x402Support || agent.supportedTrustKeys?.length > 0) && (
-        <div className="flex flex-wrap gap-1.5">
-          {agent.x402Support && (
-            <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70">
-              {t.serviceNames.x402}
-            </span>
+      <div className="flex flex-wrap gap-1.5">
+        <span
+          className={cn(
+            'inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70',
+            {
+              'bg-positive/10 text-positive': agent.active,
+              'bg-negative/10 text-negative': !agent.active,
+            },
           )}
-          {agent.supportedTrustKeys.map((trustKey) => (
-            <span
-              key={trustKey}
-              className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70"
-            >
-              {t.supportedTrust[trustKey] || cs(trustKey.replace('-', ' '))}
-            </span>
-          ))}
-        </div>
-      )}
+        >
+          {agent.active ? t.words.active : t.words.inactive}
+        </span>
+        {agent.x402Support && (
+          <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70">
+            {t.serviceNames.x402}
+          </span>
+        )}
+        {agent.serviceNames.map((serviceName) => (
+          <span
+            key={serviceName}
+            className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70"
+          >
+            {t.serviceNames[serviceName] || cs(serviceName.replace('-', ' '))}
+          </span>
+        ))}
+      </div>
       <PreviewCard>
         <PreviewCardTrigger
           render={(props) => (

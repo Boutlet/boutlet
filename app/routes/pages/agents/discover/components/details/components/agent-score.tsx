@@ -25,15 +25,15 @@ export default memo(function AgentScore({ agent }: Props) {
               {normalizeScoreToFive(agent.stats.lifetimeAvgScore ?? 0).toFixed(1)}
             </p>
             <span className="text-sm text-muted-foreground">
-              ({toComma(agent.stats.feedbackCount)})
+              ({toComma(agent.stats.feedbackCount ?? 0)})
             </span>
           </div>
         </div>
         <div className="rounded-full bg-accent/80 px-4 py-2">
           <div className="flex items-center gap-1.75">
-            <PiTrophyBold className={cn(`size-4.5 text-yellow-500`)} />
+            <PiTrophyBold className={cn(`size-4.5 text-brand/90`)} />
             <p className="text-lg leading-none font-medium text-foreground tabular-nums">
-              {toComma(agent.stats.lifetimeAvgScore, 2, 0)}
+              {toComma(agent.stats.platformScore ?? 0, 2, 0)}
             </p>
           </div>
         </div>
