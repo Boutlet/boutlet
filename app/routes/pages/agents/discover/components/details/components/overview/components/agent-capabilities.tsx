@@ -68,7 +68,7 @@ export default function AgentCapabilities({ agent: _agent, className }: Props) {
         {!parsedServices?.capabilitiesSummary.length &&
           !parsedServices?.domainsSummary.length && (
             <p className="grid h-24 w-full place-items-center text-sm text-muted-foreground italic">
-              No capabilities or domains available
+              {t.overview.capabilities.notYetSpecified}
             </p>
           )}
       </div>

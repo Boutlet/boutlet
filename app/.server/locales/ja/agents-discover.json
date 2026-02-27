@@ -48,7 +48,8 @@
       "heading": "⚙️ エージェントサービス",
       "viewDetails": "詳細を見る",
       "domains": "取り扱い分野",
-      "capabilities": "提供するサービス"
+      "capabilities": "提供するサービス",
+      "notYetSpecified": "아직 등록되지 않았습니다"
     }
   }
 }

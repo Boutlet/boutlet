@@ -1,5 +1,3 @@
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { XIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useLayoutEffect } from 'react';
@@ -39,7 +37,7 @@ export const CryptoDialog = ({
   children,
   open,
   onClose,
-  showCloseButton = true,
+  showCloseButton = false,
 }: DialogProps) => {
   const reduceMotion = useReducedMotion();
 

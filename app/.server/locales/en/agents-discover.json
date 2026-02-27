@@ -48,7 +48,8 @@
       "heading": "⚙️ Agent Services",
       "viewDetails": "View Details",
       "domains": "Domains",
-      "capabilities": "Capabilities"
+      "capabilities": "Capabilities",
+      "notYetSpecified": "Not yet specified"
     }
   }
 }

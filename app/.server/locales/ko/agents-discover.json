@@ -48,7 +48,8 @@
       "heading": "⚙️ 에이전트 서비스",
       "viewDetails": "자세히 보기",
       "domains": "다루는 분야",
-      "capabilities": "제공하는 서비스"
+      "capabilities": "제공하는 서비스",
+      "notYetSpecified": "아직 등록되지 않았습니다"
     }
   }
 }
