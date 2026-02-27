@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 
 import { Button } from '~/components/ui/button';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import { restoreWithRaf } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -37,7 +38,7 @@ export const CryptoDialog = ({
   children,
   open,
   onClose,
-  showCloseButton = false,
+  showCloseButton = true,
 }: DialogProps) => {
   const reduceMotion = useReducedMotion();
 
@@ -101,17 +102,19 @@ export const CryptoDialog = ({
         mass: 0.8,
       };
 
+  const isMobile = useMobileQuery();
+
   return (
     <AnimatePresence>
       {open && (
         <>
           <CryptoDialogOverlay onClick={handleClose} />
-          <div className="sticky top-12 z-101 -translate-y-12 t:top-16 t:translate-y-0">
+          <div className="sticky top-12 z-101 t:top-16 t:translate-y-0">
             <motion.div
               role="dialog"
               aria-modal="true"
               className={cn(
-                'h-[calc(100dvh-3rem)] w-full t:h-[calc(100vh-var(--header-t-h)-4rem)] t:w-[calc(100%-1rem)] d:h-[calc(100vh-var(--header-d-h)-1rem)]',
+                'h-[calc(100dvh-var(--header-m-h)-3rem)] w-full t:h-[calc(100vh-var(--header-t-h)-4rem)] t:w-[calc(100%-1rem)] d:h-[calc(100vh-var(--header-d-h)-1rem)]',
                 'absolute left-0 transform-gpu border-t bg-background shadow-2xl will-change-[opacity,transform] t:left-2 t:rounded-lg t:border',
               )}
               initial={dialogInitial}
@@ -121,7 +124,7 @@ export const CryptoDialog = ({
               onClick={(e) => e.stopPropagation()}
             >
               {children}
-              {showCloseButton && (
+              {!isMobile && showCloseButton && (
                 <Button
                   variant="ghost"
                   size="icon-sm"
