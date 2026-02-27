@@ -109,7 +109,7 @@ export const CryptoDialog = ({
       {open && (
         <>
           <CryptoDialogOverlay onClick={handleClose} />
-          <div className="sticky top-0 z-101 t:top-16 t:translate-y-0">
+          <div className="sticky top-12 z-101 t:top-16 t:translate-y-0">
             <motion.div
               role="dialog"
               aria-modal="true"
