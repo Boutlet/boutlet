@@ -20,7 +20,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
   return (
     <div className={cn('grid w-full grid-cols-1 gap-4 @2xl:grid-cols-3', className)}>
       {/* 리뷰 점수 */}
-      <div className="rounded-lg border bg-accent/30 px-4.5 py-5 @2xl:px-4 @4xl:px-4.5">
+      <div className="order-2 rounded-lg border bg-accent/30 px-4.5 py-5 @2xl:order-1 @2xl:px-4 @4xl:px-4.5">
         <h3 className="text-sm font-medium text-foreground/80">
           {t.overview.reviewScore}
         </h3>
@@ -74,7 +74,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
       </div>
 
       {/* 서비스 점수 */}
-      <div className="rounded-lg border bg-accent/30 px-4.5 py-5 @2xl:px-4 @4xl:px-4.5">
+      <div className="order-3 rounded-lg border bg-accent/30 px-4.5 py-5 @2xl:order-2 @2xl:px-4 @4xl:px-4.5">
         <h3 className="text-sm font-medium text-foreground/80">
           {t.overview.agentServices}
         </h3>
@@ -91,7 +91,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
       </div>
 
       {/* 총점 */}
-      <div className="rounded-lg border border-brand/60 bg-brand/3 px-4.5 py-5 @2xl:px-4 @4xl:px-4.5">
+      <div className="order-1 rounded-lg border border-brand/60 bg-brand/3 px-4.5 py-5 @2xl:order-3 @2xl:px-4 @4xl:px-4.5">
         <h3 className="mb-3 text-sm font-medium text-foreground/80">
           {t.overview.overallScore}
         </h3>
