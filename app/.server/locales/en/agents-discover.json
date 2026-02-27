@@ -37,6 +37,12 @@
     "reviews": "reviews",
     "last7Days": "Last 7 days",
     "last30Days": "Last 30 days",
-    "lastReview": "Last review"
+    "lastReview": "Last review",
+    "tooltips": {
+      "a2a": "Supports direct agent-to-agent communication.\nEnables collaboration and orchestration.",
+      "mcp": "Supports Model Context Protocol (MCP).\nProvides standardized LLM interaction interface.",
+      "oasf": "Complies with Open Agentic Schema Framework (OASF).\nSupports structured agent schema and capability definitions.",
+      "x402": "Supports HTTP 402 payment requests.\nEnables per-request micropayments."
+    }
   }
 }

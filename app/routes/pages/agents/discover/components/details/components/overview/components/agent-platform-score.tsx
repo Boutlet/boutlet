@@ -1,6 +1,7 @@
 import { CheckIcon } from 'lucide-react';
 
 import RoundProgress from '~/components/motion/rounded-progress';
+import { InfoTooltip } from '~/components/ui/info-tooltip';
 import { StarMeter } from '~/components/ui/star-rating';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
@@ -84,9 +85,14 @@ export default function AgentPlatformScore({ agent, className }: Props) {
               key={service}
               serviceName={service.toUpperCase()}
               isActive={agent.serviceNames.includes(service)}
+              tooltip={t.overview.tooltips[service]}
             />
           ))}
-          <AgentServiceActive serviceName="x402" isActive={agent.x402Support} />
+          <AgentServiceActive
+            serviceName="x402"
+            isActive={agent.x402Support}
+            tooltip={t.overview.tooltips.x402}
+          />
         </div>
       </div>
 
@@ -109,18 +115,26 @@ export default function AgentPlatformScore({ agent, className }: Props) {
 
 interface AgentServiceActiveProps {
   serviceName: string;
+  tooltip: string;
   isActive: boolean;
 }
 
-function AgentServiceActive({ serviceName, isActive }: AgentServiceActiveProps) {
+function AgentServiceActive({ serviceName, tooltip, isActive }: AgentServiceActiveProps) {
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 text-base font-medium text-muted-foreground @2xl:py-1 @2xl:text-sm',
+        'flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2 font-medium text-muted-foreground @2xl:py-1 @2xl:text-sm',
         { 'bg-positive/10 text-positive': isActive },
       )}
     >
-      <div>{serviceName}</div>
+      <div className="flex items-center gap-1.25">
+        <span className="text-base">{serviceName}</span>
+        <InfoTooltip className="size-2.75">
+          {tooltip.split('\n').map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
+        </InfoTooltip>
+      </div>
       <div>
         {isActive && <CheckIcon className="size-4 text-positive @2xl:size-3.5" />}
       </div>

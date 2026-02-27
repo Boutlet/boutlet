@@ -91,7 +91,7 @@ function TabIndicator({
           data-slot="tab-indicator"
           className={cn(
             'absolute left-0 w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-1/2 transition-all duration-300 ease-in-out',
-            'top-1/2 -z-1 h-(--active-tab-height) bg-primary/5 shadow-sm dark:bg-primary/3',
+            'top-1/2 -z-1 h-(--active-tab-height) bg-primary/5 shadow-sm dark:bg-primary/5',
           )}
           {...props}
         />

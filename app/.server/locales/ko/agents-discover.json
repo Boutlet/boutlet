@@ -37,6 +37,12 @@
     "reviews": "리뷰",
     "last7Days": "최근 7일",
     "last30Days": "최근 30일",
-    "lastReview": "마지막 리뷰"
+    "lastReview": "마지막 리뷰",
+    "tooltips": {
+      "a2a": "에이전트 간 직접 통신을 지원합니다.\n다른 에이전트와 협업·오케스트레이션이 가능합니다.",
+      "mcp": "Model Context Protocol(MCP)을 지원합니다.\n표준화된 LLM 상호작용 인터페이스를 제공합니다.",
+      "oasf": "Open Agentic Schema Framework(OASF)를 준수합니다.\n구조화된 에이전트 스키마 및 능력 정의를 지원합니다.",
+      "x402": "HTTP 402 기반 온체인 결제를 지원합니다.\n요청 단위 마이크로페이먼트가 가능합니다."
+    }
   }
 }
