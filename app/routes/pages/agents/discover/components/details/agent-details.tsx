@@ -131,7 +131,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       <BlurFadeInContent>
                         <AgentOverview agent={agent} />
                         {agent.description && (
-                          <AgentDesc agent={agent} className="mt-8" />
+                          <AgentDesc agent={agent} className="mt-8 block @4xl:hidden" />
                         )}
                       </BlurFadeInContent>
                     </TabsContent>
