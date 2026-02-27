@@ -8,19 +8,14 @@ import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/components/crypto-dialog';
 
+import { parseAgentServices } from '../../../utils/agent-services-parser/agent-services-parser';
 import useAgentsDiscoverLoaderData from '../../hooks/use-agents-discover-loader-data';
 import AgentDesc from './components/agent-desc';
 import AgentIdentity from './components/agent-identity';
 import AgentReviewSummary from './components/agent-review-summary';
 import AgentScore from './components/agent-score';
 import AgentOverview from './components/overview/agent-overview';
-
-enum DetailsTab {
-  OVERVIEW = 'overview',
-  SERVICES = 'services',
-  REVIEWS = 'reviews',
-  METADATA = 'metadata',
-}
+import { DetailsTab, useAgentDetailsStore } from './stores/use-agent-details-store';
 
 interface Props {
   open: boolean;
@@ -47,7 +42,17 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
   const [scrolled, setScrolled] = useState(false);
 
   // * 상세 정보 탭
-  const [detailsTab, setDetailsTab] = useState<DetailsTab>(DetailsTab.OVERVIEW);
+  const store = useAgentDetailsStore();
+  useEffect(() => {
+    if (agent) {
+      store.setAgent(agent);
+      store.setParsedServices(parseAgentServices(agent.services));
+    } else {
+      store.setAgent(null);
+      store.setParsedServices(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agent]);
 
   // ? Debug
   useEffect(() => {
@@ -84,15 +89,14 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                 <AgentIdentity agent={agent} />
                 <AgentScore agent={agent} />
                 <AgentReviewSummary agent={agent} />
-                {agent.description && <AgentDesc agent={agent} />}
               </div>
 
               {/* 상세정보 탭 */}
               <div className="min-w-0">
                 <Tabs
                   defaultValue={DetailsTab.OVERVIEW}
-                  value={detailsTab}
-                  onValueChange={setDetailsTab}
+                  value={store.detailsTab}
+                  onValueChange={store.setDetailsTab}
                   variant="capsule-underline"
                 >
                   <div
@@ -126,6 +130,9 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                     >
                       <BlurFadeInContent>
                         <AgentOverview agent={agent} />
+                        {agent.description && (
+                          <AgentDesc agent={agent} className="mt-8" />
+                        )}
                       </BlurFadeInContent>
                     </TabsContent>
                     <TabsContent

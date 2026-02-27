@@ -8,7 +8,7 @@ import {
 } from '~/components/ui/preview-card';
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
-// import { cn, cs } from '~/lib/utils';
+import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 
 // import useAgentsDiscoverLoaderData from '../../../hooks/use-agents-discover-loader-data';
@@ -16,9 +16,10 @@ import { useAgentDetailsStore } from '../stores/use-agent-details-store';
 
 interface Props {
   agent: Erc8004Agent;
+  className?: string;
 }
 
-export default memo(function AgentDesc({ agent }: Props) {
+export default memo(function AgentDesc({ agent, className }: Props) {
   // const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
   const [description] = useCachedTranslate(
@@ -29,7 +30,7 @@ export default memo(function AgentDesc({ agent }: Props) {
   const { parsedServices } = useAgentDetailsStore();
 
   return (
-    <div className="space-y-3">
+    <div className={cn('space-y-3', className)}>
       <div className="flex flex-wrap gap-1.5">
         {/* <span
           className={cn(
@@ -64,21 +65,26 @@ export default memo(function AgentDesc({ agent }: Props) {
           </span>
         ))} */}
       </div>
-      <PreviewCard>
-        <PreviewCardTrigger
-          render={(props) => (
-            <p
-              className="mt-2 text-sm text-muted-foreground @4xl:line-clamp-5"
-              {...props}
-            >
-              {description}
-            </p>
-          )}
-        />
-        <PreviewCardContent className="min-w-120">
-          <p>{description}</p>
-        </PreviewCardContent>
-      </PreviewCard>
+      <div>
+        <PreviewCard>
+          <PreviewCardTrigger
+            render={(props) => (
+              <p
+                className="mt-2 hidden text-sm text-muted-foreground @4xl:line-clamp-5 @4xl:block"
+                {...props}
+              >
+                {description}
+              </p>
+            )}
+          />
+          <PreviewCardContent className="min-w-120">
+            <p>{description}</p>
+          </PreviewCardContent>
+        </PreviewCard>
+        <p className="mt-2 block text-sm text-muted-foreground @4xl:hidden">
+          {description}
+        </p>
+      </div>
     </div>
   );
 });
