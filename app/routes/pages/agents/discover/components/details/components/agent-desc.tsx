@@ -8,27 +8,30 @@ import {
 } from '~/components/ui/preview-card';
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
-import { cn, cs } from '~/lib/utils';
+// import { cn, cs } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 
-import useAgentsDiscoverLoaderData from '../../../hooks/use-agents-discover-loader-data';
+// import useAgentsDiscoverLoaderData from '../../../hooks/use-agents-discover-loader-data';
+import { useAgentDetailsStore } from '../stores/use-agent-details-store';
 
 interface Props {
   agent: Erc8004Agent;
 }
 
 export default memo(function AgentDesc({ agent }: Props) {
-  const { t } = useAgentsDiscoverLoaderData();
+  // const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
   const [description] = useCachedTranslate(
     agent.description,
     language !== Language.EN && language,
   );
 
+  const { parsedServices } = useAgentDetailsStore();
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-1.5">
-        <span
+        {/* <span
           className={cn(
             'inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70',
             {
@@ -38,8 +41,16 @@ export default memo(function AgentDesc({ agent }: Props) {
           )}
         >
           {agent.active ? t.words.active : t.words.inactive}
-        </span>
-        {agent.x402Support && (
+        </span> */}
+        {parsedServices?.domainsSummary.slice(0, 6).map((domain) => (
+          <span
+            key={domain}
+            className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70"
+          >
+            <TranslatedDomain domain={domain} />
+          </span>
+        ))}
+        {/* {agent.x402Support && (
           <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70">
             {t.serviceNames.x402}
           </span>
@@ -51,7 +62,7 @@ export default memo(function AgentDesc({ agent }: Props) {
           >
             {t.serviceNames[serviceName] || cs(serviceName.replace('-', ' '))}
           </span>
-        ))}
+        ))} */}
       </div>
       <PreviewCard>
         <PreviewCardTrigger
@@ -71,3 +82,14 @@ export default memo(function AgentDesc({ agent }: Props) {
     </div>
   );
 });
+
+function TranslatedDomain({ domain }: { domain: string }) {
+  const [language] = useLanguage();
+
+  const translatedDomain = useCachedTranslate(
+    domain,
+    language !== Language.EN && language,
+  );
+
+  return <span>{translatedDomain}</span>;
+}

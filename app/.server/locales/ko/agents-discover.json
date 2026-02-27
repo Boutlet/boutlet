@@ -32,7 +32,7 @@
   },
   "overview": {
     "reviewScore": "리뷰 평점",
-    "agentServices": "에이전트 서비스",
+    "agentServices": "서비스 지원",
     "overallScore": "종합 점수",
     "reviews": "리뷰",
     "last7Days": "최근 7일",
@@ -43,6 +43,12 @@
       "mcp": "Model Context Protocol(MCP)을 지원합니다.\n표준화된 LLM 상호작용 인터페이스를 제공합니다.",
       "oasf": "Open Agentic Schema Framework(OASF)를 준수합니다.\n구조화된 에이전트 스키마 및 능력 정의를 지원합니다.",
       "x402": "HTTP 402 기반 온체인 결제를 지원합니다.\n요청 단위 마이크로페이먼트가 가능합니다."
+    },
+    "capabilities": {
+      "heading": "⚙️ 에이전트 서비스",
+      "viewDetails": "자세히 보기",
+      "domains": "다루는 분야",
+      "capabilities": "제공하는 서비스"
     }
   }
 }

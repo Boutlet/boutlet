@@ -32,7 +32,7 @@
   },
   "overview": {
     "reviewScore": "レビュー平点",
-    "agentServices": "エージェントサービス",
+    "agentServices": "登録数",
     "overallScore": "総合スコア",
     "reviews": "レビュー",
     "last7Days": "最近7日",
@@ -43,6 +43,12 @@
       "mcp": "Model Context Protocol(MCP)をサポートします。\n標準化されたLLMインタラクションインターフェースを提供します。",
       "oasf": "Open Agentic Schema Framework(OASF)に準拠しています。\n構造化されたエージェントスキーマと能力定義をサポートします。",
       "x402": "HTTP 402ベースのオンチェーン支払いをサポートします。\nリクエスト単位のマイクロペイメントが可能です。"
+    },
+    "capabilities": {
+      "heading": "⚙️ エージェントサービス",
+      "viewDetails": "詳細を見る",
+      "domains": "取り扱い分野",
+      "capabilities": "提供するサービス"
     }
   }
 }

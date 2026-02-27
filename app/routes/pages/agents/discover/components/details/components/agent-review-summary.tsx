@@ -32,10 +32,10 @@ export default memo(function AgentReviewSummary({ agent }: Props) {
   }, [reviewSummary]);
 
   return (
-    <section className="space-y-3.5 rounded-xl border bg-accent/80 px-4 py-5 dark:bg-accent/60">
+    <section className="space-y-3.5 rounded-xl border bg-accent/30 px-4 py-5">
       <h4 className="mb-2.5 flex items-center gap-1.5 text-base font-medium tracking-tight">
-        <Ai className="size-4 text-primary/80" />
-        <span className="pt-px text-primary/80">{t.aiFeedbackReviewSummary}</span>
+        <Ai className="size-4 text-primary" />
+        <span className="pt-px text-primary">{t.aiFeedbackReviewSummary}</span>
       </h4>
       {reviewSummary && summaryText ? (
         <p>{summaryText}</p>

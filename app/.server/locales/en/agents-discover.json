@@ -32,7 +32,7 @@
   },
   "overview": {
     "reviewScore": "Review Score",
-    "agentServices": "Agent Services",
+    "agentServices": "Registrations",
     "overallScore": "Overall Score",
     "reviews": "reviews",
     "last7Days": "Last 7 days",
@@ -43,6 +43,12 @@
       "mcp": "Supports Model Context Protocol (MCP).\nProvides standardized LLM interaction interface.",
       "oasf": "Complies with Open Agentic Schema Framework (OASF).\nSupports structured agent schema and capability definitions.",
       "x402": "Supports HTTP 402 payment requests.\nEnables per-request micropayments."
+    },
+    "capabilities": {
+      "heading": "⚙️ Agent Services",
+      "viewDetails": "View Details",
+      "domains": "Domains",
+      "capabilities": "Capabilities"
     }
   }
 }

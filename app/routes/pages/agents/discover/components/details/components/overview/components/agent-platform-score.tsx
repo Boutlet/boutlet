@@ -19,7 +19,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
   const [language] = useLanguage();
 
   return (
-    <div className={cn('grid w-full grid-cols-1 gap-4 @2xl:grid-cols-3', className)}>
+    <section className={cn('grid w-full grid-cols-1 gap-4 @2xl:grid-cols-3', className)}>
       {/* 리뷰 점수 */}
       <div className="order-2 rounded-lg border bg-accent/30 px-4.5 py-5 @2xl:order-1 @2xl:px-4 @4xl:px-4.5">
         <h3 className="text-sm font-medium text-foreground/80">
@@ -40,10 +40,10 @@ export default function AgentPlatformScore({ agent, className }: Props) {
 
           <div className="mt-2 w-full space-y-1.5">
             <div className="flex w-full items-center justify-baseline gap-2">
-              <h6 className="grow text-[13px] text-muted-foreground">
+              <h4 className="grow text-[13px] text-muted-foreground">
                 {t.overview.last30Days}
-              </h6>
-              <div className="flex items-center justify-center gap-2">
+              </h4>
+              <div className="flex items-center justify-center gap-1.5">
                 <StarMeter fraction={1} className="size-3!" unfilledStyle="solid" />
                 <p className="text-base leading-none font-medium text-foreground tabular-nums">
                   {normalizeScoreToFive(agent.stats.last30dAvgScore ?? 0).toFixed(1)}
@@ -51,10 +51,10 @@ export default function AgentPlatformScore({ agent, className }: Props) {
               </div>
             </div>
             <div className="flex w-full items-center justify-baseline gap-2">
-              <h6 className="grow text-[13px] text-muted-foreground">
+              <h4 className="grow text-[13px] text-muted-foreground">
                 {t.overview.last7Days}
-              </h6>
-              <div className="flex items-center justify-center gap-2">
+              </h4>
+              <div className="flex items-center justify-center gap-1.5">
                 <StarMeter fraction={1} className="size-3!" unfilledStyle="solid" />
                 <p className="text-base leading-none font-medium text-foreground tabular-nums">
                   {normalizeScoreToFive(agent.stats.last7dAvgScore ?? 0).toFixed(1)}
@@ -63,9 +63,9 @@ export default function AgentPlatformScore({ agent, className }: Props) {
             </div>
 
             <div className="mt-0.5 mb-1.5 flex w-full items-center justify-baseline gap-2">
-              <h6 className="grow text-[13px] text-muted-foreground">
+              <h4 className="grow text-[13px] text-muted-foreground">
                 {t.overview.lastReview}
-              </h6>
+              </h4>
               <time className="text-[13px] text-foreground/80">
                 {getTimeAgo(agent.stats.lastFeedbackAt, language)}
               </time>
@@ -109,7 +109,7 @@ export default function AgentPlatformScore({ agent, className }: Props) {
           valueClassName="text-brand"
         />
       </div>
-    </div>
+    </section>
   );
 }
 
