@@ -109,12 +109,12 @@ export const CryptoDialog = ({
       {open && (
         <>
           <CryptoDialogOverlay onClick={handleClose} />
-          <div className="sticky top-12 z-101 t:top-16 t:translate-y-0">
+          <div className="sticky top-0 z-101 t:top-16 t:translate-y-0">
             <motion.div
               role="dialog"
               aria-modal="true"
               className={cn(
-                'h-[calc(100dvh-var(--header-m-h)-3rem)] w-full t:h-[calc(100vh-var(--header-t-h)-4rem)] t:w-[calc(100%-1rem)] d:h-[calc(100vh-var(--header-d-h)-1rem)]',
+                'h-dvh w-full t:h-[calc(100vh-var(--header-t-h)-4rem)] t:w-[calc(100%-1rem)] d:h-[calc(100vh-var(--header-d-h)-1rem)]',
                 'absolute left-0 transform-gpu border-t bg-background shadow-2xl will-change-[opacity,transform] t:left-2 t:rounded-lg t:border',
               )}
               initial={dialogInitial}

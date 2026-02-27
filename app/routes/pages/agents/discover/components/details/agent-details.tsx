@@ -75,7 +75,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
             {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 상세정보 */}
             <ScrollArea
               ref={viewportRef}
-              className="h-[calc(100dvh-3rem-1px)] px-4 pt-0 pb-16 t:h-[calc(100vh-var(--header-t-h)-6rem)] t:pt-4 t:pb-0 d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
+              className="h-[calc(100dvh-3rem-1px)] px-4 pt-0 pb-12 t:h-[calc(100vh-var(--header-t-h)-6rem)] t:pt-4 t:pb-0 d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
               onScroll={(e) => {
                 if (e.currentTarget.scrollTop > 8 && !scrolled) {
                   setScrolled(true);
