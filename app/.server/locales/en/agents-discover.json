@@ -45,11 +45,17 @@
       "x402": "Supports HTTP 402 payment requests.\nEnables per-request micropayments."
     },
     "capabilities": {
-      "heading": "⚙️ Agent Services",
+      "heading": "⚙️ Services",
       "viewDetails": "View Details",
       "domains": "Domains",
       "capabilities": "Capabilities",
       "notYetSpecified": "Not yet specified"
+    },
+    "latestReviews": {
+      "heading": "💬 Reviews",
+      "viewAll": "View All",
+      "seeOnExplorer": "See on Explorer",
+      "seeTranslation": "See Translation"
     }
   }
 }

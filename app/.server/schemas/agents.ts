@@ -78,3 +78,32 @@ export const erc8004ListSchema = {
 } as const;
 
 export type Erc8004ListSchema = FromSchema<typeof erc8004ListSchema>;
+
+export const erc8004FeedbacksListSchema = {
+  type: 'object',
+  properties: {
+    includeComment: {
+      type: 'boolean',
+      description: '댓글 포함 여부',
+    },
+    orderBy: {
+      type: 'string',
+      enum: [OrderBy.DESC, OrderBy.ASC, OrderBy.HIGHEST_SCORE, OrderBy.LOWEST_SCORE],
+      description: '정렬 기준',
+    },
+    limit: {
+      type: 'number',
+      minimum: 1,
+      maximum: 100,
+      description: '페이지당 아이템 수',
+    },
+    cursor: {
+      type: 'string',
+      description: '다음페이지 커서',
+    },
+  },
+  required: [],
+  additionalProperties: true,
+} as const;
+
+export type Erc8004FeedbacksListSchema = FromSchema<typeof erc8004FeedbacksListSchema>;

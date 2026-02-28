@@ -88,7 +88,7 @@ export default function NetworkIcon({ network, className }: Props) {
           <NetworkSvg
             network={network}
             className={cn(
-              'absolute inset-[1px] rounded-full [&>svg]:grayscale [&>svg]:filter',
+              'absolute inset-px rounded-full [&>svg]:grayscale [&>svg]:filter',
             )}
           />
         </div>

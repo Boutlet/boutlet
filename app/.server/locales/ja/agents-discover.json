@@ -45,11 +45,17 @@
       "x402": "HTTP 402ベースのオンチェーン支払いをサポートします。\nリクエスト単位のマイクロペイメントが可能です。"
     },
     "capabilities": {
-      "heading": "⚙️ エージェントサービス",
+      "heading": "⚙️ サービス",
       "viewDetails": "詳細を見る",
       "domains": "取り扱い分野",
       "capabilities": "提供するサービス",
-      "notYetSpecified": "아직 등록되지 않았습니다"
+      "notYetSpecified": "まだ登録されていません"
+    },
+    "latestReviews": {
+      "heading": "💬 レビュー",
+      "viewAll": "すべて見る",
+      "seeOnExplorer": "エクスプローラーで見る",
+      "seeTranslation": "翻訳して見る"
     }
   }
 }

@@ -302,6 +302,8 @@ export enum OrderBy {
   PLATFORM_SCORE = 'platform-score', // 플랫폼 점수순
   LIFETIME_AVG_SCORE = 'lifetime-avg-score', // 평점순
   FEEDBACK_COUNT = 'feedback-count', // 피드백 수순
+  HIGHEST_SCORE = 'highest-score', // 점수 높은 순
+  LOWEST_SCORE = 'lowest-score', // 점수 낮은 순
 }
 
 // * Validity Status

@@ -111,9 +111,7 @@ export default memo(function AgentIdentity({ agent }: Props) {
                         className="text-muted-foreground"
                       />
                     </TooltipTrigger>
-                    <TooltipContent side="bottom" className="hidden @4xl:block">
-                      {t.links[link.name]}
-                    </TooltipContent>
+                    <TooltipContent side="top">{t.links[link.name]}</TooltipContent>
                   </Tooltip>
                 ))}
               </TooltipProvider>

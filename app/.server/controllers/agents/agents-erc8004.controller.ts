@@ -1,9 +1,17 @@
 import type { LoaderFunctionArgs } from 'react-router';
 
 import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
-import { type Erc8004ListSchema, erc8004ListSchema } from '~/.server/schemas/agents';
+import {
+  type Erc8004FeedbacksListSchema,
+  erc8004FeedbacksListSchema,
+  type Erc8004ListSchema,
+  erc8004ListSchema,
+} from '~/.server/schemas/agents';
 import { OrderBy } from '~/common/constants';
-import { fetchErc8004AgentsList } from '~/lib/warehouse/warehouse-agents';
+import {
+  fetchErc8004AgentsList,
+  fetchErc8004FeedbacksList,
+} from '~/lib/warehouse/warehouse-agents';
 
 export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) => {
   try {
@@ -23,6 +31,35 @@ export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) =
       limit: limit || 30,
       cursor,
       keyword,
+    });
+  } catch (error) {
+    return handleServerError(error);
+  }
+};
+
+export const erc8004FeedbacksListLoader = async ({
+  params,
+  request,
+}: LoaderFunctionArgs) => {
+  try {
+    const { id } = params;
+    const { includeComment, orderBy, limit, cursor } =
+      validateSearchParams<Erc8004FeedbacksListSchema>(
+        request,
+        erc8004FeedbacksListSchema,
+      );
+    const orderByValue =
+      orderBy === OrderBy.HIGHEST_SCORE
+        ? 'highestScore'
+        : orderBy === OrderBy.LOWEST_SCORE
+          ? 'lowestScore'
+          : orderBy || OrderBy.DESC;
+    return fetchErc8004FeedbacksList({
+      agentId: id!,
+      includeComment,
+      orderBy: orderByValue,
+      limit: limit || 30,
+      cursor,
     });
   } catch (error) {
     return handleServerError(error);

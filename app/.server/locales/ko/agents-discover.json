@@ -50,6 +50,12 @@
       "domains": "다루는 분야",
       "capabilities": "제공하는 서비스",
       "notYetSpecified": "아직 등록되지 않았습니다"
+    },
+    "latestReviews": {
+      "heading": "💬 최근 리뷰",
+      "viewAll": "모든 리뷰 보기",
+      "seeOnExplorer": "탐색기에서 보기",
+      "seeTranslation": "번역해서 보기"
     }
   }
 }

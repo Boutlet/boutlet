@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import useEasyFetcher from '~/hooks/use-easy-fetcher';
 // import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { loader } from '~/routes/apis/agents/erc8004-feedbacks';
 import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/components/crypto-dialog';
 
 import { parseAgentServices } from '../../../utils/agent-services-parser/agent-services-parser';
@@ -43,21 +45,41 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
 
   // * 상세 정보 탭
   const store = useAgentDetailsStore();
+  const { fetcher: latestCommentsFetcher } = useEasyFetcher<typeof loader>((data) => {
+    if ('error' in data) return console.error(data.error.message);
+    if (data.items) {
+      store.setLatestComments(data.items);
+    }
+  });
+  const { fetcher: latestFeedbacksFetcher } = useEasyFetcher<typeof loader>((data) => {
+    if ('error' in data) return console.error(data.error.message);
+    if (data.items) {
+      store.setLatestFeedbacks(data.items);
+    }
+  });
   useEffect(() => {
     if (agent) {
       store.setAgent(agent);
       store.setParsedServices(parseAgentServices(agent.services));
+      latestCommentsFetcher.load(
+        `/api/agents/erc8004/${agent.id}/feedbacks?limit=10&includeComment=true`,
+      );
+      latestFeedbacksFetcher.load(`/api/agents/erc8004/${agent.id}/feedbacks?limit=10`);
     } else {
+      store.setDetailsTab(DetailsTab.OVERVIEW);
       store.setAgent(null);
       store.setParsedServices(null);
+      store.setLatestComments(null);
+      store.setLatestFeedbacks(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent]);
 
   // ? Debug
   useEffect(() => {
-    // console.log('agent', agent);
-  }, [agent]);
+    // console.log('latestComments', store.latestComments);
+    // console.log('latestFeedbacks', store.latestFeedbacks);
+  }, [store.latestComments, store.latestFeedbacks]);
 
   return (
     <CryptoDialog open={open} onClose={onClose}>
