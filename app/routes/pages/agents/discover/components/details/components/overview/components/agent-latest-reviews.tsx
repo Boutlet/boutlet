@@ -13,6 +13,7 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from '~/components/ui/preview-card';
+import { Skeleton } from '~/components/ui/skeleton';
 import { StarRating } from '~/components/ui/star-rating';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
@@ -63,6 +64,8 @@ export default function AgentLatestReviews({ agent, className }: Props) {
             {latestFeedbacks?.map((feedback) => (
               <FeedbackItem key={feedback.id} feedback={feedback} language={language} />
             ))}
+            {latestFeedbacks === null &&
+              Array.from({ length: 5 }).map((_, i) => <FeedbackSkeleton key={i} />)}
           </DragScroll>
         </div>
       </div>
@@ -217,4 +220,21 @@ function TranslatedComment({ comment, language }: TranslatedCommentProps) {
   const [translated] = useCachedTranslate(comment, language !== Language.EN && language);
 
   return <p>{translated}</p>;
+}
+
+function FeedbackSkeleton() {
+  return (
+    <div className="flex h-40 w-68 shrink-0 flex-col items-start justify-start gap-2 overflow-hidden rounded-xl bg-accent/40 px-5 py-6 @2xl:w-76">
+      <div className="w-full">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Skeleton className="mt-0.5 h-4.5 w-30 rounded-md bg-muted/80" />
+          </div>
+        </div>
+      </div>
+      <Skeleton className="mt-0.5 h-4 w-17 rounded-md bg-muted/80" />
+      <Skeleton className="mt-1 h-5 w-full rounded-md bg-muted/80" />
+      <Skeleton className="h-5 w-3/4 rounded-md bg-muted/80" />
+    </div>
+  );
 }
