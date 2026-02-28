@@ -70,15 +70,15 @@ export default memo(function AgentDesc({ agent, className }: Props) {
           <PreviewCardTrigger
             render={(props) => (
               <p
-                className="mt-2 hidden text-sm text-muted-foreground @4xl:line-clamp-5 @4xl:block"
                 {...props}
+                className="mt-2 line-clamp-5 hidden text-sm text-muted-foreground @4xl:[display:-webkit-box]"
               >
                 {description}
               </p>
             )}
           />
-          <PreviewCardContent className="min-w-120">
-            <p>{description}</p>
+          <PreviewCardContent className="min-w-120 p-6">
+            <p className="text-[15px]">{description}</p>
           </PreviewCardContent>
         </PreviewCard>
         <p className="mt-2 block text-sm text-muted-foreground @4xl:hidden">
