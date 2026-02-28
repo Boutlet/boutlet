@@ -66,6 +66,11 @@ export default function AgentLatestReviews({ agent, className }: Props) {
             ))}
             {latestFeedbacks === null &&
               Array.from({ length: 5 }).map((_, i) => <FeedbackSkeleton key={i} />)}
+            {latestFeedbacks?.length === 0 && (
+              <p className="grid h-30 w-full place-items-center text-sm text-muted-foreground/80">
+                {t.overview.capabilities.notYetSpecified}
+              </p>
+            )}
           </DragScroll>
         </div>
       </div>

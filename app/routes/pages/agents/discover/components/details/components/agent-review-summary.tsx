@@ -40,7 +40,9 @@ export default memo(function AgentReviewSummary({ agent }: Props) {
       {reviewSummary && summaryText ? (
         <p>{summaryText}</p>
       ) : (
-        <p className="text-sm text-muted-foreground/80 italic">{t.noAiFeedbackReview}</p>
+        <p className="grid h-15 w-full place-items-center text-sm text-muted-foreground/70">
+          {t.noAiFeedbackReview}
+        </p>
       )}
       {topics.length > 0 && (
         <div className="mt-5 space-y-4 rounded-xl border bg-background/60 p-4 @4xl:px-5.5 @4xl:py-5">
