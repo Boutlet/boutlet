@@ -41,7 +41,7 @@ export default function AgentCapabilities({ agent: _agent, className }: Props) {
         </h2>
         <Button
           variant="ghost"
-          size="sm"
+          size="xs"
           onClick={() => setDetailsTab(DetailsTab.SERVICES)}
         >
           {t.overview.capabilities.viewDetails}

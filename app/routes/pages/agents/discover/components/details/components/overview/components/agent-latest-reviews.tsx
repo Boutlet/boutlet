@@ -47,7 +47,7 @@ export default function AgentLatestReviews({ agent, className }: Props) {
         </h2>
         <Button
           variant="ghost"
-          size="sm"
+          size="xs"
           onClick={() => setDetailsTab(DetailsTab.REVIEWS)}
         >
           {t.overview.latestReviews.viewAll}
@@ -146,7 +146,7 @@ function FeedbackItem({ feedback, language, onClick, className }: FeedbackItemPr
                 </p>
               )}
             />
-            <PreviewCardContent className="min-w-90 p-6">
+            <PreviewCardContent className="min-w-[calc(100dvw-1rem)] p-5 t:min-w-90 t:p-6">
               <div className="flex items-center gap-1.5">
                 <StarRating
                   score={feedback.normalizedScore ?? 0}
