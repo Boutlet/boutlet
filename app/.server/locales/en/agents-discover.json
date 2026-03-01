@@ -55,7 +55,8 @@
       "heading": "💬 Reviews",
       "viewAll": "View All",
       "seeOnExplorer": "See on Explorer",
-      "seeTranslation": "See Translation"
+      "seeTranslation": "See Translation",
+      "noReviews": "No reviews yet"
     }
   },
   "reviewsTab": {

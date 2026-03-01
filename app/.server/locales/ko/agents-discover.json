@@ -55,7 +55,8 @@
       "heading": "💬 최근 리뷰",
       "viewAll": "모든 리뷰 보기",
       "seeOnExplorer": "탐색기에서 확인",
-      "seeTranslation": "번역해서 보기"
+      "seeTranslation": "번역해서 보기",
+      "noReviews": "리뷰가 아직 없습니다"
     }
   },
   "reviewsTab": {

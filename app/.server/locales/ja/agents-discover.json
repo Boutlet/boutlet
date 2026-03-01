@@ -55,7 +55,8 @@
       "heading": "💬 レビュー",
       "viewAll": "すべて見る",
       "seeOnExplorer": "エクスプローラーで見る",
-      "seeTranslation": "翻訳して見る"
+      "seeTranslation": "翻訳して見る",
+      "noReviews": "まだレビューがありません"
     }
   },
   "reviewsTab": {
