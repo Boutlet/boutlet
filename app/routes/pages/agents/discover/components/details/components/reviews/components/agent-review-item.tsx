@@ -97,7 +97,7 @@ export default function AgentReviewItem({
               {language !== Language.EN && !isTranslated && (
                 <p
                   role="button"
-                  className="mt-1 cursor-default py-1 text-[13px] text-brand/90 select-none hover:underline"
+                  className="mt-1 inline-block cursor-default py-1 text-[13px] text-brand/90 select-none hover:underline"
                   onClick={() => setIsTranslated(true)}
                 >
                   {t.overview.latestReviews.seeTranslation}

@@ -193,7 +193,7 @@ function FeedbackItem({ feedback, language, onClick, className }: FeedbackItemPr
               {language !== Language.EN && !isTranslated && (
                 <p
                   role="button"
-                  className="mt-1 cursor-default py-1 text-sm text-brand select-none hover:underline"
+                  className="mt-1 inline-block cursor-default py-1 text-sm text-brand select-none hover:underline"
                   onClick={() => setIsTranslated(true)}
                 >
                   {t.overview.latestReviews.seeTranslation}
