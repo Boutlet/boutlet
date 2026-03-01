@@ -57,5 +57,8 @@
       "seeOnExplorer": "エクスプローラーで見る",
       "seeTranslation": "翻訳して見る"
     }
+  },
+  "reviewsTab": {
+    "totalReviews": "合計 {{count}} 件のレビュー"
   }
 }

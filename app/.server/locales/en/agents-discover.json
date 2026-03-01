@@ -57,5 +57,8 @@
       "seeOnExplorer": "See on Explorer",
       "seeTranslation": "See Translation"
     }
+  },
+  "reviewsTab": {
+    "totalReviews": "Total {{count}} reviews"
   }
 }

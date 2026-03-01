@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { OrderBy } from '~/common/constants';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import type { Erc8004Feedback } from '~/lib/warehouse/types/warehouse-feedback';
 import type { ParsedCapabilities } from '~/routes/pages/agents/utils/agent-services-parser/parser.types';
@@ -23,6 +24,11 @@ interface AgentDetailsStore {
   setLatestComments: (comments: Erc8004Feedback[] | null) => void;
   latestFeedbacks: Erc8004Feedback[] | null;
   setLatestFeedbacks: (feedbacks: Erc8004Feedback[] | null) => void;
+  feedbacks: Erc8004Feedback[] | null;
+  setFeedbacks: (feedbacks: Erc8004Feedback[] | null) => void;
+  addFeedbacks: (feedbacks: Erc8004Feedback[]) => void;
+  feedbackOrderBy: OrderBy;
+  setFeedbackOrderBy: (orderBy: OrderBy) => void;
 }
 
 export const useAgentDetailsStore = create<AgentDetailsStore>((set) => ({
@@ -36,4 +42,12 @@ export const useAgentDetailsStore = create<AgentDetailsStore>((set) => ({
   setLatestComments: (comments) => set(() => ({ latestComments: comments })),
   latestFeedbacks: null,
   setLatestFeedbacks: (feedbacks) => set(() => ({ latestFeedbacks: feedbacks })),
+  feedbacks: null,
+  setFeedbacks: (feedbacks) => set(() => ({ feedbacks })),
+  addFeedbacks: (feedbacks) =>
+    set((state) => ({
+      feedbacks: state.feedbacks ? [...state.feedbacks, ...feedbacks] : feedbacks,
+    })),
+  feedbackOrderBy: OrderBy.DESC,
+  setFeedbackOrderBy: (orderBy) => set(() => ({ feedbackOrderBy: orderBy })),
 }));
