@@ -169,21 +169,7 @@ function FeedbackItem({ feedback, language, onClick, className }: FeedbackItemPr
               <time className="mt-1 text-xs text-muted-foreground">
                 {getTimeAgo(feedback.blockTime, language)}
               </time>
-              {(feedback.tag1?.key || feedback.tag2?.key) && (
-                <div className="my-3 flex gap-2">
-                  {feedback.tag1?.key && (
-                    <Badge variant="secondary">
-                      {formatTagKeyLabel(feedback.tag1.key)}
-                    </Badge>
-                  )}
-                  {feedback.tag2?.key && (
-                    <Badge variant="secondary">
-                      {formatTagKeyLabel(feedback.tag2.key)}
-                    </Badge>
-                  )}
-                </div>
-              )}
-              <p className="text-left text-[15px] font-normal whitespace-pre-wrap text-foreground/80">
+              <p className="mt-3 text-left text-[15px] font-normal whitespace-pre-wrap text-foreground/80">
                 {isTranslated ? (
                   <TranslatedComment comment={feedback.comment} language={language} />
                 ) : (
@@ -198,6 +184,20 @@ function FeedbackItem({ feedback, language, onClick, className }: FeedbackItemPr
                 >
                   {t.overview.latestReviews.seeTranslation}
                 </p>
+              )}
+              {(feedback.tag1?.key || feedback.tag2?.key) && (
+                <div className="mt-3.5 flex gap-2">
+                  {feedback.tag1?.key && (
+                    <Badge variant="secondary">
+                      {formatTagKeyLabel(feedback.tag1.key)}
+                    </Badge>
+                  )}
+                  {feedback.tag2?.key && (
+                    <Badge variant="secondary">
+                      {formatTagKeyLabel(feedback.tag2.key)}
+                    </Badge>
+                  )}
+                </div>
               )}
             </PreviewCardContent>
           </PreviewCard>
