@@ -114,13 +114,13 @@ export default function AgentsDiscoverPage() {
         keyword: queries.keyword,
         networks: queries.networks,
         // group: queries.group,
-        limit: 30,
+        limit: 40,
       });
       fetcher.load(`/api/agents/erc8004?${query}`);
     },
     {
       threshold: 1,
-      rootMargin: '1000px',
+      rootMargin: '50px',
     },
   );
 
@@ -247,8 +247,8 @@ export default function AgentsDiscoverPage() {
               />
             ))}
             {(!erc8004Agents || isLoading) &&
-              Array.from({ length: 30 }).map((_, i) => <Erc8004AgentSkeleton key={i} />)}
-            {cursor && <div ref={observerTarget} />}
+              Array.from({ length: 40 }).map((_, i) => <Erc8004AgentSkeleton key={i} />)}
+            {cursor && <div ref={observerTarget} className="relative bottom-300" />}
           </CryptoGrid>
         </Freeze>
         {paused && (

@@ -38,7 +38,7 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
       orderBy: orderByValue,
       network: networks,
       keyword,
-      limit: 40,
+      limit: 60,
     }),
     details: itemDetails,
   };

@@ -27,6 +27,8 @@ interface AgentDetailsStore {
   feedbacks: Erc8004Feedback[] | null;
   setFeedbacks: (feedbacks: Erc8004Feedback[] | null) => void;
   addFeedbacks: (feedbacks: Erc8004Feedback[]) => void;
+  feedbacksCursor: string | null;
+  setFeedbacksCursor: (cursor: string | null) => void;
   feedbackOrderBy: OrderBy;
   setFeedbackOrderBy: (orderBy: OrderBy) => void;
 }
@@ -48,6 +50,8 @@ export const useAgentDetailsStore = create<AgentDetailsStore>((set) => ({
     set((state) => ({
       feedbacks: state.feedbacks ? [...state.feedbacks, ...feedbacks] : feedbacks,
     })),
+  feedbacksCursor: null,
+  setFeedbacksCursor: (cursor) => set(() => ({ feedbacksCursor: cursor })),
   feedbackOrderBy: OrderBy.DESC,
   setFeedbackOrderBy: (orderBy) => set(() => ({ feedbackOrderBy: orderBy })),
 }));

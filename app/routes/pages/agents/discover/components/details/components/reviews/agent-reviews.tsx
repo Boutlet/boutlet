@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
+import useObserver from '~/hooks/use-observer';
 import { formatQuery, interpolate, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import type { loader } from '~/routes/apis/agents/erc8004-feedbacks';
@@ -17,26 +18,59 @@ interface Props {
 
 export default function AgentReviews({ agent }: Props) {
   const { t } = useAgentsDiscoverLoaderData();
-  const { feedbacks, setFeedbacks, feedbackOrderBy } = useAgentDetailsStore();
+  const {
+    feedbacks,
+    setFeedbacks,
+    addFeedbacks,
+    feedbacksCursor,
+    setFeedbacksCursor,
+    feedbackOrderBy,
+  } = useAgentDetailsStore();
   const [language] = useLanguage();
 
-  const { fetcher } = useEasyFetcher<typeof loader>((data) => {
+  const { fetcher: initializeFetcher } = useEasyFetcher<typeof loader>((data) => {
     if ('error' in data) return console.error(data.error.message);
     if (data.items) {
       setFeedbacks(data.items);
+      setFeedbacksCursor(data.cursor || null);
     }
   });
   useEffect(() => {
     setFeedbacks(null);
     if (agent) {
       const query = formatQuery({
-        limit: 30,
+        limit: 60,
         orderBy: feedbackOrderBy,
       });
-      fetcher.load(`/api/agents/erc8004/${agent.id}/feedbacks?${query}`);
+      initializeFetcher.load(`/api/agents/erc8004/${agent.id}/feedbacks?${query}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent, feedbackOrderBy]);
+
+  // * 무한 스크롤
+  const { fetcher: moreFetcher, isLoading } = useEasyFetcher<typeof loader>((data) => {
+    if ('error' in data) return console.error(data.error.message);
+    if (data.items) {
+      addFeedbacks(data.items);
+      setFeedbacksCursor(data.cursor || null);
+    }
+  });
+  const { observerTarget } = useObserver(
+    feedbacks ?? [],
+    () => {
+      const query = formatQuery({
+        cursor: feedbacksCursor,
+        orderBy: feedbackOrderBy,
+        // group: queries.group,
+        limit: 40,
+      });
+      moreFetcher.load(`/api/agents/erc8004/${agent.id}/feedbacks?${query}`);
+    },
+    {
+      threshold: 1,
+      rootMargin: '50px',
+    },
+  );
 
   return (
     <div className="min-h-100">
@@ -54,8 +88,9 @@ export default function AgentReviews({ agent }: Props) {
         {feedbacks?.map((feedback) => (
           <AgentReviewItem key={feedback.id} feedback={feedback} language={language} />
         ))}
-        {feedbacks === null &&
+        {(feedbacks === null || isLoading) &&
           Array.from({ length: 5 }).map((_, i) => <ReviewSkeleton key={i} />)}
+        {feedbacksCursor && <div ref={observerTarget} className="relative bottom-150" />}
         {feedbacks?.length === 0 && (
           <p className="grid h-30 w-full place-items-center text-sm text-muted-foreground/80">
             {t.overview.capabilities.notYetSpecified}

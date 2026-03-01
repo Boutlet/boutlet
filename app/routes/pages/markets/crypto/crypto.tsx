@@ -188,7 +188,7 @@ export default function CryptoPage() {
         keyword: queries.keyword,
         networks: queries.networks,
         group: queries.group,
-        limit: 30,
+        limit: 40,
       });
       fetcher.load(`/api/markets/asset-stats?${query}`);
     },
@@ -398,8 +398,8 @@ export default function CryptoPage() {
               />
             ))}
             {(!cryptoInitialized || !tickersInitialized || isLoading) &&
-              Array.from({ length: 30 }).map((_, i) => <CryptoSkeleton key={i} />)}
-            {cursor && <div ref={observerTarget} />}
+              Array.from({ length: 40 }).map((_, i) => <CryptoSkeleton key={i} />)}
+            {cursor && <div ref={observerTarget} className="relative bottom-150" />}
           </CryptoGrid>
         </Freeze>
         {paused && (

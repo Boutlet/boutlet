@@ -28,7 +28,7 @@ export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) =
     return fetchErc8004AgentsList({
       orderBy: orderByValue,
       network: networks ? networks[0] : undefined,
-      limit: limit || 30,
+      limit: limit || 40,
       cursor,
       keyword,
     });
@@ -58,7 +58,7 @@ export const erc8004FeedbacksListLoader = async ({
       agentId: id!,
       includeComment,
       orderBy: orderByValue,
-      limit: limit || 30,
+      limit: limit || 40,
       cursor,
     });
   } catch (error) {

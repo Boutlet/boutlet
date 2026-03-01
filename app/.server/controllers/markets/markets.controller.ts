@@ -38,7 +38,7 @@ export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
   const crypto = assetWithBookmarks({
     request,
     orderBy,
-    limit: DEFAULT_LIMIT,
+    limit: 60,
     keyword,
     networks,
     group,

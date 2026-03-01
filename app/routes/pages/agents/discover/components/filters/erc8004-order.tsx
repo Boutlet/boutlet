@@ -18,7 +18,7 @@ interface Props {
   className?: string;
 }
 
-export default function CryptoOrder({ className }: Props) {
+export default function Erc8004Order({ className }: Props) {
   const { t } = useRootLoaderData();
   const [queries, setQueries] = useQueries<{ orderBy?: OrderBy }>();
 

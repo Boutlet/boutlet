@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { OrderBy } from '~/common/constants';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -72,6 +73,8 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
       store.setParsedServices(null);
       store.setLatestComments(null);
       store.setLatestFeedbacks(null);
+      store.setFeedbacks(null);
+      store.setFeedbackOrderBy(OrderBy.DESC);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent]);
