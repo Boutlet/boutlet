@@ -187,6 +187,13 @@ export default function AgentsDiscoverPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDetails]);
 
+  // * 페이지 바뀔 때 상세 다이얼로그 닫기
+  useEffect(() => {
+    return () => {
+      handleClose();
+    };
+  }, [handleClose]);
+
   // ? 디버그
   useEffect(() => {
     // console.log('erc8004Agents', erc8004Agents);

@@ -317,6 +317,13 @@ export default function CryptoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDetails, tickersInitialized]);
 
+  // * 페이지 바뀔 때 상세 다이얼로그 닫기
+  useEffect(() => {
+    return () => {
+      handleClose();
+    };
+  }, [handleClose]);
+
   return (
     <div className="relative pb-8">
       <CryptoDetails

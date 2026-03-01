@@ -17,6 +17,7 @@ import AgentIdentity from './components/agent-identity';
 import AgentReviewSummary from './components/agent-review-summary';
 import AgentScore from './components/agent-score';
 import AgentOverview from './components/overview/agent-overview';
+import AgentReviews from './components/reviews/agent-reviews';
 import { DetailsTab, useAgentDetailsStore } from './stores/use-agent-details-store';
 
 interface Props {
@@ -172,7 +173,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                     >
                       <BlurFadeInContent>
-                        <div className="h-100">REVIEWS</div>
+                        <AgentReviews agent={agent} />
                       </BlurFadeInContent>
                     </TabsContent>
 
