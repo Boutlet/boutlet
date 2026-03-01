@@ -36,10 +36,19 @@ export default function AgentContractInfo({ agent, className }: Props) {
           </Badge>
         </AgentInfoRow>
         <AgentInfoRow label={t.metadata.agentUri} className="mb-4 @2xl:mb-0">
-          {agent.agentUri.startsWith('http') ? (
-            <ExternalLink>{agent.agentUri}</ExternalLink>
+          {agent.agentUri.startsWith('http') ||
+          agent.agentUri.startsWith('data:application/json;') ? (
+            <ExternalLink url={agent.agentUri}>
+              {agent.agentUri.length > 200
+                ? `${agent.agentUri.slice(0, 200)}...`
+                : agent.agentUri}
+            </ExternalLink>
           ) : (
-            <p className="wrap-break-word whitespace-normal">{agent.agentUri}</p>
+            <p className="wrap-break-word whitespace-normal">
+              {agent.agentUri.length > 200
+                ? `${agent.agentUri.slice(0, 200)}...`
+                : agent.agentUri}
+            </p>
           )}
         </AgentInfoRow>
         <AgentInfoRow label={t.metadata.owner} className="mb-4 @2xl:mb-0">

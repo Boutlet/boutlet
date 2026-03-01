@@ -4,13 +4,14 @@ import { cn } from '~/lib/utils';
 
 interface ExternalLinkProps {
   children: React.ReactNode;
+  url?: string;
   className?: string;
 }
 
-export default function ExternalLink({ children, className }: ExternalLinkProps) {
+export default function ExternalLink({ children, url, className }: ExternalLinkProps) {
   return (
     <a
-      href={children as string}
+      href={url || (children as string)}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
