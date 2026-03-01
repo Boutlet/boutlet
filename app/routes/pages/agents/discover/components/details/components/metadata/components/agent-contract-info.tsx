@@ -5,7 +5,7 @@ import { getTimeAgo } from '~/lib/date';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import useAgentsDiscoverLoaderData from '~/routes/pages/agents/discover/hooks/use-agents-discover-loader-data';
 
-import CopyAddress from './agent-copy-address';
+import CopyAddress, { CopyDataUri } from './agent-copy-address';
 import ExternalLink from './agent-external-link';
 import AgentInfoRow from './agent-info-row';
 
@@ -36,13 +36,14 @@ export default function AgentContractInfo({ agent, className }: Props) {
           </Badge>
         </AgentInfoRow>
         <AgentInfoRow label={t.metadata.agentUri} className="mb-4 @2xl:mb-0">
-          {agent.agentUri.startsWith('http') ||
-          agent.agentUri.startsWith('data:application/json;') ? (
+          {agent.agentUri.startsWith('http') ? (
             <ExternalLink url={agent.agentUri}>
               {agent.agentUri.length > 200
                 ? `${agent.agentUri.slice(0, 200)}...`
                 : agent.agentUri}
             </ExternalLink>
+          ) : agent.agentUri.startsWith('data:') ? (
+            <CopyDataUri uri={agent.agentUri} />
           ) : (
             <p className="wrap-break-word whitespace-normal">
               {agent.agentUri.length > 200
