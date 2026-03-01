@@ -61,5 +61,28 @@
   },
   "reviewsTab": {
     "totalReviews": "총 {{count}}개의 리뷰"
+  },
+  "metadata": {
+    "contract": "스마트계약",
+    "blockchain": "블록체인",
+    "agentId": "에이전트 ID",
+    "agentUri": "에이전트 URI",
+    "owner": "소유자",
+    "identityRegistry": "등록 스마트계약",
+    "reputationRegistry": "평판 스마트계약",
+    "timestamp": "등록 시간",
+    "metadata": "메타데이터",
+    "name": "이름",
+    "type": "타입",
+    "agentWallet": "에이전트 지갑",
+    "active": "활성 상태",
+    "x402Support": "x402 지원",
+    "website": "웹사이트",
+    "email": "이메일",
+    "services": "서비스",
+    "supportedTrust": "지원되는 신뢰 방식",
+    "description": "설명",
+    "supported": "지원",
+    "notSupported": "미지원"
   }
 }

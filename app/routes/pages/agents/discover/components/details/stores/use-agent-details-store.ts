@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 
 import { OrderBy } from '~/common/constants';
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type {
+  Erc8004Agent,
+  Erc8004AgentMetadata,
+} from '~/lib/warehouse/types/warehouse-agents.types';
 import type { Erc8004Feedback } from '~/lib/warehouse/types/warehouse-feedback';
 import type { ParsedCapabilities } from '~/routes/pages/agents/utils/agent-services-parser/parser.types';
 
@@ -31,6 +34,10 @@ interface AgentDetailsStore {
   setFeedbacksCursor: (cursor: string | null) => void;
   feedbackOrderBy: OrderBy;
   setFeedbackOrderBy: (orderBy: OrderBy) => void;
+  metadata: Erc8004AgentMetadata | null;
+  setMetadata: (metadata: Erc8004AgentMetadata | null) => void;
+
+  clear: () => void;
 }
 
 export const useAgentDetailsStore = create<AgentDetailsStore>((set) => ({
@@ -54,4 +61,19 @@ export const useAgentDetailsStore = create<AgentDetailsStore>((set) => ({
   setFeedbacksCursor: (cursor) => set(() => ({ feedbacksCursor: cursor })),
   feedbackOrderBy: OrderBy.DESC,
   setFeedbackOrderBy: (orderBy) => set(() => ({ feedbackOrderBy: orderBy })),
+  metadata: null,
+  setMetadata: (metadata) => set(() => ({ metadata })),
+
+  clear: () =>
+    set(() => ({
+      agent: null,
+      parsedServices: null,
+      detailsTab: DetailsTab.OVERVIEW,
+      latestComments: null,
+      latestFeedbacks: null,
+      feedbacks: null,
+      feedbacksCursor: null,
+      feedbackOrderBy: OrderBy.DESC,
+      metadata: null,
+    })),
 }));

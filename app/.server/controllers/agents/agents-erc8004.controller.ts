@@ -11,9 +11,10 @@ import { OrderBy } from '~/common/constants';
 import {
   fetchErc8004AgentsList,
   fetchErc8004FeedbacksList,
+  fetchErc8004Metadata,
 } from '~/lib/warehouse/warehouse-agents';
 
-export const Erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) => {
+export const erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { orderBy, networks, limit, cursor, keyword } =
       validateSearchParams<Erc8004ListSchema>(request, erc8004ListSchema);
@@ -61,6 +62,15 @@ export const erc8004FeedbacksListLoader = async ({
       limit: limit || 40,
       cursor,
     });
+  } catch (error) {
+    return handleServerError(error);
+  }
+};
+
+export const erc8004MetadataLoader = async ({ params }: LoaderFunctionArgs) => {
+  try {
+    const { id } = params;
+    return fetchErc8004Metadata(id);
   } catch (error) {
     return handleServerError(error);
   }

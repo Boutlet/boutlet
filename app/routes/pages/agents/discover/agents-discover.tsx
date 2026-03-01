@@ -16,7 +16,7 @@ import useQueries from '~/hooks/use-queries';
 import { mergeMeta } from '~/lib/meta';
 import { formatQuery } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
-import type { loader as erc8004AgentsListLoader } from '~/routes/apis/agents/erc8004-agents';
+import type { loader as erc8004AgentsListLoader } from '~/routes/apis/agents/erc8004-agents-list';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
 import CryptoGrid from '../../markets/crypto/components/grid/crypto-grid';

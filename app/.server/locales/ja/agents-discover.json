@@ -61,5 +61,28 @@
   },
   "reviewsTab": {
     "totalReviews": "合計 {{count}} 件のレビュー"
+  },
+  "metadata": {
+    "contract": "スマートコントラクト",
+    "blockchain": "ブロックチェーン",
+    "agentId": "エージェント ID",
+    "agentUri": "エージェント URI",
+    "owner": "所有者",
+    "identityRegistry": "登録スマートコントラクト",
+    "reputationRegistry": "評判スマートコントラクト",
+    "timestamp": "登録時間",
+    "metadata": "メタデータ",
+    "name": "名前",
+    "type": "タイプ",
+    "agentWallet": "エージェントウォレット",
+    "active": "アクティブ状態",
+    "x402Support": "x402サポート",
+    "website": "ウェブサイト",
+    "email": "メール",
+    "services": "サービス",
+    "supportedTrust": "サポートされている信頼",
+    "description": "説明",
+    "supported": "サポート",
+    "notSupported": "未サポート"
   }
 }

@@ -61,5 +61,28 @@
   },
   "reviewsTab": {
     "totalReviews": "Total {{count}} reviews"
+  },
+  "metadata": {
+    "contract": "Contract",
+    "blockchain": "Blockchain",
+    "agentId": "Agent ID",
+    "agentUri": "Agent URI",
+    "owner": "Owner",
+    "identityRegistry": "Identity Registry",
+    "reputationRegistry": "Reputation Registry",
+    "timestamp": "Timestamp",
+    "metadata": "Metadata",
+    "name": "Name",
+    "type": "Type",
+    "agentWallet": "Agent Wallet",
+    "active": "Active",
+    "x402Support": "x402 Support",
+    "website": "Website",
+    "email": "Email",
+    "services": "Services",
+    "supportedTrust": "Supported Trust",
+    "description": "Description",
+    "supported": "Supported",
+    "notSupported": "Not Supported"
   }
 }

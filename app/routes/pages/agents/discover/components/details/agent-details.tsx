@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { OrderBy } from '~/common/constants';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-// import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
-import type { loader } from '~/routes/apis/agents/erc8004-feedbacks';
+import type { loader } from '~/routes/apis/agents/erc8004-feedbacks-list';
 import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/components/crypto-dialog';
 
 import { parseAgentServices } from '../../../utils/agent-services-parser/agent-services-parser';
@@ -17,6 +15,7 @@ import AgentDesc from './components/agent-desc';
 import AgentIdentity from './components/agent-identity';
 import AgentReviewSummary from './components/agent-review-summary';
 import AgentScore from './components/agent-score';
+import AgentMetadata from './components/metadata/agent-metadata';
 import AgentOverview from './components/overview/agent-overview';
 import AgentReviews from './components/reviews/agent-reviews';
 import { DetailsTab, useAgentDetailsStore } from './stores/use-agent-details-store';
@@ -47,12 +46,12 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
 
   // * 상세 정보 탭
   const store = useAgentDetailsStore();
-  const { fetcher: latestCommentsFetcher } = useEasyFetcher<typeof loader>((data) => {
-    if ('error' in data) return console.error(data.error.message);
-    if (data.items) {
-      store.setLatestComments(data.items);
-    }
-  });
+  // const { fetcher: latestCommentsFetcher } = useEasyFetcher<typeof loader>((data) => {
+  //   if ('error' in data) return console.error(data.error.message);
+  //   if (data.items) {
+  //     store.setLatestComments(data.items);
+  //   }
+  // });
   const { fetcher: latestFeedbacksFetcher } = useEasyFetcher<typeof loader>((data) => {
     if ('error' in data) return console.error(data.error.message);
     if (data.items) {
@@ -63,27 +62,20 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
     if (agent) {
       store.setAgent(agent);
       store.setParsedServices(parseAgentServices(agent.services));
-      latestCommentsFetcher.load(
-        `/api/agents/erc8004/${agent.id}/feedbacks?limit=10&includeComment=true`,
-      );
+      // latestCommentsFetcher.load(
+      //   `/api/agents/erc8004/${agent.id}/feedbacks?limit=10&includeComment=true`,
+      // );
       latestFeedbacksFetcher.load(`/api/agents/erc8004/${agent.id}/feedbacks?limit=10`);
     } else {
-      store.setDetailsTab(DetailsTab.OVERVIEW);
-      store.setAgent(null);
-      store.setParsedServices(null);
-      store.setLatestComments(null);
-      store.setLatestFeedbacks(null);
-      store.setFeedbacks(null);
-      store.setFeedbackOrderBy(OrderBy.DESC);
+      store.clear();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent]);
 
   // ? Debug
   useEffect(() => {
-    // console.log('latestComments', store.latestComments);
-    // console.log('latestFeedbacks', store.latestFeedbacks);
-  }, [store.latestComments, store.latestFeedbacks]);
+    // console.log('agent', agent);
+  }, [agent]);
 
   return (
     <CryptoDialog open={open} onClose={onClose}>
@@ -186,7 +178,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                     >
                       <BlurFadeInContent>
-                        <div className="h-100">METADATA</div>
+                        <AgentMetadata agent={agent} />
                       </BlurFadeInContent>
                     </TabsContent>
                   </BlurFadeIn>

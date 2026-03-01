@@ -5,7 +5,7 @@ import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import { formatQuery, interpolate, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
-import type { loader } from '~/routes/apis/agents/erc8004-feedbacks';
+import type { loader } from '~/routes/apis/agents/erc8004-feedbacks-list';
 
 import useAgentsDiscoverLoaderData from '../../../../hooks/use-agents-discover-loader-data';
 import { useAgentDetailsStore } from '../../stores/use-agent-details-store';
