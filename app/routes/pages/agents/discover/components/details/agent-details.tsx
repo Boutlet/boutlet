@@ -100,6 +100,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     const desired = desiredTabBarOffsetRef.current;
+    if (!viewport) return;
     if (desired == null) {
       scrollToInstant(viewport, 0);
       return;
