@@ -59,6 +59,10 @@
       "noReviews": "まだレビューがありません"
     }
   },
+  "services": {
+    "noDomains": "まだ登録されていない分野があります",
+    "noCapabilities": "まだ登録されていないサービスがあります"
+  },
   "reviewsTab": {
     "totalReviews": "合計 {{count}} 件のレビュー"
   },

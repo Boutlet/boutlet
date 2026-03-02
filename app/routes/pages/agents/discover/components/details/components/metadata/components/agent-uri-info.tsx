@@ -137,9 +137,9 @@ export default function AgentUriInfo({ agent, className }: Props) {
           <AgentInfoRow label={t.metadata.services} className="mb-4 @2xl:mb-0">
             <div className="flex flex-wrap gap-1.5">
               {metadata?.serviceNames
-                .filter(
-                  (serviceName) => !['web', 'twitter', 'email'].includes(serviceName),
-                )
+                // .filter(
+                //   (serviceName) => !['web', 'twitter', 'email'].includes(serviceName),
+                // )
                 .map((serviceName) => (
                   <Badge key={serviceName} className="px-1.5 py-px" variant="secondary">
                     {serviceName.toUpperCase()}

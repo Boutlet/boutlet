@@ -59,6 +59,10 @@
       "noReviews": "No reviews yet"
     }
   },
+  "services": {
+    "noDomains": "No domains specified",
+    "noCapabilities": "No capabilities specified"
+  },
   "reviewsTab": {
     "totalReviews": "Total {{count}} reviews"
   },

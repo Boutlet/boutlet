@@ -74,16 +74,6 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent]);
 
-  useEffect(() => {
-    // 닫기 시 초기화
-    if (!open) {
-      requestAnimationFrame(() => {
-        store.clear();
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
   // * 스크롤 제어
   const anchorRef = useRef<HTMLDivElement>(null);
   const desiredTabBarOffsetRef = useRef<number | null>(null);

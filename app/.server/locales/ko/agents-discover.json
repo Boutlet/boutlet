@@ -59,6 +59,10 @@
       "noReviews": "리뷰가 아직 없습니다"
     }
   },
+  "services": {
+    "noDomains": "아직 등록된 분야가 없습니다",
+    "noCapabilities": "아직 등록된 서비스가 없습니다"
+  },
   "reviewsTab": {
     "totalReviews": "총 {{count}}개의 리뷰"
   },
