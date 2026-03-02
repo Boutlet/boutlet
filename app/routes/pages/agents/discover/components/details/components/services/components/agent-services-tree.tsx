@@ -44,7 +44,9 @@ export default function AgentServicesTree({ agent: _agent, className }: Props) {
         </h3>
 
         {domainsTree.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t.services.noDomains}</p>
+          <p className="grid h-12 w-full place-items-center text-sm text-muted-foreground">
+            {t.services.noDomains}
+          </p>
         ) : (
           <div className="rounded-xl border bg-card px-4 py-1.5 @xl:px-5 @xl:py-2">
             <TreeAccordionList nodes={domainsTree} defaultOpen={defaultOpenDomains} />
@@ -59,7 +61,9 @@ export default function AgentServicesTree({ agent: _agent, className }: Props) {
         </h3>
 
         {capsTree.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t.services.noCapabilities}</p>
+          <p className="grid h-12 w-full place-items-center text-sm text-muted-foreground">
+            {t.services.noCapabilities}
+          </p>
         ) : (
           <div className="rounded-xl border bg-card px-5 py-2">
             <TreeAccordionList nodes={capsTree} defaultOpen={defaultOpenCaps} />
