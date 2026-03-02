@@ -106,10 +106,15 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
       return;
     }
     // iOS Safari 대비: 레이아웃 반영 타이밍 때문에 rAF 2번이 안정적
+    if (Math.abs(desired) > 0.5) {
+      scrollToInstant(viewport, desired + 32);
+    }
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         if (Math.abs(desired) > 0.5) {
-          scrollToInstant(viewport, desired + 32);
+          document.startViewTransition(() => {
+            scrollToInstant(viewport, desired + 32);
+          });
         }
         // 1회 적용 후 초기화 (다음 탭 변경 때 다시 기록)
         desiredTabBarOffsetRef.current = null;
@@ -195,9 +200,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent
-                        key={`${DetailsTab.OVERVIEW}${store.detailsTab}`}
-                      >
+                      <BlurFadeInContent>
                         <AgentOverview agent={agent} />
                         {agent.description && (
                           <AgentDesc agent={agent} className="mt-8 block @4xl:hidden" />
@@ -210,9 +213,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent
-                        key={`${DetailsTab.SERVICES}${store.detailsTab}`}
-                      >
+                      <BlurFadeInContent>
                         <div className="h-100">SERVICES</div>
                       </BlurFadeInContent>
                     </TabsContent>
@@ -222,7 +223,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent key={`${DetailsTab.REVIEWS}${store.detailsTab}`}>
+                      <BlurFadeInContent>
                         <AgentReviews agent={agent} />
                       </BlurFadeInContent>
                     </TabsContent>
@@ -233,9 +234,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent
-                        key={`${DetailsTab.METADATA}${store.detailsTab}`}
-                      >
+                      <BlurFadeInContent>
                         <AgentMetadata agent={agent} />
                       </BlurFadeInContent>
                     </TabsContent>
