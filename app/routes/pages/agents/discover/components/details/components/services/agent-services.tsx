@@ -19,7 +19,7 @@ export default function AgentServices({ agent }: Props) {
   }, [agent, parsedServices]);
 
   return (
-    <div className="">
+    <div className="min-h-150">
       <AgentServicesTree agent={agent} className="mt-2" />
     </div>
   );

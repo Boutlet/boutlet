@@ -37,4 +37,8 @@ export const ERC_8004_SERVICES_DICTIONARY = {
     [Language.KO]: 'RAG (검색 증강 생성)',
     [Language.JA]: 'RAG (검색 증강 생성)',
   },
+  'get health': {
+    [Language.KO]: '헬스 체크',
+    [Language.JA]: 'ヘルスチェック',
+  },
 };
