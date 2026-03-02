@@ -106,11 +106,19 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
             />
             <span className="tracking-tight">{t.networks[agent.network]}</span>
           </span>
-          {agent.x402Support && (
+          {/* {agent.categories.slice(0, 1).map((category) => (
+            <span
+              key={category}
+              className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium tracking-tight text-foreground/70"
+            >
+              {t.categories[category]}
+            </span>
+          ))} */}
+          {/* {agent.x402Support && (
             <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium tracking-tight text-foreground/70">
               x402
             </span>
-          )}
+          )} */}
         </div>
         <div className="flex grow items-center justify-end gap-1.5">
           <span
