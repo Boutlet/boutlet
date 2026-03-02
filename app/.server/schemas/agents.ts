@@ -2,6 +2,7 @@ import type { FromSchema } from 'json-schema-to-ts';
 
 import { OrderBy } from '~/common/constants';
 import { Network } from '~/common/network';
+import { Erc8004Group } from '~/lib/warehouse/types/warehouse-agents.types';
 
 export const agentsDiscoverPageLoaderSchema = {
   type: 'object',
@@ -21,6 +22,11 @@ export const agentsDiscoverPageLoaderSchema = {
       type: 'string',
       enum: [Network.ETHEREUM, Network.BASE],
       description: '네트워크 필터',
+    },
+    group: {
+      type: 'string',
+      enum: Object.values(Erc8004Group),
+      description: '그룹 필터',
     },
     keyword: {
       type: 'string',
@@ -57,6 +63,11 @@ export const erc8004ListSchema = {
       type: 'string',
       enum: [Network.ETHEREUM, Network.BASE],
       description: '네트워크 필터',
+    },
+    group: {
+      type: 'string',
+      enum: Object.values(Erc8004Group),
+      description: '그룹 필터',
     },
     limit: {
       type: 'number',

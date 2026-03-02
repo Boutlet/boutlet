@@ -16,7 +16,7 @@ import {
 
 export const erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) => {
   try {
-    const { orderBy, networks, limit, cursor, keyword } =
+    const { orderBy, networks, limit, cursor, keyword, group } =
       validateSearchParams<Erc8004ListSchema>(request, erc8004ListSchema);
     const orderByValue =
       orderBy === OrderBy.PLATFORM_SCORE
@@ -32,6 +32,7 @@ export const erc8004AgentsListLoader = async ({ request }: LoaderFunctionArgs) =
       limit: limit || 40,
       cursor,
       keyword,
+      group,
     });
   } catch (error) {
     return handleServerError(error);

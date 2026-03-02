@@ -11,8 +11,7 @@ import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 
-// import useAgentsDiscoverLoaderData from '../../../hooks/use-agents-discover-loader-data';
-import { useAgentDetailsStore } from '../stores/use-agent-details-store';
+import useAgentsDiscoverLoaderData from '../../../hooks/use-agents-discover-loader-data';
 
 interface Props {
   agent: Erc8004Agent;
@@ -20,14 +19,12 @@ interface Props {
 }
 
 export default memo(function AgentDesc({ agent, className }: Props) {
-  // const { t } = useAgentsDiscoverLoaderData();
+  const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
   const [description] = useCachedTranslate(
     agent.description,
     language !== Language.EN && language,
   );
-
-  const { parsedServices } = useAgentDetailsStore();
 
   return (
     <div className={cn('space-y-3', className)}>
@@ -43,14 +40,16 @@ export default memo(function AgentDesc({ agent, className }: Props) {
         >
           {agent.active ? t.words.active : t.words.inactive}
         </span> */}
-        {parsedServices?.domainsSummary.slice(0, 6).map((domain) => (
-          <span
-            key={domain}
-            className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70"
-          >
-            <TranslatedDomain domain={domain} />
-          </span>
-        ))}
+        {agent.categories
+          .filter((c) => c !== 'TEST')
+          .map((category) => (
+            <span
+              key={category}
+              className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70"
+            >
+              {t.categories[category]}
+            </span>
+          ))}
         {/* {agent.x402Support && (
           <span className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70">
             {t.serviceNames.x402}
@@ -89,13 +88,13 @@ export default memo(function AgentDesc({ agent, className }: Props) {
   );
 });
 
-function TranslatedDomain({ domain }: { domain: string }) {
-  const [language] = useLanguage();
+// function TranslatedDomain({ domain }: { domain: string }) {
+//   const [language] = useLanguage();
 
-  const translatedDomain = useCachedTranslate(
-    domain,
-    language !== Language.EN && language,
-  );
+//   const translatedDomain = useCachedTranslate(
+//     domain,
+//     language !== Language.EN && language,
+//   );
 
-  return <span>{translatedDomain}</span>;
-}
+//   return <span>{translatedDomain}</span>;
+// }

@@ -1,7 +1,11 @@
 import { safeFetch } from '../fetch';
 import { formatQuery } from '../utils';
 import type { WarehouseError, WarehouseItemsData } from './types/warehouse.types';
-import type { Erc8004Agent, Erc8004AgentMetadata } from './types/warehouse-agents.types';
+import type {
+  Erc8004Agent,
+  Erc8004AgentMetadata,
+  Erc8004Group,
+} from './types/warehouse-agents.types';
 import type { Erc8004Feedback } from './types/warehouse-feedback';
 import type { Erc8004FeedbackReview } from './types/warehouse-feedback-review.types';
 import {
@@ -16,6 +20,7 @@ interface FetchErc8004AgentsListArgs {
   limit?: number;
   cursor?: string;
   keyword?: string;
+  group?: Erc8004Group;
 }
 
 export const fetchErc8004AgentsList = async ({
@@ -24,6 +29,7 @@ export const fetchErc8004AgentsList = async ({
   limit,
   cursor,
   keyword,
+  group,
 }: FetchErc8004AgentsListArgs) => {
   const path = '/v1/agents/8004/agents';
   const query = formatQuery({
@@ -32,6 +38,7 @@ export const fetchErc8004AgentsList = async ({
     limit,
     cursor,
     keyword,
+    group,
   });
   const result = await safeFetch<WarehouseItemsData<Erc8004Agent>, WarehouseError>(
     `${WAREHOUSE_API_URL}${path}?${query}`,

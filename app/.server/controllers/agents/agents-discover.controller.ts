@@ -14,7 +14,7 @@ import {
 
 export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize(request, 'agents-discover');
-  const { orderBy, networks, keyword, details } =
+  const { orderBy, networks, keyword, details, group } =
     validateSearchParams<AgentsDiscoverPageLoaderSchema>(
       request,
       agentsDiscoverPageLoaderSchema,
@@ -37,6 +37,7 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
     erc8004Agents: fetchErc8004AgentsList({
       orderBy: orderByValue,
       network: networks,
+      group,
       keyword,
       limit: 60,
     }),

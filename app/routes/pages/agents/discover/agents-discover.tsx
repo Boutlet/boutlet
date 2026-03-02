@@ -24,6 +24,7 @@ import AgentDetails from './components/details/agent-details';
 import Erc8004AgentItem from './components/erc8004-agent-item';
 import Erc8004AgentSkeleton from './components/erc8004-agent-skeleton';
 import Erc8004Header from './components/erc8004-header';
+import Erc8004Group from './components/filters/erc8004-group';
 import Erc8004Networks from './components/filters/erc8004-networks';
 import Erc8004Order from './components/filters/erc8004-order';
 import Erc8004Search from './components/filters/erc8004-search';
@@ -38,7 +39,7 @@ export const shouldRevalidate = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) => {
-  const paramsToCheck = ['orderBy', 'networks', 'keyword', 'details'];
+  const paramsToCheck = ['orderBy', 'networks', 'keyword', 'group', 'details'];
   return paramsToCheck.some((key) => {
     const currentVal = currentUrl.searchParams.get(key);
     const nextVal = nextUrl.searchParams.get(key);
@@ -113,7 +114,7 @@ export default function AgentsDiscoverPage() {
         orderBy: queries.orderBy,
         keyword: queries.keyword,
         networks: queries.networks,
-        // group: queries.group,
+        group: queries.group,
         limit: 40,
       });
       fetcher.load(`/api/agents/erc8004?${query}`);
@@ -207,12 +208,15 @@ export default function AgentsDiscoverPage() {
           <div className="flex flex-1">
             <div className="flex flex-1 flex-col items-start @4xl:flex-row @4xl:gap-3">
               <div className="flex w-full justify-between gap-4 @4xl:w-auto">
+                <div className="hidden h-9 items-center @4xl:flex">
+                  <Erc8004Group />
+                </div>
                 {/* 임시 타이틀 텍스트 */}
-                <div className="flex h-9 items-center">
+                {/* <div className="flex h-9 items-center">
                   <h2 className="hidden text-xl font-medium @4xl:block">
                     ERC-8004 AI Agents
                   </h2>
-                </div>
+                </div> */}
                 {/* 모바일*/}
                 <div className="flex items-center gap-2 @4xl:hidden">
                   <Erc8004Search className="text-xs" />
