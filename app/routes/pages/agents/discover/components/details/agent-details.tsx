@@ -115,6 +115,13 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
     });
   }, [store.detailsTab]);
 
+  useEffect(() => {
+    if (open) {
+      store.setDetailsTab(DetailsTab.OVERVIEW);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   // ? Debug
   useEffect(() => {
     // console.log('agent', agent);
