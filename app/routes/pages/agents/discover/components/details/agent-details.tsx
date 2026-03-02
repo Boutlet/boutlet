@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
+import { scrollToInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
 import type { loader } from '~/routes/apis/agents/erc8004-feedbacks-list';
@@ -82,6 +83,39 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // * 스크롤 제어
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const desiredTabBarOffsetRef = useRef<number | null>(null);
+  const handleTabChange = (next: string) => {
+    const viewport = viewportRef.current;
+    const anchor = anchorRef.current;
+    const anchorHeight = anchor?.getBoundingClientRect().height ?? 0;
+    if (viewport && anchorHeight) {
+      desiredTabBarOffsetRef.current = anchorHeight;
+    } else {
+      desiredTabBarOffsetRef.current = null;
+    }
+    store.setDetailsTab(next as DetailsTab);
+  };
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const desired = desiredTabBarOffsetRef.current;
+    if (desired == null) {
+      scrollToInstant(viewport, 0);
+      return;
+    }
+    // iOS Safari 대비: 레이아웃 반영 타이밍 때문에 rAF 2번이 안정적
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (Math.abs(desired) > 0.5) {
+          scrollToInstant(viewport, desired + 32);
+        }
+        // 1회 적용 후 초기화 (다음 탭 변경 때 다시 기록)
+        desiredTabBarOffsetRef.current = null;
+      });
+    });
+  }, [store.detailsTab]);
+
   // ? Debug
   useEffect(() => {
     // console.log('agent', agent);
@@ -113,7 +147,10 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
               }}
             >
               {/* @4xl미만 기본정보 디스플레이 */}
-              <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
+              <div
+                ref={anchorRef}
+                className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden"
+              >
                 <AgentIdentity agent={agent} />
                 <AgentScore agent={agent} />
                 <AgentReviewSummary agent={agent} />
@@ -124,7 +161,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                 <Tabs
                   defaultValue={DetailsTab.OVERVIEW}
                   value={store.detailsTab}
-                  onValueChange={store.setDetailsTab}
+                  onValueChange={handleTabChange}
                   variant="capsule-underline"
                 >
                   <div
@@ -155,6 +192,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       value={DetailsTab.OVERVIEW}
                       key={DetailsTab.OVERVIEW}
                       className="pb-8"
+                      keepMounted
                     >
                       <BlurFadeInContent>
                         <AgentOverview agent={agent} />
@@ -167,6 +205,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       value={DetailsTab.SERVICES}
                       key={DetailsTab.SERVICES}
                       className="pb-8"
+                      keepMounted
                     >
                       <BlurFadeInContent>
                         <div className="h-100">SERVICES</div>
@@ -176,6 +215,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       value={DetailsTab.REVIEWS}
                       key={DetailsTab.REVIEWS}
                       className="pb-8"
+                      keepMounted
                     >
                       <BlurFadeInContent>
                         <AgentReviews agent={agent} />
@@ -186,6 +226,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       value={DetailsTab.METADATA}
                       key={DetailsTab.METADATA}
                       className="pb-8"
+                      keepMounted
                     >
                       <BlurFadeInContent>
                         <AgentMetadata agent={agent} />

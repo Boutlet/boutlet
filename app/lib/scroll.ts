@@ -28,3 +28,16 @@ export const scrollToTopInstant = (el: HTMLElement) => {
     });
   });
 };
+
+// * 스크롤 특정 위치로
+export const scrollToInstant = (el: HTMLElement, top: number) => {
+  const prev = el.style.scrollBehavior;
+  el.style.scrollBehavior = 'auto';
+  // 레이아웃 변동 프레임을 건너뛰고 확실히 0으로 고정
+  requestAnimationFrame(() => {
+    el.scrollTop = top;
+    requestAnimationFrame(() => {
+      el.style.scrollBehavior = prev;
+    });
+  });
+};

@@ -119,7 +119,6 @@ function TabsContent({
     <BaseTabs.Panel
       data-slot="tabs-content"
       className={cn('flex-1 outline-none', className)}
-      keepMounted
       {...props}
     />
   );
