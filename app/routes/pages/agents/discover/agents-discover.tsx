@@ -212,11 +212,9 @@ export default function AgentsDiscoverPage() {
                   <Erc8004Group />
                 </div>
                 {/* 임시 타이틀 텍스트 */}
-                {/* <div className="flex h-9 items-center">
-                  <h2 className="hidden text-xl font-medium @4xl:block">
-                    ERC-8004 AI Agents
-                  </h2>
-                </div> */}
+                <div className="flex h-9 items-center">
+                  <h2 className="hidden text-xl font-medium">ERC-8004 AI Agents</h2>
+                </div>
                 {/* 모바일*/}
                 <div className="flex items-center gap-2 @4xl:hidden">
                   <Erc8004Search className="text-xs" />

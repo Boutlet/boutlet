@@ -15,6 +15,7 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useQueries from '~/hooks/use-queries';
 
 import useAgentsDiscoverLoaderData from '../../hooks/use-agents-discover-loader-data';
+import MobileAgentGroups from './components/mobile-agent-groups';
 import MobileAgentsNetworks from './components/mobile-agents-networks';
 import MobileAgentsOrder from './components/mobile-agents-order';
 import { useMobileAgentsFilterStore } from './stores/mobile-agents-filter-store';
@@ -30,14 +31,14 @@ export const MobileAgentsFilterDrawer = () => {
     handleKeywordChange,
     networks,
     handleNetworksChange,
-    // category,
-    // handleCategoryChange,
+    group,
+    handleGroupChange,
   } = useMobileAgentsFilterStore();
   const [queries, setQueries] = useQueries<{
     orderBy?: OrderBy;
     keyword?: string;
     networks?: Network[];
-    // group?: string;
+    group?: string;
   }>();
 
   // 열기 시 초기화
@@ -58,7 +59,7 @@ export const MobileAgentsFilterDrawer = () => {
         }
       }
       handleNetworksChange(qNetworks);
-      // handleCategoryChange(queries.group ? decodeURIComponent(queries.group) : null);
+      handleGroupChange(queries.group ? decodeURIComponent(queries.group) : null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -82,12 +83,12 @@ export const MobileAgentsFilterDrawer = () => {
           networks.forEach((n) => params.append('networks', n));
         }
       }
-      // if (params.get('group') !== category) {
-      //   params.set('group', category);
-      // }
-      // if (!category) {
-      //   params.delete('group');
-      // }
+      if (params.get('group') !== group) {
+        params.set('group', group);
+      }
+      if (!group) {
+        params.delete('group');
+      }
       return params;
     });
     handleOpenChange(false);
@@ -108,7 +109,7 @@ export const MobileAgentsFilterDrawer = () => {
         </DrawerHeader>
         <div className="mb-4 space-y-4 px-4 d:px-6">
           <MobileAgentsNetworks />
-          {/* <MobileCryptoCategory /> */}
+          <MobileAgentGroups />
           <MobileAgentsOrder />
         </div>
         <DrawerFooter className="flex gap-2">

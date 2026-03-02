@@ -13,8 +13,8 @@ interface MobileAgentsFilterStore {
   handleKeywordChange: (text: string) => void;
   networks: Network[];
   handleNetworksChange: (networks: Network[]) => void;
-  // category: string | null;
-  // handleCategoryChange: (category: string) => void;
+  group: string | null;
+  handleGroupChange: (group: string) => void;
 }
 
 export const useMobileAgentsFilterStore = create<MobileAgentsFilterStore>((set) => ({
@@ -26,6 +26,6 @@ export const useMobileAgentsFilterStore = create<MobileAgentsFilterStore>((set) 
   handleKeywordChange: (text) => set({ keyword: text }),
   networks: [],
   handleNetworksChange: (networks) => set({ networks }),
-  // category: null,
-  // handleCategoryChange: (category) => set({ category }),
+  group: null,
+  handleGroupChange: (group) => set({ group }),
 }));
