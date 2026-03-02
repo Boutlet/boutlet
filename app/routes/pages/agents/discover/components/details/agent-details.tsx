@@ -195,7 +195,9 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
+                      <BlurFadeInContent
+                        key={`${DetailsTab.OVERVIEW}${store.detailsTab}`}
+                      >
                         <AgentOverview agent={agent} />
                         {agent.description && (
                           <AgentDesc agent={agent} className="mt-8 block @4xl:hidden" />
@@ -208,7 +210,9 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
+                      <BlurFadeInContent
+                        key={`${DetailsTab.SERVICES}${store.detailsTab}`}
+                      >
                         <div className="h-100">SERVICES</div>
                       </BlurFadeInContent>
                     </TabsContent>
@@ -218,7 +222,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
+                      <BlurFadeInContent key={`${DetailsTab.REVIEWS}${store.detailsTab}`}>
                         <AgentReviews agent={agent} />
                       </BlurFadeInContent>
                     </TabsContent>
@@ -229,7 +233,9 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
+                      <BlurFadeInContent
+                        key={`${DetailsTab.METADATA}${store.detailsTab}`}
+                      >
                         <AgentMetadata agent={agent} />
                       </BlurFadeInContent>
                     </TabsContent>
