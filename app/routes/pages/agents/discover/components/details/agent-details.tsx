@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
@@ -19,6 +19,7 @@ import AgentScore from './components/agent-score';
 import AgentMetadata from './components/metadata/agent-metadata';
 import AgentOverview from './components/overview/agent-overview';
 import AgentReviews from './components/reviews/agent-reviews';
+import AgentServices from './components/services/agent-services';
 import { DetailsTab, useAgentDetailsStore } from './stores/use-agent-details-store';
 
 interface Props {
@@ -86,6 +87,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
   // * 스크롤 제어
   const anchorRef = useRef<HTMLDivElement>(null);
   const desiredTabBarOffsetRef = useRef<number | null>(null);
+  const replayCountersRef = useRef<Record<string, number>>({});
   const handleTabChange = (next: string) => {
     const viewport = viewportRef.current;
     const anchor = anchorRef.current;
@@ -95,6 +97,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
     } else {
       desiredTabBarOffsetRef.current = null;
     }
+    replayCountersRef.current[next] = (replayCountersRef.current[next] ?? 0) + 1;
     store.setDetailsTab(next as DetailsTab);
   };
   useLayoutEffect(() => {
@@ -200,12 +203,15 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
+                      <BlurFadeInPlayableContent
+                        active={store.detailsTab === DetailsTab.OVERVIEW}
+                        replayKey={replayCountersRef.current[DetailsTab.OVERVIEW] ?? 0}
+                      >
                         <AgentOverview agent={agent} />
                         {agent.description && (
                           <AgentDesc agent={agent} className="mt-8 block @4xl:hidden" />
                         )}
-                      </BlurFadeInContent>
+                      </BlurFadeInPlayableContent>
                     </TabsContent>
                     <TabsContent
                       value={DetailsTab.SERVICES}
@@ -213,9 +219,12 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
-                        <div className="h-100">SERVICES</div>
-                      </BlurFadeInContent>
+                      <BlurFadeInPlayableContent
+                        active={store.detailsTab === DetailsTab.SERVICES}
+                        replayKey={replayCountersRef.current[DetailsTab.SERVICES] ?? 0}
+                      >
+                        <AgentServices agent={agent} />
+                      </BlurFadeInPlayableContent>
                     </TabsContent>
                     <TabsContent
                       value={DetailsTab.REVIEWS}
@@ -223,20 +232,25 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
+                      <BlurFadeInPlayableContent
+                        active={store.detailsTab === DetailsTab.REVIEWS}
+                        replayKey={replayCountersRef.current[DetailsTab.REVIEWS] ?? 0}
+                      >
                         <AgentReviews agent={agent} />
-                      </BlurFadeInContent>
+                      </BlurFadeInPlayableContent>
                     </TabsContent>
-
                     <TabsContent
                       value={DetailsTab.METADATA}
                       key={DetailsTab.METADATA}
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInContent>
+                      <BlurFadeInPlayableContent
+                        active={store.detailsTab === DetailsTab.METADATA}
+                        replayKey={replayCountersRef.current[DetailsTab.METADATA] ?? 0}
+                      >
                         <AgentMetadata agent={agent} />
-                      </BlurFadeInContent>
+                      </BlurFadeInPlayableContent>
                     </TabsContent>
                   </BlurFadeIn>
                 </Tabs>
