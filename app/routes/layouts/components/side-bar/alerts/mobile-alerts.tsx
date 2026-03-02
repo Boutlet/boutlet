@@ -50,9 +50,10 @@ export default function MobileAlerts({ alerts }: Props) {
         }}
       >
         <AlertHeader
-          className={cn('transition-[border-bottom] duration-75', {
-            'border-b': scrolled,
-          })}
+          className={cn(
+            'border-b border-transparent transition-[border-bottom] duration-75',
+            { 'border-border': scrolled },
+          )}
         />
         <div className="flex flex-col">
           {notifications.map((notification) => (

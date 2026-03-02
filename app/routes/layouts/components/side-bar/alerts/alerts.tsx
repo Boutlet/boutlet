@@ -58,9 +58,12 @@ export default function Alerts({ alerts }: Props) {
         }}
       >
         <AlertHeader
-          className={cn('transition-[border-bottom] duration-75', {
-            'border-b': scrolled,
-          })}
+          className={cn(
+            'border-b border-transparent transition-[border-bottom] duration-75',
+            {
+              'border-border': scrolled,
+            },
+          )}
           empty={notifications.length === 0}
         />
         <div className="flex flex-col pb-10">

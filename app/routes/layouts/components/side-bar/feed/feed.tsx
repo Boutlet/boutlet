@@ -101,9 +101,9 @@ export default memo(function Feed({ feed }: Props) {
             {/* 피드 해더 */}
             <FeedHeader
               className={cn(
-                'px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
+                'border-b border-transparent px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
                 {
-                  'border-b': scrolled,
+                  'border-border': scrolled,
                 },
               )}
               social={social}

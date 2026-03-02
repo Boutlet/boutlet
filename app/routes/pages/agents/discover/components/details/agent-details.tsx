@@ -167,8 +167,8 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                 >
                   <div
                     className={cn(
-                      'sticky top-0 z-10 flex w-full flex-col justify-between gap-4 bg-background @2xl:flex-row @2xl:items-center @4xl:items-end',
-                      { 'border-b': scrolled },
+                      'sticky top-0 z-10 flex w-full flex-col justify-between gap-4 border-b border-transparent bg-background @2xl:flex-row @2xl:items-center @4xl:items-end',
+                      { 'border-border': scrolled },
                     )}
                   >
                     <TabsList

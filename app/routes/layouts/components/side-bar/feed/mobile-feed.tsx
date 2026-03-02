@@ -98,9 +98,12 @@ export default memo(function MobileFeed({ feed }: Props) {
           <div ref={contentRef}>
             {/* 피드 해더 */}
             <FeedHeader
-              className={cn('px-3 transition-[border-bottom] duration-75', {
-                'border-b': scrolled,
-              })}
+              className={cn(
+                'border-b border-transparent px-3 transition-[border-bottom] duration-75',
+                {
+                  'border-border': scrolled,
+                },
+              )}
               social={social}
               onSocialChange={handleSocialChange}
             >
