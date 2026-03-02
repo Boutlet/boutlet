@@ -207,7 +207,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                         active={store.detailsTab === DetailsTab.OVERVIEW}
                         replayKey={replayCountersRef.current[DetailsTab.OVERVIEW] ?? 0}
                       >
-                        <AgentOverview agent={agent} />
+                        <AgentOverview agent={agent} onTabChange={handleTabChange} />
                         {agent.description && (
                           <AgentDesc agent={agent} className="mt-8 block @4xl:hidden" />
                         )}

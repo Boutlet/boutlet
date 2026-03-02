@@ -32,13 +32,14 @@ import {
 
 interface Props {
   agent: Erc8004Agent;
+  onTabChange: (tab: string) => void;
   className?: string;
 }
 
-export default function AgentLatestReviews({ agent, className }: Props) {
+export default function AgentLatestReviews({ agent, onTabChange, className }: Props) {
   const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
-  const { setDetailsTab, latestFeedbacks } = useAgentDetailsStore();
+  const { latestFeedbacks } = useAgentDetailsStore();
 
   return (
     <section className={className}>
@@ -46,11 +47,7 @@ export default function AgentLatestReviews({ agent, className }: Props) {
         <h2 className="mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80">
           {t.overview.latestReviews.heading}
         </h2>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={() => setDetailsTab(DetailsTab.REVIEWS)}
-        >
+        <Button variant="ghost" size="xs" onClick={() => onTabChange(DetailsTab.REVIEWS)}>
           {t.overview.latestReviews.viewAll}
           <span className="text-muted-foreground">
             ({toComma(agent.stats.feedbackCount ?? 0)})

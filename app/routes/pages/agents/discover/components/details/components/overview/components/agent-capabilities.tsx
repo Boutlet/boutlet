@@ -20,13 +20,18 @@ import {
 
 interface Props {
   agent: Erc8004Agent;
+  onTabChange: (tab: string) => void;
   className?: string;
 }
 
-export default function AgentCapabilities({ agent: _agent, className }: Props) {
+export default function AgentCapabilities({
+  agent: _agent,
+  onTabChange,
+  className,
+}: Props) {
   const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
-  const { parsedServices, setDetailsTab } = useAgentDetailsStore();
+  const { parsedServices } = useAgentDetailsStore();
 
   // ? Debug
   useEffect(() => {
@@ -42,7 +47,7 @@ export default function AgentCapabilities({ agent: _agent, className }: Props) {
         <Button
           variant="ghost"
           size="xs"
-          onClick={() => setDetailsTab(DetailsTab.SERVICES)}
+          onClick={() => onTabChange(DetailsTab.SERVICES)}
         >
           {t.overview.capabilities.viewDetails}
         </Button>
