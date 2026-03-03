@@ -1,9 +1,9 @@
-import { GlobalCollectionItem } from '~/components/ui/global-collection-item';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
+import { GlobalCollectionItem } from '~/components/global/global-collection-item';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 interface Props {
   title: string;
-  collections: ClientCollection[];
+  collections: Collection[];
   onClose: () => void;
 }
 

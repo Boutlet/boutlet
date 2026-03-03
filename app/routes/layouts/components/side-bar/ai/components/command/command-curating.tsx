@@ -59,7 +59,7 @@ export const CommandCuratingGallery = ({ args, data }: CommandCuratingGalleryPro
       <div className="mt-3 flex justify-center">
         <Link
           to={{
-            pathname: '/collectibles/discover',
+            pathname: '/collectibles/nfts',
             search:
               '?' +
               formatQuery({
@@ -142,7 +142,7 @@ export const CommandCuratingItem = ({ collectible, onClick, className }: Props) 
   return (
     <Link
       to={{
-        pathname: '/collectibles/discover',
+        pathname: '/collectibles/nfts',
         search:
           '?' +
           formatQuery({

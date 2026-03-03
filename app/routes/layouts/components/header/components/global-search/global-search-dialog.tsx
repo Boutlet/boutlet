@@ -1,12 +1,7 @@
 import { Search, XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import type {
-  ClientAssetStat,
-  ClientCollectible,
-  ClientCollection,
-  ClientTicker,
-} from '~/common/types/client-data.types';
+import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -20,6 +15,8 @@ import {
 } from '~/components/ui/side-tabs';
 import useGlobalSearch from '~/hooks/use-global-search';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 import GlobalAll from './components/global-all';
 import GlobalCollectibles from './components/global-collectibles';
@@ -48,10 +45,8 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
   const [marketCapAssetStats, setMarketCapAssetStats] = useState<ClientAssetStat[]>([]);
   const [gainersAssetStats, setGainersAssetStats] = useState<ClientAssetStat[]>([]);
   const [losersAssetStats, setLosersAssetStats] = useState<ClientAssetStat[]>([]);
-  const [trendingCollections, setTrendingCollections] = useState<ClientCollection[]>([]);
-  const [trendingCollectibles, setTrendingCollectibles] = useState<ClientCollectible[]>(
-    [],
-  );
+  const [trendingCollections, setTrendingCollections] = useState<Collection[]>([]);
+  const [trendingCollectibles, setTrendingCollectibles] = useState<Collectible[]>([]);
   useEffect(() => {
     if (!globalInit) return;
     globalInit.volumeAssetStats.then((data) => {
@@ -128,7 +123,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100vh-8rem)]! w-full max-w-[calc(100vw-6rem)]! p-0 d:max-w-[1024px]!"
+        className="max-h-[calc(100vh-8rem)]! w-full max-w-[calc(100vw-6rem)]! p-0 d:max-w-5xl!"
       >
         <div className="h-full w-full">
           {/* 상단 - 검색 */}
@@ -153,7 +148,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
           <SideTabs
             position="right"
             defaultValue={MenuTab.ALL}
-            className="h-[640px] w-full bg-accent/80 p-0"
+            className="h-160 w-full bg-accent/80 p-0"
           >
             {/* 탭 리스트 */}
             <SideTabList className="h-fit w-49 shrink-0 flex-col overflow-x-auto bg-transparent p-2">
@@ -174,7 +169,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
               <BlurFadeIn>
                 <SideTabPanel value={MenuTab.ALL} className="h-full w-full p-0">
                   <BlurFadeInContent>
-                    <ScrollArea className="h-[640px] shrink-1 grow-1">
+                    <ScrollArea className="h-160 shrink grow">
                       <GlobalAll
                         volumeAssetStats={volumeAssetStats}
                         stableAssetStats={stableAssetStats}
@@ -192,7 +187,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
                 </SideTabPanel>
                 <SideTabPanel value={MenuTab.MARKETS} className="w-full p-0">
                   <BlurFadeInContent>
-                    <ScrollArea className="h-[640px] shrink-1 grow-1">
+                    <ScrollArea className="h-160 shrink grow">
                       <GlobalMarkets
                         performanceAssetStats={performanceAssetStats}
                         marketCapAssetStats={marketCapAssetStats}
@@ -208,7 +203,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
                 </SideTabPanel>
                 <SideTabPanel value={MenuTab.COLLECTIBLES} className="w-full p-0">
                   <BlurFadeInContent>
-                    <ScrollArea className="h-[640px] shrink-1 grow-1">
+                    <ScrollArea className="h-160 shrink grow">
                       <GlobalCollectibles
                         trendingCollections={trendingCollections}
                         trendingCollectibles={trendingCollectibles}

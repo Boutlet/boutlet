@@ -1,7 +1,9 @@
 import { Exchange, OrderBy } from '~/common/constants';
+import {
+  fetchCollectiblesList,
+  fetchCollectionsList,
+} from '~/lib/warehouse/warehouse-collectibles';
 
-import { searchCollectibles } from '../collectibles/collectibles.service';
-import { searchCollections } from '../collectibles/collections.service';
 import { findTickers } from '../exchanges/tickers.service';
 import { findAssetStats, searchAssetStats } from '../markets/asset-stats.service';
 
@@ -53,11 +55,11 @@ export const getGlobalInitData = () => {
     limit: 6,
     withAsset: true,
   });
-  const trendingCollections = searchCollections({
+  const trendingCollections = fetchCollectionsList({
     orderBy: OrderBy.TRENDING,
     limit: 4,
   });
-  const trendingCollectibles = searchCollectibles({
+  const trendingCollectibles = fetchCollectiblesList({
     orderBy: OrderBy.TRENDING,
     limit: 8,
   });

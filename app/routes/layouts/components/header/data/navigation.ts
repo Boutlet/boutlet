@@ -42,7 +42,7 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
       },
       // {
       //   name: 'collectibles',
-      //   to: '/collectibles/discover',
+      //   to: '/collectibles/nfts',
       //   query: {
       //     orderBy: 'trending',
       //   },

@@ -1,20 +1,20 @@
 import { OrderBy } from '~/common/constants';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
-import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 import CollectiblesSection from './collectibles-section';
 import CollectionsSection from './collections-section';
 import SearchingSkeleton from './searching-skeleton';
 
 interface Props {
-  trendingCollections: ClientCollection[];
-  trendingCollectibles: ClientCollectible[];
+  trendingCollections: Collection[];
+  trendingCollectibles: Collectible[];
   onClose: () => void;
   noSearch: boolean;
   isLoading: boolean;
-  collections: ClientCollection[];
-  collectibles: ClientCollectible[];
+  collections: Collection[];
+  collectibles: Collectible[];
 }
 
 export default function GlobalCollectibles({

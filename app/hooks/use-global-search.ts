@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import type {
-  ClientAssetStat,
-  ClientCollectible,
-  ClientCollection,
-} from '~/common/types/client-data.types';
+import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { formatQuery } from '~/lib/utils';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 import type { loader } from '~/routes/apis/global-search';
 
 import { useDebounce } from './use-debounce';
@@ -22,8 +20,8 @@ export default function useGlobalSearch() {
   const [isMarketsLoading, setIsMarketsLoading] = useState(false);
   const [isCollectiblesLoading, setIsCollectiblesLoading] = useState(false);
   const [assetStats, setAssetStats] = useState<ClientAssetStat[]>([]);
-  const [collections, setCollections] = useState<ClientCollection[]>([]);
-  const [collectibles, setCollectibles] = useState<ClientCollectible[]>([]);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [collectibles, setCollectibles] = useState<Collectible[]>([]);
 
   const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof loader>((data) => {
     if ('error' in data) return console.error(data.error.message);

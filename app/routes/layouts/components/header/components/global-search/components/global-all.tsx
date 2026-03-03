@@ -1,11 +1,8 @@
 import { OrderBy } from '~/common/constants';
-import type {
-  ClientAssetStat,
-  ClientCollectible,
-  ClientCollection,
-  ClientTicker,
-} from '~/common/types/client-data.types';
+import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 import CollectiblesSection from './collectibles-section';
 import CollectionsSection from './collections-section';
@@ -17,13 +14,13 @@ interface Props {
   volumeAssetStats: ClientAssetStat[];
   stableAssetStats: ClientAssetStat[];
   stableTickers: ClientTicker[];
-  trendingCollections: ClientCollection[];
+  trendingCollections: Collection[];
   onClose: () => void;
   noSearch: boolean;
   isLoading: boolean;
   assetStats: ClientAssetStat[];
-  collections: ClientCollection[];
-  collectibles: ClientCollectible[];
+  collections: Collection[];
+  collectibles: Collectible[];
 }
 
 export default function GlobalAll({

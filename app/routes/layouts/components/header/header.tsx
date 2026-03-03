@@ -12,7 +12,7 @@ import Profile from './components/profile';
 const NO_MOBILE_BORDER_PATHNAMES: readonly string[] = [
   '/agents/discover',
   '/markets/crypto',
-  '/collectibles/discover',
+  '/collectibles/nfts',
   '/blockchains/explorer/bitcoin',
   '/blockchains/explorer/ethereum',
   '/blockchains/explorer/base',

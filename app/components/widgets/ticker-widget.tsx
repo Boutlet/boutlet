@@ -8,9 +8,9 @@ import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { formatQuery } from '~/lib/utils';
 import type { loader } from '~/routes/apis/markets/asset-stat-list';
 
-import GlobalCryptoItem from '../ui/global-crypto-item';
-import GlobalCryptoSkeleton from '../ui/global-crypto-skeleton';
-import GlobalStableItem from '../ui/global-stable-item';
+import GlobalCryptoItem from '../global/global-crypto-item';
+import GlobalCryptoSkeleton from '../global/global-crypto-skeleton';
+import GlobalStableItem from '../global/global-stable-item';
 
 interface Props {
   symbol: string;

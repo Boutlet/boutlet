@@ -123,7 +123,7 @@ export default function CollectionsPage() {
                   <div className="flex justify-center d:hidden">
                     <Link
                       to={{
-                        pathname: '/collectibles/discover',
+                        pathname: '/collectibles/nfts',
                         search:
                           '?' +
                           formatQuery({

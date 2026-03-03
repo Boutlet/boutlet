@@ -1,10 +1,10 @@
 import type { OrderBy } from '~/common/constants';
-import { GlobalCollectibleItem } from '~/components/ui/global-collectible-item';
-import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
+import { GlobalCollectibleItem } from '~/components/global/global-collectible-item';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
 
 interface Props {
   title: string;
-  collectibles: ClientCollectible[];
+  collectibles: Collectible[];
   orderBy: OrderBy;
   onClose: () => void;
 }

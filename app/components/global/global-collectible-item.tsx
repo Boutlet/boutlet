@@ -1,19 +1,17 @@
 import { useMemo } from 'react';
 
-import { CollectibleType, OrderBy } from '~/common/constants';
+import { OrderBy } from '~/common/constants';
 import { Button } from '~/components/ui/button';
 import FiatValue from '~/components/ui/fiat-value';
-import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
-import LazyVideo from '~/components/ui/lazy-video';
 import Link from '~/components/ui/link';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { bts, cn, formatQuery } from '~/lib/utils';
-import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
+import { cn, formatQuery } from '~/lib/utils';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
 
 interface Props {
   orderBy: OrderBy;
-  collectible: ClientCollectible;
+  collectible: Collectible;
   onClick: () => void;
   className?: string;
 }
@@ -27,43 +25,44 @@ export const GlobalCollectibleItem = ({
   const { t } = useRootLoaderData();
 
   const Content = useMemo(() => {
+    // ? deprecated
     // Ordinals inscription인 경우
-    if (collectible.type === CollectibleType.ORDINALS) {
-      switch (collectible.contentType) {
-        case 'image/webp':
-        case 'image/png':
-        case 'image/jpg':
-        case 'image/jpeg':
-        case 'image/jpeg;charset=utf-8':
-        case 'image/avif':
-        case 'image/gif':
-          return (
-            <LazyImage
-              src={`/content/${collectible.itemId}`}
-              alt={collectible.itemId}
-              className="rounded-l-xl rounded-r-xl rounded-br-none rounded-bl-none select-none @md:rounded-xl"
-            />
-          );
-        case 'video/webm':
-        case 'video/mp4':
-          return (
-            <LazyVideo
-              src={`/content/${collectible.itemId}`}
-              className="rounded-l-xl rounded-r-xl rounded-br-none rounded-bl-none select-none @md:rounded-xl"
-            />
-          );
-        case 'image/svg+xml':
-        case 'text/html;charset=utf-8':
-        case 'text/html':
-        default:
-          return (
-            <LazyIframe
-              src={`https://ordiscan.com/content/${collectible.itemId}`}
-              className="rounded-l-xl rounded-r-xl rounded-br-none rounded-bl-none select-none @md:rounded-xl"
-            />
-          );
-      }
-    }
+    // if (collectible.type === CollectibleType.ORDINALS) {
+    //   switch (collectible.contentType) {
+    //     case 'image/webp':
+    //     case 'image/png':
+    //     case 'image/jpg':
+    //     case 'image/jpeg':
+    //     case 'image/jpeg;charset=utf-8':
+    //     case 'image/avif':
+    //     case 'image/gif':
+    //       return (
+    //         <LazyImage
+    //           src={`/content/${collectible.itemId}`}
+    //           alt={collectible.itemId}
+    //           className="rounded-l-xl rounded-r-xl rounded-br-none rounded-bl-none select-none @md:rounded-xl"
+    //         />
+    //       );
+    //     case 'video/webm':
+    //     case 'video/mp4':
+    //       return (
+    //         <LazyVideo
+    //           src={`/content/${collectible.itemId}`}
+    //           className="rounded-l-xl rounded-r-xl rounded-br-none rounded-bl-none select-none @md:rounded-xl"
+    //         />
+    //       );
+    //     case 'image/svg+xml':
+    //     case 'text/html;charset=utf-8':
+    //     case 'text/html':
+    //     default:
+    //       return (
+    //         <LazyIframe
+    //           src={`https://ordiscan.com/content/${collectible.itemId}`}
+    //           className="rounded-l-xl rounded-r-xl rounded-br-none rounded-bl-none select-none @md:rounded-xl"
+    //         />
+    //       );
+    //   }
+    // }
     // NFT인 경우
     const src =
       collectible.contents[0].mediumImage ??
@@ -82,13 +81,13 @@ export const GlobalCollectibleItem = ({
   return (
     <Link
       to={{
-        pathname: '/collectibles/discover',
+        pathname: '/collectibles/nfts',
         search:
           '?' +
           formatQuery({
-            collections: [bts(collectible.collection)],
+            collections: [collectible.collection.id],
             orderBy,
-            details: bts(collectible._id),
+            details: collectible.id,
           }),
       }}
     >
@@ -96,7 +95,7 @@ export const GlobalCollectibleItem = ({
         variant="outline"
         onClick={onClick}
         className={cn(
-          'h-full w-full cursor-pointer flex-col items-start gap-0 rounded-xl border-1 bg-muted/40 transition-all duration-100 hover:bg-muted/90 dark:bg-muted/20 dark:hover:bg-muted/90',
+          'h-full w-full cursor-pointer flex-col items-start gap-0 rounded-xl border bg-muted/40 transition-all duration-100 hover:bg-muted/90 dark:bg-muted/20 dark:hover:bg-muted/90',
           'p-0 @md:p-2 @lg:p-3',
           className,
         )}

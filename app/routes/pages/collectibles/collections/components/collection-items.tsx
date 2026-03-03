@@ -53,7 +53,7 @@ export default function CollectionItems({
       >
         <Link
           to={{
-            pathname: '/collectibles/discover',
+            pathname: '/collectibles/nfts',
             search:
               '?' +
               formatQuery({

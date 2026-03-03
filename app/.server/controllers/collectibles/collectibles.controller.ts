@@ -31,7 +31,7 @@ export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
     details,
   } = validateSearchParams<DiscoverLoader>(request, discoverLoaderSchema);
   if (!orderBy) {
-    return redirect('/collectibles/discover?orderBy=trending');
+    return redirect('/collectibles/nfts?orderBy=trending');
   }
   if (collectionName) {
     const searchedCollections = await fetchCollectionsList({
@@ -40,7 +40,7 @@ export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
     if (searchedCollections && searchedCollections.items.length > 0) {
       const collectionIds = searchedCollections.items.map((item) => item.id.toString());
       return redirect(
-        `/collectibles/discover?${formatQuery({
+        `/collectibles/nfts?${formatQuery({
           ...(orderBy && { orderBy }),
           ...(limit && { limit }),
           ...(keyword && { keyword }),
@@ -83,7 +83,7 @@ export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
   );
   const itemDetails = details ? await fetchCollectible(details) : null;
   if (details && !itemDetails) {
-    return redirect('/collectibles/discover?orderBy=trending');
+    return redirect('/collectibles/nfts?orderBy=trending');
   }
   return {
     t,

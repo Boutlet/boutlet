@@ -1,7 +1,9 @@
 import { OrderBy } from '~/common/constants';
+import {
+  fetchCollectiblesList,
+  fetchCollectionsList,
+} from '~/lib/warehouse/warehouse-collectibles';
 
-import { searchCollectibles } from '../collectibles/collectibles.service';
-import { searchCollections } from '../collectibles/collections.service';
 import { searchAssetStats } from '../markets/asset-stats.service';
 
 export const globalSearch = async (keyword: string) => {
@@ -12,7 +14,11 @@ export const globalSearch = async (keyword: string) => {
       orderBy: OrderBy.VOLUME,
       withAsset: true,
     }),
-    collections: searchCollections({ keyword, limit: 12, orderBy: OrderBy.TRENDING }),
-    collectibles: searchCollectibles({ keyword, limit: 24, orderBy: OrderBy.TRENDING }),
+    collections: fetchCollectionsList({ keyword, limit: 12, orderBy: OrderBy.TRENDING }),
+    collectibles: fetchCollectiblesList({
+      keyword,
+      limit: 24,
+      orderBy: OrderBy.TRENDING,
+    }),
   };
 };

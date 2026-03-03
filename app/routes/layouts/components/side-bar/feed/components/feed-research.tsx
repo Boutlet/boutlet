@@ -11,12 +11,12 @@ import type {
   ClientTicker,
 } from '~/common/types/client-data.types';
 import BlockView from '~/components/block-view/block-view';
+import GlobalCryptoItem from '~/components/global/global-crypto-item';
+import GlobalStableItem from '~/components/global/global-stable-item';
 import { Avatar } from '~/components/ui/avatar';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
-import GlobalCryptoItem from '~/components/ui/global-crypto-item';
-import GlobalStableItem from '~/components/ui/global-stable-item';
 import LazyImage from '~/components/ui/lazy-image';
 import {
   PreviewCard,

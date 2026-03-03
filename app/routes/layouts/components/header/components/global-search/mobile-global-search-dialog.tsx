@@ -1,12 +1,7 @@
 import { Search, XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import type {
-  ClientAssetStat,
-  ClientCollectible,
-  ClientCollection,
-  ClientTicker,
-} from '~/common/types/client-data.types';
+import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import { Drawer, DrawerContent } from '~/components/ui/drawer';
@@ -14,6 +9,8 @@ import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useGlobalSearch from '~/hooks/use-global-search';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 import GlobalAll from './components/global-all';
 import GlobalCollectibles from './components/global-collectibles';
@@ -42,10 +39,8 @@ export default function MobileGlobalSearchDialog({ open, onOpenChange }: Props) 
   const [marketCapAssetStats, setMarketCapAssetStats] = useState<ClientAssetStat[]>([]);
   const [gainersAssetStats, setGainersAssetStats] = useState<ClientAssetStat[]>([]);
   const [losersAssetStats, setLosersAssetStats] = useState<ClientAssetStat[]>([]);
-  const [trendingCollections, setTrendingCollections] = useState<ClientCollection[]>([]);
-  const [trendingCollectibles, setTrendingCollectibles] = useState<ClientCollectible[]>(
-    [],
-  );
+  const [trendingCollections, setTrendingCollections] = useState<Collection[]>([]);
+  const [trendingCollectibles, setTrendingCollectibles] = useState<Collectible[]>([]);
   useEffect(() => {
     if (!globalInit) return;
     globalInit.volumeAssetStats.then((data) => {
@@ -143,7 +138,7 @@ export default function MobileGlobalSearchDialog({ open, onOpenChange }: Props) 
           {/* 하단 - 탭, 내용 */}
           <Tabs
             defaultValue={MenuTab.ALL}
-            className="h-full w-full gap-0 bg-accent/80 p-0 pt-[1px]"
+            className="h-full w-full gap-0 bg-accent/80 p-0 pt-px"
           >
             {/* 탭 리스트 */}
             <TabsList className="h-fit w-full shrink-0 flex-row overflow-x-auto bg-transparent p-1">
@@ -163,7 +158,7 @@ export default function MobileGlobalSearchDialog({ open, onOpenChange }: Props) 
               <BlurFadeIn>
                 <TabsContent value={MenuTab.ALL} className="h-full w-full p-0">
                   <BlurFadeInContent>
-                    <ScrollArea className="h-[calc(95dvh-135px)] shrink-1 grow-1">
+                    <ScrollArea className="h-[calc(95dvh-135px)] shrink grow">
                       <GlobalAll
                         volumeAssetStats={volumeAssetStats}
                         stableAssetStats={stableAssetStats}
@@ -181,7 +176,7 @@ export default function MobileGlobalSearchDialog({ open, onOpenChange }: Props) 
                 </TabsContent>
                 <TabsContent value={MenuTab.MARKETS} className="w-full p-0">
                   <BlurFadeInContent>
-                    <ScrollArea className="h-[calc(95dvh-135px)] shrink-1 grow-1">
+                    <ScrollArea className="h-[calc(95dvh-135px)] shrink grow">
                       <GlobalMarkets
                         performanceAssetStats={performanceAssetStats}
                         marketCapAssetStats={marketCapAssetStats}
@@ -197,7 +192,7 @@ export default function MobileGlobalSearchDialog({ open, onOpenChange }: Props) 
                 </TabsContent>
                 <TabsContent value={MenuTab.COLLECTIBLES} className="w-full p-0">
                   <BlurFadeInContent>
-                    <ScrollArea className="h-[calc(95dvh-135px)] shrink-1 grow-1">
+                    <ScrollArea className="h-[calc(95dvh-135px)] shrink grow">
                       <GlobalCollectibles
                         trendingCollections={trendingCollections}
                         trendingCollectibles={trendingCollectibles}

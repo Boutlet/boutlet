@@ -4,11 +4,11 @@ import FiatValue from '~/components/ui/fiat-value';
 import Link from '~/components/ui/link';
 import QuoteValue from '~/components/ui/quote-value';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { bts, cn, formatQuery, toComma } from '~/lib/utils';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
+import { cn, formatQuery, toComma } from '~/lib/utils';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 interface Props {
-  collection: ClientCollection;
+  collection: Collection;
   onClick?: () => void;
   className?: string;
 }
@@ -23,7 +23,7 @@ export const GlobalCollectionItem = ({ collection, onClick, className }: Props) 
         search:
           '?' +
           formatQuery({
-            collection: bts(collection._id),
+            collection: collection.id,
           }),
       }}
     >
@@ -31,7 +31,7 @@ export const GlobalCollectionItem = ({ collection, onClick, className }: Props) 
         variant="outline"
         onClick={onClick}
         className={cn(
-          'flex h-full w-full cursor-pointer flex-row items-center gap-2.5 rounded-xl border-1 bg-muted/40 p-3 transition-all duration-100 hover:bg-muted/90 md:gap-3 md:p-4 dark:bg-muted/20 dark:hover:bg-muted/90',
+          'flex h-full w-full cursor-pointer flex-row items-center gap-2.5 rounded-xl border bg-muted/40 p-3 transition-all duration-100 hover:bg-muted/90 md:gap-3 md:p-4 dark:bg-muted/20 dark:hover:bg-muted/90',
           className,
         )}
       >
@@ -41,7 +41,7 @@ export const GlobalCollectionItem = ({ collection, onClick, className }: Props) 
           alt={collection.name}
           fallback={collection.name.substring(0, 2).toUpperCase()}
         />
-        <div className="shrink-1 grow-1 space-y-1 overflow-hidden text-left">
+        <div className="shrink grow space-y-1 overflow-hidden text-left">
           <p className="truncate overflow-hidden text-base font-semibold whitespace-nowrap">
             {collection.name}
           </p>
