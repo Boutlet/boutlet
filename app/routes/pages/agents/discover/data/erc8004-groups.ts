@@ -25,8 +25,8 @@ export const ERC8004_GROUP_OPTIONS: { label: string; value: string }[] = [
     label: Erc8004Group.KNOWLEDGE,
     value: Erc8004Group.KNOWLEDGE,
   },
-  {
-    label: Erc8004Group.EXPERT,
-    value: Erc8004Group.EXPERT,
-  },
+  // {
+  //   label: Erc8004Group.EXPERT,
+  //   value: Erc8004Group.EXPERT,
+  // },
 ];
