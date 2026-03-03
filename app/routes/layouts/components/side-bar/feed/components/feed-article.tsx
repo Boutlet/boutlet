@@ -4,12 +4,7 @@ import { XIcon } from 'lucide-react';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AssetType, OrderBy } from '~/common/constants';
-import type {
-  ClientAsset,
-  ClientAssetStat,
-  ClientSocial,
-  ClientTicker,
-} from '~/common/types/client-data.types';
+import type { ClientSocial, ClientTicker } from '~/common/types/client-data.types';
 import BlockView from '~/components/block-view/block-view';
 import GlobalCryptoItem from '~/components/global/global-crypto-item';
 import GlobalStableItem from '~/components/global/global-stable-item';
@@ -29,6 +24,7 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ContentBlock } from '~/lib/social-note/types/social-block';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 interface Props {
@@ -54,10 +50,10 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
 
   // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const relatedAssetStats = useMemo(() => {
-    const map = new Map<string, ClientAssetStat>();
+    const map = new Map<string, CryptoAsset>();
     social.ref?.assetStats?.forEach((ras) => {
       if (!map.has(ras.asset.symbol)) {
-        map.set(ras.asset.symbol, ras as ClientAssetStat);
+        map.set(ras.asset.symbol, ras as CryptoAsset);
       }
     });
     return Array.from(map.values());
@@ -164,20 +160,14 @@ export default memo(function FeedArticle({ social, ref, className }: Props) {
                     ras.asset.types.includes(AssetType.STABLE) ? (
                       <GlobalStableItem
                         key={i}
-                        asset={ras.asset as ClientAsset}
-                        assetStat={ras as ClientAssetStat}
+                        crypto={ras}
                         ticker={stableTickers.find(
                           (t) => t.base === ras.asset.symbol && t.quote === currency,
                         )}
                         orderBy={OrderBy.VOLUME}
                       />
                     ) : (
-                      <GlobalCryptoItem
-                        key={i}
-                        asset={ras.asset as ClientAsset}
-                        assetStat={ras as ClientAssetStat}
-                        orderBy={OrderBy.VOLUME}
-                      />
+                      <GlobalCryptoItem key={i} crypto={ras} orderBy={OrderBy.VOLUME} />
                     ),
                   )}
                 </div>

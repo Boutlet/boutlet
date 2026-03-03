@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AssetType } from '~/common/constants';
-import type { ClientAsset } from '~/common/types/client-data.types';
 import { fetchDexTokenPairs } from '~/lib/fetchers/dex-screener/dex-screener-search';
 import type { DexScreenerSearchResult } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import { dexQuoteTokenInfo, dexTokenInfo } from './dex-token-address';
 
@@ -17,20 +17,20 @@ const quotes = {
 };
 const stableCoins = ['USDT', 'USDC', 'USD1', 'USDe', 'PYUSD', 'EURC', 'EURI'];
 
-export default function useDexScreener(cryptoAsset?: ClientAsset) {
+export default function useDexScreener(crypto?: CryptoAsset) {
   const [isInitialized, setIsInitialized] = useState(false);
   const [pairs, setPairs] = useState<DexScreenerSearchResult['pairs']>([]);
   const isFetching = useRef(false);
-  const fetchData = useCallback(async (asset: ClientAsset) => {
+  const fetchData = useCallback(async (cryptoAsset: CryptoAsset) => {
     const promises: Promise<DexScreenerSearchResult['pairs']>[] = [];
-    const tokenInfo = dexTokenInfo[asset.symbol];
+    const tokenInfo = dexTokenInfo[cryptoAsset.asset.symbol];
     if (tokenInfo) {
       promises.push(
         ...tokenInfo.map(({ chainId, address }) => fetchDexTokenPairs(chainId, address)),
       );
     }
-    if (asset.contracts) {
-      for (const contract of asset.contracts) {
+    if (cryptoAsset.asset.contracts) {
+      for (const contract of cryptoAsset.asset.contracts) {
         const network = contract.network.toLowerCase();
         if (chainIds.includes(network)) {
           promises.push(fetchDexTokenPairs(network, contract.address));
@@ -41,11 +41,11 @@ export default function useDexScreener(cryptoAsset?: ClientAsset) {
     return results.flat();
   }, []);
   useEffect(() => {
-    if (!cryptoAsset) return;
+    if (!crypto) return;
     if (isFetching.current) return;
     setIsInitialized(false);
     isFetching.current = true;
-    fetchData(cryptoAsset)
+    fetchData(crypto)
       .then((data) => {
         if (data) {
           setPairs(data);
@@ -59,7 +59,7 @@ export default function useDexScreener(cryptoAsset?: ClientAsset) {
         isFetching.current = false;
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cryptoAsset]);
+  }, [crypto]);
 
   const filteredPairs = useMemo(() => {
     return pairs
@@ -70,7 +70,7 @@ export default function useDexScreener(cryptoAsset?: ClientAsset) {
         ) {
           return false;
         }
-        if (cryptoAsset?.types?.includes(AssetType.STABLE)) {
+        if (crypto?.asset.types?.includes(AssetType.STABLE)) {
           return (
             stableCoins.includes(pair.baseToken.symbol) &&
             stableCoins.includes(pair.quoteToken.symbol)
@@ -86,7 +86,7 @@ export default function useDexScreener(cryptoAsset?: ClientAsset) {
         return false;
       })
       .sort((a, b) => (b.volume?.h24 ?? 0) - (a.volume?.h24 ?? 0));
-  }, [cryptoAsset, pairs]);
+  }, [crypto, pairs]);
 
   return {
     isInitialized,

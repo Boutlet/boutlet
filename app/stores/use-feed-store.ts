@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 
 import type {
-  ClientAssetStat,
   ClientNews,
   ClientPaywallContent,
   ClientSocial,
@@ -12,6 +11,7 @@ import type {
   PaywallPreviewsByKey,
 } from '~/lib/social-note/types/social-block';
 import { bts } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 export enum FeedTab {
   POSTS = 'posts',
@@ -46,8 +46,8 @@ interface FeedStore {
   setDraftPaywallContents?: (value: ClientPaywallContent[] | null) => void;
 
   // 옵션
-  feedAssets: ClientAssetStat[] | null;
-  handleFeedAssetsChange: (assets: ClientAssetStat[] | null) => void;
+  feedAssets: CryptoAsset[] | null;
+  handleFeedAssetsChange: (assets: CryptoAsset[] | null) => void;
 
   // 포스트
   posts: ClientSocial[]; // 초기 로드된 포스트

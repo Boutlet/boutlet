@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
-import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -23,6 +23,7 @@ import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, formatQuery } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import type { loader as socialListLoader } from '~/routes/apis/socials/social-list';
 
 interface FeedNewsProps {
@@ -129,10 +130,10 @@ interface FeedNewsItemProps {
 const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps) => {
   const { t } = useRootLoaderData();
   const relatedAssetStats = useMemo(() => {
-    const map = new Map<string, ClientAssetStat>();
+    const map = new Map<string, CryptoAsset>();
     item.ref?.assetStats?.forEach((ras) => {
       if (!map.has(ras.asset.symbol)) {
-        map.set(ras.asset.symbol, ras as ClientAssetStat);
+        map.set(ras.asset.symbol, ras as CryptoAsset);
       }
     });
     return Array.from(map.values());
@@ -188,12 +189,12 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
             'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
           )}
         >
-          <FeedAvatars cryptos={relatedAssetStats as ClientAssetStat[]} />
+          <FeedAvatars cryptos={relatedAssetStats as CryptoAsset[]} />
         </div>
       ) : null}
       <div
         className={cn(
-          'flex shrink-1 grow-1 flex-col justify-center overflow-hidden pl-1',
+          'flex shrink grow flex-col justify-center overflow-hidden pl-1',
           'gap-2 d:h-12 @sm:gap-3 d:@sm:h-13 d:@xl:h-14 d:@2xl:h-15',
         )}
       >
@@ -201,7 +202,7 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
           <p
             className={cn(
               'truncate overflow-hidden font-medium whitespace-nowrap',
-              'text-[16px] leading-[20px] d:leading-[16px] @sm:text-[17px] @sm:leading-[17px] @2xl:text-[18px] @2xl:leading-[18px] @3xl:text-[19px] @3xl:leading-[19px]',
+              'text-[16px] leading-5 d:leading-4 @sm:text-[17px] @sm:leading-4.25 @2xl:text-[18px] @2xl:leading-4.5 @3xl:text-[19px] @3xl:leading-4.75',
             )}
           >
             {title}
@@ -209,7 +210,7 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
           <p
             className={cn(
               'text-muted-foreground',
-              'text-[12px] leading-[12px] text-muted-foreground @xl:text-[13px] @xl:leading-[13px] @2xl:text-[14px] @2xl:leading-[14px]',
+              'text-[12px] leading-3 text-muted-foreground @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
             )}
           >
             {getTimeAgo(item.publishedAt, language)}
@@ -227,16 +228,16 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
                   {...props}
                 >
                   <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
-                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[16px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[13px] d:leading-[13px]">
+                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-4 font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[13px] d:leading-3.25">
                     {summary}
                   </p>
                 </div>
               )}
             />
             <PreviewCardContent className="w-80 bg-background p-5">
-              <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
+              <h6 className="mb-2 flex items-center gap-1.25 text-xs font-normal text-muted-foreground">
                 <Ai className="size-3 text-foreground/60" />
-                <span className="pt-[1px]">{t.assistant.aiSummary}</span>
+                <span className="pt-px">{t.assistant.aiSummary}</span>
               </h6>
               <p className="text-accent-foreground">{summary}</p>
             </PreviewCardContent>
@@ -248,12 +249,12 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
 };
 
 interface Props {
-  cryptos: ClientAssetStat[];
+  cryptos: CryptoAsset[];
 }
 
 const FeedAvatars = ({ cryptos }: Props) => {
   return (
-    <div className="isolate inline-flex -space-x-[11px] t:-space-x-[9.5px]">
+    <div className="isolate inline-flex -space-x-2.75 t:-space-x-[9.5px]">
       {cryptos.slice(0, 4).map((crypto, i) => (
         <div
           key={i}
@@ -316,13 +317,13 @@ const FeedNewsSkeleton = ({ className }: { className?: string }) => {
           'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
         )}
       />
-      <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
+      <div className="shrink grow space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <Skeleton className="h-[15px] w-3/5" />
+          <Skeleton className="h-3.75 w-3/5" />
         </div>
 
         <div className="flex items-center gap-2">
-          <Skeleton className="h-[12px] w-1/4" />
+          <Skeleton className="h-3 w-1/4" />
         </div>
       </div>
     </article>

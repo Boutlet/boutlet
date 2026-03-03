@@ -2,7 +2,6 @@ import type { useLoaderData } from 'react-router';
 
 import type { defaultLoader } from '~/.server/controllers/default.controller';
 import type { loader as tickersListLoader } from '~/routes/apis/exchanges/ticker-list';
-import type { loader as assetStatsListLoader } from '~/routes/apis/markets/asset-stat-list';
 import type { loader as commentsListLoader } from '~/routes/apis/socials/comment-list';
 import type {
   loader as newsListLoader,
@@ -17,14 +16,6 @@ export type LoaderReturnType<T> = Exclude<
 >;
 
 export type ClientTicker = LoaderReturnType<typeof tickersListLoader>['items'][number];
-
-export type ClientAssetStat = LoaderReturnType<
-  typeof assetStatsListLoader
->['items'][number];
-
-export type ClientAsset = LoaderReturnType<
-  typeof assetStatsListLoader
->['items'][number]['asset'];
 
 export type ClientSocial = LoaderReturnType<typeof socialListLoader>['items'][number];
 

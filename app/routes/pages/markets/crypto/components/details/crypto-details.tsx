@@ -360,7 +360,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           toggleBookmark={toggleBookmark}
         />
         <CryptoTicker crypto={crypto} priceScale={priceScale} tickers={tickers} />
-        {isDex && <CryptoDexInfo asset={crypto.asset} ticker={tickers[0]} />}
+        {isDex && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
         <CryptoStats crypto={crypto} tickers={tickers} />
 
         <CryptoDesc crypto={crypto} />
@@ -464,7 +464,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* @4xl미만 코인스탯 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
-          {isDex && <CryptoDexInfo asset={crypto.asset} ticker={tickers[0]} />}
+          {isDex && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
           <CryptoStats crypto={crypto} tickers={tickers} />
           <CryptoDesc crypto={crypto} />
         </div>

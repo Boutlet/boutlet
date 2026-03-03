@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { IoIosSwap } from 'react-icons/io';
 
 import { Currency, Language } from '~/common/config';
-import type { ClientAsset } from '~/common/types/client-data.types';
 import DiffValue from '~/components/ui/diff-value';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
@@ -16,19 +15,20 @@ import { useLanguage } from '~/hooks/use-language';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import type { DexScreenerPair } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
 import { cn, interpolate, toComma } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
-  asset: ClientAsset;
+  crypto: CryptoAsset;
   ticker: Ticker;
 }
 
-export default function CryptoDexInfo({ asset, ticker }: Props) {
+export default function CryptoDexInfo({ crypto, ticker }: Props) {
   const { t } = useCryptoLoaderData();
   const [currency] = useCurrency();
   const [language] = useLanguage();
-  const { isInitialized, pairs } = useDexScreener(asset);
+  const { isInitialized, pairs } = useDexScreener(crypto);
   const handleClick = (pair: DexScreenerPair) => {
     let url = '';
     switch (pair.dexId) {

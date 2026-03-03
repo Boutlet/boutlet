@@ -1,12 +1,12 @@
 import { memo } from 'react';
 
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { useLanguage } from '~/hooks/use-language';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
 }
 
 export default memo(function CryptoDesc({ crypto }: Props) {

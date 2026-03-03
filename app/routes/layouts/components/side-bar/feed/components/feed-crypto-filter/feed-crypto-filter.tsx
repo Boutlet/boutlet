@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Sheet, SheetTrigger } from '~/components/ui/sheet';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import FilterSheetContent from './components/filter-sheet-content';
@@ -15,8 +15,8 @@ export default function FeedCryptoFilter() {
   const { t } = useRootLoaderData();
   const { feedAssets, handleFeedAssetsChange } = useFeedStore();
   const [isOpen, setIsOpen] = useState(false);
-  const applyAssets = (assetStats: ClientAssetStat[]) => {
-    handleFeedAssetsChange(assetStats);
+  const applyAssets = (crypto: CryptoAsset[]) => {
+    handleFeedAssetsChange(crypto);
   };
 
   return (

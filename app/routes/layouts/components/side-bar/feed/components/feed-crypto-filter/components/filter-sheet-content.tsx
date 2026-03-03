@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { CgClose } from 'react-icons/cg';
 
 import { OrderBy } from '~/common/constants';
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
@@ -16,12 +15,13 @@ import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  feedAssets: ClientAssetStat[];
-  applyAssets: (assetStats: ClientAssetStat[]) => void;
+  feedAssets: CryptoAsset[];
+  applyAssets: (crypto: CryptoAsset[]) => void;
 }
 
 export default function FilterSheetContent({
@@ -33,12 +33,12 @@ export default function FilterSheetContent({
   const { t } = useRootLoaderData();
   const [text, setText] = useState('');
   const debounced = useDebounce(text, 300);
-  const [cryptos, setCryptos] = useState<ClientAssetStat[]>([]);
+  const [cryptos, setCryptos] = useState<CryptoAsset[]>([]);
   const [language] = useLanguage();
 
   // * 자산 선택
-  const [selectedCryptos, setSelectedCryptos] = useState<ClientAssetStat[]>([]);
-  const handleCryptoClick = (crypto: ClientAssetStat) => {
+  const [selectedCryptos, setSelectedCryptos] = useState<CryptoAsset[]>([]);
+  const handleCryptoClick = (crypto: CryptoAsset) => {
     if (selectedCryptos.some((c) => c.asset.slug === crypto.asset.slug)) {
       setSelectedCryptos(
         selectedCryptos.filter((c) => c.asset.slug !== crypto.asset.slug),
