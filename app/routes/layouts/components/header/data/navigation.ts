@@ -40,14 +40,14 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         },
         desc: 'cryptoDesc',
       },
-      {
-        name: 'collectibles',
-        to: '/collectibles/discover',
-        query: {
-          orderBy: 'trending',
-        },
-        desc: 'discoverDesc',
-      },
+      // {
+      //   name: 'collectibles',
+      //   to: '/collectibles/discover',
+      //   query: {
+      //     orderBy: 'trending',
+      //   },
+      //   desc: 'discoverDesc',
+      // },
       {
         name: 'collections',
         to: '/collectibles/collections',
