@@ -41,4 +41,8 @@ export const ERC_8004_SERVICES_DICTIONARY = {
     [Language.KO]: '헬스 체크',
     [Language.JA]: 'ヘルスチェック',
   },
+  nft: {
+    [Language.KO]: 'NFT',
+    [Language.JA]: 'NFT',
+  },
 };
