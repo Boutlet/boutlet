@@ -15,7 +15,7 @@ export default function CategoryItem({ category, toggleSelect, selected }: Props
     <Button
       variant="outline"
       className={cn('transition-[background]', {
-        'outline-1! outline-offset-[-1px]!': selected,
+        'outline-1! -outline-offset-1!': selected,
       })}
       onClick={() => toggleSelect(category)}
     >

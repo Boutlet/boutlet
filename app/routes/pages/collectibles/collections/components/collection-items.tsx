@@ -1,23 +1,20 @@
-/* eslint-disable react/jsx-indent */
 import { motion } from 'motion/react';
 import { useMemo } from 'react';
 
-import { CollectibleType, DataSource, OrderBy } from '~/common/constants';
+import { OrderBy } from '~/common/constants';
 import { Button } from '~/components/ui/button';
-import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
-import LazyVideo from '~/components/ui/lazy-video';
 import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
-import { bts, formatQuery } from '~/lib/utils';
+import { formatQuery } from '~/lib/utils';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
-import type { ClientCollection } from '../../types/collections';
-import type { ClientCollectible } from '../../types/discover';
 import useCollectionsLoaderData from '../hooks/use-collections-loader-data';
 
 interface CollectionItemsProps {
-  collection: ClientCollection;
-  collectibles: ClientCollectible[];
+  collection: Collection;
+  collectibles: Collectible[];
   isLoading: boolean;
 }
 
@@ -30,7 +27,7 @@ export default function CollectionItems({
 
   return (
     <motion.div
-      className="relative grid w-full grid-cols-2 gap-5 @6xl:w-[440px]"
+      className="relative grid w-full grid-cols-2 gap-5 @6xl:w-110"
       initial="hideInfo"
       whileHover="showInfo"
     >
@@ -38,7 +35,7 @@ export default function CollectionItems({
         ? Array.from({ length: 4 }).map((_, i) => (
             <Skeleton
               key={i}
-              className="aspect-1/1 h-auto w-full rounded-sm bg-foreground/7"
+              className="aspect-square h-auto w-full rounded-sm bg-foreground/7"
             />
           ))
         : collectibles
@@ -61,7 +58,7 @@ export default function CollectionItems({
               '?' +
               formatQuery({
                 orderBy: OrderBy.TRENDING,
-                collections: [bts(collection._id)],
+                collections: [collection.id],
               }),
           }}
         >
@@ -75,55 +72,56 @@ export default function CollectionItems({
 }
 
 interface CollectibleItemProps {
-  collectible: ClientCollectible;
+  collectible: Collectible;
 }
 
 const GridCollectibleItem = ({ collectible }: CollectibleItemProps) => {
   // * 리소스 렌더링
   const Content = useMemo(() => {
+    // ? Deprecated
     // Ordinals inscription인 경우
-    if (collectible.type === CollectibleType.ORDINALS) {
-      const content = collectible.contents.find(
-        (c) => c.dataSource === DataSource.ORDINALS,
-      );
-      if (!content) {
-        return null; // Fallback UI element if no matching content is found
-      }
-      switch (content.contentType) {
-        case 'image/webp':
-        case 'image/png':
-        case 'image/jpg':
-        case 'image/jpeg':
-        case 'image/jpeg;charset=utf-8':
-        case 'image/avif':
-        case 'image/gif':
-          return (
-            <LazyImage
-              src={`/content/${collectible.itemId}`}
-              alt={collectible.itemId}
-              className="rounded-sm select-none"
-            />
-          );
-        case 'video/webm':
-        case 'video/mp4':
-          return (
-            <LazyVideo
-              src={`/content/${collectible.itemId}`}
-              className="rounded-sm select-none"
-            />
-          );
-        case 'image/svg+xml':
-        case 'text/html;charset=utf-8':
-        case 'text/html':
-        default:
-          return (
-            <LazyIframe
-              src={`https://ordiscan.com/content/${collectible.itemId}`}
-              className="rounded-sm select-none"
-            />
-          );
-      }
-    }
+    // if (collectible.type === CollectibleType.ORDINALS) {
+    //   const content = collectible.contents.find(
+    //     (c) => c.dataSource === DataSource.ORDINALS,
+    //   );
+    //   if (!content) {
+    //     return null; // Fallback UI element if no matching content is found
+    //   }
+    //   switch (content.contentType) {
+    //     case 'image/webp':
+    //     case 'image/png':
+    //     case 'image/jpg':
+    //     case 'image/jpeg':
+    //     case 'image/jpeg;charset=utf-8':
+    //     case 'image/avif':
+    //     case 'image/gif':
+    //       return (
+    //         <LazyImage
+    //           src={`/content/${collectible.itemId}`}
+    //           alt={collectible.itemId}
+    //           className="rounded-sm select-none"
+    //         />
+    //       );
+    //     case 'video/webm':
+    //     case 'video/mp4':
+    //       return (
+    //         <LazyVideo
+    //           src={`/content/${collectible.itemId}`}
+    //           className="rounded-sm select-none"
+    //         />
+    //       );
+    //     case 'image/svg+xml':
+    //     case 'text/html;charset=utf-8':
+    //     case 'text/html':
+    //     default:
+    //       return (
+    //         <LazyIframe
+    //           src={`https://ordiscan.com/content/${collectible.itemId}`}
+    //           className="rounded-sm select-none"
+    //         />
+    //       );
+    //   }
+    // }
     // NFT인 경우
     const src =
       collectible.contents[0].mediumImage ??

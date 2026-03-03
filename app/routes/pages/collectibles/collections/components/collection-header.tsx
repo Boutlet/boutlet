@@ -7,12 +7,12 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
-import type { ClientCollection } from '../../types/collections';
 import useCollectionsLoaderData from '../hooks/use-collections-loader-data';
 
 interface Props {
-  collection: ClientCollection;
+  collection: Collection;
 }
 
 export default function CollectionHeader({ collection }: Props) {

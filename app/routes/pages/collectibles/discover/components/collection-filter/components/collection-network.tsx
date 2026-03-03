@@ -55,7 +55,7 @@ export default function CollectionNetwork({ network, setNetwork }: Props) {
           </Button>
         )}
       />
-      <DropdownMenuContent className="min-w-[11rem]">
+      <DropdownMenuContent className="min-w-44">
         <DropdownMenuGroup>
           <DropdownMenuGroup>
             <DropdownMenuItem className="p-1" closeOnClick={true}>
@@ -63,7 +63,7 @@ export default function CollectionNetwork({ network, setNetwork }: Props) {
                 checked={network === null}
                 onCheckedChange={(checked) => checked && setNetwork(null)}
               >
-                <div className="flex grow-1 items-center justify-between">
+                <div className="flex grow items-center justify-between">
                   {t.words.all}
                   <LayerGroup className="size-4" />
                 </div>
@@ -78,7 +78,7 @@ export default function CollectionNetwork({ network, setNetwork }: Props) {
                   checked={network === option.value}
                   onCheckedChange={() => setNetwork(option.value)}
                 >
-                  <div className="flex grow-1 items-center justify-between">
+                  <div className="flex grow items-center justify-between">
                     {t.networks[option.label]}
                     <NetworkIcon network={option.value} />
                   </div>

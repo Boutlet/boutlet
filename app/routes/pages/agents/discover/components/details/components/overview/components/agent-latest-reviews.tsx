@@ -20,8 +20,8 @@ import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { getTimeAgo } from '~/lib/date';
 import { cn, normalizeScoreToFive, toComma } from '~/lib/utils';
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
-import type { Erc8004Feedback } from '~/lib/warehouse/types/warehouse-feedback';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
+import type { Erc8004Feedback } from '~/lib/warehouse/types/erc8004/warehouse-feedback';
 import useAgentsDiscoverLoaderData from '~/routes/pages/agents/discover/hooks/use-agents-discover-loader-data';
 import { formatTagKeyLabel } from '~/routes/pages/agents/utils/tags/tag-key-format';
 

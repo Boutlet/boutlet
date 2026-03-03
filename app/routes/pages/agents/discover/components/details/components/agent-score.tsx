@@ -3,7 +3,7 @@ import { PiTrophyBold } from 'react-icons/pi';
 
 import { StarRating } from '~/components/ui/star-rating';
 import { cn, normalizeScoreToFive, toComma } from '~/lib/utils';
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 interface Props {
   agent: Erc8004Agent;

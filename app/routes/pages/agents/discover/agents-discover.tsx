@@ -15,7 +15,7 @@ import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import { mergeMeta } from '~/lib/meta';
 import { formatQuery } from '~/lib/utils';
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import type { loader as erc8004AgentsListLoader } from '~/routes/apis/agents/erc8004-agents-list';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 

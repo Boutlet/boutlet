@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { scrollToInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import type { loader } from '~/routes/apis/agents/erc8004-feedbacks-list';
 import { CryptoDialog } from '~/routes/pages/markets/crypto/components/details/components/crypto-dialog';
 

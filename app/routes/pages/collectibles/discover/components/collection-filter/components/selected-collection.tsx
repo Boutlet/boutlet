@@ -3,11 +3,11 @@ import { CgClose } from 'react-icons/cg';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utils';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 interface Props {
-  collection: ClientCollection;
-  cancel: (collection: ClientCollection) => void;
+  collection: Collection;
+  cancel: (collection: Collection) => void;
   className?: string;
 }
 
@@ -27,7 +27,7 @@ export default function SelectedCollection({ collection, cancel, className }: Pr
         delay={100}
         className="mr-2 shrink-0"
       />
-      <p className="grow-1 truncate overflow-hidden text-base font-semibold whitespace-nowrap">
+      <p className="grow truncate overflow-hidden text-base font-semibold whitespace-nowrap">
         {collection.name}
       </p>
       <Button

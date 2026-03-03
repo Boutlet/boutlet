@@ -9,7 +9,7 @@ import {
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn } from '~/lib/utils';
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 import useAgentsDiscoverLoaderData from '../../../hooks/use-agents-discover-loader-data';
 

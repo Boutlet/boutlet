@@ -1,5 +1,4 @@
 import { Language } from '~/common/config';
-import type { ClientCollection } from '~/common/types/client-data.types';
 import FiatValue from '~/components/ui/fiat-value';
 import MarkDown from '~/components/ui/mark-down';
 import QuoteValue from '~/components/ui/quote-value';
@@ -10,19 +9,20 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
-import { useTranslate } from '~/hooks/use-translate/use-translate';
+import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { toComma } from '~/lib/utils';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 import useCollectionsLoaderData from '../hooks/use-collections-loader-data';
 
 interface Props {
-  collection: ClientCollection;
+  collection: Collection;
 }
 
 export default function CollectionInfo({ collection }: Props) {
   const { t } = useCollectionsLoaderData();
   const [language] = useLanguage();
-  const [translatedDesc] = useTranslate(
+  const [translatedDesc] = useCachedTranslate(
     collection.description ?? '',
     language !== Language.EN && language,
   );

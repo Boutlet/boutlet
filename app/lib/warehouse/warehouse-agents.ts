@@ -1,13 +1,13 @@
 import { safeFetch } from '../fetch';
 import { formatQuery } from '../utils';
-import type { WarehouseError, WarehouseItemsData } from './types/warehouse.types';
 import type {
   Erc8004Agent,
   Erc8004AgentMetadata,
   Erc8004Group,
-} from './types/warehouse-agents.types';
-import type { Erc8004Feedback } from './types/warehouse-feedback';
-import type { Erc8004FeedbackReview } from './types/warehouse-feedback-review.types';
+} from './types/erc8004/warehouse-agents.types';
+import type { Erc8004Feedback } from './types/erc8004/warehouse-feedback';
+import type { Erc8004FeedbackReview } from './types/erc8004/warehouse-feedback-review.types';
+import type { WarehouseError, WarehouseItemsData } from './types/warehouse.types';
 import {
   handleWarehouseError,
   WAREHOUSE_API_URL,

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 import { useAgentDetailsStore } from '../../stores/use-agent-details-store';
 import AgentServicesTree from './components/agent-services-tree';

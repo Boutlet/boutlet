@@ -3,17 +3,15 @@ import { type MetaFunction, useLoaderData } from 'react-router';
 
 import { collectionsPageLoader } from '~/.server/controllers/collectibles/collections.controller';
 import { OrderBy } from '~/common/constants';
-import type {
-  ClientCollectible,
-  ClientCollection,
-} from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import Link from '~/components/ui/link';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import useQueries from '~/hooks/use-queries';
 import { mergeMeta } from '~/lib/meta';
-import { bts, formatQuery, shuffleArray } from '~/lib/utils';
+import { formatQuery, shuffleArray } from '~/lib/utils';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
 import type { loader as collectionLoader } from '~/routes/apis/collectibles/collection';
 
@@ -35,7 +33,7 @@ export default function CollectionsPage() {
     trendingCollections: initialTrendingCollections,
   } = useLoaderData<typeof loader>();
   const [isInitialized, setIsInitialized] = useState(false);
-  const [trendingCollections, setTrendingCollections] = useState<ClientCollection[]>([]);
+  const [trendingCollections, setTrendingCollections] = useState<Collection[]>([]);
 
   // * 초기화
   useEffect(() => {
@@ -52,7 +50,7 @@ export default function CollectionsPage() {
   // * 티커 컬렉션 선택
   const [queries, setQueries] = useQueries<{ collection?: string }>();
   const [selected, setSelected] = useState<typeof collection>(collection);
-  const [collectibles, setCollectibles] = useState<ClientCollectible[]>([]);
+  const [collectibles, setCollectibles] = useState<Collectible[]>([]);
 
   // * 컬렉티블 페치
   const { fetcher: collectiblesFetcher, isLoading: isCollectiblesLoading } =
@@ -68,11 +66,11 @@ export default function CollectionsPage() {
     if (selected) {
       setCollectibles([]);
       collectiblesFetcher.load(
-        `/api/collectibles/collectibles?collections=${bts(selected._id)}&limit=12&orderBy=trending`,
+        `/api/collectibles/collectibles?collections=${selected.id}&limit=12&orderBy=trending`,
       );
       if (isInitialized) {
         setQueries((params) => {
-          params.set('collection', bts(selected._id));
+          params.set('collection', selected.id);
           return params;
         });
       }
@@ -91,7 +89,7 @@ export default function CollectionsPage() {
   });
 
   useEffect(() => {
-    if (queries.collection && queries.collection !== bts(selected._id)) {
+    if (queries.collection && queries.collection !== selected.id) {
       collectionFetcher.load(`/api/collectibles/collections/${queries.collection}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,7 +101,7 @@ export default function CollectionsPage() {
         <CollectionTicker collections={trendingCollections} setSelected={setSelected} />
         <BlurFadeIn>
           <BlurFadeInContent
-            key={bts(selected._id)}
+            key={selected.id}
             opacityDuration={0.35}
             filterDuration={0.42}
           >
@@ -130,7 +128,7 @@ export default function CollectionsPage() {
                           '?' +
                           formatQuery({
                             orderBy: OrderBy.TRENDING,
-                            collections: [bts(selected._id)],
+                            collections: [selected.id],
                           }),
                       }}
                     >

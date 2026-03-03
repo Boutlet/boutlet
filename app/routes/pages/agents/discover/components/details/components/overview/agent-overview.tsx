@@ -1,4 +1,4 @@
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 import AgentCapabilities from './components/agent-capabilities';
 import AgentLatestReviews from './components/agent-latest-reviews';

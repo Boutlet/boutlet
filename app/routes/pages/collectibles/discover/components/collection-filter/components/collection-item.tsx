@@ -1,13 +1,12 @@
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { cn, toComma } from '~/lib/utils';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 import useDiscoverLoaderData from '~/routes/pages/collectibles/discover/hooks/use-discover-loader-data';
 
-import type { ClientCollection } from '../../../../types/collections';
-
 interface Props {
-  collection: ClientCollection;
-  toggleSelect: (collection: ClientCollection) => void;
+  collection: Collection;
+  toggleSelect: (collection: Collection) => void;
   selected?: boolean;
 }
 
@@ -21,7 +20,7 @@ export default function CollectionItem({ collection, toggleSelect, selected }: P
       className={cn(
         'flex h-14 w-full cursor-pointer gap-5 bg-background transition-[background]',
         {
-          'outline-1 outline-offset-[-1px]': selected,
+          'outline-1! -outline-offset-1!': selected,
         },
       )}
       onClick={() => toggleSelect(collection)}
@@ -32,7 +31,7 @@ export default function CollectionItem({ collection, toggleSelect, selected }: P
         alt={collection.name}
         fallback={collection.name.substring(0, 2).toUpperCase()}
       />
-      <div className="shrink-1 grow-1 space-y-0.5 overflow-hidden text-left">
+      <div className="shrink grow space-y-0.5 overflow-hidden text-left">
         <p className="truncate overflow-hidden text-base font-semibold whitespace-nowrap">
           {collection.name}
         </p>

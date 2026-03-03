@@ -1,3 +1,4 @@
+import type { Network } from '~/common/network';
 import FiatValue from '~/components/ui/fiat-value';
 import { LinkIconCollectible } from '~/components/ui/link-icon';
 import QuoteValue from '~/components/ui/quote-value';
@@ -10,17 +11,15 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { toComma } from '~/lib/utils';
-import type {
-  ClientCollectible,
-  ClientCollection,
-} from '~/routes/pages/collectibles/types/discover';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 import useDiscoverLoaderData from '../../../hooks/use-discover-loader-data';
 
 interface Props {
   isLoading: boolean;
-  collectible?: ClientCollectible;
-  collection?: ClientCollection;
+  collectible?: Collectible;
+  collection?: Collection;
   lastSalePrice: {
     price: number | null;
     quote: string | null;
@@ -38,8 +37,8 @@ export default function CollectibleDetailsPrice({
   return (
     <div className="rounded-xl border p-4 t:p-6">
       <div className="space-y-1">
-        <Tooltip delay={200}>
-          <TooltipTrigger>
+        <Tooltip>
+          <TooltipTrigger delay={200}>
             <p className="pl-2 text-sm font-light text-secondary-foreground t:text-base">
               {t.words.bestPrice}
             </p>
@@ -48,11 +47,11 @@ export default function CollectibleDetailsPrice({
         </Tooltip>
         {collectible?.markets[0]?.bestListPrice ? (
           <div className="flex items-center gap-2">
-            <Tooltip delay={200}>
-              <TooltipTrigger>
+            <Tooltip>
+              <TooltipTrigger delay={200}>
                 <LinkIconCollectible
                   linkName={collectible.markets[0]?.dataSource}
-                  network={collectible?.network}
+                  network={collectible?.network as Network}
                   contract={collectible?.contract?.address}
                   itemId={collectible?.itemId}
                   size="icon-4xl"

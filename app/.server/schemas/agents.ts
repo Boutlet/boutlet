@@ -2,7 +2,7 @@ import type { FromSchema } from 'json-schema-to-ts';
 
 import { OrderBy } from '~/common/constants';
 import { Network } from '~/common/network';
-import { Erc8004Group } from '~/lib/warehouse/types/warehouse-agents.types';
+import { Erc8004Group } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 export const agentsDiscoverPageLoaderSchema = {
   type: 'object',

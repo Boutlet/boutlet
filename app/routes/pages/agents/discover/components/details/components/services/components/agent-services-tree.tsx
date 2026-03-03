@@ -8,7 +8,7 @@ import {
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn } from '~/lib/utils';
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import { ERC_8004_SERVICES_DICTIONARY } from '~/routes/pages/agents/discover/data/erc8004-services-dictionary';
 import useAgentsDiscoverLoaderData from '~/routes/pages/agents/discover/hooks/use-agents-discover-loader-data';
 import type { DepthNode } from '~/routes/pages/agents/utils/agent-services-parser/parser.types';

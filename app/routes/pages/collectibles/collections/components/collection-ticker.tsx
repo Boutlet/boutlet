@@ -3,12 +3,11 @@ import { Ticker } from 'motion-plus/react';
 import { useEffect, useRef, useState } from 'react';
 
 import LogoIcon from '~/components/svg/logo-icon.svg?react';
-
-import type { ClientCollection } from '../../types/collections';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 interface CollectionTickerProps {
-  collections: ClientCollection[];
-  setSelected: (collection: ClientCollection | null) => void;
+  collections: Collection[];
+  setSelected: (collection: Collection | null) => void;
 }
 
 export default function CollectionTicker({
@@ -31,7 +30,7 @@ export default function CollectionTicker({
 }
 
 interface CollectionItemProps {
-  collection: ClientCollection;
+  collection: Collection;
   onClick: () => void;
 }
 
@@ -40,6 +39,7 @@ const CollectionItem = ({ collection, onClick }: CollectionItemProps) => {
   const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoaded(false);
     const imgElement = imgRef.current;
     if (imgElement) {

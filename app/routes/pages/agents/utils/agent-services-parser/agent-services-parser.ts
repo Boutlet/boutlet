@@ -1,4 +1,4 @@
-import type { Erc8004Agent } from '~/lib/warehouse/types/warehouse-agents.types';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 import { buildDepthTree } from './build-depth';
 import type { DepthNode, ParsedCapabilities, ParsedServiceSection } from './parser.types';

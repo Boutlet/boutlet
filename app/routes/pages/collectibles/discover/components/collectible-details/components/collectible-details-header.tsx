@@ -8,20 +8,13 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { useMobileQuery } from '~/hooks/use-media-query';
-import { bts, formatQuery } from '~/lib/utils';
-import type { ClientCollectible } from '~/routes/pages/collectibles/types/discover';
+import { formatQuery } from '~/lib/utils';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
 
 import useDiscoverLoaderData from '../../../hooks/use-discover-loader-data';
 
 interface Props {
-  collectible?: ClientCollectible & {
-    collection?: {
-      _id?: any;
-      avatar?: string;
-      name?: string;
-      links?: { name: string; link: string }[];
-    };
-  };
+  collectible?: Collectible;
 }
 
 export default function CollectibleDetailsHeader({ collectible }: Props) {
@@ -32,17 +25,17 @@ export default function CollectibleDetailsHeader({ collectible }: Props) {
     <div className="space-y-4">
       <div className="flex w-full flex-wrap items-center justify-between">
         <Link
-          className="shrink-1"
+          className="shrink"
           to={{
             pathname: '/collectibles/collections',
             search:
               '?' +
               formatQuery({
-                collection: bts(collectible?.collection?._id),
+                collection: collectible?.collection?.id,
               }),
           }}
         >
-          <div className="flex items-center gap-[5px] t:gap-2">
+          <div className="flex items-center gap-1.25 t:gap-2">
             <Avatar
               src={collectible?.collection.avatar}
               fallback={collectible?.collection.name.substring(0, 2).toUpperCase()}

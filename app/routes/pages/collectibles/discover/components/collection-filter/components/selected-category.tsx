@@ -20,7 +20,7 @@ export default function SelectedCategory({ category, cancel, className }: Props)
         className,
       )}
     >
-      <p className="grow-1 truncate overflow-hidden text-base font-semibold whitespace-nowrap">
+      <p className="grow truncate overflow-hidden text-base font-semibold whitespace-nowrap">
         {t.categories[category]}
       </p>
       <Button

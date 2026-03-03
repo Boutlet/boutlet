@@ -11,13 +11,13 @@ import {
 import { discoverLoader } from '~/.server/controllers/collectibles/collectibles.controller';
 import { OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
-import type { ClientCollectible } from '~/common/types/client-data.types';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import { mergeMeta } from '~/lib/meta';
-import { bts, formatQuery, parseQuery } from '~/lib/utils';
+import { formatQuery, parseQuery } from '~/lib/utils';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
 import type { loader as collectiblesLoader } from '~/routes/apis/collectibles/collectibles';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
@@ -66,7 +66,7 @@ export default function DiscoverPage() {
     useLoaderData<typeof loader>();
   const [isInitialized, setIsInitialized] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [collectibles, setCollectibles] = useState<ClientCollectible[]>([]);
+  const [collectibles, setCollectibles] = useState<Collectible[]>([]);
   const [queries, setQueries] = useQueries<{
     orderBy?: OrderBy;
     keyword?: string;
@@ -113,15 +113,15 @@ export default function DiscoverPage() {
   ]);
 
   // * 상세 다이얼로그
-  const [details, setDetails] = useState<ClientCollectible | null>(null);
+  const [details, setDetails] = useState<Collectible | null>(null);
   const { open, handleOpenChange, handleOpen, handleClose } = useDetailsDialogStore();
   const opened = useRef(false);
-  const selectItem = (collectible: ClientCollectible) => {
+  const selectItem = (collectible: Collectible) => {
     setDetails(collectible);
     handleOpen();
     opened.current = true;
     setQueries((params) => {
-      params.set('details', bts(collectible._id));
+      params.set('details', collectible.id);
       return params;
     });
   };
@@ -145,7 +145,7 @@ export default function DiscoverPage() {
   useEffect(() => {
     const query = parseQuery(location.search);
     if (query.details && !open) {
-      const collectible = collectibles.find((item) => bts(item._id) === query.details);
+      const collectible = collectibles.find((item) => item.id === query.details);
       if (collectible) {
         selectItem(collectible);
         handleOpen();

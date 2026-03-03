@@ -1,4 +1,4 @@
-import { Erc8004Group } from '~/lib/warehouse/types/warehouse-agents.types';
+import { Erc8004Group } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 export const ERC8004_GROUP_OPTIONS: { label: string; value: string }[] = [
   {

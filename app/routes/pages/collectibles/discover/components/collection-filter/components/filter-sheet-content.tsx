@@ -9,10 +9,10 @@ import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/shee
 import { useDebounce } from '~/hooks/use-debounce';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import useObserver from '~/hooks/use-observer';
-import { bts, cn, formatQuery } from '~/lib/utils';
-import type { loader as collectionLoader } from '~/routes/apis/collectibles/rankings';
+import { cn, formatQuery } from '~/lib/utils';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
+import type { loader } from '~/routes/apis/collectibles/collection-list';
 import useDiscoverLoaderData from '~/routes/pages/collectibles/discover/hooks/use-discover-loader-data';
-import type { ClientCollection } from '~/routes/pages/collectibles/types/collections';
 
 import { COLLECTIBLE_CATEGORIES } from '../data/collectible-categories';
 import CategoryItem from './category-item';
@@ -26,9 +26,9 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   categoryFilter: string[];
-  collectionFilter: ClientCollection[];
+  collectionFilter: Collection[];
   setCategoryFilter: (categories: string[]) => void;
-  setCollectionFilter: (collections: ClientCollection[]) => void;
+  setCollectionFilter: (collections: Collection[]) => void;
 }
 
 export default function FilterSheetContent({
@@ -40,11 +40,11 @@ export default function FilterSheetContent({
   setCollectionFilter,
 }: Props) {
   const { t, trendingCollections: initialTrendingCollections } = useDiscoverLoaderData();
-  const [trendingCollections, setTrendingCollections] = useState<ClientCollection[]>([]);
+  const [trendingCollections, setTrendingCollections] = useState<Collection[]>([]);
   const [trendingCollectionsCursor, setTrendingCollectionsCursor] = useState<
     string | null
   >(null);
-  const [collections, setCollections] = useState<ClientCollection[]>([]);
+  const [collections, setCollections] = useState<Collection[]>([]);
   const [text, setText] = useState('');
   const debounced = useDebounce(text, 300);
   const [network, setNetwork] = useState<Network | null>(null);
@@ -68,8 +68,8 @@ export default function FilterSheetContent({
   };
 
   // * 컬렉션 선택
-  const [selectedCollections, setSelectedCollections] = useState<ClientCollection[]>([]);
-  const handleCollectionClick = (collection: ClientCollection) => {
+  const [selectedCollections, setSelectedCollections] = useState<Collection[]>([]);
+  const handleCollectionClick = (collection: Collection) => {
     if (selectedCollections.some((c) => c.slug === collection.slug)) {
       setSelectedCollections(
         selectedCollections.filter((c) => c.slug !== collection.slug),
@@ -86,14 +86,14 @@ export default function FilterSheetContent({
 
   // * 컬렉션 검색
   const collectionListRef = useRef<HTMLDivElement>(null);
-  const { fetcher, isLoading } = useEasyFetcher<typeof collectionLoader>((data) => {
+  const { fetcher, isLoading } = useEasyFetcher<typeof loader>((data) => {
     if (selectedCategories.length === 0 && !debounced && !network) {
       setCollections(trendingCollections);
       setCursor(trendingCollectionsCursor);
       collectionListRef.current?.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     if (data.items) {
       setCollections(data.items);
       collectionListRef.current?.scrollTo({ top: 0, behavior: 'instant' });
@@ -122,9 +122,9 @@ export default function FilterSheetContent({
   // * 무한 스크롤
   const [cursor, setCursor] = useState<string | null>(null);
   const { fetcher: moreFetcher, isLoading: isMoreLoading } = useEasyFetcher<
-    typeof collectionLoader
+    typeof loader
   >((data) => {
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     if (data.items) {
       setCollections((prev) => [...prev, ...data.items]);
     }
@@ -173,7 +173,7 @@ export default function FilterSheetContent({
       setCollections(trendingCollections);
       setCursor(trendingCollectionsCursor);
       setSelectedCategories(categoryFilter);
-      setSelectedCollections(collectionFilter.map((c) => ({ ...c, _id: bts(c._id) })));
+      setSelectedCollections(collectionFilter.map((c) => ({ ...c, _id: c.id })));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -185,7 +185,7 @@ export default function FilterSheetContent({
   }, [collections]);
 
   return (
-    <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-[480px]!">
+    <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-120!">
       <div>
         <SheetTitle>{t.collectionFilter.heading}</SheetTitle>
         <SheetDescription className="hidden t:block">
@@ -213,7 +213,7 @@ export default function FilterSheetContent({
       <ScrollArea
         ref={collectionListRef}
         className={cn(
-          'relative h-[calc(100dvh-400px)] w-full shrink-1 grow-1 p-2 t:h-[calc(100vh-500px)]',
+          'relative h-[calc(100dvh-400px)] w-full shrink grow p-2 t:h-[calc(100vh-500px)]',
           'before:pointer-events-none before:absolute before:inset-0 before:z-[-1] before:rounded-xl before:bg-muted/80 before:content-[""]',
         )}
       >
@@ -256,9 +256,7 @@ export default function FilterSheetContent({
               key={collection.slug}
               collection={collection}
               cancel={(c) =>
-                setSelectedCollections(
-                  selectedCollections.filter((sc) => sc._id !== c._id),
-                )
+                setSelectedCollections(selectedCollections.filter((sc) => sc.id !== c.id))
               }
             />
           ))}

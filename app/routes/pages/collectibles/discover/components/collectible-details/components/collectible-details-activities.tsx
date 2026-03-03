@@ -15,14 +15,14 @@ import {
 import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import { getTimeAgo } from '~/lib/date';
-import type { ClientActivity } from '~/routes/pages/collectibles/types/discover';
+import type { CollectionActivity } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 import useDiscoverLoaderData from '../../../hooks/use-discover-loader-data';
 
 const TABLE_HEAD_CLASS_NAME = 'h-8 text-xs font-light tracking-tight text-center';
 
 interface Props {
-  activities: ClientActivity[];
+  activities: CollectionActivity[];
   activitiesCursor: string | null;
   fetchActivities: (isMore?: boolean) => void;
   isLoading: boolean;

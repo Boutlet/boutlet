@@ -4,8 +4,8 @@ import { OrderBy } from '~/common/constants';
 import type {
   Erc8004Agent,
   Erc8004AgentMetadata,
-} from '~/lib/warehouse/types/warehouse-agents.types';
-import type { Erc8004Feedback } from '~/lib/warehouse/types/warehouse-feedback';
+} from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
+import type { Erc8004Feedback } from '~/lib/warehouse/types/erc8004/warehouse-feedback';
 import type { ParsedCapabilities } from '~/routes/pages/agents/utils/agent-services-parser/parser.types';
 
 export enum DetailsTab {

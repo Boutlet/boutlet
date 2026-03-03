@@ -8,16 +8,13 @@ import {
   type DiscoverLoader,
   discoverLoaderSchema,
 } from '~/.server/schemas/collectibles';
-import {
-  findCollectibleById,
-  searchCollectibles,
-} from '~/.server/services/collectibles/collectibles.service';
-import {
-  findCollectionsByIds,
-  searchCollections,
-} from '~/.server/services/collectibles/collections.service';
 import { OrderBy } from '~/common/constants';
 import { formatQuery } from '~/lib/utils';
+import {
+  fetchCollectible,
+  fetchCollectiblesList,
+  fetchCollectionsList,
+} from '~/lib/warehouse/warehouse-collectibles';
 
 const DEFAULT_LIMIT = 30;
 
@@ -37,9 +34,11 @@ export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
     return redirect('/collectibles/discover?orderBy=trending');
   }
   if (collectionName) {
-    const searchedCollections = await searchCollections({ keyword: collectionName });
+    const searchedCollections = await fetchCollectionsList({
+      keyword: collectionName,
+    });
     if (searchedCollections && searchedCollections.items.length > 0) {
-      const collectionIds = searchedCollections.items.map((item) => item._id.toString());
+      const collectionIds = searchedCollections.items.map((item) => item.id.toString());
       return redirect(
         `/collectibles/discover?${formatQuery({
           ...(orderBy && { orderBy }),
@@ -52,30 +51,37 @@ export const discoverLoader = async ({ request }: LoaderFunctionArgs) => {
       );
     }
   }
-  const collectibles = searchCollectibles({
+  const collectibles = fetchCollectiblesList({
     orderBy,
     limit: limit ?? DEFAULT_LIMIT,
     keyword,
     networks,
     categories,
     collections,
-    withCollection: true,
   });
-  const trendingCollections = searchCollections({
+  const trendingCollections = fetchCollectionsList({
     orderBy: OrderBy.TRENDING,
     limit: 15,
   });
-  const selectedCollections: ReturnType<typeof findCollectionsByIds> = new Promise(
+  const selectedCollections: Promise<
+    Awaited<ReturnType<typeof fetchCollectionsList>>['items']
+  > = new Promise(
     // eslint-disable-next-line no-async-promise-executor
     async (resolve) => {
       if (collections && collections.length > 0) {
-        resolve(await findCollectionsByIds(collections));
+        resolve(
+          (
+            await fetchCollectionsList({
+              ids: collections,
+            })
+          ).items,
+        );
       } else {
         resolve([]);
       }
     },
   );
-  const itemDetails = details ? await findCollectibleById(details, true) : null;
+  const itemDetails = details ? await fetchCollectible(details) : null;
   if (details && !itemDetails) {
     return redirect('/collectibles/discover?orderBy=trending');
   }
@@ -92,7 +98,7 @@ export const collectiblesLoader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { cursor, orderBy, limit, keyword, networks, categories, collections } =
       validateSearchParams<CollectiblesLoader>(request, collectiblesLoaderSchema);
-    return searchCollectibles({
+    return fetchCollectiblesList({
       orderBy,
       limit: limit ?? DEFAULT_LIMIT,
       keyword,
@@ -100,7 +106,6 @@ export const collectiblesLoader = async ({ request }: LoaderFunctionArgs) => {
       categories,
       collections,
       cursor,
-      withCollection: true,
     });
   } catch (error) {
     return handleServerError(error);

@@ -5,8 +5,8 @@ import { Button } from '~/components/ui/button';
 import { Sheet, SheetTrigger } from '~/components/ui/sheet';
 import useQueries from '~/hooks/use-queries';
 import { bts, cn } from '~/lib/utils';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
-import type { ClientCollection } from '../../../types/collections';
 import useDiscoverLoaderData from '../../hooks/use-discover-loader-data';
 import CollectibleSearch from '../collectible-search';
 import { MobileFilterButton } from '../mobile-filter-drawer/mobile-filter-drawer';
@@ -26,11 +26,12 @@ export default function CollectionFilter() {
     if (queries.categories) return [queries.categories];
     return [];
   });
-  const [collectionFilters, setCollectionFilters] = useState<ClientCollection[]>([]);
+  const [collectionFilters, setCollectionFilters] = useState<Collection[]>([]);
 
   // * 카테고리 필터 현행화
   useEffect(() => {
     if (Array.isArray(queries.categories)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCategoryFilters(queries.categories);
     } else if (queries.categories) {
       setCategoryFilters([queries.categories]);
@@ -56,11 +57,11 @@ export default function CollectionFilter() {
     });
   };
 
-  const setCollectionFilter = (collections: ClientCollection[]) => {
+  const setCollectionFilter = (collections: Collection[]) => {
     setQueries((params) => {
       params.delete('collections');
       params.delete('networks'); // 컬렉션 필터 적용시 네트워크 필터 초기화
-      collections.forEach((c) => params.append('collections', bts(c._id)));
+      collections.forEach((c) => params.append('collections', c.id));
       return params;
     });
   };
@@ -106,9 +107,7 @@ export default function CollectionFilter() {
               key={i}
               collection={collection}
               cancel={(c) => {
-                setCollectionFilter(
-                  collectionFilters.filter((sc) => bts(sc._id) !== bts(c._id)),
-                );
+                setCollectionFilter(collectionFilters.filter((sc) => sc.id !== c.id));
               }}
               className={cn({ 'w-auto! max-w-full!': collectionFilters.length === 1 })}
             />

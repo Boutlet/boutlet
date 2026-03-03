@@ -1,21 +1,19 @@
 import { Language } from '~/common/config';
 import { CollectibleType } from '~/common/constants';
-import type {
-  ClientCollectible,
-  ClientCollection,
-} from '~/common/types/client-data.types';
 import AccountAddress from '~/components/ui/account-address';
 import MarkDown from '~/components/ui/mark-down';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useTranslate } from '~/hooks/use-translate/use-translate';
+import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 
 interface Props {
   isLoading: boolean;
-  collectible?: ClientCollectible;
-  collection?: ClientCollection;
+  collectible?: Collectible;
+  collection?: Collection;
 }
 
 export default function CollectibleDetailsInfo({
@@ -25,11 +23,12 @@ export default function CollectibleDetailsInfo({
 }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const [translatedDesc, translateLoading] = useTranslate(
+  const [translatedDesc, translateLoading] = useCachedTranslate(
     collectible?.description ?? collection?.description ?? '',
     language !== Language.EN && language,
   );
 
+  if (!collectible) return null;
   return (
     <div className="space-y-8 pt-4">
       <div className="space-y-2 px-2">
@@ -38,16 +37,16 @@ export default function CollectibleDetailsInfo({
             {t.words.networks}
           </h6>
           <div className="flex items-center gap-2">
-            <NetworkIcon className="size-4" network={collectible.network} />
-            <p>{t.networks[collectible.network]}</p>
+            <NetworkIcon className="size-4" network={collectible?.network} />
+            <p>{t.networks[collectible?.network]}</p>
           </div>
         </div>
-        {collectible.type !== CollectibleType.ORDINALS && (
+        {collectible?.type !== CollectibleType.ORDINALS && (
           <div className="flex justify-between">
             <h6 className="text-sm tracking-tight text-secondary-foreground">
               {t.words.contract}
             </h6>
-            <AccountAddress address={collectible.contract.address} />
+            <AccountAddress address={collectible?.contract?.address} />
           </div>
         )}
         <div className="flex justify-between">
@@ -55,33 +54,33 @@ export default function CollectibleDetailsInfo({
             {t.words.standard}
           </h6>
           <p>
-            {collectible.type === CollectibleType.EVM_NFT
+            {collectible?.type === CollectibleType.EVM_NFT
               ? 'NFT (ERC-721)'
               : t.words.ordinals}
           </p>
         </div>
-        {collectible.type !== CollectibleType.ORDINALS && (
+        {collectible?.type !== CollectibleType.ORDINALS && (
           <div className="flex justify-between">
             <h6 className="text-sm tracking-tight text-secondary-foreground">
               {t.words.tokenId}
             </h6>
-            <p>{collectible.itemId}</p>
+            <p>{collectible?.itemId}</p>
           </div>
         )}
-        {collectible.type === CollectibleType.ORDINALS && (
+        {collectible?.type === CollectibleType.ORDINALS && (
           <div className="flex justify-between">
             <h6 className="text-sm tracking-tight text-secondary-foreground">
               {t.words.ordNumber}
             </h6>
-            <p>{collectible.itemNumber}</p>
+            <p>{collectible?.itemNumber}</p>
           </div>
         )}
-        {collectible.type === CollectibleType.ORDINALS && (
+        {collectible?.type === CollectibleType.ORDINALS && (
           <div className="flex justify-between">
             <h6 className="text-sm tracking-tight text-secondary-foreground">
               {t.words.ordId}
             </h6>
-            <AccountAddress address={collectible.itemId} />
+            <AccountAddress address={collectible?.itemId} />
           </div>
         )}
       </div>

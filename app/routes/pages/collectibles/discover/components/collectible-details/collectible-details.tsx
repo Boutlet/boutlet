@@ -1,28 +1,24 @@
-/* eslint-disable jsx-a11y/interactive-supports-focus */
 /* eslint-disable jsx-a11y/no-static-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { XIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { BsFullscreen } from 'react-icons/bs';
 
-import { CollectibleType, DataSource } from '~/common/constants';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
-import LazyIframe from '~/components/ui/lazy-iframe';
 import LazyImage from '~/components/ui/lazy-image';
-import LazyVideo from '~/components/ui/lazy-video';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
-import { bts, cn, formatQuery } from '~/lib/utils';
+import { cn, formatQuery } from '~/lib/utils';
+import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+import type {
+  Collection,
+  CollectionActivity,
+} from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
 import type { loader as activitiesLoader } from '~/routes/apis/collectibles/activity-list';
 import type { loader as collectionLoader } from '~/routes/apis/collectibles/collection';
 
-import type {
-  ClientActivity,
-  ClientCollectible,
-  ClientCollection,
-} from '../../../types/discover';
 import useDiscoverLoaderData from '../../hooks/use-discover-loader-data';
 import CollectibleDetailsActivities from './components/collectible-details-activities';
 import CollectibleDetailsHeader from './components/collectible-details-header';
@@ -30,13 +26,7 @@ import CollectibleDetailsInfo from './components/collectible-details-info';
 import CollectibleDetailsPrice from './components/collectible-details-price';
 
 interface Props {
-  collectible?: ClientCollectible & {
-    collection?: {
-      avatar?: string;
-      name?: string;
-      links?: { name: string; link: string }[];
-    };
-  };
+  collectible?: Collectible;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -47,51 +37,50 @@ export default function CollectibleDetails({ collectible, open, onOpenChange }: 
   const Content = useMemo(() => {
     if (!collectible) return null;
     const objectFitClass = fullscreen ? 'object-contain' : 'object-cover';
+    // ? deprecated
     // Ordinals inscription인 경우
-    if (collectible.type === CollectibleType.ORDINALS) {
-      const content = collectible.contents.find(
-        (c) => c.dataSource === DataSource.ORDINALS,
-      );
-      switch (content.contentType) {
-        case 'image/webp':
-        case 'image/png':
-        case 'image/jpg':
-        case 'image/jpeg':
-        case 'image/jpeg;charset=utf-8':
-        case 'image/avif':
-        case 'image/gif':
-          return (
-            <LazyImage
-              src={`/content/${collectible.itemId}`}
-              alt={collectible.itemId}
-              className={cn('h-full w-full object-center select-none', objectFitClass)}
-            />
-          );
-        case 'video/webm':
-        case 'video/mp4':
-          return (
-            <LazyVideo
-              src={`/content/${collectible.itemId}`}
-              className={cn('h-full w-full object-center select-none', objectFitClass)}
-            />
-          );
-        case 'image/svg+xml':
-        case 'text/html;charset=utf-8':
-        case 'text/html':
-        default:
-          return (
-            <LazyIframe
-              src={`https://ordiscan.com/content/${collectible.itemId}`}
-              className={cn('h-full w-full object-center select-none', objectFitClass)}
-            />
-          );
-      }
-    }
+    // if (collectible.type === CollectibleType.ORDINALS) {
+    //   const content = collectible.contents.find(
+    //     (c) => c.dataSource === DataSource.ORDINALS,
+    //   );
+    //   switch (content.contentType) {
+    //     case 'image/webp':
+    //     case 'image/png':
+    //     case 'image/jpg':
+    //     case 'image/jpeg':
+    //     case 'image/jpeg;charset=utf-8':
+    //     case 'image/avif':
+    //     case 'image/gif':
+    //       return (
+    //         <LazyImage
+    //           src={`/content/${collectible.itemId}`}
+    //           alt={collectible.itemId}
+    //           className={cn('h-full w-full object-center select-none', objectFitClass)}
+    //         />
+    //       );
+    //     case 'video/webm':
+    //     case 'video/mp4':
+    //       return (
+    //         <LazyVideo
+    //           src={`/content/${collectible.itemId}`}
+    //           className={cn('h-full w-full object-center select-none', objectFitClass)}
+    //         />
+    //       );
+    //     case 'image/svg+xml':
+    //     case 'text/html;charset=utf-8':
+    //     case 'text/html':
+    //     default:
+    //       return (
+    //         <LazyIframe
+    //           src={`https://ordiscan.com/content/${collectible.itemId}`}
+    //           className={cn('h-full w-full object-center select-none', objectFitClass)}
+    //         />
+    //       );
+    //   }
+    // }
     // NFT인 경우
     const image = fullscreen
-      ? (collectible.contents[0].xLargeImage ??
-        collectible.contents[0].largeImage ??
-        collectible.contents[0].image)
+      ? (collectible.contents[0].largeImage ?? collectible.contents[0].image)
       : (collectible.contents[0].largeImage ??
         collectible.contents[0].mediumImage ??
         collectible.contents[0].image);
@@ -102,7 +91,6 @@ export default function CollectibleDetails({ collectible, open, onOpenChange }: 
         className={cn('h-full w-full object-center select-none', objectFitClass)}
       />
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collectible, fullscreen]);
 
   const handleDialogOpenChange = (nextOpen: boolean) => {
@@ -116,27 +104,25 @@ export default function CollectibleDetails({ collectible, open, onOpenChange }: 
   };
 
   // 컬렉션 정보
-  const [collection, setCollection] = useState<ClientCollection>();
+  const [collection, setCollection] = useState<Collection>();
   const { fetcher: collectionFetcher, isLoading: isCollectionLoading } = useEasyFetcher<
     typeof collectionLoader
   >((data) => {
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     setCollection(data);
   });
   const fetchCollection = () => {
     if (!collectible) return;
-    collectionFetcher.load(
-      `/api/collectibles/collections/${bts((collectible.collection as any)._id)}`,
-    );
+    collectionFetcher.load(`/api/collectibles/collections/${collectible.collection.id}`);
   };
 
   // 활동내역
-  const [activities, setActivities] = useState<ClientActivity[]>([]);
+  const [activities, setActivities] = useState<CollectionActivity[]>([]);
   const [activitiesCursor, setActivitiesCursor] = useState<string | null>(null);
   const { fetcher: activitiesFetcher, isLoading: isActivitiesLoading } = useEasyFetcher<
     typeof activitiesLoader
   >((data) => {
-    if (data.message) return console.error(data.message);
+    if ('error' in data) return console.error(data.error.message);
     if (data.items?.length > 0) {
       setActivities((prev) => [...prev, ...data.items]);
       setActivitiesCursor(data.cursor || null);
@@ -145,10 +131,10 @@ export default function CollectibleDetails({ collectible, open, onOpenChange }: 
     }
   });
   const fetchActivities = (isMore?: boolean) => {
-    if (!collectible) return;
+    if (!collectible || !collection) return;
     if (isMore && !activitiesCursor) return;
     const query = formatQuery({
-      collection: bts((collectible.collection as any)._id),
+      collection: collection.id,
       itemId: collectible.itemId,
       ...(activitiesCursor && { cursor: activitiesCursor }),
     });
@@ -199,18 +185,15 @@ export default function CollectibleDetails({ collectible, open, onOpenChange }: 
     }
   }, [open]);
 
-  // ? Debug
   useEffect(() => {
-    // console.log('collectible', collectible);
-    // console.log('collection', collection);
-    // console.log('activities', activities);
-  }, [collectible, collection]);
+    console.log('collectible', collectible);
+  }, [collectible]);
 
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
         className={cn(
-          'h-full max-h-[calc(100vh-4rem)] w-full px-2 d:max-w-[1216px]! sm:max-w-[calc(100vw-4rem)]',
+          'h-full max-h-[calc(100vh-4rem)] w-full px-2 d:max-w-304! sm:max-w-[calc(100vw-4rem)]',
         )}
       >
         <div className="scroll-stable grid h-full grid-cols-2 gap-12 overflow-y-auto px-4">
