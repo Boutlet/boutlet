@@ -70,8 +70,10 @@ export default function AgentsDiscoverPage() {
       promiseErc8004Agents
         .then(({ items, cursor }) => {
           if (erc8004Agents === null && items) {
-            setErc8004Agents(items);
-            setCursor(cursor || null);
+            document.startViewTransition(() => {
+              setErc8004Agents(items);
+              setCursor(cursor || null);
+            });
           }
         })
         .catch((error) => console.error(error));

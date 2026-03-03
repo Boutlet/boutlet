@@ -57,7 +57,9 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
   const { fetcher: latestFeedbacksFetcher } = useEasyFetcher<typeof loader>((data) => {
     if ('error' in data) return console.error(data.error.message);
     if (data.items) {
-      store.setLatestFeedbacks(data.items);
+      document.startViewTransition(() => {
+        store.setLatestFeedbacks(data.items);
+      });
     }
   });
   useEffect(() => {
