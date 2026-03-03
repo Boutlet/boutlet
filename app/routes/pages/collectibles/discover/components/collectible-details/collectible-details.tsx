@@ -185,10 +185,6 @@ export default function CollectibleDetails({ collectible, open, onOpenChange }: 
     }
   }, [open]);
 
-  useEffect(() => {
-    console.log('collectible', collectible);
-  }, [collectible]);
-
   return (
     <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent
