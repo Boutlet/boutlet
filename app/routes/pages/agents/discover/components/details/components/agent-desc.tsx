@@ -45,7 +45,7 @@ export default memo(function AgentDesc({ agent, className }: Props) {
           .map((category) => (
             <span
               key={category}
-              className="inline-block rounded-full bg-foreground/5 px-2 py-0.5 text-[11px] font-medium text-foreground/70"
+              className="inline-block rounded-full bg-foreground/5 px-2.75 py-0.75 text-[12px] font-medium text-foreground/70"
             >
               {t.categories[category]}
             </span>
