@@ -38,9 +38,9 @@ export const cryptoLoaderSchema = {
       type: 'string',
       description: '그룹(카테고리, 태그) 필터링',
     },
-    details: {
+    symbol: {
       type: 'string',
-      description: '상세 페이지 아이디',
+      description: '상세 페이지 심볼',
     },
   },
   required: [],

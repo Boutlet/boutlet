@@ -1,7 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 
 import { Language } from '~/common/config';
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import FillStar from '~/components/motion/icons/fill-star';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -15,12 +14,13 @@ import {
 } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
   t: ReturnType<typeof useCryptoLoaderData>['t'];
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
   isBookmarked: boolean;
   toggleBookmark: (
     base: string,
@@ -70,7 +70,7 @@ export default memo(function CryptoInfo({
         )}
         <div className="overflow-hidden">
           {/* 이름, 심볼, 북마크 */}
-          <div className="mb-1 flex shrink-1 items-center gap-2 truncate">
+          <div className="mb-1 flex shrink items-center gap-2 truncate">
             <h3
               className={cn('truncate text-lg font-semibold @2xl:text-xl', {
                 'tracking-tight':

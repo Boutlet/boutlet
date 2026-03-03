@@ -39,7 +39,6 @@ export default function CryptoSearch({ className }: Props) {
     if (queries.keyword && !isWaiting.current)
       setText(decodeURIComponent(queries.keyword));
     else if (!isWaiting.current) setText('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queries]);
 
   return (

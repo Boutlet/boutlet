@@ -19,7 +19,7 @@ export default memo(function CryptoPriceStat({ value }: Props) {
   const symbol = useMemo(() => (currency === Currency.KRW ? '₩' : '$'), [currency]);
 
   return (
-    <p className="text-[13px] leading-[13px] font-normal text-foreground/90">
+    <p className="text-[13px] leading-3.25 font-normal text-foreground/90">
       {currency === Currency.KRW && language === Language.KO ? (
         <span className="tracking-tight tabular-nums">
           {toKoreanNumber(valueFiat)}

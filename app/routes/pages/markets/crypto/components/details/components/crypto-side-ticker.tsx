@@ -40,6 +40,7 @@ export default memo(function CryptoSideTicker({
       if (fadeTimeout.current) {
         window.clearTimeout(fadeTimeout.current);
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setColor(diff > 0 ? 'up' : 'down');
       fadeTimeout.current = window.setTimeout(() => {
         setColor('');
@@ -53,9 +54,9 @@ export default memo(function CryptoSideTicker({
   return (
     <div
       className={cn(
-        'inline-flex items-start gap-[1px] @lg:gap-[2px]',
+        'inline-flex items-start gap-px @lg:gap-0.5',
         {
-          '@lg:gap-[1px]': currency === Currency.KRW && language === Language.KO,
+          '@lg:gap-px': currency === Currency.KRW && language === Language.KO,
         },
         className,
       )}
@@ -71,14 +72,14 @@ export default memo(function CryptoSideTicker({
         </TooltipTrigger>
         <TooltipContent>{t.links[ticker.exchange]}</TooltipContent>
       </Tooltip>
-      <div className="flex flex-col items-end gap-[2px] @lg:gap-[3px]">
+      <div className="flex flex-col items-end gap-0.5 @lg:gap-0.75">
         <FiatDecimalsValue
           className={cn(
-            'mb-[2px] block truncate text-[12px] leading-[12px] text-foreground/90 @lg:text-[14px] @lg:leading-[14px]',
+            'mb-0.5 block truncate text-[12px] leading-3 text-foreground/90 @lg:text-[14px] @lg:leading-3.5',
             {
-              'text-[11px] leading-[12px] tracking-tight @lg:text-[13px] @lg:leading-[14px]':
+              'text-[11px] leading-3 tracking-tight @lg:text-[13px] @lg:leading-3.5':
                 currency === Currency.KRW && ticker.base === 'ETH',
-              'text-[10px] leading-[12px] tracking-tighter @lg:text-[13px] @lg:leading-[14px]':
+              'text-[10px] leading-3 tracking-tighter @lg:text-[13px] @lg:leading-3.5':
                 currency === Currency.KRW && ticker.base === 'BTC',
             },
           )}
@@ -87,16 +88,16 @@ export default memo(function CryptoSideTicker({
             'text-negative/80': color === 'down',
           })}
           decimalsClassName={cn(
-            'text-[11px] leading-[11px] font-medium transition-colors duration-200 ease-out @lg:text-[13px] @lg:leading-[13px]',
+            'text-[11px] leading-2.75 font-medium transition-colors duration-200 ease-out @lg:text-[13px] @lg:leading-3.25',
             {
               'text-positive/80': color === 'up',
               'text-negative/80': color === 'down',
             },
           )}
           symbolClassName={cn(
-            'pr-[1px] text-[10px] leading-[10px] @lg:text-[11px] @lg:leading-[12px]',
+            'pr-px text-[10px] leading-2.5 @lg:text-[11px] @lg:leading-3',
             {
-              'pr-0 pl-[1px]': currency === Currency.KRW && language === Language.KO,
+              'pr-0 pl-px': currency === Currency.KRW && language === Language.KO,
             },
           )}
           value={ticker.lastPrice}
@@ -105,13 +106,13 @@ export default memo(function CryptoSideTicker({
         />
         <QuoteAutoDecimalsValue
           className={cn(
-            'block truncate text-[10px] leading-[10px] font-medium text-foreground/60 @lg:text-[12px] @lg:leading-[12px]',
+            'block truncate text-[10px] leading-2.5 font-medium text-foreground/60 @lg:text-[12px] @lg:leading-3',
             {
-              'text-[9px] leading-[9px] tracking-tight @lg:text-[11px] @lg:leading-[11px]':
+              'text-[9px] leading-2.25 tracking-tight @lg:text-[11px] @lg:leading-2.75':
                 ticker.base === 'BTC',
             },
           )}
-          symbolClassName={cn('pl-[1px] text-[9px] @lg:text-[11px]', {
+          symbolClassName={cn('pl-px text-[9px] @lg:text-[11px]', {
             'text-[8px] tracking-tighter @lg:text-[10px]': ticker.base === 'BTC',
           })}
           value={ticker.lastPrice}
@@ -119,7 +120,7 @@ export default memo(function CryptoSideTicker({
           priceScale={priceScale}
         />
         <DiffValue
-          className="text-[9px] leading-[9px] text-foreground/60 @lg:text-[11px] @lg:leading-[11px]"
+          className="text-[9px] leading-2.25 text-foreground/60 @lg:text-[11px] @lg:leading-2.75"
           symbolClassName="text-[8px] @lg:text-[8px]"
           value={ticker.lastPrice}
           quote={ticker.quote}

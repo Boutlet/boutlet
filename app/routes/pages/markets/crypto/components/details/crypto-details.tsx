@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 
 import { Exchange, ExchangeType, OrderBy, SocialType } from '~/common/constants';
 import type { ItemsData } from '~/common/types';
-import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
@@ -17,7 +17,8 @@ import { useTheme } from '~/hooks/use-theme';
 import type { Ticker, TickerDataStore } from '~/hooks/use-tickers/types/types';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { getPriceScale } from '~/lib/price-scale';
-import { bts, cn, fetchJson, formatQuery } from '~/lib/utils';
+import { cn, fetchJson, formatQuery } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { getTickers } from '../../utils/select-ticker';
@@ -36,7 +37,7 @@ import CryptoTicker from './components/crypto-ticker';
 interface Props {
   open: boolean;
   onClose?: () => void;
-  crypto?: ClientAssetStat;
+  crypto?: CryptoAsset;
   className?: string;
   exchanges: Exchange[];
   setSettingsOpen: (open: boolean) => void;
@@ -78,7 +79,7 @@ export default function CryptoDetails({
 }
 
 interface CryptoDetailsContentProps {
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
   exchanges: Exchange[];
   setSettingsOpen: (open: boolean) => void;
   tickerStore: TickerDataStore;
@@ -124,7 +125,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         lastPrice: crypto.lastPrice,
         lastPriceChange: crypto.lastPriceChange,
         lastPriceChangePercent: crypto.lastPriceChangePercent,
-        volume24h: crypto.volume24h,
+        volume24h: 0,
       } as Ticker)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,18 +306,18 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
   // * 크립토 리서치
   const isCheckedResearch = useRef(false);
-  const checkCryptoResearch = useCallback(async (query: string) => {
-    const data = await fetchJson<ItemsData<ClientSocial>>(`/ai/research/crypto?${query}`);
-    return data;
-  }, []);
+  // const checkCryptoResearch = useCallback(async (query: string) => {
+  //   const data = await fetchJson<ItemsData<ClientSocial>>(`/ai/research/crypto?${query}`);
+  //   return data;
+  // }, []);
   useEffect(() => {
     if (isCheckedResearch.current) return;
     isCheckedResearch.current = true;
-    const query = formatQuery({
-      assetId: bts(crypto.asset._id),
-    });
-    checkCryptoResearch(query).catch(console.error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // TODO: scraper 쪽 리서치 이전 확인
+    // const query = formatQuery({
+    //   symbol: crypto.asset.symbol,
+    // });
+    // checkCryptoResearch(query).catch(console.error);
   }, [crypto]);
   const [isInitializedResearches, setIsInitializedResearches] = useState(false);
   const [cryptoResearches, setCryptoResearches] = useState<ClientSocial[]>([]);

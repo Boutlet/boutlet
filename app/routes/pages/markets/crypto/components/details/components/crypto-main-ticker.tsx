@@ -2,7 +2,6 @@ import { memo, useEffect, useRef, useState } from 'react';
 
 import { Currency } from '~/common/config';
 import { AssetType } from '~/common/constants';
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import ChangePercent from '~/components/ui/change-percent';
 import ChangeQuantity from '~/components/ui/change-quantity';
 import { ExchangeIconExternal } from '~/components/ui/exchange-icon';
@@ -12,11 +11,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useCurrency } from '~/hooks/use-currency';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import { cn } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
   ticker: Ticker;
   priceScale: number;
 }
@@ -68,9 +68,9 @@ export default memo(function CryptoMainTicker({ crypto, ticker, priceScale }: Pr
         <div className="flex flex-col items-end">
           <QuoteAutoDecimalsValue
             className={cn(
-              'mb-[1px] block truncate text-[14px] leading-[14px] font-medium text-foreground/80 @lg:text-[16px] @lg:leading-[16px]',
+              'mb-px block truncate text-[14px] leading-3.5 font-medium text-foreground/80 @lg:text-[16px] @lg:leading-4',
               {
-                'mb-[3px] text-[12px] leading-[12px] tracking-tight @lg:text-[14px] @lg:leading-[14px]':
+                'mb-0.75 text-[12px] leading-3 tracking-tight @lg:text-[14px] @lg:leading-3.5':
                   ticker.base === 'BTC',
               },
             )}

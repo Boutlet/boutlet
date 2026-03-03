@@ -1,8 +1,7 @@
 import { OrderBy } from '~/common/constants';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
-import type { ClientAssetStat } from '../../types/crypto';
-
-export const sortAssetStats = (items: ClientAssetStat[], orderBy: OrderBy) => {
+export const sortAssetStats = (items: CryptoAsset[], orderBy: OrderBy) => {
   switch (orderBy) {
     case OrderBy.MARKET_CAP: {
       return items.sort((a, b) => (b.marketCapUsd || 0) - (a.marketCapUsd || 0));

@@ -39,7 +39,7 @@ export default memo(function ForexSideTicker({
           {base}/{quote}
         </h5>
         <FiatValue
-          className="block truncate text-[11px] leading-[11px] text-foreground"
+          className="block truncate text-[11px] leading-2.75 text-foreground"
           valueClassName="font-medium transition-colors duration-200 ease-out"
           symbolClassName="text-[10px] leading-[10px]"
           value={lastPrice}

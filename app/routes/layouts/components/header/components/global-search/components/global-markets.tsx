@@ -1,30 +1,30 @@
 import { OrderBy } from '~/common/constants';
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import CryptoSection from './crypto-section';
 import SearchingSkeleton from './searching-skeleton';
 
 interface Props {
-  performanceAssetStats: ClientAssetStat[];
-  marketCapAssetStats: ClientAssetStat[];
-  gainersAssetStats: ClientAssetStat[];
-  losersAssetStats: ClientAssetStat[];
+  performanceCryptoAssets: CryptoAsset[];
+  marketCapCryptoAssets: CryptoAsset[];
+  gainersCryptoAssets: CryptoAsset[];
+  losersCryptoAssets: CryptoAsset[];
   onClose: () => void;
   noSearch: boolean;
   isLoading: boolean;
-  assetStats: ClientAssetStat[];
+  cryptoAssets: CryptoAsset[];
 }
 
 export default function GlobalMarkets({
-  performanceAssetStats,
-  marketCapAssetStats,
-  gainersAssetStats,
-  losersAssetStats,
+  performanceCryptoAssets,
+  marketCapCryptoAssets,
+  gainersCryptoAssets,
+  losersCryptoAssets,
   onClose,
   noSearch,
   isLoading,
-  assetStats,
+  cryptoAssets,
 }: Props) {
   const { t } = useRootLoaderData();
 
@@ -34,40 +34,40 @@ export default function GlobalMarkets({
         <>
           <CryptoSection
             title={t.header.global.marketCap}
-            assetStats={marketCapAssetStats}
+            cryptoAssets={marketCapCryptoAssets}
             orderBy={OrderBy.MARKET_CAP}
             onClose={onClose}
           />
           <CryptoSection
             title={t.header.global.performance}
-            assetStats={performanceAssetStats}
+            cryptoAssets={performanceCryptoAssets}
             orderBy={OrderBy.PERFORMANCE}
             onClose={onClose}
           />
           <CryptoSection
             title={t.header.global.gainers}
-            assetStats={gainersAssetStats}
+            cryptoAssets={gainersCryptoAssets}
             orderBy={OrderBy.GAINERS}
             onClose={onClose}
           />
           <CryptoSection
             title={t.header.global.losers}
-            assetStats={losersAssetStats}
+            cryptoAssets={losersCryptoAssets}
             orderBy={OrderBy.LOSERS}
             onClose={onClose}
           />
         </>
       )}
-      {!noSearch && assetStats.length > 0 && (
+      {!noSearch && cryptoAssets.length > 0 && (
         <CryptoSection
           title={t.header.global.crypto}
-          assetStats={assetStats}
+          cryptoAssets={cryptoAssets}
           orderBy={OrderBy.VOLUME}
           onClose={onClose}
         />
       )}
       {!noSearch && isLoading && <SearchingSkeleton />}
-      {!noSearch && !isLoading && assetStats.length === 0 && (
+      {!noSearch && !isLoading && cryptoAssets.length === 0 && (
         <p className="my-8 text-center text-sm text-muted-foreground">
           {t.header.global.noResults}
         </p>

@@ -1,6 +1,5 @@
 import { Language } from '~/common/config';
 import { OrderBy } from '~/common/constants';
-import type { ClientAsset, ClientAssetStat } from '~/common/types/client-data.types';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import ChangePercent from '~/components/ui/change-percent';
@@ -8,30 +7,24 @@ import FiatValue from '~/components/ui/fiat-value';
 import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
-import { bts, cn, formatQuery } from '~/lib/utils';
+import { cn, formatQuery } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 interface Props {
   orderBy: OrderBy;
-  asset: ClientAsset;
-  assetStat: ClientAssetStat;
+  crypto: CryptoAsset;
   onClick?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }
 
-export default function GlobalCryptoItem({
-  orderBy,
-  asset,
-  assetStat,
-  onClick,
-  className,
-}: Props) {
+export default function GlobalCryptoItem({ orderBy, crypto, onClick, className }: Props) {
   const [language] = useLanguage();
   const name =
     language === 'en'
-      ? asset.name || 'Unknown'
+      ? crypto.asset.name || 'Unknown'
       : language === 'ko'
-        ? asset.nameKo || asset.name || 'Unknown'
-        : asset.nameJa || asset.name || 'Unknown';
+        ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
+        : crypto.asset.nameJa || crypto.asset.name || 'Unknown';
 
   return (
     <Link
@@ -41,7 +34,7 @@ export default function GlobalCryptoItem({
           '?' +
           formatQuery({
             orderBy,
-            details: bts(assetStat._id),
+            symbol: crypto.asset.symbol,
           }),
       }}
     >
@@ -49,26 +42,26 @@ export default function GlobalCryptoItem({
         variant="outline"
         onClick={onClick}
         className={cn(
-          'h-full w-full cursor-pointer items-start justify-between gap-1 rounded-xl border-1 bg-muted/40 p-3 transition-all duration-100 hover:bg-muted/90 dark:bg-muted/20 dark:hover:bg-muted/90',
+          'h-full w-full cursor-pointer items-start justify-between gap-1 rounded-xl border bg-muted/40 p-3 transition-all duration-100 hover:bg-muted/90 dark:bg-muted/20 dark:hover:bg-muted/90',
           className,
         )}
       >
         <div className="flex max-w-3/4 items-center gap-2.5 overflow-hidden">
-          {asset.avatarSvg ? (
+          {crypto.asset.avatarSvg ? (
             <SvgRenderer
-              svg={asset.avatarSvg}
+              svg={crypto.asset.avatarSvg}
               className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
             />
           ) : (
             <Avatar
-              src={asset.avatar.small}
-              fallback={asset.symbol.substring(0, 2)}
+              src={crypto.asset.avatar.small}
+              fallback={crypto.asset.symbol.substring(0, 2)}
               className="size-8.5! shrink-0"
             />
           )}
-          <div className="shrink-1 truncate text-left">
+          <div className="shrink truncate text-left">
             <h3
-              className={cn('mb-[2px] truncate text-sm font-medium tracking-tight', {
+              className={cn('mb-0.5 truncate text-sm font-medium tracking-tight', {
                 'tracking-tighter':
                   language === Language.KO
                     ? name.length > 6 && name.length < 10
@@ -79,7 +72,7 @@ export default function GlobalCryptoItem({
             >
               {name}
             </h3>
-            <p className="text-xs text-muted-foreground">{asset.symbol}</p>
+            <p className="text-xs text-muted-foreground">{crypto.asset.symbol}</p>
           </div>
         </div>
         <div>
@@ -87,13 +80,13 @@ export default function GlobalCryptoItem({
             <FiatValue
               className="block truncate text-sm leading-5 font-medium text-foreground"
               symbolClassName="text-xs"
-              value={assetStat.lastPrice ?? 0}
-              priceScale={assetStat.priceScale || 100}
+              value={crypto.lastPrice ?? 0}
+              priceScale={crypto.priceScale || 100}
               quote="USD"
             />
             <ChangePercent
-              className="mt-[2px]"
-              lastPriceChangePercent={assetStat.lastPriceChangePercent ?? 0}
+              className="mt-0.5"
+              lastPriceChangePercent={crypto.lastPriceChangePercent ?? 0}
             />
           </div>
         </div>

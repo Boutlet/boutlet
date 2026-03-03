@@ -134,12 +134,12 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
       role="button"
       tabIndex={0}
     >
-      <div className="mb-2 flex items-center gap-[5px]">
+      <div className="mb-2 flex items-center gap-1.25">
         <NetworkIcon
           network={pair.chainId.toLowerCase()}
           className="size-4 shrink-0 text-foreground/70"
         />
-        <div className="flex items-center gap-[5px] text-xs font-bold text-foreground/70">
+        <div className="flex items-center gap-1.25 text-xs font-bold text-foreground/70">
           <p>{pair.baseToken.symbol}</p>
           <IoIosSwap />
           <p>{pair.quoteToken.symbol}</p>
@@ -148,23 +148,23 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
       <div className="flex flex-col items-end">
         <FiatDecimalsValue
           className={cn(
-            'mb-[8px] block truncate text-[13px] leading-[13px] text-foreground/90 @lg:text-[16px] @lg:leading-[16px]',
+            'mb-2 block truncate text-[13px] leading-3.25 text-foreground/90 @lg:text-[16px] @lg:leading-4',
           )}
           valueClassName={cn('font-medium transition-colors duration-200 ease-out', {
             'text-positive/80': color === 'up',
             'text-negative/80': color === 'down',
           })}
           decimalsClassName={cn(
-            'text-[11px] leading-[11px] font-medium transition-colors duration-200 ease-out @lg:text-[14px] @lg:leading-[14px]',
+            'text-[11px] leading-2.75 font-medium transition-colors duration-200 ease-out @lg:text-[14px] @lg:leading-3.5',
             {
               'text-positive/80': color === 'up',
               'text-negative/80': color === 'down',
             },
           )}
           symbolClassName={cn(
-            'pr-[2px] text-[10px] leading-[10px] @lg:text-[12px] @lg:leading-[12px]',
+            'pr-0.5 text-[10px] leading-2.5 @lg:text-[12px] @lg:leading-3',
             {
-              'pr-0 pl-[1px]': currency === Currency.KRW && language === Language.KO,
+              'pr-0 pl-px': currency === Currency.KRW && language === Language.KO,
             },
           )}
           value={parseFloat(pair.priceNative)}
@@ -173,15 +173,15 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
         />
         <QuoteAutoDecimalsValue
           className={cn(
-            'mb-[3px] block truncate text-[10px] leading-[10px] font-medium text-foreground/60 @lg:text-[12px] @lg:leading-[12px]',
+            'mb-0.75 block truncate text-[10px] leading-2.5 font-medium text-foreground/60 @lg:text-[12px] @lg:leading-3',
           )}
-          symbolClassName={cn('pr-[2px] text-[9px] @lg:text-[10px]')}
+          symbolClassName={cn('pr-0.5 text-[9px] @lg:text-[10px]')}
           value={parseFloat(pair.priceNative)}
           quote={pair.quoteToken.symbol}
           priceScale={100}
         />
         <DiffValue
-          className="text-[9px] leading-[9px] text-foreground/60 @lg:text-[11px] @lg:leading-[11px]"
+          className="text-[9px] leading-2.25 text-foreground/60 @lg:text-[11px] @lg:leading-2.75"
           symbolClassName="text-[8px] @lg:text-[8px]"
           value={parseFloat(pair.priceNative)}
           quote={pair.quoteToken.symbol === 'WETH' ? 'ETH' : pair.quoteToken.symbol}

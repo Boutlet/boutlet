@@ -1,20 +1,21 @@
 import { useMemo } from 'react';
 
 import { OrderBy } from '~/common/constants';
-import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
+import type { ClientTicker } from '~/common/types/client-data.types';
 import GlobalForexItem from '~/components/global/global-forex-item';
 import GlobalStableItem from '~/components/global/global-stable-item';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 interface Props {
-  stableAssetStats: ClientAssetStat[];
+  stableCryptoAssets: CryptoAsset[];
   stableTickers: ClientTicker[];
   onClose: () => void;
 }
 
 export default function StableCryptoSection({
-  stableAssetStats,
+  stableCryptoAssets,
   stableTickers,
   onClose,
 }: Props) {
@@ -48,9 +49,9 @@ export default function StableCryptoSection({
   }, [currency, tickers]);
 
   // JPY
-  const daiAssetStat = useMemo(() => {
-    return stableAssetStats.find((assetStat) => assetStat.asset.symbol === 'DAI');
-  }, [stableAssetStats]);
+  const daiCrypto = useMemo(() => {
+    return stableCryptoAssets.find((crypto) => crypto.asset.symbol === 'DAI');
+  }, [stableCryptoAssets]);
   const daiTicker = useMemo(() => {
     return tickers.daiJpy;
   }, [tickers]);
@@ -60,18 +61,17 @@ export default function StableCryptoSection({
       <h2 className="mb-3 text-lg font-medium">{t.header.global.stablecoins}</h2>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {currency !== 'JPY' &&
-          stableAssetStats
+          stableCryptoAssets
             .slice(currency === 'KRW' ? 0 : 1, currency === 'KRW' ? 2 : 3)
             .reverse()
-            .map((assetStat, i) => (
+            .map((crypto, i) => (
               <GlobalStableItem
                 key={i}
-                asset={assetStat.asset}
-                assetStat={assetStat}
+                crypto={crypto}
                 ticker={
-                  assetStat.asset.symbol === 'USDC'
+                  crypto.asset.symbol === 'USDC'
                     ? usdcTicker
-                    : assetStat.asset.symbol === 'USDT'
+                    : crypto.asset.symbol === 'USDT'
                       ? usdtTicker
                       : null
                 }
@@ -82,19 +82,17 @@ export default function StableCryptoSection({
         {currency === 'JPY' && (
           <>
             <GlobalStableItem
-              asset={daiAssetStat.asset}
-              assetStat={daiAssetStat}
+              crypto={daiCrypto}
               ticker={daiTicker}
               onClick={onClose}
               orderBy={OrderBy.VOLUME}
             />
             <GlobalStableItem
-              asset={stableAssetStats[0].asset}
-              assetStat={stableAssetStats[0]}
+              crypto={stableCryptoAssets[0]}
               ticker={
-                stableAssetStats[0].asset.symbol === 'USDC'
+                stableCryptoAssets[0].asset.symbol === 'USDC'
                   ? usdcTicker
-                  : stableAssetStats[0].asset.symbol === 'USDT'
+                  : stableCryptoAssets[0].asset.symbol === 'USDT'
                     ? usdtTicker
                     : null
               }

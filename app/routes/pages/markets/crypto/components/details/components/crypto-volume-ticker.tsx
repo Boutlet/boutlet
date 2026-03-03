@@ -31,7 +31,7 @@ export default memo(function CryptoVolumeTicker({
   return (
     <div
       className={cn(
-        'flex items-center gap-1 text-[11px] leading-[11px] @2xl:text-[14px] @2xl:leading-[14px]',
+        'flex items-center gap-1 text-[11px] leading-2.75 @2xl:text-[14px] @2xl:leading-3.5',
         className,
       )}
     >

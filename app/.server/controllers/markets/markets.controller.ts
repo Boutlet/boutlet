@@ -10,12 +10,12 @@ import {
   cryptoLoaderSchema,
 } from '~/.server/schemas/markets';
 import { findTickers } from '~/.server/services/exchanges/tickers.service';
-import {
-  findAssetStatById,
-  searchAssetStats,
-} from '~/.server/services/markets/asset-stats.service';
 import { assetWithBookmarks } from '~/.server/services/markets/asset-with-bookmarks.service';
 import { Exchange } from '~/common/constants';
+import {
+  fetchCryptoAsset,
+  fetchCryptoAssetsList,
+} from '~/lib/warehouse/warehouse-markets';
 
 const DEFAULT_LIMIT = 40;
 const EXCHANGES = [
@@ -30,7 +30,7 @@ const EXCHANGES = [
 
 export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize(request, 'crypto');
-  const { orderBy, keyword, networks, group, details } =
+  const { orderBy, keyword, networks, group, symbol } =
     validateSearchParams<CryptoLoader>(request, cryptoLoaderSchema);
   if (!orderBy) {
     return redirect('/markets/crypto?orderBy=volume');
@@ -48,8 +48,8 @@ export const cryptoLoader = async ({ request }: LoaderFunctionArgs) => {
     quotes: ['USD', 'KRW', 'JPY', 'USDT', 'USDC'],
     lastPriceMin: 0.0000001,
   });
-  const itemDetails = details ? await findAssetStatById(details, true) : null;
-  if (details && !itemDetails) {
+  const itemDetails = symbol ? await fetchCryptoAsset(symbol) : null;
+  if (symbol && !itemDetails) {
     return redirect('/markets/crypto?orderBy=volume');
   }
   return { t, crypto, tickers, details: itemDetails };
@@ -59,7 +59,7 @@ export const assetStatsLoader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { cursor, orderBy, limit, keyword, symbols, networks, group } =
       validateSearchParams<AssetStatsLoader>(request, assetStatsLoaderSchema);
-    return searchAssetStats({
+    return fetchCryptoAssetsList({
       cursor,
       orderBy,
       limit: limit || DEFAULT_LIMIT,
@@ -67,7 +67,6 @@ export const assetStatsLoader = async ({ request }: LoaderFunctionArgs) => {
       symbols,
       networks,
       group,
-      withAsset: true,
     });
   } catch (error) {
     return handleServerError(error);
@@ -76,10 +75,10 @@ export const assetStatsLoader = async ({ request }: LoaderFunctionArgs) => {
 
 export const assetStatLoader = async ({ params }: LoaderFunctionArgs) => {
   try {
-    const { id } = params;
-    if (!id) throw new InvalidException('Asset stat ID is required');
-    const result = await findAssetStatById(id, true);
-    if (!result) throw new NotFoundException('Asset stat not found');
+    const { symbol } = params;
+    if (!symbol) throw new InvalidException('Crypto asset symbol is required');
+    const result = await fetchCryptoAsset(symbol);
+    if (!result) throw new NotFoundException('Crypto asset not found');
     return result;
   } catch (error) {
     return handleServerError(error);

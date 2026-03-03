@@ -63,7 +63,7 @@ export default function CryptoCategory({ className }: Props) {
         className="h-6.5 px-1.5 @6xl:h-7 @6xl:px-2"
         disabled={value[0] === 'all'}
       >
-        <span className="text-[12px] leading-[12px] font-medium tracking-tighter text-accent-foreground/50 @6xl:text-[13px] @6xl:leading-[13px] @6xl:tracking-tight [[data-pressed]>&]:text-accent-foreground">
+        <span className="text-[12px] leading-3 font-medium tracking-tighter text-accent-foreground/50 @6xl:text-[13px] @6xl:leading-3.25 @6xl:tracking-tight [[data-pressed]>&]:text-accent-foreground">
           {t.categories.all}
         </span>
       </ToggleGroupItem>
@@ -76,7 +76,7 @@ export default function CryptoCategory({ className }: Props) {
           className="h-6.5 px-1.5 @6xl:h-7 @6xl:px-2"
           disabled={value[0] === option.value}
         >
-          <span className="text-[12px] leading-[12px] font-medium tracking-tighter text-accent-foreground/50 @6xl:text-[13px] @6xl:leading-[13px] @6xl:tracking-tight [[data-pressed]>&]:text-accent-foreground">
+          <span className="text-[12px] leading-3 font-medium tracking-tighter text-accent-foreground/50 @6xl:text-[13px] @6xl:leading-3.25 @6xl:tracking-tight [[data-pressed]>&]:text-accent-foreground">
             {t.categories[option.label]}
           </span>
         </ToggleGroupItem>

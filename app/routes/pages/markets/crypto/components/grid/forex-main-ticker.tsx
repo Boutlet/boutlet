@@ -32,6 +32,7 @@ export default memo(function ForexMainTicker({
       if (fadeTimeout.current) {
         window.clearTimeout(fadeTimeout.current);
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setColor(diff > 0 ? 'up' : 'down');
       fadeTimeout.current = window.setTimeout(() => {
         setColor('');
@@ -49,7 +50,7 @@ export default memo(function ForexMainTicker({
   return (
     <div className="flex flex-col items-end">
       <FiatValue
-        className="mb-[3px] block truncate text-[17px] leading-[17px] text-foreground"
+        className="mb-0.75 block truncate text-[17px] leading-4.25 text-foreground"
         valueClassName={cn('font-medium transition-colors duration-200 ease-out', {
           'text-positive': color === 'up',
           'text-negative': color === 'down',

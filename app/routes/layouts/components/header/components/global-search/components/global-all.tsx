@@ -1,8 +1,9 @@
 import { OrderBy } from '~/common/constants';
-import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
+import type { ClientTicker } from '~/common/types/client-data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
 import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import CollectiblesSection from './collectibles-section';
 import CollectionsSection from './collections-section';
@@ -11,27 +12,27 @@ import SearchingSkeleton from './searching-skeleton';
 import StableCryptoSection from './stable-crypto-section';
 
 interface Props {
-  volumeAssetStats: ClientAssetStat[];
-  stableAssetStats: ClientAssetStat[];
+  volumeCryptoAssets: CryptoAsset[];
+  stableCryptoAssets: CryptoAsset[];
   stableTickers: ClientTicker[];
   trendingCollections: Collection[];
   onClose: () => void;
   noSearch: boolean;
   isLoading: boolean;
-  assetStats: ClientAssetStat[];
+  cryptoAssets: CryptoAsset[];
   collections: Collection[];
   collectibles: Collectible[];
 }
 
 export default function GlobalAll({
-  volumeAssetStats,
-  stableAssetStats,
+  volumeCryptoAssets,
+  stableCryptoAssets,
   stableTickers,
   trendingCollections,
   onClose,
   noSearch,
   isLoading,
-  assetStats,
+  cryptoAssets,
   collections,
   collectibles,
 }: Props) {
@@ -43,12 +44,12 @@ export default function GlobalAll({
         <>
           <CryptoSection
             title={t.header.global.topCrypto}
-            assetStats={volumeAssetStats}
+            cryptoAssets={volumeCryptoAssets}
             orderBy={OrderBy.VOLUME}
             onClose={onClose}
           />
           <StableCryptoSection
-            stableAssetStats={stableAssetStats}
+            stableCryptoAssets={stableCryptoAssets}
             stableTickers={stableTickers}
             onClose={onClose}
           />
@@ -59,10 +60,10 @@ export default function GlobalAll({
           />
         </>
       )}
-      {!noSearch && assetStats.length > 0 && (
+      {!noSearch && cryptoAssets.length > 0 && (
         <CryptoSection
           title={t.header.global.crypto}
-          assetStats={assetStats}
+          cryptoAssets={cryptoAssets}
           orderBy={OrderBy.VOLUME}
           onClose={onClose}
         />
@@ -85,7 +86,7 @@ export default function GlobalAll({
       {!noSearch && isLoading && <SearchingSkeleton />}
       {!noSearch &&
         !isLoading &&
-        assetStats.length === 0 &&
+        cryptoAssets.length === 0 &&
         collections.length === 0 &&
         collectibles.length === 0 && (
           <p className="my-8 text-center text-sm text-muted-foreground">

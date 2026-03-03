@@ -10,14 +10,15 @@ import {
 import { cryptoLoader } from '~/.server/controllers/markets/markets.controller';
 import { MIN, OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
-import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
+import type { ClientTicker } from '~/common/types/client-data.types';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useProxyTickers from '~/hooks/use-tickers/use-proxy-tickers';
 import { mergeMeta } from '~/lib/meta';
-import { bts, formatQuery } from '~/lib/utils';
+import { formatQuery } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import type { loader as assetStatsLoader } from '~/routes/apis/markets/asset-stat-list';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
@@ -44,7 +45,7 @@ export const shouldRevalidate = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) => {
-  const paramsToCheck = ['orderBy', 'keyword', 'networks', 'group', 'details'];
+  const paramsToCheck = ['orderBy', 'keyword', 'networks', 'group', 'symbol'];
   return paramsToCheck.some((key) => {
     const currentVal = currentUrl.searchParams.get(key);
     const nextVal = nextUrl.searchParams.get(key);
@@ -67,14 +68,14 @@ export default function CryptoPage() {
   const [tickersInitialized, setTickersInitialized] = useState(false);
   const [initialTickers, setInitialTickers] = useState<ClientTicker[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [bookmarkStats, setBookmarkStats] = useState<ClientAssetStat[]>([]);
-  const [assetStats, setAssetStats] = useState<ClientAssetStat[]>([]);
+  const [bookmarkCrypto, setBookmarkCrypto] = useState<CryptoAsset[]>([]);
+  const [cryptoAssets, setCryptoAssets] = useState<CryptoAsset[]>([]);
   const [queries, setQueries] = useQueries<{
     orderBy?: OrderBy;
     keyword?: string;
     networks?: Network[];
     group?: string;
-    details?: string;
+    symbol?: string;
   }>();
 
   // * 초기화
@@ -83,8 +84,8 @@ export default function CryptoPage() {
       promiseCrypto
         .then(({ bookmarkAssetStats, assetStats }) => {
           document.startViewTransition(() => {
-            setBookmarkStats(bookmarkAssetStats.items);
-            setAssetStats(assetStats.items);
+            setBookmarkCrypto(bookmarkAssetStats.items);
+            setCryptoAssets(assetStats.items);
             setCursor(assetStats.cursor);
             setCryptoInitialized(true);
           });
@@ -140,8 +141,8 @@ export default function CryptoPage() {
   // * 쿼리 파라미터가 바뀌면 데이터 초기화
   const reset = () => {
     flushSync(() => {
-      setBookmarkStats([]);
-      setAssetStats([]);
+      setBookmarkCrypto([]);
+      setCryptoAssets([]);
       setInitialTickers([]);
       setCursor(null);
       setCryptoInitialized(false);
@@ -160,14 +161,14 @@ export default function CryptoPage() {
     if ('error' in data) return console.error(data.error.message);
     if (data.items?.length > 0) {
       if (
-        bookmarkStats[bookmarkStats.length - 1]?.asset.slug ===
+        bookmarkCrypto[bookmarkCrypto.length - 1]?.asset.slug ===
           data.items[data.items.length - 1]?.asset.slug ||
-        assetStats[assetStats.length - 1]?.asset.slug ===
+        cryptoAssets[cryptoAssets.length - 1]?.asset.slug ===
           data.items[data.items.length - 1]?.asset.slug
       ) {
         return;
       }
-      setAssetStats((prev) => {
+      setCryptoAssets((prev) => {
         const newStats = [...prev, ...data.items].filter(
           (item, index, self) =>
             index === self.findIndex((t) => t.asset.symbol === item.asset.symbol),
@@ -180,7 +181,7 @@ export default function CryptoPage() {
     }
   });
   const { observerTarget } = useObserver(
-    assetStats,
+    cryptoAssets,
     () => {
       const query = formatQuery({
         cursor,
@@ -210,12 +211,12 @@ export default function CryptoPage() {
     );
     if (newBookmark) {
       document.startViewTransition(() =>
-        setAssetStats((prev) => {
+        setCryptoAssets((prev) => {
           const assetStatIndex = prev.findIndex(
             (stat) => stat.asset.symbol === newBookmark,
           );
           if (assetStatIndex === -1) return prev;
-          setBookmarkStats((prevBookmark) => {
+          setBookmarkCrypto((prevBookmark) => {
             const isAlreadyBookmarked = prevBookmark.find(
               (stat) => stat.asset.symbol === newBookmark,
             );
@@ -231,12 +232,12 @@ export default function CryptoPage() {
     }
     if (removedBookmark) {
       document.startViewTransition(() =>
-        setBookmarkStats((prev) => {
+        setBookmarkCrypto((prev) => {
           const assetStatIndex = prev.findIndex(
             (stat) => stat.asset.symbol === removedBookmark,
           );
           if (assetStatIndex === -1) return prev;
-          setAssetStats((prevStats) => {
+          setCryptoAssets((prevStats) => {
             const isAlreadyInStats = prevStats.find(
               (stat) => stat.asset.symbol === removedBookmark,
             );
@@ -255,19 +256,19 @@ export default function CryptoPage() {
   }, [bookmarks]);
 
   // * 상세 다이얼로그
-  const [crypto, setCrypto] = useState<ClientAssetStat | null>(null);
+  const [crypto, setCrypto] = useState<CryptoAsset | null>(null);
   const { open, handleOpen, handleClose } = useDetailsDialogStore();
   const [paused, setPaused] = useState(false);
   const opened = useRef(false);
   const handleDetailsOpen = useCallback(
-    (assetStat: ClientAssetStat) => {
-      setCrypto(assetStat);
+    (cryptoAsset: CryptoAsset) => {
+      setCrypto(cryptoAsset);
       handleOpen();
       opened.current = true;
       requestAnimationFrame(() => {
         setQueries(() => {
           const params = new URLSearchParams(window.location.search);
-          params.set('details', bts(assetStat._id));
+          params.set('symbol', cryptoAsset.asset.symbol);
           return params;
         });
       });
@@ -295,7 +296,7 @@ export default function CryptoPage() {
     if (!open && opened.current) {
       setQueries(() => {
         const params = new URLSearchParams(window.location.search);
-        params.delete('details');
+        params.delete('symbol');
         return params;
       });
     }
@@ -376,10 +377,10 @@ export default function CryptoPage() {
         <Freeze freeze={paused}>
           <CryptoGrid>
             {queries.group === 'stablecoin' && <ForexItem />}
-            {bookmarkStats.map((assetStat) => (
+            {bookmarkCrypto.map((cryptoAsset) => (
               <CryptoItem
-                key={assetStat.asset.symbol}
-                assetStat={assetStat}
+                key={cryptoAsset.asset.symbol}
+                crypto={cryptoAsset}
                 exchanges={exchanges}
                 tickerStore={tickerStore}
                 isBookmarked={true}
@@ -387,10 +388,10 @@ export default function CryptoPage() {
                 onClick={handleDetailsOpen}
               />
             ))}
-            {assetStats.map((assetStat) => (
+            {cryptoAssets.map((cryptoAsset) => (
               <CryptoItem
-                key={assetStat.asset.symbol}
-                assetStat={assetStat}
+                key={cryptoAsset.asset.symbol}
+                crypto={cryptoAsset}
                 exchanges={exchanges}
                 tickerStore={tickerStore}
                 toggleBookmark={toggleBookmark}
@@ -404,7 +405,7 @@ export default function CryptoPage() {
         </Freeze>
         {paused && (
           <CryptoGrid>
-            {Array.from({ length: bookmarkStats.length + assetStats.length }).map(
+            {Array.from({ length: bookmarkCrypto.length + cryptoAssets.length }).map(
               (_, i) => (
                 <CryptoSkeleton key={i} />
               ),

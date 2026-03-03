@@ -1,7 +1,6 @@
 import { memo, useEffect } from 'react';
 import { LuInfo } from 'react-icons/lu';
 
-import type { CommonJson, CryptoJson } from '~/.server/locales/types';
 import { Currency, Language } from '~/common/config';
 import ForexAvatar from '~/components/ui/forex-avatar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
@@ -101,7 +100,7 @@ export default function ForexItem({ className }: ForexItemProps) {
 }
 
 interface ForexItemContentProps {
-  t: CommonJson & CryptoJson;
+  t: ReturnType<typeof useCryptoLoaderData>['t'];
   className?: string;
   language: Language;
   currency: Currency;
@@ -176,8 +175,8 @@ const ForexItemContent = memo(function ForexItemContent({
           {/* 이름&심볼 */}
           <div className="flex max-w-3/4 items-center gap-2.5">
             <ForexAvatar base={fstBase} quote={fstQuote} className="size-8.5!" />
-            <div className="shrink-1 truncate text-left">
-              <h3 className="mb-[2px] flex items-center truncate text-sm font-medium tracking-tight">
+            <div className="shrink truncate text-left">
+              <h3 className="mb-0.5 flex items-center truncate text-sm font-medium tracking-tight">
                 <span>{`${fstBase}/${fstQuote} ${t.words.forex}`}</span>
                 <Tooltip>
                   <TooltipTrigger

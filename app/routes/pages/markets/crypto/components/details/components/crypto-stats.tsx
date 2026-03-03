@@ -1,6 +1,6 @@
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import { cn } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 import CryptoCountStat from './crypto-count-stat';
@@ -10,7 +10,7 @@ import CryptoVolumeAll from './crypto-volume-all';
 import CryptoVolumeTicker from './crypto-volume-ticker';
 
 interface Props {
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
   tickers: Ticker[];
 }
 
@@ -56,7 +56,7 @@ export default function CryptoStats({ crypto, tickers }: Props) {
           <p className="text-[13px] leading-3.25 text-muted-foreground/90">
             {t.words.networks}
           </p>
-          <CryptoNetworks asset={crypto.asset} />
+          <CryptoNetworks crypto={crypto} />
         </div>
       </div>
     </div>

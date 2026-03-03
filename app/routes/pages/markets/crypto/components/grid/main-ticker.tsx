@@ -7,35 +7,28 @@ import { ExchangeIcon } from '~/components/ui/exchange-icon';
 import FiatValue from '~/components/ui/fiat-value';
 import QuoteValue from '~/components/ui/quote-value';
 import { cn } from '~/lib/utils';
-
-import type { ClientAsset, ClientAssetStat } from '../../../types/crypto';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 interface Props {
-  asset: ClientAsset;
-  assetStat: Omit<ClientAssetStat, 'asset'>;
+  crypto: CryptoAsset;
   exchange?: string;
-  base: string;
   quote: string;
   priceScale: number;
   diff: number;
   lastPrice: number;
   lastPriceChange: number;
   lastPriceChangePercent: number;
-  volume24h: number;
 }
 
 export default memo(function MainTicker({
-  asset,
-  // assetStat,
+  crypto,
   exchange,
-  // base,
   quote,
   priceScale,
   diff,
   lastPrice,
   lastPriceChange,
   lastPriceChangePercent,
-  // volume24h,
 }: Props) {
   const [color, setColor] = useState('');
   const isMounted = useRef(false);
@@ -46,6 +39,7 @@ export default memo(function MainTicker({
       if (fadeTimeout.current) {
         window.clearTimeout(fadeTimeout.current);
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setColor(diff > 0 ? 'up' : 'down');
       fadeTimeout.current = window.setTimeout(() => {
         setColor('');
@@ -56,13 +50,13 @@ export default memo(function MainTicker({
     isMounted.current = true;
   }, [diff]);
 
-  const isStableCoin = asset?.types.includes(AssetType.STABLE);
+  const isStableCoin = crypto?.asset.types.includes(AssetType.STABLE);
 
   return (
     <div className="inline-flex items-center gap-1.5">
       <div className="flex flex-col items-end">
         <FiatValue
-          className="mb-[3px] block truncate text-[17px] leading-[17px] text-foreground"
+          className="mb-0.75 block truncate text-[17px] leading-4.25 text-foreground"
           valueClassName={cn('font-medium transition-colors duration-200 ease-out', {
             'text-positive': color === 'up',
             'text-negative': color === 'down',

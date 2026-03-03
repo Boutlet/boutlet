@@ -59,22 +59,22 @@ export default function SortableExchange({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="absolute top-[0.5px] left-[0.5px] size-4.5 hover:bg-transparent t:top-[2px] t:left-[2px]"
+              className="absolute top-[0.5px] left-[0.5px] size-4.5 hover:bg-transparent t:top-0.5 t:left-0.5"
             >
-              <RxDragHandleDots2 className="size-[11px] t:size-3" />
+              <RxDragHandleDots2 className="size-2.75 t:size-3" />
             </Button>
             <Button
               variant="ghost"
               size="icon-xs"
-              className="absolute top-[0.5px] right-[0.5px] size-4.5 t:top-[2px] t:right-[2px]"
+              className="absolute top-[0.5px] right-[0.5px] size-4.5 t:top-0.5 t:right-0.5"
               onClick={() => remove(exchange)}
             >
-              <XIcon className="size-[11px] t:size-3" />
+              <XIcon className="size-2.75 t:size-3" />
             </Button>
           </>
         )}
         {(!blockHover || isDragging) && (
-          <aside className="top-[1px] left-[1px] hidden p-0.5 d:block">
+          <aside className="top-px left-px hidden p-0.5 d:block">
             <Button
               variant="ghost"
               size="icon-xs"
@@ -85,7 +85,7 @@ export default function SortableExchange({
           </aside>
         )}
         {!blockHover && (
-          <aside className="top-[1px] right-[1px] hidden p-0.5 d:block">
+          <aside className="top-px right-px hidden p-0.5 d:block">
             <Button
               variant="ghost"
               size="icon-xs"

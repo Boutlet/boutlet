@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import { formatQuery } from '~/lib/utils';
 import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
 import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import type { loader } from '~/routes/apis/global-search';
 
 import { useDebounce } from './use-debounce';
@@ -19,17 +19,17 @@ export default function useGlobalSearch() {
 
   const [isMarketsLoading, setIsMarketsLoading] = useState(false);
   const [isCollectiblesLoading, setIsCollectiblesLoading] = useState(false);
-  const [assetStats, setAssetStats] = useState<ClientAssetStat[]>([]);
+  const [cryptoAssets, setCryptoAssets] = useState<CryptoAsset[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [collectibles, setCollectibles] = useState<Collectible[]>([]);
 
   const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof loader>((data) => {
     if ('error' in data) return console.error(data.error.message);
-    if (data.assetStats instanceof Promise) {
-      data.assetStats.then((res) => {
+    if (data.cryptoAssets instanceof Promise) {
+      data.cryptoAssets.then((res) => {
         setIsMarketsLoading(false);
-        if (res.items) setAssetStats(res.items);
-        else setAssetStats([]);
+        if (res.items) setCryptoAssets(res.items);
+        else setCryptoAssets([]);
       });
     }
     if (data.collections instanceof Promise) {
@@ -54,7 +54,7 @@ export default function useGlobalSearch() {
       setIsCollectiblesLoading(true);
       fetcher.load(`/api/global-search?${formatQuery({ keyword: debounced })}`);
     } else {
-      setAssetStats([]);
+      setCryptoAssets([]);
       setCollections([]);
       setCollectibles([]);
     }
@@ -69,7 +69,7 @@ export default function useGlobalSearch() {
     isMarketsLoading,
     isCollectiblesLoading,
     isFetching,
-    assetStats,
+    cryptoAssets,
     collections,
     collectibles,
   };

@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
-import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -17,13 +17,14 @@ import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, interpolate } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoNewsProps {
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
   news: ClientSocial[];
 }
 
@@ -125,10 +126,10 @@ interface CryptoNewsItemProps {
 const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemProps) => {
   const { t } = useCryptoLoaderData();
   const relatedAssetStats = useMemo(() => {
-    const map = new Map<string, ClientAssetStat>();
+    const map = new Map<string, CryptoAsset>();
     item.ref?.assetStats?.forEach((ras) => {
       if (!map.has(ras.asset.symbol)) {
-        map.set(ras.asset.symbol, ras as ClientAssetStat);
+        map.set(ras.asset.symbol, ras as CryptoAsset);
       }
     });
     return Array.from(map.values());
@@ -173,15 +174,15 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
         </div>
       ) : relatedAssetStats.length > 0 ? (
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden d:h-11 d:w-11">
-          <CryptoAvatars cryptos={relatedAssetStats as ClientAssetStat[]} />
+          <CryptoAvatars cryptos={relatedAssetStats as CryptoAsset[]} />
         </div>
       ) : null}
-      <div className="shrink-1 grow-1 space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
+      <div className="shrink grow space-y-1.5 overflow-hidden pl-1 d:space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate overflow-hidden text-[15px] leading-[15px] font-medium whitespace-nowrap">
+          <p className="truncate overflow-hidden text-[15px] leading-3.75 font-medium whitespace-nowrap">
             {title}
           </p>
-          <p className="text-[12px] leading-[12px] text-muted-foreground">
+          <p className="text-[12px] leading-3 text-muted-foreground">
             {getTimeAgo(item.publishedAt, language)}
           </p>
         </div>
@@ -197,16 +198,16 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
                   {...props}
                 >
                   <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
-                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-[15px] font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[12px] d:leading-[12px]">
+                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-3.75 font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[12px] d:leading-3">
                     {summary}
                   </p>
                 </div>
               )}
             />
             <PreviewCardContent className="w-80 bg-background p-5">
-              <h6 className="mb-2 flex items-center gap-[5px] text-xs font-normal text-muted-foreground">
+              <h6 className="mb-2 flex items-center gap-1.25 text-xs font-normal text-muted-foreground">
                 <Ai className="size-3 text-foreground/60" />
-                <span className="pt-[1px]">{t.assistant.aiSummary}</span>
+                <span className="pt-px">{t.assistant.aiSummary}</span>
               </h6>
               <p className="text-accent-foreground">{summary}</p>
             </PreviewCardContent>
@@ -218,12 +219,12 @@ const CryptoNewsItem = ({ item, language, onClick, className }: CryptoNewsItemPr
 };
 
 interface Props {
-  cryptos: ClientAssetStat[];
+  cryptos: CryptoAsset[];
 }
 
 const CryptoAvatars = ({ cryptos }: Props) => {
   return (
-    <div className="isolate inline-flex -space-x-[11px] t:-space-x-[9.5px]">
+    <div className="isolate inline-flex -space-x-2.75 t:-space-x-[9.5px]">
       {cryptos.slice(0, 4).map((crypto, i) => (
         <div
           key={i}

@@ -3,21 +3,19 @@ import {
   fetchCollectiblesList,
   fetchCollectionsList,
 } from '~/lib/warehouse/warehouse-collectibles';
+import { fetchCryptoAssetsList } from '~/lib/warehouse/warehouse-markets';
 
 import { findTickers } from '../exchanges/tickers.service';
-import { findAssetStats, searchAssetStats } from '../markets/asset-stats.service';
 
 // TODO: 캐싱
 export const getGlobalInitData = () => {
-  const volumeAssetStats = searchAssetStats({
+  const volumeCryptoAssets = fetchCryptoAssetsList({
     orderBy: OrderBy.VOLUME,
     banGroup: 'stablecoin',
     limit: 6,
-    withAsset: true,
   });
-  const stableAssetStats = findAssetStats({
+  const stableCryptoAssets = fetchCryptoAssetsList({
     symbols: ['USDC', 'USDT', 'DAI', 'EURC'],
-    withAsset: true,
   });
   const stableTickers = findTickers({
     exchanges: [Exchange.COINBASE, Exchange.BINANCE, Exchange.UPBIT, Exchange.FX_IDC],
@@ -34,26 +32,22 @@ export const getGlobalInitData = () => {
       'DAI-JPY',
     ],
   });
-  const performanceAssetStats = searchAssetStats({
+  const performanceCryptoAssets = fetchCryptoAssetsList({
     orderBy: OrderBy.PERFORMANCE,
     limit: 6,
-    withAsset: true,
   });
-  const marketCapAssetStats = searchAssetStats({
+  const marketCapCryptoAssets = fetchCryptoAssetsList({
     orderBy: OrderBy.MARKET_CAP,
     banGroup: 'stablecoin',
     limit: 6,
-    withAsset: true,
   });
-  const gainersAssetStats = searchAssetStats({
+  const gainersCryptoAssets = fetchCryptoAssetsList({
     orderBy: OrderBy.GAINERS,
     limit: 6,
-    withAsset: true,
   });
-  const losersAssetStats = searchAssetStats({
+  const losersCryptoAssets = fetchCryptoAssetsList({
     orderBy: OrderBy.LOSERS,
     limit: 6,
-    withAsset: true,
   });
   const trendingCollections = fetchCollectionsList({
     orderBy: OrderBy.TRENDING,
@@ -64,13 +58,13 @@ export const getGlobalInitData = () => {
     limit: 8,
   });
   return {
-    volumeAssetStats,
-    stableAssetStats,
+    volumeCryptoAssets,
+    stableCryptoAssets,
     stableTickers,
-    performanceAssetStats,
-    marketCapAssetStats,
-    gainersAssetStats,
-    losersAssetStats,
+    performanceCryptoAssets,
+    marketCapCryptoAssets,
+    gainersCryptoAssets,
+    losersCryptoAssets,
     trendingCollections,
     trendingCollectibles,
   };

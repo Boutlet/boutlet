@@ -4,7 +4,6 @@ import { memo, useCallback, useMemo, useState } from 'react';
 
 import { Currency, Language } from '~/common/config';
 import { Exchange } from '~/common/constants';
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import FillStar from '~/components/motion/icons/fill-star';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -14,6 +13,7 @@ import { useLanguage } from '~/hooks/use-language';
 import type { TickerDataStore } from '~/hooks/use-tickers/types/types';
 import { getPriceScale } from '~/lib/price-scale';
 import { cn } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { getTickers } from '../../utils/select-ticker';
@@ -21,8 +21,8 @@ import MainTicker from './main-ticker';
 import SideTicker from './side-ticker';
 
 interface CryptoItemProps {
-  assetStat: ClientAssetStat;
-  onClick?: (assetStat: ClientAssetStat) => void;
+  crypto: CryptoAsset;
+  onClick?: (crypto: CryptoAsset) => void;
   className?: string;
   exchanges: Exchange[];
   tickerStore: TickerDataStore;
@@ -34,7 +34,7 @@ interface CryptoItemProps {
 }
 
 export default function CryptoItem({
-  assetStat,
+  crypto,
   onClick,
   className,
   exchanges,
@@ -48,29 +48,29 @@ export default function CryptoItem({
   const [fst, snd, thd, frt] = getTickers(
     exchanges,
     tickerStore,
-    assetStat.asset.symbol,
+    crypto.asset.symbol,
     currency,
     true,
   );
   const priceScale = useMemo(() => {
     if (fst?.base && fst?.quote) {
-      return getPriceScale(fst.base, fst.quote, assetStat?.priceScale ?? 100);
+      return getPriceScale(fst.base, fst.quote, crypto?.priceScale ?? 100);
     } else {
-      return assetStat?.priceScale ?? 100;
+      return crypto?.priceScale ?? 100;
     }
-  }, [fst, assetStat]);
+  }, [fst, crypto]);
   const [isFilled, setIsFilled] = useState(isBookmarked);
   const toggleIsFilled = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     setIsFilled((prev) => !prev);
-    toggleBookmark(assetStat.asset.symbol, setIsFilled);
+    toggleBookmark(crypto.asset.symbol, setIsFilled);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <CryptoItemContent
       t={t}
-      assetStat={assetStat}
+      crypto={crypto}
       onClick={onClick}
       className={className}
       language={language}
@@ -85,39 +85,29 @@ export default function CryptoItem({
       fstLastPrice={fst?.lastPrice}
       fstLastPriceChange={fst?.lastPriceChange}
       fstLastPriceChangePercent={fst?.lastPriceChangePercent}
-      fstVolume24h={fst?.volume24h}
       sndExchange={snd?.exchange}
       sndBase={snd?.base}
       sndQuote={snd?.quote}
       sndDiff={(snd?.lastPrice ?? 0) - (snd?.prevPrice ?? snd?.lastPrice ?? 0)}
       sndLastPrice={snd?.lastPrice}
-      sndLastPriceChange={snd?.lastPriceChange}
-      sndLastPriceChangePercent={snd?.lastPriceChangePercent}
-      sndVolume24h={snd?.volume24h}
       thdExchange={thd?.exchange}
       thdBase={thd?.base}
       thdQuote={thd?.quote}
       thdDiff={(thd?.lastPrice ?? 0) - (thd?.prevPrice ?? thd?.lastPrice ?? 0)}
       thdLastPrice={thd?.lastPrice}
-      thdLastPriceChange={thd?.lastPriceChange}
-      thdLastPriceChangePercent={thd?.lastPriceChangePercent}
-      thdVolume24h={thd?.volume24h}
       frtExchange={frt?.exchange}
       frtBase={frt?.base}
       frtQuote={frt?.quote}
       frtDiff={(frt?.lastPrice ?? 0) - (frt?.prevPrice ?? frt?.lastPrice ?? 0)}
       frtLastPrice={frt?.lastPrice}
-      frtLastPriceChange={frt?.lastPriceChange}
-      frtLastPriceChangePercent={frt?.lastPriceChangePercent}
-      frtVolume24h={frt?.volume24h}
     />
   );
 }
 
 interface CryptoItemContentProps {
   t: ReturnType<typeof useCryptoLoaderData>['t'];
-  assetStat: ClientAssetStat;
-  onClick?: (assetStat: ClientAssetStat) => void;
+  crypto: CryptoAsset;
+  onClick?: (crypto: CryptoAsset) => void;
   className?: string;
   language: Language;
   currency: Currency;
@@ -137,30 +127,22 @@ interface CryptoItemContentProps {
   sndQuote?: string;
   sndDiff?: number;
   sndLastPrice?: number;
-  sndLastPriceChange?: number;
-  sndLastPriceChangePercent?: number;
-  sndVolume24h?: number;
   thdExchange?: string;
   thdBase?: string;
   thdQuote?: string;
   thdDiff?: number;
   thdLastPrice?: number;
-  thdLastPriceChange?: number;
-  thdLastPriceChangePercent?: number;
   thdVolume24h?: number;
   frtExchange?: string;
   frtBase?: string;
   frtQuote?: string;
   frtDiff?: number;
   frtLastPrice?: number;
-  frtLastPriceChange?: number;
-  frtLastPriceChangePercent?: number;
-  frtVolume24h?: number;
 }
 
 const CryptoItemContent = memo(function CryptoItemContent({
   t,
-  assetStat,
+  crypto,
   onClick,
   className,
   language,
@@ -169,46 +151,35 @@ const CryptoItemContent = memo(function CryptoItemContent({
   isFilled,
   toggleIsFilled,
   fstExchange,
-  fstBase,
   fstQuote,
   fstDiff,
   fstLastPrice,
   fstLastPriceChange,
   fstLastPriceChangePercent,
-  fstVolume24h,
   sndExchange,
   sndBase,
   sndQuote,
   sndLastPrice,
-  sndLastPriceChange,
-  sndLastPriceChangePercent,
-  sndVolume24h,
   thdExchange,
   thdBase,
   thdQuote,
   thdLastPrice,
-  thdLastPriceChange,
-  thdLastPriceChangePercent,
-  thdVolume24h,
   frtExchange,
   frtBase,
   frtQuote,
   frtLastPrice,
-  frtLastPriceChange,
-  frtLastPriceChangePercent,
-  frtVolume24h,
 }: CryptoItemContentProps) {
   const name =
     language === 'en'
-      ? assetStat.asset.name || 'Unknown'
+      ? crypto.asset.name || 'Unknown'
       : language === 'ko'
-        ? assetStat.asset.nameKo || assetStat.asset.name || 'Unknown'
-        : assetStat.asset.nameJa || assetStat.asset.name || 'Unknown';
+        ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
+        : crypto.asset.nameJa || crypto.asset.name || 'Unknown';
 
   return (
     <Button
       variant="outline"
-      onClick={() => onClick?.(assetStat)}
+      onClick={() => onClick?.(crypto)}
       className={cn(
         'h-[120.83px] w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 @5xl:h-[124.83px] dark:shadow-none',
         'group relative overflow-hidden rounded-xl bg-muted/40 p-3.5 @5xl:p-4 dark:bg-muted/20',
@@ -221,7 +192,7 @@ const CryptoItemContent = memo(function CryptoItemContent({
         {/* 즐겨찾기 */}
         <aside
           className={cn(
-            'top-[4px] left-[4px] rounded-2xl p-[3px]',
+            'top-1 left-1 rounded-2xl p-0.75',
             'absolute transition-[opacity,background-color] duration-150',
             isFilled
               ? 'd:opacity-100'
@@ -242,22 +213,22 @@ const CryptoItemContent = memo(function CryptoItemContent({
         {/* 이름&심볼, 가격 */}
         <div className="flex w-full items-start justify-between gap-1">
           {/* 이름&심볼 */}
-          <div className="flex max-w-3/4 shrink-1 items-center gap-2.5 overflow-hidden">
-            {assetStat.asset.avatarSvg ? (
+          <div className="flex max-w-3/4 shrink items-center gap-2.5 overflow-hidden">
+            {crypto.asset.avatarSvg ? (
               <SvgRenderer
-                svg={assetStat.asset.avatarSvg}
+                svg={crypto.asset.avatarSvg}
                 className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
               />
             ) : (
               <Avatar
-                src={assetStat.asset.avatar.medium}
-                fallback={assetStat.asset.symbol.substring(0, 2)}
+                src={crypto.asset.avatar.medium}
+                fallback={crypto.asset.symbol.substring(0, 2)}
                 className="size-8.5! shrink-0"
               />
             )}
-            <div className="shrink-1 truncate text-left">
+            <div className="shrink truncate text-left">
               <h3
-                className={cn('mb-[2px] truncate text-sm font-medium tracking-tight', {
+                className={cn('mb-0.5 truncate text-sm font-medium tracking-tight', {
                   'tracking-tighter':
                     language === Language.KO
                       ? name.length > 6 && name.length < 10
@@ -268,26 +239,23 @@ const CryptoItemContent = memo(function CryptoItemContent({
               >
                 {name}
               </h3>
-              <p className="text-xs text-muted-foreground">{assetStat.asset.symbol}</p>
+              <p className="text-xs text-muted-foreground">{crypto.asset.symbol}</p>
             </div>
           </div>
           {/* 가격 */}
           <div className="shrink-0">
-            {(fstLastPrice || assetStat) && (
+            {(fstLastPrice || crypto) && (
               <MainTicker
-                asset={assetStat.asset}
-                assetStat={assetStat}
+                crypto={crypto}
                 exchange={fstExchange}
-                base={fstBase ?? assetStat.asset.symbol}
                 quote={fstQuote ?? Currency.USD}
                 priceScale={priceScale}
                 diff={fstDiff ?? 0}
-                lastPrice={fstLastPrice ?? assetStat?.lastPrice ?? 0}
-                lastPriceChange={fstLastPriceChange ?? assetStat?.lastPriceChange ?? 0}
+                lastPrice={fstLastPrice ?? crypto?.lastPrice ?? 0}
+                lastPriceChange={fstLastPriceChange ?? crypto?.lastPriceChange ?? 0}
                 lastPriceChangePercent={
-                  fstLastPriceChangePercent ?? assetStat?.lastPriceChangePercent ?? 0
+                  fstLastPriceChangePercent ?? crypto?.lastPriceChangePercent ?? 0
                 }
-                volume24h={fstVolume24h ?? assetStat?.volume24h ?? 0}
               />
             )}
           </div>
@@ -302,7 +270,6 @@ const CryptoItemContent = memo(function CryptoItemContent({
           {sndLastPrice && (
             <div>
               <SideTicker
-                asset={assetStat.asset}
                 language={language}
                 currency={currency}
                 exchange={sndExchange}
@@ -310,10 +277,7 @@ const CryptoItemContent = memo(function CryptoItemContent({
                 quote={sndQuote}
                 priceScale={priceScale}
                 lastPrice={sndLastPrice}
-                lastPriceChange={sndLastPriceChange}
-                lastPriceChangePercent={sndLastPriceChangePercent}
-                volume24h={sndVolume24h}
-                basePrice={fstLastPrice ?? assetStat?.lastPrice ?? 0}
+                basePrice={fstLastPrice ?? crypto?.lastPrice ?? 0}
                 baseQuote={fstQuote ?? 'USDC'}
               />
             </div>
@@ -321,7 +285,6 @@ const CryptoItemContent = memo(function CryptoItemContent({
           {thdLastPrice && (
             <div>
               <SideTicker
-                asset={assetStat.asset}
                 language={language}
                 currency={currency}
                 exchange={thdExchange}
@@ -329,10 +292,7 @@ const CryptoItemContent = memo(function CryptoItemContent({
                 quote={thdQuote}
                 priceScale={priceScale}
                 lastPrice={thdLastPrice}
-                lastPriceChange={thdLastPriceChange}
-                lastPriceChangePercent={thdLastPriceChangePercent}
-                volume24h={thdVolume24h}
-                basePrice={fstLastPrice ?? assetStat?.lastPrice ?? 0}
+                basePrice={fstLastPrice ?? crypto?.lastPrice ?? 0}
                 baseQuote={fstQuote ?? 'USDC'}
               />
             </div>
@@ -340,7 +300,6 @@ const CryptoItemContent = memo(function CryptoItemContent({
           {frtLastPrice && (
             <div>
               <SideTicker
-                asset={assetStat.asset}
                 language={language}
                 currency={currency}
                 exchange={frtExchange}
@@ -348,10 +307,7 @@ const CryptoItemContent = memo(function CryptoItemContent({
                 quote={frtQuote}
                 priceScale={priceScale}
                 lastPrice={frtLastPrice}
-                lastPriceChange={frtLastPriceChange}
-                lastPriceChangePercent={frtLastPriceChangePercent}
-                volume24h={frtVolume24h}
-                basePrice={fstLastPrice ?? assetStat?.lastPrice ?? 0}
+                basePrice={fstLastPrice ?? crypto?.lastPrice ?? 0}
                 baseQuote={fstQuote ?? 'USDC'}
               />
             </div>

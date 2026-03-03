@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { AssetType, OrderBy } from '~/common/constants';
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { formatQuery } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import type { loader } from '~/routes/apis/markets/asset-stat-list';
 
 import GlobalCryptoItem from '../global/global-crypto-item';
@@ -17,7 +17,7 @@ interface Props {
 }
 
 export default function TickerWidget({ symbol }: Props) {
-  const [crypto, setCrypto] = useState<ClientAssetStat>(null);
+  const [crypto, setCrypto] = useState<CryptoAsset>(null);
   const { fetcher } = useEasyFetcher<typeof loader>((data) => {
     if ('error' in data) return console.error(data.error.message);
     if (data.items.length > 0) {
@@ -37,20 +37,12 @@ export default function TickerWidget({ symbol }: Props) {
   }, [crypto]);
 
   return (
-    <div className="max-w-[250px]" onClick={(e) => e.stopPropagation()}>
+    <div className="max-w-62.5" onClick={(e) => e.stopPropagation()}>
       {crypto ? (
         isStablecoin ? (
-          <GlobalStableItem
-            asset={crypto?.asset}
-            assetStat={crypto}
-            orderBy={OrderBy.VOLUME}
-          />
+          <GlobalStableItem crypto={crypto} orderBy={OrderBy.VOLUME} />
         ) : (
-          <GlobalCryptoItem
-            asset={crypto?.asset}
-            assetStat={crypto}
-            orderBy={OrderBy.VOLUME}
-          />
+          <GlobalCryptoItem crypto={crypto} orderBy={OrderBy.VOLUME} />
         )
       ) : (
         <GlobalCryptoSkeleton />

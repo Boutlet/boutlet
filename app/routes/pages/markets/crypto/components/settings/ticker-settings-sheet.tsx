@@ -126,7 +126,7 @@ export default function TickerSettingsSheet({
           </Button>
         )}
       />
-      <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-[480px]!">
+      <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-120!">
         <div>
           <SheetTitle>{t.exchangeSettings.title}</SheetTitle>
           <SheetDescription className="mt-4 space-y-1">

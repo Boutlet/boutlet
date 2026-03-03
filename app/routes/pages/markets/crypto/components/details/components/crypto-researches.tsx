@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
-import type { ClientAssetStat, ClientSocial } from '~/common/types/client-data.types';
+import type { ClientSocial } from '~/common/types/client-data.types';
 import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -12,6 +12,7 @@ import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
 import { bts, cn, interpolate } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import { FeedTab, useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import { useStreamStore } from '~/stores/use-stream-store';
@@ -19,7 +20,7 @@ import { useStreamStore } from '~/stores/use-stream-store';
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoResearchesProps {
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
   isInitialized: boolean;
   researches: ClientSocial[];
 }

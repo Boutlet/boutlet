@@ -1,7 +1,7 @@
 import { Search, XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import type { ClientAssetStat, ClientTicker } from '~/common/types/client-data.types';
+import type { ClientTicker } from '~/common/types/client-data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -17,6 +17,7 @@ import useGlobalSearch from '~/hooks/use-global-search';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
 import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import GlobalAll from './components/global-all';
 import GlobalCollectibles from './components/global-collectibles';
@@ -36,27 +37,27 @@ interface Props {
 
 export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
   const { t, globalInit } = useRootLoaderData();
-  const [volumeAssetStats, setVolumeAssetStats] = useState<ClientAssetStat[]>([]);
-  const [stableAssetStats, setStableAssetStats] = useState<ClientAssetStat[]>([]);
+  const [volumeCryptoAssets, setVolumeCryptoAssets] = useState<CryptoAsset[]>([]);
+  const [stableCryptoAssets, setStableCryptoAssets] = useState<CryptoAsset[]>([]);
   const [stableTickers, setStableTickers] = useState<ClientTicker[]>([]);
-  const [performanceAssetStats, setPerformanceAssetStats] = useState<ClientAssetStat[]>(
+  const [performanceCryptoAssets, setPerformanceCryptoAssets] = useState<CryptoAsset[]>(
     [],
   );
-  const [marketCapAssetStats, setMarketCapAssetStats] = useState<ClientAssetStat[]>([]);
-  const [gainersAssetStats, setGainersAssetStats] = useState<ClientAssetStat[]>([]);
-  const [losersAssetStats, setLosersAssetStats] = useState<ClientAssetStat[]>([]);
+  const [marketCapCryptoAssets, setMarketCapCryptoAssets] = useState<CryptoAsset[]>([]);
+  const [gainersCryptoAssets, setGainersCryptoAssets] = useState<CryptoAsset[]>([]);
+  const [losersCryptoAssets, setLosersCryptoAssets] = useState<CryptoAsset[]>([]);
   const [trendingCollections, setTrendingCollections] = useState<Collection[]>([]);
   const [trendingCollectibles, setTrendingCollectibles] = useState<Collectible[]>([]);
   useEffect(() => {
     if (!globalInit) return;
-    globalInit.volumeAssetStats.then((data) => {
+    globalInit.volumeCryptoAssets.then((data) => {
       if (data.items && data.items.length > 0) {
-        setVolumeAssetStats(data.items);
+        setVolumeCryptoAssets(data.items);
       }
     });
-    globalInit.stableAssetStats.then((data) => {
+    globalInit.stableCryptoAssets.then((data) => {
       if (data.items && data.items.length > 0) {
-        setStableAssetStats(data.items);
+        setStableCryptoAssets(data.items);
       }
     });
     globalInit.stableTickers.then((data) => {
@@ -64,24 +65,24 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
         setStableTickers(data.items);
       }
     });
-    globalInit.performanceAssetStats.then((data) => {
+    globalInit.performanceCryptoAssets.then((data) => {
       if (data.items && data.items.length > 0) {
-        setPerformanceAssetStats(data.items);
+        setPerformanceCryptoAssets(data.items);
       }
     });
-    globalInit.marketCapAssetStats.then((data) => {
+    globalInit.marketCapCryptoAssets.then((data) => {
       if (data.items && data.items.length > 0) {
-        setMarketCapAssetStats(data.items);
+        setMarketCapCryptoAssets(data.items);
       }
     });
-    globalInit.gainersAssetStats.then((data) => {
+    globalInit.gainersCryptoAssets.then((data) => {
       if (data.items && data.items.length > 0) {
-        setGainersAssetStats(data.items);
+        setGainersCryptoAssets(data.items);
       }
     });
-    globalInit.losersAssetStats.then((data) => {
+    globalInit.losersCryptoAssets.then((data) => {
       if (data.items && data.items.length > 0) {
-        setLosersAssetStats(data.items);
+        setLosersCryptoAssets(data.items);
       }
     });
     globalInit.trendingCollections.then((data) => {
@@ -103,7 +104,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
     handleClear,
     isMarketsLoading,
     isCollectiblesLoading,
-    assetStats,
+    cryptoAssets,
     collections,
     collectibles,
   } = useGlobalSearch();
@@ -171,14 +172,14 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
                   <BlurFadeInContent>
                     <ScrollArea className="h-160 shrink grow">
                       <GlobalAll
-                        volumeAssetStats={volumeAssetStats}
-                        stableAssetStats={stableAssetStats}
+                        volumeCryptoAssets={volumeCryptoAssets}
+                        stableCryptoAssets={stableCryptoAssets}
                         stableTickers={stableTickers}
                         trendingCollections={trendingCollections}
                         onClose={handleClose}
                         noSearch={!debounced}
                         isLoading={isMarketsLoading || isCollectiblesLoading}
-                        assetStats={assetStats}
+                        cryptoAssets={cryptoAssets}
                         collections={collections}
                         collectibles={collectibles}
                       />
@@ -189,14 +190,14 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
                   <BlurFadeInContent>
                     <ScrollArea className="h-160 shrink grow">
                       <GlobalMarkets
-                        performanceAssetStats={performanceAssetStats}
-                        marketCapAssetStats={marketCapAssetStats}
-                        gainersAssetStats={gainersAssetStats}
-                        losersAssetStats={losersAssetStats}
+                        performanceCryptoAssets={performanceCryptoAssets}
+                        marketCapCryptoAssets={marketCapCryptoAssets}
+                        gainersCryptoAssets={gainersCryptoAssets}
+                        losersCryptoAssets={losersCryptoAssets}
                         onClose={handleClose}
                         noSearch={!debounced}
                         isLoading={isMarketsLoading}
-                        assetStats={assetStats}
+                        cryptoAssets={cryptoAssets}
                       />
                     </ScrollArea>
                   </BlurFadeInContent>

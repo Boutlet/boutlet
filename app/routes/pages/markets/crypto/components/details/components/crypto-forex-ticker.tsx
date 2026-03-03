@@ -3,7 +3,6 @@ import { LuInfo } from 'react-icons/lu';
 
 import { Currency } from '~/common/config';
 import { AssetTag, MIN } from '~/common/constants';
-import type { ClientAssetStat } from '~/common/types/client-data.types';
 import DiffValue from '~/components/ui/diff-value';
 import ForexAvatar from '~/components/ui/forex-avatar';
 import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
@@ -12,11 +11,12 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import type { Ticker } from '~/hooks/use-tickers/types/types';
 import useForexTickers from '~/hooks/use-tickers/use-forex-tickers';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
-  crypto: ClientAssetStat;
+  crypto: CryptoAsset;
   baseTicker: Ticker;
 }
 
@@ -69,7 +69,7 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
       {/* 스테이블코인 전용 환율 티커 */}
       <div className="flex items-center gap-1.5 pl-1 @lg:gap-2">
         <ForexAvatar base={forexTicker.base} quote={forexTicker.quote} size="xs" />
-        <div className="shrink-1 truncate text-left">
+        <div className="shrink truncate text-left">
           <h3 className="flex items-center truncate text-xs font-medium tracking-tight text-foreground/80 @lg:text-sm">
             <span>{`${forexTicker.base}/${forexTicker.quote} ${t.words.forex}`}</span>
             <Tooltip>
@@ -86,9 +86,9 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
         </div>
       </div>
       <div className="flex flex-col items-end">
-        <div className="flex flex-col items-end gap-[3px]">
+        <div className="flex flex-col items-end gap-0.75">
           <QuoteAutoDecimalsValue
-            className="block truncate text-[14px] leading-[14px] font-medium text-foreground"
+            className="block truncate text-[14px] leading-3.5 font-medium text-foreground"
             symbolClassName="text-[12px] leading-[12px]"
             value={forexTicker.lastPrice}
             quote={forexTicker.quote}
@@ -96,7 +96,7 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
           />
           {currency === Currency.KRW && (
             <DiffValue
-              className="text-[9px] leading-[9px] text-foreground/60 @lg:text-[11px] @lg:leading-[11px]"
+              className="text-[9px] leading-2.25 text-foreground/60 @lg:text-[11px] @lg:leading-2.75"
               symbolClassName="text-[8px] @lg:text-[8px]"
               value={forexTicker.lastPrice}
               quote={forexTicker.quote}

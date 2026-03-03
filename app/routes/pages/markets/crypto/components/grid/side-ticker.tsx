@@ -5,10 +5,7 @@ import { ExchangeIcon } from '~/components/ui/exchange-icon';
 import FiatValueWithDiff from '~/components/ui/fiat-value-with-diff';
 import { cn } from '~/lib/utils';
 
-import type { ClientAsset } from '../../../types/crypto';
-
 interface Props {
-  asset: ClientAsset;
   language: Language;
   currency: Currency;
   exchange: string;
@@ -16,15 +13,11 @@ interface Props {
   quote: string;
   priceScale: number;
   lastPrice: number;
-  lastPriceChange: number;
-  lastPriceChangePercent: number;
-  volume24h: number;
   basePrice: number;
   baseQuote: string;
 }
 
 export default memo(function SideTicker({
-  // asset,
   language,
   currency,
   exchange,
@@ -32,9 +25,6 @@ export default memo(function SideTicker({
   quote,
   priceScale,
   lastPrice,
-  // lastPriceChange,
-  // lastPriceChangePercent,
-  // volume24h,
   basePrice,
   baseQuote,
 }: Props) {
