@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
 import { useAgentStore } from '~/stores/use-agent-store';
 
 import AgentChat from './components/agent-chat/agent-chat';
@@ -11,15 +11,9 @@ export default memo(function Agent() {
 
   return (
     <BlurFadeIn>
-      {agentStore.agent ? (
-        <BlurFadeInContent>
-          <AgentChat />
-        </BlurFadeInContent>
-      ) : (
-        <BlurFadeInContent>
-          <AgentList />
-        </BlurFadeInContent>
-      )}
+      <BlurFadeInPlayableContent replayKey={agentStore.agent ? 1 : 0}>
+        {agentStore.agent ? <AgentChat /> : <AgentList />}
+      </BlurFadeInPlayableContent>
     </BlurFadeIn>
   );
 });
