@@ -126,7 +126,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
 
   // ? Debug
   useEffect(() => {
-    console.log('agent', agent);
+    // console.log('agent', agent);
   }, [agent]);
 
   return (

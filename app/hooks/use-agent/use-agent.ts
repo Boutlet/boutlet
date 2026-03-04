@@ -37,7 +37,7 @@ export default function useAgent() {
 
   // ? Debug
   useEffect(() => {
-    console.log('store', store);
+    // console.log('store', store);
   }, [store]);
 
   return store;

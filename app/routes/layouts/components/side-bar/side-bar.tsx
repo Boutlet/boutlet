@@ -8,8 +8,8 @@ import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
 import Message from '~/components/svg/feed.svg?react';
 import MessageFill from '~/components/svg/feed-fill.svg?react';
-import { Avatar } from '~/components/ui/avatar';
 import { Kbd } from '~/components/ui/kbd';
+import LazyImage from '~/components/ui/lazy-image';
 import {
   SideTab,
   SideTabIndicator,
@@ -152,9 +152,9 @@ export default memo(function SideBar({
                   render={(props) => (
                     <SideTab value={SideBarTab.AI} {...props}>
                       {agentStore.agent ? (
-                        <Avatar
+                        <LazyImage
                           src={agentStore.agent.image}
-                          fallback={agentStore.agent.name?.substring(0, 2) || 'AI'}
+                          alt={agentStore.agent.name || 'AI'}
                           className={cn('size-6 rounded-lg', {
                             'opacity-50': tab !== SideBarTab.AI,
                           })}
