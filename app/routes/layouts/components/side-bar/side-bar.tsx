@@ -171,7 +171,11 @@ export default memo(function SideBar({
                   side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
                   className="flex items-center gap-2"
                 >
-                  <b className="text-base font-semibold">{t.sideBar.ai.tooltip}</b>
+                  <b className="text-base font-semibold">
+                    {agentStore.agent?.name
+                      ? agentStore.agent.name
+                      : t.sideBar.ai.tooltip}
+                  </b>
                   {/* <Kbd>␣</Kbd> */}
                   <Kbd>F3</Kbd>
                 </TooltipContent>
