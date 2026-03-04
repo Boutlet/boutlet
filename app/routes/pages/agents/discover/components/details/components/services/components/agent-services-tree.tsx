@@ -97,10 +97,10 @@ function TreeAccordionList({
             return (
               <div key={node.value} className="border-b py-3 last:border-b-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm">
+                  <span className="text-sm font-medium">
                     <TranslatedText text={node.label} language={language} />
                     {language !== Language.EN && (
-                      <span className="ml-1 hidden text-xs tracking-tight text-muted-foreground @xl:inline">
+                      <span className="ml-1 hidden text-xs font-normal tracking-tight text-muted-foreground @xl:inline">
                         ({node.label})
                       </span>
                     )}
@@ -120,7 +120,12 @@ function TreeAccordionList({
                   <span className="text-sm">
                     <TranslatedText text={node.label} language={language} />
                     {language !== Language.EN && (
-                      <span className="ml-1 hidden text-xs tracking-tighter text-muted-foreground @xl:inline">
+                      <span
+                        className={cn(
+                          'ml-1 hidden text-xs font-normal tracking-tight text-muted-foreground @xl:inline',
+                          { 'tracking-tighter': node.label.length > 14 },
+                        )}
+                      >
                         ({node.label})
                       </span>
                     )}

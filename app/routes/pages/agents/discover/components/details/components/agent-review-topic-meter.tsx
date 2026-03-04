@@ -2,7 +2,7 @@ import { Language } from '~/common/config';
 import { Meter, MeterLabel, MeterValue } from '~/components/ui/meter';
 import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
-import { cs } from '~/lib/utils';
+import { cn, cs } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
 interface Props {
@@ -20,7 +20,12 @@ export default function AgentReviewTopicMeter({ topic }: Props) {
         <MeterLabel className="truncate">
           {topicLabel}
           {language !== Language.EN && language && (
-            <span className="ml-1 text-xs font-normal tracking-tight text-foreground/60">
+            <span
+              className={cn(
+                'ml-1 text-xs font-normal tracking-tight text-foreground/60',
+                { 'tracking-tighter': normalizedTopic.length > 18 },
+              )}
+            >
               ({normalizedTopic})
             </span>
           )}
