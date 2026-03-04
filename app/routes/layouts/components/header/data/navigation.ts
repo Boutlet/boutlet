@@ -19,14 +19,14 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         },
         desc: 'aiAgentsDesc',
       },
-      {
-        name: 'bazaar',
-        to: '/store/bazaar',
-        // query: {
-        //   orderBy: 'volume',
-        // },
-        desc: 'bazaarDesc',
-      },
+      // {
+      //   name: 'bazaar',
+      //   to: '/store/bazaar',
+      //   // query: {
+      //   //   orderBy: 'volume',
+      //   // },
+      //   desc: 'bazaarDesc',
+      // },
     ],
   },
   {
