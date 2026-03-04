@@ -32,7 +32,8 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
-import Ai from './ai/ai';
+import Agent from './agent/agent';
+// import Ai from './ai/ai';
 import Alerts from './alerts/alerts';
 import Feed from './feed/feed';
 
@@ -96,7 +97,7 @@ export default memo(function SideBar({
                   <Feed feed={feed} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.AI} className="p-0">
-                  <Ai ai={ai} />
+                  <Agent ai={ai} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts alerts={alerts} />

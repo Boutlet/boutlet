@@ -45,7 +45,7 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
             <Avatar
               src={agent.image}
               fallback={agent.name?.substring(0, 2) || 'AI'}
-              className="size-8 shrink-0"
+              className="size-8 shrink-0 rounded-lg"
             />
             <div className="min-w-0">
               <h3
@@ -56,7 +56,7 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
                 )}
               >
                 <span className="mr-1">{agent.name || 'No Name'}</span>
-                <VerifiedFill className="mb-px inline-block size-3.75 align-text-bottom text-brand" />
+                <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
               </h3>
             </div>
           </div>
@@ -92,7 +92,7 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
         </div>
         {/* 설명 */}
         <div className="mt-3 w-full overflow-hidden text-left">
-          <p className="line-clamp-3 max-h-14 text-left text-[13px] whitespace-normal text-foreground/70">
+          <p className="line-clamp-3 max-h-14 text-left text-[13px] leading-[1.45]! whitespace-normal text-foreground/70">
             {description}
           </p>
           {!description && (

@@ -23,7 +23,7 @@ export interface Erc8004Agent {
   lastCachedAt: string;
   mintedAtBlock: string;
   mintedAt: string;
-  metaUpdatedAt: string;
+  // metaUpdatedAt: string;
   stats: Stats;
   reviewSummaries: ReviewSummary[];
 }
