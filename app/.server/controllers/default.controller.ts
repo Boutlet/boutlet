@@ -2,6 +2,7 @@ import { type LoaderFunctionArgs } from 'react-router';
 
 import { NOTIFICATIONS_PAGE_SIZE } from '~/common/config';
 import { OrderBy, SocialType } from '~/common/constants';
+import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 
 import { parseSearchParams } from '../lib/utils';
 import { languageCookie } from '../services/cookie.service';
@@ -18,7 +19,11 @@ import {
 } from '../services/users/notifications.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { feed } = parseSearchParams<{ feed?: string }>(request.url);
+  const { feed, agent } = parseSearchParams<{
+    feed?: string;
+    agent?: string;
+    // tool?: AgentTool;
+  }>(request.url);
   const { language } = await languageCookie(request);
   const userId = await userIdFromSession(request);
   const posts = searchSocials({
@@ -50,6 +55,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   const unreadNotificationsCount = userId ? countUnreadNotifications(userId) : null;
 
   return {
+    agent: agent ? await fetchErc8004Agent(agent) : null,
     socialDetails: feed ? await findSocialById({ socialDocId: feed, userId }) : null,
     socialDraft: userId ? findSocialDraft(userId, true) : null,
     posts,

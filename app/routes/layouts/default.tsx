@@ -9,6 +9,7 @@ import {
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
+import useAgent from '~/hooks/use-agent/use-agent';
 import useAi from '~/hooks/use-ai/use-ai';
 import useAlerts from '~/hooks/use-alerts/use-alerts';
 import useFeed from '~/hooks/use-feed/use-feed';
@@ -112,6 +113,7 @@ export default function DefaultLayout() {
   }, [isResizing]);
 
   const ai = useAi();
+  useAgent();
   const feed = useFeed();
   const alerts = useAlerts();
 

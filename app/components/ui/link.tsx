@@ -4,8 +4,9 @@ import { Link as RRLink, useLocation } from 'react-router';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
-// 데스크탑이 아닐 때, 사이드 탭 닫음
-// feed 쿼리 유지
+// 앞으로 유지할 query key 목록
+const PERSIST_QUERY_KEYS = ['feed', 'agent', 'tool'] as const;
+
 interface Props extends React.ComponentProps<typeof RRLink> {
   to: {
     pathname: string;
@@ -16,18 +17,28 @@ interface Props extends React.ComponentProps<typeof RRLink> {
 
 export default memo(function Link({ to, ...props }: Props) {
   const location = useLocation();
-  const params = new URLSearchParams(location.search);
   const { handleTabChange } = useSideBarStore();
   const isDesktop = useDesktopQuery();
-  const feed = params.get('feed');
-  const feedQuery = feed ? `${to.search ? '&' : '?'}feed=${feed}` : '';
-  const search = to.search ? `${to.search}${feedQuery}` : `${feedQuery}`;
+
+  const currentParams = new URLSearchParams(location.search);
+  const nextParams = new URLSearchParams(to.search ?? '');
+
+  // 유지해야 할 query 병합
+  for (const key of PERSIST_QUERY_KEYS) {
+    const value = currentParams.get(key);
+    if (value && !nextParams.has(key)) {
+      nextParams.set(key, value);
+    }
+  }
+
+  const search = nextParams.toString();
+  const finalSearch = search ? `?${search}` : '';
 
   return (
     <RRLink
       to={{
         ...to,
-        search,
+        search: finalSearch,
       }}
       onClick={() => {
         if (!isDesktop) handleTabChange(null, true);

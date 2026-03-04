@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HiOutlineChat } from 'react-icons/hi';
 import { IoIosMore } from 'react-icons/io';
 
+import { LinkName } from '~/common/constants';
 import VerifiedFill from '~/components/svg/verified-fill.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -12,29 +13,32 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import Link from '~/components/ui/link';
+import { LinkIcon } from '~/components/ui/link-icon';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
-
-import type { TMP_ChatAgent } from '../../../data/tmp-agents';
+import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
+import { AgentTool } from '~/stores/use-agent-store';
 
 interface Props {
-  agent: TMP_ChatAgent;
-  onClick?: (agent: TMP_ChatAgent) => void;
+  agent: Erc8004Agent;
+  onAgentClick: (agent: Erc8004Agent, tool: AgentTool) => void;
   className?: string;
 }
 
-export default function AgentListItem({ agent, onClick, className }: Props) {
+export default function AgentListItem({ agent, onAgentClick, className }: Props) {
+  const { t } = useRootLoaderData();
   const [isHovered, setIsHovered] = useState(false);
 
   return (
     <Button
       variant="outline"
-      onClick={() => onClick?.(agent)}
+      // onClick={() => onClick?.(agent)}
       className={cn(
         'h-auto w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 dark:shadow-none',
         'group relative overflow-visible rounded-lg bg-transparent p-2 shadow-none hover:bg-transparent',
@@ -96,6 +100,7 @@ export default function AgentListItem({ agent, onClick, className }: Props) {
                     className="cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
                     onClick={(e) => {
                       e.stopPropagation();
+                      onAgentClick?.(agent, AgentTool.CHAT);
                     }}
                   >
                     <HiOutlineChat />
@@ -132,8 +137,27 @@ export default function AgentListItem({ agent, onClick, className }: Props) {
                   }),
                 }}
               >
-                <DropdownMenuItem className="">자세히 보기</DropdownMenuItem>
+                <DropdownMenuItem className="">
+                  <Avatar
+                    src={agent.image}
+                    fallback={agent.name?.substring(0, 2) || 'AI'}
+                    className="size-4"
+                  />
+                  자세히 보기
+                </DropdownMenuItem>
               </Link>
+              {agent.serviceNames.includes('web') && (
+                <a
+                  href={agent.services.find((s) => s.name === 'web')?.endpoint}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <DropdownMenuItem className="">
+                    <LinkIcon linkName={LinkName.WEBSITE} />
+                    {t.links.website}
+                  </DropdownMenuItem>
+                </a>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

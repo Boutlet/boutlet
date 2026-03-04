@@ -58,7 +58,7 @@ export default memo(function SideBar({
   panelWidth,
   isResizing,
   onResize,
-  ai,
+  // ai,
   feed,
   alerts,
 }: Props) {
@@ -97,7 +97,7 @@ export default memo(function SideBar({
                   <Feed feed={feed} />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.AI} className="p-0">
-                  <Agent ai={ai} />
+                  <Agent />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts alerts={alerts} />

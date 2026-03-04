@@ -3,25 +3,18 @@ import {
   Erc8004Category,
 } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
-export interface TMP_ChatAgent extends Erc8004Agent {
-  chat: {
-    endpoint: string;
-    auth: any;
-  };
-}
-
-export const TMP_AGENTS: TMP_ChatAgent[] = [
-  {
-    chat: {
-      endpoint: 'https://www.gekkoterminal.xyz/api/a2a?agent=gekko',
-      auth: {
-        context: {
-          userId: 'did:privy:cmmberocu01aq0cjvnq3xrvjg',
-          userAddress: '0x57E31B6889149F20737d3924a9fd802BCBfD09b6',
-        },
-      },
+export const TMP_CHAT_TOOL = {
+  endpoint: 'https://www.gekkoterminal.xyz/api/a2a?agent=gekko',
+  auth: {
+    context: {
+      userId: 'did:privy:cmmberocu01aq0cjvnq3xrvjg',
+      userAddress: '0x57E31B6889149F20737d3924a9fd802BCBfD09b6',
     },
-    // data
+  },
+};
+
+export const TMP_AGENTS: Erc8004Agent[] = [
+  {
     id: 'cmley8gbi224t10odtswzlzp1',
     network: 'ethereum',
     caip: 'eip155:1',
@@ -199,18 +192,8 @@ export const TMP_AGENTS: TMP_ChatAgent[] = [
   },
 ];
 
-export const TMP_INACTIVE_AGENTS: TMP_ChatAgent[] = [
+export const TMP_INACTIVE_AGENTS: Erc8004Agent[] = [
   {
-    chat: {
-      endpoint: 'https://www.gekkoterminal.xyz/api/a2a?agent=gekko',
-      auth: {
-        context: {
-          userId: 'did:privy:cmmberocu01aq0cjvnq3xrvjg',
-          userAddress: '0x57E31B6889149F20737d3924a9fd802BCBfD09b6',
-        },
-      },
-    },
-    // data
     id: 'cmlezg6vc3ema10odhygmlln6',
     network: 'base',
     caip: 'eip155:8453',
