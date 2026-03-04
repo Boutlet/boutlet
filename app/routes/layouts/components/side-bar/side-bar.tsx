@@ -8,6 +8,7 @@ import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
 import Message from '~/components/svg/feed.svg?react';
 import MessageFill from '~/components/svg/feed-fill.svg?react';
+import { Avatar } from '~/components/ui/avatar';
 import { Kbd } from '~/components/ui/kbd';
 import {
   SideTab,
@@ -30,6 +31,7 @@ import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { useAgentStore } from '~/stores/use-agent-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Agent from './agent/agent';
@@ -63,6 +65,7 @@ export default memo(function SideBar({
   alerts,
 }: Props) {
   const { t } = useRootLoaderData();
+  const agentStore = useAgentStore();
 
   return (
     <section
@@ -148,7 +151,15 @@ export default memo(function SideBar({
                   onClick={() => onTabChange(SideBarTab.AI)}
                   render={(props) => (
                     <SideTab value={SideBarTab.AI} {...props}>
-                      {tab === SideBarTab.AI ? (
+                      {agentStore.agent ? (
+                        <Avatar
+                          src={agentStore.agent.image}
+                          fallback={agentStore.agent.name?.substring(0, 2) || 'AI'}
+                          className={cn('size-6', {
+                            'opacity-50': tab !== SideBarTab.AI,
+                          })}
+                        />
+                      ) : tab === SideBarTab.AI ? (
                         <AiSparkleFill className="h-6 w-6 p-px text-foreground" />
                       ) : (
                         <AiSparkle className="h-6 w-6 p-px" />
