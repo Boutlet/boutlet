@@ -11,7 +11,7 @@ import { TranslationCache } from './translation-cache';
 let cache: TranslationCache | null = null;
 
 export const getTranslationCache = () => {
-  if (!isClient() && typeof indexedDB !== 'undefined') return null;
+  if (!isClient() || typeof indexedDB === 'undefined') return null;
   if (!cache) {
     cache = new TranslationCache({
       provider: 'google',

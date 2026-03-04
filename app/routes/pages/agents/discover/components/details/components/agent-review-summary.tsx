@@ -20,10 +20,7 @@ export default memo(function AgentReviewSummary({ agent }: Props) {
   const reviewSummary = agent.reviewSummaries.find(
     (summary) => summary.lang === Language.EN,
   );
-  const [summaryText] = useCachedTranslate(
-    reviewSummary?.summaryText,
-    language !== Language.EN && language,
-  );
+  const [summaryText] = useCachedTranslate(reviewSummary?.summaryText, language);
 
   const topics = useMemo(() => {
     if (!reviewSummary) return [];

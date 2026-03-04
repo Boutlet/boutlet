@@ -136,7 +136,7 @@ interface AgentServiceProps {
 }
 
 function AgentService({ text, language, className }: AgentServiceProps) {
-  const [label] = useCachedTranslate(text, language !== Language.EN && language);
+  const [label] = useCachedTranslate(text, language);
 
   return (
     <div

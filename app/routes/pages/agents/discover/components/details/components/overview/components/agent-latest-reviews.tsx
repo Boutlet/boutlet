@@ -219,7 +219,7 @@ interface TranslatedCommentProps {
 }
 
 function TranslatedComment({ comment, language }: TranslatedCommentProps) {
-  const [translated] = useCachedTranslate(comment, language !== Language.EN && language);
+  const [translated] = useCachedTranslate(comment, language);
 
   return <p>{translated}</p>;
 }

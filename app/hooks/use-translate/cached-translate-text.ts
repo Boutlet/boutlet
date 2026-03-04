@@ -22,7 +22,10 @@ export async function cachedTranslateText(
 
   // SSR or IDB unavailable -> 그냥 번역
   if (!cache) {
-    return translate(text, targetLang);
+    return translate(
+      text,
+      detected.lang !== 'unknown' ? { from: detected.lang, to: targetLang } : targetLang,
+    );
   }
 
   // sourceLang은 감지 결과를 쓰되, unknown이면 'auto' 같은 값으로 통일(키 일관성)
@@ -32,6 +35,12 @@ export async function cachedTranslateText(
     text,
     sourceLang: sourceLangForKey,
     targetLang,
-    translateFn: async ({ text, targetLang }) => translate(text, targetLang),
+    translateFn: async ({ text, targetLang }) =>
+      translate(
+        text,
+        detected.lang !== 'unknown'
+          ? { from: detected.lang, to: targetLang }
+          : targetLang,
+      ),
   });
 }

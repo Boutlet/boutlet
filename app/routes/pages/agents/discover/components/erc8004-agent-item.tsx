@@ -1,6 +1,5 @@
 import { PiTrophyBold } from 'react-icons/pi';
 
-import { Language } from '~/common/config';
 import { OrderBy } from '~/common/constants';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -23,10 +22,7 @@ interface Props {
 export default function Erc8004AgentItem({ agent, orderBy, onClick, className }: Props) {
   const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
-  const [description] = useCachedTranslate(
-    agent.description,
-    language !== Language.EN && language,
-  );
+  const [description] = useCachedTranslate(agent.description, language);
 
   return (
     <Button

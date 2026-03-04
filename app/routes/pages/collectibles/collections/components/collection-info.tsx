@@ -1,4 +1,3 @@
-import { Language } from '~/common/config';
 import FiatValue from '~/components/ui/fiat-value';
 import MarkDown from '~/components/ui/mark-down';
 import QuoteValue from '~/components/ui/quote-value';
@@ -22,10 +21,7 @@ interface Props {
 export default function CollectionInfo({ collection }: Props) {
   const { t } = useCollectionsLoaderData();
   const [language] = useLanguage();
-  const [translatedDesc] = useCachedTranslate(
-    collection.description ?? '',
-    language !== Language.EN && language,
-  );
+  const [translatedDesc] = useCachedTranslate(collection.description ?? '', language);
 
   return (
     <div className="flex flex-col gap-8 @5xl:gap-10">

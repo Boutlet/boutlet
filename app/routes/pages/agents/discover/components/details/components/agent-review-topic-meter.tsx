@@ -12,10 +12,7 @@ interface Props {
 export default function AgentReviewTopicMeter({ topic }: Props) {
   const [language] = useLanguage();
   const normalizedTopic = cs(topic.topic.replace(/[-_]/g, ' '));
-  const [topicLabel] = useCachedTranslate(
-    normalizedTopic,
-    language !== Language.EN && language,
-  );
+  const [topicLabel] = useCachedTranslate(normalizedTopic, language);
 
   return (
     <Meter indicatorClassName="bg-primary/80" value={topic.scoreAvg} max={100}>

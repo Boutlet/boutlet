@@ -1,4 +1,3 @@
-import { Language } from '~/common/config';
 import { CollectibleType } from '~/common/constants';
 import AccountAddress from '~/components/ui/account-address';
 import MarkDown from '~/components/ui/mark-down';
@@ -25,7 +24,7 @@ export default function CollectibleDetailsInfo({
   const [language] = useLanguage();
   const [translatedDesc, translateLoading] = useCachedTranslate(
     collectible?.description ?? collection?.description ?? '',
-    language !== Language.EN && language,
+    language,
   );
 
   if (!collectible) return null;

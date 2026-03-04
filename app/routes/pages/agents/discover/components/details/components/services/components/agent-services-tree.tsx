@@ -198,6 +198,6 @@ function LinkBadges({ badges, className }: { badges: string[]; className?: strin
 }
 
 function TranslatedText({ text, language }: { text: string; language: Language }) {
-  const [translated] = useCachedTranslate(text, language !== Language.EN && language);
+  const [translated] = useCachedTranslate(text, language);
   return ERC_8004_SERVICES_DICTIONARY[text.toLowerCase()]?.[language] ?? translated;
 }

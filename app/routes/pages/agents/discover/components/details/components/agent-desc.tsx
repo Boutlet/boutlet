@@ -1,6 +1,5 @@
 import { memo } from 'react';
 
-import { Language } from '~/common/config';
 import {
   PreviewCard,
   PreviewCardContent,
@@ -21,10 +20,7 @@ interface Props {
 export default memo(function AgentDesc({ agent, className }: Props) {
   const { t } = useAgentsDiscoverLoaderData();
   const [language] = useLanguage();
-  const [description] = useCachedTranslate(
-    agent.description,
-    language !== Language.EN && language,
-  );
+  const [description] = useCachedTranslate(agent.description, language);
 
   return (
     <div className={cn('space-y-3', className)}>
