@@ -155,7 +155,7 @@ export default memo(function SideBar({
                         <Avatar
                           src={agentStore.agent.image}
                           fallback={agentStore.agent.name?.substring(0, 2) || 'AI'}
-                          className={cn('size-6', {
+                          className={cn('size-6 rounded-lg', {
                             'opacity-50': tab !== SideBarTab.AI,
                           })}
                         />

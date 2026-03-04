@@ -1,31 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
 
+import LoadingDotsPulse from '~/components/motion/loading-dots-pulse';
+import { Avatar } from '~/components/ui/avatar';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import { cn } from '~/lib/utils';
+import { safeFetch } from '~/lib/fetch';
+import { cn, formatQuery } from '~/lib/utils';
+import { useAgentStore } from '~/stores/use-agent-store';
 
+import FadeInMarkDown from '../../../ai/components/fade-in-mark-down';
 import AgentChatHeader from './agent-chat-header';
 import ChatPrompt from './components/chat-prompt';
 
 export default function AgentChat() {
+  const store = useAgentStore();
   const [isStreaming, setIsStreaming] = useState(false);
-  const handleSubmit = (content: string) => {
-    console.log('Submitted content:', content);
+  const [messages, setMessages] = useState<{ id: string; content: string }[]>([]);
+
+  const fetchPrompt = async (input: string) => {
+    const query = formatQuery({ input });
+    const result = await safeFetch<{ message: string }, { message: string }>(
+      `/agent-tmp/prompt?${query}`,
+    );
+    if (result.ok === false) {
+      return console.error(result.error.message);
+    }
+    return result.data;
+  };
+  const handleSubmit = async (content: string) => {
     setIsStreaming(true);
-    // Simulate an API call or streaming response
-    setTimeout(() => {
-      setIsStreaming(false);
-    }, 2000); // Simulate a 2-second streaming response
+    const data = await fetchPrompt(content);
+    if (data) {
+      setMessages((prevMessages) => [
+        ...prevMessages,
+        { id: String(prevMessages.length + 1), content: data.message },
+      ]);
+    }
+    setIsStreaming(false);
   };
 
   // * 스크롤 위치 최하단으로
-  // const prevMessagesLength = useRef(0);
+  // const prevMessagesLength = useRef(0);www
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, []);
+  }, [messages]);
 
   return (
     <div className="flex h-full flex-col bg-input text-foreground">
@@ -42,10 +63,42 @@ export default function AgentChat() {
         }}
       >
         <AgentChatHeader
-          className={cn('border-b border-border transition-[border-bottom] duration-75', {
-            'border-border': scrolled,
-          })}
+          className={cn(
+            'border-b border-transparent transition-[border-bottom] duration-75',
+            {
+              'border-border': scrolled,
+            },
+          )}
         />
+        <div className="space-y-8 pt-4 pr-7 pb-8">
+          {/* 메세지 */}
+          {messages.map((message) => (
+            <div key={message.id} className="ml-2 flex gap-1.75">
+              <Avatar
+                src={store.agent.image}
+                fallback={store.agent.name?.substring(0, 2) || 'AI'}
+                className="size-7 shrink-0 rounded-lg"
+              />
+              <div className="overflow-hidden">
+                <h3 className="truncate text-[14px] leading-none font-semibold tracking-tight text-foreground/70">
+                  <span>{store.agent.name || 'No Name'}</span>
+                </h3>
+                <div className="-mt-4 text-[15px]">
+                  <FadeInMarkDown content={message.content} />
+                </div>
+              </div>
+            </div>
+          ))}
+
+          {/* 답변 로딩 중 */}
+          {isStreaming && (
+            <div className="mb-6 ml-10">
+              <div className="inline-flex items-center justify-start rounded-full border px-4 py-3">
+                <LoadingDotsPulse size="sm" />
+              </div>
+            </div>
+          )}
+        </div>
       </ScrollArea>
 
       {/* 프롬프트 */}

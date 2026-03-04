@@ -192,7 +192,7 @@ function normalizeToClientListing(payload: PaywallWidgetPayload): ClientListing 
 interface Props {
   content?: string; // SSE로 누적되는 마크다운 raw 텍스트
   activeAiChat?: ClientAiChat;
-  submit: (content: string, mode: string, activeAiChat?: string) => void;
+  submit?: (content: string, mode: string, activeAiChat?: string) => void;
   className?: string; // 추가 스타일링 클래스
 }
 
@@ -222,7 +222,7 @@ export default function FadeInMarkDown({
           const listing = payload ? normalizeToClientListing(payload) : null;
           const preview = payload?.paywallPreview;
           // payload가 유효하면 카드 렌더, 아니면 fallback markdown
-          if (listing) {
+          if (listing && submit) {
             return (
               <FadeInOnce key={idx}>
                 <PaywallPreviewCard

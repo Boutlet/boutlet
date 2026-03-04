@@ -118,3 +118,17 @@ export const erc8004FeedbacksListSchema = {
 } as const;
 
 export type Erc8004FeedbacksListSchema = FromSchema<typeof erc8004FeedbacksListSchema>;
+
+export const agentPromptSchema = {
+  type: 'object',
+  properties: {
+    input: {
+      type: 'string',
+      description: '에이전트 프롬프트 입력',
+    },
+  },
+  required: ['input'],
+  additionalProperties: false,
+} as const;
+
+export type AgentPromptSchema = FromSchema<typeof agentPromptSchema>;
