@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 
 import { Language } from '~/common/config';
 import { LinkName } from '~/common/constants';
+import VerifiedFill from '~/components/svg/verified-fill.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { LinkIconProject } from '~/components/ui/link-icon';
 import NetworkIcon from '~/components/ui/network-icon';
@@ -70,22 +71,31 @@ export default memo(function AgentIdentity({ agent }: Props) {
           {/* 이름 */}
           <div className="flex shrink items-center gap-2">
             <h3
-              className={cn('line-clamp-2 text-xl font-semibold @2xl:text-2xl', {
-                'tracking-tight':
-                  language === Language.KO
-                    ? agent.name.length > 12 && agent.name.length < 18
-                    : agent.name.length > 14 && agent.name.length < 20,
-                'tracking-tighter':
-                  language === Language.KO
-                    ? agent.name.length >= 18
-                    : agent.name.length >= 20,
-              })}
+              className={cn(
+                'line-clamp-2 text-xl leading-[1.1] font-semibold @2xl:text-2xl',
+                {
+                  'tracking-tight!':
+                    language === Language.KO
+                      ? agent.name.length > 12 && agent.name.length < 18
+                      : agent.name.length > 14 && agent.name.length < 20,
+                  'text-[18px]! @2xl:text-[22px]!':
+                    language === Language.KO
+                      ? agent.name.length >= 22
+                      : agent.name.length >= 24,
+                  'text-[16px]! @2xl:text-[20px]!':
+                    language === Language.KO
+                      ? agent.name.length >= 26
+                      : agent.name.length >= 30,
+                },
+              )}
             >
               {agent.name}
             </h3>
+            {/* TODO: 인증 데이터 연동 */}
+            <VerifiedFill className="size-5.5 text-brand" />
           </div>
 
-          <div className="mt-px flex w-full items-center justify-between gap-1">
+          <div className="mt-0.5 flex w-full items-center justify-between gap-1">
             {/* 네트워크, 에이전트 ID */}
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-0.75 font-medium text-foreground/60">

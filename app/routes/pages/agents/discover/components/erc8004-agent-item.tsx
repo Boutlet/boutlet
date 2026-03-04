@@ -1,6 +1,7 @@
 import { PiTrophyBold } from 'react-icons/pi';
 
 import { OrderBy } from '~/common/constants';
+import VerifiedFill from '~/components/svg/verified-fill.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import NetworkIcon from '~/components/ui/network-icon';
@@ -40,15 +41,24 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
         {/* 아바타, 이름, 평점 */}
         <div className="flex w-full items-start justify-between gap-1">
           {/* 아바타, 이름 */}
-          <div className="flex max-w-3/4 shrink items-center gap-2.5 overflow-hidden">
+          <div className="flex max-w-3/4 shrink items-center gap-2.5 overflow-hidden text-start">
             <Avatar
               src={agent.image}
               fallback={agent.name?.substring(0, 2) || 'AI'}
               className="size-8 shrink-0"
             />
-            <h3 className={cn('truncate text-[15px] font-medium tracking-tight')}>
-              {agent.name || 'No Name'}
-            </h3>
+            <div className="min-w-0">
+              <h3
+                className={cn(
+                  // clamp + 줄바꿈
+                  'line-clamp-2 max-h-8.5 text-[15px] leading-[1.15]! font-semibold tracking-tight whitespace-normal',
+                  { 'text-[14px]': (agent.name?.length ?? 0) >= 20 },
+                )}
+              >
+                <span className="mr-1">{agent.name || 'No Name'}</span>
+                <VerifiedFill className="mb-px inline-block size-3.75 align-text-bottom text-brand" />
+              </h3>
+            </div>
           </div>
           {/* 점수 */}
           {typeof agent.stats?.lifetimeAvgScore === 'number' && (
