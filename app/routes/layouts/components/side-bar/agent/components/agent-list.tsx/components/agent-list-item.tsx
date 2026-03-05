@@ -64,7 +64,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
             <Avatar
               src={agent.image}
               fallback={agent.name?.substring(0, 2) || 'AI'}
-              className="size-8.5 shrink-0 rounded-lg"
+              className="size-9 shrink-0 rounded-lg"
             />
             <span className="absolute right-px bottom-px size-1.75 rounded-full bg-accent outline-2 outline-accent" />
             <span
@@ -80,7 +80,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
           <div className="min-w-0 overflow-hidden">
             <h3
               className={cn(
-                'max-h-8.5 truncate text-[15px] leading-[1.15]! font-semibold tracking-tight',
+                'truncate text-[16px] leading-[1.15]! font-semibold tracking-tight',
                 { 'text-[14px]': (agent.name?.length ?? 0) >= 20 },
               )}
             >
@@ -90,7 +90,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                 <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
               )}
             </h3>
-            <p className="mt-1 truncate text-[11px] leading-none font-normal text-muted-foreground/80">
+            <p className="mt-1 truncate text-[12px] leading-none font-normal text-muted-foreground/80">
               {description}
             </p>
           </div>
@@ -108,7 +108,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                       {...props}
                       size="icon"
                       variant="ghost"
-                      className="h-8.5 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      className="h-9 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         onAgentClick?.(agent, AgentTool.CHAT);
@@ -130,7 +130,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                       {...props}
                       size="icon"
                       variant="ghost"
-                      className="h-8.5 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      className="h-9 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         onAgentClick?.(agent, AgentTool.GEN_CONTENT);
@@ -152,7 +152,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                   {...props}
                   size="icon"
                   variant="ghost"
-                  className="h-8.5 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                  className="h-9 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
                   onClick={(e) => {
                     e.stopPropagation();
                   }}
