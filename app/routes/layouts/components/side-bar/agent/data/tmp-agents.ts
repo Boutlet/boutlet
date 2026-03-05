@@ -3,12 +3,19 @@ import {
   Erc8004Category,
 } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
-export const TMP_CHAT_TOOL = {
-  endpoint: 'https://www.gekkoterminal.xyz/api/a2a?agent=gekko',
-  auth: {
-    context: {
-      userId: 'did:privy:cmmberocu01aq0cjvnq3xrvjg',
-      userAddress: '0x57E31B6889149F20737d3924a9fd802BCBfD09b6',
+export const TMP_CHAT_TOOLS: {
+  [agentId: string]: {
+    endpoint: string;
+    auth: any;
+  };
+} = {
+  cmley8gbi224t10odtswzlzp1: {
+    endpoint: 'https://www.gekkoterminal.xyz/api/a2a?agent=gekko',
+    auth: {
+      context: {
+        userId: 'did:privy:cmmberocu01aq0cjvnq3xrvjg',
+        userAddress: '0x57E31B6889149F20737d3924a9fd802BCBfD09b6',
+      },
     },
   },
 };
@@ -32,15 +39,187 @@ export const TMP_GEN_CONTENT_TOOL = {
 };
 
 export const TMP_AGENT_TOOLS = {
-  cmley8gbi224t10odtswzlzp1: {
+  cmleypwj838sk10odphpe1vxh: {
     tools: ['chat'],
   },
   cmm7ebxi10qi711lmoqrpllm6: {
     tools: ['gen-content'],
   },
+  cmley8gbi224t10odtswzlzp1: {
+    tools: ['chat'],
+  },
 };
 
 export const TMP_AGENTS: Erc8004Agent[] = [
+  {
+    id: 'cmleypwj838sk10odphpe1vxh',
+    network: 'base',
+    caip: 'eip155:8453',
+    chainId: 8453,
+    identityRegistry: '0x8004A169FB4a3325136EB29fA0ceB6D2e539a432',
+    reputationRegistry: '0x8004BAa17C55a88189AE136b182e5fdA19dE9b63',
+    agentTokenId: '1434',
+    owner: '0xF36bB95548aE036b8aDd44f94cd0D01316825a20',
+    categories: [
+      Erc8004Category.DEVELOPMENT,
+      Erc8004Category.RESEARCH,
+      Erc8004Category.ROBOTICS,
+    ],
+    agentUri: 'ipfs://QmSkgvvSqabCqE2EUeRYoRSFg86LxG1jxZKA6NmR5zgjrJ',
+    agentWallet: '0xF36bB95548aE036b8aDd44f94cd0D01316825a20',
+    name: 'James',
+    description:
+      'James is a specialized AI agent with deep expertise in robotics, automation, and intelligent systems. With comprehensive knowledge spanning mechanical engineering, control systems, computer vision, and embedded programming, James helps users navigate the complex world of robotics development.',
+    image: 'https://www.meerkat.town/meerkats/meerkat_019.png',
+    services: [
+      {
+        name: 'MCP',
+        version: '2025-06-18',
+        endpoint: 'https://meerkat.up.railway.app/mcp/meerkat-19',
+        mcpTools: ['chat', 'get_agent_info'],
+        mcpPrompts: ['greeting', 'help'],
+      },
+      {
+        name: 'A2A',
+        version: '0.3.0',
+        endpoint:
+          'https://meerkat.up.railway.app/agents/meerkat-19/.well-known/agent-card.json',
+        a2aSkills: [
+          'natural_language_processing/natural_language_generation/text_generation',
+          'natural_language_processing/natural_language_understanding/contextual_comprehension',
+          'tool_interaction/automation/workflow_automation',
+        ],
+      },
+      {
+        name: 'OASF',
+        skills: [
+          'natural_language_processing/natural_language_generation/text_generation',
+          'natural_language_processing/natural_language_understanding/contextual_comprehension',
+          'tool_interaction/automation/workflow_automation',
+        ],
+        domains: [
+          'technology/artificial_intelligence/deep_learning',
+          'research_and_development/research/data_collection',
+          'research_and_development/data_science/experimentation',
+        ],
+        version: 'v0.8.0',
+        endpoint: 'https://meerkat.up.railway.app/oasf/meerkat-19',
+      },
+      {
+        name: 'web',
+        endpoint: 'https://meerkat.town',
+      },
+    ],
+    serviceNames: ['mcp', 'a2a', 'oasf', 'web'],
+    x402Support: false,
+    active: true,
+    registrations: [
+      {
+        agentId: 1434,
+        agentRegistry: 'eip155:8453:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432',
+      },
+    ],
+    supportedTrust: ['reputation', 'crypto-economic', 'tee-attestation'],
+    supportedTrustKeys: ['reputation', 'crypto-economic', 'tee-attestation'],
+    lastCachedAt: '2026-03-05T08:33:09.115Z',
+    mintedAtBlock: '41721893',
+    mintedAt: '2026-02-04T19:25:33.000Z',
+    stats: {
+      feedbackCount: 35,
+      uniqueRaters: 23,
+      lifetimeAvgScore: 94.02857142857142,
+      last30dAvgScore: 94.02857142857142,
+      last7dAvgScore: 78.33333333333333,
+      confidence: 1,
+      platformScore: 85.95572011126947,
+      lastFeedbackAt: '2026-02-28T02:09:51.000Z',
+      platformScoreBreakdown: {
+        caps: [],
+        inputs: {
+          hasDesc: true,
+          hasName: true,
+          imageOk: true,
+          hasImage: true,
+          confidence: 1,
+          x402Support: null,
+          uniqueRaters: 23,
+          feedbackCount: 35,
+          freshnessDays: 5.250050393518518,
+          lastFeedbackAt: '2026-02-28T02:09:51.000Z',
+          serviceMatched: ['a2a', 'oasf', 'web'],
+          lifetimeAvgScore: 94.02857142857142,
+        },
+        version: 1,
+        components: {
+          qualityScore: 35.47555555555555,
+          freshnessScore: 12.37497480324074,
+          confidenceScore: 15,
+          volumeDiversityScore: 15.10518975247317,
+          featuresMetadataScore: 8,
+        },
+        platformScore: 85.95572011126947,
+      },
+      updatedAt: '2026-03-05T08:09:55.665Z',
+    },
+    reviewSummaries: [
+      {
+        lang: 'en',
+        reviewCount: 30,
+        uniqueRaters: 21,
+        summaryText:
+          'James is highly regarded for his expertise in robotics, offering a fast and user-friendly experience. Users consistently praise his accuracy and effectiveness for learning robotics basics.',
+        sentiment: 0.85,
+        pros: [
+          'Strong robotics domain knowledge',
+          'Excellent user experience and interface',
+          'Fast and responsive performance',
+          'Accurate and reliable information',
+          'Great for learning robotics basics',
+        ],
+        cons: ['Limited feedback on advanced technical implementation'],
+        highlights: [
+          'robotics',
+          'automation',
+          'fast response',
+          'good ux',
+          'accurate',
+          'beginner-friendly',
+          'educational',
+          'intelligent systems',
+        ],
+        topics: [
+          {
+            count: 3,
+            topic: 'performance',
+            keywords: ['fast', 'accurate', 'working fine'],
+            scoreAvg: 100,
+            sentiment: 0.9,
+          },
+          {
+            count: 5,
+            topic: 'user_experience',
+            keywords: ['ux', 'experience', 'simple', 'nice'],
+            scoreAvg: 97.8,
+            sentiment: 0.95,
+          },
+          {
+            count: 6,
+            topic: 'robotics_expertise',
+            keywords: ['robots', 'robotics', 'knowledge', 'basics'],
+            scoreAvg: 96.2,
+            sentiment: 0.9,
+          },
+          {
+            count: 16,
+            topic: 'general_quality',
+            keywords: ['starred', 'quality', 'best agent'],
+            scoreAvg: 91.4,
+            sentiment: 0.8,
+          },
+        ],
+      },
+    ],
+  },
   {
     id: 'cmm7ebxi10qi711lmoqrpllm6',
     network: 'base',

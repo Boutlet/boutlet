@@ -19,7 +19,7 @@ export default function AgentChat() {
   >([]);
 
   const fetchPrompt = async (prompt: string) => {
-    const query = formatQuery({ prompt });
+    const query = formatQuery({ prompt, agentId: store.agent.id });
     const result = await safeFetch<{ message: string }, { message: string }>(
       `/agent-tmp/prompt/chat?${query}`,
     );

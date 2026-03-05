@@ -122,12 +122,16 @@ export type Erc8004FeedbacksListSchema = FromSchema<typeof erc8004FeedbacksListS
 export const agentChatPromptSchema = {
   type: 'object',
   properties: {
+    agentId: {
+      type: 'string',
+      description: '대화할 에이전트 ID',
+    },
     prompt: {
       type: 'string',
       description: '에이전트 프롬프트 입력',
     },
   },
-  required: ['prompt'],
+  required: ['agentId', 'prompt'],
   additionalProperties: false,
 } as const;
 
