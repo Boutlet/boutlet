@@ -44,7 +44,7 @@ export default function AgentList() {
     <div className="@container flex h-full flex-col bg-input text-foreground">
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100vh)] shrink grow d:h-[calc(100vh-500px)]"
+        className="h-[calc(100dvh)] shrink grow d:h-[calc(100vh-500px)]"
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);
