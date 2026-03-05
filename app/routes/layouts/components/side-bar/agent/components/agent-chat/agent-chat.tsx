@@ -59,7 +59,7 @@ export default function AgentChat() {
       {/* 메세지 영역 */}
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100vh-500px)] shrink grow"
+        className="h-[calc(100vh-168px)] shrink grow d:h-[calc(100vh-500px)]"
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);

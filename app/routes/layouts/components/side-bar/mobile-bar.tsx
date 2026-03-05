@@ -12,15 +12,17 @@ import Home from '~/components/svg/home.svg?react';
 import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
+import LazyImage from '~/components/ui/lazy-image';
 import type { AiType } from '~/hooks/use-ai/types/ai';
 import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { useAgentStore } from '~/stores/use-agent-store';
 import { SideBarTab } from '~/stores/use-side-bar-store';
 
-import MobileAi from './ai/mobile-ai';
+import Agent from './agent/agent';
 import MobileAlerts from './alerts/mobile-alerts';
 import MobileFeed from './feed/mobile-feed';
 import MobileBarTab from './motion/mobile-bar-button';
@@ -63,9 +65,10 @@ interface Props {
   alerts: AlertsType;
 }
 
-export default memo(function MobileBar({ tab, onTabChange, ai, feed, alerts }: Props) {
+export default memo(function MobileBar({ tab, onTabChange, feed, alerts }: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
+  const agentStore = useAgentStore();
 
   return (
     <section
@@ -94,7 +97,7 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed, alerts }: P
             className="h-full will-change-[opacity,filter]"
           >
             {tab === SideBarTab.FEED && <MobileFeed feed={feed} />}
-            {tab === SideBarTab.AI && <MobileAi ai={ai} />}
+            {tab === SideBarTab.AI && <Agent />}
             {tab === SideBarTab.ALERT && <MobileAlerts alerts={alerts} />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
           </motion.div>
@@ -133,7 +136,15 @@ export default memo(function MobileBar({ tab, onTabChange, ai, feed, alerts }: P
           name={t.sideBar.ai.tooltip}
           onClick={() => onTabChange(SideBarTab.AI)}
         >
-          {tab === SideBarTab.AI ? (
+          {agentStore.agent ? (
+            <LazyImage
+              src={agentStore.agent.image}
+              alt={agentStore.agent.name || 'AI'}
+              className={cn('size-6 rounded-lg', {
+                'opacity-50': tab !== SideBarTab.AI,
+              })}
+            />
+          ) : tab === SideBarTab.AI ? (
             <AiSparkleFill className="h-6 w-6 p-px" />
           ) : (
             <AiSparkle className="h-6 w-6 p-px" />
