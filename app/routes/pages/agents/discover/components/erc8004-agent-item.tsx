@@ -10,6 +10,7 @@ import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn, normalizeScoreToFive, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
+import { TMP_AGENT_TOOLS } from '~/routes/layouts/components/side-bar/agent/data/tmp-agents';
 
 import useAgentsDiscoverLoaderData from '../hooks/use-agents-discover-loader-data';
 
@@ -56,7 +57,10 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
                 )}
               >
                 <span className="mr-1">{agent.name || 'No Name'}</span>
-                <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
+                {/* TODO: 에이전트 검증 연동 */}
+                {TMP_AGENT_TOOLS[agent.id] && (
+                  <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
+                )}
               </h3>
             </div>
           </div>
