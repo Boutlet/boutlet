@@ -57,9 +57,9 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="flex w-full grow items-center justify-between gap-2">
+      <div className="flex w-full min-w-0 items-center justify-between gap-2">
         {/* 아바타, 이름, 인증 아이콘 */}
-        <div className="flex max-w-3/4 shrink items-center gap-2.5 text-start">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
           <div className="relative">
             <Avatar
               src={agent.image}
@@ -77,27 +77,27 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
               )}
             />
           </div>
-          <div className="overflow-hidden">
-            <div className="min-w-0">
-              <h3
-                className={cn(
-                  'max-h-8.5 truncate text-[15px] leading-[1.15]! font-semibold tracking-tight',
-                  { 'text-[14px]': (agent.name?.length ?? 0) >= 20 },
-                )}
-              >
-                <span className="mr-1">{agent.name || 'No Name'}</span>
-                {/* TODO: 인증 데이터 연동 */}
-                {TMP_AGENT_TOOLS[agent.id] && agent.active && (
-                  <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
-                )}
-              </h3>
-            </div>
+          <div className="min-w-0 overflow-hidden">
+            <h3
+              className={cn(
+                'max-h-8.5 truncate text-[15px] leading-[1.15]! font-semibold tracking-tight',
+                { 'text-[14px]': (agent.name?.length ?? 0) >= 20 },
+              )}
+            >
+              <span className="mr-1">{agent.name || 'No Name'}</span>
+              {/* TODO: 인증 데이터 연동 */}
+              {TMP_AGENT_TOOLS[agent.id] && agent.active && (
+                <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
+              )}
+            </h3>
             <p className="mt-1 truncate text-[11px] leading-none font-normal text-muted-foreground/80">
               {description}
             </p>
           </div>
         </div>
-        <div>
+
+        {/* 액션 */}
+        <div className="flex shrink-0 items-center">
           <TooltipProvider delay={200}>
             {/* 채팅 */}
             {TMP_AGENT_TOOLS[agent.id]?.tools.includes(AgentTool.CHAT) && (

@@ -1,7 +1,12 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
+import { XIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import LoadingDotsPulse from '~/components/motion/loading-dots-pulse';
 import { Avatar } from '~/components/ui/avatar';
+import { Button } from '~/components/ui/button';
+import { Dialog, DialogContent } from '~/components/ui/dialog';
 import LazyImage from '~/components/ui/lazy-image';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { safeFetch } from '~/lib/fetch';
@@ -17,6 +22,8 @@ export default function AgentGenContent() {
   const [messages, setMessages] = useState<
     { id: string; content: string; type: 'user' | 'assistant' }[]
   >([]);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenContent, setFullscreenContent] = useState<string | null>(null);
 
   const fetchPrompt = async (prompt: string, style: string, size: string) => {
     const query = formatQuery({ prompt, style, size });
@@ -59,7 +66,7 @@ export default function AgentGenContent() {
   }, [messages]);
 
   return (
-    <div className="flex h-full flex-col bg-input text-foreground">
+    <div className="@container flex h-full flex-col bg-input text-foreground">
       {/* 메세지 영역 */}
       <ScrollArea
         ref={scrollRef}
@@ -81,33 +88,39 @@ export default function AgentGenContent() {
             },
           )}
         />
-        <div className="space-y-8 pt-4 pr-7 pb-8">
+        <div className="space-y-8 px-2 pt-4 pb-8 @lg:px-3 @xl:px-4 @2xl:px-5">
           {/* 메세지 */}
           {messages.map((message) =>
             message.type === 'assistant' ? (
-              <div key={message.id} className="ml-2 flex gap-1.75">
+              <div key={message.id} className="mr-6 flex gap-1.75 @lg:mr-7 @xl:mr-8">
                 <Avatar
                   src={store.agent.image}
                   fallback={store.agent.name?.substring(0, 2) || 'AI'}
-                  className="size-7 shrink-0 rounded-lg"
+                  className="size-6 shrink-0 rounded-lg @lg:size-7 @xl:size-8"
                 />
                 <div className="w-full overflow-hidden pb-1">
                   <h3 className="truncate text-[14px] leading-none font-semibold tracking-tight text-foreground/70">
                     <span>{store.agent.name || 'No Name'}</span>
                   </h3>
-                  <div className="mt-1.5 min-h-20 w-full">
+                  <div
+                    className="mt-1.5 min-h-20 w-full cursor-zoom-in"
+                    onClick={() => {
+                      setFullscreenContent(message.content);
+                      setFullscreen(true);
+                    }}
+                  >
                     <LazyImage
                       src={message.content}
                       alt="Generated Content"
                       className="w-full rounded-md"
-                      loadedClassName="aspect-auto"
+                      loadedClassName="aspect-auto w-auto"
                     />
                   </div>
                 </div>
               </div>
             ) : (
               <div key={message.id} className="my-6 ml-10 flex justify-end">
-                <p className="w-fit rounded-2xl bg-muted px-5 py-3 text-sm text-accent-foreground">
+                <p className="w-fit rounded-2xl bg-muted px-5 py-3 text-sm text-accent-foreground dark:bg-accent">
                   {message.content}
                 </p>
               </div>
@@ -116,18 +129,18 @@ export default function AgentGenContent() {
 
           {/* 답변 로딩 중 */}
           {isStreaming && (
-            <div className="ml-2 flex gap-1.75">
+            <div className="flex gap-1.75">
               <Avatar
                 src={store.agent.image}
                 fallback={store.agent.name?.substring(0, 2) || 'AI'}
-                className="size-7 shrink-0 rounded-lg"
+                className="size-6 shrink-0 rounded-lg @lg:size-7 @xl:size-8"
               />
               <div className="w-full overflow-hidden">
                 <h3 className="truncate text-[14px] leading-none font-semibold tracking-tight text-foreground/70">
                   <span>{store.agent.name || 'No Name'}</span>
                 </h3>
                 <div className="mt-2 ml-0.5 min-h-20 w-full">
-                  <div className="inline-flex items-center justify-start rounded-full border px-4.5 py-3">
+                  <div className="inline-flex items-center justify-start rounded-full border px-4.5 py-3.5">
                     <LoadingDotsPulse size="sm" />
                   </div>
                 </div>
@@ -141,6 +154,44 @@ export default function AgentGenContent() {
       <div className="p-4 pt-0">
         <GenContentPrompt isStreaming={isStreaming} submit={handleSubmit} />
       </div>
+
+      {/* 이미지 풀스크린 */}
+      <Dialog open={fullscreen} onOpenChange={setFullscreen}>
+        <DialogContent className="fixed top-0! left-0! translate-0! border-none! duration-75">
+          <div
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setFullscreen(false);
+                setFullscreenContent(null);
+              }
+            }}
+            className="fixed inset-0 z-100 flex h-dvh w-dvw items-center justify-center bg-black/90"
+            onClick={() => {
+              setFullscreen(false);
+              setFullscreenContent(null);
+            }}
+          >
+            <Button
+              className="absolute top-4 right-4 text-muted-foreground hover:bg-muted-foreground/60"
+              variant="ghost"
+              size="icon-lg"
+            >
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </Button>
+            <div className="h-full" onClick={(e) => e.stopPropagation()}>
+              <LazyImage
+                src={fullscreenContent ?? undefined}
+                alt="Fullscreen Content"
+                className="max-h-screen max-w-screen object-contain"
+              />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

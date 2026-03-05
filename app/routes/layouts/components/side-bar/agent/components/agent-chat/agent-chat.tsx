@@ -55,7 +55,7 @@ export default function AgentChat() {
   }, [messages]);
 
   return (
-    <div className="flex h-full flex-col bg-input text-foreground">
+    <div className="@container flex h-full flex-col bg-input text-foreground">
       {/* 메세지 영역 */}
       <ScrollArea
         ref={scrollRef}
@@ -77,15 +77,15 @@ export default function AgentChat() {
             },
           )}
         />
-        <div className="space-y-8 pt-4 pr-7 pb-8">
+        <div className="space-y-8 px-2 pt-4 pb-8 @lg:px-3 @xl:px-4 @2xl:px-5">
           {/* 메세지 */}
           {messages.map((message) =>
             message.type === 'assistant' ? (
-              <div key={message.id} className="ml-2 flex gap-1.75">
+              <div key={message.id} className="mr-6 flex gap-1.75 @lg:mr-7 @xl:mr-8">
                 <Avatar
                   src={store.agent.image}
                   fallback={store.agent.name?.substring(0, 2) || 'AI'}
-                  className="size-7 shrink-0 rounded-lg"
+                  className="size-6 shrink-0 rounded-lg @lg:size-7 @xl:size-8"
                 />
                 <div className="w-full overflow-hidden pb-1">
                   <h3 className="truncate text-[14px] leading-none font-semibold tracking-tight text-foreground/70">
@@ -107,18 +107,18 @@ export default function AgentChat() {
 
           {/* 답변 로딩 중 */}
           {isStreaming && (
-            <div className="ml-2 flex gap-1.75">
+            <div className="flex gap-1.75">
               <Avatar
                 src={store.agent.image}
                 fallback={store.agent.name?.substring(0, 2) || 'AI'}
-                className="size-7 shrink-0 rounded-lg"
+                className="size-6 shrink-0 rounded-lg @lg:size-7 @xl:size-8"
               />
               <div className="w-full overflow-hidden">
                 <h3 className="truncate text-[14px] leading-none font-semibold tracking-tight text-foreground/70">
                   <span>{store.agent.name || 'No Name'}</span>
                 </h3>
                 <div className="mt-2 ml-0.5 min-h-20 w-full">
-                  <div className="inline-flex items-center justify-start rounded-full border px-4.5 py-3">
+                  <div className="inline-flex items-center justify-start rounded-full border px-4.5 py-3.5">
                     <LoadingDotsPulse size="sm" />
                   </div>
                 </div>
