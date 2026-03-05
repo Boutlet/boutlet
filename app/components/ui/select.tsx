@@ -97,9 +97,10 @@ function SelectContent({
 
 function SelectItem({
   className,
+  iconClassName,
   children,
   ...props
-}: React.ComponentProps<typeof BaseSelect.Item>) {
+}: React.ComponentProps<typeof BaseSelect.Item> & { iconClassName?: string }) {
   return (
     <BaseSelect.Item
       data-slot="select-item"
@@ -111,7 +112,7 @@ function SelectItem({
     >
       <span className="absolute right-2 flex size-3.5 items-center justify-center">
         <BaseSelect.ItemIndicator>
-          <CheckIcon className="size-4" />
+          <CheckIcon className={cn('size-4', iconClassName)} />
         </BaseSelect.ItemIndicator>
       </span>
       <BaseSelect.ItemText>{children}</BaseSelect.ItemText>

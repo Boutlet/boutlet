@@ -9,13 +9,23 @@ interface Props {
   alt?: string;
   lazy?: boolean;
   className?: string;
+  loadedClassName?: string;
+  imageClassName?: string;
 }
 
-export default function LazyImage({ src, alt, className, lazy = true }: Props) {
+export default function LazyImage({
+  src,
+  alt,
+  className,
+  loadedClassName,
+  imageClassName,
+  lazy = true,
+}: Props) {
   const [isLoaded, setIsLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoaded(false);
     const imgElement = imgRef.current;
     if (imgElement) {
@@ -35,9 +45,21 @@ export default function LazyImage({ src, alt, className, lazy = true }: Props) {
   }, [src]);
 
   return (
-    <div className={cn('lazy-image', className)}>
+    <div
+      className={cn(
+        'lazy-image aspect-square',
+        className,
+        loadedClassName && { [loadedClassName]: isLoaded },
+      )}
+    >
       {!isLoaded && <Skeleton className="h-full w-full" />}
-      <img ref={imgRef} src={src} alt={alt} loading={lazy ? 'lazy' : 'eager'} />
+      <img
+        ref={imgRef}
+        src={src}
+        alt={alt}
+        loading={lazy ? 'lazy' : 'eager'}
+        className={cn('h-full w-full', imageClassName)}
+      />
     </div>
   );
 }

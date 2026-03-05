@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AiOutlinePicture } from 'react-icons/ai';
 import { HiOutlineChat } from 'react-icons/hi';
 import { IoIosMore } from 'react-icons/io';
 
@@ -24,6 +25,8 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import { AgentTool } from '~/stores/use-agent-store';
+
+import { TMP_AGENT_TOOLS } from '../../../data/tmp-agents';
 
 interface Props {
   agent: Erc8004Agent;
@@ -82,33 +85,52 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
             </h3>
           </div>
         </div>
-        <div
-          className={cn('opacity-100 transition-opacity duration-200', {
-            'd:opacity-100': isHovered && agent.active,
-            'd:opacity-0': !isHovered || !agent.active,
-          })}
-        >
+        <div>
           <TooltipProvider delay={200}>
             {/* 채팅 */}
-            <Tooltip>
-              <TooltipTrigger
-                render={(props) => (
-                  <Button
-                    {...props}
-                    size="icon-sm"
-                    variant="ghost"
-                    className="cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAgentClick?.(agent, AgentTool.CHAT);
-                    }}
-                  >
-                    <HiOutlineChat />
-                  </Button>
-                )}
-              />
-              <TooltipContent side="bottom">채팅하기</TooltipContent>
-            </Tooltip>
+            {TMP_AGENT_TOOLS[agent.id]?.tools.includes(AgentTool.CHAT) && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={(props) => (
+                    <Button
+                      {...props}
+                      size="icon-sm"
+                      variant="ghost"
+                      className="cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAgentClick?.(agent, AgentTool.CHAT);
+                      }}
+                    >
+                      <HiOutlineChat />
+                    </Button>
+                  )}
+                />
+                <TooltipContent side="bottom">채팅하기</TooltipContent>
+              </Tooltip>
+            )}
+            {/* 컨텐츠 생성 */}
+            {TMP_AGENT_TOOLS[agent.id]?.tools.includes(AgentTool.GEN_CONTENT) && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={(props) => (
+                    <Button
+                      {...props}
+                      size="icon-sm"
+                      variant="ghost"
+                      className="cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAgentClick?.(agent, AgentTool.GEN_CONTENT);
+                      }}
+                    >
+                      <AiOutlinePicture />
+                    </Button>
+                  )}
+                />
+                <TooltipContent side="bottom">컨텐츠 생성하기</TooltipContent>
+              </Tooltip>
+            )}
           </TooltipProvider>
           {/* 추가 메뉴 */}
           <DropdownMenu>

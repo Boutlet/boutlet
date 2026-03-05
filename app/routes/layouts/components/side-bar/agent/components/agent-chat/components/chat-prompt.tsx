@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { LuInfo } from 'react-icons/lu';
 
+// import { LuInfo } from 'react-icons/lu';
 import Send from '~/components/svg/send.svg?react';
 import { Button } from '~/components/ui/button';
-import {
-  PreviewCard,
-  PreviewCardContent,
-  PreviewCardTrigger,
-} from '~/components/ui/preview-card';
+// import {
+//   PreviewCard,
+//   PreviewCardContent,
+//   PreviewCardTrigger,
+// } from '~/components/ui/preview-card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useClickAway } from '~/hooks/use-click-away';
 import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { useAgentStore } from '~/stores/use-agent-store';
+// import { useAgentStore } from '~/stores/use-agent-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface Props {
@@ -23,7 +23,7 @@ interface Props {
 
 export default function ChatPrompt({ isStreaming, submit }: Props) {
   const { t, user } = useRootLoaderData();
-  const store = useAgentStore();
+  // const store = useAgentStore();
   const formRef = useRef<HTMLFormElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const [isComposing, setIsComposing] = useState(false); // IME 조합 상태
@@ -136,7 +136,7 @@ export default function ChatPrompt({ isStreaming, submit }: Props) {
       <div className="flex items-center justify-between">
         <div className="relative flex items-center">
           {/* 모델 정보 */}
-          <PreviewCard>
+          {/* <PreviewCard>
             <PreviewCardTrigger
               delay={300}
               className="absolute left-0 flex items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground"
@@ -149,7 +149,7 @@ export default function ChatPrompt({ isStreaming, submit }: Props) {
                 <li>{store.agent.name}</li>
               </ul>
             </PreviewCardContent>
-          </PreviewCard>
+          </PreviewCard> */}
         </div>
         {/* 프롬프트 전송 버튼 */}
         <div>

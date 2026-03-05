@@ -29,13 +29,14 @@ export default function AgentList() {
       // if (scrollRef.current) {
       //   setListScroll(feedTab, scrollRef.current.scrollTop);
       // }
+      agentStore.setAgent(ag);
+      agentStore.setTool(tool);
       setQueries(() => {
         const params = new URLSearchParams(window.location.search);
         params.set('agent', ag.id);
         params.set('tool', tool);
         return params;
       });
-      agentStore.setAgent(ag);
     });
   };
 

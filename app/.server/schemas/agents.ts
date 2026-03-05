@@ -119,16 +119,38 @@ export const erc8004FeedbacksListSchema = {
 
 export type Erc8004FeedbacksListSchema = FromSchema<typeof erc8004FeedbacksListSchema>;
 
-export const agentPromptSchema = {
+export const agentChatPromptSchema = {
   type: 'object',
   properties: {
-    input: {
+    prompt: {
       type: 'string',
       description: '에이전트 프롬프트 입력',
     },
   },
-  required: ['input'],
+  required: ['prompt'],
   additionalProperties: false,
 } as const;
 
-export type AgentPromptSchema = FromSchema<typeof agentPromptSchema>;
+export type AgentChatPromptSchema = FromSchema<typeof agentChatPromptSchema>;
+
+export const agentGenContentPromptSchema = {
+  type: 'object',
+  properties: {
+    prompt: {
+      type: 'string',
+      description: '에이전트 프롬프트 입력',
+    },
+    size: {
+      type: 'string',
+      description: '생성할 이미지 크기',
+    },
+    style: {
+      type: 'string',
+      description: '생성할 이미지 스타일',
+    },
+  },
+  required: ['prompt'],
+  additionalProperties: false,
+} as const;
+
+export type AgentGenContentPromptSchema = FromSchema<typeof agentGenContentPromptSchema>;

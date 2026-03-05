@@ -16,10 +16,10 @@ export default function AgentChat() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [messages, setMessages] = useState<{ id: string; content: string }[]>([]);
 
-  const fetchPrompt = async (input: string) => {
-    const query = formatQuery({ input });
+  const fetchPrompt = async (prompt: string) => {
+    const query = formatQuery({ prompt });
     const result = await safeFetch<{ message: string }, { message: string }>(
-      `/agent-tmp/prompt?${query}`,
+      `/agent-tmp/prompt/chat?${query}`,
     );
     if (result.ok === false) {
       return console.error(result.error.message);
@@ -83,7 +83,7 @@ export default function AgentChat() {
                 <h3 className="truncate text-[14px] leading-none font-semibold tracking-tight text-foreground/70">
                   <span>{store.agent.name || 'No Name'}</span>
                 </h3>
-                <div className="-mt-4 text-[15px]">
+                <div className="-mt-4 text-[15px] wrap-break-word">
                   <FadeInMarkDown content={message.content} />
                 </div>
               </div>

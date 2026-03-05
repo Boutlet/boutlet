@@ -4,6 +4,7 @@ import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agent
 
 export enum AgentTool {
   CHAT = 'chat',
+  GEN_CONTENT = 'gen-content',
 }
 
 // * Feed Store
