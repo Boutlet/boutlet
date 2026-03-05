@@ -41,7 +41,7 @@ export default function AgentList() {
   };
 
   return (
-    <div className="flex h-full flex-col bg-input text-foreground">
+    <div className="@container flex h-full flex-col bg-input text-foreground">
       <ScrollArea
         ref={scrollRef}
         className="h-[calc(100vh-500px)] shrink grow"
@@ -58,10 +58,10 @@ export default function AgentList() {
             'border-border': scrolled,
           })}
         />
-        <div className="flex flex-col gap-6 px-3 pt-6 pb-8">
+        <div className="flex flex-col gap-6 px-2 pt-6 pb-8 @lg:px-3 @xl:px-4 @2xl:px-5">
           {/* LIVE */}
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
+            <div className="ml-2 flex items-center gap-2">
               <h2 className="text-sm font-semibold text-foreground/70">라이브</h2>
             </div>
             {TMP_AGENTS.map((agent) => (
@@ -75,7 +75,7 @@ export default function AgentList() {
 
           {/* OFFLINE */}
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
+            <div className="ml-2 flex items-center gap-2">
               <h2 className="text-sm font-semibold text-foreground/70">오프라인</h2>
             </div>
             {TMP_INACTIVE_AGENTS.map((agent) => (

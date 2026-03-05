@@ -8,7 +8,7 @@ import { safeFetch } from '~/lib/fetch';
 import { cn, formatQuery } from '~/lib/utils';
 import { useAgentStore } from '~/stores/use-agent-store';
 
-import AgentGenContentHeader from './agent-gen-content-header';
+import AgentPromptHeader from '../agent-prompt-header';
 import GenContentPrompt from './components/gen-content-prompt';
 
 export default function AgentGenContent() {
@@ -72,7 +72,8 @@ export default function AgentGenContent() {
           }
         }}
       >
-        <AgentGenContentHeader
+        <AgentPromptHeader
+          tool={store.tool}
           className={cn(
             'border-b border-transparent transition-[border-bottom] duration-75',
             {

@@ -21,7 +21,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
+import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn, formatQuery } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import { AgentTool } from '~/stores/use-agent-store';
@@ -36,7 +38,9 @@ interface Props {
 
 export default function AgentListItem({ agent, onAgentClick, className }: Props) {
   const { t } = useRootLoaderData();
+  const [language] = useLanguage();
   const [isHovered, setIsHovered] = useState(false);
+  const [description] = useCachedTranslate(agent.description, language);
 
   return (
     <Button
@@ -60,7 +64,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
             <Avatar
               src={agent.image}
               fallback={agent.name?.substring(0, 2) || 'AI'}
-              className="size-8 shrink-0 rounded-lg"
+              className="size-8.5 shrink-0 rounded-lg"
             />
             <span className="absolute right-px bottom-px size-1.75 rounded-full bg-accent outline-2 outline-accent" />
             <span
@@ -73,16 +77,24 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
               )}
             />
           </div>
-          <div className="min-w-0">
-            <h3
-              className={cn(
-                'line-clamp-2 max-h-8.5 text-[15px] leading-[1.15]! font-semibold tracking-tight whitespace-normal',
-                { 'text-[14px]': (agent.name?.length ?? 0) >= 20 },
-              )}
-            >
-              <span className="mr-1">{agent.name || 'No Name'}</span>
-              <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
-            </h3>
+          <div className="overflow-hidden">
+            <div className="min-w-0">
+              <h3
+                className={cn(
+                  'max-h-8.5 truncate text-[15px] leading-[1.15]! font-semibold tracking-tight',
+                  { 'text-[14px]': (agent.name?.length ?? 0) >= 20 },
+                )}
+              >
+                <span className="mr-1">{agent.name || 'No Name'}</span>
+                {/* TODO: 인증 데이터 연동 */}
+                {TMP_AGENT_TOOLS[agent.id] && agent.active && (
+                  <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
+                )}
+              </h3>
+            </div>
+            <p className="mt-1 truncate text-[11px] leading-none font-normal text-muted-foreground/80">
+              {description}
+            </p>
           </div>
         </div>
         <div>
@@ -94,9 +106,9 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                   render={(props) => (
                     <Button
                       {...props}
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
-                      className="cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      className="h-8.5 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         onAgentClick?.(agent, AgentTool.CHAT);
@@ -116,9 +128,9 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                   render={(props) => (
                     <Button
                       {...props}
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
-                      className="cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      className="h-8.5 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
                       onClick={(e) => {
                         e.stopPropagation();
                         onAgentClick?.(agent, AgentTool.GEN_CONTENT);
@@ -138,9 +150,9 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
               render={(props) => (
                 <Button
                   {...props}
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
-                  className="cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                  className="h-8.5 cursor-pointer text-muted-foreground hover:bg-primary/5 hover:text-primary"
                   onClick={(e) => {
                     e.stopPropagation();
                   }}

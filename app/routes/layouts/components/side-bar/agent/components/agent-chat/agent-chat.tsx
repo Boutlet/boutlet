@@ -8,7 +8,7 @@ import { cn, formatQuery } from '~/lib/utils';
 import { useAgentStore } from '~/stores/use-agent-store';
 
 import FadeInMarkDown from '../../../ai/components/fade-in-mark-down';
-import AgentChatHeader from './agent-chat-header';
+import AgentPromptHeader from '../agent-prompt-header';
 import ChatPrompt from './components/chat-prompt';
 
 export default function AgentChat() {
@@ -68,7 +68,8 @@ export default function AgentChat() {
           }
         }}
       >
-        <AgentChatHeader
+        <AgentPromptHeader
+          tool={store.tool}
           className={cn(
             'border-b border-transparent transition-[border-bottom] duration-75',
             {
