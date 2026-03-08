@@ -1,0 +1,32 @@
+model UserWebAuthnCredential {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  label String? @db.VarChar(100) // 사람이 구분하기 쉬운 이름
+
+  // WebAuthn 필수 정보
+  credentialId String @unique @db.Text // WebAuthn credential ID (base64url 인코딩)
+  publicKey    String @db.Text // COSE 형식의 공개키 (base64url 인코딩)
+  signCount    Int    @default(0) // 서명 카운터 (인증기에서 관리, 리플레이 공격 방지용)
+
+  // WebAuthn 옵션 정보
+  aaguid         String?  @db.VarChar(64) // Authenticator Attestation GUID
+  transports     Json?    @db.JsonB // ["internal", "usb", ...]
+  backupEligible Boolean? // 백업 가능 여부 (예: iOS 기기의 Face ID/Touch ID는 true, 외부 보안키는 false)
+  backedUp       Boolean? // 백업 여부 (사용자가 다른 기기에서 등록된 자격증명을 복원했는지 여부)
+
+  // 관리 필드
+  lastUsedAt DateTime? @db.Timestamptz
+  verifiedAt DateTime? @db.Timestamptz
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+  revokedAt  DateTime? @db.Timestamptz
+
+  extra Json? @db.JsonB // 추가 정보
+
+  @@index([userId])
+  @@index([userId, revokedAt])
+  @@map("user_webauthn_credentials")
+}
