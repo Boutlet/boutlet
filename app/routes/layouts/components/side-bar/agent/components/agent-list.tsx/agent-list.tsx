@@ -62,7 +62,7 @@ export default function AgentList() {
           {/* LIVE */}
           <div className="flex flex-col gap-1">
             <div className="ml-2 flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground/70">라이브</h2>
+              <h2 className="text-sm font-semibold text-foreground/70">LIVE</h2>
             </div>
             {TMP_AGENTS.map((agent) => (
               <AgentListItem
@@ -76,7 +76,7 @@ export default function AgentList() {
           {/* OFFLINE */}
           <div className="flex flex-col gap-1">
             <div className="ml-2 flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground/70">오프라인</h2>
+              <h2 className="text-sm font-semibold text-foreground/70">OFFLINE</h2>
             </div>
             {TMP_INACTIVE_AGENTS.map((agent) => (
               <AgentListItem
