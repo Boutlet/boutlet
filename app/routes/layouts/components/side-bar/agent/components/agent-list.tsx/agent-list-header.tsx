@@ -16,7 +16,7 @@ export default function AgentListHeader({ className }: Props) {
         className,
       )}
     >
-      TEST
+      Verified Agents
     </div>
   );
 }

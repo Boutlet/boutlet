@@ -22,3 +22,6 @@
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# DB legacy
+.db-legacy/

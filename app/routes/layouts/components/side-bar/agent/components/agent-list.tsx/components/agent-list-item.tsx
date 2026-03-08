@@ -118,7 +118,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                     </Button>
                   )}
                 />
-                <TooltipContent side="bottom">채팅하기</TooltipContent>
+                <TooltipContent side="bottom">Chat</TooltipContent>
               </Tooltip>
             )}
             {/* 컨텐츠 생성 */}
@@ -140,7 +140,7 @@ export default function AgentListItem({ agent, onAgentClick, className }: Props)
                     </Button>
                   )}
                 />
-                <TooltipContent side="bottom">컨텐츠 생성하기</TooltipContent>
+                <TooltipContent side="bottom">Generate Content</TooltipContent>
               </Tooltip>
             )}
           </TooltipProvider>
