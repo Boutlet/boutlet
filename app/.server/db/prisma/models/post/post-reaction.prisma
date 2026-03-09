@@ -1,0 +1,32 @@
+enum ReactionKind {
+  LIKE // 👍 likeCount
+  LOVE // ❤️ likeCount
+  LAUGH // 😂
+  WOW // 😮
+  SAD // 😢
+  PARTY // 🥳
+  ANGRY // 😡
+  FIRE // 🔥
+  EYES // 👀
+  CHECKED // ☑️
+  ROCKET // 🚀
+}
+
+model PostReaction {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  postId String @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  kind      ReactionKind
+  createdAt DateTime     @default(now()) @db.Timestamptz
+
+  // 한 유저가 같은 포스트에 같은 종류 리액션은 1개만
+  @@unique([postId, userId, kind])
+  @@index([userId, createdAt])
+  @@index([postId, createdAt])
+  @@map("post_reactions")
+}
