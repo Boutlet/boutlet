@@ -1,0 +1,54 @@
+enum AvatarKind {
+  UPLOADED // 유저가 업로드한 이미지 기반
+  GENERATED // AI 생성
+  IMPORTED // 외부 계정/소셜/온체인 등에서 가져옴
+  DEFAULT // 시스템 기본 아바타
+}
+
+enum AvatarStatus {
+  PENDING
+  READY
+  FAILED
+  DELETED
+}
+
+model Avatar {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 소유자
+  userId String @db.VarChar(32)
+  user   User   @relation("UserAvatars", fields: [userId], references: [id], onDelete: Cascade)
+
+  // 실제 원본 파일
+  fileId String   @db.VarChar(32)
+  file   UserFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  kind   AvatarKind   @default(UPLOADED)
+  status AvatarStatus @default(PENDING)
+
+  label String? @db.VarChar(100) // 사용자가 구분하기 위한 이름 (선택)
+
+  // 프로필 표현용 설정 (픽셀 단위 크롭 정보)
+  cropX      Int?
+  cropY      Int?
+  cropWidth  Int?
+  cropHeight Int?
+
+  isDefault Boolean   @default(false) // 대표 여부
+  isPublic  Boolean   @default(true) // 공개 정책
+  readyAt   DateTime? @db.Timestamptz // 준비 완료 시점
+
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  deletedAt DateTime? @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 현재 아바타로 선택된 경우의 역참조
+  currentForUser User? @relation("UserCurrentAvatar")
+
+  @@index([userId, createdAt])
+  @@index([fileId])
+  @@index([userId, isDefault])
+  @@map("avatars")
+}

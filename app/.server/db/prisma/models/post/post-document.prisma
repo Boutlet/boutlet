@@ -1,0 +1,26 @@
+model PostDocument {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  postId String @unique @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // block-note 구조 JSON
+  structure Json @db.JsonB
+
+  // 마크다운 페이지용
+  markdown String @db.Text
+
+  // 문서 버전/무결성
+  contentHash String @db.VarChar(64) // 내용 버전 해시 (SHA-256)
+
+  // 통계/요약
+  blockCount        Int?
+  paywallBlockCount Int  @default(0)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  @@map("post_documents")
+}

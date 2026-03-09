@@ -1,0 +1,53 @@
+enum UserFileEventActorType {
+  USER
+  AGENT
+  SYSTEM
+  WORKER
+}
+
+enum UserFileEventType {
+  UPLOAD_REGISTERED // 업로드 요청됨
+  UPLOAD_SUCCEEDED // 업로드 완료됨(원본 저장됨)
+  UPLOAD_FAILED // 업로드 실패(원본 저장 실패)
+
+  PROCESSING_STARTED // 처리 시작됨(변환/파생/썸네일 생성 등)
+  PROCESSING_SUCCEEDED // 처리 성공(사용 가능 상태)
+  PROCESSING_FAILED // 처리 실패(변환/파생/썸네일 생성 등 실패)
+
+  ATTACHED // 어떤 리소스에 첨부됨(메타데이터로 target)
+  DETACHED // 어떤 리소스에서 분리됨(메타데이터로 target)
+  DELETED // 삭제됨
+}
+
+model UserFileEvent {
+  id String @id @default(cuid())
+
+  // 어떤 파일인지
+  fileId String
+  file   UserFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  // 어떤 유저가 관련된 이벤트인지(선택)
+  userId String? @db.VarChar(32)
+  user   User?   @relation(fields: [userId], references: [id])
+
+  // 이벤트 발생 주체 정보(선택)
+  actorType UserFileEventActorType?
+  actorId   String?                 @db.VarChar(32)
+
+  type    UserFileEventType
+  message String?           @db.Text
+
+  // 디버깅/추적
+  requestId String? @db.VarChar(100)
+  jobId     String? @db.VarChar(100)
+  ipAddress String? @db.Inet
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  extra     Json?    @db.JsonB // 추가 정보
+
+  @@index([fileId, createdAt])
+  @@index([userId, createdAt])
+  @@index([actorType, actorId, createdAt])
+  @@index([type, createdAt])
+  @@map("user_file_events")
+}

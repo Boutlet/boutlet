@@ -1,0 +1,50 @@
+enum PostPaywallPurchaseStatus {
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELED
+}
+
+model PostPaywallPurchase {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String? @db.VarChar(32)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  paywallId String      @db.VarChar(32)
+  paywall   PostPaywall @relation(fields: [paywallId], references: [id], onDelete: Cascade)
+
+  optionId String            @db.VarChar(32)
+  option   PostPaywallOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  // 결제 자산/체인
+  network       String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
+  caip          String  @db.VarChar(128) // chain namespace:reference (예: eip155:1)
+  chainId       Int? // 체인 ID (EVM 계열의 경우)
+  tokenSymbol   String  @db.VarChar(20) // ex) "USDC", "USDT"
+  tokenAddress  String? @db.VarChar(120) // 체인별 토큰 주소/민트 주소
+  tokenDecimals Int
+
+  // 가격
+  priceDisplay String @db.VarChar(50) // 표시용 가격 (예: 1.5)
+  priceAtomic  BigInt // 실제 결제 단위 금액 (예: 1500000)
+
+  // 수령자
+  payTo String @db.VarChar(120)
+
+  // 결제 상태/정보
+  txHash String?                   @db.VarChar(120)
+  status PostPaywallPurchaseStatus @default(COMPLETED)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  extra     Json?    @db.JsonB // 추가 정보
+
+  // 릴레이션
+  postPaywallAccesses PostPaywallAccess[]
+
+  @@index([userId, createdAt])
+  @@index([paywallId, createdAt])
+  @@index([optionId, createdAt])
+  @@index([caip, txHash])
+  @@map("post_paywall_purchases")
+}

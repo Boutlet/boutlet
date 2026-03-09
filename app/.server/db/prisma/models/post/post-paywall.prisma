@@ -1,0 +1,56 @@
+enum PostPaywallStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+  DELETED
+}
+
+model PostPaywall {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  postId String @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // 블록 stable key
+  key String @db.VarChar(120)
+
+  // 안내/렌더
+  title       String? @db.VarChar(200)
+  description String? @db.Text
+  preview     Json?   @db.JsonB
+
+  // 실제 유료 블록 구조
+  structure Json   @db.JsonB
+  markdown  String @db.Text // 마크다운 페이지용
+
+  // 버전/무결성 (SHA-256)
+  contentHash String @db.VarChar(64)
+
+  // 공통 판매 정책
+  limitedSaleEnabled Boolean   @default(false) // 판매 수량 제한 여부
+  maxSupply          Int? // 최대 판매 수량 (null이면 무제한)
+  saleEndsAt         DateTime? @db.Timestamptz // 판매 종료 시점 (판매 마감 또는 선착순 마감)
+  reserveSeconds     Int? // 판매 종료 후에도 구매 가능하도록 하는 유예 시간 (초 단위)
+
+  // 상태
+  status PostPaywallStatus @default(ACTIVE)
+
+  // 공통 통계 캐시
+  blockCount      Int?
+  purchaseCount   Int       @default(0)
+  lastPurchasedAt DateTime? @db.Timestamptz
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 릴레이션
+  options   PostPaywallOption[]
+  purchases PostPaywallPurchase[]
+  accesses  PostPaywallAccess[]
+
+  @@unique([postId, key])
+  @@index([postId, status])
+  @@map("post_paywalls")
+}
