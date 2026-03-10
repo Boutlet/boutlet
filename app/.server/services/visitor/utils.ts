@@ -1,108 +1,116 @@
-import sha256 from 'crypto-js/sha256';
 import { UAParser } from 'ua-parser-js';
 
-import { Language } from '~/common/config';
 import { UNKNOWN } from '~/common/constants';
 
 import { fetchIpInfo } from './ipinfo-fetcher';
 
+export const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30분
+
 // * IP 정보 추출
 export const getIp = (request: Request) => {
   const headers = request.headers;
+
   return (
     headers.get('x-forwarded-for')?.split(',')[0].trim() ||
     headers.get('x-real-ip') ||
     headers.get('cf-connecting-ip') ||
     headers.get('x-vercel-forwarded-for') ||
-    headers.get('fastly-client-ip')
+    headers.get('fastly-client-ip') ||
+    '127.0.0.1'
   );
 };
 
-// * 방문자 정보 추출
-export const extractVisitorData = async (
-  request: Request,
-): Promise<{
+export interface ExtractedVisitorSessionRequestData {
   ipAddress: string;
-  fingerprint: string;
   userAgent: string;
-  country?: string;
+
+  countryCode?: string;
+  region?: string;
+  city?: string;
+
   deviceType?: string;
   browserName?: string;
   browserVersion?: string;
   osName?: string;
   osVersion?: string;
-  referrer?: string;
-  landingPage: string;
-  landingSearch?: string;
-  currentPage: string;
-  currentSearch?: string;
+
   acceptLanguage?: string;
-}> => {
-  const ipAddress = getIp(request) ?? '127.0.0.1';
-  const userAgent = request.headers.get('User-Agent');
+  screenResolution?: string;
+
+  referrer?: string;
+  path: string;
+  search?: string;
+}
+
+export const extractVisitorSessionRequestData = async (
+  request: Request,
+): Promise<ExtractedVisitorSessionRequestData> => {
+  const ipAddress = getIp(request);
+  const userAgent = request.headers.get('user-agent') || UNKNOWN;
+
   const url = new URL(request.url);
-  const landingPage = url.pathname;
-  const landingSearch = url.search;
-  const referrer = request.headers.get('Referer') || request.headers.get('Referrer');
-  const acceptLanguage = request.headers.get('accept-language');
-  const { country_code } = await fetchIpInfo(ipAddress);
-  if (!userAgent) {
-    const fingerprint = sha256(ipAddress).toString();
-    return {
-      ipAddress,
-      fingerprint,
-      userAgent: UNKNOWN,
-      country: country_code,
-      referrer,
-      landingPage,
-      landingSearch,
-      currentPage: landingPage,
-      currentSearch: landingSearch,
-      acceptLanguage,
-    };
-  }
-  const { browser, os, device } = UAParser(userAgent);
-  const fingerprint = sha256(ipAddress + browser.name + os.name).toString();
+  const path = url.pathname;
+  const search = url.search || '';
+
+  const referrer =
+    request.headers.get('referer') || request.headers.get('referrer') || undefined;
+
+  const acceptLanguage = request.headers.get('accept-language') || undefined;
+
+  // 브라우저에서 직접 보내줘야 서버가 알 수 있음
+  // 예: 클라이언트 fetch 시 x-screen-resolution: 1920x1080
+  const screenResolution =
+    request.headers.get('x-screen-resolution') ||
+    (request.headers.get('sec-ch-viewport-width') &&
+      request.headers.get('sec-ch-viewport-height'))
+      ? `${request.headers.get('sec-ch-viewport-width')}x${request.headers.get('sec-ch-viewport-height')}`
+      : undefined;
+
+  const ipInfo = await fetchIpInfo(ipAddress).catch(() => null);
+
+  const parsed = UAParser(userAgent);
+  const browser = parsed.browser;
+  const os = parsed.os;
+  const device = parsed.device;
 
   return {
     ipAddress,
-    fingerprint,
     userAgent,
-    country: country_code,
-    // NOTE: 데스크탑은 UAParser가 판별하지 않으므로 기본 값
+
+    countryCode: ipInfo?.country_code ?? undefined,
+    region: ipInfo?.region ?? undefined,
+    city: ipInfo?.city ?? undefined,
+
     deviceType: device.type ?? 'desktop',
-    browserName: browser.name,
-    browserVersion: browser.version,
-    osName: os.name,
-    osVersion: os.version,
-    referrer,
-    landingPage,
-    landingSearch,
-    currentPage: landingPage,
-    currentSearch: landingSearch,
+    browserName: browser.name ?? undefined,
+    browserVersion: browser.version ?? undefined,
+    osName: os.name ?? undefined,
+    osVersion: os.version ?? undefined,
+
     acceptLanguage,
+    screenResolution,
+
+    referrer,
+    path,
+    search,
   };
 };
 
-// * 방문자 접속 페이지 정보 추출
-export const extractVisitorPageData = (request: Request) => {
-  const url = new URL(request.url);
-  const currentPage = url.pathname;
-  const currentSearch = url.search;
-  return {
-    currentPage,
-    currentSearch,
-  };
-};
-
-// * 게스트 랜덤 이름 생성
-export const generateRandomName = (lang: Language = Language.EN) => {
-  const names = {
-    en: ['Bit', 'Ether', 'Block', 'Crypto', 'Geni'],
-    ko: ['비트', '이더', '블록', '아모', '지니'],
-    ja: ['ビット', 'イーサ', 'ブロック', 'クリプト', 'ジーニー'],
-  };
-  const randomIndex = Math.floor(Math.random() * names[lang].length);
-  const randomNum = Math.floor(Math.random() * 90) + 10;
-  return names[lang][randomIndex] + randomNum;
+/**
+ * 같은 쿠키의 세션이라도
+ * 완전히 다른 IP/UA 조합이면 새 세션으로 보는 보수적 정책
+ */
+export const isSameVisitorContext = (
+  session: {
+    ipAddress: string;
+    userAgent: string;
+  },
+  current: {
+    ipAddress: string;
+    userAgent: string;
+  },
+) => {
+  return (
+    session.ipAddress === current.ipAddress && session.userAgent === current.userAgent
+  );
 };

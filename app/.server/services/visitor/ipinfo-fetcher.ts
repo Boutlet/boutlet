@@ -1,5 +1,5 @@
 import { env } from '~/.server/lib/utils';
-import { fetchJson } from '~/lib/utils';
+import { safeFetch } from '~/lib/fetch';
 
 const IPINFO_BASE_URL = 'https://api.ipinfo.io/lite';
 const IPINFO_TOKEN = env('IPINFO_TOKEN');
@@ -15,18 +15,34 @@ interface IpInfoResponse {
   continent: string;
 }
 
-export const fetchIpInfo = async (ip: string) => {
-  const data = await fetchJson(`${IPINFO_BASE_URL}/${ip}?token=${IPINFO_TOKEN}`);
+function getErrorMessage(error: unknown): string | undefined {
+  if (typeof error === 'string') return error;
 
-  if (data.error) {
-    if (typeof data.error === 'string') {
-      throw new Error(data.error);
-    }
-    if (typeof data.error?.message === 'string') {
-      throw new Error(data.error.message);
-    }
-    throw new Error('Failed to fetch IP info');
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
+    return error.message;
   }
 
-  return data as IpInfoResponse;
+  return undefined;
+}
+
+export const fetchIpInfo = async (ip: string) => {
+  const response = await safeFetch<
+    IpInfoResponse,
+    { error: string | { message: string } }
+  >(`${IPINFO_BASE_URL}/${ip}?token=${IPINFO_TOKEN}`);
+  if (response.ok === false) {
+    const message =
+      getErrorMessage(response.error) ??
+      getErrorMessage(response.cause) ??
+      response.rawText ??
+      'Failed to fetch IP info';
+    throw new Error(message);
+  }
+
+  return response.data;
 };

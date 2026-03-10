@@ -1,71 +1,34 @@
 import { nanoid } from 'nanoid';
 
-import { DAY } from '~/common/constants';
-
 import { delRedis, getRedisJson, RedisDB, setRedisJson } from '../lib/redis';
 import {
   USER_SESSION_REFRESH_MIN_SEC,
   USER_SESSION_TTL_SEC,
   userSessionCookie,
-  visitorSessionCookie,
 } from './cookie.service';
-
-// * 접속자 세션
-export interface VisitorSessionValue {
-  id: string;
-}
-
-export const visitorSession = async (request: Request) => {
-  const sessionCookie = await visitorSessionCookie(request);
-  let sessionId = sessionCookie.sessionId;
-  let visitor = sessionId
-    ? await getRedisJson<VisitorSessionValue>(sessionId, RedisDB.SESSION)
-    : null;
-  if (sessionId && !visitor) sessionId = null; // 세션이 없으면 초기화
-
-  return {
-    getVisitor: () => visitor,
-    setVisitor: async (newVisitor: VisitorSessionValue) => {
-      if (!sessionId) sessionId = nanoid();
-      await setRedisJson(sessionId, newVisitor, {
-        db: RedisDB.SESSION,
-        expire: 30 * DAY,
-      });
-      visitor = newVisitor;
-      return visitor;
-    },
-    commitVisitor: () => sessionCookie.setSessionId(sessionId),
-  };
-};
-
-export const visitorIdFromSession = async (request: Request) => {
-  const visitor = (await visitorSession(request))?.getVisitor();
-  return visitor ? visitor.id : null;
-};
 
 // * 유저 세션
 export interface UserSessionValue {
   id: string;
-  visitorId: string;
-  extendedAt: number;
+  refreshedAt: number;
 }
 
 export const userSession = async (request: Request) => {
   const sessionCookie = await userSessionCookie(request);
-  let sessionId = sessionCookie.sessionId;
-  let user = sessionId
-    ? await getRedisJson<UserSessionValue>(sessionId, RedisDB.SESSION)
+  let sessionKey = sessionCookie.sessionKey;
+  let sessionValue = sessionKey
+    ? await getRedisJson<UserSessionValue>(sessionKey, RedisDB.SESSION)
     : null;
-  if (sessionId && !user) sessionId = null; // 세션이 없으면 초기화
+  if (sessionKey && !sessionValue) sessionKey = null; // 세션이 없으면 초기화
 
   // 세션 연장 로직
   let shouldSetCookie = false;
-  if (sessionId && user) {
+  if (sessionKey && sessionValue) {
     const now = Date.now();
-    const extendedAt = user.extendedAt ?? 0;
-    if (now - extendedAt >= USER_SESSION_REFRESH_MIN_SEC * 1000) {
-      user = { ...user, extendedAt: now };
-      await setRedisJson(sessionId, user, {
+    const refreshedAt = sessionValue.refreshedAt ?? 0;
+    if (now - refreshedAt >= USER_SESSION_REFRESH_MIN_SEC * 1000) {
+      sessionValue = { ...sessionValue, refreshedAt: now };
+      await setRedisJson(sessionKey, sessionValue, {
         db: RedisDB.SESSION,
         expire: USER_SESSION_TTL_SEC,
       });
@@ -74,35 +37,35 @@ export const userSession = async (request: Request) => {
   }
 
   return {
-    getUser: () => user,
-    setUser: async (newUser: Omit<UserSessionValue, 'extendedAt'>) => {
-      if (!sessionId) sessionId = nanoid();
+    getSession: () => sessionValue,
+    setSession: async (newUser: Omit<UserSessionValue, 'refreshedAt'>) => {
+      if (!sessionKey) sessionKey = nanoid();
       const now = Date.now();
-      const value: UserSessionValue = { ...newUser, extendedAt: now };
-      await setRedisJson(sessionId, value, {
+      const value: UserSessionValue = { ...newUser, refreshedAt: now };
+      await setRedisJson(sessionKey, value, {
         db: RedisDB.SESSION,
         expire: USER_SESSION_TTL_SEC,
       });
-      user = value;
+      sessionValue = value;
       shouldSetCookie = true;
-      return user;
+      return sessionValue;
     },
-    commitUser: () =>
-      shouldSetCookie && sessionId ? sessionCookie.setSessionId(sessionId) : null,
+    commitSession: () =>
+      shouldSetCookie && sessionKey ? sessionCookie.setSessionKey(sessionKey) : null,
   };
 };
 
 export const userIdFromSession = async (request: Request) => {
-  const user = (await userSession(request))?.getUser();
+  const user = (await userSession(request))?.getSession();
   return user ? user.id : null;
 };
 
 export const clearUserSession = async (request: Request) => {
   const sessionCookie = await userSessionCookie(request);
-  const sessionId = sessionCookie.sessionId;
-  if (sessionId) {
+  const sessionKey = sessionCookie.sessionKey;
+  if (sessionKey) {
     // Redis 세션 삭제
-    await delRedis(sessionId, RedisDB.SESSION);
+    await delRedis(sessionKey, RedisDB.SESSION);
   }
-  return sessionCookie.clearSessionId();
+  return sessionCookie.clearSessionKey();
 };

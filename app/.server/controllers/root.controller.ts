@@ -11,7 +11,7 @@ import {
 } from '../services/cookie.service';
 import { getAllExchangeRates } from '../services/exchanges/tickers.service';
 import { getGlobalInitData } from '../services/global/global-init.service';
-import { visit } from '../services/visitor/visitor.service';
+import { visit } from '../services/visitor/visitor-session.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   // async 데이터
@@ -24,7 +24,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     { currency },
     { sideBar },
     { cryptoTicker },
-    { visitor, user, headers, recentlyAiChats },
+    { user, headers },
     rates,
   ] = await Promise.all([
     localize(request, 'common'),
@@ -51,9 +51,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
       currency,
       sideBar,
       cryptoTicker,
-      visitor,
       user,
-      recentlyAiChats,
       rates,
       awsCfDomainUrl,
       cookie: request.headers.get('cookie') ?? '',

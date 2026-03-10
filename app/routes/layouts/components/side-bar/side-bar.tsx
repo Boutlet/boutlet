@@ -25,7 +25,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
-import type { AiType } from '~/hooks/use-ai/types/ai';
 import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { ResizeHandle } from '~/hooks/use-resizable';
@@ -47,7 +46,6 @@ interface Props {
   panelWidth: number;
   isResizing: boolean;
   onResize: (e: MouseEvent) => void;
-  ai: AiType;
   feed: FeedType;
   alerts: AlertsType;
 }
@@ -60,7 +58,6 @@ export default memo(function SideBar({
   panelWidth,
   isResizing,
   onResize,
-  // ai,
   feed,
   alerts,
 }: Props) {

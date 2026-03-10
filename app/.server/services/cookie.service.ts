@@ -207,40 +207,17 @@ export const cryptoTickerCookie = async (request: Request) => {
   };
 };
 
-// * 방문 체크 쿠키
-export const visitedCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.visited;
-  let value: boolean | null = null;
-  if (signedValue) {
-    value = verifySignedCookie(signedValue, env('SESSION_SECRET')) === 'true';
-  }
-  return {
-    visited: value,
-    setVisited: (newValue: boolean) => {
-      const signedValue = signCookie(newValue.toString(), env('SESSION_SECRET'));
-      return cookie.serialize('visited', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 60 * 60 * 12, // 12시간(초단위) 뒤 만료
-      });
-    },
-  };
-};
-
 // * 방문자 세션 쿠키
 export const visitorSessionCookie = async (request: Request) => {
   const cookies = cookie.parse(request.headers.get('Cookie') || '');
   const signedValue = cookies.visitor;
-  let sessionId: string | null = null;
+  let sessionKey: string | null = null;
   if (signedValue) {
-    sessionId = verifySignedCookie(signedValue, env('SESSION_SECRET'));
+    sessionKey = verifySignedCookie(signedValue, env('SESSION_SECRET'));
   }
   return {
-    sessionId,
-    setSessionId: (newValue: string) => {
+    sessionKey,
+    setSessionKey: (newValue: string) => {
       const signedValue = signCookie(newValue, env('SESSION_SECRET'));
       return cookie.serialize('visitor', signedValue, {
         secure: env('NODE_ENV') === 'production',
@@ -248,6 +225,15 @@ export const visitorSessionCookie = async (request: Request) => {
         httpOnly: true,
         path: '/',
         maxAge: 60 * 60 * 24 * 30, // 30일 유지
+      });
+    },
+    clearSessionKey: () => {
+      return cookie.serialize('visitor', '', {
+        secure: env('NODE_ENV') === 'production',
+        sameSite: 'lax',
+        httpOnly: true,
+        path: '/',
+        maxAge: 0,
       });
     },
   };
@@ -260,13 +246,13 @@ export const USER_SESSION_REFRESH_MIN_SEC = 60 * 60 * 24; // 24시간
 export const userSessionCookie = async (request: Request) => {
   const cookies = cookie.parse(request.headers.get('Cookie') || '');
   const signedValue = cookies.user;
-  let sessionId: string | null = null;
+  let sessionKey: string | null = null;
   if (signedValue) {
-    sessionId = verifySignedCookie(signedValue, env('SESSION_SECRET'));
+    sessionKey = verifySignedCookie(signedValue, env('SESSION_SECRET'));
   }
   return {
-    sessionId,
-    setSessionId: (newValue: string) => {
+    sessionKey,
+    setSessionKey: (newValue: string) => {
       const signedValue = signCookie(newValue, env('SESSION_SECRET'));
       return cookie.serialize('user', signedValue, {
         secure: env('NODE_ENV') === 'production',
@@ -276,7 +262,7 @@ export const userSessionCookie = async (request: Request) => {
         maxAge: USER_SESSION_TTL_SEC,
       });
     },
-    clearSessionId: () => {
+    clearSessionKey: () => {
       return cookie.serialize('user', '', {
         secure: env('NODE_ENV') === 'production',
         sameSite: 'lax',

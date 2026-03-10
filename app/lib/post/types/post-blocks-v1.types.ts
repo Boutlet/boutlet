@@ -1,0 +1,167 @@
+export type PostDocumentV1 = {
+  version: 1;
+  blocks: PostBlock[];
+};
+
+export type BlockBase = {
+  id: string;
+  type:
+    | 'paragraph'
+    | 'heading'
+    | 'quote'
+    | 'code'
+    | 'list'
+    | 'image'
+    | 'video'
+    | 'divider'
+    | 'html'
+    | 'table'
+    | 'embed'
+    | 'paywall';
+  props?: {
+    textAlign?: 'left' | 'center' | 'right' | 'justify';
+    width?: number;
+  };
+};
+
+export type InlineMark = {
+  bold?: true;
+  italic?: true;
+  underline?: true;
+  strike?: true;
+  code?: true;
+};
+
+export type InlineStyle = {
+  textColor?: string;
+  backgroundColor?: string;
+};
+
+export type InlineNode =
+  | {
+      type: 'text';
+      text: string;
+      marks?: InlineMark;
+      style?: InlineStyle;
+    }
+  | {
+      type: 'link';
+      href: string;
+      title?: string;
+      children: InlineNode[];
+    }
+  | {
+      type: 'mention';
+      userId?: string;
+      handle: string;
+      label?: string;
+    }
+  | {
+      type: 'br';
+    };
+
+export type ParagraphBlock = BlockBase & {
+  type: 'paragraph';
+  content: InlineNode[];
+};
+
+export type HeadingBlock = BlockBase & {
+  type: 'heading';
+  level: 1 | 2 | 3 | 4 | 5 | 6;
+  content: InlineNode[];
+  anchorId?: string;
+};
+
+export type QuoteBlock = BlockBase & {
+  type: 'quote';
+  content: InlineNode[];
+  cite?: string;
+};
+
+export type CodeBlock = BlockBase & {
+  type: 'code';
+  language?: string;
+  code: string;
+  filename?: string;
+};
+
+export type DividerBlock = BlockBase & {
+  type: 'divider';
+};
+
+export type ListKind = 'bullet' | 'ordered' | 'check';
+
+export type ListItem = {
+  id: string;
+  content: InlineNode[];
+  checked?: boolean;
+  children?: ListItem[];
+};
+
+export type ListBlock = BlockBase & {
+  type: 'list';
+  kind: ListKind;
+  start?: number;
+  tight?: boolean;
+  items: ListItem[];
+};
+
+export type TableBlock = BlockBase & {
+  type: 'table';
+  headers?: string[];
+  rows: string[][];
+  caption?: InlineNode[];
+};
+
+export type HtmlBlock = BlockBase & {
+  type: 'html';
+  html: string;
+};
+
+export type EmbedBlock = BlockBase & {
+  type: 'embed';
+  provider: 'x' | 'youtube' | 'instagram' | 'custom';
+  url?: string;
+  html?: string;
+  title?: string;
+  width?: number;
+  height?: number;
+};
+
+export type ImageBlock = BlockBase & {
+  type: 'image';
+  fileId: string;
+  alt?: string;
+  caption?: InlineNode[];
+  align?: 'left' | 'center' | 'right' | 'stretch';
+};
+
+export type VideoBlock = BlockBase & {
+  type: 'video';
+  fileId: string;
+  caption?: InlineNode[];
+  autoplay?: boolean;
+  loop?: boolean;
+  muted?: boolean;
+  controls?: boolean;
+};
+
+export type PaywallBlock = BlockBase & {
+  type: 'paywall';
+  key: string;
+  preview?: InlineNode[];
+};
+
+export type PostBlock =
+  | ParagraphBlock
+  | HeadingBlock
+  | QuoteBlock
+  | ListBlock
+  | CodeBlock
+  | ImageBlock
+  | VideoBlock
+  | DividerBlock
+  | HtmlBlock
+  | TableBlock
+  | EmbedBlock
+  | PaywallBlock;

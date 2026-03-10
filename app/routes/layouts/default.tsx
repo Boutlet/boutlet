@@ -10,7 +10,6 @@ import {
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
 import useAgent from '~/hooks/use-agent/use-agent';
-import useAi from '~/hooks/use-ai/use-ai';
 import useAlerts from '~/hooks/use-alerts/use-alerts';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
@@ -112,7 +111,6 @@ export default function DefaultLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isResizing]);
 
-  const ai = useAi();
   useAgent();
   const feed = useFeed();
   const alerts = useAlerts();
@@ -211,7 +209,6 @@ export default function DefaultLayout() {
           <MobileBar
             tab={tab}
             onTabChange={handleTabChange}
-            ai={ai}
             feed={feed}
             alerts={alerts}
           />
@@ -224,7 +221,6 @@ export default function DefaultLayout() {
             panelWidth={width}
             isResizing={isResizing}
             onResize={handleMouseDown}
-            ai={ai}
             feed={feed}
             alerts={alerts}
           />

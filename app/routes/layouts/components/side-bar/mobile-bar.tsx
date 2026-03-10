@@ -13,7 +13,6 @@ import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
 import LazyImage from '~/components/ui/lazy-image';
-import type { AiType } from '~/hooks/use-ai/types/ai';
 import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { useLanguage } from '~/hooks/use-language';
@@ -60,7 +59,6 @@ const HOME_WIDTH = {
 interface Props {
   tab: SideBarTab | null;
   onTabChange: (tab: SideBarTab | null) => void;
-  ai: AiType;
   feed: FeedType;
   alerts: AlertsType;
 }
