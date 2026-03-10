@@ -3,6 +3,7 @@
 import { XIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import type { HandledError } from '~/common/types/common.types';
 import LoadingDotsPulse from '~/components/motion/loading-dots-pulse';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -27,11 +28,11 @@ export default function AgentGenContent() {
 
   const fetchPrompt = async (prompt: string, style: string, size: string) => {
     const query = formatQuery({ prompt, style, size });
-    const result = await safeFetch<{ imageUrl: string }, { message: string }>(
+    const result = await safeFetch<{ imageUrl: string }, HandledError>(
       `/agent-tmp/prompt/gen-content?${query}`,
     );
     if (result.ok === false) {
-      return console.error(result.error.message);
+      return console.error(result.data.error.message);
     }
     return result.data;
   };

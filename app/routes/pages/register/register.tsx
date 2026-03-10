@@ -14,6 +14,7 @@ import {
   START_LETTER_REGEX,
   USER_NAME_REGEX,
 } from '~/common/regex';
+import type { HandledError } from '~/common/types/common.types';
 import Logo from '~/components/svg/logo.svg?react';
 import Google from '~/components/svg/oauth/google.svg?react';
 import Naver from '~/components/svg/oauth/naver.svg?react';
@@ -32,7 +33,8 @@ import MarkDown from '~/components/ui/mark-down';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
 import { useToast } from '~/hooks/use-toast';
-import { debounce, fetchJson, formatQuery } from '~/lib/utils';
+import { safeFetch } from '~/lib/fetch';
+import { debounce, formatQuery } from '~/lib/utils';
 
 import TermsDialog from './components/terms-dialog';
 
@@ -159,36 +161,27 @@ export default function RegisterPage() {
     }
     const query = formatQuery({ handle });
     try {
-      const result = await fetchJson<{
-        available?: boolean;
-        message?: string;
-        path?: string;
-      }>(`/api/register/handle?${query}`);
-      if (result.available === false) {
-        return ValidityStatus.ALREADY_TAKEN;
-      }
-      if (result.message) {
-        if (result.message.startsWith('must NOT have fewer than')) {
+      const response = await safeFetch<{ available?: boolean }, HandledError>(
+        `/api/register/handle?${query}`,
+      );
+      if (response.ok === false) {
+        const message = response.data?.error?.message || ValidityStatus.UNKNOWN_ERROR;
+        if (message.startsWith('must NOT have fewer than')) {
           return ValidityStatus.TOO_SHORT;
-        }
-        if (result.message.startsWith('must NOT have more than')) {
+        } else if (message.startsWith('must NOT have more than')) {
           return ValidityStatus.TOO_LONG;
-        }
-        if (result.message.startsWith('must match pattern')) {
+        } else if (message.startsWith('must match pattern')) {
           return ValidityStatus.PATTERN_MISMATCH;
         }
-        if (result.message === 'must start with a letter') {
-          return ValidityStatus.START_WITH_LETTER;
-        }
-        if (result.message === 'must not contain consecutive underscores') {
-          return 'mustNotContainConsecutiveUnderscores';
-        }
-        return ValidityStatus.CUSTOM_ERROR;
+        return message;
+      }
+      if (response.data.available === false) {
+        return ValidityStatus.ALREADY_TAKEN;
       }
       return null;
     } catch (error: any) {
       console.error(error);
-      return ValidityStatus.CUSTOM_ERROR;
+      return ValidityStatus.UNKNOWN_ERROR;
     }
   };
 
@@ -196,6 +189,12 @@ export default function RegisterPage() {
   const toast = useToast();
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
     if ('error' in data) {
+      if (data.error.message === 'this handle is not allowed') {
+        return toast.add({
+          description: t.toast.notAllowedHandle,
+          type: 'error',
+        });
+      }
       toast.add({
         description: t.toast.mustValid,
         type: 'error',
@@ -331,7 +330,7 @@ export default function RegisterPage() {
                         <FieldError>{t.invalid.name.mustStartWithLetter}</FieldError>
                       );
                     default:
-                      return null;
+                      return <FieldError>{status.error}</FieldError>;
                   }
                 }}
               </FieldValidity>
@@ -375,7 +374,7 @@ export default function RegisterPage() {
                       return (
                         <FieldError>{t.invalid.handle.mustStartWithLetter}</FieldError>
                       );
-                    case 'mustNotContainConsecutiveUnderscores':
+                    case ValidityStatus.MUST_NOT_CONTAIN_CONSECUTIVE_UNDERSCORES:
                       return (
                         <FieldError>
                           {t.invalid.handle.mustNotContainConsecutiveUnderscores}
@@ -384,7 +383,7 @@ export default function RegisterPage() {
                     case ValidityStatus.ALREADY_TAKEN:
                       return <FieldError>{t.invalid.handle.alreadyTaken}</FieldError>;
                     default:
-                      return null;
+                      return <FieldError>{status.error}</FieldError>;
                   }
                 }}
               </FieldValidity>

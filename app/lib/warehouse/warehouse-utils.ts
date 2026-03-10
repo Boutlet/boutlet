@@ -11,6 +11,6 @@ export const WAREHOUSE_HEADERS = {
 
 export const handleWarehouseError = (errorResponse: FetchJsonErr<any>) => {
   throw new Error(
-    `Warehouse API Error: ${errorResponse.error?.message || errorResponse.cause || 'Unknown error'}`,
+    `Warehouse API Error: ${errorResponse.data?.message || errorResponse.cause || 'Unknown error'}`,
   );
 };

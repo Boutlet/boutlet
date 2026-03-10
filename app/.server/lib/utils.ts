@@ -4,7 +4,7 @@ import utc from 'dayjs/plugin/utc';
 import type { ExtendedJSONSchema } from 'json-schema-to-ts';
 import { data, type Params } from 'react-router';
 
-import type { ServerException } from '~/common/types/common.types';
+import type { HandledError } from '~/common/types/common.types';
 import type { DataWithResponseInit, ToJson } from '~/common/types/serialize.types';
 import ajv from '~/lib/ajv';
 
@@ -112,9 +112,7 @@ export const jsonify = <T = any>(data: T) => {
 
 // * 서버사이드 예외 처리 함수
 // NOTE: HttpException 및 일반 Error 인스턴스를 구분하여 `ServerException` 타입의 일관된 응답 생성
-export const handleServerError = (
-  error: unknown,
-): DataWithResponseInit<{ error: ServerException }> => {
+export const handleServerError = (error: unknown): DataWithResponseInit<HandledError> => {
   if (error instanceof HttpException) {
     return data(
       {

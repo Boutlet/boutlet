@@ -18,6 +18,7 @@ import {
 import { userSession } from '~/.server/services/session.service';
 import { registerUser } from '~/.server/services/users/user-register.service';
 import { getVisitorSession } from '~/.server/services/visitor/visitor-session.service';
+import { ValidityStatus } from '~/common/constants';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
   NO_CONSECUTIVE_UNDERSCORES,
@@ -68,13 +69,13 @@ export const checkHandleLoader = async ({ request }: LoaderFunctionArgs) => {
     handle = handle.toLowerCase();
     // 추가 유효성 검사
     if (!START_WITH_EN_LETTER.test(handle)) {
-      return { message: 'must start with a letter', path: 'handle' };
+      throw new InvalidException(ValidityStatus.START_WITH_LETTER, 'handle');
     }
     if (NO_CONSECUTIVE_UNDERSCORES.test(handle)) {
-      return {
-        message: 'must not contain consecutive underscores',
-        path: 'handle',
-      };
+      throw new InvalidException(
+        ValidityStatus.MUST_NOT_CONTAIN_CONSECUTIVE_UNDERSCORES,
+        'handle',
+      );
     }
     const existingUser = await prisma.user.findUnique({
       where: { handle },

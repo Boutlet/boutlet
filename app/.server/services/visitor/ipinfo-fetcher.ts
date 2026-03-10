@@ -37,7 +37,7 @@ export const fetchIpInfo = async (ip: string) => {
   >(`${IPINFO_BASE_URL}/${ip}?token=${IPINFO_TOKEN}`);
   if (response.ok === false) {
     const message =
-      getErrorMessage(response.error) ??
+      getErrorMessage(response.data) ??
       getErrorMessage(response.cause) ??
       response.rawText ??
       'Failed to fetch IP info';

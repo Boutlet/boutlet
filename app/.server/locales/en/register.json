@@ -25,6 +25,7 @@
   "toast": {
     "mustWrite": "Please fill out all fields.",
     "mustValid": "Please fill out all fields correctly.",
-    "mustAcceptTerms": "You must accept the Terms of Service and Privacy Policy to register."
+    "mustAcceptTerms": "You must accept the Terms of Service and Privacy Policy to register.",
+    "notAllowedHandle": "This handle is not allowed. Please choose a different one."
   }
 }

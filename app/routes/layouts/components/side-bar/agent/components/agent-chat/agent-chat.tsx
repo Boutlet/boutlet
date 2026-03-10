@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import type { HandledError } from '~/common/types/common.types';
 import LoadingDotsPulse from '~/components/motion/loading-dots-pulse';
 import { Avatar } from '~/components/ui/avatar';
 import { ScrollArea } from '~/components/ui/scroll-area';
@@ -20,11 +21,11 @@ export default function AgentChat() {
 
   const fetchPrompt = async (prompt: string) => {
     const query = formatQuery({ prompt, agentId: store.agent.id });
-    const result = await safeFetch<{ message: string }, { message: string }>(
+    const result = await safeFetch<{ message: string }, HandledError>(
       `/agent-tmp/prompt/chat?${query}`,
     );
     if (result.ok === false) {
-      return console.error(result.error.message);
+      return console.error(result.data.error.message);
     }
     return result.data;
   };

@@ -42,9 +42,9 @@ export const agentPromptChatLoader = async ({ request }: LoaderFunctionArgs) => 
         }),
       });
       if (response.ok === false) {
-        console.error('API Error:', response.error);
+        console.error('API Error:', response.data);
         throw new Error(
-          (response.error as any)?.message || 'Failed to fetch agent response',
+          (response.data as any)?.message || 'Failed to fetch agent response',
         );
       }
 
@@ -76,9 +76,9 @@ export const agentPromptChatLoader = async ({ request }: LoaderFunctionArgs) => 
         },
       );
       if (response.ok === false) {
-        console.error('API Error:', response.error);
+        console.error('API Error:', response.data);
         throw new Error(
-          (response.error as any)?.message || 'Failed to fetch agent response',
+          (response.data as any)?.message || 'Failed to fetch agent response',
         );
       }
 
@@ -115,9 +115,9 @@ export const agentPromptGenContentLoader = async ({ request }: LoaderFunctionArg
       },
     );
     if (response.ok === false) {
-      console.error('API Error:', response.error);
+      console.error('API Error:', response.data);
       throw new Error(
-        (response.error as any)?.message || 'Failed to fetch agent response',
+        (response.data as any)?.message || 'Failed to fetch agent response',
       );
     }
 
