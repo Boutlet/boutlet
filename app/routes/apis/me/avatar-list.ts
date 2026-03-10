@@ -1,3 +1,3 @@
-import { avatarList } from '~/.server/controllers/users/me.controller';
+// import { avatarList } from '~/.server/controllers/users/me.controller';
 
-export const loader = avatarList;
+// export const loader = avatarList;
