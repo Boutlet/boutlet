@@ -1,3 +1,4 @@
+import type { JsonValue as PrismaJsonValue } from '@prisma/client/runtime/client';
 import type { ObjectId } from 'mongoose';
 
 // * Serialized 직렬화 타입 추론
@@ -33,34 +34,37 @@ export type Serialized<T> =
       : // ? ObjectId는 ArrayBufferView로 반환
         T extends ObjectId
         ? ArrayBufferView
-        : // 함수는 직렬화 불가 -> undefined
-          T extends (...args: any[]) => unknown
-          ? undefined
-          : // Promise / Map / Set 재귀 처리
-            T extends Promise<infer U>
-            ? Promise<Serialized<U>>
-            : T extends Map<infer K, infer V>
-              ? Map<Serialized<K>, Serialized<V>>
-              : T extends ReadonlyMap<infer K, infer V>
-                ? ReadonlyMap<Serialized<K>, Serialized<V>>
-                : T extends Set<infer U>
-                  ? Set<Serialized<U>>
-                  : T extends ReadonlySet<infer U>
-                    ? ReadonlySet<Serialized<U>>
-                    : // Tuple / Array 재귀 처리
-                      T extends []
-                      ? []
-                      : T extends readonly [infer F, ...infer R]
-                        ? [Serialized<F>, ...{ [I in keyof R]: Serialized<R[I]> }]
-                        : T extends Array<infer U>
-                          ? Array<Serialized<U>>
-                          : T extends ReadonlyArray<infer U>
-                            ? ReadonlyArray<Serialized<U>>
-                            : // Object(Record) 재귀 처리
-                              T extends Record<PropertyKey, any>
-                              ? { [K in keyof T]: Serialized<T[K]> }
-                              : // 나머지는 직렬화 불가
-                                undefined;
+        : // ? Prisma JSON 타입은 any로 처리
+          T extends PrismaJsonValue
+          ? any
+          : // 함수는 직렬화 불가 -> undefined
+            T extends (...args: any[]) => unknown
+            ? undefined
+            : // Promise / Map / Set 재귀 처리
+              T extends Promise<infer U>
+              ? Promise<Serialized<U>>
+              : T extends Map<infer K, infer V>
+                ? Map<Serialized<K>, Serialized<V>>
+                : T extends ReadonlyMap<infer K, infer V>
+                  ? ReadonlyMap<Serialized<K>, Serialized<V>>
+                  : T extends Set<infer U>
+                    ? Set<Serialized<U>>
+                    : T extends ReadonlySet<infer U>
+                      ? ReadonlySet<Serialized<U>>
+                      : // Tuple / Array 재귀 처리
+                        T extends []
+                        ? []
+                        : T extends readonly [infer F, ...infer R]
+                          ? [Serialized<F>, ...{ [I in keyof R]: Serialized<R[I]> }]
+                          : T extends Array<infer U>
+                            ? Array<Serialized<U>>
+                            : T extends ReadonlyArray<infer U>
+                              ? ReadonlyArray<Serialized<U>>
+                              : // Object(Record) 재귀 처리
+                                T extends Record<PropertyKey, any>
+                                ? { [K in keyof T]: Serialized<T[K]> }
+                                : // 나머지는 직렬화 불가
+                                  undefined;
 
 // * JSON 직렬화 타입 추론 (Jsonify)
 // NOTE: Serializable하지 않은 타입은 loader와 action 함수에서 반환 시 타입 유실 발생하므로,
@@ -96,39 +100,42 @@ type ToJsonValue<T, D extends number> = D extends 0
     ? T // primitives
     : T extends undefined
       ? undefined
-      : // ? ObjectId는 문자열로 변환
+      : // ? ObjectId는 string으로 반환
         T extends ObjectId
         ? string
-        : // JSON 불가
-          T extends bigint | symbol | ((...args: any[]) => any)
-          ? undefined
-          : T extends ArrayBuffer | ArrayBufferView
+        : // ? Prisma JSON 타입은 any로 처리
+          T extends PrismaJsonValue
+          ? any
+          : // JSON 불가
+            T extends bigint | symbol | ((...args: any[]) => any)
             ? undefined
-            : T extends Map<any, any> | Set<any>
+            : T extends ArrayBuffer | ArrayBufferView
               ? undefined
-              : // 기본 ToJSON 메소드 변환
-                T extends Date
-                ? string
-                : T extends URL
+              : T extends Map<any, any> | Set<any>
+                ? undefined
+                : // 기본 ToJSON 메소드 변환
+                  T extends Date
                   ? string
-                  : T extends RegExp
+                  : T extends URL
                     ? string
-                    : T extends Error
-                      ? { name: string; message: string; stack?: string }
-                      : // Promise는 내부만 변환
-                        T extends Promise<infer U>
-                        ? Promise<ToJsonValue<U, Prev[D] & number>>
-                        : // 배열/튜플
-                          T extends readonly any[]
-                          ? { [K in keyof T]: ToJsonArrayElem<T[K], Prev[D] & number> }
-                          : T extends Array<infer U>
-                            ? Array<ToJsonArrayElem<U, Prev[D] & number>>
-                            : T extends ReadonlyArray<infer U>
-                              ? ReadonlyArray<ToJsonArrayElem<U, Prev[D] & number>>
-                              : // object
-                                T extends Record<string, any>
-                                ? ToJsonObject<T, Prev[D] & number>
-                                : undefined;
+                    : T extends RegExp
+                      ? string
+                      : T extends Error
+                        ? { name: string; message: string; stack?: string }
+                        : // Promise는 내부만 변환
+                          T extends Promise<infer U>
+                          ? Promise<ToJsonValue<U, Prev[D] & number>>
+                          : // 배열/튜플
+                            T extends readonly any[]
+                            ? { [K in keyof T]: ToJsonArrayElem<T[K], Prev[D] & number> }
+                            : T extends Array<infer U>
+                              ? Array<ToJsonArrayElem<U, Prev[D] & number>>
+                              : T extends ReadonlyArray<infer U>
+                                ? ReadonlyArray<ToJsonArrayElem<U, Prev[D] & number>>
+                                : // object
+                                  T extends Record<string, any>
+                                  ? ToJsonObject<T, Prev[D] & number>
+                                  : undefined;
 
 // JsonValue 형태로
 export type ToJson<T, Depth extends number = 7> =
@@ -145,6 +152,76 @@ export declare class DataWithResponseInit<D> {
   init: ResponseInit | null;
   constructor(data: D, init?: ResponseInit);
 }
+
+// * Safe JSON 타입 추론
+type ToSafeJsonArrayElem<T, D extends number> =
+  ToSafeJsonValue<T, D> extends infer V ? (V extends undefined ? null : V) : never;
+
+type ToSafeJsonObject<T extends Record<string, any>, D extends number> = {
+  [K in keyof T as ToSafeJsonValue<T[K], D> extends undefined
+    ? never
+    : K]: ToSafeJsonValue<T[K], D> extends infer V
+    ? V extends JsonValue
+      ? V
+      : never
+    : never;
+};
+
+type ToSafeJsonValue<T, D extends number> = D extends 0
+  ? JsonValue
+  : T extends JsonPrimitive
+    ? T
+    : T extends undefined
+      ? undefined
+      : // ? ObjectId는 string으로 반환
+        T extends ObjectId
+        ? string
+        : // ? Prisma JSON 타입은 any로 처리
+          T extends PrismaJsonValue
+          ? any
+          : // ? bigint는 string으로 반환
+            T extends bigint
+            ? string
+            : T extends symbol | ((...args: any[]) => any)
+              ? undefined
+              : T extends ArrayBuffer | ArrayBufferView
+                ? undefined
+                : T extends Map<any, any> | Set<any>
+                  ? undefined
+                  : // 기본 ToJSON 변환
+                    T extends Date
+                    ? string
+                    : T extends URL
+                      ? string
+                      : T extends RegExp
+                        ? string
+                        : T extends Error
+                          ? { name: string; message: string; stack?: string }
+                          : T extends Promise<infer U>
+                            ? Promise<ToSafeJsonValue<U, Prev[D] & number>>
+                            : T extends readonly any[]
+                              ? {
+                                  [K in keyof T]: ToSafeJsonArrayElem<
+                                    T[K],
+                                    Prev[D] & number
+                                  >;
+                                }
+                              : T extends Array<infer U>
+                                ? Array<ToSafeJsonArrayElem<U, Prev[D] & number>>
+                                : T extends ReadonlyArray<infer U>
+                                  ? ReadonlyArray<
+                                      ToSafeJsonArrayElem<U, Prev[D] & number>
+                                    >
+                                  : T extends Record<string, any>
+                                    ? ToSafeJsonObject<T, Prev[D] & number>
+                                    : undefined;
+
+export type ToSafeJson<T, Depth extends number = 7> =
+  ToSafeJsonValue<T, Depth> extends infer V
+    ? V extends JsonValue
+      ? V
+      : undefined
+    : undefined;
 
 // ? 참조용 React Router Serialize 내부 타입
 // declare class DataWithResponseInit<D> {

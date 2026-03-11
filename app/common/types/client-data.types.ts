@@ -1,3 +1,4 @@
+import type { Avatar } from '@prisma/client';
 import type { useLoaderData } from 'react-router';
 
 import type { defaultLoader } from '~/.server/controllers/default.controller';
@@ -8,11 +9,12 @@ import type {
   loader as socialListLoader,
 } from '~/routes/apis/socials/social-list';
 
-import type { ServerException } from './common.types';
+import type { HandledError } from './common.types';
+import type { ToSafeJson } from './serialize.types';
 
 export type LoaderReturnType<T> = Exclude<
   ReturnType<typeof useLoaderData<T>>,
-  { error: ServerException }
+  HandledError
 >;
 
 export type ClientTicker = LoaderReturnType<typeof tickersListLoader>['items'][number];
@@ -30,3 +32,6 @@ export type ClientPaywallContent = Awaited<
 >['paywallContents'][number];
 
 export type ClientComment = LoaderReturnType<typeof commentsListLoader>['items'][number];
+
+// V1.0
+export type ClientAvatar = ToSafeJson<Avatar>;

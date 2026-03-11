@@ -4,7 +4,7 @@ import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 import { MENTION_MARKUP_RE } from '~/common/regex';
-import type { ToJson } from '~/common/types/serialize.types';
+import type { ToJson, ToSafeJson } from '~/common/types/serialize.types';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -124,18 +124,21 @@ export const fetchJsonWithStatus = async <T = any>(
   }
 };
 
-// * Timeout promise
-export const withTimeout = <T>(
-  promise: Promise<T>,
-  timeout: number,
-  errorMessage: string = 'timeout',
-): Promise<T> => {
-  const timeoutPromise = new Promise<T>((_, reject) => {
-    setTimeout(() => {
-      reject(new Error(errorMessage));
-    }, timeout);
-  });
-  return Promise.race([promise, timeoutPromise]);
+// * Safe Json 변환
+export const toSafeJson = <T>(value: T): ToSafeJson<T> => {
+  if (typeof value === 'bigint') return value.toString() as ToSafeJson<T>;
+  if (value instanceof Date) return value.toISOString() as ToSafeJson<T>;
+  if (Array.isArray(value)) {
+    return value.map((v) => toSafeJson(v)) as ToSafeJson<T>;
+  }
+  if (value && typeof value === 'object') {
+    const out: any = {};
+    for (const [k, v] of Object.entries(value as any)) {
+      out[k] = toSafeJson(v);
+    }
+    return out as ToSafeJson<T>;
+  }
+  return value as ToSafeJson<T>;
 };
 
 // * Buffer to string (ObjectId가 buffer화 된 경우 string으로 변환)

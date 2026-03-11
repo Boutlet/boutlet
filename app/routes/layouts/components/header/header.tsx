@@ -9,6 +9,7 @@ import GlobalSearch from './components/global-search/global-search';
 import MenuDrawer from './components/menu-drawer';
 import Profile from './components/profile';
 
+// * 모바일에서 최상단 스크롤일 때 헤더에 border 라인 생성하지 않는 경로
 const NO_MOBILE_BORDER_PATHNAMES: readonly string[] = [
   '/agents/discover',
   '/markets/crypto',
@@ -17,6 +18,7 @@ const NO_MOBILE_BORDER_PATHNAMES: readonly string[] = [
   '/blockchains/explorer/ethereum',
   '/blockchains/explorer/base',
 ] as const;
+// * 특정 경로에 적용할 커스텀 클래스네임
 const CUSTOM_CLASSNAMES = {
   '/collectibles/collections':
     'bg-[rgb(213,215,220)] dark:bg-[rgb(14,48,52)] d:bg-background!',

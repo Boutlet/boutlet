@@ -15,7 +15,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   file: File | null;
   isUploading: boolean;
-  onUpload: (imageSrc: string, croppedAreaPixels: Area) => Promise<void>;
+  onUpload: (croppedAreaPixels: Area) => Promise<void>;
   className?: string;
 }
 
@@ -99,7 +99,7 @@ export default function EditAvatarDialog({
             <Button
               size="lg"
               variant="primary"
-              onClick={() => onUpload(imageSrc!, croppedAreaPixels!)}
+              onClick={() => croppedAreaPixels && onUpload(croppedAreaPixels)}
               disabled={isUploading}
             >
               {isUploading && (

@@ -38,6 +38,8 @@ model Avatar {
   isPublic  Boolean   @default(true) // 공개 정책
   readyAt   DateTime? @db.Timestamptz // 준비 완료 시점
 
+  renderCache Json? @db.JsonB // 렌더용 파생이미지 캐시 (타입: AvatarRenderCache)
+
   createdAt DateTime  @default(now()) @db.Timestamptz
   updatedAt DateTime  @updatedAt @db.Timestamptz
   deletedAt DateTime? @db.Timestamptz

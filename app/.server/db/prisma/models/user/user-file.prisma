@@ -86,6 +86,9 @@ model UserFile {
   readyAt    DateTime? @db.Timestamptz
   failedAt   DateTime? @db.Timestamptz
 
+  // 렌더용 파생이미지 캐시 (타입: FileRenderCache)
+  renderCache Json? @db.JsonB
+
   // 관리 필드
   createdAt DateTime  @default(now()) @db.Timestamptz
   updatedAt DateTime  @updatedAt @db.Timestamptz

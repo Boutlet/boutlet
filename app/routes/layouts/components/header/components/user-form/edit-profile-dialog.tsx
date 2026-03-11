@@ -1,8 +1,9 @@
 import type { User } from '@prisma/client';
+import { Loader } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { PiCameraPlusBold } from 'react-icons/pi';
-import { useFetcher } from 'react-router';
+import { useRevalidator } from 'react-router';
 
 import { ValidityStatus } from '~/common/constants';
 import {
@@ -10,8 +11,9 @@ import {
   START_LETTER_REGEX,
   USER_NAME_REGEX,
 } from '~/common/regex';
-import type { ClientAvatar } from '~/common/types';
-import LoadingCheck from '~/components/motion/icons/loading-check';
+import type { ClientAvatar } from '~/common/types/client-data.types';
+import type { HandledError } from '~/common/types/common.types';
+import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -28,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useAvatarUpload } from '~/hooks/use-avatar/user-avatar-upload';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
+import { safeFetch } from '~/lib/fetch';
 import { cn, debounce, fetchJson } from '~/lib/utils';
 
 import EditAvatarDialog from './edit-avatar-dialog';
@@ -39,7 +42,7 @@ interface Props {
 }
 
 export default function EditProfileDialog({ open, onOpenChange, className }: Props) {
-  const { t, user, awsCfDomainUrl } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const [avatars, setAvatars] = useState<ClientAvatar[] | null>(null);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(
     user?.currentAvatarId || null,
@@ -48,33 +51,21 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   const [file, setFile] = useState<File | null>(null);
   const [editAvatarDialogOpen, setEditAvatarDialogOpen] = useState(false);
   const toast = useToast();
+  const { revalidate } = useRevalidator();
 
+  // TODO: 수정
   // 아바타 리스트 불러오기
   const fetchAvatars = async () => {
-    try {
-      const avatarList = await fetchJson<ClientAvatar[]>('/api/me/avatar', {
-        method: 'GET',
-        credentials: 'include',
-      });
-      const sortedAvatars = avatarList
-        .slice()
-        .sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        );
-      if (user?.currentAvatarId) {
-        const currentAvatarIndex = sortedAvatars.findIndex(
-          (avatar) => avatar.id === user.currentAvatarId,
-        );
-        if (currentAvatarIndex > 0) {
-          const [currentAvatar] = sortedAvatars.splice(currentAvatarIndex, 1);
-          sortedAvatars.unshift(currentAvatar);
-        }
-      }
-      setAvatars(sortedAvatars);
-    } catch (error) {
-      console.error('Failed to fetch avatars:', error);
+    const response = await safeFetch<ClientAvatar[], HandledError>('/api/me/avatar', {
+      method: 'GET',
+      credentials: 'include',
+    });
+    if (response.ok === false) {
+      console.error(response.data?.error?.message || 'Failed to fetch avatars');
       setAvatars([]);
+      return;
     }
+    setAvatars(response.data);
   };
   useEffect(() => {
     if (open || avatars === null) {
@@ -95,27 +86,32 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     setEditAvatarDialogOpen(true);
   };
 
-  const fetcher = useFetcher();
   const { isUploading, isCompleting, uploadAvatar, completeAvatarUpload } =
-    useAvatarUpload(awsCfDomainUrl);
+    useAvatarUpload();
 
-  const handleUpload = async (
-    imageSrc: string,
-    croppedAreaPixels: { x: number; y: number; width: number; height: number },
-  ) => {
-    if (isUploading || isCompleting) return;
-    if (imageSrc && croppedAreaPixels) {
-      try {
-        const { contentType, key } = await uploadAvatar(imageSrc, croppedAreaPixels);
-        const fetchedAvatars = await completeAvatarUpload(contentType, key);
-        if (fetchedAvatars && fetchedAvatars.length > 0) {
-          setAvatars(fetchedAvatars);
-          setSelectedAvatarId(fetchedAvatars[0].id);
-        }
-        setEditAvatarDialogOpen(false);
-      } catch (error) {
-        console.error('Avatar upload failed:', error);
+  const handleUpload = async (croppedAreaPixels: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) => {
+    if (!file || isUploading || isCompleting) return;
+    try {
+      const uploaded = await uploadAvatar(file);
+      if (!uploaded) return;
+      const createdAvatar = await completeAvatarUpload({
+        fileId: uploaded.fileId,
+        contentType: uploaded.contentType,
+        key: uploaded.key,
+        crop: croppedAreaPixels,
+      });
+      if (createdAvatar) {
+        setAvatars((prev) => [createdAvatar, ...(prev ?? [])]);
+        setSelectedAvatarId(createdAvatar.id);
       }
+      setEditAvatarDialogOpen(false);
+    } catch (error) {
+      console.error('Avatar upload failed:', error);
     }
   };
 
@@ -131,7 +127,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
         credentials: 'include',
         body: JSON.stringify({
           avatarId: selectedAvatarId,
-          name: values.name.trim(),
+          displayName: values.displayName.trim(),
           bio: values.bio.trim(),
         }),
       });
@@ -139,8 +135,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
         console.error(response.message);
         return;
       }
-      // revalidate용 fetch
-      fetcher.submit({ content: 'ping' }, { action: '/api/health', method: 'post' });
+      revalidate();
       toast.add({
         title: t.profile.profileUpdated,
         type: 'success',
@@ -153,9 +148,9 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     }
   }, 300);
 
-  const { control, getValues, reset } = useForm<Pick<User, 'name' | 'bio'>>({
+  const { control, getValues, reset } = useForm<Pick<User, 'displayName' | 'bio'>>({
     defaultValues: {
-      name: user?.name || '',
+      displayName: user?.displayName || '',
       bio: user?.bio || '',
     },
   });
@@ -198,7 +193,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     if (open) {
       setSelectedAvatarId(user?.currentAvatarId || null);
       reset({
-        name: user?.name || '',
+        displayName: user?.displayName || '',
         bio: user?.bio || '',
       });
     }
@@ -253,38 +248,43 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
 
               {/* 등록된 아바타 */}
               {avatars?.length > 0 &&
-                avatars.map((avatar) => (
-                  <button
-                    key={avatar.id}
-                    type="button"
-                    onClick={() =>
-                      setSelectedAvatarId(
-                        avatar.id === selectedAvatarId ? null : avatar.id,
-                      )
-                    }
-                    className={cn(
-                      'relative rounded-full transition-[outline,color] duration-100',
-                      {
-                        'outline-2 outline-offset-2': selectedAvatarId === avatar.id,
-                        'before:absolute before:inset-0 before:z-10 before:rounded-full before:bg-border/60':
-                          selectedAvatarId !== avatar.id,
-                      },
-                    )}
-                  >
-                    <Avatar
-                      src={avatar.largeUrl}
-                      alt={user?.name || 'User Avatar'}
-                      fallback={
-                        avatar.blurhash ? (
-                          <AvatarBlurhash hash={avatar.blurhash} />
-                        ) : (
-                          <PiCameraPlusBold className="size-6 text-muted-foreground/90" />
+                avatars.map((avatar) => {
+                  const renderCache = avatar.renderCache as AvatarRenderCache;
+                  return (
+                    <button
+                      key={avatar.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedAvatarId(
+                          avatar.id === selectedAvatarId ? null : avatar.id,
                         )
                       }
-                      className="size-16"
-                    />
-                  </button>
-                ))}
+                      className={cn(
+                        'relative rounded-full transition-[outline,color] duration-100',
+                        {
+                          'outline-2 outline-offset-2': selectedAvatarId === avatar.id,
+                          'before:absolute before:inset-0 before:z-10 before:rounded-full before:bg-border/60':
+                            selectedAvatarId !== avatar.id,
+                        },
+                      )}
+                    >
+                      <Avatar
+                        src={
+                          renderCache?.derivatives?.lg?.url || renderCache?.original?.url
+                        }
+                        alt={user?.displayName || 'User Avatar'}
+                        fallback={
+                          renderCache?.original?.blurhash ? (
+                            <AvatarBlurhash hash={renderCache.original.blurhash} />
+                          ) : (
+                            <PiCameraPlusBold className="size-6 text-muted-foreground/90" />
+                          )
+                        }
+                        className="size-16"
+                      />
+                    </button>
+                  );
+                })}
               <div className="size-1 shrink-0" />
             </DragScroll>
           </div>
@@ -299,7 +299,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
             {/* 이름 */}
             <div className="mt-10">
               <Controller
-                name="name"
+                name="displayName"
                 control={control}
                 render={({
                   field: { ref, name, value, onBlur, onChange },
@@ -416,13 +416,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                 variant="primary"
                 disabled={isUploading || isCompleting || isSubmitting}
               >
-                {isSubmitting && (
-                  <LoadingCheck
-                    checked={false}
-                    isLoading={isSubmitting}
-                    className="pr-4"
-                  />
-                )}
+                {isSubmitting && <Loader className="animate-spin" />}
                 {t.words.save}
               </Button>
             </div>

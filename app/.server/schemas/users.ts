@@ -8,7 +8,7 @@ export const updateUserSchema = {
       description: '사용자 아바타 ID',
       maxLength: 100,
     },
-    name: {
+    displayName: {
       type: 'string',
       description: '사용자 이름',
       minLength: 2,

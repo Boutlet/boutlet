@@ -323,4 +323,5 @@ export enum ValidityStatus {
   ALREADY_TAKEN = 'Already taken',
   START_WITH_LETTER = 'Must start with letter',
   MUST_NOT_CONTAIN_CONSECUTIVE_UNDERSCORES = 'Must not contain consecutive underscores',
+  MUST_NOT_CONTAIN_HANGUL_JAMO = 'Must not contain Hangul Jamo characters',
 }

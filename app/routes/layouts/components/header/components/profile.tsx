@@ -4,6 +4,7 @@ import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
 
 import { Currency } from '~/common/config';
+import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -83,6 +84,9 @@ export default function Profile() {
     }
   };
 
+  const currentAvatar = user?.currentAvatar
+    ?.renderCache as any as AvatarRenderCache | null;
+
   return (
     <>
       <DropdownMenu open={open} onOpenChange={handleOpenChange}>
@@ -91,10 +95,10 @@ export default function Profile() {
           openOnHover
           render={(props) => (
             <Avatar
-              src={user?.currentAvatar?.mediumUrl}
+              src={currentAvatar?.derivatives?.md?.url || currentAvatar?.original?.url}
               fallback={
-                user?.currentAvatar?.blurhash ? (
-                  <AvatarBlurhash hash={user.currentAvatar.blurhash} />
+                currentAvatar?.original?.blurhash ? (
+                  <AvatarBlurhash hash={currentAvatar.original.blurhash} />
                 ) : (
                   <CgProfile className="text-muted-foreground/90" />
                 )
@@ -112,10 +116,10 @@ export default function Profile() {
                   <DropdownMenuItem className="flex flex-col items-start justify-between gap-4 focus:bg-transparent">
                     <div className="flex items-center gap-3.5">
                       <Avatar
-                        src={user?.currentAvatar?.largeUrl}
+                        src={currentAvatar?.derivatives?.lg?.url}
                         fallback={
-                          user?.currentAvatar?.blurhash ? (
-                            <AvatarBlurhash hash={user.currentAvatar.blurhash} />
+                          currentAvatar?.original?.blurhash ? (
+                            <AvatarBlurhash hash={currentAvatar.original.blurhash} />
                           ) : (
                             <CgProfile className="text-muted-foreground/90" />
                           )
@@ -123,7 +127,7 @@ export default function Profile() {
                         className="size-12"
                       />
                       <div>
-                        <p className="text-base font-semibold">{user.name}</p>
+                        <p className="text-base font-semibold">{user.displayName}</p>
                         {user.handle && (
                           <p className="text-sm font-medium text-muted-foreground">
                             @{user.handle}
