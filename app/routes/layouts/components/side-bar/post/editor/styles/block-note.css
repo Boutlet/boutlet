@@ -1,0 +1,42 @@
+.bn-container[data-bn-theme][data-color-scheme] {
+  --bn-colors-background: var(--color-background);
+  --bn-colors-text: var(--color-foreground);
+  --bn-colors-input-background: var(--color-input);
+  --bn-colors-input-text: var(--color-foreground);
+  --bn-colors-accent-background: var(--color-accent);
+  --bn-colors-accent-text: var(--color-accent-foreground);
+  --bn-colors-editor-text: color-mix(in oklab, var(--color-foreground) 90%, transparent);
+  --bn-colors-editor-background: transparent;
+  --bn-colors-menu-text: var(--color-popover-foreground);
+  --bn-colors-menu-background: var(--color-popover);
+  --bn-colors-tooltip-text: var(--color-popover-foreground);
+  --bn-colors-tooltip-background: var(--color-popover);
+  --bn-colors-hovered-text: var(--color-accent-foreground);
+  --bn-colors-hovered-background: var(--color-accent);
+  --bn-colors-selected-text: var(--color-accent-foreground);
+  --bn-colors-selected-background: var(--color-accent);
+  --bn-colors-disabled-text: var(--color-muted-foreground);
+  --bn-colors-disabled-background: var(--color-muted);
+  --bn-colors-shadow: var(--color-border);
+  --bn-colors-border: var(--color-border);
+  --bn-colors-side-menu: color-mix(
+    in oklab,
+    var(--color-muted-foreground) 80%,
+    transparent
+  );
+  --bn-color-highlight-colors: var(--color-popover-foreground);
+  --bn-border-radius: 8px;
+
+  .dark & {
+    --bn-colors-shadow: transparent;
+  }
+
+  & a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .bn-block-content > div {
+    width: 100%;
+  }
+}

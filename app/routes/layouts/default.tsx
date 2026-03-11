@@ -23,9 +23,9 @@ import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Header from './components/header/header';
-import SocialNote from './components/side-bar/feed/components/feed-note/social-note';
-import SocialNoteDialog from './components/side-bar/feed/components/feed-note/social-note-dialog';
 import MobileBar from './components/side-bar/mobile-bar';
+import PostEditor from './components/side-bar/post/editor/post-editor';
+import PostEditorDialog from './components/side-bar/post/editor/post-editor-dialog';
 import SideBar from './components/side-bar/side-bar';
 
 export const loader = async (args: LoaderFunctionArgs) => {
@@ -227,17 +227,17 @@ export default function DefaultLayout() {
         )}
 
         {/* 포스트 작성 다이얼로그 */}
-        <SocialNoteDialog
+        <PostEditorDialog
           open={socialNoteOpen}
           onOpenChange={handleSocialNoteOpenChange}
           className="max-h-[calc(100vh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
         >
-          <SocialNote
+          <PostEditor
             className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            isOpen={socialNoteOpen}
-            close={() => handleSocialNoteOpenChange(false)}
+            // onSaved={(result) => console.log(result)}
+            onClose={() => handleSocialNoteOpenChange(false)}
           />
-        </SocialNoteDialog>
+        </PostEditorDialog>
       </div>
     </>
   );

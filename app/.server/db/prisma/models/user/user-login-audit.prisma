@@ -38,4 +38,5 @@ model UserLoginAudit {
   extra     Json?    @db.JsonB // 추가 정보
 
   @@index([userId, createdAt])
+  @@map("user_login_audits")
 }
