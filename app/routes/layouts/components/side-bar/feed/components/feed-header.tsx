@@ -8,8 +8,8 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 interface Props {
-  social: ClientSocial | null;
-  onSocialChange: (social: ClientSocial | null) => void;
+  social?: ClientSocial;
+  onSocialChange?: (social: ClientSocial | null) => void;
   className?: string;
   children?: React.ReactNode;
 }
@@ -28,7 +28,7 @@ export default function FeedHeader({
       params.delete('feed');
       return params;
     });
-    onSocialChange(null);
+    onSocialChange?.(null);
   };
 
   return (

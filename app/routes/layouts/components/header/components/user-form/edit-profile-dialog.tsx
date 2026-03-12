@@ -11,9 +11,9 @@ import {
   START_LETTER_REGEX,
   USER_NAME_REGEX,
 } from '~/common/regex';
-import type { ClientAvatar } from '~/common/types/client-data.types';
 import type { HandledError } from '~/common/types/common.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import type { SafeAvatar } from '~/common/types/safe-data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -43,7 +43,7 @@ interface Props {
 
 export default function EditProfileDialog({ open, onOpenChange, className }: Props) {
   const { t, user } = useRootLoaderData();
-  const [avatars, setAvatars] = useState<ClientAvatar[] | null>(null);
+  const [avatars, setAvatars] = useState<SafeAvatar[] | null>(null);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(
     user?.currentAvatarId || null,
   );
@@ -56,7 +56,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   // TODO: 수정
   // 아바타 리스트 불러오기
   const fetchAvatars = async () => {
-    const response = await safeFetch<ClientAvatar[], HandledError>('/api/me/avatar', {
+    const response = await safeFetch<SafeAvatar[], HandledError>('/api/me/avatar', {
       method: 'GET',
       credentials: 'include',
     });

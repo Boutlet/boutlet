@@ -1,11 +1,5 @@
-import { useCallback, useEffect } from 'react';
-import {
-  type BlockerFunction,
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  Outlet,
-  useBlocker,
-} from 'react-router';
+import { useEffect } from 'react';
+import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router';
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
@@ -14,17 +8,14 @@ import useAgent from '~/hooks/use-agent/use-agent';
 import useAlerts from '~/hooks/use-alerts/use-alerts';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
-import useQueries from '~/hooks/use-queries';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useStream from '~/hooks/use-stream/use-stream';
 import { cn } from '~/lib/utils';
-import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Header from './components/header/header';
-import MobileBar from './components/side-bar/mobile-bar';
 import PostEditor from './components/side-bar/post/editor/post-editor';
 import PostEditorDialog from './components/side-bar/post/editor/post-editor-dialog';
 import SideBar from './components/side-bar/side-bar';
@@ -94,7 +85,7 @@ export default function DefaultLayout() {
     width: storedWidth,
     position,
     toggleTabChange,
-    handleTabChange,
+    // handleTabChange,
     handlePositionChange,
     handleWidthChange,
     socialNoteOpen,
@@ -114,37 +105,37 @@ export default function DefaultLayout() {
   }, [isResizing]);
 
   useAgent();
-  const feed = useFeed();
+  useFeed();
   const alerts = useAlerts();
   const postDraft = usePostDraft();
 
   // 뒤로가기 컨트롤
-  const [, setQueries] = useQueries();
-  const { open, handleClose } = useDetailsDialogStore();
-  const shouldBlock = useCallback<BlockerFunction>(({ historyAction }) => {
-    if (historyAction === 'POP') return true;
-  }, []);
-  const blocker = useBlocker(shouldBlock);
-  useEffect(() => {
-    if (blocker.state === 'blocked') {
-      if (tab === SideBarTab.FEED && feed.social) {
-        requestAnimationFrame(() => {
-          setQueries((params) => {
-            params.delete('feed');
-            return params;
-          });
-          feed.handleSocialChange(null);
-        });
-        blocker.reset();
-      } else if (open) {
-        handleClose();
-        blocker.reset();
-      } else {
-        blocker.proceed();
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blocker]);
+  // const [, setQueries] = useQueries();
+  // const { open, handleClose } = useDetailsDialogStore();
+  // const shouldBlock = useCallback<BlockerFunction>(({ historyAction }) => {
+  //   if (historyAction === 'POP') return true;
+  // }, []);
+  // const blocker = useBlocker(shouldBlock);
+  // useEffect(() => {
+  //   if (blocker.state === 'blocked') {
+  //     if (tab === SideBarTab.FEED && feed.social) {
+  //       requestAnimationFrame(() => {
+  //         setQueries((params) => {
+  //           params.delete('feed');
+  //           return params;
+  //         });
+  //         feed.handleSocialChange(null);
+  //       });
+  //       blocker.reset();
+  //     } else if (open) {
+  //       handleClose();
+  //       blocker.reset();
+  //     } else {
+  //       blocker.proceed();
+  //     }
+  //   }
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [blocker]);
 
   // AI 사용 가이드 알림 메세지
   // const { t, recentlyAiChats } = useRootLoaderData();
@@ -208,14 +199,7 @@ export default function DefaultLayout() {
         <main className="max-w-dvw grow pb-20 d:pb-0">
           <Outlet />
         </main>
-        {!isDesktop ? (
-          <MobileBar
-            tab={tab}
-            onTabChange={handleTabChange}
-            feed={feed}
-            alerts={alerts}
-          />
-        ) : (
+        {!isDesktop ? null : (
           <SideBar
             tab={tab}
             position={position}
@@ -224,7 +208,6 @@ export default function DefaultLayout() {
             panelWidth={width}
             isResizing={isResizing}
             onResize={handleMouseDown}
-            feed={feed}
             alerts={alerts}
           />
         )}

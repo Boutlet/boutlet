@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 
+import type { DraftBundleDraft } from '~/lib/api/posts/types/post.types';
 import { usePostDraftStore } from '~/stores/use-post-draft-store';
 
-import type { DraftBundleDraft } from '../components/side-bar/post/editor/types/post-editor.types';
 import useDefaultLoaderData from './use-default-loader-data';
 
 export const usePostDraft = () => {

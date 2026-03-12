@@ -7,6 +7,7 @@ import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 
 import { parseSearchParams } from '../lib/utils';
 import { findLatestPostDraft } from '../services/posts/post-draft.service';
+import { searchPostsList } from '../services/posts/posts-list.service';
 // import { languageCookie } from '../services/cookie.service';
 import { userIdFromSession } from '../services/session.service';
 // import {
@@ -28,6 +29,10 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   }>(request.url);
   // const { language } = await languageCookie(request);
   const userId = await userIdFromSession(request);
+  const posts = searchPostsList({
+    orderBy: 'desc',
+    limit: 40,
+  });
   // const posts = searchSocials({
   //   types: [SocialType.POST],
   //   lang: language,
@@ -63,7 +68,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     postDraft: userId
       ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
       : null,
-    // posts,
+    posts: posts.then((data) => toSafeJson(data)),
     // insights,
     // news,
     // notifications,

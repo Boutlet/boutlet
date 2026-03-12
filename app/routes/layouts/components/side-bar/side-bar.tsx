@@ -26,7 +26,6 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
-import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -34,7 +33,6 @@ import { useAgentStore } from '~/stores/use-agent-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Agent from './agent/agent';
-// import Ai from './ai/ai';
 import Alerts from './alerts/alerts';
 import Feed from './feed/feed';
 
@@ -46,7 +44,6 @@ interface Props {
   panelWidth: number;
   isResizing: boolean;
   onResize: (e: MouseEvent) => void;
-  feed: FeedType;
   alerts: AlertsType;
 }
 
@@ -58,7 +55,6 @@ export default memo(function SideBar({
   panelWidth,
   isResizing,
   onResize,
-  feed,
   alerts,
 }: Props) {
   const { t } = useRootLoaderData();
@@ -94,7 +90,7 @@ export default memo(function SideBar({
                 className="h-full will-change-[opacity,filter]"
               >
                 <SideTabPanel value={SideBarTab.FEED} className="p-0">
-                  <Feed feed={feed} />
+                  <Feed />
                 </SideTabPanel>
                 <SideTabPanel value={SideBarTab.AI} className="p-0">
                   <Agent />

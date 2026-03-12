@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import type { ClientAvatar } from '~/common/types/client-data.types';
 import type { HandledError } from '~/common/types/common.types';
+import type { SafeAvatar } from '~/common/types/safe-data.types';
 import { safeFetch } from '~/lib/fetch';
 
 interface CropAreaPixels {
@@ -18,7 +18,7 @@ interface PresignAvatarResponse {
 }
 
 interface CompleteAvatarResponse {
-  avatar: ClientAvatar;
+  avatar: SafeAvatar;
 }
 
 export function useAvatarUpload() {
@@ -100,7 +100,7 @@ export function useAvatarUpload() {
     contentType: string;
     key: string;
     crop: CropAreaPixels;
-  }): Promise<ClientAvatar | null> {
+  }): Promise<SafeAvatar | null> {
     if (isCompleting) return null;
 
     setIsCompleting(true);

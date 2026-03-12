@@ -1,40 +1,21 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 
-import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
-import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { restoreWithRaf, scrollToTopInstant } from '~/lib/scroll';
-import { bts, cn } from '~/lib/utils';
+import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { FeedTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
-import FeedCryptoFilter from './components/feed-crypto-filter/feed-crypto-filter';
-import FeedDetails from './components/feed-details';
 import FeedHeader from './components/feed-header';
-import FeedInsights from './components/feed-insights';
-import FeedNews from './components/feed-news';
-import FeedPosts from './components/feed-posts';
-import NewInsights from './components/new-insights';
+import FeedPosts from './components/feed-posts/feed-posts';
 import NewPosts from './components/new-posts';
 
-interface Props {
-  feed: FeedType;
-}
-
-export default memo(function Feed({ feed }: Props) {
+export default memo(function Feed() {
   const { user, t } = useRootLoaderData();
-  const {
-    feedTab,
-    handleFeedTabChange,
-    social,
-    newPostsCount,
-    newInsightsCount,
-    setScrollRef,
-    handleSocialChange,
-    getListScroll,
-  } = feed;
+  const { feedTab, setFeedTab, newPostsCount, setScrollRef } = useFeedStore();
   const { handleLoginOpenChange, handleSocialNoteOpenChange } = useSideBarStore();
 
   // * 스크롤
@@ -55,21 +36,6 @@ export default memo(function Feed({ feed }: Props) {
     ro.observe(contentRef.current);
     return () => ro.disconnect();
   }, []);
-  // 리스트 복귀시 스크롤 위치 복원, 상세 진입시 최상단으로
-  const prevSocialId = useRef<string | null>(null);
-  useEffect(() => {
-    if (!scrollRef.current) return;
-    if (social) {
-      if (prevSocialId.current !== social.id) {
-        scrollToTopInstant(scrollRef.current);
-      }
-      prevSocialId.current = social?.id;
-    } else {
-      const top = getListScroll(feedTab);
-      restoreWithRaf(scrollRef.current, top);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [social]);
 
   // * 피드 작성 다이얼로그
   const handleNoteDialogOpen = () => {
@@ -77,10 +43,14 @@ export default memo(function Feed({ feed }: Props) {
     handleSocialNoteOpenChange(true);
   };
 
+  const replayKey = useMemo(() => {
+    if (feedTab === FeedTab.POSTS) return 1;
+  }, [feedTab]);
+
   // ? Debug
   useEffect(() => {
     // console.log('social', social);
-  }, [feed]);
+  }, [feedTab]);
 
   return (
     <div className="@container flex h-full flex-col bg-input text-foreground">
@@ -96,7 +66,7 @@ export default memo(function Feed({ feed }: Props) {
           }
         }}
       >
-        <Tabs value={feedTab} onValueChange={handleFeedTabChange} variant="underline">
+        <Tabs value={feedTab} onValueChange={setFeedTab} variant="underline">
           <div ref={contentRef}>
             {/* 피드 해더 */}
             <FeedHeader
@@ -106,8 +76,8 @@ export default memo(function Feed({ feed }: Props) {
                   'border-border': scrolled,
                 },
               )}
-              social={social}
-              onSocialChange={handleSocialChange}
+              // social={social}
+              // onSocialChange={handleSocialChange}
             >
               <TabsList
                 className="relative top-1.5"
@@ -116,12 +86,12 @@ export default memo(function Feed({ feed }: Props) {
                 <TabsTrigger value={FeedTab.POSTS} className="mb-2">
                   {t.sideBar.feed.tabs.posts}
                 </TabsTrigger>
-                <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
+                {/* <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
                   {t.sideBar.feed.tabs.aiInsights}
                 </TabsTrigger>
                 <TabsTrigger value={FeedTab.NEWS} className="mb-2">
                   {t.sideBar.feed.tabs.news}
-                </TabsTrigger>
+                </TabsTrigger> */}
               </TabsList>
               <div className="ml-auto flex items-center gap-2">
                 {feedTab == FeedTab.POSTS && (
@@ -134,49 +104,41 @@ export default memo(function Feed({ feed }: Props) {
                     Post
                   </Button>
                 )}
-                {(feedTab === FeedTab.NEWS || feedTab === FeedTab.INSIGHTS) && (
+                {/* {(feedTab === FeedTab.NEWS || feedTab === FeedTab.INSIGHTS) && (
                   <FeedCryptoFilter />
-                )}
+                )} */}
               </div>
               {feedTab === FeedTab.POSTS && newPostsCount && (
                 <NewPosts count={newPostsCount} scrollRef={scrollRef} />
               )}
-              {feedTab === FeedTab.INSIGHTS && newInsightsCount && (
+              {/* {feedTab === FeedTab.INSIGHTS && newInsightsCount && (
                 <NewInsights count={newInsightsCount} scrollRef={scrollRef} />
-              )}
+              )} */}
             </FeedHeader>
 
             {/* 피드 바디 */}
             <BlurFadeIn>
               {/* 피드 상세 */}
-              {social ? (
-                <BlurFadeInContent
-                  className="px-5 pb-12 @md:px-7 @xl:px-8 @2xl:px-10"
-                  key={bts(social._id)}
-                >
-                  <FeedDetails social={social} />
-                </BlurFadeInContent>
-              ) : (
-                <>
+              {!feedTab ? // </BlurFadeInContent> //   <FeedDetails social={social} /> // > //   key={bts(social._id)} //   className="px-5 pb-12 @md:px-7 @xl:px-8 @2xl:px-10" // <BlurFadeInContent
+              null : (
+                <BlurFadeInPlayableContent replayKey={replayKey}>
                   {/* 포스트 */}
                   <TabsContent value={FeedTab.POSTS}>
-                    <BlurFadeInContent key={FeedTab.POSTS}>
-                      <FeedPosts feed={feed} scrollRef={scrollRef} />
-                    </BlurFadeInContent>
+                    <FeedPosts scrollRef={scrollRef} />
                   </TabsContent>
                   {/* AI 인사이트 */}
-                  <TabsContent value={FeedTab.INSIGHTS}>
+                  {/* <TabsContent value={FeedTab.INSIGHTS}>
                     <BlurFadeInContent key={FeedTab.INSIGHTS}>
                       <FeedInsights feed={feed} scrollRef={scrollRef} />
                     </BlurFadeInContent>
-                  </TabsContent>
+                  </TabsContent> */}
                   {/* 뉴스 */}
-                  <TabsContent value={FeedTab.NEWS}>
+                  {/* <TabsContent value={FeedTab.NEWS}>
                     <BlurFadeInContent key={FeedTab.NEWS}>
                       <FeedNews feed={feed} scrollRef={scrollRef} />
                     </BlurFadeInContent>
-                  </TabsContent>
-                </>
+                  </TabsContent> */}
+                </BlurFadeInPlayableContent>
               )}
             </BlurFadeIn>
           </div>

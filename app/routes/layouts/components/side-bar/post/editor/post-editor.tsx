@@ -24,6 +24,8 @@ import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
+import { publishPost, savePostDraft } from '~/lib/api/posts/post.api';
+import type { UpsertPostContentResult } from '~/lib/api/posts/types/post.types';
 import { cn, debounce } from '~/lib/utils';
 
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
@@ -32,11 +34,7 @@ import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
 import { useImageUpload } from './hooks/use-image-upload';
 import { usePostMentionItems } from './hooks/use-post-mention-items';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
-import type {
-  PostEditorInitialValue,
-  UpsertPostContentResult,
-} from './types/post-editor.types';
-import { publishPost, savePostDraft } from './utils/post-editor-api';
+import type { PostEditorInitialValue } from './types/post-editor.types';
 import { getInitialEditorBlocks } from './utils/post-editor-utils';
 
 // * BlockNote 스키마 설정
@@ -182,7 +180,11 @@ export default function PostEditor({
 
   // 자동 저장 디바운스: 입력이 멈춘 후 900ms 뒤에 저장
   const debouncedSave = useMemo(
-    () => debounce(() => void saveDraftInternal(), 900),
+    () =>
+      debounce(() => {
+        if (isProcessingRef.current) return;
+        saveDraftInternal();
+      }, 900),
     [saveDraftInternal],
   );
   useEditorChange(() => {

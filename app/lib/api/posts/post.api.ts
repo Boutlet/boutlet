@@ -5,7 +5,7 @@ import type {
   DeletePostResult,
   PublishPostResult,
   UpsertPostContentResult,
-} from '../types/post-editor.types';
+} from './types/post.types';
 
 interface SavePostDraftInput {
   postId?: string;

@@ -13,9 +13,8 @@ import {
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
+import { deletePost } from '~/lib/api/posts/post.api';
 import { debounce } from '~/lib/utils';
-
-import { deletePost } from '../utils/post-editor-api';
 
 interface Props {
   open: boolean;
@@ -32,22 +31,6 @@ export default function DeletePostDraftAlert({
 }: Props) {
   const { t, user } = useRootLoaderData();
   const toast = useToast();
-  // const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-  //   if (data.message) {
-  //     console.error(data.message);
-  //     toast.add({
-  //       title: data.message,
-  //       type: 'error',
-  //     });
-  //     return;
-  //   }
-  //   onRemove?.();
-  //   onOpenChange(false);
-  //   toast.add({
-  //     title: t.sideBar.feed.post.draftRemoved,
-  //     type: 'success',
-  //   });
-  // });
   const [isFetching, setIsFetching] = useState(false);
   const removeDraft = debounce(async () => {
     if (!postId || isFetching) return;
