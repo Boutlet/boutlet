@@ -2,21 +2,12 @@ import { useMemo } from 'react';
 
 import type { HandledError } from '~/common/types/common.types';
 import { safeFetch } from '~/lib/fetch';
-import { debounce } from '~/lib/utils';
+import { debounce, formatQuery } from '~/lib/utils';
 
 import type {
   MentionSuggestionItem,
   MentionUserCandidate,
 } from '../types/post-editor.types';
-
-function buildQuery(params: Record<string, string | number | undefined>) {
-  const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v === undefined || v === '') continue;
-    q.set(k, String(v));
-  }
-  return q.toString();
-}
 
 export function usePostMentionItems(opts: {
   editor: any;
@@ -41,7 +32,7 @@ export function usePostMentionItems(opts: {
         abort = new AbortController();
 
         const response = await safeFetch<{ items: MentionUserCandidate[] }, HandledError>(
-          `/api/users/mentions?${buildQuery({ q: query.trim(), limit })}`,
+          `/api/users?${formatQuery({ handle: query, limit })}`,
           {
             method: 'GET',
             credentials: 'include',

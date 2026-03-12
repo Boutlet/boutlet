@@ -35,7 +35,7 @@ model UserFileAttachment {
   targetId   String                       @db.VarChar(32)
 
   // 블록 단위 첨부 지원
-  blockId String? @db.VarChar(32)
+  blockId String? @db.VarChar(64) // block-note block id
 
   // 첨부 역할 / 표시 순서
   role      UserFileAttachmentRole @default(ATTACHMENT)
@@ -52,6 +52,7 @@ model UserFileAttachment {
 
   extra Json? @db.JsonB
 
+  @@unique([fileId, targetType, targetId, blockId, role])
   @@index([fileId, isActive, createdAt])
   @@index([targetType, targetId, isActive, sortOrder])
   @@index([blockId, isActive])

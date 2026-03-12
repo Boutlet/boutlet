@@ -917,11 +917,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@blocknote/code-block@npm:^0.46.2":
-  version: 0.46.2
-  resolution: "@blocknote/code-block@npm:0.46.2"
+"@blocknote/code-block@npm:^0.47.1":
+  version: 0.47.1
+  resolution: "@blocknote/code-block@npm:0.47.1"
   dependencies:
-    "@blocknote/core": "npm:0.46.2"
+    "@blocknote/core": "npm:0.47.1"
     "@shikijs/core": "npm:^3"
     "@shikijs/engine-javascript": "npm:^3"
     "@shikijs/langs": "npm:^3"
@@ -929,14 +929,14 @@ __metadata:
     "@shikijs/themes": "npm:^3"
     "@shikijs/types": "npm:^3"
   peerDependencies:
-    "@blocknote/core": ^0.46.2
-  checksum: 10c0/528f985f3e2a92836cadde230044be58f74cffc0edf86c8bf6997456257c55906c92ddc2bdf3aa3600939f042b2c9bb50483b5029e45d80764690cf8429388e3
+    "@blocknote/core": ^0.47.1
+  checksum: 10c0/d06fe000282024512bba30cf36533209595a888f9097ee33e07ecb30cd9b2580ff9f8c271521277199aebbc399805c42177dc49ce30211b7658b76353510cfff
   languageName: node
   linkType: hard
 
-"@blocknote/core@npm:0.46.2, @blocknote/core@npm:^0.46.2":
-  version: 0.46.2
-  resolution: "@blocknote/core@npm:0.46.2"
+"@blocknote/core@npm:0.47.1, @blocknote/core@npm:^0.47.1":
+  version: 0.47.1
+  resolution: "@blocknote/core@npm:0.47.1"
   dependencies:
     "@emoji-mart/data": "npm:^1.2.1"
     "@handlewithcare/prosemirror-inputrules": "npm:^0.1.4"
@@ -983,16 +983,16 @@ __metadata:
   peerDependenciesMeta:
     "@hocuspocus/provider":
       optional: true
-  checksum: 10c0/72161ef1d188e42263716f2d2d162a86cd0616502522803406c029dec8fc346bf5265955d646d1680fb219323a8f84a6448375842003ce21d13b822aaa074989
+  checksum: 10c0/60f5e2116c86b5f61d9b41c7f8be1a03e0bfe565697f6fab46669f622e2dc2c1252256816500569345cec6cfb532fd6407d05120f48a8dfacea40443e5b816a5
   languageName: node
   linkType: hard
 
-"@blocknote/mantine@npm:^0.46.2":
-  version: 0.46.2
-  resolution: "@blocknote/mantine@npm:0.46.2"
+"@blocknote/mantine@npm:^0.47.1":
+  version: 0.47.1
+  resolution: "@blocknote/mantine@npm:0.47.1"
   dependencies:
-    "@blocknote/core": "npm:0.46.2"
-    "@blocknote/react": "npm:0.46.2"
+    "@blocknote/core": "npm:0.47.1"
+    "@blocknote/react": "npm:0.47.1"
     react-icons: "npm:^5.5.0"
   peerDependencies:
     "@mantine/core": ^8.3.11
@@ -1000,18 +1000,18 @@ __metadata:
     "@mantine/utils": ^6.0.22
     react: ^18.0 || ^19.0 || >= 19.0.0-rc
     react-dom: ^18.0 || ^19.0 || >= 19.0.0-rc
-  checksum: 10c0/05ad4aadf8712ff8661094b363cb88ea6f62be1b94a0e6f6b4444129aa1479ee7dd0873a8c6775fbf05a480c0758f1bde46e7cf9f206c0152aa4bbc85b9096c9
+  checksum: 10c0/69627e84811f21c72501febf456b6f20deabea96c189e135a36362d21e250f7f32ca53ad9a9197a140e54bda457585dd32f71df7781f4cef72b1fe91bf6f00e0
   languageName: node
   linkType: hard
 
-"@blocknote/react@npm:0.46.2, @blocknote/react@npm:^0.46.2":
-  version: 0.46.2
-  resolution: "@blocknote/react@npm:0.46.2"
+"@blocknote/react@npm:0.47.1, @blocknote/react@npm:^0.47.1":
+  version: 0.47.1
+  resolution: "@blocknote/react@npm:0.47.1"
   dependencies:
-    "@blocknote/core": "npm:0.46.2"
+    "@blocknote/core": "npm:0.47.1"
     "@emoji-mart/data": "npm:^1.2.1"
-    "@floating-ui/react": "npm:^0.27.16"
-    "@floating-ui/utils": "npm:0.2.10"
+    "@floating-ui/react": "npm:^0.27.18"
+    "@floating-ui/utils": "npm:^0.2.10"
     "@tanstack/react-store": "npm:0.7.7"
     "@tiptap/core": "npm:^3.13.0"
     "@tiptap/pm": "npm:^3.13.0"
@@ -1025,7 +1025,7 @@ __metadata:
   peerDependencies:
     react: ^18.0 || ^19.0 || >= 19.0.0-rc
     react-dom: ^18.0 || ^19.0 || >= 19.0.0-rc
-  checksum: 10c0/bafbae0329e201caa8cfe061714acde073f92015f0b4cd82fe68e09903c572377c1dd698c8894e8f264dcceb5b0bdaa4de75de18129409dbcb3516276ad1fc9e
+  checksum: 10c0/2dcb1c09e04db25f609a5972d7712ba0a0c2010aee7c3059c9873d08b7f26309b3b0495b1c816aaaccc3fd6d5709d2b2ee71bc7d42efc8eee6c26b3684302c9f
   languageName: node
   linkType: hard
 
@@ -1713,6 +1713,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@floating-ui/core@npm:^1.7.5":
+  version: 1.7.5
+  resolution: "@floating-ui/core@npm:1.7.5"
+  dependencies:
+    "@floating-ui/utils": "npm:^0.2.11"
+  checksum: 10c0/f9c52205e198b231d63a387b09c659aab08c46a1899e0b0bbe147b8b4f048b546f15ba17cb5d2a471da9534f1883d979425e13e5c4ceee67be63e4b0abd4db5d
+  languageName: node
+  linkType: hard
+
 "@floating-ui/dom@npm:^1.0.0, @floating-ui/dom@npm:^1.7.4":
   version: 1.7.4
   resolution: "@floating-ui/dom@npm:1.7.4"
@@ -1720,6 +1729,16 @@ __metadata:
     "@floating-ui/core": "npm:^1.7.3"
     "@floating-ui/utils": "npm:^0.2.10"
   checksum: 10c0/da6166c25f9b0729caa9f498685a73a0e28251613b35d27db8de8014bc9d045158a23c092b405321a3d67c2064909b6e2a7e6c1c9cc0f62967dca5779f5aef30
+  languageName: node
+  linkType: hard
+
+"@floating-ui/dom@npm:^1.7.6":
+  version: 1.7.6
+  resolution: "@floating-ui/dom@npm:1.7.6"
+  dependencies:
+    "@floating-ui/core": "npm:^1.7.5"
+    "@floating-ui/utils": "npm:^0.2.11"
+  checksum: 10c0/5c098e0d7b58c9bc769f276cca1766994c2c9c70c92d091a61bba8b3e9be53c011e0a79a8457fc2fb2f3d91697a26eb52e0a4962ef936dc963b45f58613c212f
   languageName: node
   linkType: hard
 
@@ -1732,6 +1751,18 @@ __metadata:
     react: ">=16.8.0"
     react-dom: ">=16.8.0"
   checksum: 10c0/6654834a8e73ecbdbc6cad2ad8f7abc698ac7c1800ded4d61113525c591c03d2e3b59d3cf9205859221465ea38c87af4f9e6e204703c5b7a7e85332d1eef2e18
+  languageName: node
+  linkType: hard
+
+"@floating-ui/react-dom@npm:^2.1.8":
+  version: 2.1.8
+  resolution: "@floating-ui/react-dom@npm:2.1.8"
+  dependencies:
+    "@floating-ui/dom": "npm:^1.7.6"
+  peerDependencies:
+    react: ">=16.8.0"
+    react-dom: ">=16.8.0"
+  checksum: 10c0/26260ca4bb23b57c73b824062505abf977a008ce6e0463bdacca74f7e49853c4cd1d2bbf1a77c6caa17fa37dfffda2c6c4cd07a8737ebd7474aaff7818401d75
   languageName: node
   linkType: hard
 
@@ -1749,10 +1780,31 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@floating-ui/utils@npm:0.2.10, @floating-ui/utils@npm:^0.2.10":
+"@floating-ui/react@npm:^0.27.18":
+  version: 0.27.19
+  resolution: "@floating-ui/react@npm:0.27.19"
+  dependencies:
+    "@floating-ui/react-dom": "npm:^2.1.8"
+    "@floating-ui/utils": "npm:^0.2.11"
+    tabbable: "npm:^6.0.0"
+  peerDependencies:
+    react: ">=17.0.0"
+    react-dom: ">=17.0.0"
+  checksum: 10c0/2a2cdfd3e67e0606833b63f922ad2a9037974f22b944e1cb8c0991b4c40450f8413d69745c0bbf4646e5ba283747f60d2fdc9a8d289b68b24448e59d81a3a96d
+  languageName: node
+  linkType: hard
+
+"@floating-ui/utils@npm:^0.2.10":
   version: 0.2.10
   resolution: "@floating-ui/utils@npm:0.2.10"
   checksum: 10c0/e9bc2a1730ede1ee25843937e911ab6e846a733a4488623cd353f94721b05ec2c9ec6437613a2ac9379a94c2fd40c797a2ba6fa1df2716f5ce4aa6ddb1cf9ea4
+  languageName: node
+  linkType: hard
+
+"@floating-ui/utils@npm:^0.2.11":
+  version: 0.2.11
+  resolution: "@floating-ui/utils@npm:0.2.11"
+  checksum: 10c0/f4bcea1559bdbb721ecc8e8ead423ac58d6a5b6e70b602cf0810ba6ad4ed1c77211b207faa88b278a9042f0c743133de08a203ed6741c1b6443423332884d5b3
   languageName: node
   linkType: hard
 
@@ -6053,10 +6105,10 @@ __metadata:
     "@aws-sdk/client-secrets-manager": "npm:^3.982.0"
     "@aws-sdk/cloudfront-signer": "npm:^3.978.0"
     "@base-ui/react": "npm:^1.1.0"
-    "@blocknote/code-block": "npm:^0.46.2"
-    "@blocknote/core": "npm:^0.46.2"
-    "@blocknote/mantine": "npm:^0.46.2"
-    "@blocknote/react": "npm:^0.46.2"
+    "@blocknote/code-block": "npm:^0.47.1"
+    "@blocknote/core": "npm:^0.47.1"
+    "@blocknote/mantine": "npm:^0.47.1"
+    "@blocknote/react": "npm:^0.47.1"
     "@coinbase/cdp-sdk": "npm:^1.44.0"
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/modifiers": "npm:^9.0.0"
