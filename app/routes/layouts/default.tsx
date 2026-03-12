@@ -241,7 +241,7 @@ export default function DefaultLayout() {
               postDraft.draft
                 ? {
                     postId: postDraft.draft.id,
-                    updatedAt: postDraft.draft.updatedAt.toISOString(),
+                    updatedAt: postDraft.draft.updatedAt,
                     structure:
                       (postDraft.draft.document?.structure as PostDocumentV1) || null,
                     filesById: postDraft.filesById,
@@ -249,7 +249,16 @@ export default function DefaultLayout() {
                   }
                 : null
             }
-            // onSaved={(result) => console.log(result)}
+            onSaved={(data) => {
+              postDraft.setDraft(data.draft);
+              postDraft.setFilesById(data.filesById);
+              postDraft.setAttachments(data.attachments);
+            }}
+            onDelete={() => {
+              postDraft.setDraft(null);
+              postDraft.setFilesById({});
+              postDraft.setAttachments([]);
+            }}
             onClose={() => handleSocialNoteOpenChange(false)}
           />
         </PostEditorDialog>

@@ -1,3 +1,5 @@
+import type { UserFileAttachmentRole } from '@prisma/client';
+
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 
 export type PostMentionSourceInput = 'TITLE' | 'CONTENT';
@@ -38,45 +40,57 @@ export interface PostEditorMentionInput {
   source: PostMentionSourceInput;
 }
 
-export interface PostEditorInitialFile {
+export type DraftBundleFile = {
   id: string;
-  mimeType?: string | null;
-  publicUrl?: string | null;
-  renderCache?: unknown | null;
-  width?: number | null;
-  height?: number | null;
-  blurhash?: string | null;
-  dominantColorHex?: string | null;
-  status?: string | null;
-}
+  mimeType: string | null;
+  publicUrl: string | null;
+  renderCache: unknown | null;
+};
 
-export interface PostEditorInitialAttachment {
+export type DraftBundleAttachment = {
   id: string;
   fileId: string;
-  blockId?: string | null;
-  role: string;
+  blockId: string | null;
+  role: UserFileAttachmentRole;
   sortOrder: number;
-}
+};
+
+export type DraftBundleDraft = {
+  id: string;
+  title: string | null;
+  updatedAt: string;
+  document: {
+    structure: PostDocumentV1 | null;
+    markdown: string | null;
+  } | null;
+};
+
+export type DraftBundleResult = {
+  draft: DraftBundleDraft | null;
+  filesById: Record<string, DraftBundleFile>;
+  attachments: DraftBundleAttachment[];
+};
+
+export type UpsertPostContentResult = {
+  postId: string;
+  updatedAt: string;
+  draft: DraftBundleDraft | null;
+  filesById: Record<string, DraftBundleFile>;
+  attachments: DraftBundleAttachment[];
+};
 
 export interface PostEditorInitialValue {
   postId?: string | null;
   updatedAt?: string | null;
   structure?: PostDocumentV1 | null;
-  filesById?: Record<string, PostEditorInitialFile>;
-  attachments?: PostEditorInitialAttachment[];
+  filesById?: Record<string, DraftBundleFile>;
+  attachments?: DraftBundleAttachment[];
 }
 
-export interface PostEditorSaveInput {
-  postId?: string;
-  title?: string | null;
-  structure: PostDocumentV1;
-  markdown: string;
-  previewText: string;
-  contentText: string;
-  mentions: PostEditorMentionInput[];
-}
-
-export interface PostEditorSaveResult {
+export type DeletePostResult = {
   postId: string;
+  status: string;
   updatedAt: string;
-}
+  deletedAt: string | null;
+  deletedBy: string | null;
+};

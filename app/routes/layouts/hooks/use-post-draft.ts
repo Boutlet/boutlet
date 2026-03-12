@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { usePostDraftStore } from '~/stores/use-post-draft-store';
 
+import type { DraftBundleDraft } from '../components/side-bar/post/editor/types/post-editor.types';
 import useDefaultLoaderData from './use-default-loader-data';
 
 export const usePostDraft = () => {
@@ -14,7 +15,7 @@ export const usePostDraft = () => {
       postDraft
         .then((data) => {
           if (draftInitialized.current || !data.draft) return;
-          store.setDraft(data.draft);
+          store.setDraft(data.draft as any as DraftBundleDraft);
           store.setFilesById(data.filesById);
           store.setAttachments(data.attachments);
         })

@@ -22,11 +22,6 @@ import type {
   VideoBlock,
 } from '~/common/types/post-blocks-v1.types.ts';
 
-import type {
-  PostEditorMentionInput,
-  PostEditorSaveInput,
-} from '../types/post-editor.types.ts';
-
 // -------------------------------------
 // shared small schemas
 // -------------------------------------
@@ -260,26 +255,3 @@ export const postDocumentV1Schema: z.ZodType<PostDocumentV1> = z.object({
   version: z.literal(1),
   blocks: z.array(postBlockSchema),
 });
-
-// -------------------------------------
-// editor save input schema
-// -------------------------------------
-
-export const postEditorMentionInputSchema: z.ZodType<PostEditorMentionInput> = z.object({
-  handle: z.string().min(1),
-  blockId: z.string().min(1).optional(),
-  source: z.enum(['TITLE', 'CONTENT']),
-});
-
-export const postEditorSaveInputSchema: z.ZodType<PostEditorSaveInput> = z.object({
-  postId: z.string().min(1).optional(),
-  title: z.string().max(300).nullable().optional(),
-  structure: postDocumentV1Schema,
-  markdown: z.string(),
-  previewText: z.string(),
-  contentText: z.string(),
-  mentions: z.array(postEditorMentionInputSchema),
-});
-
-export type PostDocumentV1Parsed = z.infer<typeof postDocumentV1Schema>;
-export type PostEditorSaveInputParsed = z.infer<typeof postEditorSaveInputSchema>;

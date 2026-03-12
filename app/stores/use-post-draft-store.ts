@@ -1,34 +1,18 @@
 import { create } from 'zustand';
 
+import type {
+  DraftBundleAttachment,
+  DraftBundleDraft,
+  DraftBundleFile,
+} from '~/routes/layouts/components/side-bar/post/editor/types/post-editor.types';
+
 // * Feed Store
 export interface PostDraftStore {
-  draft: {
-    id: string;
-    title: string | null;
-    updatedAt: Date;
-    document: {
-      structure: unknown;
-      markdown: string | null;
-    } | null;
-  } | null;
+  draft: DraftBundleDraft | null;
   setDraft: (draft: PostDraftStore['draft']) => void;
-  filesById: Record<
-    string,
-    {
-      id: string;
-      mimeType: string | null;
-      publicUrl: string | null;
-      renderCache: unknown | null;
-    }
-  >;
+  filesById: Record<string, DraftBundleFile>;
   setFilesById: (filesById: PostDraftStore['filesById']) => void;
-  attachments: {
-    id: string;
-    fileId: string;
-    blockId: string | null;
-    role: string;
-    sortOrder: number;
-  }[];
+  attachments: DraftBundleAttachment[];
   setAttachments: (attachments: PostDraftStore['attachments']) => void;
 }
 

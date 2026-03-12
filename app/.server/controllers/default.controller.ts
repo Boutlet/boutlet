@@ -1,5 +1,6 @@
 import { type LoaderFunctionArgs } from 'react-router';
 
+import { toSafeJson } from '~/lib/utils';
 // import { NOTIFICATIONS_PAGE_SIZE } from '~/common/config';
 // import { OrderBy, SocialType } from '~/common/constants';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
@@ -59,7 +60,9 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     agent: agent ? await fetchErc8004Agent(agent) : null,
     socialDetails:
       /* feed ? await findSocialById({ socialDocId: feed, userId }) : */ null,
-    postDraft: userId ? findLatestPostDraft(userId) : null,
+    postDraft: userId
+      ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
+      : null,
     // posts,
     // insights,
     // news,

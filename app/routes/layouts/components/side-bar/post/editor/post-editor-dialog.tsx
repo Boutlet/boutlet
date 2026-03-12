@@ -20,6 +20,7 @@ export default function PostEditorDialog({
         onClick={(e) => {
           e.stopPropagation();
         }}
+        showCloseButton={false}
         className={cn('w-full max-w-lg p-0', className)}
       >
         {children}

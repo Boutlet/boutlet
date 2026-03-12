@@ -1,25 +1,33 @@
 import type { HandledError } from '~/common/types/common.types';
 import { safeFetch } from '~/lib/fetch';
 
+import type {
+  DeletePostResult,
+  UpsertPostContentResult,
+} from '../types/post-editor.types';
+
 interface SavePostDraftInput {
   postId?: string;
   title?: string;
   editorDocument: any;
 }
 
-interface SavePostDraftResponse {
-  postId: string;
-  updatedAt: string;
-}
-
 export async function savePostDraft(input: SavePostDraftInput) {
-  const response = await safeFetch<SavePostDraftResponse, HandledError>('/post/draft', {
+  const response = await safeFetch<UpsertPostContentResult, HandledError>('/post/draft', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
     credentials: 'include',
     body: JSON.stringify(input),
+  });
+  return response;
+}
+
+export async function deletePost(postId: string) {
+  const response = await safeFetch<DeletePostResult, HandledError>(`/post/${postId}`, {
+    method: 'DELETE',
+    credentials: 'include',
   });
   return response;
 }
