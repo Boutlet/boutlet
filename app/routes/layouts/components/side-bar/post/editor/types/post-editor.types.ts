@@ -94,3 +94,13 @@ export type DeletePostResult = {
   deletedAt: string | null;
   deletedBy: string | null;
 };
+
+export type PublishPostResult = {
+  postId: string;
+  status: string;
+  publishedAt: string | null;
+  updatedAt: string;
+  lang: string;
+  langDetails: string;
+  mentionCount: number;
+};

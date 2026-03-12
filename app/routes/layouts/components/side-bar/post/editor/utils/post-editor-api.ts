@@ -3,6 +3,7 @@ import { safeFetch } from '~/lib/fetch';
 
 import type {
   DeletePostResult,
+  PublishPostResult,
   UpsertPostContentResult,
 } from '../types/post-editor.types';
 
@@ -27,6 +28,14 @@ export async function savePostDraft(input: SavePostDraftInput) {
 export async function deletePost(postId: string) {
   const response = await safeFetch<DeletePostResult, HandledError>(`/post/${postId}`, {
     method: 'DELETE',
+    credentials: 'include',
+  });
+  return response;
+}
+
+export async function publishPost(postId: string) {
+  const response = await safeFetch<PublishPostResult, HandledError>(`/post/${postId}`, {
+    method: 'POST',
     credentials: 'include',
   });
   return response;

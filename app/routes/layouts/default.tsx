@@ -259,6 +259,12 @@ export default function DefaultLayout() {
               postDraft.setFilesById({});
               postDraft.setAttachments([]);
             }}
+            onPublish={(_postId) => {
+              postDraft.setDraft(null);
+              postDraft.setFilesById({});
+              postDraft.setAttachments([]);
+              handleSocialNoteOpenChange(false);
+            }}
             onClose={() => handleSocialNoteOpenChange(false)}
           />
         </PostEditorDialog>

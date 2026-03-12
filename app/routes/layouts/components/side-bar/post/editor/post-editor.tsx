@@ -23,6 +23,7 @@ import { LuRefreshCw } from 'react-icons/lu';
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useToast } from '~/hooks/use-toast';
 import { cn, debounce } from '~/lib/utils';
 
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
@@ -35,7 +36,7 @@ import type {
   PostEditorInitialValue,
   UpsertPostContentResult,
 } from './types/post-editor.types';
-import { savePostDraft } from './utils/post-editor-api';
+import { publishPost, savePostDraft } from './utils/post-editor-api';
 import { getInitialEditorBlocks } from './utils/post-editor-utils';
 
 // * BlockNote 스키마 설정
@@ -86,6 +87,7 @@ interface Props {
   autoSave?: boolean;
   onSaved?: (result: UpsertPostContentResult) => void;
   onDelete?: () => void;
+  onPublish?: (postId: string) => void;
   onClose?: () => void;
 }
 
@@ -95,9 +97,10 @@ export default function PostEditor({
   autoSave = true,
   onSaved,
   onDelete,
+  onPublish,
   onClose,
 }: Props) {
-  const { t } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
 
   const initialBlocks = useMemo(
@@ -195,6 +198,36 @@ export default function PostEditor({
     onDelete?.();
   };
 
+  // * 포스트 게시
+  const toast = useToast();
+  const [isFetching, setIsFetching] = useState(false);
+  const publish = debounce(async () => {
+    if (isFetching || uploadProcess.current || isSaving) return;
+    setIsFetching(true);
+    const response = await publishPost(initialValue.postId!);
+    if (response.ok === false) {
+      const errorMessage = response.data.error.message || 'Failed to publish post';
+      console.error(errorMessage);
+      toast.add({
+        title: errorMessage,
+        type: 'error',
+      });
+      setIsFetching(false);
+      return;
+    }
+    onPublish?.(response.data.postId);
+    toast.add({
+      title: 'Post published successfully',
+      type: 'success',
+    });
+    setIsFetching(false);
+  }, 300);
+  const handlePublish = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!user || !initialValue?.postId) return;
+    publish();
+  };
+
   // ? Debug
   useEffect(() => {
     // console.log('editorIdentityKey', editorIdentityKey);
@@ -237,10 +270,10 @@ export default function PostEditor({
           </Button>
           <Button
             className="px-4 text-[15px]"
-            // onClick={handlePublishSocial}
-            // disabled={isPublishing}
+            onClick={handlePublish}
+            disabled={isFetching}
           >
-            {/* {isPublishing && <Loader className="animate-spin" />} */}
+            {isFetching && <Loader className="animate-spin" />}
             {t.sideBar.feed.post.publishPost}
           </Button>
         </div>

@@ -1,9 +1,9 @@
 /* eslint-disable react-hooks/set-state-in-effect */
+import { Loader } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 import { AiOutlineZoomIn, AiOutlineZoomOut } from 'react-icons/ai';
 
-import LoadingCheck from '~/components/motion/icons/loading-check';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
 import { Slider } from '~/components/ui/slider';
@@ -102,9 +102,7 @@ export default function EditAvatarDialog({
               onClick={() => croppedAreaPixels && onUpload(croppedAreaPixels)}
               disabled={isUploading}
             >
-              {isUploading && (
-                <LoadingCheck checked={false} isLoading={isUploading} className="pr-4" />
-              )}
+              {isUploading && <Loader className="animate-spin" />}
               {t.words.apply}
             </Button>
           </div>
