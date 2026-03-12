@@ -38,12 +38,32 @@ export interface PostEditorMentionInput {
   source: PostMentionSourceInput;
 }
 
+export interface PostEditorInitialFile {
+  id: string;
+  mimeType?: string | null;
+  publicUrl?: string | null;
+  renderCache?: unknown | null;
+  width?: number | null;
+  height?: number | null;
+  blurhash?: string | null;
+  dominantColorHex?: string | null;
+  status?: string | null;
+}
+
+export interface PostEditorInitialAttachment {
+  id: string;
+  fileId: string;
+  blockId?: string | null;
+  role: string;
+  sortOrder: number;
+}
+
 export interface PostEditorInitialValue {
   postId?: string | null;
-  title?: string | null;
-  structure?: PostDocumentV1 | null;
-  markdown?: string | null;
   updatedAt?: string | null;
+  structure?: PostDocumentV1 | null;
+  filesById?: Record<string, PostEditorInitialFile>;
+  attachments?: PostEditorInitialAttachment[];
 }
 
 export interface PostEditorSaveInput {

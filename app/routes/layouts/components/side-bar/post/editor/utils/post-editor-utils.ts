@@ -2,6 +2,7 @@ import type {
   CodeBlock,
   DividerBlock,
   HeadingBlock,
+  ImageBlock,
   InlineMark,
   InlineNode,
   InlineStyle,
@@ -9,8 +10,8 @@ import type {
   ListItem,
   ParagraphBlock,
   PostBlock,
-  PostDocumentV1,
   QuoteBlock,
+  VideoBlock,
 } from '~/common/types/post-blocks-v1.types';
 
 import { postDocumentV1Schema } from '../schemas/post-editor-schema';
@@ -75,6 +76,44 @@ function marksAndStyleToRawStyles(
   if (style?.backgroundColor) result.backgroundColor = style.backgroundColor;
 
   return Object.keys(result).length > 0 ? result : undefined;
+}
+
+function inlineNodesToPlainText(nodes?: InlineNode[]) {
+  return (nodes ?? [])
+    .map((node) => {
+      switch (node.type) {
+        case 'text':
+          return node.text;
+        case 'mention':
+          return `@${node.handle}`;
+        case 'link':
+          return inlineNodesToPlainText(node.children);
+        case 'br':
+          return '\n';
+        default:
+          return '';
+      }
+    })
+    .join('');
+}
+
+function resolveFileUrl(
+  initialValue: PostEditorInitialValue | null | undefined,
+  fileId: string,
+): string {
+  const file = initialValue?.filesById?.[fileId];
+  if (!file) return '';
+
+  const renderCache = file.renderCache as any;
+
+  return (
+    renderCache?.original?.url ||
+    renderCache?.imageVariants?.large?.url ||
+    renderCache?.imageVariants?.medium?.url ||
+    renderCache?.imageVariants?.small?.url ||
+    file.publicUrl ||
+    ''
+  );
 }
 
 // -------------------------------------
@@ -236,6 +275,51 @@ function persistedListToRaw(block: ListBlock): RawBnBlock[] {
   return block.items.map((item) => listItemToRawListItemBlock(item, block.kind));
 }
 
+function persistedImageToRaw(
+  block: ImageBlock,
+  initialValue?: PostEditorInitialValue | null,
+): RawBnBlock {
+  const url = resolveFileUrl(initialValue, block.fileId);
+
+  return {
+    id: block.id,
+    type: 'image',
+    props: {
+      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
+      ...(block.props?.width !== undefined && { previewWidth: block.props.width }),
+      name: block.alt ?? '',
+      url,
+      caption: inlineNodesToPlainText(block.caption),
+      showPreview: true,
+    },
+    children: [],
+  };
+}
+
+function persistedVideoToRaw(
+  block: VideoBlock,
+  initialValue?: PostEditorInitialValue | null,
+): RawBnBlock {
+  const url = resolveFileUrl(initialValue, block.fileId);
+
+  return {
+    id: block.id,
+    type: 'video',
+    props: {
+      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
+      ...(block.props?.width !== undefined && { previewWidth: block.props.width }),
+      url,
+      caption: inlineNodesToPlainText(block.caption),
+      autoplay: block.autoplay ?? false,
+      loop: block.loop ?? false,
+      muted: block.muted ?? false,
+      controls: block.controls ?? true,
+      showPreview: true,
+    },
+    children: [],
+  };
+}
+
 function persistedFallbackToRaw(block: PostBlock): RawBnBlock {
   return {
     id: block.id,
@@ -251,7 +335,10 @@ function persistedFallbackToRaw(block: PostBlock): RawBnBlock {
   };
 }
 
-function persistedBlockToRaw(block: PostBlock): RawBnBlock[] {
+function persistedBlockToRaw(
+  block: PostBlock,
+  initialValue?: PostEditorInitialValue | null,
+): RawBnBlock[] {
   switch (block.type) {
     case 'paragraph':
       return [persistedParagraphToRaw(block)];
@@ -265,13 +352,19 @@ function persistedBlockToRaw(block: PostBlock): RawBnBlock[] {
       return [persistedDividerToRaw(block)];
     case 'list':
       return persistedListToRaw(block);
+    case 'image':
+      return [persistedImageToRaw(block, initialValue)];
+    case 'video':
+      return [persistedVideoToRaw(block, initialValue)];
     default:
       return [persistedFallbackToRaw(block)];
   }
 }
 
-export function postDocumentToBlockNote(document?: PostDocumentV1 | null): RawBnBlock[] {
-  const parsed = postDocumentV1Schema.safeParse(document);
+export function postDocumentToBlockNote(
+  initialValue?: PostEditorInitialValue | null,
+): RawBnBlock[] {
+  const parsed = postDocumentV1Schema.safeParse(initialValue?.structure);
 
   if (!parsed.success || parsed.data.blocks.length === 0) {
     return [
@@ -285,9 +378,9 @@ export function postDocumentToBlockNote(document?: PostDocumentV1 | null): RawBn
     ];
   }
 
-  return parsed.data.blocks.flatMap(persistedBlockToRaw);
+  return parsed.data.blocks.flatMap((block) => persistedBlockToRaw(block, initialValue));
 }
 
 export function getInitialEditorBlocks(initialValue?: PostEditorInitialValue | null) {
-  return postDocumentToBlockNote(initialValue?.structure ?? null);
+  return postDocumentToBlockNote(initialValue);
 }

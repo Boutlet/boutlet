@@ -5,8 +5,9 @@ import { type LoaderFunctionArgs } from 'react-router';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 
 import { parseSearchParams } from '../lib/utils';
+import { findLatestPostDraft } from '../services/posts/post-draft.service';
 // import { languageCookie } from '../services/cookie.service';
-// import { userIdFromSession } from '../services/session.service';
+import { userIdFromSession } from '../services/session.service';
 // import {
 //   findSocialById,
 //   findSocialDraft,
@@ -25,7 +26,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     // tool?: AgentTool;
   }>(request.url);
   // const { language } = await languageCookie(request);
-  // const userId = await userIdFromSession(request);
+  const userId = await userIdFromSession(request);
   // const posts = searchSocials({
   //   types: [SocialType.POST],
   //   lang: language,
@@ -58,7 +59,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     agent: agent ? await fetchErc8004Agent(agent) : null,
     socialDetails:
       /* feed ? await findSocialById({ socialDocId: feed, userId }) : */ null,
-    socialDraft: /* userId ? findSocialDraft(userId, true) : */ null,
+    postDraft: userId ? findLatestPostDraft(userId) : null,
     // posts,
     // insights,
     // news,

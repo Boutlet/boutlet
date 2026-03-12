@@ -9,6 +9,7 @@ import {
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
+import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import useAgent from '~/hooks/use-agent/use-agent';
 import useAlerts from '~/hooks/use-alerts/use-alerts';
 import useFeed from '~/hooks/use-feed/use-feed';
@@ -27,6 +28,7 @@ import MobileBar from './components/side-bar/mobile-bar';
 import PostEditor from './components/side-bar/post/editor/post-editor';
 import PostEditorDialog from './components/side-bar/post/editor/post-editor-dialog';
 import SideBar from './components/side-bar/side-bar';
+import { usePostDraft } from './hooks/use-post-draft';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return defaultLoader(args);
@@ -114,6 +116,7 @@ export default function DefaultLayout() {
   useAgent();
   const feed = useFeed();
   const alerts = useAlerts();
+  const postDraft = usePostDraft();
 
   // 뒤로가기 컨트롤
   const [, setQueries] = useQueries();
@@ -234,6 +237,18 @@ export default function DefaultLayout() {
         >
           <PostEditor
             className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
+            initialValue={
+              postDraft.draft
+                ? {
+                    postId: postDraft.draft.id,
+                    updatedAt: postDraft.draft.updatedAt.toISOString(),
+                    structure:
+                      (postDraft.draft.document?.structure as PostDocumentV1) || null,
+                    filesById: postDraft.filesById,
+                    attachments: postDraft.attachments,
+                  }
+                : null
+            }
             // onSaved={(result) => console.log(result)}
             onClose={() => handleSocialNoteOpenChange(false)}
           />

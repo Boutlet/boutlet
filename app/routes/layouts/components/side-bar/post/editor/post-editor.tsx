@@ -99,6 +99,10 @@ export default function PostEditor({
     [initialValue],
   );
 
+  const editorIdentityKey = useMemo(() => {
+    return `${initialValue?.postId ?? 'new'}:${initialValue?.updatedAt ?? 'empty'}`;
+  }, [initialValue?.postId, initialValue?.updatedAt]);
+
   const [isSaving, setIsSaving] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(
     initialValue?.updatedAt || null,
@@ -109,16 +113,26 @@ export default function PostEditor({
   const { uploadFile, isProcessing } = useImageUpload();
 
   // BlockNote 에디터 인스턴스 생성
-  const editor = useCreateBlockNote({
-    initialContent: initialBlocks as any,
-    schema,
-    uploadFile,
-    dictionary:
-      language === 'ko' ? koDictionary : language === 'ja' ? jaDictionary : enDictionary,
-  });
+  const editor = useCreateBlockNote(
+    {
+      initialContent: initialBlocks as any,
+      schema,
+      uploadFile,
+      dictionary:
+        language === 'ko'
+          ? koDictionary
+          : language === 'ja'
+            ? jaDictionary
+            : enDictionary,
+    },
+    [editorIdentityKey],
+  );
   useEffect(() => {
     editorRef.current = editor;
   }, [editor]);
+  useEffect(() => {
+    setLastSavedAt(initialValue?.updatedAt || null);
+  }, [initialValue?.updatedAt]);
 
   // 멘션 아이템 가져오는 훅
   const getMentionItems = usePostMentionItems({
