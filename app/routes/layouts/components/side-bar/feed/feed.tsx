@@ -119,8 +119,7 @@ export default memo(function Feed() {
             {/* 피드 바디 */}
             <BlurFadeIn>
               {/* 피드 상세 */}
-              {!feedTab ? // </BlurFadeInContent> //   <FeedDetails social={social} /> // > //   key={bts(social._id)} //   className="px-5 pb-12 @md:px-7 @xl:px-8 @2xl:px-10" // <BlurFadeInContent
-              null : (
+              {!feedTab ? null : ( // </BlurFadeInContent> //   <FeedDetails social={social} /> // > //   key={bts(social._id)} //   className="px-5 pb-12 @md:px-7 @xl:px-8 @2xl:px-10" // <BlurFadeInContent
                 <BlurFadeInPlayableContent replayKey={replayKey}>
                   {/* 포스트 */}
                   <TabsContent value={FeedTab.POSTS}>
