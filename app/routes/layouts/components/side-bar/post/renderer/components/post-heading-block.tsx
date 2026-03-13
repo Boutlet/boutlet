@@ -16,12 +16,12 @@ export function PostHeadingBlock({
   const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
 
   const sizeClassMap: Record<HeadingBlock['level'], string> = {
-    1: 'text-3xl font-bold tracking-tight',
-    2: 'text-2xl font-bold tracking-tight',
-    3: 'text-xl font-semibold tracking-tight',
-    4: 'text-lg font-semibold tracking-tight',
-    5: 'text-base font-semibold',
-    6: 'text-sm font-semibold',
+    1: 'text-3xl font-bold tracking-tight leading-normal text-foreground/95',
+    2: 'text-2xl font-bold tracking-tight leading-normal text-foreground/95',
+    3: 'text-xl font-semibold tracking-tight leading-normal text-foreground/95',
+    4: 'text-lg font-semibold tracking-tight leading-normal text-foreground/95',
+    5: 'text-base font-semibold leading-normal text-foreground/95',
+    6: 'text-sm font-semibold leading-normal text-foreground/95',
   };
 
   return (

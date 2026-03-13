@@ -11,8 +11,17 @@ import {
 import { filterSuggestionItems } from '@blocknote/core/extensions';
 import { BlockNoteView } from '@blocknote/mantine';
 import {
+  BasicTextStyleButton,
+  BlockTypeSelect,
+  ColorStyleButton,
+  CreateLinkButton,
+  FileCaptionButton,
+  FileReplaceButton,
+  FormattingToolbar,
+  FormattingToolbarController,
   getDefaultReactSlashMenuItems,
   SuggestionMenuController,
+  TextAlignButton,
   useCreateBlockNote,
   useEditorChange,
 } from '@blocknote/react';
@@ -42,7 +51,6 @@ const {
   video,
   audio,
   file,
-  table,
   codeBlock,
   toggleListItem,
   checkListItem,
@@ -149,7 +157,7 @@ export default function PostEditor({
     if (!editorRef.current || isProcessingRef.current) return;
     setIsSaving(true);
     try {
-      // console.log('document', editorRef.current.document);
+      console.log('editorRef.current.document', editorRef.current.document);
       const response = await savePostDraft({
         postId: initialValue?.postId ?? undefined,
         editorDocument: editorRef.current.document,
@@ -232,8 +240,8 @@ export default function PostEditor({
 
   // ? Debug
   useEffect(() => {
-    // console.log('editorIdentityKey', editorIdentityKey);
-  }, []);
+    // console.log('initialValue', initialValue);
+  }, [initialValue]);
 
   return (
     <div className={cn('flex min-h-0 flex-col overflow-hidden', className)}>
@@ -283,7 +291,12 @@ export default function PostEditor({
 
       {/* 에디터 바디 */}
       <div className="min-h-0 flex-1 overflow-auto px-2 py-3">
-        <BlockNoteView editor={editor} slashMenu={false} data-bn-theme>
+        <BlockNoteView
+          editor={editor}
+          slashMenu={false}
+          formattingToolbar={false}
+          data-bn-theme
+        >
           {/* 슬래시(/) 메뉴 */}
           <SuggestionMenuController
             triggerCharacter="/"
@@ -297,6 +310,24 @@ export default function PostEditor({
             getItems={getMentionItems}
             suggestionMenuComponent={MentionSuggestionMenu}
             onItemClick={(item) => item.onItemClick()}
+          />
+          <FormattingToolbarController
+            formattingToolbar={() => (
+              <FormattingToolbar>
+                <BlockTypeSelect key="blockTypeSelect" />
+                <FileCaptionButton key="fileCaptionButton" />
+                <FileReplaceButton key="replaceFileButton" />
+                <BasicTextStyleButton basicTextStyle="bold" key="bold" />
+                <BasicTextStyleButton basicTextStyle="italic" key="italic" />
+                <BasicTextStyleButton basicTextStyle="underline" key="underline" />
+                <BasicTextStyleButton basicTextStyle="strike" key="strike" />
+                <TextAlignButton textAlignment="left" key="left" />
+                <TextAlignButton textAlignment="center" key="center" />
+                <TextAlignButton textAlignment="right" key="right" />
+                <ColorStyleButton key="color" />
+                <CreateLinkButton key="link" />
+              </FormattingToolbar>
+            )}
           />
         </BlockNoteView>
       </div>

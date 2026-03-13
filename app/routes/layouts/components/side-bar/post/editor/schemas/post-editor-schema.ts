@@ -19,6 +19,9 @@ import type {
   PostDocumentV1,
   QuoteBlock,
   TableBlock,
+  TableCell,
+  TableCellProps,
+  TableRow,
   VideoBlock,
 } from '~/common/types/post-blocks-v1.types.ts';
 
@@ -113,6 +116,27 @@ export const listItemSchema: z.ZodType<ListItem> = z.lazy(() =>
 );
 
 // -------------------------------------
+// table schemas
+// -------------------------------------
+
+export const tableCellPropsSchema: z.ZodType<TableCellProps> = z.object({
+  textAlign: z.enum(['left', 'center', 'right', 'justify']).optional(),
+  backgroundColor: z.string().min(1).optional(),
+  textColor: z.string().min(1).optional(),
+  colspan: z.number().int().positive().optional(),
+  rowspan: z.number().int().positive().optional(),
+});
+
+export const tableCellSchema: z.ZodType<TableCell> = z.object({
+  content: z.array(inlineNodeSchema),
+  props: tableCellPropsSchema.optional(),
+});
+
+export const tableRowSchema: z.ZodType<TableRow> = z.object({
+  cells: z.array(tableCellSchema),
+});
+
+// -------------------------------------
 // block schemas
 // -------------------------------------
 
@@ -178,8 +202,9 @@ export const tableBlockSchema: z.ZodType<TableBlock> = z.object({
   id: z.string().min(1),
   type: z.literal('table'),
   props: blockBasePropsSchema.optional(),
-  headers: z.array(z.string()).optional(),
-  rows: z.array(z.array(z.string())),
+  columnWidths: z.array(z.union([z.number().finite().positive(), z.null()])).optional(),
+  headers: z.array(tableCellSchema).optional(),
+  rows: z.array(tableRowSchema),
   caption: z.array(inlineNodeSchema).optional(),
 });
 
@@ -255,3 +280,5 @@ export const postDocumentV1Schema: z.ZodType<PostDocumentV1> = z.object({
   version: z.literal(1),
   blocks: z.array(postBlockSchema),
 });
+
+export type PostDocumentV1Parsed = z.infer<typeof postDocumentV1Schema>;

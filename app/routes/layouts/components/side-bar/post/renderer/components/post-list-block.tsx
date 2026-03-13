@@ -17,7 +17,7 @@ function ListItems({
   return (
     <Wrapper
       className={cn(
-        'space-y-1',
+        'space-y-1 text-foreground/90',
         depth > 0 ? 'ml-6' : 'ml-6',
         kind === 'ordered'
           ? 'list-decimal'

@@ -12,7 +12,7 @@ export function PostQuoteBlock({
 }) {
   return (
     <blockquote
-      className={cn('border-l-4 border-border pl-4 text-foreground/80', className)}
+      className={cn('border-l-4 border-border pl-4 text-foreground/70', className)}
     >
       <PostInlineRenderer nodes={block.content} />
       {block.cite && (

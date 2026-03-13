@@ -44,7 +44,7 @@ export function PostImageBlock({
 
   if (!src) {
     return (
-      <figure className={cn('my-4 rounded-lg border bg-muted/30 p-4', className)}>
+      <figure className={cn('my-3 rounded-lg border bg-muted/30 p-4', className)}>
         <div className="text-sm text-muted-foreground">Image not available</div>
       </figure>
     );
@@ -53,7 +53,7 @@ export function PostImageBlock({
   return (
     <figure
       className={cn(
-        'my-4 flex w-full',
+        'my-3 flex w-full',
         {
           'justify-center': block.align === 'center',
           'justify-end': block.align === 'right',

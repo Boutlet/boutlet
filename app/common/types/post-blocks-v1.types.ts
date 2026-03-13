@@ -106,10 +106,28 @@ export type ListBlock = BlockBase & {
   items: ListItem[];
 };
 
+export type TableCellProps = {
+  textAlign?: 'left' | 'center' | 'right' | 'justify';
+  backgroundColor?: string;
+  textColor?: string;
+  colspan?: number;
+  rowspan?: number;
+};
+
+export type TableCell = {
+  content: InlineNode[];
+  props?: TableCellProps;
+};
+
+export type TableRow = {
+  cells: TableCell[];
+};
+
 export type TableBlock = BlockBase & {
   type: 'table';
-  headers?: string[];
-  rows: string[][];
+  columnWidths?: Array<number | null>;
+  headers?: TableCell[];
+  rows: TableRow[];
   caption?: InlineNode[];
 };
 

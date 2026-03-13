@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router';
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
@@ -186,6 +186,19 @@ export default function DefaultLayout() {
 
   const isDesktop = useDesktopQuery();
 
+  const editorInitialValue = useMemo(() => {
+    if (postDraft.draft) {
+      return {
+        postId: postDraft.draft.id,
+        updatedAt: postDraft.draft.updatedAt,
+        structure: (postDraft.draft.document?.structure as PostDocumentV1) || null,
+        filesById: postDraft.filesById,
+        attachments: postDraft.attachments,
+      };
+    }
+    return null;
+  }, [postDraft]);
+
   return (
     <>
       <Header />
@@ -220,18 +233,7 @@ export default function DefaultLayout() {
         >
           <PostEditor
             className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            initialValue={
-              postDraft.draft
-                ? {
-                    postId: postDraft.draft.id,
-                    updatedAt: postDraft.draft.updatedAt,
-                    structure:
-                      (postDraft.draft.document?.structure as PostDocumentV1) || null,
-                    filesById: postDraft.filesById,
-                    attachments: postDraft.attachments,
-                  }
-                : null
-            }
+            initialValue={editorInitialValue}
             onSaved={(data) => {
               postDraft.setDraft(data.draft);
               postDraft.setFilesById(data.filesById);

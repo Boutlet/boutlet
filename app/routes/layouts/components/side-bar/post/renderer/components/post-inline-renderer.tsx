@@ -1,15 +1,42 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 
-function textStyleToCss(node: Extract<InlineNode, { type: 'text' }>): CSSProperties {
-  return {
-    ...(node.style?.textColor ? { color: node.style.textColor } : {}),
-    ...(node.style?.backgroundColor
-      ? { backgroundColor: node.style.backgroundColor }
-      : {}),
-  };
+// function textStyleToCss(node: Extract<InlineNode, { type: 'text' }>): CSSProperties {
+//   return {
+//     ...(node.style?.textColor ? { color: node.style.textColor } : {}),
+//     ...(node.style?.backgroundColor
+//       ? { backgroundColor: node.style.backgroundColor }
+//       : {}),
+//   };
+// }
+
+function textStyleToClassName(node: Extract<InlineNode, { type: 'text' }>): string {
+  return cn({
+    ...(node.style?.textColor && {
+      'text-gray-400 dark:text-gray-400': node.style.textColor === 'gray',
+      'text-amber-900 dark:text-amber-600': node.style.textColor === 'brown',
+      'text-red-600 dark:text-red-400': node.style.textColor === 'red',
+      'text-orange-500 dark:text-orange-300': node.style.textColor === 'orange',
+      'text-yellow-500 dark:text-yellow-200': node.style.textColor === 'yellow',
+      'text-green-600 dark:text-green-400': node.style.textColor === 'green',
+      'text-blue-600 dark:text-blue-400': node.style.textColor === 'blue',
+      'text-purple-600 dark:text-purple-400': node.style.textColor === 'purple',
+      'text-pink-500 dark:text-pink-400': node.style.textColor === 'pink',
+    }),
+    ...(node.style?.backgroundColor && {
+      'bg-gray-400 dark:bg-gray-400': node.style.backgroundColor === 'gray',
+      'bg-amber-900 dark:bg-amber-600': node.style.backgroundColor === 'brown',
+      'bg-red-600 dark:bg-red-400': node.style.backgroundColor === 'red',
+      'bg-orange-500 dark:bg-orange-300': node.style.backgroundColor === 'orange',
+      'bg-yellow-500 dark:bg-yellow-200': node.style.backgroundColor === 'yellow',
+      'bg-green-600 dark:bg-green-400': node.style.backgroundColor === 'green',
+      'bg-blue-600 dark:bg-blue-400': node.style.backgroundColor === 'blue',
+      'bg-purple-600 dark:bg-purple-400': node.style.backgroundColor === 'purple',
+      'bg-pink-500 dark:bg-pink-400': node.style.backgroundColor === 'pink',
+    }),
+  });
 }
 
 function renderTextWithLineBreaks(text: string): ReactNode {
@@ -38,7 +65,7 @@ function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
       if (node.marks?.strike) content = <s>{content}</s>;
 
       return (
-        <span key={key} style={textStyleToCss(node)}>
+        <span key={key} className={textStyleToClassName(node)}>
           {content}
         </span>
       );

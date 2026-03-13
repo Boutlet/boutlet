@@ -11,6 +11,7 @@ import type {
   ParagraphBlock,
   PostBlock,
   QuoteBlock,
+  TableBlock,
   VideoBlock,
 } from '~/common/types/post-blocks-v1.types';
 
@@ -40,11 +41,33 @@ export type RawBnInlineContent =
       content?: RawBnInlineContent[];
     };
 
+type RawBnTableCell = {
+  type: 'tableCell';
+  content: RawBnInlineContent[];
+  props: {
+    colspan: number;
+    rowspan: number;
+    backgroundColor: string;
+    textColor: string;
+    textAlignment: 'left' | 'center' | 'right' | 'justify';
+  };
+};
+
+type RawBnTableRow = {
+  cells: RawBnTableCell[];
+};
+
+type RawBnTableContent = {
+  type: 'tableContent';
+  columnWidths: Array<number | null>;
+  rows: RawBnTableRow[];
+};
+
 export type RawBnBlock = {
   id: string;
   type: string;
   props?: Record<string, unknown>;
-  content?: RawBnInlineContent[];
+  content?: RawBnInlineContent[] | RawBnTableContent;
   children?: RawBnBlock[];
 };
 
@@ -56,7 +79,7 @@ function createId() {
   return crypto.randomUUID();
 }
 
-function asArray<T = unknown>(value: unknown): T[] {
+function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
@@ -275,6 +298,41 @@ function persistedListToRaw(block: ListBlock): RawBnBlock[] {
   return block.items.map((item) => listItemToRawListItemBlock(item, block.kind));
 }
 
+function persistedTableToRaw(block: TableBlock): RawBnBlock {
+  const rows: RawBnTableRow[] = block.rows.map((row) => ({
+    cells: row.cells.map((cell) => ({
+      type: 'tableCell',
+      content: inlineNodesToRawInlineContent(cell.content),
+      props: {
+        colspan: cell.props?.colspan ?? 1,
+        rowspan: cell.props?.rowspan ?? 1,
+        backgroundColor: cell.props?.backgroundColor ?? 'default',
+        textColor: cell.props?.textColor ?? 'default',
+        textAlignment: cell.props?.textAlign ?? 'left',
+      },
+    })),
+  }));
+
+  return {
+    id: block.id,
+    type: 'table',
+    props: {
+      textColor: 'default',
+      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
+    },
+    content: {
+      type: 'tableContent',
+      columnWidths:
+        block.columnWidths ??
+        rows[0]?.cells?.map(() => null) ??
+        block.headers?.map(() => null) ??
+        [],
+      rows,
+    },
+    children: [],
+  };
+}
+
 function persistedImageToRaw(
   block: ImageBlock,
   initialValue?: PostEditorInitialValue | null,
@@ -352,6 +410,8 @@ function persistedBlockToRaw(
       return [persistedDividerToRaw(block)];
     case 'list':
       return persistedListToRaw(block);
+    case 'table':
+      return [persistedTableToRaw(block)];
     case 'image':
       return [persistedImageToRaw(block, initialValue)];
     case 'video':

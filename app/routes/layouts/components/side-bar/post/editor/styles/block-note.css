@@ -27,13 +27,85 @@
   --bn-color-highlight-colors: var(--color-popover-foreground);
   --bn-border-radius: 8px;
 
+  --bn-colors-highlights-gray-text: var(--color-gray-400);
+  --bn-colors-highlights-brown-text: var(--color-amber-900);
+  --bn-colors-highlights-red-text: var(--color-red-600);
+  --bn-colors-highlights-orange-text: var(--color-orange-500);
+  --bn-colors-highlights-yellow-text: var(--color-yellow-500);
+  --bn-colors-highlights-green-text: var(--color-green-600);
+  --bn-colors-highlights-blue-text: var(--color-blue-600);
+  --bn-colors-highlights-purple-text: var(--color-purple-600);
+  --bn-colors-highlights-pink-text: var(--color-pink-500);
+
   .dark & {
     --bn-colors-shadow: transparent;
+
+    --bn-colors-highlights-gray-text: var(--color-gray-400);
+    --bn-colors-highlights-brown-text: var(--color-amber-600);
+    --bn-colors-highlights-red-text: var(--color-red-400);
+    --bn-colors-highlights-orange-text: var(--color-orange-300);
+    --bn-colors-highlights-yellow-text: var(--color-yellow-200);
+    --bn-colors-highlights-green-text: var(--color-green-400);
+    --bn-colors-highlights-blue-text: var(--color-blue-400);
+    --bn-colors-highlights-purple-text: var(--color-purple-400);
+    --bn-colors-highlights-pink-text: var(--color-pink-400);
   }
 
   & a {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  & h1 {
+    font-size: 30px;
+    letter-spacing: -0.025em;
+  }
+
+  & h2 {
+    font-size: 24px;
+    letter-spacing: -0.025em;
+  }
+
+  & h3 {
+    font-size: 20px;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+  }
+
+  & h4 {
+    font-size: 18px;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+  }
+
+  & h5 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  & h6 {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  & [data-content-type='quote'] blockquote {
+    color: color-mix(in oklab, var(--color-foreground) 70%, transparent);
+  }
+
+  & [data-content-type='table'] .tableWrapper {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  & [data-content-type='table'] th,
+  & [data-content-type='table'] td {
+    border-color: var(--color-border);
+    font-size: 14px;
+    padding: 8px 12px;
+
+    & > p {
+      min-height: auto;
+    }
   }
 
   .bn-block-content > div {
