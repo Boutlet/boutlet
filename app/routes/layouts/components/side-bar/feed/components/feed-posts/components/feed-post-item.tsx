@@ -2,7 +2,7 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { CgProfile } from 'react-icons/cg';
 
-import type { SafePostWithDocument } from '~/common/types/data.types';
+import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
@@ -11,12 +11,13 @@ import { cn } from '~/lib/utils';
 
 import { PostDocumentRenderer } from '../../../../post/renderer/post-document-renderer';
 import type { RenderFilesById } from '../../../../post/renderer/types/post-renderer.types';
+import FeedActions from '../../feed-actions/feed-actions';
 
 interface Props {
-  post: SafePostWithDocument;
+  post: SafePost;
   filesById: RenderFilesById;
-  onClick: (post: SafePostWithDocument) => void;
-  // onCommentClick: (post: SafePostWithDocument, refreshPost?: () => void) => void;
+  onClick: (post: SafePost) => void;
+  // onCommentClick: (post: SafePost, refreshPost?: () => void) => void;
   onImageClick: (url: string) => void;
   className?: string;
 }
@@ -42,7 +43,7 @@ export default function FeedPostItem({
       onClick={() => onClick(post)}
       className={cn(
         'flex h-full w-full flex-col items-start bg-background shadow-xs t:rounded-xl dark:shadow-none',
-        'gap-3.5 px-3 py-4 @sm:gap-4 @sm:px-4 @sm:py-5 @lg:gap-4.5 @2xl:px-5 @2xl:py-6 @3xl:gap-5 @3xl:px-7 @3xl:py-8',
+        'gap-3.5 px-3.5 py-4 @sm:gap-4 @sm:px-4.5 @sm:py-5 @lg:gap-4.5 @2xl:px-5 @2xl:py-6 @3xl:gap-5 @3xl:px-7 @3xl:py-8',
         className,
       )}
     >
@@ -110,12 +111,7 @@ export default function FeedPostItem({
           />
         </div>
       </div>
-      {/* <FeedActions
-        social={social}
-        onCommentClick={onCommentClick}
-        refreshSocial={refreshSocial}
-        className={cn('mt-3', prClassName)}
-      /> */}
+      <FeedActions post={post} onCommentClick={() => null} className={cn('mt-1')} />
     </article>
   );
 }

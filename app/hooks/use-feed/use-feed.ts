@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useRef } from 'react';
 
-import type { SafePostWithDocument } from '~/common/types/data.types';
+import type { SafePost } from '~/common/types/data.types';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 // import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -23,7 +23,7 @@ export default function useFeed() {
       initialPosts
         .then((data) => {
           if (draftInitialized.current || !data.items) return;
-          store.setPosts(data.items as any as SafePostWithDocument[]);
+          store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
           store.setFilesById(data.filesById ?? {});
         })

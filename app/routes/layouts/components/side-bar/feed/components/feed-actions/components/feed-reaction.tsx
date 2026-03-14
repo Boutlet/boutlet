@@ -1,8 +1,8 @@
 import { AnimateNumber } from 'motion-plus/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MdOutlineAddReaction } from 'react-icons/md';
 
-import type { ClientSocial } from '~/common/types/client-data.types';
+import type { SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -16,23 +16,22 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce } from '~/lib/utils';
 import type { action } from '~/routes/apis/socials/reactions';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
-import { useStreamStore } from '~/stores/use-stream-store';
 
 import { REACTION_KINDS } from '../data/reactions';
 
 interface Props {
-  social: ClientSocial;
-  refreshSocial: () => void;
+  post: SafePost;
+  refreshPost?: () => void;
   size?: 'sm' | 'md';
 }
 
-export default function FeedReaction({ social, refreshSocial, size = 'sm' }: Props) {
+export default function FeedReaction({ post, refreshPost, size = 'sm' }: Props) {
   const { user } = useRootLoaderData();
 
   // * 반응
   const [reactions, setReactions] = useState<Record<string, number>>(() => {
     const initialReactions: Record<string, number> = {} as Record<string, number>;
-    social.reactions.forEach((reaction) => {
+    post.reactions.forEach((reaction) => {
       if (REACTION_KINDS[reaction.kind] === undefined) return;
       initialReactions[reaction.kind] = initialReactions[reaction.kind]
         ? initialReactions[reaction.kind] + 1
@@ -46,14 +45,14 @@ export default function FeedReaction({ social, refreshSocial, size = 'sm' }: Pro
   const [myReactionKinds, setMyReactionKinds] = useState<Set<string>>(() => {
     if (!user) return new Set<string>();
     return new Set(
-      social.reactions.filter((r) => r.user.id === user.id).map((r) => r.kind),
+      post.reactions.filter((r) => r.user.id === user.id).map((r) => r.kind),
     );
   });
 
   // * 반응 추가/삭제
   const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
     if ('items' in data) {
-      refreshSocial();
+      refreshPost?.();
     }
   });
   const addReaction = debounce(async (reactionKind: string) => {
@@ -61,7 +60,7 @@ export default function FeedReaction({ social, refreshSocial, size = 'sm' }: Pro
     if (myReactionKinds.has(reactionKind)) return;
     fetcher.submit(
       { reactionKind },
-      { method: 'post', action: `/api/socials/${social.id}/reactions` },
+      { method: 'post', action: `/api/socials/${post.id}/reactions` },
     );
     // 낙관적 UI 업데이트
     setReactions((prev) => {
@@ -78,7 +77,7 @@ export default function FeedReaction({ social, refreshSocial, size = 'sm' }: Pro
     if (!myReactionKinds.has(reactionKind)) return;
     fetcher.submit(
       { reactionKind },
-      { method: 'delete', action: `/api/socials/${social.id}/reactions` },
+      { method: 'delete', action: `/api/socials/${post.id}/reactions` },
     );
     // 낙관적 UI 업데이트
     setReactions((prev) => {
@@ -107,43 +106,43 @@ export default function FeedReaction({ social, refreshSocial, size = 'sm' }: Pro
   };
 
   // * 스트림 업데이트 반영
-  const streamStore = useStreamStore();
-  useEffect(() => {
-    if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
-    requestAnimationFrame(() => {
-      const updatedSocial = streamStore.updatedSocials[social.id];
-      // 업데이트된 소셜의 리액션으로 상태 갱신, 기존 정렬 순서 유지하고 변경된 값은 후순위
-      const updatedReactions: Record<string, number> = {} as Record<string, number>;
-      updatedSocial.reactions.forEach((reaction) => {
-        if (REACTION_KINDS[reaction.kind] === undefined) return;
-        updatedReactions[reaction.kind] = updatedReactions[reaction.kind]
-          ? updatedReactions[reaction.kind] + 1
-          : 1;
-      });
-      const newReactions: Record<string, number> = {} as Record<string, number>;
-      // 기존 리액션 순서대로 값 복사
-      Object.keys(reactions).forEach((kind) => {
-        if (updatedReactions[kind] !== undefined) {
-          newReactions[kind] = updatedReactions[kind];
-          delete updatedReactions[kind];
-        }
-      });
-      // 남은 리액션들은 후순위로 추가
-      Object.keys(updatedReactions).forEach((kind) => {
-        newReactions[kind] = updatedReactions[kind];
-      });
-      setReactions(newReactions);
-      // 내 리액션 갱신
-      setMyReactionKinds(
-        new Set(
-          updatedSocial.reactions
-            .filter((r) => r.user.id === user?.id)
-            .map((r) => r.kind),
-        ),
-      );
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streamStore.updatedSocials]);
+  // const streamStore = useStreamStore();
+  // useEffect(() => {
+  //   if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
+  //   requestAnimationFrame(() => {
+  //     const updatedSocial = streamStore.updatedSocials[social.id];
+  //     // 업데이트된 소셜의 리액션으로 상태 갱신, 기존 정렬 순서 유지하고 변경된 값은 후순위
+  //     const updatedReactions: Record<string, number> = {} as Record<string, number>;
+  //     updatedSocial.reactions.forEach((reaction) => {
+  //       if (REACTION_KINDS[reaction.kind] === undefined) return;
+  //       updatedReactions[reaction.kind] = updatedReactions[reaction.kind]
+  //         ? updatedReactions[reaction.kind] + 1
+  //         : 1;
+  //     });
+  //     const newReactions: Record<string, number> = {} as Record<string, number>;
+  //     // 기존 리액션 순서대로 값 복사
+  //     Object.keys(reactions).forEach((kind) => {
+  //       if (updatedReactions[kind] !== undefined) {
+  //         newReactions[kind] = updatedReactions[kind];
+  //         delete updatedReactions[kind];
+  //       }
+  //     });
+  //     // 남은 리액션들은 후순위로 추가
+  //     Object.keys(updatedReactions).forEach((kind) => {
+  //       newReactions[kind] = updatedReactions[kind];
+  //     });
+  //     setReactions(newReactions);
+  //     // 내 리액션 갱신
+  //     setMyReactionKinds(
+  //       new Set(
+  //         updatedSocial.reactions
+  //           .filter((r) => r.user.id === user?.id)
+  //           .map((r) => r.kind),
+  //       ),
+  //     );
+  //   });
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [streamStore.updatedSocials]);
 
   return (
     <div className="flex shrink grow-8">

@@ -1,4 +1,4 @@
-import type { ClientSocial } from '~/common/types/client-data.types';
+import type { SafePost } from '~/common/types/data.types';
 import { cn } from '~/lib/utils';
 
 import FeedComment from './components/feed-comment';
@@ -6,18 +6,18 @@ import FeedReaction from './components/feed-reaction';
 import FeedShare from './components/feed-share';
 
 interface Props {
-  social: ClientSocial;
-  onCommentClick: (social: ClientSocial, refreshSocial: () => void) => void;
-  refreshSocial: () => void;
+  post: SafePost;
+  onCommentClick: (post: SafePost) => void;
+  refreshPost?: () => void;
   size?: 'sm' | 'md';
   className?: string;
   innerClassName?: string;
 }
 
 export default function FeedActions({
-  social,
+  post,
   onCommentClick,
-  refreshSocial,
+  refreshPost,
   size = 'sm',
   className,
   innerClassName,
@@ -26,17 +26,12 @@ export default function FeedActions({
     <div className={cn('flex w-full items-end justify-between gap-2 t:gap-3', className)}>
       <div className={cn('flex grow items-end gap-2 t:gap-3', innerClassName)}>
         {/* 댓글 */}
-        <FeedComment
-          social={social}
-          onClick={onCommentClick}
-          refreshSocial={refreshSocial}
-          size={size}
-        />
+        <FeedComment post={post} onClick={onCommentClick} size={size} />
         {/* 리액션 */}
-        <FeedReaction social={social} refreshSocial={refreshSocial} size={size} />
+        <FeedReaction post={post} refreshPost={refreshPost} size={size} />
       </div>
       {/* 공유 */}
-      <FeedShare social={social} size={size} />
+      <FeedShare post={post} size={size} />
     </div>
   );
 }

@@ -49,6 +49,11 @@ export const searchPostsList = async ({
         },
       },
       document: true,
+      reactions: {
+        select: {
+          kind: true,
+        },
+      },
     },
     orderBy: orderByValue as any,
     limit,

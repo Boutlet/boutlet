@@ -1,40 +1,32 @@
 import { AnimateNumber } from 'motion-plus/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { HiOutlineChatBubbleOvalLeft } from 'react-icons/hi2';
 
-import type { ClientSocial } from '~/common/types/client-data.types';
+import type { SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { useStreamStore } from '~/stores/use-stream-store';
 
 interface Props {
-  social: ClientSocial;
-  onClick: (soc: ClientSocial, refresh: () => void) => void;
-  refreshSocial: () => void;
+  post: SafePost;
+  onClick: (post: SafePost) => void;
   size?: 'sm' | 'md';
 }
 
-export default function FeedComment({
-  social,
-  onClick,
-  refreshSocial,
-  size = 'sm',
-}: Props) {
+export default function FeedComment({ post, onClick, size = 'sm' }: Props) {
   const { t } = useRootLoaderData();
-  const [commentCount, setCommentCount] = useState(social.commentCount);
+  const [commentCount, _setCommentCount] = useState(post.commentCount);
 
   // * 스트림 업데이트 반영
-  const streamStore = useStreamStore();
-  useEffect(() => {
-    if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
-    requestAnimationFrame(() => {
-      const updatedSocial = streamStore.updatedSocials[social.id];
-      setCommentCount(updatedSocial.commentCount);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [streamStore.updatedSocials]);
+  // const streamStore = useStreamStore();
+  // useEffect(() => {
+  //   if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
+  //   requestAnimationFrame(() => {
+  //     const updatedSocial = streamStore.updatedSocials[social.id];
+  //     setCommentCount(updatedSocial.commentCount);
+  //   });
+  // }, [streamStore.updatedSocials]);
 
   return (
     <div className="shrink-0 grow">
@@ -48,7 +40,7 @@ export default function FeedComment({
               className="w-fit gap-1.5 rounded-xl px-2 text-xs text-muted-foreground hover:bg-primary/5 hover:text-primary"
               onClick={(e) => {
                 e.stopPropagation();
-                onClick(social, refreshSocial);
+                onClick(post);
               }}
             >
               <HiOutlineChatBubbleOvalLeft

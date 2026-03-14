@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { SafePostWithDocument } from '~/common/types/data.types';
+import type { SafePost } from '~/common/types/data.types';
 import type { RenderFilesById } from '~/routes/layouts/components/side-bar/post/renderer/types/post-renderer.types';
 
 export enum FeedTab {
@@ -17,11 +17,11 @@ interface FeedStore {
   setFeedTab: (value: FeedTab) => void;
 
   // 포스트
-  posts: SafePostWithDocument[]; // 초기 로드된 포스트
-  setPosts: (value: SafePostWithDocument[]) => void;
-  addPosts: (value: SafePostWithDocument[]) => void;
-  prependPosts: (value: SafePostWithDocument[]) => void;
-  updatePosts: (value: SafePostWithDocument[]) => void;
+  posts: SafePost[]; // 초기 로드된 포스트
+  setPosts: (value: SafePost[]) => void;
+  addPosts: (value: SafePost[]) => void;
+  prependPosts: (value: SafePost[]) => void;
+  updatePosts: (value: SafePost[]) => void;
   postsCursor: string | null;
   setPostsCursor: (value: string | null) => void;
   newPostsCount: number | null;
@@ -69,7 +69,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   prependPosts: (value) => set((state) => ({ posts: [...value, ...state.posts] })),
   updatePosts: (value) =>
     set((state) => {
-      const postsMap = new Map<string, SafePostWithDocument>();
+      const postsMap = new Map<string, SafePost>();
       state.posts.forEach((post) => {
         postsMap.set(post.id, post);
       });

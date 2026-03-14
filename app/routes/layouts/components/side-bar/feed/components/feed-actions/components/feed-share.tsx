@@ -2,7 +2,7 @@ import { FaMarkdown } from 'react-icons/fa';
 import { FiPaperclip } from 'react-icons/fi';
 import { RiShare2Line } from 'react-icons/ri';
 
-import type { ClientSocial } from '~/common/types/client-data.types';
+import type { SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -16,11 +16,11 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { bts, cn } from '~/lib/utils';
 
 interface Props {
-  social: ClientSocial;
+  post: SafePost;
   size?: 'sm' | 'md';
 }
 
-export default function FeedShare({ social, size = 'sm' }: Props) {
+export default function FeedShare({ post, size = 'sm' }: Props) {
   const { t } = useRootLoaderData();
   const { copy } = useClipboard();
 
@@ -56,7 +56,7 @@ export default function FeedShare({ social, size = 'sm' }: Props) {
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            copy(`${window.location.href}&feed=${bts(social._id)}`);
+            copy(`${window.location.href}&feed=${bts(post.id)}`);
           }}
         >
           <FiPaperclip />
@@ -66,7 +66,7 @@ export default function FeedShare({ social, size = 'sm' }: Props) {
           onClick={(e) => {
             e.stopPropagation();
             const { protocol, host } = window.location;
-            copy(`${protocol}//${host}/md/socials/${bts(social._id)}`);
+            copy(`${protocol}//${host}/md/socials/${bts(post.id)}`);
           }}
         >
           <FaMarkdown />
