@@ -42,7 +42,7 @@ export default function FeedPostItem({
       onClick={() => onClick(post)}
       className={cn(
         'flex h-full w-full flex-col items-start bg-background shadow-xs t:rounded-xl dark:shadow-none',
-        'gap-2 px-3 py-4 @sm:gap-3 @sm:px-4 @sm:py-5 @lg:gap-4 @2xl:px-5 @2xl:py-6 @3xl:gap-5 @3xl:px-7 @3xl:py-8',
+        'gap-3.5 px-3 py-4 @sm:gap-4 @sm:px-4 @sm:py-5 @lg:gap-4.5 @2xl:px-5 @2xl:py-6 @3xl:gap-5 @3xl:px-7 @3xl:py-8',
         className,
       )}
     >

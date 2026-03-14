@@ -6,6 +6,7 @@ import type { ToSafeJson } from './serialize.types';
 // * Avatar
 export type SafeAvatar = ToSafeJson<Avatar>;
 export type AvatarOnlyCache = {
+  id: string;
   renderCache: AvatarRenderCache;
 };
 
@@ -13,9 +14,10 @@ export type AvatarOnlyCache = {
 export type UserPreview = {
   id: string;
   kind: UserKind;
-  email: string | null;
-  displayName: string | null;
-  handle: string | null;
+  email: string;
+  displayName: string;
+  handle: string;
+  bio: string | null;
   currentAvatar: AvatarOnlyCache | null;
 };
 

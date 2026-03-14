@@ -140,8 +140,10 @@ export const visit = async (request: Request) => {
         email: true,
         displayName: true,
         handle: true,
+        bio: true,
         currentAvatar: {
           select: {
+            id: true,
             renderCache: true,
           },
         },

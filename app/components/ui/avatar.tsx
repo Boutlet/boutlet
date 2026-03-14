@@ -101,9 +101,9 @@ function Avatar({
   );
 }
 
-function AvatarBlurhash({ hash }: { hash: string }) {
+function AvatarBlurhash({ hash, className }: { hash: string; className?: string }) {
   return (
-    <div className="h-full w-full overflow-hidden rounded-full">
+    <div className={cn('h-full w-full overflow-hidden', className)}>
       <Blurhash
         hash={hash}
         width="100%"

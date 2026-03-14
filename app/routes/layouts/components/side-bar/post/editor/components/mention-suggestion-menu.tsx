@@ -68,7 +68,7 @@ export function MentionSuggestionMenu(props: SuggestionMenuProps<MentionSuggesti
                 focused ? 'bg-(--bn-colors-selected-background)' : '',
               ].join(' ')}
             >
-              <div className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-(--bn-colors-disabled-background)">
+              <div className="flex size-8 items-center justify-center overflow-hidden bg-(--bn-colors-disabled-background)">
                 {avatarUrl ? (
                   <Avatar
                     src={avatarUrl}
@@ -79,7 +79,7 @@ export function MentionSuggestionMenu(props: SuggestionMenuProps<MentionSuggesti
                         <CgProfile className="text-(--bn-colors-disabled-text)" />
                       )
                     }
-                    className="size-7"
+                    className="size-8 rounded-lg"
                   />
                 ) : (
                   <CgProfile className="text-(--bn-colors-disabled-text)" />
@@ -87,10 +87,10 @@ export function MentionSuggestionMenu(props: SuggestionMenuProps<MentionSuggesti
               </div>
 
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-(--bn-colors-menu-text)">
+                <div className="truncate pb-0.5 text-sm leading-none font-semibold text-(--bn-colors-menu-text)">
                   {user.displayName}
                 </div>
-                <div className="truncate text-xs text-(--bn-colors-disabled-text)">
+                <div className="mt-0.5 truncate pb-0.5 text-xs leading-none text-(--bn-colors-disabled-text)">
                   @{user.handle}
                 </div>
               </div>

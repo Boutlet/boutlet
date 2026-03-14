@@ -418,4 +418,9 @@ body {
     background-color: var(--primary);
     color: var(--primary-foreground);
   }
+
+  /* react-easy-crop */
+  .reactEasyCrop_CropArea {
+    border-radius: 4rem !important;
+  }
 }

@@ -12,8 +12,8 @@ import {
   USER_NAME_REGEX,
 } from '~/common/regex';
 import type { HandledError } from '~/common/types/common.types';
+import type { SafeAvatar } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
-import type { SafeAvatar } from '~/common/types/safe-data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -45,7 +45,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   const { t, user } = useRootLoaderData();
   const [avatars, setAvatars] = useState<SafeAvatar[] | null>(null);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(
-    user?.currentAvatarId || null,
+    user?.currentAvatar?.id || null,
   );
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -191,7 +191,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   // 리셋
   useEffect(() => {
     if (open) {
-      setSelectedAvatarId(user?.currentAvatarId || null);
+      setSelectedAvatarId(user?.currentAvatar?.id || null);
       reset({
         displayName: user?.displayName || '',
         bio: user?.bio || '',
@@ -231,13 +231,13 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                       <button
                         type="button"
                         onClick={() => inputRef.current?.click()}
-                        className="relative rounded-full"
+                        className="relative rounded-2xl"
                       >
                         <Avatar
                           fallback={
                             <PiCameraPlusBold className="size-6 text-muted-foreground/90" />
                           }
-                          className="size-16"
+                          className="size-16 rounded-2xl"
                         />
                       </button>
                     </div>
@@ -260,10 +260,10 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                         )
                       }
                       className={cn(
-                        'relative rounded-full transition-[outline,color] duration-100',
+                        'relative rounded-2xl transition-[outline,color] duration-100',
                         {
                           'outline-2 outline-offset-2': selectedAvatarId === avatar.id,
-                          'before:absolute before:inset-0 before:z-10 before:rounded-full before:bg-border/60':
+                          'before:absolute before:inset-0 before:z-10 before:rounded-2xl before:bg-border/60':
                             selectedAvatarId !== avatar.id,
                         },
                       )}
@@ -280,7 +280,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                             <PiCameraPlusBold className="size-6 text-muted-foreground/90" />
                           )
                         }
-                        className="size-16"
+                        className="size-16 rounded-2xl"
                       />
                     </button>
                   );

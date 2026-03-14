@@ -67,7 +67,7 @@ export default function EditAvatarDialog({
                   crop={crop}
                   zoom={zoom}
                   aspect={1}
-                  cropShape="round"
+                  cropShape="rect"
                   showGrid={false}
                   onCropChange={setCrop}
                   onZoomChange={setZoom}
