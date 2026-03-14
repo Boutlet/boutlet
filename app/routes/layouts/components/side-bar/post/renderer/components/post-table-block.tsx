@@ -1,15 +1,20 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+
 import type { TableBlock, TableCell } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 
 import { PostInlineRenderer } from './post-inline-renderer';
 
 const MIN_COLUMN_WIDTH = 80;
+const DEFAULT_CLAMP_MAX_HEIGHT = 240;
 
+// 테이블 블록 렌더링 컴포넌트
 function getColumnMinWidth(block: TableBlock, index: number) {
   const width = block.columnWidths?.[index];
   return typeof width === 'number' ? Math.max(width, MIN_COLUMN_WIDTH) : MIN_COLUMN_WIDTH;
 }
 
+// 셀의 텍스트 정렬에 따른 클래스 반환
 function getCellTextAlignClass(cell: TableCell) {
   switch (cell.props?.textAlign) {
     case 'center':
@@ -24,6 +29,7 @@ function getCellTextAlignClass(cell: TableCell) {
   }
 }
 
+// 셀의 텍스트 색상에 따른 클래스 반환
 function getCellTextColorClass(cell: TableCell) {
   switch (cell.props?.textColor) {
     case 'gray':
@@ -49,6 +55,7 @@ function getCellTextColorClass(cell: TableCell) {
   }
 }
 
+// 셀의 배경 색상에 따른 클래스 반환
 function getCellBackgroundColorClass(cell: TableCell) {
   switch (cell.props?.backgroundColor) {
     case 'gray':
@@ -77,92 +84,144 @@ function getCellBackgroundColorClass(cell: TableCell) {
 export function PostTableBlock({
   block,
   className,
+  clampEnabled = false,
+  clampMaxHeight = DEFAULT_CLAMP_MAX_HEIGHT,
 }: {
   block: TableBlock;
   className?: string;
+  clampEnabled?: boolean;
+  clampMaxHeight?: number;
 }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  // 테이블의 열 개수 계산
   const columnCount =
     block.headers?.length ||
     block.rows[0]?.cells.length ||
     block.columnWidths?.length ||
     0;
 
+  // 테이블과 셀의 크기 변화 감지하여 overflow 여부 판단
+  useLayoutEffect(() => {
+    const el = wrapRef.current;
+    if (!el || !clampEnabled) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsOverflowing(false);
+      return;
+    }
+    const checkOverflow = () => {
+      setIsOverflowing(el.scrollHeight > clampMaxHeight);
+    };
+    checkOverflow();
+    const resizeObserver = new ResizeObserver(() => {
+      checkOverflow();
+    });
+    resizeObserver.observe(el);
+    const table = el.querySelector('table');
+    if (table) {
+      resizeObserver.observe(table);
+    }
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [clampEnabled, clampMaxHeight, block]);
+
+  // Clamp이 적용되어야 하는 상황은 clampEnabled가 true이면서 실제로 overflow가 발생하는 경우
+  const shouldClamp = clampEnabled && isOverflowing;
+
   return (
-    <figure className={cn('my-3 overflow-x-auto', className)}>
-      <table
-        className="min-w-full border-collapse border border-border text-sm @lg:min-w-120"
-        style={{
-          width: 'max-content',
-        }}
+    <figure className={cn('my-3', className)}>
+      <div
+        ref={wrapRef}
+        className={cn('relative overflow-x-auto', {
+          'overflow-y-hidden mask-[linear-gradient(to_bottom,black,black_35%,transparent)]':
+            shouldClamp,
+        })}
+        style={
+          shouldClamp
+            ? {
+                maxHeight: `${clampMaxHeight}px`,
+              }
+            : undefined
+        }
       >
-        {columnCount > 0 ? (
-          <colgroup>
-            {Array.from({ length: columnCount }).map((_, index) => {
-              const minWidth = getColumnMinWidth(block, index);
+        <table
+          className="min-w-full border-collapse border border-border text-sm @lg:min-w-120"
+          style={{ width: 'max-content' }}
+        >
+          {/* 테이블의 컬럼 그룹 */}
+          {columnCount > 0 ? (
+            <colgroup>
+              {Array.from({ length: columnCount }).map((_, index) => {
+                const minWidth = getColumnMinWidth(block, index);
+                return (
+                  <col
+                    key={index}
+                    style={{
+                      width:
+                        typeof block.columnWidths?.[index] === 'number'
+                          ? `${Math.max(block.columnWidths[index]!, MIN_COLUMN_WIDTH)}px`
+                          : undefined,
+                      minWidth: `${minWidth}px`,
+                    }}
+                  />
+                );
+              })}
+            </colgroup>
+          ) : null}
 
-              return (
-                <col
-                  key={index}
-                  style={{
-                    width:
-                      typeof block.columnWidths?.[index] === 'number'
-                        ? `${Math.max(block.columnWidths[index]!, MIN_COLUMN_WIDTH)}px`
-                        : undefined,
-                    minWidth: `${minWidth}px`,
-                  }}
-                />
-              );
-            })}
-          </colgroup>
-        ) : null}
+          {/* 테이블 헤더 */}
+          {block.headers?.length ? (
+            <thead>
+              <tr>
+                {block.headers.map((header, index) => (
+                  <th
+                    key={index}
+                    colSpan={header.props?.colspan ?? 1}
+                    rowSpan={header.props?.rowspan ?? 1}
+                    style={{ minWidth: `${getColumnMinWidth(block, index)}px` }}
+                    className={cn(
+                      'border border-border px-2 py-2 align-top font-semibold wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
+                      getCellTextAlignClass(header),
+                      getCellTextColorClass(header),
+                      getCellBackgroundColorClass(header),
+                    )}
+                  >
+                    <PostInlineRenderer nodes={header.content} />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          ) : null}
 
-        {block.headers?.length ? (
-          <thead>
-            <tr>
-              {block.headers.map((header, index) => (
-                <th
-                  key={index}
-                  colSpan={header.props?.colspan ?? 1}
-                  rowSpan={header.props?.rowspan ?? 1}
-                  style={{ minWidth: `${getColumnMinWidth(block, index)}px` }}
-                  className={cn(
-                    'border border-border px-2 py-2 align-top font-semibold wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
-                    getCellTextAlignClass(header),
-                    getCellTextColorClass(header),
-                    getCellBackgroundColorClass(header),
-                  )}
-                >
-                  <PostInlineRenderer nodes={header.content} />
-                </th>
-              ))}
-            </tr>
-          </thead>
-        ) : null}
+          {/* 테이블 본문 */}
+          <tbody>
+            {block.rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                {row.cells.map((cell, cellIndex) => (
+                  <td
+                    key={cellIndex}
+                    colSpan={cell.props?.colspan ?? 1}
+                    rowSpan={cell.props?.rowspan ?? 1}
+                    style={{ minWidth: `${getColumnMinWidth(block, cellIndex)}px` }}
+                    className={cn(
+                      'border border-border px-2 py-2 align-top wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
+                      getCellTextAlignClass(cell),
+                      getCellTextColorClass(cell),
+                      getCellBackgroundColorClass(cell),
+                    )}
+                  >
+                    <PostInlineRenderer nodes={cell.content} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-        <tbody>
-          {block.rows.map((row, rowIndex) => (
-            <tr key={rowIndex}>
-              {row.cells.map((cell, cellIndex) => (
-                <td
-                  key={cellIndex}
-                  colSpan={cell.props?.colspan ?? 1}
-                  rowSpan={cell.props?.rowspan ?? 1}
-                  style={{ minWidth: `${getColumnMinWidth(block, cellIndex)}px` }}
-                  className={cn(
-                    'border border-border px-2 py-2 align-top wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
-                    getCellTextAlignClass(cell),
-                    getCellTextColorClass(cell),
-                    getCellBackgroundColorClass(cell),
-                  )}
-                >
-                  <PostInlineRenderer nodes={cell.content} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
+      {/* 테이블 캡션 */}
       {block.caption?.length ? (
         <figcaption className="mt-2 text-center text-sm text-muted-foreground">
           <PostInlineRenderer nodes={block.caption} />

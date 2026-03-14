@@ -49,6 +49,8 @@ export interface PostBlockRendererProps {
   block: PostBlock;
   filesById?: RenderFilesById;
   imageMaxHeight?: number;
+  clampEnabled?: boolean;
+  clampTableMaxHeight?: number;
   onImageFullscreen?: (url: string) => void;
   className?: string;
 }
@@ -62,6 +64,7 @@ export interface PostDocumentRendererProps {
   clampTextLines?: number;
   clampBaseLinePx?: number;
   clampBlockLineWeights?: ClampBlockWeights;
+  clampTableMaxHeight?: number;
   className?: string;
 }
 

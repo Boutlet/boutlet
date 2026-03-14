@@ -59,7 +59,7 @@ export default function FeedPostItem({
                 <CgProfile className="text-muted-foreground/90" />
               )
             }
-            className="size-11 t:size-10"
+            className="size-10 rounded-xl t:size-9"
           />
           <div className="flex flex-col gap-1">
             <div className="flex items-baseline gap-1.5">
@@ -106,6 +106,7 @@ export default function FeedPostItem({
               video: 4,
               embed: 3,
             }}
+            clampTableMaxHeight={200}
           />
         </div>
       </div>

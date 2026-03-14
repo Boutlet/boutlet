@@ -104,7 +104,7 @@ export default function Profile() {
                   <CgProfile className="text-muted-foreground/90" />
                 )
               }
-              className="size-8"
+              className="size-8 rounded-xl"
               {...props}
             />
           )}
@@ -128,7 +128,7 @@ export default function Profile() {
                             <CgProfile className="text-muted-foreground/90" />
                           )
                         }
-                        className="size-12"
+                        className="size-12 rounded-2xl"
                       />
                       <div>
                         <p className="text-base font-semibold">{user.displayName}</p>

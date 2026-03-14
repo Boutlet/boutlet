@@ -19,47 +19,41 @@ function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max);
 }
 
+// 파일 정보에서 이미지 후보군 생성
 function getImageCandidates(file?: RenderFilesById[string]): ImgCandidate[] {
   const out: ImgCandidate[] = [];
-
   const variants = file?.renderCache?.imageVariants;
   const original = file?.renderCache?.original;
-
   if (variants?.small?.url) {
     out.push({
       url: variants.small.url,
       w: variants.small.width ?? 360,
     });
   }
-
   if (variants?.medium?.url) {
     out.push({
       url: variants.medium.url,
       w: variants.medium.width ?? 720,
     });
   }
-
   if (variants?.large?.url) {
     out.push({
       url: variants.large.url,
       w: variants.large.width ?? 1200,
     });
   }
-
   if (variants?.xlarge?.url) {
     out.push({
       url: variants.xlarge.url,
       w: variants.xlarge.width ?? 1920,
     });
   }
-
   if (original?.url || file?.publicUrl) {
     out.push({
       url: original?.url || file?.publicUrl || '',
       w: original?.width ?? 2000,
     });
   }
-
   const deduped = new Map<string, ImgCandidate>();
   for (const item of out) {
     if (!item.url) continue;
@@ -68,16 +62,17 @@ function getImageCandidates(file?: RenderFilesById[string]): ImgCandidate[] {
       deduped.set(item.url, item);
     }
   }
-
   return Array.from(deduped.values()).sort((a, b) => a.w - b.w);
 }
 
+// 최적의 이미지 소스 선택
 function pickBestSrc(candidates: ImgCandidate[], targetW: number) {
   if (candidates.length === 0) return '';
   const over = candidates.find((item) => item.w >= targetW);
   return (over ?? candidates[candidates.length - 1])?.url ?? '';
 }
 
+// 주어진 너비에 맞는 sizes 속성 생성
 function buildSizes(targetW?: number) {
   if (targetW && targetW > 0) {
     return `${Math.round(targetW)}px`;
@@ -85,10 +80,10 @@ function buildSizes(targetW?: number) {
   return '(max-width: 768px) 100vw, 720px';
 }
 
+// 이미지 메타 정보 추출
 function resolveImageMeta(file?: RenderFilesById[string]) {
   const original = file?.renderCache?.original;
   const variants = file?.renderCache?.imageVariants;
-
   return {
     originalUrl: original?.url || file?.publicUrl || null,
     blurhash: original?.blurhash || null,
@@ -127,21 +122,24 @@ export function PostImageBlock({
   const file = filesById?.[block.fileId];
   const [loaded, setLoaded] = useState(false);
 
+  // 이미지 후보군과 메타 정보 계산
   const candidates = useMemo(() => getImageCandidates(file), [file]);
   const meta = useMemo(() => resolveImageMeta(file), [file]);
 
+  // 이미지 크기 계산
   const hasRatioMeta =
     typeof meta.width === 'number' &&
     typeof meta.height === 'number' &&
     meta.width > 0 &&
     meta.height > 0;
 
+  // 요청된 너비, 비율, maxHeight 등을 고려하여 최종적으로 사용할 이미지 너비 계산
   const requestedW = block.props?.width || meta.width || 720;
   const baseTargetW = clamp(requestedW, 1, Math.max(requestedW, 1));
-
   const ratio = hasRatioMeta ? meta.height! / meta.width! : undefined;
   const naturalH = ratio ? baseTargetW * ratio : undefined;
 
+  // 이미지가 maxHeight를 초과하는지 여부 계산
   const exceedsMaxHeight =
     typeof maxHeight === 'number' &&
     maxHeight > 0 &&
@@ -154,10 +152,9 @@ export function PostImageBlock({
       ? Math.max(1, Math.floor(maxHeight! / ratio!))
       : baseTargetW;
 
+  // 최종적으로 사용할 이미지 너비는 요청된 너비를 기본으로 하되, maxHeight 제약 조건에 따라 조정될 수 있음
   const targetW = fittedTargetW;
-
   const shouldCover = exceedsMaxHeight && !fitWithinMaxHeight;
-
   const src = pickBestSrc(candidates, targetW);
   const srcSet =
     candidates.length > 0
@@ -167,9 +164,11 @@ export function PostImageBlock({
     block.props?.width || (fitWithinMaxHeight ? targetW : undefined),
   );
 
+  // fullscreen용 이미지
   const fullscreenSrc =
     meta.originalUrl || candidates[candidates.length - 1]?.url || src || null;
 
+  // 이미지가 없을 때 대체 UI 렌더링
   if (!src) {
     return (
       <figure className={cn('my-3 rounded-lg border bg-muted/30 p-4', className)}>
@@ -178,6 +177,7 @@ export function PostImageBlock({
     );
   }
 
+  // 이미지 래퍼 스타일 계산
   const wrapperStyle: React.CSSProperties = {
     width: block.align === 'stretch' && !fitWithinMaxHeight ? '100%' : `${targetW}px`,
     maxWidth: '100%',
@@ -217,6 +217,7 @@ export function PostImageBlock({
             }
           }}
         >
+          {/* 이미지 로딩 플레이스홀더 */}
           {!loaded && (
             <div className="absolute inset-0">
               {meta.blurhash ? (
@@ -227,6 +228,7 @@ export function PostImageBlock({
             </div>
           )}
 
+          {/* 실제 이미지 */}
           <img
             src={src}
             srcSet={srcSet}
@@ -244,6 +246,7 @@ export function PostImageBlock({
           />
         </div>
 
+        {/* 이미지 캡션 */}
         {block.caption?.length ? (
           <figcaption className="mt-1.5 text-center text-[13px] text-muted-foreground">
             <PostInlineRenderer nodes={block.caption} />

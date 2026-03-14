@@ -16,6 +16,8 @@ export function PostBlockRenderer({
   block,
   filesById,
   imageMaxHeight,
+  clampEnabled,
+  clampTableMaxHeight,
   onImageFullscreen,
   className,
 }: PostBlockRendererProps) {
@@ -39,7 +41,14 @@ export function PostBlockRenderer({
       return <PostListBlock block={block} className={className} />;
 
     case 'table':
-      return <PostTableBlock block={block} className={className} />;
+      return (
+        <PostTableBlock
+          block={block}
+          className={className}
+          clampEnabled={clampEnabled}
+          clampMaxHeight={clampTableMaxHeight}
+        />
+      );
 
     case 'html':
       return <PostHtmlBlock block={block} className={className} />;
