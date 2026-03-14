@@ -1,3 +1,4 @@
+// ? deprecated
 import type { useLoaderData } from 'react-router';
 
 // import type { defaultLoader } from '~/.server/controllers/default.controller';

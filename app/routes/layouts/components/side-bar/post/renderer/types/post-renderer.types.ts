@@ -4,6 +4,8 @@ import type {
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
 
+import type { ClampBlockWeights } from '../utils/post-document-clamp';
+
 export interface RenderFileVariant {
   key?: string | null;
   url?: string | null;
@@ -46,6 +48,7 @@ export type RenderFilesById = Record<string, RenderFile>;
 export interface PostBlockRendererProps {
   block: PostBlock;
   filesById?: RenderFilesById;
+  imageMaxHeight?: number;
   onImageFullscreen?: (url: string) => void;
   className?: string;
 }
@@ -53,7 +56,12 @@ export interface PostBlockRendererProps {
 export interface PostDocumentRendererProps {
   document: PostDocumentV1;
   filesById?: RenderFilesById;
+  imageMaxHeight?: number;
   onImageFullscreen?: (url: string) => void;
+  clampEnabled?: boolean;
+  clampTextLines?: number;
+  clampBaseLinePx?: number;
+  clampBlockLineWeights?: ClampBlockWeights;
   className?: string;
 }
 

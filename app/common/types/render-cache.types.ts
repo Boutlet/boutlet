@@ -8,7 +8,6 @@ export interface AvatarRenderCache {
     blurhash?: string | null;
     dominantColorHex?: string | null;
   };
-
   derivatives?: {
     xs?: {
       key?: string | null;
@@ -35,8 +34,22 @@ export interface AvatarRenderCache {
       height?: number | null;
     };
   };
-
+  crop?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
   generatedAt?: string;
+}
+
+interface FileImageVariant {
+  key: string;
+  url: string;
+  mimeType: string;
+  bytes: number;
+  width: number;
+  height: number;
 }
 
 export interface FileRenderCache {
@@ -44,9 +57,10 @@ export interface FileRenderCache {
   original?: {
     key?: string | null;
     url?: string | null;
+    mimeType?: string | null;
+    bytes?: number | null;
     width?: number | null;
     height?: number | null;
-    mimeType?: string | null;
     blurhash?: string | null;
     dominantColorHex?: string | null;
   } | null;
@@ -80,30 +94,10 @@ export interface FileRenderCache {
   } | null;
 
   imageVariants?: {
-    small?: {
-      key?: string | null;
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-    } | null;
-    medium?: {
-      key?: string | null;
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-    } | null;
-    large?: {
-      key?: string | null;
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-    } | null;
-    xlarge?: {
-      key?: string | null;
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-    } | null;
+    small?: FileImageVariant | null;
+    medium?: FileImageVariant | null;
+    large?: FileImageVariant | null;
+    xlarge?: FileImageVariant | null;
   } | null;
 
   generatedAt?: string | null;

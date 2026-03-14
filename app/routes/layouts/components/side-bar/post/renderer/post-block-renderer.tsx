@@ -15,6 +15,7 @@ import type { PostBlockRendererProps } from './types/post-renderer.types';
 export function PostBlockRenderer({
   block,
   filesById,
+  imageMaxHeight,
   onImageFullscreen,
   className,
 }: PostBlockRendererProps) {
@@ -51,6 +52,8 @@ export function PostBlockRenderer({
         <PostImageBlock
           block={block}
           filesById={filesById}
+          maxHeight={imageMaxHeight}
+          fitWithinMaxHeight={true}
           onImageFullscreen={onImageFullscreen}
           className={className}
         />

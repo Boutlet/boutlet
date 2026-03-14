@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
-import type { SafePostWithDocument } from '~/common/types/safe-data.types';
+import type { SafePostWithDocument } from '~/common/types/data.types';
+import type { RenderFilesById } from '~/routes/layouts/components/side-bar/post/renderer/types/post-renderer.types';
 
 export enum FeedTab {
   POSTS = 'posts',
@@ -26,6 +27,11 @@ interface FeedStore {
   newPostsCount: number | null;
   setNewPostsCount: (value: number | null) => void;
   addNewPostsCount: (value: number) => void;
+
+  // 포스트 파일
+  filesById: RenderFilesById;
+  setFilesById: (value: RenderFilesById) => void;
+  addFilesById: (value: RenderFilesById) => void;
 
   // 풀스크린
   fullscreen: boolean;
@@ -79,6 +85,14 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   addNewPostsCount: (value) =>
     set((state) => ({
       newPostsCount: (state.newPostsCount || 0) + value,
+    })),
+
+  // 포스트 파일
+  filesById: {},
+  setFilesById: (value) => set({ filesById: value }),
+  addFilesById: (value) =>
+    set((state) => ({
+      filesById: { ...state.filesById, ...value },
     })),
 
   // 풀스크린

@@ -14,7 +14,7 @@ export function PostParagraphBlock({
   return (
     <p
       className={cn(
-        'leading-normal text-foreground/90',
+        'min-h-3 leading-normal text-foreground/90',
         getTextAlignClass(block.props),
         className,
       )}

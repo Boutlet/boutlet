@@ -108,6 +108,21 @@
     }
   }
 
+  & [data-content-type='quote'] blockquote {
+    border-left-width: 4px;
+    border-left-color: var(--color-border);
+  }
+
+  & [data-file-block] .bn-visual-media {
+    border-radius: 8px;
+  }
+
+  & .bn-file-caption {
+    color: var(--color-muted-foreground);
+    text-align: center;
+    margin-top: 1px;
+  }
+
   .bn-block-content > div {
     width: 100%;
   }

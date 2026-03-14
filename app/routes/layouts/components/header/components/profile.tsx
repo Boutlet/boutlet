@@ -4,7 +4,6 @@ import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
 
 import { Currency } from '~/common/config';
-import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -84,8 +83,7 @@ export default function Profile() {
     }
   };
 
-  const currentAvatar = user?.currentAvatar
-    ?.renderCache as any as AvatarRenderCache | null;
+  const avatarRenderCache = user?.currentAvatar?.renderCache;
 
   return (
     <>
@@ -95,10 +93,13 @@ export default function Profile() {
           openOnHover
           render={(props) => (
             <Avatar
-              src={currentAvatar?.derivatives?.md?.url || currentAvatar?.original?.url}
+              src={
+                avatarRenderCache?.derivatives?.sm?.url ||
+                avatarRenderCache?.original?.url
+              }
               fallback={
-                currentAvatar?.original?.blurhash ? (
-                  <AvatarBlurhash hash={currentAvatar.original.blurhash} />
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                 ) : (
                   <CgProfile className="text-muted-foreground/90" />
                 )
@@ -116,10 +117,13 @@ export default function Profile() {
                   <DropdownMenuItem className="flex flex-col items-start justify-between gap-4 focus:bg-transparent">
                     <div className="flex items-center gap-3.5">
                       <Avatar
-                        src={currentAvatar?.derivatives?.lg?.url}
+                        src={
+                          avatarRenderCache?.derivatives?.md?.url ||
+                          avatarRenderCache?.original?.url
+                        }
                         fallback={
-                          currentAvatar?.original?.blurhash ? (
-                            <AvatarBlurhash hash={currentAvatar.original.blurhash} />
+                          avatarRenderCache?.original?.blurhash ? (
+                            <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                           ) : (
                             <CgProfile className="text-muted-foreground/90" />
                           )

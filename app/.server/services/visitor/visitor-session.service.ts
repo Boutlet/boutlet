@@ -1,8 +1,9 @@
-import type { Avatar, User, VisitorSession } from '@prisma/client';
+import type { VisitorSession } from '@prisma/client';
 import { nanoid } from 'nanoid';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { NotFoundException } from '~/.server/lib/exceptions';
+import type { UserPreview } from '~/common/types/data.types';
 
 import { visitorSessionCookie } from '../cookie.service';
 import { userSession } from '../session.service';
@@ -126,15 +127,26 @@ export const visit = async (request: Request) => {
   const { getSession, commitSession } = await userSession(request);
   const loggedIn = getSession();
 
-  let user: (User & { currentAvatar: Avatar | null }) | null = null;
+  let user: UserPreview | null = null;
   let userId: string | null = null;
   let extendUserSessionCookie: string | null = null;
 
   if (loggedIn?.id) {
-    user = await prisma.user.findUnique({
+    user = (await prisma.user.findUnique({
       where: { id: loggedIn.id },
-      include: { currentAvatar: true },
-    });
+      select: {
+        id: true,
+        kind: true,
+        email: true,
+        displayName: true,
+        handle: true,
+        currentAvatar: {
+          select: {
+            renderCache: true,
+          },
+        },
+      },
+    })) as any as UserPreview | null;
 
     if (user) {
       userId = user.id;
