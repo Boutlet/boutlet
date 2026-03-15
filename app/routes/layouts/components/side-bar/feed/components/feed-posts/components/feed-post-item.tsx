@@ -8,16 +8,17 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
+import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
+import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
-import { PostDocumentRenderer } from '../../../../post/renderer/post-document-renderer';
-import type { RenderFilesById } from '../../../../post/renderer/types/post-renderer.types';
-import FeedActions from '../../feed-actions/feed-actions';
+import PostActions from './post-actions/post-actions';
+import PostMore from './post-actions/post-more';
 
 interface Props {
   post: SafePost;
   filesById: RenderFilesById;
   onClick: (post: SafePost) => void;
-  // onCommentClick: (post: SafePost, refreshPost?: () => void) => void;
+  onCommentClick: (post: SafePost) => void;
   onImageClick: (url: string) => void;
   className?: string;
 }
@@ -26,7 +27,7 @@ export default function FeedPostItem({
   post,
   filesById,
   onClick,
-  // onCommentClick,
+  onCommentClick,
   onImageClick,
   className,
 }: Props) {
@@ -76,7 +77,7 @@ export default function FeedPostItem({
             <p
               className={cn(
                 'text-muted-foreground',
-                'text-[13px] leading-3 text-muted-foreground t:text-[12px] @xl:text-[13px] @xl:leading-3.25 @2xl:text-[14px] @2xl:leading-3.5',
+                'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
               )}
             >
               {getTimeAgo(post.publishedAt, language)}
@@ -84,7 +85,7 @@ export default function FeedPostItem({
           </div>
         </div>
         {/* 추가 메뉴 */}
-        {/* <FeedMore social={social} /> */}
+        <PostMore post={post} />
       </div>
       <div
         className={cn(
@@ -111,7 +112,7 @@ export default function FeedPostItem({
           />
         </div>
       </div>
-      <FeedActions post={post} onCommentClick={() => null} className={cn('mt-1')} />
+      <PostActions post={post} onCommentClick={onCommentClick} className="mt-1" />
     </article>
   );
 }

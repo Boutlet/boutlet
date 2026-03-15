@@ -14,7 +14,7 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-export default function FeedComment({ post, onClick, size = 'sm' }: Props) {
+export default function PostCommentAction({ post, onClick, size = 'sm' }: Props) {
   const { t } = useRootLoaderData();
   const [commentCount, _setCommentCount] = useState(post.commentCount);
 

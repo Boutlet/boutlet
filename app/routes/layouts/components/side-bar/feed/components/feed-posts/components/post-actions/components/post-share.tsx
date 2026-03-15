@@ -20,7 +20,7 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-export default function FeedShare({ post, size = 'sm' }: Props) {
+export default function PostShare({ post, size = 'sm' }: Props) {
   const { t } = useRootLoaderData();
   const { copy } = useClipboard();
 

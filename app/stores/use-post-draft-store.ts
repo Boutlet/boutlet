@@ -4,7 +4,7 @@ import type {
   DraftBundleAttachment,
   DraftBundleDraft,
   DraftBundleFile,
-} from '~/routes/layouts/components/side-bar/post/editor/types/post-editor.types';
+} from '~/lib/api/posts/types/post.types';
 
 // * Feed Store
 export interface PostDraftStore {

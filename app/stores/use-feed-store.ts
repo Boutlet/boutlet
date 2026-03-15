@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { SafePost } from '~/common/types/data.types';
-import type { RenderFilesById } from '~/routes/layouts/components/side-bar/post/renderer/types/post-renderer.types';
+import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 export enum FeedTab {
   POSTS = 'posts',

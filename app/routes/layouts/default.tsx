@@ -16,8 +16,8 @@ import { cn } from '~/lib/utils';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import Header from './components/header/header';
-import PostEditor from './components/side-bar/post/editor/post-editor';
-import PostEditorDialog from './components/side-bar/post/editor/post-editor-dialog';
+import PostEditor from './components/post/editor/post-editor';
+import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import SideBar from './components/side-bar/side-bar';
 import { usePostDraft } from './hooks/use-post-draft';
 

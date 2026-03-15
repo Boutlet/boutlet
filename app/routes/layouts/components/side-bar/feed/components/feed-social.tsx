@@ -28,9 +28,9 @@ import FeedCommentItem from './feed-actions/components/feed-comment-item';
 import FeedCommentMobileDrawer from './feed-actions/components/feed-comment-mobile-drawer';
 import FeedCommentRemoveAlert from './feed-actions/components/feed-comment-remove-alert';
 import FeedCommentSkeleton from './feed-actions/components/feed-comment-skeleton';
-import FeedMore from './feed-actions/components/feed-more';
-import FeedActions from './feed-actions/feed-actions';
 import FeedFullscreen from './feed-fullscreen';
+import FeedActions from './feed-posts/components/post-actions/post-actions';
+import FeedMore from './feed-posts/components/post-actions/post-more';
 
 interface Props {
   social: ClientSocial;

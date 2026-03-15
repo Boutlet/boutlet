@@ -1,4 +1,11 @@
-import type { Avatar, Post, PostDocument, ReactionKind, UserKind } from '@prisma/client';
+import type {
+  Avatar,
+  Comment,
+  Post,
+  PostDocument,
+  ReactionKind,
+  UserKind,
+} from '@prisma/client';
 
 import type { AvatarRenderCache } from './render-cache.types';
 import type { ToSafeJson } from './serialize.types';
@@ -33,3 +40,14 @@ export type SafePost = ToSafeJson<
 export type PostReactionOnlyKind = {
   kind: ReactionKind;
 };
+
+export type SafeComment = ToSafeJson<
+  Comment & {
+    author: UserPreview;
+    replies: Comment &
+      {
+        author: UserPreview;
+      }[];
+    reactions: PostReactionOnlyKind[];
+  }
+>;

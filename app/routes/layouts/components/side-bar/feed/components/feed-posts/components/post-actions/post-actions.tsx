@@ -1,9 +1,9 @@
 import type { SafePost } from '~/common/types/data.types';
 import { cn } from '~/lib/utils';
 
-import FeedComment from './components/feed-comment';
-import FeedReaction from './components/feed-reaction';
-import FeedShare from './components/feed-share';
+import PostCommentAction from './components/post-comment-action';
+import PostReaction from './components/post-reaction';
+import PostShare from './components/post-share';
 
 interface Props {
   post: SafePost;
@@ -14,7 +14,7 @@ interface Props {
   innerClassName?: string;
 }
 
-export default function FeedActions({
+export default function PostActions({
   post,
   onCommentClick,
   refreshPost,
@@ -26,12 +26,12 @@ export default function FeedActions({
     <div className={cn('flex w-full items-end justify-between gap-2 t:gap-3', className)}>
       <div className={cn('flex grow items-end gap-2 t:gap-3', innerClassName)}>
         {/* 댓글 */}
-        <FeedComment post={post} onClick={onCommentClick} size={size} />
+        <PostCommentAction post={post} onClick={onCommentClick} size={size} />
         {/* 리액션 */}
-        <FeedReaction post={post} refreshPost={refreshPost} size={size} />
+        <PostReaction post={post} refreshPost={refreshPost} size={size} />
       </div>
       {/* 공유 */}
-      <FeedShare post={post} size={size} />
+      <PostShare post={post} size={size} />
     </div>
   );
 }

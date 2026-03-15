@@ -19,7 +19,7 @@ import { removeTrailingEmptyParagraph } from './utils/post-remove-trailing-empty
 const DEFAULT_TEXT_LINE_LIMIT = 5;
 const DEFAULT_BASE_LINE_PX = 24;
 
-export function PostDocumentRenderer({
+export default function PostDocumentRenderer({
   document,
   filesById,
   imageMaxHeight,
@@ -182,7 +182,7 @@ export function PostDocumentRenderer({
           <Button
             variant="link"
             size="xs"
-            className="px-0 text-brand"
+            className="px-0 text-[14px] text-brand"
             onClick={(e) => {
               e.stopPropagation();
               setExpanded(true);

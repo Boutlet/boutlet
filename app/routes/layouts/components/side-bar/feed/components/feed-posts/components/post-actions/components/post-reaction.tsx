@@ -25,7 +25,7 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-export default function FeedReaction({ post, refreshPost, size = 'sm' }: Props) {
+export default function PostReaction({ post, refreshPost, size = 'sm' }: Props) {
   const { user } = useRootLoaderData();
 
   // * 반응
