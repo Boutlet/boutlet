@@ -1,0 +1,152 @@
+import { motion, useReducedMotion } from 'motion/react';
+import type { ComponentProps, RefObject } from 'react';
+import { CgProfile } from 'react-icons/cg';
+import { Mention, MentionsInput as ReactMentionsInput } from 'react-mentions';
+
+import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import { cn } from '~/lib/utils';
+
+interface Props extends Omit<ComponentProps<typeof ReactMentionsInput>, 'children'> {
+  ref?: RefObject<HTMLDivElement>;
+  containerClassName?: string;
+  className?: string;
+  data: ComponentProps<typeof Mention>['data'];
+  mentionStyle?: ComponentProps<typeof Mention>['style'];
+  displayTransform?: ComponentProps<typeof Mention>['displayTransform'];
+  renderSuggestion?: ComponentProps<typeof Mention>['renderSuggestion'];
+}
+
+export default function CommentMentionsInput({
+  ref,
+  containerClassName,
+  className,
+  style,
+  customSuggestionsContainer,
+  data,
+  mentionStyle,
+  displayTransform,
+  renderSuggestion,
+  ...props
+}: Props) {
+  return (
+    <div ref={ref} className={cn('w-full', containerClassName)}>
+      <ReactMentionsInput
+        className={cn('w-full outline-none', className)}
+        style={{
+          control: {
+            minHeight: 36,
+          },
+          input: {
+            zIndex: 1,
+            padding: 0,
+            margin: 0,
+            border: 'none',
+            outline: 'none',
+            resize: 'none',
+            fontSize: 16,
+            fontFamily: 'inherit',
+            whiteSpace: 'pre-wrap',
+            wordWrap: 'break-word',
+            color: 'transparent',
+            caretColor: 'var(--foreground)',
+            backgroundColor: 'transparent',
+          },
+          highlighter: {
+            zIndex: 0,
+            padding: 0,
+            margin: 0,
+            border: 'none',
+            fontSize: 16,
+            fontFamily: 'inherit',
+            whiteSpace: 'pre-wrap',
+            wordWrap: 'break-word',
+            color: 'var(--foreground)',
+          },
+          suggestions: {
+            backgroundColor: 'transparent',
+          },
+          ...style,
+        }}
+        customSuggestionsContainer={
+          customSuggestionsContainer ??
+          ((children) => (
+            <MentionsSuggestionsMotionShell>{children}</MentionsSuggestionsMotionShell>
+          ))
+        }
+        {...props}
+      >
+        <Mention
+          trigger="@"
+          data={data}
+          markup="@{__id__}"
+          displayTransform={displayTransform ?? ((id) => `@${id}`)}
+          renderSuggestion={
+            renderSuggestion ??
+            ((suggestion, _search, _highlightedDisplay, _index, focused) => {
+              return (
+                <div
+                  className={cn(
+                    'px-3 py-2',
+                    'flex items-center gap-2',
+                    focused ? 'bg-accent' : '',
+                  )}
+                >
+                  <Avatar
+                    src={
+                      ((suggestion as any).avatar?.renderCache as AvatarRenderCache)
+                        ?.derivatives.md.url
+                    }
+                    fallback={
+                      ((suggestion as any).avatar?.renderCache as AvatarRenderCache)
+                        ?.original.blurhash ? (
+                        <AvatarBlurhash
+                          hash={
+                            ((suggestion as any).avatar?.renderCache as AvatarRenderCache)
+                              ?.original.blurhash
+                          }
+                        />
+                      ) : (
+                        <CgProfile className="text-muted-foreground" />
+                      )
+                    }
+                    className="size-6 rounded-lg"
+                  />
+                  <div className="flex items-baseline gap-1.25">
+                    <h6 className="text-sm font-semibold text-foreground">
+                      {suggestion.display}
+                    </h6>
+                    {suggestion.id && (
+                      <p className="text-sm text-muted-foreground">@{suggestion.id}</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          }
+          style={{
+            color: 'var(--brand)',
+            ...mentionStyle,
+          }}
+        />
+      </ReactMentionsInput>
+    </div>
+  );
+}
+
+function MentionsSuggestionsMotionShell({ children }: { children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+
+  // 오픈 시 애니메이션만 확실하게 적용
+  return (
+    <motion.div
+      initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.95, y: 4 }}
+      animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="min-w-40 overflow-hidden rounded-lg border bg-background shadow-lg"
+      style={{ transformOrigin: 'top left' }}
+    >
+      {children}
+    </motion.div>
+  );
+}

@@ -1,16 +1,14 @@
-import { Loader } from 'lucide-react';
+import { Loader, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
-import type { ClientUser } from '~/common/types';
 import type { SafeComment, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
-import MentionsInput from '~/components/ui/mentions-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useClickAway } from '~/hooks/use-click-away';
 import { useLanguage } from '~/hooks/use-language';
@@ -18,14 +16,16 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { cn, debounce, fetchJson, formatQuery } from '~/lib/utils';
+import { cn, debounce, interpolate } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
+import { findMentionUsers } from './apis/comment-mention-api';
 // import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { commentsList, createComment } from './apis/comments-api';
 // import FeedCommentFlagDialog from './components/feed-comment-flag-dialog';
 import CommentItem from './components/comment-item';
+import CommentMentionsInput from './components/comment-mentions-input';
 // import FeedCommentRemoveAlert from './components/feed-comment-remove-alert';
 import FeedCommentSkeleton from './components/feed-comment-skeleton';
 
@@ -94,6 +94,13 @@ export default function PostCommentDialog({
   const [isFocused, setIsFocused] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
   const mentionsRef = useRef<HTMLDivElement>(null);
+  const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
+
+  // 답글 작성 핸들러
+  const handleReplyTo = (comment: SafeComment) => {
+    setReplyTo(comment);
+    focus();
+  };
 
   // * 멘션 유저 검색
   const searchUsers = useMemo(() => {
@@ -106,21 +113,16 @@ export default function PostCommentDialog({
       abort?.abort();
       abort = new AbortController();
       try {
-        const data = await fetchJson<{ items: ClientUser[] }>(
-          `/api/users?${formatQuery({ handle: query, limit: 10 })}`,
-          {
-            signal: abort.signal,
-          },
-        );
-        if (!data || (data as any).message) {
-          console.error((data as any).message);
+        const response = await findMentionUsers(query, { signal: abort.signal });
+        if (response.ok === false) {
+          console.error(response.data?.error?.message || 'Failed to fetch mention users');
           callback([]);
           return;
         }
         callback(
-          data.items.map((u) => ({
+          response.data.items.map((u) => ({
             id: u.handle,
-            display: u.name,
+            display: u.displayName,
             avatar: u.currentAvatar,
           })),
         );
@@ -179,7 +181,7 @@ export default function PostCommentDialog({
         setComments(null);
         setCursor(null);
         setIsLoading(true);
-        commentsList({ postId: post.id, orderBy: 'desc', limit: 40, cursor })
+        commentsList({ postId: post.id, orderBy: 'asc', limit: 40, cursor })
           .then(({ ok, data }) => {
             if (ok === false) {
               return console.error(data.error?.message || 'Comments list fetch failed');
@@ -212,13 +214,18 @@ export default function PostCommentDialog({
     const trimmed = content.trim();
     if (!trimmed) return;
     setIsSubmitting(true);
-    createComment({ postId: post!.id, content: trimmed })
+    createComment({
+      postId: post!.id,
+      content: trimmed,
+      ...(replyTo && { parentCommentId: replyTo.id }),
+    })
       .then(({ ok, data }) => {
         if (ok === false) {
           return console.error(data.error?.message || 'Comment creation failed');
         }
         // 제출 후 초기화
         setContent('');
+        setReplyTo(null);
         setIsEmpty(true);
         requestAnimationFrame(adjustHeight);
         if (!isDesktop) {
@@ -419,7 +426,7 @@ export default function PostCommentDialog({
             <BlurFadeIn>
               {(post.commentCount > 0 || comments?.length > 0) && (
                 <BlurFadeInPlayableContent
-                  className="space-y-5.25 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40"
+                  className="flex flex-col gap-4.5 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40"
                   replayKey={comments === null ? 0 : 1}
                 >
                   {comments === null &&
@@ -432,6 +439,7 @@ export default function PostCommentDialog({
                       comment={comment}
                       // onRemove={() => handleOpenRemoveAlert(comment)}
                       // onFlag={() => handleOpenFlagDialog(comment)}
+                      onReply={handleReplyTo}
                     />
                   ))}
                   {isLoading && <FeedCommentSkeleton />}
@@ -451,69 +459,119 @@ export default function PostCommentDialog({
           onSubmit={handleSubmit}
           className={cn(
             'relative mx-3 h-auto w-[calc(100%-2rem)] rounded-md border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
-            'flex items-start gap-3',
+            'flex flex-col gap-2',
             { 'border-ring ring-3 ring-ring/40': isFocused },
             'shadow-[0_-2px_3px_var(--border)]',
           )}
           onClick={handleClick}
         >
-          <div className="flex h-full items-end">
-            <Avatar
-              src={
-                avatarRenderCache?.derivatives?.md?.url ||
-                avatarRenderCache?.original?.url
-              }
-              fallback={
-                avatarRenderCache?.original?.blurhash ? (
-                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-                ) : (
-                  <CgProfile className="text-muted-foreground/90" />
-                )
-              }
-              className="size-9 rounded-xl"
-            />
-          </div>
+          {/* 답글(대댓글) 작성 중일 때 */}
+          {replyTo && (
+            <div className="relative bottom-0.5 mb-px border-b pb-1.75">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex max-w-60 min-w-0 items-center gap-2 overflow-hidden">
+                  <Avatar
+                    src={
+                      replyTo.author.currentAvatar?.renderCache?.derivatives?.sm?.url ||
+                      replyTo.author.currentAvatar?.renderCache?.original?.url
+                    }
+                    fallback={
+                      replyTo.author.currentAvatar?.renderCache?.original?.blurhash ? (
+                        <AvatarBlurhash
+                          hash={
+                            replyTo.author.currentAvatar.renderCache.original.blurhash
+                          }
+                        />
+                      ) : (
+                        <CgProfile className="text-muted-foreground/90" />
+                      )
+                    }
+                    className="size-5 rounded-md"
+                  />
+                  <p className="truncate text-sm text-foreground/80">
+                    {interpolate(t.words.replyTo, { name: replyTo.author.displayName })}
+                  </p>
+                </div>
+                <Button
+                  size="icon-xs-fit"
+                  variant="ghost"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReplyTo(null);
+                  }}
+                >
+                  <XIcon className="size-3.5 text-foreground/70" />
+                </Button>
+              </div>
+            </div>
+          )}
 
-          {/* 서버로 제출될 값 */}
-          <input type="hidden" name="content" value={content} />
-          {/* 댓글 입력 (멘션 포함) */}
-          <MentionsInput
-            className="w-full outline-none"
-            ref={mentionsRef}
-            value={content}
-            disabled={!user || isSubmitting}
-            placeholder={user ? t.words.commentPlaceholder : t.words.commentNeedsLogin}
-            onChange={(e) => handleChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            onCompositionStart={() => setIsComposing(true)}
-            onCompositionEnd={() => setIsComposing(false)}
-            data={searchUsers}
-            allowSuggestionsAboveCursor={true}
-          />
-
-          {/* 제출 버튼 */}
-          <div className="flex h-full items-end">
-            <Tooltip>
-              <TooltipTrigger
-                render={(props) => (
-                  <Button
-                    {...props}
-                    type="submit"
-                    disabled={isEmpty || isSubmitting || !user}
-                    className="ml-3 px-3 tracking-tight"
-                  >
-                    {isSubmitting ? (
-                      <Loader className="size-3.5 animate-spin" />
-                    ) : (
-                      <FaArrowUpLong className="size-3.5" />
-                    )}
-                  </Button>
-                )}
+          {/* 내용 입력/제출 */}
+          <div className="flex items-start gap-3">
+            <div className="flex h-full items-end">
+              <Avatar
+                src={
+                  avatarRenderCache?.derivatives?.md?.url ||
+                  avatarRenderCache?.original?.url
+                }
+                fallback={
+                  avatarRenderCache?.original?.blurhash ? (
+                    <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                  ) : (
+                    <CgProfile className="text-muted-foreground/90" />
+                  )
+                }
+                className="size-9 rounded-xl"
               />
-              <TooltipContent>{t.words.comment}</TooltipContent>
-            </Tooltip>
+            </div>
+
+            {/* 서버로 제출될 값 */}
+            <input type="hidden" name="content" value={content} />
+            {/* 댓글 입력 (멘션 포함) */}
+            <CommentMentionsInput
+              className="w-full outline-none"
+              ref={mentionsRef}
+              value={content}
+              disabled={!user || isSubmitting}
+              placeholder={
+                user
+                  ? replyTo
+                    ? t.words.replyPlaceholder
+                    : t.words.commentPlaceholder
+                  : t.words.commentNeedsLogin
+              }
+              onChange={(e) => handleChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+              onCompositionStart={() => setIsComposing(true)}
+              onCompositionEnd={() => setIsComposing(false)}
+              data={searchUsers}
+              allowSuggestionsAboveCursor={true}
+            />
+
+            {/* 제출 버튼 */}
+            <div className="flex h-full items-end">
+              <Tooltip>
+                <TooltipTrigger
+                  render={(props) => (
+                    <Button
+                      {...props}
+                      type="submit"
+                      disabled={isEmpty || isSubmitting || !user}
+                      className="ml-3 px-3 tracking-tight"
+                    >
+                      {isSubmitting ? (
+                        <Loader className="size-3.5 animate-spin" />
+                      ) : (
+                        <FaArrowUpLong className="size-3.5" />
+                      )}
+                    </Button>
+                  )}
+                />
+                <TooltipContent>{t.words.comment}</TooltipContent>
+              </Tooltip>
+            </div>
           </div>
         </form>
 

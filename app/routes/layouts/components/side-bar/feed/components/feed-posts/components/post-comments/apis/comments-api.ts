@@ -34,11 +34,13 @@ export async function commentsList(args: CommentListArgs) {
 interface createCommentArgs {
   postId: string;
   content: string;
+  parentCommentId?: string;
 }
 
 export async function createComment(args: createCommentArgs) {
   const body = JSON.stringify({
     content: args.content,
+    ...(args.parentCommentId && { parentCommentId: args.parentCommentId }),
   });
   const response = await safeFetch<CommentCreateResponse, HandledError>(
     `/post/${args.postId}/comments`,

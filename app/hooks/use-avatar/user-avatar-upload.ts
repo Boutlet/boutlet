@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { HandledError } from '~/common/types/common.types';
-import type { SafeAvatar } from '~/common/types/safe-data.types';
+import type { SafeAvatar } from '~/common/types/data.types';
 import { safeFetch } from '~/lib/fetch';
 
 interface CropAreaPixels {
