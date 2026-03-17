@@ -139,20 +139,25 @@ export default function PostCommentDialog({
   // MentionsInput 내부 textarea 높이 자동 조절
   const adjustHeight = () => {
     const root = mentionsRef.current;
-    const textarea = root?.querySelector('textarea') as HTMLTextAreaElement | null;
+    if (!root) return;
+    const textarea = root.querySelector('textarea') as HTMLTextAreaElement | null;
+    const highlighter = root.querySelector(
+      '[class*="highlighter"]',
+    ) as HTMLDivElement | null;
     if (!textarea) return;
-    textarea.style.height = '36px';
-    const scrollHeight = textarea.scrollHeight;
+    const minHeight = 36;
     const maxHeight = 120;
-    if (scrollHeight > maxHeight) {
-      root.style.height = `${maxHeight + 4}px`; // padding 보정
-      textarea.style.height = `${maxHeight}px`;
-      textarea.style.overflowY = 'auto';
-    } else {
-      root.style.height = 'auto';
-      textarea.style.height = `${scrollHeight}px`;
-      textarea.style.overflowY = 'hidden';
+    textarea.style.height = `${minHeight}px`;
+    const nextHeight = Math.min(textarea.scrollHeight, maxHeight);
+    const isScrollable = textarea.scrollHeight > maxHeight;
+    textarea.style.height = `${nextHeight}px`;
+    textarea.style.overflowY = isScrollable ? 'auto' : 'hidden';
+    if (highlighter) {
+      highlighter.style.height = `${nextHeight}px`;
+      highlighter.style.overflow = 'hidden';
     }
+    root.style.height = `${nextHeight}px`;
+    root.style.overflow = 'hidden';
   };
 
   const handleChange = (val: string) => {
@@ -346,6 +351,9 @@ export default function PostCommentDialog({
   const avatarRenderCache = post?.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
     | undefined;
+  const userRenderCache = user?.currentAvatar?.renderCache as
+    | AvatarRenderCache
+    | undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -506,16 +514,15 @@ export default function PostCommentDialog({
           )}
 
           {/* 내용 입력/제출 */}
-          <div className="flex items-start gap-3">
+          <div className="relative flex items-start gap-3">
             <div className="flex h-full items-end">
               <Avatar
                 src={
-                  avatarRenderCache?.derivatives?.md?.url ||
-                  avatarRenderCache?.original?.url
+                  userRenderCache?.derivatives?.md?.url || userRenderCache?.original?.url
                 }
                 fallback={
-                  avatarRenderCache?.original?.blurhash ? (
-                    <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                  userRenderCache?.original?.blurhash ? (
+                    <AvatarBlurhash hash={userRenderCache.original.blurhash} />
                   ) : (
                     <CgProfile className="text-muted-foreground/90" />
                   )

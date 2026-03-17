@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react';
-import type { ComponentProps, RefObject } from 'react';
+import { type ComponentProps, type RefObject, useEffect } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { Mention, MentionsInput as ReactMentionsInput } from 'react-mentions';
 
@@ -29,13 +29,34 @@ export default function CommentMentionsInput({
   renderSuggestion,
   ...props
 }: Props) {
+  useEffect(() => {
+    const root = ref?.current;
+    if (!root) return;
+    const textarea = root.querySelector('textarea') as HTMLTextAreaElement | null;
+    const highlighter = root.querySelector(
+      '[class*="highlighter"]',
+    ) as HTMLDivElement | null;
+    if (!textarea || !highlighter) return;
+    const syncScroll = () => {
+      highlighter.scrollTop = textarea.scrollTop;
+      highlighter.scrollLeft = textarea.scrollLeft;
+    };
+    textarea.addEventListener('scroll', syncScroll, { passive: true });
+    syncScroll();
+    return () => {
+      textarea.removeEventListener('scroll', syncScroll);
+    };
+  }, [ref]);
+
   return (
-    <div ref={ref} className={cn('w-full', containerClassName)}>
+    <div ref={ref} className={cn('w-full overflow-hidden', containerClassName)}>
       <ReactMentionsInput
         className={cn('w-full outline-none', className)}
         style={{
           control: {
             minHeight: 36,
+            overflow: 'hidden',
+            backgroundColor: 'transparent',
           },
           input: {
             zIndex: 1,
@@ -45,9 +66,12 @@ export default function CommentMentionsInput({
             outline: 'none',
             resize: 'none',
             fontSize: 16,
+            lineHeight: '1.5rem',
             fontFamily: 'inherit',
             whiteSpace: 'pre-wrap',
             wordWrap: 'break-word',
+            overflowY: 'auto',
+            overflowX: 'hidden',
             color: 'transparent',
             caretColor: 'var(--foreground)',
             backgroundColor: 'transparent',
@@ -58,10 +82,13 @@ export default function CommentMentionsInput({
             margin: 0,
             border: 'none',
             fontSize: 16,
+            lineHeight: '1.5rem',
             fontFamily: 'inherit',
             whiteSpace: 'pre-wrap',
             wordWrap: 'break-word',
+            overflow: 'hidden',
             color: 'var(--foreground)',
+            backgroundColor: 'transparent',
           },
           suggestions: {
             backgroundColor: 'transparent',
@@ -87,23 +114,22 @@ export default function CommentMentionsInput({
               return (
                 <div
                   className={cn(
-                    'px-3 py-2',
-                    'flex items-center gap-2',
+                    'flex items-center gap-2 px-3 py-2',
                     focused ? 'bg-accent' : '',
                   )}
                 >
                   <Avatar
                     src={
                       ((suggestion as any).avatar?.renderCache as AvatarRenderCache)
-                        ?.derivatives.md.url
+                        ?.derivatives?.md?.url
                     }
                     fallback={
                       ((suggestion as any).avatar?.renderCache as AvatarRenderCache)
-                        ?.original.blurhash ? (
+                        ?.original?.blurhash ? (
                         <AvatarBlurhash
                           hash={
                             ((suggestion as any).avatar?.renderCache as AvatarRenderCache)
-                              ?.original.blurhash
+                              ?.original?.blurhash
                           }
                         />
                       ) : (
@@ -137,7 +163,6 @@ export default function CommentMentionsInput({
 function MentionsSuggestionsMotionShell({ children }: { children: React.ReactNode }) {
   const reduce = useReducedMotion();
 
-  // 오픈 시 애니메이션만 확실하게 적용
   return (
     <motion.div
       initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.95, y: 4 }}
