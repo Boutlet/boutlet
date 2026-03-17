@@ -425,24 +425,23 @@ export default function PostCommentDialog({
             {/* 기존 댓글 */}
             <BlurFadeIn>
               {(post.commentCount > 0 || comments?.length > 0) && (
-                <BlurFadeInPlayableContent
-                  className="flex flex-col gap-4.5 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40"
-                  replayKey={comments === null ? 0 : 1}
-                >
-                  {comments === null &&
-                    Array.from({ length: Math.min(post.commentCount - 1, 9) }).map(
-                      (_, i) => <FeedCommentSkeleton key={i} />,
-                    )}
-                  {comments?.map((comment) => (
-                    <CommentItem
-                      key={comment.id}
-                      comment={comment}
-                      // onRemove={() => handleOpenRemoveAlert(comment)}
-                      // onFlag={() => handleOpenFlagDialog(comment)}
-                      onReply={handleReplyTo}
-                    />
-                  ))}
-                  {isLoading && <FeedCommentSkeleton />}
+                <BlurFadeInPlayableContent replayKey={comments === null ? 0 : 1}>
+                  <div className="flex flex-col gap-4.5 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40">
+                    {comments === null &&
+                      Array.from({ length: Math.min(post.commentCount - 1, 9) }).map(
+                        (_, i) => <FeedCommentSkeleton key={i} />,
+                      )}
+                    {comments?.map((comment) => (
+                      <CommentItem
+                        key={comment.id}
+                        comment={comment}
+                        // onRemove={() => handleOpenRemoveAlert(comment)}
+                        // onFlag={() => handleOpenFlagDialog(comment)}
+                        onReply={handleReplyTo}
+                      />
+                    ))}
+                    {isLoading && <FeedCommentSkeleton />}
+                  </div>
                 </BlurFadeInPlayableContent>
               )}
               {observerTarget && cursor !== null && !isLoading && (
