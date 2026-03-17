@@ -47,11 +47,14 @@ export type PostReactionOnlyKind = {
 export type SafeComment = ToSafeJson<
   Comment & {
     author: UserPreview;
-    replies: Comment &
-      {
-        author: UserPreview;
-        reactions: PostReactionOnlyKind[];
-      }[];
+    replies: ReplyComment[];
     reactions: PostReactionOnlyKind[];
   }
 >;
+
+export type ReplyComment = Comment & {
+  author: UserPreview;
+  reactions: PostReactionOnlyKind[];
+};
+
+export type SafeReplyComment = ToSafeJson<ReplyComment>;
