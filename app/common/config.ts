@@ -21,7 +21,6 @@ export const MAX_PANEL_WIDTH = 840;
 export const DEFAULT_SIDE_PANEL_WIDTH = 460;
 
 // * 한번에 불러오는 사이즈
-export const COMMENTS_PAGE_SIZE = 40;
 export const NOTIFICATIONS_PAGE_SIZE = 40;
 
 // * Protected 리소스 TTL

@@ -1,8 +1,9 @@
+import type { ReactionKind } from '@prisma/client';
 import { AnimateNumber } from 'motion-plus/react';
 import { useState } from 'react';
 import { MdOutlineAddReaction } from 'react-icons/md';
 
-import type { SafePost } from '~/common/types/data.types';
+import type { PostReactionOnlyKind, SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -10,13 +11,12 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce } from '~/lib/utils';
-import type { action } from '~/routes/apis/socials/reactions';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
+import { createPostReaction, deletePostReaction } from '../apis/post-reaction-api';
 import { REACTION_KINDS } from '../data/reactions';
 
 interface Props {
@@ -25,13 +25,17 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-export default function PostReaction({ post, refreshPost, size = 'sm' }: Props) {
+export default function PostReaction({
+  post,
+  refreshPost: _refreshPost,
+  size = 'sm',
+}: Props) {
   const { user } = useRootLoaderData();
 
   // * 반응
   const [reactions, setReactions] = useState<Record<string, number>>(() => {
     const initialReactions: Record<string, number> = {} as Record<string, number>;
-    post.reactions.forEach((reaction) => {
+    (post.reactions as PostReactionOnlyKind[]).forEach((reaction) => {
       if (REACTION_KINDS[reaction.kind] === undefined) return;
       initialReactions[reaction.kind] = initialReactions[reaction.kind]
         ? initialReactions[reaction.kind] + 1
@@ -45,59 +49,74 @@ export default function PostReaction({ post, refreshPost, size = 'sm' }: Props) 
   const [myReactionKinds, setMyReactionKinds] = useState<Set<string>>(() => {
     if (!user) return new Set<string>();
     return new Set(
-      post.reactions.filter((r) => r.user.id === user.id).map((r) => r.kind),
+      (post.reactions as PostReactionOnlyKind[])
+        .filter((r) => r.userId === user.id)
+        .map((r) => r.kind),
     );
   });
 
   // * 반응 추가/삭제
-  const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if ('items' in data) {
-      refreshPost?.();
-    }
-  });
-  const addReaction = debounce(async (reactionKind: string) => {
-    if (isLoading || !REACTION_KINDS[reactionKind]) return;
-    if (myReactionKinds.has(reactionKind)) return;
-    fetcher.submit(
-      { reactionKind },
-      { method: 'post', action: `/api/socials/${post.id}/reactions` },
-    );
-    // 낙관적 UI 업데이트
-    setReactions((prev) => {
-      const newReactions = { ...prev };
-      newReactions[reactionKind] = newReactions[reactionKind]
-        ? newReactions[reactionKind] + 1
-        : 1;
-      return newReactions;
-    });
-    setMyReactionKinds((prev) => new Set(prev).add(reactionKind));
+  const [isFetching, setIsFetching] = useState(false);
+  // 반응 추가
+  const addReaction = debounce((reactionKind: string) => {
+    if (isFetching || !REACTION_KINDS[reactionKind]) return;
+    if (myReactionKinds.has(reactionKind)) return; // 이미 반응이 있을 경우 중복 추가 방지
+    setIsFetching(true);
+    createPostReaction({ postId: post.id, kind: reactionKind as ReactionKind })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          return console.error(data.error?.message || 'Comment creation failed');
+        }
+        // 낙관적 UI 업데이트
+        setReactions((prev) => {
+          const newReactions = { ...prev };
+          newReactions[reactionKind] = newReactions[reactionKind]
+            ? newReactions[reactionKind] + 1
+            : 1;
+          return newReactions;
+        });
+        setMyReactionKinds((prev) => new Set(prev).add(reactionKind));
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        setIsFetching(false);
+      });
   }, 200);
-  const removeReaction = debounce(async (reactionKind: string) => {
-    if (isLoading || !REACTION_KINDS[reactionKind]) return;
-    if (!myReactionKinds.has(reactionKind)) return;
-    fetcher.submit(
-      { reactionKind },
-      { method: 'delete', action: `/api/socials/${post.id}/reactions` },
-    );
-    // 낙관적 UI 업데이트
-    setReactions((prev) => {
-      const newReactions = { ...prev };
-      if (newReactions[reactionKind] === 1) {
-        delete newReactions[reactionKind];
-      } else {
-        newReactions[reactionKind] = newReactions[reactionKind] - 1;
-      }
-      const sortedReactions = Object.fromEntries(
-        Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
-      ) as Record<string, number>;
-      return sortedReactions;
-    });
-    setMyReactionKinds((prev) => {
-      const newSet = new Set(prev);
-      newSet.delete(reactionKind);
-      return newSet;
-    });
+  // 반응 삭제
+  const removeReaction = debounce((reactionKind: string) => {
+    if (isFetching || !REACTION_KINDS[reactionKind]) return;
+    if (!myReactionKinds.has(reactionKind)) return; // 이미 반응이 없는 상태면 무시
+    setIsFetching(true);
+    deletePostReaction({ postId: post.id, kind: reactionKind as ReactionKind })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          return console.error(data.error?.message || 'Comment creation failed');
+        }
+        // 낙관적 UI 업데이트
+        setReactions((prev) => {
+          const newReactions = { ...prev };
+          if (newReactions[reactionKind] === 1) {
+            delete newReactions[reactionKind];
+          } else {
+            newReactions[reactionKind] = newReactions[reactionKind] - 1;
+          }
+          const sortedReactions = Object.fromEntries(
+            Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
+          ) as Record<string, number>;
+          return sortedReactions;
+        });
+        setMyReactionKinds((prev) => {
+          const newSet = new Set(prev);
+          newSet.delete(reactionKind);
+          return newSet;
+        });
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        setIsFetching(false);
+      });
   }, 200);
+  // 반응 핸들러
   const sideBarStore = useSideBarStore();
   const handleReaction = (reactionKind: string) => {
     if (!user) return sideBarStore.handleLoginOpenChange(true);

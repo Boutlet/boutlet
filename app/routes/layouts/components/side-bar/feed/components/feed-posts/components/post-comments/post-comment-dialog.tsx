@@ -3,34 +3,33 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
-import { COMMENTS_PAGE_SIZE } from '~/common/config';
 import type { ClientUser } from '~/common/types';
-import type { ClientComment } from '~/common/types/client-data.types';
-import type { SafePost } from '~/common/types/data.types';
+import type { SafeComment, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
-import { BlurFadeIn } from '~/components/motion/blur-fade-in';
+import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
 import MentionsInput from '~/components/ui/mentions-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useClickAway } from '~/hooks/use-click-away';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn, debounce, fetchJson, formatQuery } from '~/lib/utils';
-import type { action } from '~/routes/apis/socials/comment';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
 
-import FeedCommentFlagDialog from './components/feed-comment-flag-dialog';
-import FeedCommentItem from './components/feed-comment-item';
-import FeedCommentRemoveAlert from './components/feed-comment-remove-alert';
+// import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { commentsList, createComment } from './apis/post-comments-api';
+// import FeedCommentFlagDialog from './components/feed-comment-flag-dialog';
+import CommentItem from './components/comment-item';
+// import FeedCommentRemoveAlert from './components/feed-comment-remove-alert';
 import FeedCommentSkeleton from './components/feed-comment-skeleton';
+
+const COMMENTS_PAGE_SIZE = 40;
 
 interface Props {
   open: boolean;
@@ -46,54 +45,40 @@ export default function PostCommentDialog({
   onOpenChange,
   post,
   filesById,
-  refreshPost,
+  // refreshPost,
   onImageClick,
 }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
 
   // * 댓글 목록
-  const [comments, setComments] = useState<ClientComment[] | null>(null);
-  const [isLoadingComments, setIsLoadingComments] = useState(false);
-  const [offset, setOffset] = useState<number | null>(0);
-  const fetchComments = async (ofs: number) => {
-    try {
-      const query = formatQuery({
-        limit: COMMENTS_PAGE_SIZE,
-        offset: ofs,
-      });
-      const data = await fetchJson<{ items: ClientComment[]; offset: number | null }>(
-        `/api/socials/${post.id}/comments?${query}`,
-      );
-      if ((data as any)?.message) {
-        throw new Error((data as any).message);
-      }
-      return data;
-    } catch (error) {
-      console.error('Failed to fetch comments:', error);
-    }
-  };
+  const [comments, setComments] = useState<SafeComment[] | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
 
   // * 댓글 무한 스크롤
   const { observerTarget } = useObserver(
     comments ?? [],
     () => {
-      if (isLoadingComments || offset === null) return;
-      setIsLoadingComments(true);
-      fetchComments(offset)
-        .then((data) => {
-          if (Array.isArray(data.items) && data.items.length > 0) {
-            setComments((prev) => {
-              if (prev) {
-                return [...prev, ...data.items] as unknown as ClientComment[];
-              }
-              return data.items as unknown as ClientComment[];
-            });
+      if (isLoading || cursor === null) return;
+      setIsLoading(true);
+      commentsList({
+        postId: post?.id,
+        orderBy: 'desc',
+        limit: COMMENTS_PAGE_SIZE,
+        cursor,
+      })
+        .then(({ ok, data }) => {
+          if (ok === false) {
+            return console.error(data.error?.message || 'Comments list fetch failed');
           }
-          setOffset(data.offset ?? null);
+          if (!data.items) return;
+          setComments((prev) => (prev ? [...prev, ...data.items] : data.items));
+          setCursor(data.cursor || null);
         })
+        .catch((error) => console.error(error))
         .finally(() => {
-          setIsLoadingComments(false);
+          setIsLoading(false);
         });
     },
     {
@@ -149,7 +134,7 @@ export default function PostCommentDialog({
     return debounce(run, 250);
   }, []);
 
-  // MentionsInput 내부 textarea 높이 자동 조절 (기존 로직 재사용)
+  // MentionsInput 내부 textarea 높이 자동 조절
   const adjustHeight = () => {
     const root = mentionsRef.current;
     const textarea = root?.querySelector('textarea') as HTMLTextAreaElement | null;
@@ -192,23 +177,24 @@ export default function PostCommentDialog({
       focus();
       if (post && post.commentCount > 0) {
         setComments(null);
-        setOffset(0);
-        setIsLoadingComments(true);
-        fetchComments(0)
-          .then((data) => {
-            if (Array.isArray(data.items) && data.items.length > 0) {
-              setComments(data.items as unknown as ClientComment[]);
-            } else {
-              setComments([]);
+        setCursor(null);
+        setIsLoading(true);
+        commentsList({ postId: post.id, orderBy: 'desc', limit: 40, cursor })
+          .then(({ ok, data }) => {
+            if (ok === false) {
+              return console.error(data.error?.message || 'Comments list fetch failed');
             }
-            setOffset(data.offset ?? null);
+            if (!data.items) return;
+            setComments(data.items);
+            setCursor(data.cursor || null);
           })
+          .catch((error) => console.error(error))
           .finally(() => {
-            setIsLoadingComments(false);
+            setIsLoading(false);
           });
       } else {
         setComments([]);
-        setOffset(null);
+        setCursor(null);
       }
       // 입력 초기화도 같이
       setContent('');
@@ -219,44 +205,34 @@ export default function PostCommentDialog({
   }, [open]);
 
   // * 폼 제출 핸들러
-  const { fetcher, isLoading } = useEasyFetcher<typeof action>((_data) => {
-    refreshPost?.();
-    // if ('error' in data) {
-    //   return console.error(data.error.message);
-    // }
-    // if ('items' in data && data.items.length > 0) {
-    //   setComments((prev) => {
-    //     if (prev) {
-    //       return [...prev, ...(data.items as unknown as ClientComment[])];
-    //     }
-    //     return data.items as unknown as ClientComment[];
-    //   });
-    // }
-  });
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!user) return;
     const trimmed = content.trim();
     if (!trimmed) return;
-    const formData = new FormData(e.currentTarget);
-    // content는 hidden input으로 들어가고, 여기서 한번 더 안전하게 보정
-    formData.set('content', trimmed);
-    fetcher.submit(formData, {
-      method: 'POST',
-      action: `/api/posts/${post?.id}/comments`,
-    });
-    // 제출 후 초기화
-    setContent('');
-    setIsEmpty(true);
-    requestAnimationFrame(adjustHeight);
-    if (!isDesktop) {
-      const textarea = mentionsRef.current?.querySelector(
-        'textarea',
-      ) as HTMLTextAreaElement | null;
-      textarea?.blur();
-      setIsFocused(false);
-    }
+    setIsSubmitting(true);
+    createComment({ postId: post!.id, content: trimmed })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          return console.error(data.error?.message || 'Comment creation failed');
+        }
+        // 제출 후 초기화
+        setContent('');
+        setIsEmpty(true);
+        requestAnimationFrame(adjustHeight);
+        if (!isDesktop) {
+          const textarea = mentionsRef.current?.querySelector(
+            'textarea',
+          ) as HTMLTextAreaElement | null;
+          textarea?.blur();
+          setIsFocused(false);
+        }
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        setIsSubmitting(false);
+      });
   };
 
   // * 키보드 이벤트 핸들러 (내부 textarea에 걸림)
@@ -300,15 +276,15 @@ export default function PostCommentDialog({
   //     );
   //     setComments((prev) => {
   //       if (prev) {
-  //         const noDupMap = new Map<string, ClientComment>();
+  //         const noDupMap = new Map<string, SafeComment>();
   //         prev.forEach((c) => noDupMap.set(c.id, c));
-  //         newComments.forEach((c) => noDupMap.set(c.id, c as unknown as ClientComment));
+  //         newComments.forEach((c) => noDupMap.set(c.id, c as unknown as SafeComment));
   //         const noDupComments = Array.from(noDupMap.values());
   //         return noDupComments.sort(
   //           (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   //         );
   //       }
-  //       return newComments as unknown as ClientComment[];
+  //       return newComments as unknown as SafeComment[];
   //     });
   //   });
   //   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -329,25 +305,25 @@ export default function PostCommentDialog({
   //   // eslint-disable-next-line react-hooks/exhaustive-deps
   // }, [streamStore.removedComments]);
 
-  const sideBarStore = useSideBarStore();
+  // const sideBarStore = useSideBarStore();
 
   // * 댓글 삭제 알림
-  const [removeComment, setRemoveComment] = useState<ClientComment | null>(null);
-  const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
-  const handleOpenRemoveAlert = (comment: ClientComment) => {
-    if (!user) return sideBarStore.handleLoginOpenChange(true);
-    setRemoveComment(comment);
-    setIsRemoveAlertOpen(true);
-  };
+  // const [removeComment, setRemoveComment] = useState<SafeComment | null>(null);
+  // const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
+  // const handleOpenRemoveAlert = (comment: SafeComment) => {
+  //   if (!user) return sideBarStore.handleLoginOpenChange(true);
+  //   setRemoveComment(comment);
+  //   setIsRemoveAlertOpen(true);
+  // };
 
   // * 댓글 신고 다이얼로그
-  const [flagComment, setFlagComment] = useState<ClientComment | null>(null);
-  const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false);
-  const handleOpenFlagDialog = (comment: ClientComment) => {
-    if (!user) return sideBarStore.handleLoginOpenChange(true);
-    setFlagComment(comment);
-    setIsFlagDialogOpen(true);
-  };
+  // const [flagComment, setFlagComment] = useState<SafeComment | null>(null);
+  // const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false);
+  // const handleOpenFlagDialog = (comment: SafeComment) => {
+  //   if (!user) return sideBarStore.handleLoginOpenChange(true);
+  //   setFlagComment(comment);
+  //   setIsFlagDialogOpen(true);
+  // };
 
   // 403 TTL 만료시 서명 재요청 함수
   // const { paymentPaywallContent } = useX402Payment();
@@ -370,7 +346,7 @@ export default function PostCommentDialog({
         onClick={(e) => {
           e.stopPropagation();
         }}
-        className="max-w-140! gap-0 px-1"
+        className="max-w-140! gap-0 bg-background px-1"
       >
         {post && (
           <div className="flex max-h-[calc(100vh-15rem)] min-h-60 flex-col gap-6 overflow-y-auto px-3 pb-8">
@@ -442,23 +418,26 @@ export default function PostCommentDialog({
             {/* 기존 댓글 */}
             <BlurFadeIn>
               {(post.commentCount > 0 || comments?.length > 0) && (
-                <div className="space-y-5.25 rounded-2xl bg-muted/20 px-4 py-5 dark:bg-muted/40">
+                <BlurFadeInPlayableContent
+                  className="space-y-5.25 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40"
+                  replayKey={comments === null ? 0 : 1}
+                >
                   {comments === null &&
                     Array.from({ length: Math.min(post.commentCount - 1, 9) }).map(
                       (_, i) => <FeedCommentSkeleton key={i} />,
                     )}
                   {comments?.map((comment) => (
-                    <FeedCommentItem
+                    <CommentItem
                       key={comment.id}
                       comment={comment}
-                      onRemove={() => handleOpenRemoveAlert(comment)}
-                      onFlag={() => handleOpenFlagDialog(comment)}
+                      // onRemove={() => handleOpenRemoveAlert(comment)}
+                      // onFlag={() => handleOpenFlagDialog(comment)}
                     />
                   ))}
-                  {isLoadingComments && <FeedCommentSkeleton />}
-                </div>
+                  {isLoading && <FeedCommentSkeleton />}
+                </BlurFadeInPlayableContent>
               )}
-              {observerTarget && offset !== null && !isLoadingComments && (
+              {observerTarget && cursor !== null && !isLoading && (
                 <div ref={observerTarget} />
               )}
             </BlurFadeIn>
@@ -502,7 +481,7 @@ export default function PostCommentDialog({
             className="w-full outline-none"
             ref={mentionsRef}
             value={content}
-            disabled={!user || isLoading}
+            disabled={!user || isSubmitting}
             placeholder={user ? t.words.commentPlaceholder : t.words.commentNeedsLogin}
             onChange={(e) => handleChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -522,10 +501,10 @@ export default function PostCommentDialog({
                   <Button
                     {...props}
                     type="submit"
-                    disabled={isEmpty || isLoading || !user}
+                    disabled={isEmpty || isSubmitting || !user}
                     className="ml-3 px-3 tracking-tight"
                   >
-                    {isLoading ? (
+                    {isSubmitting ? (
                       <Loader className="size-3.5 animate-spin" />
                     ) : (
                       <FaArrowUpLong className="size-3.5" />
@@ -538,7 +517,7 @@ export default function PostCommentDialog({
           </div>
         </form>
 
-        {post && removeComment && (
+        {/* {post && removeComment && (
           <FeedCommentRemoveAlert
             open={isRemoveAlertOpen}
             onOpenChange={setIsRemoveAlertOpen}
@@ -553,7 +532,7 @@ export default function PostCommentDialog({
             socialId={post.id!}
             comment={flagComment!}
           />
-        )}
+        )} */}
       </DialogContent>
     </Dialog>
   );

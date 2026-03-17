@@ -51,6 +51,7 @@ export const searchPostsList = async ({
       document: true,
       reactions: {
         select: {
+          userId: true,
           kind: true,
         },
       },

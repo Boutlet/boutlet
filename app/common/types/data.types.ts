@@ -38,15 +38,19 @@ export type SafePost = ToSafeJson<
 >;
 
 export type PostReactionOnlyKind = {
+  userId: string;
   kind: ReactionKind;
 };
 
+// * Comment
+// 댓글의 replies는 Post 기준 대댓글까지만 포함 (2depth)
 export type SafeComment = ToSafeJson<
   Comment & {
     author: UserPreview;
     replies: Comment &
       {
         author: UserPreview;
+        reactions: PostReactionOnlyKind[];
       }[];
     reactions: PostReactionOnlyKind[];
   }
