@@ -23,7 +23,7 @@ import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post
 import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 // import { useSideBarStore } from '~/stores/use-side-bar-store';
-import { commentsList, createComment } from './apis/post-comments-api';
+import { commentsList, createComment } from './apis/comments-api';
 // import FeedCommentFlagDialog from './components/feed-comment-flag-dialog';
 import CommentItem from './components/comment-item';
 // import FeedCommentRemoveAlert from './components/feed-comment-remove-alert';

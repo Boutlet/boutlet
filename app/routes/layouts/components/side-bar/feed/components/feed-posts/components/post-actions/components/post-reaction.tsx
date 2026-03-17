@@ -65,7 +65,7 @@ export default function PostReaction({
     createPostReaction({ postId: post.id, kind: reactionKind as ReactionKind })
       .then(({ ok, data }) => {
         if (ok === false) {
-          return console.error(data.error?.message || 'Comment creation failed');
+          return console.error(data.error?.message || 'Reaction creation failed');
         }
         // 낙관적 UI 업데이트
         setReactions((prev) => {
@@ -90,7 +90,7 @@ export default function PostReaction({
     deletePostReaction({ postId: post.id, kind: reactionKind as ReactionKind })
       .then(({ ok, data }) => {
         if (ok === false) {
-          return console.error(data.error?.message || 'Comment creation failed');
+          return console.error(data.error?.message || 'Reaction deletion failed');
         }
         // 낙관적 UI 업데이트
         setReactions((prev) => {
