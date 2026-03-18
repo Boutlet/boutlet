@@ -156,8 +156,8 @@ export default function PostComments({
           </BlurFadeInPlayableContent>
         )}
       </BlurFadeIn>
-      {observerTarget && cursor !== null && !isLoadingMore && (
-        <div ref={observerTarget} className="relative bottom-10 h-px w-px" />
+      {observerTarget && (
+        <div ref={observerTarget} className="relative bottom-20 h-10 w-px" />
       )}
       {post.commentCount === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground d:hidden">
