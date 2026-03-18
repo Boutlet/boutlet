@@ -46,7 +46,9 @@ export default function CommentRemoveAlert({ open, onOpenChange, comment }: Prop
         }
         onOpenChange(false);
         toast.add({
-          title: t.sideBar.feed.comments.deleted,
+          title: comment.parentCommentId
+            ? t.sideBar.feed.comments.replyDeleted
+            : t.sideBar.feed.comments.deleted,
           type: 'success',
         });
       })

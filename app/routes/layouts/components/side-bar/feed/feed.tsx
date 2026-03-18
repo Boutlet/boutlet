@@ -57,7 +57,7 @@ export default memo(function Feed() {
       {/* 피드 영역 */}
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100vh-500px)] shrink grow"
+        className="h-[calc(100dvh-48px)] shrink grow d:h-[calc(100vh-500px)]"
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);

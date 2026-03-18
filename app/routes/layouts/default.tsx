@@ -18,6 +18,7 @@ import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 import Header from './components/header/header';
 import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
+import MobileBar from './components/side-bar/mobile-bar';
 import SideBar from './components/side-bar/side-bar';
 import { usePostDraft } from './hooks/use-post-draft';
 
@@ -212,7 +213,9 @@ export default function DefaultLayout() {
         <main className="max-w-dvw grow pb-20 d:pb-0">
           <Outlet />
         </main>
-        {!isDesktop ? null : (
+        {!isDesktop ? (
+          <MobileBar tab={tab} onTabChange={toggleTabChange} alerts={alerts} />
+        ) : (
           <SideBar
             tab={tab}
             position={position}

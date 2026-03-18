@@ -14,7 +14,6 @@ import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
 import LazyImage from '~/components/ui/lazy-image';
 import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
-import type { FeedType } from '~/hooks/use-feed/types/feed.types';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -23,7 +22,7 @@ import { SideBarTab } from '~/stores/use-side-bar-store';
 
 import Agent from './agent/agent';
 import MobileAlerts from './alerts/mobile-alerts';
-import MobileFeed from './feed/mobile-feed';
+import Feed from './feed/feed';
 import MobileBarTab from './motion/mobile-bar-button';
 import MobileBarLayout from './motion/mobile-bar-layout';
 import MobileProfile from './profile/mobile-profile';
@@ -59,11 +58,10 @@ const HOME_WIDTH = {
 interface Props {
   tab: SideBarTab | null;
   onTabChange: (tab: SideBarTab | null) => void;
-  feed: FeedType;
   alerts: AlertsType;
 }
 
-export default memo(function MobileBar({ tab, onTabChange, feed, alerts }: Props) {
+export default memo(function MobileBar({ tab, onTabChange, alerts }: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
   const agentStore = useAgentStore();
@@ -94,7 +92,7 @@ export default memo(function MobileBar({ tab, onTabChange, feed, alerts }: Props
             }}
             className="h-full will-change-[opacity,filter]"
           >
-            {tab === SideBarTab.FEED && <MobileFeed feed={feed} />}
+            {tab === SideBarTab.FEED && <Feed />}
             {tab === SideBarTab.AI && <Agent />}
             {tab === SideBarTab.ALERT && <MobileAlerts alerts={alerts} />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
