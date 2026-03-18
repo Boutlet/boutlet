@@ -235,46 +235,6 @@ export default function PostCommentsDialog({
     }
   });
 
-  // * 스트림 업데이트 반영
-  // const streamStore = useStreamStore();
-  // useEffect(() => {
-  //   if (!social?.id) return;
-  //   if (!streamStore.addedComments || !streamStore.addedComments[social?.id]) return;
-  //   requestAnimationFrame(() => {
-  //     const newComments = streamStore.addedComments[social.id].filter(
-  //       (c) => c.author.id !== user?.id,
-  //     );
-  //     setComments((prev) => {
-  //       if (prev) {
-  //         const noDupMap = new Map<string, SafeComment>();
-  //         prev.forEach((c) => noDupMap.set(c.id, c));
-  //         newComments.forEach((c) => noDupMap.set(c.id, c as unknown as SafeComment));
-  //         const noDupComments = Array.from(noDupMap.values());
-  //         return noDupComments.sort(
-  //           (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-  //         );
-  //       }
-  //       return newComments as unknown as SafeComment[];
-  //     });
-  //   });
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [streamStore.addedComments]);
-
-  // useEffect(() => {
-  //   if (!social?.id) return;
-  //   if (!streamStore.removedComments || !streamStore.removedComments[social?.id]) return;
-  //   requestAnimationFrame(() => {
-  //     const removedIds = streamStore.removedComments[social.id];
-  //     setComments((prev) => {
-  //       if (prev) {
-  //         return prev.filter((c) => !removedIds.includes(c.id));
-  //       }
-  //       return prev;
-  //     });
-  //   });
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [streamStore.removedComments]);
-
   // 403 TTL 만료시 서명 재요청 함수
   // const { paymentPaywallContent } = useX402Payment();
   // const handleSignPaywallContents = (key: string) => {

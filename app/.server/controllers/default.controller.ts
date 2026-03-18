@@ -6,6 +6,7 @@ import { toSafeJson } from '~/lib/utils';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 
 import { parseSearchParams } from '../lib/utils';
+import { findPostDetails } from '../services/posts/post-details.service';
 import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 // import { languageCookie } from '../services/cookie.service';
@@ -22,17 +23,12 @@ import { userIdFromSession } from '../services/session.service';
 // } from '../services/users/notifications.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { /* feed,  */ agent } = parseSearchParams<{
-    feed?: string;
+  const { post, agent } = parseSearchParams<{
+    post?: string;
     agent?: string;
-    // tool?: AgentTool;
   }>(request.url);
   // const { language } = await languageCookie(request);
   const userId = await userIdFromSession(request);
-  const posts = searchPostsList({
-    orderBy: 'desc',
-    limit: 40,
-  });
   // const posts = searchSocials({
   //   types: [SocialType.POST],
   //   lang: language,
@@ -61,14 +57,23 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   //   : null;
   // const unreadNotificationsCount = userId ? countUnreadNotifications(userId) : null;
 
+  // 동기로 가져올 Promise들
+  const promises = [
+    agent ? fetchErc8004Agent(agent) : (null as ReturnType<typeof fetchErc8004Agent>),
+    post ? findPostDetails(post) : (null as ReturnType<typeof findPostDetails>),
+  ] as const;
+  const [fetchedAgent, postDetails] = await Promise.all(promises);
+
   return {
-    agent: agent ? await fetchErc8004Agent(agent) : null,
-    socialDetails:
-      /* feed ? await findSocialById({ socialDocId: feed, userId }) : */ null,
+    agent: fetchedAgent || null,
+    postDetails: postDetails || null,
     postDraft: userId
       ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
       : null,
-    posts: posts.then((data) => toSafeJson(data)),
+    posts: searchPostsList({
+      orderBy: 'desc',
+      limit: 40,
+    }).then((data) => toSafeJson(data)),
     // insights,
     // news,
     // notifications,

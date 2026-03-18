@@ -13,11 +13,13 @@ import { useClickAway } from '~/hooks/use-click-away';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce, interpolate } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import { findMentionUsers } from './apis/comment-mention-api';
 import { createComment } from './apis/comments-api';
 import CommentMentionsInput from './components/comment-mentions-input';
 import PostComments from './post-comments';
+import { useCommentsStore } from './stores/use-comments-store';
 
 interface Props {
   open: boolean;
@@ -137,6 +139,8 @@ export default function PostCommentsDrawer({
   }, [open]);
 
   // * 폼 제출 핸들러
+  const { posts, updatePosts } = useFeedStore();
+  const { addComments, updateComment } = useCommentsStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -165,6 +169,26 @@ export default function PostCommentsDrawer({
           textarea?.blur();
           setIsFocused(false);
         }
+        // 낙관적 업데이트
+        if (!data) return;
+        if (!replyTo) {
+          addComments([data]);
+        } else {
+          updateComment(replyTo.id, {
+            ...replyTo,
+            replyCount: replyTo.replyCount + 1,
+            ...((!replyTo.replies || replyTo.replies.length === 0) && {
+              replies: [data],
+            }),
+          });
+        }
+        const post = posts.find((p) => p.id === data.postId);
+        updatePosts([
+          {
+            ...post!,
+            commentCount: post!.commentCount + 1,
+          },
+        ]);
       })
       .catch((error) => console.error(error))
       .finally(() => {
@@ -201,46 +225,6 @@ export default function PostCommentsDrawer({
       setIsFocused(false);
     }
   });
-
-  // * 스트림 업데이트 반영
-  // const streamStore = useStreamStore();
-  // useEffect(() => {
-  //   if (!social?.id) return;
-  //   if (!streamStore.addedComments || !streamStore.addedComments[social?.id]) return;
-  //   requestAnimationFrame(() => {
-  //     const newComments = streamStore.addedComments[social.id].filter(
-  //       (c) => c.author.id !== user?.id,
-  //     );
-  //     setComments((prev) => {
-  //       if (prev) {
-  //         const noDupMap = new Map<string, SafeComment>();
-  //         prev.forEach((c) => noDupMap.set(c.id, c));
-  //         newComments.forEach((c) => noDupMap.set(c.id, c as unknown as SafeComment));
-  //         const noDupComments = Array.from(noDupMap.values());
-  //         return noDupComments.sort(
-  //           (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-  //         );
-  //       }
-  //       return newComments as unknown as SafeComment[];
-  //     });
-  //   });
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [streamStore.addedComments]);
-
-  // useEffect(() => {
-  //   if (!social?.id) return;
-  //   if (!streamStore.removedComments || !streamStore.removedComments[social?.id]) return;
-  //   requestAnimationFrame(() => {
-  //     const removedIds = streamStore.removedComments[social.id];
-  //     setComments((prev) => {
-  //       if (prev) {
-  //         return prev.filter((c) => !removedIds.includes(c.id));
-  //       }
-  //       return prev;
-  //     });
-  //   });
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [streamStore.removedComments]);
 
   const userRenderCache = user?.currentAvatar?.renderCache as
     | AvatarRenderCache

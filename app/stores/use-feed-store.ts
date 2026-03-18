@@ -34,6 +34,10 @@ interface FeedStore {
   setFilesById: (value: RenderFilesById) => void;
   addFilesById: (value: RenderFilesById) => void;
 
+  // 포스트 상세
+  post: SafePost | null;
+  setPost: (value: SafePost | null) => void;
+
   // 풀스크린
   fullscreen: boolean;
   setFullscreen: (value: boolean) => void;
@@ -99,6 +103,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     set((state) => ({
       filesById: { ...state.filesById, ...value },
     })),
+
+  // 포스트 상세
+  post: null,
+  setPost: (value) => set({ post: value }),
 
   // 풀스크린
   fullscreen: false,

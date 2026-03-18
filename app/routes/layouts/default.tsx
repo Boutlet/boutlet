@@ -3,6 +3,7 @@ import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
+import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import useAgent from '~/hooks/use-agent/use-agent';
 import useAlerts from '~/hooks/use-alerts/use-alerts';
@@ -27,54 +28,54 @@ export const loader = async (args: LoaderFunctionArgs) => {
 };
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const { socialDetails } = data;
-  const social = socialDetails?.social;
-  return social
+  const { postDetails } = data;
+  const post = postDetails as any as SafePost;
+  return postDetails
     ? [
         {
           property: 'og:title',
-          content: social.title || social.content?.substring(0, 60).trim() || '',
+          content: post.title || post.previewText?.substring(0, 60).trim() || '',
         },
         {
           property: 'og:description',
-          content: social.content?.substring(0, 160).trim() || '',
+          content: post.previewText?.substring(0, 160).trim() || '',
         },
-        {
-          property: 'og:image',
-          content:
-            social.thumbnail?.mediumUrl ||
-            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        },
+        // {
+        //   property: 'og:image',
+        //   content:
+        //     post.thumbnail?.mediumUrl ||
+        //     'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+        // },
         {
           property: 'og:locale',
-          content: social.lang,
+          content: post.lang,
         },
         {
           property: 'og:type',
           content: 'website',
         },
-        {
-          property: 'twitter:card',
-          content: social.thumbnail?.mediumUrl ? 'summary_large_image' : 'summary',
-        },
+        // {
+        //   property: 'twitter:card',
+        //   content: post.thumbnail?.mediumUrl ? 'summary_large_image' : 'summary',
+        // },
         {
           property: 'twitter:site',
           content: '@boutlet',
         },
         {
           property: 'twitter:title',
-          content: social.title || social.content?.substring(0, 60).trim() || '',
+          content: post.title || post.previewText?.substring(0, 60).trim() || '',
         },
         {
           property: 'twitter:description',
-          content: social.content?.substring(0, 160).trim() || '',
+          content: post.previewText?.substring(0, 160).trim() || '',
         },
-        {
-          property: 'twitter:image',
-          content:
-            social.thumbnail?.mediumUrl ||
-            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        },
+        // {
+        //   property: 'twitter:image',
+        //   content:
+        //     post.thumbnail?.mediumUrl ||
+        //     'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+        // },
       ]
     : [];
 };
@@ -105,8 +106,8 @@ export default function DefaultLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isResizing]);
 
-  useAgent();
   useFeed();
+  useAgent();
   const alerts = useAlerts();
   const postDraft = usePostDraft();
 
@@ -187,6 +188,7 @@ export default function DefaultLayout() {
 
   const isDesktop = useDesktopQuery();
 
+  // 포스트 작성 에디터 초기값 초안으로 적용
   const editorInitialValue = useMemo(() => {
     if (postDraft.draft) {
       return {

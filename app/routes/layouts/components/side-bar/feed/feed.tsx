@@ -10,12 +10,13 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { FeedTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedHeader from './components/feed-header';
+import FeedPostDetails from './components/feed-post-details/feed-post-details';
 import FeedPosts from './components/feed-posts/feed-posts';
 import NewPosts from './components/new-posts';
 
 export default memo(function Feed() {
   const { user, t } = useRootLoaderData();
-  const { feedTab, setFeedTab, newPostsCount, setScrollRef } = useFeedStore();
+  const { feedTab, setFeedTab, newPostsCount, post, setScrollRef } = useFeedStore();
   const { handleLoginOpenChange, handleSocialNoteOpenChange } = useSideBarStore();
 
   // * 스크롤
@@ -70,14 +71,13 @@ export default memo(function Feed() {
           <div ref={contentRef}>
             {/* 피드 해더 */}
             <FeedHeader
+              post={post}
               className={cn(
                 'border-b border-transparent px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
                 {
                   'border-border': scrolled,
                 },
               )}
-              // social={social}
-              // onSocialChange={handleSocialChange}
             >
               <TabsList
                 className="relative top-1.5"
@@ -119,7 +119,11 @@ export default memo(function Feed() {
             {/* 피드 바디 */}
             <BlurFadeIn>
               {/* 피드 상세 */}
-              {!feedTab ? null : ( // </BlurFadeInContent> //   <FeedDetails social={social} /> // > //   key={bts(social._id)} //   className="px-5 pb-12 @md:px-7 @xl:px-8 @2xl:px-10" // <BlurFadeInContent
+              {post ? (
+                <BlurFadeInPlayableContent replayKey={replayKey}>
+                  <FeedPostDetails />
+                </BlurFadeInPlayableContent>
+              ) : (
                 <BlurFadeInPlayableContent replayKey={replayKey}>
                   {/* 포스트 */}
                   <TabsContent value={FeedTab.POSTS}>

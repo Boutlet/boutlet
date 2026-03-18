@@ -112,7 +112,12 @@ export default function FeedPostItem({
           />
         </div>
       </div>
-      <PostActions post={post} onCommentClick={onCommentClick} className="mt-1" />
+      <PostActions
+        post={post}
+        onCommentClick={onCommentClick}
+        size="sm"
+        className="mt-1"
+      />
     </article>
   );
 }

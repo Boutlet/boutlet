@@ -1,34 +1,30 @@
 import { IoArrowBackOutline } from 'react-icons/io5';
 
-import type { ClientSocial } from '~/common/types/client-data.types';
+import type { SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 interface Props {
-  social?: ClientSocial;
-  onSocialChange?: (social: ClientSocial | null) => void;
+  post?: SafePost;
   className?: string;
   children?: React.ReactNode;
 }
 
-export default function FeedHeader({
-  social,
-  onSocialChange,
-  className,
-  children,
-}: Props) {
+export default function FeedHeader({ post, className, children }: Props) {
   const { t } = useRootLoaderData();
-  const [, setQueries] = useQueries<{ feed?: string }>();
+  const [, setQueries] = useQueries<{ post?: string }>();
+  const { setPost } = useFeedStore();
   const handleBack = () => {
     setQueries(() => {
       const params = new URLSearchParams(window.location.search);
-      params.delete('feed');
+      params.delete('post');
       return params;
     });
-    onSocialChange?.(null);
+    setPost(null);
   };
 
   return (
@@ -39,7 +35,7 @@ export default function FeedHeader({
         className,
       )}
     >
-      {social ? (
+      {post ? (
         <div className="flex items-center gap-2">
           <Tooltip>
             <TooltipTrigger>

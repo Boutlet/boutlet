@@ -2,37 +2,53 @@
 import { useEffect, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
+import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
-// import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
-// import { useStreamStore } from '~/stores/use-stream-store';
-
-// import useRootLoaderData from '../use-root-loader-data';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 export default function useFeed() {
   const store = useFeedStore();
-  // const sideBarStore = useSideBarStore();
-  // const [language] = useLanguage();
-  // const { user } = useRootLoaderData();
+  const sideBarStore = useSideBarStore();
 
-  const { posts: initialPosts } = useDefaultLoaderData();
+  const { posts: initialPosts, postDetails } = useDefaultLoaderData();
 
-  const draftInitialized = useRef(false);
+  // * 포스트 리스트 초기값 설정
+  const postsInitialized = useRef(false);
   useEffect(() => {
     if (initialPosts && initialPosts instanceof Promise) {
       initialPosts
         .then((data) => {
-          if (draftInitialized.current || !data.items) return;
+          if (postsInitialized.current || !data.items) return;
           store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
-          store.setFilesById(data.filesById ?? {});
+          if (data.filesById) {
+            store.addFilesById(data.filesById as RenderFilesById);
+          }
         })
         .catch((error) => console.error(error))
         .finally(() => {
-          draftInitialized.current = true;
+          postsInitialized.current = true;
         });
     }
   }, [initialPosts]);
+
+  // * 포스트 상세 초기값 설정
+  useEffect(() => {
+    if (postDetails && store.post?.id !== postDetails.post?.id) {
+      store.setPost(postDetails.post as any as SafePost);
+      if (postDetails.filesById) {
+        store.addFilesById(postDetails.filesById as RenderFilesById);
+      }
+    }
+  }, [postDetails]);
+
+  // 포스트 상세 변경된 경우 피드 열기
+  useEffect(() => {
+    if (store.post && sideBarStore.tab !== SideBarTab.FEED) {
+      sideBarStore.handleTabChange(SideBarTab.FEED, false);
+    }
+  }, [store.post]);
 
   return store;
 }
