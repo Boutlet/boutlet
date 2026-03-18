@@ -1,9 +1,9 @@
 import { Loader } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 import { ValidityStatus } from '~/common/constants';
-import type { ClientComment } from '~/common/types/client-data.types';
+import type { SafeComment, SafeReplyComment } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -20,25 +20,19 @@ import {
   FieldTextarea,
   FieldValidity,
 } from '~/components/ui/field';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { debounce, interpolate } from '~/lib/utils';
-import type { action } from '~/routes/apis/socials/comment';
+
+import { flagComment } from '../post-comments/apis/comment-flags-api';
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  socialId: string;
-  comment: ClientComment;
+  comment: SafeComment | SafeReplyComment;
 }
 
-export default function FeedCommentFlagDialog({
-  open,
-  onOpenChange,
-  socialId,
-  comment,
-}: Props) {
+export default function CommentFlagDialog({ open, onOpenChange, comment }: Props) {
   const { t, user } = useRootLoaderData();
 
   const { control, getValues, reset } = useForm<{ reason: string }>({
@@ -65,35 +59,36 @@ export default function FeedCommentFlagDialog({
   }, [open]);
 
   const toast = useToast();
-  const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if ('error' in data) {
-      console.error(data.error.message);
-      toast.add({
-        title: data.error.message,
-        type: 'error',
-      });
-      return;
-    }
-    onOpenChange(false);
-    toast.add({
-      title: t.sideBar.feed.comments.reportSubmitted,
-      type: 'success',
-    });
-  });
+  const [isFetching, setIsFetching] = useState(false);
   const reportComment = debounce(() => {
-    if (isLoading) return;
-    fetcher.submit(
-      { reason: getValues('reason')?.trim() ?? '' },
-      {
-        method: 'post',
-        action: `/api/socials/${socialId}/comments/${comment.id}/flags`,
-      },
-    );
+    if (isFetching) return;
+    setIsFetching(true);
+    flagComment({
+      postId: comment.postId,
+      commentId: comment.id,
+      reason: getValues('reason').trim(),
+    })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          toast.add({
+            title: data.error.message || 'Failed to report comment',
+            type: 'error',
+          });
+          return;
+        }
+        onOpenChange(false);
+        toast.add({
+          title: t.sideBar.feed.comments.reportSubmitted,
+          type: 'success',
+        });
+      })
+      .catch((error) => console.error(error))
+      .finally(() => setIsFetching(false));
   }, 300);
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!user || !socialId) return;
+    if (!user || !comment) return;
     reportComment();
   };
 
@@ -105,12 +100,21 @@ export default function FeedCommentFlagDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{t.sideBar.feed.comments.reportComment}</DialogTitle>
+          <DialogTitle>
+            {comment.parentCommentId
+              ? t.sideBar.feed.comments.reportReply
+              : t.sideBar.feed.comments.reportComment}
+          </DialogTitle>
           <DialogDescription>
             <p className="text-sm text-muted-foreground">
-              {interpolate(t.sideBar.feed.comments.writeReportReason, {
-                comment: `"${comment.content.slice(0, 10)}${comment.content.length > 10 ? '...' : ''}"`,
-              })}
+              {interpolate(
+                comment.parentCommentId
+                  ? t.sideBar.feed.comments.writeReportReplyReason
+                  : t.sideBar.feed.comments.writeReportReason,
+                {
+                  comment: `"${comment.content.slice(0, 10)}${comment.content.length > 10 ? '...' : ''}"`,
+                },
+              )}
             </p>
           </DialogDescription>
         </DialogHeader>
@@ -169,8 +173,8 @@ export default function FeedCommentFlagDialog({
             >
               {t.words.cancel}
             </Button>
-            <Button type="submit" size="lg" variant="primary" disabled={isLoading}>
-              {isLoading && <Loader className="animate-spin" />}
+            <Button type="submit" size="lg" variant="primary" disabled={isFetching}>
+              {isFetching && <Loader className="animate-spin" />}
               {t.words.report}
             </Button>
           </DialogFooter>

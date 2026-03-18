@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn } from '~/lib/utils';
+import { cn, debounce } from '~/lib/utils';
 
 import { PostBlockRenderer } from './post-block-renderer';
 import type { PostDocumentRendererProps } from './types/post-renderer.types';
@@ -39,6 +39,9 @@ export default function PostDocumentRenderer({
   const [measuredBlockMeta, setMeasuredBlockMeta] = useState<
     Map<string, MeasuredBlockMeta>
   >(() => new Map());
+  const handleExpand = debounce(() => {
+    setExpanded(true);
+  }, 100);
 
   // Clamp 계획 수립에 필요한 refs 및 memoized values
   const measureRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -185,7 +188,7 @@ export default function PostDocumentRenderer({
             className="px-0 text-[14px] text-brand"
             onClick={(e) => {
               e.stopPropagation();
-              setExpanded(true);
+              handleExpand();
             }}
           >
             {t.words.readMore}

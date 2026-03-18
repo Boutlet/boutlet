@@ -21,7 +21,8 @@ import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post
 import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
-import CommentRemoveAlert from '../post-alerts/comment-remove-alert';
+import CommentFlagDialog from '../post-modals/comment-flag-dialog';
+import CommentRemoveAlert from '../post-modals/comment-remove-alert';
 import { findMentionUsers } from './apis/comment-mention-api';
 import { commentsList, createComment } from './apis/comments-api';
 // import FeedCommentFlagDialog from './components/feed-comment-flag-dialog';
@@ -332,13 +333,15 @@ export default function PostCommentDialog({
   };
 
   // * 댓글 신고 다이얼로그
-  // const [flagComment, setFlagComment] = useState<SafeComment | null>(null);
-  // const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false);
-  // const handleOpenFlagDialog = (comment: SafeComment) => {
-  //   if (!user) return sideBarStore.handleLoginOpenChange(true);
-  //   setFlagComment(comment);
-  //   setIsFlagDialogOpen(true);
-  // };
+  const [flagComment, setFlagComment] = useState<SafeComment | SafeReplyComment | null>(
+    null,
+  );
+  const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false);
+  const handleOpenFlagDialog = (comment: SafeComment | SafeReplyComment) => {
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    setFlagComment(comment);
+    setIsFlagDialogOpen(true);
+  };
 
   // 403 TTL 만료시 서명 재요청 함수
   // const { paymentPaywallContent } = useX402Payment();
@@ -447,9 +450,10 @@ export default function PostCommentDialog({
                         key={comment.id}
                         comment={comment}
                         onRemove={handleOpenRemoveAlert}
-                        // onFlag={() => handleOpenFlagDialog(comment)}
+                        onFlag={handleOpenFlagDialog}
                         onReply={handleReplyTo}
                         onReplyRemove={handleOpenRemoveAlert}
+                        onReplyFlag={handleOpenFlagDialog}
                       />
                     ))}
                     {isLoading && <CommentSkeleton />}
@@ -593,14 +597,13 @@ export default function PostCommentDialog({
             comment={removeComment}
           />
         )}
-        {/* {post && flagComment && (
-          <FeedCommentFlagDialog
+        {post && flagComment && (
+          <CommentFlagDialog
             open={isFlagDialogOpen}
             onOpenChange={setIsFlagDialogOpen}
-            socialId={post.id!}
-            comment={flagComment!}
+            comment={flagComment}
           />
-        )} */}
+        )}
       </DialogContent>
     </Dialog>
   );

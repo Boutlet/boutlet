@@ -34,13 +34,13 @@ export async function commentsList(args: CommentListArgs) {
   return response;
 }
 
-interface createCommentArgs {
+interface CreateCommentArgs {
   postId: string;
   content: string;
   parentCommentId?: string;
 }
 
-export async function createComment(args: createCommentArgs) {
+export async function createComment(args: CreateCommentArgs) {
   const body = JSON.stringify({
     content: args.content,
     ...(args.parentCommentId && { parentCommentId: args.parentCommentId }),
@@ -59,13 +59,13 @@ export async function createComment(args: createCommentArgs) {
   return response;
 }
 
-interface deleteCommentArgs {
+interface DeleteCommentArgs {
   postId: string;
   commentId: string;
   parentCommentId?: string;
 }
 
-export async function deleteComment(args: deleteCommentArgs) {
+export async function deleteComment(args: DeleteCommentArgs) {
   const querystring = args.parentCommentId
     ? `?${formatQuery({ parentCommentId: args.parentCommentId })}`
     : '';
