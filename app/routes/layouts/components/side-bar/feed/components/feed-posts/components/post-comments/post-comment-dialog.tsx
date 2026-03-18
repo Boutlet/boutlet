@@ -28,7 +28,7 @@ import { commentsList, createComment } from './apis/comments-api';
 import CommentItem from './components/comment-item';
 import CommentMentionsInput from './components/comment-mentions-input';
 // import FeedCommentRemoveAlert from './components/feed-comment-remove-alert';
-import FeedCommentSkeleton from './components/feed-comment-skeleton';
+import CommentSkeleton from './components/comment-skeleton';
 
 const COMMENTS_PAGE_SIZE = 40;
 
@@ -440,7 +440,7 @@ export default function PostCommentDialog({
                   <div className="flex flex-col gap-4.5 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40">
                     {comments === null &&
                       Array.from({ length: Math.min(post.commentCount - 1, 9) }).map(
-                        (_, i) => <FeedCommentSkeleton key={i} />,
+                        (_, i) => <CommentSkeleton key={i} />,
                       )}
                     {comments?.map((comment) => (
                       <CommentItem
@@ -452,7 +452,7 @@ export default function PostCommentDialog({
                         onReplyRemove={handleOpenRemoveAlert}
                       />
                     ))}
-                    {isLoading && <FeedCommentSkeleton />}
+                    {isLoading && <CommentSkeleton />}
                   </div>
                 </BlurFadeInPlayableContent>
               )}

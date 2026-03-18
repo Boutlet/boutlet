@@ -17,7 +17,7 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-export default function FeedCommentReaction({ onCommentReaction, size = 'sm' }: Props) {
+export default function CommentReaction({ onCommentReaction, size = 'sm' }: Props) {
   return (
     <div className="flex shrink grow-8">
       <div className="flex flex-wrap gap-1 rounded-lg px-1">
