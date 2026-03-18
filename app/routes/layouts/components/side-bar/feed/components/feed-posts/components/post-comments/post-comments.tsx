@@ -45,7 +45,7 @@ export default function PostComments({
       setComments(null);
       setCursor(null);
       setIsLoading(true);
-      commentsList({ postId: post.id, orderBy: 'asc', limit: 40, cursor })
+      commentsList({ postId: post.id, orderBy: 'asc', limit: COMMENTS_PAGE_SIZE, cursor })
         .then(({ ok, data }) => {
           if (ok === false) {
             return console.error(data.error?.message || 'Comments list fetch failed');
@@ -66,14 +66,15 @@ export default function PostComments({
   }, [post]);
 
   // * 댓글 무한 스크롤
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const { observerTarget } = useObserver(
     comments ?? [],
     () => {
-      if (isLoading || cursor === null) return;
-      setIsLoading(true);
+      if (isLoadingMore || cursor === null) return;
+      setIsLoadingMore(true);
       commentsList({
         postId: post?.id,
-        orderBy: 'desc',
+        orderBy: 'asc',
         limit: COMMENTS_PAGE_SIZE,
         cursor,
       })
@@ -87,7 +88,7 @@ export default function PostComments({
         })
         .catch((error) => console.error(error))
         .finally(() => {
-          setIsLoading(false);
+          setIsLoadingMore(false);
         });
     },
     {
@@ -154,13 +155,15 @@ export default function PostComments({
             </div>
           </BlurFadeInPlayableContent>
         )}
-        {observerTarget && cursor !== null && !isLoading && <div ref={observerTarget} />}
-        {post.commentCount === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground d:hidden">
-            {t.words.noComments}
-          </p>
-        )}
       </BlurFadeIn>
+      {observerTarget && cursor !== null && !isLoadingMore && (
+        <div ref={observerTarget} className="relative bottom-10 h-px w-px" />
+      )}
+      {post.commentCount === 0 && (
+        <p className="py-10 text-center text-sm text-muted-foreground d:hidden">
+          {t.words.noComments}
+        </p>
+      )}
 
       {/* 삭제/신고 알림 */}
       {post && removeComment && (
