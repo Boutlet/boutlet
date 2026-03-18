@@ -5,6 +5,7 @@ import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import CommentFlagDialog from '../post-modals/comment-flag-dialog';
@@ -135,7 +136,18 @@ export default function PostComments({
   // }, [streamStore.removedComments]);
 
   const sideBarStore = useSideBarStore();
+  const feedStore = useFeedStore();
 
+  // * 댓글 삭제
+  const handleRemoveComment = (commentId: string) => {
+    setComments((prev) => prev?.filter((c) => c.id !== commentId) || []);
+    feedStore.updatePosts([
+      {
+        ...post,
+        commentCount: Math.max(0, post.commentCount - 1),
+      },
+    ]);
+  };
   // * 댓글 삭제 알림
   const [removeComment, setRemoveComment] = useState<
     SafeComment | SafeReplyComment | null
@@ -145,6 +157,18 @@ export default function PostComments({
     if (!user) return sideBarStore.handleLoginOpenChange(true);
     setRemoveComment(comment);
     setIsRemoveAlertOpen(true);
+  };
+
+  // * 대댓글(답글) 삭제시 replyCount 업데이트
+  const handleUpdateReplyCount = (commentId: string, delta: number) => {
+    setComments(
+      (prev) =>
+        prev?.map((c) =>
+          c.id === commentId
+            ? { ...c, replyCount: Math.max(0, c.replyCount + delta) }
+            : c,
+        ) || [],
+    );
   };
 
   // * 댓글 신고 다이얼로그
@@ -162,7 +186,7 @@ export default function PostComments({
     <>
       {/* 기존 댓글 */}
       <BlurFadeIn>
-        {(post.commentCount > 0 || comments?.length > 0) && (
+        {post.commentCount > 0 && (
           <BlurFadeInPlayableContent replayKey={comments === null ? 0 : 1}>
             <div
               className={cn(
@@ -181,8 +205,8 @@ export default function PostComments({
                   onRemove={handleOpenRemoveAlert}
                   onFlag={handleOpenFlagDialog}
                   onReply={onReply}
-                  onReplyRemove={handleOpenRemoveAlert}
                   onReplyFlag={handleOpenFlagDialog}
+                  onUpdateReplyCount={handleUpdateReplyCount}
                   size={size}
                 />
               ))}
@@ -204,6 +228,7 @@ export default function PostComments({
           open={isRemoveAlertOpen}
           onOpenChange={setIsRemoveAlertOpen}
           comment={removeComment}
+          onRemove={handleRemoveComment}
         />
       )}
       {post && flagComment && (

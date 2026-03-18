@@ -1,5 +1,4 @@
 import { AnimateNumber } from 'motion-plus/react';
-import { useState } from 'react';
 import { HiOutlineChatBubbleOvalLeft } from 'react-icons/hi2';
 
 import type { SafePost } from '~/common/types/data.types';
@@ -16,7 +15,6 @@ interface Props {
 
 export default function PostCommentAction({ post, onClick, size = 'sm' }: Props) {
   const { t } = useRootLoaderData();
-  const [commentCount, _setCommentCount] = useState(post.commentCount);
 
   // * 스트림 업데이트 반영
   // const streamStore = useStreamStore();
@@ -46,7 +44,7 @@ export default function PostCommentAction({ post, onClick, size = 'sm' }: Props)
               <HiOutlineChatBubbleOvalLeft
                 className={cn(size === 'sm' ? 'size-5' : 'size-6')}
               />
-              {commentCount > 0 && (
+              {post.commentCount > 0 && (
                 <AnimateNumber
                   className={cn('text-xs tracking-tight text-muted-foreground', {
                     'text-sm': size === 'md',
@@ -58,7 +56,7 @@ export default function PostCommentAction({ post, onClick, size = 'sm' }: Props)
                   }}
                   initial={false}
                 >
-                  {commentCount}
+                  {post.commentCount}
                 </AnimateNumber>
               )}
             </Button>

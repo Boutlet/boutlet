@@ -22,6 +22,7 @@ interface FeedStore {
   addPosts: (value: SafePost[]) => void;
   prependPosts: (value: SafePost[]) => void;
   updatePosts: (value: SafePost[]) => void;
+  removePost: (postId: string) => void;
   postsCursor: string | null;
   setPostsCursor: (value: string | null) => void;
   newPostsCount: number | null;
@@ -78,6 +79,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       });
       return { posts: Array.from(postsMap.values()) };
     }),
+  removePost: (postId) =>
+    set((state) => ({
+      posts: state.posts.filter((post) => post.id !== postId),
+    })),
   postsCursor: null,
   setPostsCursor: (value) => set({ postsCursor: value }),
   newPostsCount: null,

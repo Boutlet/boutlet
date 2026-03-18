@@ -22,9 +22,15 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   comment?: SafeComment | SafeReplyComment;
+  onRemove?: (commentId: string) => void;
 }
 
-export default function CommentRemoveAlert({ open, onOpenChange, comment }: Props) {
+export default function CommentRemoveAlert({
+  open,
+  onOpenChange,
+  comment,
+  onRemove,
+}: Props) {
   const { t, user } = useRootLoaderData();
   const toast = useToast();
   const [isFetching, setIsFetching] = useState(false);
@@ -44,6 +50,8 @@ export default function CommentRemoveAlert({ open, onOpenChange, comment }: Prop
           });
           return;
         }
+        // 댓글 삭제는 낙관적 처리
+        onRemove?.(comment.id);
         onOpenChange(false);
         toast.add({
           title: comment.parentCommentId
