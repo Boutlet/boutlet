@@ -17,11 +17,13 @@ import { getTimeAgo } from '~/lib/date';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import { findMentionUsers } from './apis/comment-mention-api';
 import { createComment } from './apis/comments-api';
 import CommentMentionsInput from './components/comment-mentions-input';
 import PostComments from './post-comments';
+import { useCommentsStore } from './stores/use-comments-store';
 
 interface Props {
   open: boolean;
@@ -146,6 +148,8 @@ export default function PostCommentsDialog({
   }, [open]);
 
   // * 폼 제출 핸들러
+  const { posts, updatePosts } = useFeedStore();
+  const { addComments, updateComment } = useCommentsStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -174,6 +178,26 @@ export default function PostCommentsDialog({
           textarea?.blur();
           setIsFocused(false);
         }
+        // 낙관적 업데이트
+        if (!data) return;
+        if (!replyTo) {
+          addComments([data]);
+        } else {
+          updateComment(replyTo.id, {
+            ...replyTo,
+            replyCount: replyTo.replyCount + 1,
+            ...((!replyTo.replies || replyTo.replies.length === 0) && {
+              replies: [data],
+            }),
+          });
+        }
+        const post = posts.find((p) => p.id === data.postId);
+        updatePosts([
+          {
+            ...post!,
+            commentCount: post!.commentCount + 1,
+          },
+        ]);
       })
       .catch((error) => console.error(error))
       .finally(() => {

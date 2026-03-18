@@ -4,10 +4,7 @@ import type { SafeComment } from '~/common/types/data.types';
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
 
-import type {
-  CommentCreateResponse,
-  CommentDeleteResponse,
-} from './types/comment-api.types';
+import type { CommentDeleteResponse } from './types/comment-api.types';
 
 interface CommentListArgs {
   postId: string;
@@ -45,7 +42,7 @@ export async function createComment(args: CreateCommentArgs) {
     content: args.content,
     ...(args.parentCommentId && { parentCommentId: args.parentCommentId }),
   });
-  const response = await safeFetch<CommentCreateResponse, HandledError>(
+  const response = await safeFetch<SafeComment, HandledError>(
     `/post/${args.postId}/comments`,
     {
       method: 'POST',
