@@ -25,14 +25,16 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   post?: SafePost;
-  refreshPost?: () => void;
+  noInitialize?: boolean;
+  initialReplyTo?: SafeComment;
 }
 
 export default function PostCommentsDrawer({
   open,
   onOpenChange,
   post,
-  // refreshPost,
+  noInitialize = false,
+  initialReplyTo,
 }: Props) {
   const { t, user } = useRootLoaderData();
 
@@ -43,7 +45,7 @@ export default function PostCommentsDrawer({
   const [isFocused, setIsFocused] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
   const mentionsRef = useRef<HTMLDivElement>(null);
-  const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
+  const [replyTo, setReplyTo] = useState<SafeComment | null>(initialReplyTo || null); // 답글 대상 댓글 (대댓글 작성 시)
 
   // 답글 작성 핸들러
   const handleReplyTo = (comment: SafeComment) => {
@@ -135,8 +137,11 @@ export default function PostCommentsDrawer({
       setIsEmpty(true);
       requestAnimationFrame(adjustHeight);
     }
+    if (initialReplyTo) {
+      handleReplyTo(initialReplyTo);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, initialReplyTo]);
 
   // * 폼 제출 핸들러
   const { posts, updatePosts } = useFeedStore();
@@ -243,7 +248,7 @@ export default function PostCommentsDrawer({
             <PostComments
               post={post}
               onReply={handleReplyTo}
-              // refreshPost={refreshPost}
+              noInitialize={noInitialize}
               size="sm"
               className="bg-background"
             />

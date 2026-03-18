@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 
-import type { SafePost } from '~/common/types/data.types';
+import type { SafeComment, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
@@ -14,6 +14,7 @@ import { useFeedStore } from '~/stores/use-feed-store';
 
 import PostActions from '../feed-posts/components/post-actions/post-actions';
 import PostMore from '../feed-posts/components/post-actions/post-more';
+import PostComments from '../feed-posts/components/post-comments/post-comments';
 import PostCommentsDialog from '../feed-posts/components/post-comments/post-comments-dialog';
 import PostCommentsDrawer from '../feed-posts/components/post-comments/post-comments-drawer';
 
@@ -37,9 +38,17 @@ export default function FeedPostDetails({ className }: Props) {
   // * 코멘트 다이얼로그
   const [commentDialogOpen, setCommentDialogOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<SafePost | null>(null);
-  const handleCommentOpen = (post: SafePost) => {
+  const handleCommentOpen = () => {
     setSelectedPost(post);
     setCommentDialogOpen(true);
+  };
+
+  const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
+
+  // 답글 작성 핸들러
+  const handleReplyTo = (comment: SafeComment) => {
+    setReplyTo(comment);
+    handleCommentOpen();
   };
 
   const avatarRenderCache = post?.author?.currentAvatar?.renderCache as
@@ -112,11 +121,16 @@ export default function FeedPostDetails({ className }: Props) {
           />
         </div>
       </div>
-      <PostActions
+
+      <div className="mt-6 w-full border-t border-b py-4">
+        <PostActions post={post} onCommentClick={handleCommentOpen} size="md" />
+      </div>
+
+      <PostComments
         post={post}
-        onCommentClick={handleCommentOpen}
+        onReply={handleReplyTo}
         size="md"
-        className="mt-1"
+        className="bg-transparent px-0 dark:bg-transparent"
       />
 
       {/* 코멘트 */}
@@ -126,12 +140,16 @@ export default function FeedPostDetails({ className }: Props) {
           onOpenChange={setCommentDialogOpen}
           post={selectedPost}
           onImageClick={handleImageClick}
+          noInitialize
+          initialReplyTo={replyTo}
         />
       ) : (
         <PostCommentsDrawer
           open={commentDialogOpen}
           onOpenChange={setCommentDialogOpen}
           post={selectedPost}
+          noInitialize
+          initialReplyTo={replyTo}
         />
       )}
 

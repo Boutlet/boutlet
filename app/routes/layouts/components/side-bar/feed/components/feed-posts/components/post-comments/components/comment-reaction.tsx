@@ -47,9 +47,9 @@ function ReactionEmoji({
             size={size === 'md' ? 'icon-sm-fit' : 'icon-xs-fit'}
             variant="ghost"
             className={cn(
-              'size-6.5 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-6',
+              'size-8 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-7.5',
               {
-                't:size-6.5': size === 'md',
+                't:size-8': size === 'md',
               },
             )}
             onClick={(e) => {
@@ -57,8 +57,8 @@ function ReactionEmoji({
             }}
           >
             <MdOutlineAddReaction
-              className={cn('size-4 t:size-3.75!', {
-                't:size-4!': size === 'md',
+              className={cn('size-5 t:size-4.5!', {
+                't:size-5!': size === 'md',
               })}
             />
           </Button>

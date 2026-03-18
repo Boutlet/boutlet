@@ -30,8 +30,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   post?: SafePost;
   filesById?: RenderFilesById;
-  refreshPost?: () => void;
   onImageClick: (url: string) => void;
+  noInitialize?: boolean;
+  initialReplyTo?: SafeComment;
 }
 
 export default function PostCommentsDialog({
@@ -39,8 +40,9 @@ export default function PostCommentsDialog({
   onOpenChange,
   post,
   filesById,
-  // refreshPost,
   onImageClick,
+  noInitialize = false,
+  initialReplyTo,
 }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
@@ -52,7 +54,7 @@ export default function PostCommentsDialog({
   const [isFocused, setIsFocused] = useState(false);
   const [isEmpty, setIsEmpty] = useState(true);
   const mentionsRef = useRef<HTMLDivElement>(null);
-  const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
+  const [replyTo, setReplyTo] = useState<SafeComment | null>(initialReplyTo || null); // 답글 대상 댓글 (대댓글 작성 시)
 
   // 답글 작성 핸들러
   const handleReplyTo = (comment: SafeComment) => {
@@ -144,8 +146,11 @@ export default function PostCommentsDialog({
       setIsEmpty(true);
       requestAnimationFrame(adjustHeight);
     }
+    if (initialReplyTo) {
+      handleReplyTo(initialReplyTo);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, initialReplyTo]);
 
   // * 폼 제출 핸들러
   const { posts, updatePosts } = useFeedStore();
@@ -335,7 +340,7 @@ export default function PostCommentsDialog({
               post={post}
               onReply={handleReplyTo}
               size="sm"
-              // refreshPost={refreshPost}
+              noInitialize={noInitialize}
             />
           )}
         </div>
