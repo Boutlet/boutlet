@@ -11,8 +11,8 @@ model CommentFlag {
   detail String?    @db.Text
   status FlagStatus @default(OPEN)
 
-  resolvedAt   DateTime? @db.Timestamptz
-  resolvedById String?   @db.VarChar(32)
+  resolvedAt DateTime? @db.Timestamptz
+  resolvedBy String?   @db.VarChar(32)
 
   createdAt DateTime @default(now()) @db.Timestamptz
   extra     Json?    @db.JsonB

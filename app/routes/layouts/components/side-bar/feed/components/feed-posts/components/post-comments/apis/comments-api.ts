@@ -4,10 +4,13 @@ import type { SafeComment } from '~/common/types/data.types';
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
 
-import type { CommentCreateResponse } from './types/comment-api.types';
+import type {
+  CommentCreateResponse,
+  CommentDeleteResponse,
+} from './types/comment-api.types';
 
 interface CommentListArgs {
-  postId?: string;
+  postId: string;
   authorId?: string;
   orderBy?: 'desc' | 'asc';
   limit?: number;
@@ -51,6 +54,26 @@ export async function createComment(args: createCommentArgs) {
         'Content-Type': 'application/json',
       },
       body,
+    },
+  );
+  return response;
+}
+
+interface deleteCommentArgs {
+  postId: string;
+  commentId: string;
+  parentCommentId?: string;
+}
+
+export async function deleteComment(args: deleteCommentArgs) {
+  const querystring = args.parentCommentId
+    ? `?${formatQuery({ parentCommentId: args.parentCommentId })}`
+    : '';
+  const response = await safeFetch<CommentDeleteResponse, HandledError>(
+    `/post/${args.postId}/comments/${args.commentId}${querystring}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
     },
   );
   return response;

@@ -39,6 +39,7 @@ model Comment {
   // 수정/삭제
   editedAt  DateTime? @db.Timestamptz
   deletedAt DateTime? @db.Timestamptz
+  deletedBy String?   @db.VarChar(32) // 삭제자 (작성자 또는 모더레이터)
 
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz

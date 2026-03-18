@@ -1,5 +1,5 @@
 export type CommentCreateResponse = {
-  id: string;
+  commentId: string;
   postId: string;
   authorId: string;
   content: string;
@@ -7,4 +7,12 @@ export type CommentCreateResponse = {
   mentionCount: number;
   createdAt: string;
   updatedAt: string;
+};
+
+export type CommentDeleteResponse = {
+  commentId: string;
+  status: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  deletedBy: string | null;
 };

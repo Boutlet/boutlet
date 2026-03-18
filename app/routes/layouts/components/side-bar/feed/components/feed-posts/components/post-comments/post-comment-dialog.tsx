@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
-import type { SafeComment, SafePost } from '~/common/types/data.types';
+import type { SafeComment, SafePost, SafeReplyComment } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
@@ -19,9 +19,10 @@ import { getTimeAgo } from '~/lib/date';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
+import CommentRemoveAlert from '../post-alerts/comment-remove-alert';
 import { findMentionUsers } from './apis/comment-mention-api';
-// import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { commentsList, createComment } from './apis/comments-api';
 // import FeedCommentFlagDialog from './components/feed-comment-flag-dialog';
 import CommentItem from './components/comment-item';
@@ -317,16 +318,18 @@ export default function PostCommentDialog({
   //   // eslint-disable-next-line react-hooks/exhaustive-deps
   // }, [streamStore.removedComments]);
 
-  // const sideBarStore = useSideBarStore();
+  const sideBarStore = useSideBarStore();
 
   // * 댓글 삭제 알림
-  // const [removeComment, setRemoveComment] = useState<SafeComment | null>(null);
-  // const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
-  // const handleOpenRemoveAlert = (comment: SafeComment) => {
-  //   if (!user) return sideBarStore.handleLoginOpenChange(true);
-  //   setRemoveComment(comment);
-  //   setIsRemoveAlertOpen(true);
-  // };
+  const [removeComment, setRemoveComment] = useState<
+    SafeComment | SafeReplyComment | null
+  >(null);
+  const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
+  const handleOpenRemoveAlert = (comment: SafeComment | SafeReplyComment) => {
+    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    setRemoveComment(comment);
+    setIsRemoveAlertOpen(true);
+  };
 
   // * 댓글 신고 다이얼로그
   // const [flagComment, setFlagComment] = useState<SafeComment | null>(null);
@@ -443,9 +446,10 @@ export default function PostCommentDialog({
                       <CommentItem
                         key={comment.id}
                         comment={comment}
-                        // onRemove={() => handleOpenRemoveAlert(comment)}
+                        onRemove={handleOpenRemoveAlert}
                         // onFlag={() => handleOpenFlagDialog(comment)}
                         onReply={handleReplyTo}
+                        onReplyRemove={handleOpenRemoveAlert}
                       />
                     ))}
                     {isLoading && <FeedCommentSkeleton />}
@@ -581,15 +585,15 @@ export default function PostCommentDialog({
           </div>
         </form>
 
-        {/* {post && removeComment && (
-          <FeedCommentRemoveAlert
+        {/* 삭제/신고 알림 */}
+        {post && removeComment && (
+          <CommentRemoveAlert
             open={isRemoveAlertOpen}
             onOpenChange={setIsRemoveAlertOpen}
-            socialId={post.id!}
-            comment={removeComment!}
+            comment={removeComment}
           />
         )}
-        {post && flagComment && (
+        {/* {post && flagComment && (
           <FeedCommentFlagDialog
             open={isFlagDialogOpen}
             onOpenChange={setIsFlagDialogOpen}
