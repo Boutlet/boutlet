@@ -18,6 +18,7 @@ const COMMENTS_PAGE_SIZE = 40;
 
 interface Props {
   post: SafePost;
+  onEdit?: (comment: SafeComment) => void;
   onReply?: (comment: SafeComment) => void;
   noInitialize?: boolean;
   size?: 'sm' | 'md';
@@ -26,6 +27,7 @@ interface Props {
 
 export default function PostComments({
   post,
+  onEdit,
   onReply,
   noInitialize = false,
   size = 'sm',
@@ -145,6 +147,7 @@ export default function PostComments({
                 <CommentItem
                   key={comment.id}
                   comment={comment}
+                  onEdit={onEdit}
                   onRemove={handleOpenRemoveAlert}
                   onFlag={handleOpenFlagDialog}
                   onReply={onReply}

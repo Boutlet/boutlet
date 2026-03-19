@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { SafeComment } from '~/common/types/data.types';
+import type { SafeComment, SafeReplyComment } from '~/common/types/data.types';
 
 interface CommentsStore {
   comments: SafeComment[] | null;
@@ -8,6 +8,12 @@ interface CommentsStore {
   addComments: (value: SafeComment[]) => void;
   deleteComment: (commentId: string) => void;
   updateComment: (commentId: string, updatedComment: SafeComment) => void;
+
+  // reply 관련
+  addedReply: SafeReplyComment | null;
+  setAddedReply: (reply: SafeReplyComment | null) => void;
+  editedReply: SafeReplyComment | null;
+  setEditedReply: (reply: SafeReplyComment | null) => void;
 }
 
 export const useCommentsStore = create<CommentsStore>((set) => ({
@@ -26,4 +32,10 @@ export const useCommentsStore = create<CommentsStore>((set) => ({
       comments:
         state.comments?.map((c) => (c.id === commentId ? updatedComment : c)) || null,
     })),
+
+  // reply 관련
+  addedReply: null,
+  setAddedReply: (reply) => set({ addedReply: reply }),
+  editedReply: null,
+  setEditedReply: (reply) => set({ editedReply: reply }),
 }));

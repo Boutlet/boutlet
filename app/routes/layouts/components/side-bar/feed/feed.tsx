@@ -10,7 +10,7 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { FeedTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedHeader from './components/feed-header';
-import FeedPostDetails from './components/feed-post-details/feed-post-details';
+import PostDetails from './components/feed-posts/components/post-details/post-details';
 import FeedPosts from './components/feed-posts/feed-posts';
 import NewPosts from './components/new-posts';
 
@@ -121,7 +121,7 @@ export default memo(function Feed() {
               {/* 피드 상세 */}
               {post ? (
                 <BlurFadeInPlayableContent replayKey={replayKey}>
-                  <FeedPostDetails />
+                  <PostDetails />
                 </BlurFadeInPlayableContent>
               ) : (
                 <BlurFadeInPlayableContent replayKey={replayKey}>

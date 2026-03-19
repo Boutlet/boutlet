@@ -211,8 +211,9 @@ export function PostImageBlock({
             fullscreenSrc && onImageFullscreen && 'cursor-zoom-in',
           )}
           style={wrapperStyle}
-          onClick={() => {
+          onClick={(e) => {
             if (fullscreenSrc && onImageFullscreen) {
+              e.stopPropagation();
               onImageFullscreen(fullscreenSrc);
             }
           }}

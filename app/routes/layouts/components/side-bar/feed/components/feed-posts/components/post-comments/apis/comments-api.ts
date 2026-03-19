@@ -56,6 +56,30 @@ export async function createComment(args: CreateCommentArgs) {
   return response;
 }
 
+interface UpdateCommentArgs {
+  postId: string;
+  commentId: string;
+  content: string;
+}
+
+export async function updateComment(args: UpdateCommentArgs) {
+  const body = JSON.stringify({
+    content: args.content,
+  });
+  const response = await safeFetch<SafeComment, HandledError>(
+    `/post/${args.postId}/comments/${args.commentId}`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body,
+    },
+  );
+  return response;
+}
+
 interface DeleteCommentArgs {
   postId: string;
   commentId: string;

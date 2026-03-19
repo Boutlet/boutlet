@@ -12,11 +12,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useClickAway } from '~/hooks/use-click-away';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useToast } from '~/hooks/use-toast';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import { findMentionUsers } from './apis/comment-mention-api';
-import { createComment } from './apis/comments-api';
+import { createComment, updateComment as updateCommentApi } from './apis/comments-api';
 import CommentMentionsInput from './components/comment-mentions-input';
 import PostComments from './post-comments';
 import { useCommentsStore } from './stores/use-comments-store';
@@ -25,7 +26,9 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   post?: SafePost;
+  showComments?: boolean;
   noInitialize?: boolean;
+  initialEditTo?: SafeComment;
   initialReplyTo?: SafeComment;
 }
 
@@ -33,7 +36,9 @@ export default function PostCommentsDrawer({
   open,
   onOpenChange,
   post,
+  showComments = true,
   noInitialize = false,
+  initialEditTo,
   initialReplyTo,
 }: Props) {
   const { t, user } = useRootLoaderData();
@@ -46,10 +51,29 @@ export default function PostCommentsDrawer({
   const [isEmpty, setIsEmpty] = useState(true);
   const mentionsRef = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<SafeComment | null>(initialReplyTo || null); // 답글 대상 댓글 (대댓글 작성 시)
+  const [editTo, setEditTo] = useState<SafeComment | null>(initialEditTo || null); // 수정 대상 댓글
 
   // 답글 작성 핸들러
   const handleReplyTo = (comment: SafeComment) => {
+    setEditTo(null);
     setReplyTo(comment);
+    handleChange('');
+    focus();
+  };
+
+  // 수정 작성 핸들러
+  const handleEditTo = (comment: SafeComment) => {
+    setReplyTo(null);
+    setEditTo(comment);
+    handleChange(comment.content);
+    focus();
+  };
+
+  // 수정 취소 핸들러
+  const handleCancelEdit = () => {
+    setEditTo(null);
+    setContent('');
+    setIsEmpty(true);
     focus();
   };
 
@@ -139,13 +163,20 @@ export default function PostCommentsDrawer({
     }
     if (initialReplyTo) {
       handleReplyTo(initialReplyTo);
+    } else if (initialEditTo) {
+      handleEditTo(initialEditTo);
+    } else {
+      setReplyTo(null);
+      setEditTo(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialReplyTo]);
+  }, [open, initialEditTo, initialReplyTo]);
 
   // * 폼 제출 핸들러
   const { posts, updatePosts } = useFeedStore();
-  const { addComments, updateComment } = useCommentsStore();
+  const { addComments, updateComment, setAddedReply, setEditedReply } =
+    useCommentsStore();
+  const toast = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -153,6 +184,58 @@ export default function PostCommentsDrawer({
     const trimmed = content.trim();
     if (!trimmed) return;
     setIsSubmitting(true);
+    // 수정인 경우
+    if (editTo) {
+      updateCommentApi({
+        postId: editTo.postId,
+        commentId: editTo.id,
+        content: trimmed,
+      })
+        .then(({ ok, data }) => {
+          if (ok === false) {
+            console.error(data.error?.message || 'Comment update failed');
+            toast.add({
+              title: data.error?.message || 'Comment update failed',
+              type: 'error',
+            });
+            return;
+          }
+          if (!data) return;
+          setContent('');
+          setIsEmpty(true);
+          setEditTo(null);
+          requestAnimationFrame(adjustHeight);
+          // 낙관적 업데이트
+          if (!editTo.parentCommentId) {
+            // 일반 댓글 수정인 경우
+            updateComment(editTo.id, {
+              ...editTo,
+              content: data.content,
+              mentionCount: data.mentionCount,
+              editedAt: data.editedAt,
+              updatedAt: data.updatedAt,
+            });
+          } else {
+            // 대댓글(답글) 수정인 경우
+            setEditedReply(data);
+          }
+          toast.add({
+            title: !editTo.parentCommentId
+              ? t.sideBar.feed.comments.editedComment
+              : t.sideBar.feed.comments.editedReply,
+            type: 'success',
+          });
+          if (!showComments) {
+            onOpenChange(false);
+          }
+        })
+        .catch((error) => console.error(error))
+        .finally(() => {
+          setIsSubmitting(false);
+        });
+      return;
+    }
+    // 신규 작성인 경우
     createComment({
       postId: post!.id,
       content: trimmed,
@@ -160,7 +243,12 @@ export default function PostCommentsDrawer({
     })
       .then(({ ok, data }) => {
         if (ok === false) {
-          return console.error(data.error?.message || 'Comment creation failed');
+          console.error(data.error?.message || 'Comment creation failed');
+          toast.add({
+            title: data.error?.message || 'Comment creation failed',
+            type: 'error',
+          });
+          return;
         }
         // 제출 후 초기화
         setContent('');
@@ -177,15 +265,15 @@ export default function PostCommentsDrawer({
         // 낙관적 업데이트
         if (!data) return;
         if (!replyTo) {
+          // 일반 댓글 작성인 경우
           addComments([data]);
         } else {
+          // 대댓글(답글) 작성인 경우
           updateComment(replyTo.id, {
             ...replyTo,
             replyCount: replyTo.replyCount + 1,
-            ...((!replyTo.replies || replyTo.replies.length === 0) && {
-              replies: [data],
-            }),
           });
+          setAddedReply(data);
         }
         const post = posts.find((p) => p.id === data.postId);
         updatePosts([
@@ -194,6 +282,15 @@ export default function PostCommentsDrawer({
             commentCount: post!.commentCount + 1,
           },
         ]);
+        toast.add({
+          title: !replyTo
+            ? t.sideBar.feed.comments.createdComment
+            : t.sideBar.feed.comments.createdReply,
+          type: 'success',
+        });
+        if (!showComments) {
+          onOpenChange(false);
+        }
       })
       .catch((error) => console.error(error))
       .finally(() => {
@@ -235,22 +332,29 @@ export default function PostCommentsDrawer({
     | AvatarRenderCache
     | undefined;
 
+  const submitDisabled =
+    isEmpty || isSubmitting || !user || (editTo && editTo.content === content.trim());
+
   return (
     <Drawer
       open={open}
       onOpenChange={onOpenChange}
       direction={isDesktop ? 'right' : 'bottom'}
     >
-      <DrawerContent className="max-h-[80dvh]! min-h-100">
+      <DrawerContent
+        className={cn('max-h-[80dvh]! min-h-100', {
+          'min-h-0': !showComments,
+        })}
+      >
         {/* 댓글 */}
-        {post && (
-          <div className="flex grow flex-col gap-6 overflow-y-auto pb-4">
+        {post && showComments && (
+          <div className="flex grow flex-col gap-6 overflow-y-auto">
             <PostComments
               post={post}
               onReply={handleReplyTo}
               noInitialize={noInitialize}
-              size="sm"
-              className="bg-background"
+              size="md"
+              className="bg-transparent! px-3"
             />
           </div>
         )}
@@ -261,13 +365,37 @@ export default function PostCommentsDrawer({
           role="presentation"
           onSubmit={handleSubmit}
           className={cn(
-            'relative mx-3 h-auto w-[calc(100%-2rem)] rounded-md border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
+            'relative h-auto w-full rounded-md border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
             'flex flex-col gap-2',
             { 'border-ring ring-3 ring-ring/40': isFocused },
+            { 'mt-6': !showComments },
             'shadow-[0_-2px_3px_var(--border)]',
           )}
           onClick={handleClick}
         >
+          {/* 수정 중일 때 */}
+          {editTo && (
+            <div className="relative bottom-0.5 mb-px border-b pb-1.75">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <p>
+                  {editTo.parentCommentId
+                    ? t.sideBar.feed.comments.editingReply
+                    : t.sideBar.feed.comments.editingComment}
+                </p>
+                <Button
+                  size="icon-xs-fit"
+                  variant="ghost"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCancelEdit();
+                  }}
+                >
+                  <XIcon className="size-3.5 text-foreground/70" />
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* 답글(대댓글) 작성 중일 때 */}
           {replyTo && (
             <div className="relative bottom-0.5 mb-px border-b pb-1.75">
@@ -360,7 +488,7 @@ export default function PostCommentsDrawer({
                     <Button
                       {...props}
                       type="submit"
-                      disabled={isEmpty || isSubmitting || !user}
+                      disabled={submitDisabled}
                       className="ml-3 px-3 tracking-tight"
                     >
                       {isSubmitting ? (

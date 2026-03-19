@@ -12,17 +12,17 @@ import { cn } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import { useFeedStore } from '~/stores/use-feed-store';
 
-import PostActions from '../feed-posts/components/post-actions/post-actions';
-import PostMore from '../feed-posts/components/post-actions/post-more';
-import PostComments from '../feed-posts/components/post-comments/post-comments';
-import PostCommentsDialog from '../feed-posts/components/post-comments/post-comments-dialog';
-import PostCommentsDrawer from '../feed-posts/components/post-comments/post-comments-drawer';
+import PostActions from '../post-actions/post-actions';
+import PostMore from '../post-actions/post-more';
+import PostComments from '../post-comments/post-comments';
+import PostCommentsDialog from '../post-comments/post-comments-dialog';
+import PostCommentsDrawer from '../post-comments/post-comments-drawer';
 
 interface Props {
   className?: string;
 }
 
-export default function FeedPostDetails({ className }: Props) {
+export default function PostDetails({ className }: Props) {
   const [language] = useLanguage();
 
   const { post, filesById } = useFeedStore();
@@ -38,17 +38,31 @@ export default function FeedPostDetails({ className }: Props) {
   // * 코멘트 다이얼로그
   const [commentDialogOpen, setCommentDialogOpen] = useState(false);
   const [selectedPost, setSelectedPost] = useState<SafePost | null>(null);
-  const handleCommentOpen = () => {
+  const [editTo, setEditTo] = useState<SafeComment | null>(null); // 수정 대상 댓글
+  const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
+
+  // 코멘트 다이얼로그 열기 핸들러
+  const handleCommentOpen = (p: SafePost) => {
+    setReplyTo(null);
+    setEditTo(null);
+    setSelectedPost(p);
+    setCommentDialogOpen(true);
+  };
+
+  // 답글 수정 핸들러
+  const handleEditTo = (comment: SafeComment) => {
+    setReplyTo(null);
+    setEditTo(comment);
     setSelectedPost(post);
     setCommentDialogOpen(true);
   };
 
-  const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
-
   // 답글 작성 핸들러
   const handleReplyTo = (comment: SafeComment) => {
+    setEditTo(null);
     setReplyTo(comment);
-    handleCommentOpen();
+    setSelectedPost(post);
+    setCommentDialogOpen(true);
   };
 
   const avatarRenderCache = post?.author?.currentAvatar?.renderCache as
@@ -128,6 +142,7 @@ export default function FeedPostDetails({ className }: Props) {
 
       <PostComments
         post={post}
+        onEdit={handleEditTo}
         onReply={handleReplyTo}
         size="md"
         className="bg-transparent px-0 dark:bg-transparent"
@@ -141,6 +156,7 @@ export default function FeedPostDetails({ className }: Props) {
           post={selectedPost}
           onImageClick={handleImageClick}
           noInitialize
+          initialEditTo={editTo}
           initialReplyTo={replyTo}
         />
       ) : (
@@ -149,6 +165,8 @@ export default function FeedPostDetails({ className }: Props) {
           onOpenChange={setCommentDialogOpen}
           post={selectedPost}
           noInitialize
+          showComments={false}
+          initialEditTo={editTo}
           initialReplyTo={replyTo}
         />
       )}
