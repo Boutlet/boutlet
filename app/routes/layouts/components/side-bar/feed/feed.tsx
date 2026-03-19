@@ -17,7 +17,7 @@ import NewPosts from './components/new-posts';
 export default memo(function Feed() {
   const { user, t } = useRootLoaderData();
   const { feedTab, setFeedTab, newPostsCount, post, setScrollRef } = useFeedStore();
-  const { handleLoginOpenChange, handleSocialNoteOpenChange } = useSideBarStore();
+  const { setLoginOpen, setWritePostOpen } = useSideBarStore();
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -40,8 +40,8 @@ export default memo(function Feed() {
 
   // * 피드 작성 다이얼로그
   const handleNoteDialogOpen = () => {
-    if (!user) return handleLoginOpenChange(true);
-    handleSocialNoteOpenChange(true);
+    if (!user) return setLoginOpen(true);
+    setWritePostOpen(true);
   };
 
   const replayKey = useMemo(() => {

@@ -5,6 +5,7 @@ import { Blurhash } from 'react-blurhash';
 
 import type { ImageBlock } from '~/common/types/post-blocks-v1.types';
 import { Skeleton } from '~/components/ui/skeleton';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 import type { RenderFilesById } from '../types/post-renderer.types';
@@ -119,6 +120,7 @@ export function PostImageBlock({
   fitWithinMaxHeight?: boolean;
   className?: string;
 }) {
+  const { t } = useRootLoaderData();
   const file = filesById?.[block.fileId];
   const [loaded, setLoaded] = useState(false);
 
@@ -172,7 +174,9 @@ export function PostImageBlock({
   if (!src) {
     return (
       <figure className={cn('my-3 rounded-lg border bg-muted/30 p-4', className)}>
-        <div className="text-sm text-muted-foreground">Image not available</div>
+        <div className="text-sm text-muted-foreground">
+          {t.sideBar.feed.media.imageNotAvailable}
+        </div>
       </figure>
     );
   }
