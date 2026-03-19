@@ -133,6 +133,7 @@ export default function PostComments({
             <div
               className={cn(
                 'flex flex-col gap-4.5 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40',
+                { 'gap-5': size === 'md' },
                 className,
               )}
             >

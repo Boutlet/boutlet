@@ -7,7 +7,9 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 import { REACTION_KINDS } from '../../post-actions/data/reactions';
@@ -34,6 +36,7 @@ function ReactionEmoji({
   onReaction: (reactionKind: string) => void;
   size: 'sm' | 'md';
 }) {
+  const { t } = useRootLoaderData();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -42,26 +45,36 @@ function ReactionEmoji({
       <DropdownMenuTrigger
         closeDelay={0}
         render={(props) => (
-          <Button
-            {...props}
-            size={size === 'md' ? 'icon-sm-fit' : 'icon-xs-fit'}
-            variant="ghost"
-            className={cn(
-              'size-8 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-7.5',
-              {
-                't:size-8': size === 'md',
-              },
-            )}
-            onClick={(e) => {
-              e.stopPropagation();
-            }}
-          >
-            <MdOutlineAddReaction
-              className={cn('size-5 t:size-4.5!', {
-                't:size-5!': size === 'md',
-              })}
+          <Tooltip>
+            <TooltipTrigger
+              {...props}
+              render={(props) => (
+                <Button
+                  {...props}
+                  size={size === 'md' ? 'icon-sm-fit' : 'icon-xs-fit'}
+                  variant="ghost"
+                  className={cn(
+                    'size-8 text-muted-foreground/80 hover:bg-primary/4 hover:text-primary/80 t:size-7.5',
+                    {
+                      't:@md:size-8': size === 'md',
+                    },
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <MdOutlineAddReaction
+                    className={cn('size-5 t:size-4.5!', {
+                      't:@md:size-5!': size === 'md',
+                    })}
+                  />
+                </Button>
+              )}
             />
-          </Button>
+            <TooltipContent side="top">
+              {t.sideBar.feed.reactions.addReaction}
+            </TooltipContent>
+          </Tooltip>
         )}
       />
       <DropdownMenuContent
