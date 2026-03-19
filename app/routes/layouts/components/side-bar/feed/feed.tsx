@@ -84,7 +84,7 @@ export default memo(function Feed() {
                 indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
               >
                 <TabsTrigger value={FeedTab.POSTS} className="mb-2">
-                  {t.sideBar.feed.tabs.posts}
+                  {t.sideBar.feed.tabs.feed}
                 </TabsTrigger>
                 {/* <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
                   {t.sideBar.feed.tabs.aiInsights}

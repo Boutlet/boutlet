@@ -3,6 +3,7 @@ import { safeFetch } from '~/lib/fetch';
 
 import type {
   DeletePostResult,
+  FindPostResult,
   PublishPostResult,
   UpsertPostContentResult,
 } from './types/post.types';
@@ -53,5 +54,13 @@ export async function savePost({ postId, title, editorDocument }: SavePostDraftI
       body: JSON.stringify({ title, editorDocument }),
     },
   );
+  return response;
+}
+
+export async function findPost(postId: string) {
+  const response = await safeFetch<FindPostResult, HandledError>(`/post/${postId}`, {
+    method: 'GET',
+    credentials: 'include',
+  });
   return response;
 }

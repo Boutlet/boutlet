@@ -36,6 +36,7 @@ import { useToast } from '~/hooks/use-toast';
 import { publishPost, savePost, savePostDraft } from '~/lib/api/posts/post.api';
 import type { UpsertPostContentResult } from '~/lib/api/posts/types/post.types';
 import { cn, debounce, interpolate } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import CancelEditPostAlert from './components/cancel-edit-post-alert';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
@@ -218,8 +219,10 @@ export default function PostEditor({
   // 수정모드 취소
   const [cancelEditOpen, setCancelEditOpen] = useState(false);
 
-  // * 포스트 게시
   const toast = useToast();
+  const feedStore = useFeedStore();
+
+  // * 포스트 게시
   const [isFetching, setIsFetching] = useState(false);
   const publish = debounce(async () => {
     if (isFetching || uploadProcess.current || isSaving) return;
@@ -235,7 +238,12 @@ export default function PostEditor({
         });
         return;
       }
-      onPublish?.(response.data.postId);
+      // 낙관적 업데이트
+      if (response.data.post) {
+        feedStore.prependPosts([response.data.post]);
+        feedStore.addFilesById(response.data.filesById);
+      }
+      onPublish?.(response.data.post?.id);
       toast.add({
         title: t.sideBar.feed.post.postPublished,
         type: 'success',
@@ -271,6 +279,14 @@ export default function PostEditor({
         return;
       }
       setLastSavedAt(response.data.updatedAt);
+      // 낙관적 업데이트
+      if (response.data.post) {
+        feedStore.updatePosts([response.data.post]);
+        feedStore.addFilesById(response.data.filesById);
+        if (feedStore.post?.id === response.data.post.id) {
+          feedStore.setPost(response.data.post);
+        }
+      }
       onSaved?.(response.data);
       toast.add({
         title: t.sideBar.feed.post.postUpdated,

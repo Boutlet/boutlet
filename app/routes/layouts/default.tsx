@@ -219,10 +219,6 @@ export default function DefaultLayout() {
     }
     return null;
   }, [editPostData]);
-  const handleEditSave = () => {
-    setEditPostData(null);
-    setEditPostOpen(false);
-  };
 
   return (
     <>
@@ -292,7 +288,10 @@ export default function DefaultLayout() {
             initialValue={editEditorInitialValue}
             autoSave={false}
             editMode={true}
-            onSaved={handleEditSave}
+            onSaved={() => {
+              setEditPostData(null);
+              setEditPostOpen(false);
+            }}
             onClose={() => {
               setEditPostData(null);
               setEditPostOpen(false);

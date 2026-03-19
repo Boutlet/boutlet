@@ -1,5 +1,6 @@
 import type { UserFileAttachmentRole } from '@prisma/client';
 
+import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 
 export type DraftBundleFile = {
@@ -37,6 +38,7 @@ export type UpsertPostContentResult = {
   postId: string;
   updatedAt: string;
   draft: DraftBundleDraft | null;
+  post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
   attachments: DraftBundleAttachment[];
 };
@@ -50,11 +52,11 @@ export type DeletePostResult = {
 };
 
 export type PublishPostResult = {
-  postId: string;
-  status: string;
-  publishedAt: string | null;
-  updatedAt: string;
-  lang: string;
-  langDetails: string;
-  mentionCount: number;
+  post: SafePost | null;
+  filesById: Record<string, DraftBundleFile>;
+};
+
+export type FindPostResult = {
+  post: SafePost | null;
+  filesById: Record<string, DraftBundleFile>;
 };
