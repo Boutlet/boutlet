@@ -103,7 +103,7 @@ export default function CommentRemoveAlert({
   // * 삭제 핸들러
   const handleRemoveComment = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user || !comment || user.id !== comment.authorId) return;
+    if (!user || !comment) return;
     removeComment();
   };
 

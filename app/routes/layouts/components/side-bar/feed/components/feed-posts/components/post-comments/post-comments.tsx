@@ -147,6 +147,7 @@ export default function PostComments({
                 <CommentItem
                   key={comment.id}
                   comment={comment}
+                  post={post}
                   onEdit={onEdit}
                   onRemove={handleOpenRemoveAlert}
                   onFlag={handleOpenFlagDialog}
