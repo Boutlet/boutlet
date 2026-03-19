@@ -37,13 +37,13 @@ export default function MobileProfile() {
   // * 로그인/회원가입 다이얼로그
   const sideBarStore = useSideBarStore();
   const handleDialogOpenChange = (isOpen: boolean) => {
-    sideBarStore.handleLoginOpenChange(isOpen);
+    sideBarStore.setLoginOpen(isOpen);
   };
 
   // * 포스트 작성 다이얼로그
   const handleNoteDialogOpen = () => {
-    if (!user) return sideBarStore.handleLoginOpenChange(true);
-    sideBarStore.handleSocialNoteOpenChange(true);
+    if (!user) return sideBarStore.setLoginOpen(true);
+    sideBarStore.setWritePostOpen(true);
   };
 
   // * 프로필 수정 다이얼로그
@@ -58,6 +58,8 @@ export default function MobileProfile() {
     setLogoutDialogOpen(isOpen);
   };
 
+  const avatarRenderCache = user?.currentAvatar?.renderCache;
+
   return (
     <div className="w-full pt-8">
       {user && (
@@ -65,18 +67,21 @@ export default function MobileProfile() {
           <div className="flex items-center gap-2 px-5">
             <div className="flex items-center gap-3.5">
               <Avatar
-                src={user?.currentAvatar?.largeUrl}
+                src={
+                  avatarRenderCache?.derivatives?.lg?.url ||
+                  avatarRenderCache?.original?.url
+                }
                 fallback={
-                  user?.currentAvatar?.blurhash ? (
-                    <AvatarBlurhash hash={user.currentAvatar.blurhash} />
+                  avatarRenderCache?.original?.blurhash ? (
+                    <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                   ) : (
                     <CgProfile className="text-muted-foreground/90" />
                   )
                 }
-                className="size-16"
+                className="size-14 rounded-2xl"
               />
               <div>
-                <p className="text-lg font-semibold">{user.name}</p>
+                <p className="text-lg font-semibold">{user.displayName}</p>
                 {user.handle && (
                   <p className="text-base font-medium text-muted-foreground">
                     @{user.handle}
@@ -227,7 +232,7 @@ export default function MobileProfile() {
       {/* 로그인/회원가입 다이얼로그 */}
       <UserFormDialog
         open={sideBarStore.loginOpen}
-        onOpenChange={sideBarStore.handleLoginOpenChange}
+        onOpenChange={sideBarStore.setLoginOpen}
       >
         <LoginForm />
       </UserFormDialog>

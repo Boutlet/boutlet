@@ -3,7 +3,7 @@ import { cn } from '~/lib/utils';
 
 interface Props {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange?: (open: boolean) => void;
   className?: string;
   children?: React.ReactNode;
 }

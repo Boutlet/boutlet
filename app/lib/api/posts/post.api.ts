@@ -40,3 +40,18 @@ export async function publishPost(postId: string) {
   });
   return response;
 }
+
+export async function savePost({ postId, title, editorDocument }: SavePostDraftInput) {
+  const response = await safeFetch<UpsertPostContentResult, HandledError>(
+    `/post/${postId}`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ title, editorDocument }),
+    },
+  );
+  return response;
+}

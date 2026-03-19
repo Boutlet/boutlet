@@ -90,8 +90,12 @@ export default function DefaultLayout() {
     // handleTabChange,
     handlePositionChange,
     handleWidthChange,
-    socialNoteOpen,
-    handleSocialNoteOpenChange,
+    writePostOpen,
+    setWritePostOpen,
+    editPostOpen,
+    setEditPostOpen,
+    editPostData,
+    setEditPostData,
   } = sideBar;
   const { containerRef, isResizing, width, handleMouseDown } = useResizable(storedWidth, {
     min: MIN_PANEL_WIDTH,
@@ -189,7 +193,7 @@ export default function DefaultLayout() {
   const isDesktop = useDesktopQuery();
 
   // 포스트 작성 에디터 초기값 초안으로 적용
-  const editorInitialValue = useMemo(() => {
+  const writeEditorInitialValue = useMemo(() => {
     if (postDraft.draft) {
       return {
         postId: postDraft.draft.id,
@@ -201,6 +205,24 @@ export default function DefaultLayout() {
     }
     return null;
   }, [postDraft]);
+
+  // 포스트 수정 에디터 초기값 적용
+  const editEditorInitialValue = useMemo(() => {
+    if (editPostData?.post) {
+      return {
+        postId: editPostData.post.id,
+        updatedAt: editPostData.post.updatedAt,
+        structure: (editPostData.post.document?.structure as PostDocumentV1) || null,
+        filesById: editPostData.filesById,
+        attachments: editPostData.attachments,
+      };
+    }
+    return null;
+  }, [editPostData]);
+  const handleEditSave = () => {
+    setEditPostData(null);
+    setEditPostOpen(false);
+  };
 
   return (
     <>
@@ -230,15 +252,16 @@ export default function DefaultLayout() {
           />
         )}
 
-        {/* 포스트 작성 다이얼로그 */}
+        {/* 포스트 !작성! 다이얼로그 */}
         <PostEditorDialog
-          open={socialNoteOpen}
-          onOpenChange={handleSocialNoteOpenChange}
+          open={writePostOpen}
+          onOpenChange={setWritePostOpen}
           className="max-h-[calc(100vh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
         >
           <PostEditor
             className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            initialValue={editorInitialValue}
+            initialValue={writeEditorInitialValue}
+            autoSave
             onSaved={(data) => {
               postDraft.setDraft(data.draft);
               postDraft.setFilesById(data.filesById);
@@ -253,9 +276,27 @@ export default function DefaultLayout() {
               postDraft.setDraft(null);
               postDraft.setFilesById({});
               postDraft.setAttachments([]);
-              handleSocialNoteOpenChange(false);
+              setWritePostOpen(false);
             }}
-            onClose={() => handleSocialNoteOpenChange(false)}
+            onClose={() => setWritePostOpen(false)}
+          />
+        </PostEditorDialog>
+
+        {/* 포스트 ?수정? 다이얼로그 */}
+        <PostEditorDialog
+          open={editPostOpen}
+          className="max-h-[calc(100vh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+        >
+          <PostEditor
+            className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
+            initialValue={editEditorInitialValue}
+            autoSave={false}
+            editMode={true}
+            onSaved={handleEditSave}
+            onClose={() => {
+              setEditPostData(null);
+              setEditPostOpen(false);
+            }}
           />
         </PostEditorDialog>
       </div>

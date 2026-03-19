@@ -107,7 +107,7 @@ export default function PostComments({
   >(null);
   const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
   const handleOpenRemoveAlert = (comment: SafeComment | SafeReplyComment) => {
-    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    if (!user) return sideBarStore.setLoginOpen(true);
     setRemoveComment(comment);
     setIsRemoveAlertOpen(true);
   };
@@ -118,7 +118,7 @@ export default function PostComments({
   );
   const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false);
   const handleOpenFlagDialog = (comment: SafeComment | SafeReplyComment) => {
-    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    if (!user) return sideBarStore.setLoginOpen(true);
     setFlagComment(comment);
     setIsFlagDialogOpen(true);
   };

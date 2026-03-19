@@ -56,13 +56,13 @@ export default function Profile() {
   const sideBarStore = useSideBarStore();
   const handleDialogOpenChange = (isOpen: boolean) => {
     if (open) setOpen(false);
-    sideBarStore.handleLoginOpenChange(isOpen);
+    sideBarStore.setLoginOpen(isOpen);
   };
 
   // * 포스트 작성 다이얼로그
   const handleNoteDialogOpen = () => {
-    if (!user) return sideBarStore.handleLoginOpenChange(true);
-    sideBarStore.handleSocialNoteOpenChange(true);
+    if (!user) return sideBarStore.setLoginOpen(true);
+    sideBarStore.setWritePostOpen(true);
   };
 
   // * 프로필 수정 다이얼로그
@@ -312,7 +312,7 @@ export default function Profile() {
       {/* 로그인/회원가입 다이얼로그 */}
       <UserFormDialog
         open={sideBarStore.loginOpen}
-        onOpenChange={sideBarStore.handleLoginOpenChange}
+        onOpenChange={sideBarStore.setLoginOpen}
       >
         <LoginForm />
       </UserFormDialog>

@@ -159,7 +159,10 @@ export default function PostFlagDialog({ open, onOpenChange, post }: Props) {
               type="button"
               size="lg"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenChange(false);
+              }}
             >
               {t.words.cancel}
             </Button>

@@ -33,10 +33,11 @@ import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
-import { publishPost, savePostDraft } from '~/lib/api/posts/post.api';
+import { publishPost, savePost, savePostDraft } from '~/lib/api/posts/post.api';
 import type { UpsertPostContentResult } from '~/lib/api/posts/types/post.types';
-import { cn, debounce } from '~/lib/utils';
+import { cn, debounce, interpolate } from '~/lib/utils';
 
+import CancelEditPostAlert from './components/cancel-edit-post-alert';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
@@ -91,6 +92,7 @@ interface Props {
   initialValue?: PostEditorInitialValue | null;
   className?: string;
   autoSave?: boolean;
+  editMode?: boolean;
   onSaved?: (result: UpsertPostContentResult) => void;
   onDelete?: () => void;
   onPublish?: (postId: string) => void;
@@ -101,6 +103,7 @@ export default function PostEditor({
   initialValue,
   className,
   autoSave = true,
+  editMode = false,
   onSaved,
   onDelete,
   onPublish,
@@ -153,11 +156,11 @@ export default function PostEditor({
   }, [isProcessing]);
 
   // 저장 함수: 현재 editor 상태를 서버에 저장
+  const [isEdited, setIsEdited] = useState(false);
   const saveDraftInternal = useCallback(async () => {
     if (!editorRef.current || isProcessingRef.current) return;
     setIsSaving(true);
     try {
-      console.log('editorRef.current.document', editorRef.current.document);
       const response = await savePostDraft({
         postId: initialValue?.postId ?? undefined,
         editorDocument: editorRef.current.document,
@@ -180,10 +183,13 @@ export default function PostEditor({
   useEffect(() => {
     if (!isProcessing && uploadProcess.current) {
       uploadProcess.current = false;
-      void saveDraftInternal();
+      if (autoSave) {
+        void saveDraftInternal();
+      }
     } else if (isProcessing) {
       uploadProcess.current = true;
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isProcessing, saveDraftInternal]);
 
   // 자동 저장 디바운스: 입력이 멈춘 후 900ms 뒤에 저장
@@ -196,6 +202,7 @@ export default function PostEditor({
     [saveDraftInternal],
   );
   useEditorChange(() => {
+    setIsEdited(true);
     if (!autoSave) return;
     debouncedSave();
   }, editor);
@@ -208,35 +215,73 @@ export default function PostEditor({
     onDelete?.();
   };
 
+  // 수정모드 취소
+  const [cancelEditOpen, setCancelEditOpen] = useState(false);
+
   // * 포스트 게시
   const toast = useToast();
   const [isFetching, setIsFetching] = useState(false);
   const publish = debounce(async () => {
     if (isFetching || uploadProcess.current || isSaving) return;
     setIsFetching(true);
-    const response = await publishPost(initialValue.postId!);
-    if (response.ok === false) {
-      const errorMessage = response.data.error.message || 'Failed to publish post';
-      console.error(errorMessage);
+    try {
+      const response = await publishPost(initialValue.postId!);
+      if (response.ok === false) {
+        const errorMessage = response.data.error?.message || 'Failed to publish post';
+        console.error(errorMessage);
+        toast.add({
+          title: errorMessage,
+          type: 'error',
+        });
+        return;
+      }
+      onPublish?.(response.data.postId);
       toast.add({
-        title: errorMessage,
-        type: 'error',
+        title: t.sideBar.feed.post.postPublished,
+        type: 'success',
       });
+    } catch (error) {
+      console.error(error);
+    } finally {
       setIsFetching(false);
-      return;
     }
-    onPublish?.(response.data.postId);
-    toast.add({
-      title: 'Post published successfully',
-      type: 'success',
-    });
-    setIsFetching(false);
   }, 300);
   const handlePublish = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!user || !initialValue?.postId) return;
     publish();
   };
+
+  // * 포스트 수정 저장
+  const handleSave = debounce(async () => {
+    if (isFetching || uploadProcess.current || isSaving || !initialValue?.postId) return;
+    setIsFetching(true);
+    try {
+      const response = await savePost({
+        postId: initialValue.postId,
+        editorDocument: editorRef.current.document,
+      });
+      if (response.ok === false) {
+        const errorMessage = response.data.error?.message || 'Failed to save post';
+        console.error(errorMessage);
+        toast.add({
+          title: errorMessage,
+          type: 'error',
+        });
+        return;
+      }
+      setLastSavedAt(response.data.updatedAt);
+      onSaved?.(response.data);
+      toast.add({
+        title: t.sideBar.feed.post.postUpdated,
+        type: 'success',
+      });
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsFetching(false);
+    }
+  }, 300);
 
   // ? Debug
   useEffect(() => {
@@ -248,20 +293,31 @@ export default function PostEditor({
       {/* 에디터 헤더 */}
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            {isSaving ? (
-              <Loader className="size-3 animate-spin" />
-            ) : (
-              <LuRefreshCw className="size-3" />
-            )}
-            {lastSavedAt ? (
-              <span className="hidden t:inline">
-                {new Date(lastSavedAt).toLocaleString()}
-              </span>
-            ) : (
-              <span className="hidden t:inline">{t.sideBar.feed.post.autoSave}</span>
-            )}
-          </div>
+          {!editMode && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              {isSaving ? (
+                <Loader className="size-3 animate-spin" />
+              ) : (
+                <LuRefreshCw className="size-3" />
+              )}
+              {lastSavedAt ? (
+                <time className="hidden t:inline">
+                  {new Date(lastSavedAt).toLocaleString()}
+                </time>
+              ) : (
+                <span className="hidden t:inline">{t.sideBar.feed.post.autoSave}</span>
+              )}
+            </div>
+          )}
+          {editMode && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <time className="hidden t:inline">
+                {interpolate(t.sideBar.feed.post.lastSaved, {
+                  time: new Date(lastSavedAt).toLocaleString(),
+                })}
+              </time>
+            </div>
+          )}
           {autoSave && lastSavedAt && (
             <Button
               variant="ghost"
@@ -275,16 +331,26 @@ export default function PostEditor({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Button variant="outline" className="px-4 text-[15px]" onClick={onClose}>
-            {t.words.closeWindow}
+          <Button
+            variant="outline"
+            className="px-4 text-[15px]"
+            onClick={() => {
+              if (isEdited && editMode) {
+                setCancelEditOpen(true);
+              } else {
+                onClose?.();
+              }
+            }}
+          >
+            {!editMode ? t.words.closeWindow : t.words.cancel}
           </Button>
           <Button
             className="px-4 text-[15px]"
-            onClick={handlePublish}
+            onClick={!editMode ? handlePublish : handleSave}
             disabled={isFetching}
           >
             {isFetching && <Loader className="animate-spin" />}
-            {t.sideBar.feed.post.publishPost}
+            {!editMode ? t.sideBar.feed.post.publishPost : t.sideBar.feed.post.savePost}
           </Button>
         </div>
       </div>
@@ -337,6 +403,16 @@ export default function PostEditor({
         onOpenChange={setDeleteDraftOpen}
         postId={initialValue?.postId}
         onRemove={resetEditor}
+      />
+
+      <CancelEditPostAlert
+        open={cancelEditOpen}
+        onOpenChange={setCancelEditOpen}
+        onCancel={() => {
+          resetEditor();
+          setCancelEditOpen(false);
+          onClose?.();
+        }}
       />
     </div>
   );

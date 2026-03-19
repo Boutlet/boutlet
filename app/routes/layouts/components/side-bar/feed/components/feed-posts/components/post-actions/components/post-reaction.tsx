@@ -119,7 +119,7 @@ export default function PostReaction({
   // 반응 핸들러
   const sideBarStore = useSideBarStore();
   const handleReaction = (reactionKind: string) => {
-    if (!user) return sideBarStore.handleLoginOpenChange(true);
+    if (!user) return sideBarStore.setLoginOpen(true);
     if (myReactionKinds.has(reactionKind)) return removeReaction(reactionKind);
     addReaction(reactionKind);
   };

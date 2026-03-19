@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { debounce } from '~/lib/utils';
+import type { PostEditDataResponse } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/apis/types/post-edit-data.types';
 
 // NOTE: prisma enum은 서버사이드에서만 사용 가능하므로 클라이언트 사이드에서 사용할 enum 별도 정의
 export enum SideBarPosition {
@@ -48,11 +49,15 @@ interface SideBarStore {
 
   // 로그인 다이얼로그
   loginOpen: boolean;
-  handleLoginOpenChange: (value: boolean) => void;
+  setLoginOpen: (value: boolean) => void;
 
-  // 포스트 작성 다이얼로그
-  socialNoteOpen: boolean;
-  handleSocialNoteOpenChange: (value: boolean) => void;
+  // 포스트 에디터 다이얼로그
+  writePostOpen: boolean;
+  setWritePostOpen: (value: boolean) => void;
+  editPostOpen: boolean;
+  setEditPostOpen: (value: boolean) => void;
+  editPostData: PostEditDataResponse | null;
+  setEditPostData: (editData: PostEditDataResponse | null) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -80,8 +85,16 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
     set({ tab: null });
     if (fetch) debouncedFetchSideBar({ tab: null });
   },
+
+  // 로그인 다이얼로그
   loginOpen: false,
-  handleLoginOpenChange: (value) => set({ loginOpen: value }),
-  socialNoteOpen: false,
-  handleSocialNoteOpenChange: (value) => set({ socialNoteOpen: value }),
+  setLoginOpen: (value) => set({ loginOpen: value }),
+
+  // 포스트 에디터 다이얼로그
+  writePostOpen: false,
+  setWritePostOpen: (value) => set({ writePostOpen: value }),
+  editPostOpen: false,
+  setEditPostOpen: (value) => set({ editPostOpen: value }),
+  editPostData: null,
+  setEditPostData: (editData) => set({ editPostData: editData }),
 }));

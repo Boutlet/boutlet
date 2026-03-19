@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useRouteLoaderData } from 'react-router';
 
 import type { loader } from '~/root';
-import { useFeedStore } from '~/stores/use-feed-store';
+// import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { useDesktopQuery } from './use-media-query';
@@ -36,27 +36,27 @@ export default function useSideBar() {
   }, [store.position, sideBar.position]);
 
   // 사이드바 탭 변경 시 피드 리스트일 때 스크롤 위치 저장
-  const feedStore = useFeedStore();
+  // const feedStore = useFeedStore();
   const prevTab = useRef(store.tab);
   const toggleTabChange = (tab: SideBarTab, fetch?: boolean) => {
-    if (
-      feedStore.scrollRef.current &&
-      prevTab.current === SideBarTab.FEED &&
-      !feedStore.social
-    ) {
-      feedStore.setListScroll(feedStore.feedTab, feedStore.scrollRef.current.scrollTop);
-    }
+    // if (
+    //   feedStore.scrollRef.current &&
+    //   prevTab.current === SideBarTab.FEED &&
+    //   !feedStore.post
+    // ) {
+    //   feedStore.setListScroll(feedStore.feedTab, feedStore.scrollRef.current.scrollTop);
+    // }
     store.toggleTabChange(tab, fetch);
     prevTab.current = tab === prevTab.current ? null : tab;
   };
   const handleTabChange = (newTab: SideBarTab, fetch?: boolean) => {
-    if (
-      feedStore.scrollRef.current &&
-      prevTab.current === SideBarTab.FEED &&
-      !feedStore.social
-    ) {
-      feedStore.setListScroll(feedStore.feedTab, feedStore.scrollRef.current.scrollTop);
-    }
+    // if (
+    //   feedStore.scrollRef.current &&
+    //   prevTab.current === SideBarTab.FEED &&
+    //   !feedStore.post
+    // ) {
+    //   feedStore.setListScroll(feedStore.feedTab, feedStore.scrollRef.current.scrollTop);
+    // }
     store.handleTabChange(newTab, fetch);
     prevTab.current = newTab;
   };

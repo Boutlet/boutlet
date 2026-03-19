@@ -66,13 +66,13 @@ export default function ChatPrompt({ isStreaming, submit }: Props) {
   };
 
   const isMobile = useMobileQuery();
-  const { handleLoginOpenChange } = useSideBarStore();
+  const { setLoginOpen } = useSideBarStore();
 
   // * 폼 제출 핸들러
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!textAreaRef.current || isStreaming) return;
-    if (!user) return handleLoginOpenChange(true);
+    if (!user) return setLoginOpen(true);
     const formData = new FormData(e.currentTarget);
     const text = (formData.get('prompt-text') as string).trim();
     if (!text) return;
