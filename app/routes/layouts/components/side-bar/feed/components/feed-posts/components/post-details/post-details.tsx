@@ -7,6 +7,7 @@ import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
@@ -23,8 +24,8 @@ interface Props {
 }
 
 export default function PostDetails({ className }: Props) {
+  const { t } = useRootLoaderData();
   const [language] = useLanguage();
-
   const { post, filesById } = useFeedStore();
 
   // 이미지 풀스크린
@@ -75,13 +76,13 @@ export default function PostDetails({ className }: Props) {
   return (
     <article
       className={cn(
-        'flex h-full w-full flex-col items-start',
-        'gap-4 px-4 py-4 @sm:gap-5 @sm:px-5 @md:px-6 @lg:gap-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:gap-7 @3xl:px-10',
+        '@container flex h-full w-full flex-col items-start bg-background',
+        'px-5 py-4 @sm:px-5.5 @md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
         className,
       )}
     >
       <div className={cn('flex w-full items-start justify-between gap-4')}>
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={
               avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
@@ -95,34 +96,43 @@ export default function PostDetails({ className }: Props) {
             }
             className="size-10 rounded-xl t:size-9"
           />
-          <div className="flex flex-col gap-1">
+          <div className="flex shrink flex-col gap-1">
             <div className="flex items-baseline gap-1.5">
-              <h4 className="text-[15px] font-semibold t:text-sm">
+              <h4 className="shrink-0 text-[15px] font-semibold tracking-tight t:text-sm @md:tracking-normal">
                 {post.author.displayName}
               </h4>
               {post.author.handle && (
-                <p className="text-sm text-muted-foreground t:text-xs">
+                <p
+                  className={cn(
+                    'shrink truncate text-sm text-muted-foreground t:text-xs',
+                    {
+                      'hidden @sm:block':
+                        post.author.displayName.length + post.author.handle.length > 20,
+                    },
+                  )}
+                >
                   @{post.author.handle}
                 </p>
               )}
             </div>
-            <p
+            <time
               className={cn(
                 'text-muted-foreground',
                 'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
               )}
             >
               {getTimeAgo(post.publishedAt, language)}
-            </p>
+            </time>
           </div>
         </div>
         {/* 추가 메뉴 */}
         <PostMore post={post} />
       </div>
+
       <div
         className={cn(
           'flex w-full shrink grow flex-col justify-center overflow-hidden',
-          'h-auto gap-2',
+          'mt-4 h-auto gap-2 @sm:mt-5 @md:mt-6',
         )}
       >
         <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
@@ -136,7 +146,12 @@ export default function PostDetails({ className }: Props) {
         </div>
       </div>
 
-      <div className="mt-6 w-full border-t border-b py-4">
+      <div className="mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9">
+        <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>
+        {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
+      </div>
+
+      <div className="mt-4 w-full border-t border-b py-4">
         <PostActions post={post} onCommentClick={handleCommentOpen} size="md" />
       </div>
 

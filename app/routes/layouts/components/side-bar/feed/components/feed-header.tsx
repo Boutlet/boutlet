@@ -31,7 +31,7 @@ export default function FeedHeader({ post, className, children }: Props) {
     <div
       className={cn(
         'sticky top-0 z-10',
-        'box-content flex h-12 items-center justify-between gap-4 bg-input/95 px-2 text-foreground d:bg-input',
+        'box-content flex h-12 items-center justify-between gap-4 bg-input px-2 text-foreground',
         className,
       )}
     >

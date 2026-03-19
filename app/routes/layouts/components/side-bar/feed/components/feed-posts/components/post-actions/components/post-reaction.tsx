@@ -21,15 +21,10 @@ import { REACTION_KINDS } from '../data/reactions';
 
 interface Props {
   post: SafePost;
-  refreshPost?: () => void;
   size?: 'sm' | 'md';
 }
 
-export default function PostReaction({
-  post,
-  refreshPost: _refreshPost,
-  size = 'sm',
-}: Props) {
+export default function PostReaction({ post, size = 'sm' }: Props) {
   const { user } = useRootLoaderData();
 
   // * 반응

@@ -5,6 +5,8 @@ export type PostEditDataResponse = {
     id: string;
     title: string | null;
     updatedAt: string;
+    publishedAt: string | null;
+    lastEditedAt: string | null;
     document: {
       structure: unknown;
       markdown: string | null;

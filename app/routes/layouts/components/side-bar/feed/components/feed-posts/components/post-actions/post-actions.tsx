@@ -8,7 +8,6 @@ import PostShare from './components/post-share';
 interface Props {
   post: SafePost;
   onCommentClick: (post: SafePost) => void;
-  refreshPost?: () => void;
   size?: 'sm' | 'md';
   className?: string;
   innerClassName?: string;
@@ -17,7 +16,6 @@ interface Props {
 export default function PostActions({
   post,
   onCommentClick,
-  refreshPost,
   size = 'sm',
   className,
   innerClassName,
@@ -28,7 +26,7 @@ export default function PostActions({
         {/* 댓글 */}
         <PostCommentAction post={post} onClick={onCommentClick} size={size} />
         {/* 리액션 */}
-        <PostReaction post={post} refreshPost={refreshPost} size={size} />
+        <PostReaction post={post} size={size} />
       </div>
       {/* 공유 */}
       <PostShare post={post} size={size} />

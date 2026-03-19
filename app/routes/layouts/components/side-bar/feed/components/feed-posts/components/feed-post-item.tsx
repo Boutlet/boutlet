@@ -49,7 +49,7 @@ export default function FeedPostItem({
       )}
     >
       <div className={cn('flex w-full items-start justify-between gap-4')}>
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={
               avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
@@ -63,15 +63,23 @@ export default function FeedPostItem({
             }
             className="size-10 rounded-xl t:size-9"
           />
-          <div className="flex flex-col gap-1">
+          <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <h4 className="text-[15px] font-semibold t:text-sm">
+              <h4 className="shrink-0 text-[15px] font-semibold tracking-tight t:text-sm @md:tracking-normal">
                 {post.author.displayName}
               </h4>
               {post.author.handle && (
-                <p className="text-sm text-muted-foreground t:text-xs">
+                <time
+                  className={cn(
+                    'shrink truncate text-sm tracking-tight text-muted-foreground t:text-xs @md:tracking-normal',
+                    {
+                      'hidden @md:block':
+                        post.author.displayName.length + post.author.handle.length > 20,
+                    },
+                  )}
+                >
                   @{post.author.handle}
-                </p>
+                </time>
               )}
             </div>
             <p
@@ -85,7 +93,7 @@ export default function FeedPostItem({
           </div>
         </div>
         {/* 추가 메뉴 */}
-        <PostMore post={post} />
+        <PostMore post={post} className="shrink-0" />
       </div>
       <div
         className={cn(

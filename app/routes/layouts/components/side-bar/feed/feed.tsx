@@ -54,7 +54,11 @@ export default memo(function Feed() {
   }, [feedTab]);
 
   return (
-    <div className="@container flex h-full flex-col bg-input text-foreground">
+    <div
+      className={cn('@container flex h-full flex-col bg-input text-foreground', {
+        'bg-background': post,
+      })}
+    >
       {/* 피드 영역 */}
       <ScrollArea
         ref={scrollRef}
@@ -76,6 +80,7 @@ export default memo(function Feed() {
                 'border-b border-transparent px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
                 {
                   'border-border': scrolled,
+                  'bg-background!': post,
                 },
               )}
             >

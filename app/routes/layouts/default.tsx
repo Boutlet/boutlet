@@ -211,7 +211,7 @@ export default function DefaultLayout() {
     if (editPostData?.post) {
       return {
         postId: editPostData.post.id,
-        updatedAt: editPostData.post.updatedAt,
+        updatedAt: editPostData.post.lastEditedAt || editPostData.post.publishedAt,
         structure: (editPostData.post.document?.structure as PostDocumentV1) || null,
         filesById: editPostData.filesById,
         attachments: editPostData.attachments,
