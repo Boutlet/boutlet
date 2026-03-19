@@ -1,6 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useToast } from '~/hooks/use-toast';
 import { safeFetch } from '~/lib/fetch';
+import { interpolate } from '~/lib/utils';
 
 type HandledError = {
   error?: {
@@ -56,7 +59,8 @@ function getErrorMessage(error: HandledError | undefined, fallback: string) {
  * BlockNote uploadFile(file)에 바로 연결 가능한 업로드 훅
  * - 원본 파일 그대로 presigned PUT 업로드
  * - presign 응답에서 uploadUrl을 받아 PUT 수행
- * - complete 호출로 서버 후처리 트리거
+ * - complete 호출까지 성공해야 최종 성공 처리
+ * - toast는 uploadFile의 toast.promise에서만 관리
  */
 export function useImageUpload({
   presignPath = '/upload/image/presign',
@@ -70,6 +74,9 @@ export function useImageUpload({
   const [isCompleting, setIsCompleting] = useState(false);
 
   const latestUploadId = useRef(0);
+
+  const { t } = useRootLoaderData();
+  const toast = useToast();
 
   const uploadImage = useCallback(
     async (file: File): Promise<BlockNoteUploadResult> => {
@@ -86,7 +93,6 @@ export function useImageUpload({
 
         const extension = file.name.split('.').pop()?.toLowerCase() || undefined;
 
-        // 1) presign 요청
         const presignResponse = await safeFetch<PresignResponse, HandledError>(
           presignPath,
           {
@@ -116,7 +122,6 @@ export function useImageUpload({
           throw new Error('Presign response is missing uploadUrl or key');
         }
 
-        // 2) 스토리지로 직접 PUT 업로드
         const putRes = await fetch(uploadUrl, {
           method: 'PUT',
           headers: {
@@ -129,21 +134,17 @@ export function useImageUpload({
           throw new Error(`Storage upload failed: ${putRes.status}`);
         }
 
-        // 최신 업로드 요청만 반영
         if (uploadId !== latestUploadId.current) {
           throw new Error('Stale upload result ignored');
         }
 
-        // 표시용 URL은 서버가 내려준 값을 우선 사용
-        // 서버가 아직 안 주는 경우에는 complete 후 URL을 갱신할 수 있게 key 기반 fallback도 가능
-        const resolvedUrl = url;
-        if (!resolvedUrl) {
+        if (!url) {
           throw new Error('Presign response is missing display url');
         }
 
         return {
           key,
-          url: resolvedUrl,
+          url,
           contentType: file.type,
           ...(fileId && { fileId }),
         };
@@ -156,7 +157,9 @@ export function useImageUpload({
 
   const completeImageUpload = useCallback(
     async (params: { contentType: string; key: string; fileId?: string }) => {
-      if (isCompleting) return null;
+      if (isCompleting) {
+        throw new Error('Image completion is already in progress');
+      }
 
       setIsCompleting(true);
 
@@ -180,6 +183,14 @@ export function useImageUpload({
           );
         }
 
+        if (!response.data) {
+          throw new Error('Complete response is empty');
+        }
+
+        if (!response.data.url) {
+          throw new Error('Complete response is missing final image url');
+        }
+
         return response.data;
       } finally {
         setIsCompleting(false);
@@ -190,40 +201,43 @@ export function useImageUpload({
 
   /**
    * BlockNote에서 요구하는 업로드 함수
-   * 최종적으로는 표시 가능한 URL string만 반환
+   * - upload + complete 둘 다 성공해야 최종 URL 반환
+   * - 실패하면 toast.promise가 error 상태로 전환됨
    */
   const uploadFile = useCallback(
-    async (file: File): Promise<string> => {
-      setIsProcessing(true);
+    (file: File): Promise<string> => {
+      const task = (async () => {
+        setIsProcessing(true);
 
-      try {
-        const uploaded = await uploadImage(file);
-
-        // 후처리는 실패하더라도 본문에는 일단 이미지가 보이게
         try {
+          const uploaded = await uploadImage(file);
+
           const completed = await completeImageUpload({
             contentType: uploaded.contentType,
             key: uploaded.key,
             fileId: uploaded.fileId,
           });
 
-          // 서버가 후처리 이후 대표 URL을 새로 주면 그것을 우선 사용
-          if (completed?.url) {
-            return completed.url;
-          }
+          return completed.url!;
         } catch (error) {
-          console.error('Complete image upload error:', error);
+          console.error('Image upload error:', error);
+          throw error;
+        } finally {
+          setIsProcessing(false);
         }
+      })();
 
-        return uploaded.url;
-      } catch (error) {
-        console.error('Image upload error:', error);
-        throw error;
-      } finally {
-        setIsProcessing(false);
-      }
+      return toast.promise(task, {
+        loading: interpolate(t.sideBar.feed.media.uploading, { fileName: file.name }),
+        success: () =>
+          interpolate(t.sideBar.feed.media.uploadSuccess, { fileName: file.name }),
+        error: (err: Error) =>
+          err.message ||
+          interpolate(t.sideBar.feed.media.uploadFailed, { fileName: file.name }),
+      });
     },
-    [completeImageUpload, uploadImage],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [completeImageUpload, toast, uploadImage],
   );
 
   return {

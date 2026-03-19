@@ -169,6 +169,7 @@ export default function PostDetails({ className }: Props) {
           open={commentDialogOpen}
           onOpenChange={setCommentDialogOpen}
           post={selectedPost}
+          filesById={filesById}
           onImageClick={handleImageClick}
           noInitialize
           initialEditTo={editTo}

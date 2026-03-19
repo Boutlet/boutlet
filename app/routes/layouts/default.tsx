@@ -9,6 +9,7 @@ import useAgent from '~/hooks/use-agent/use-agent';
 import useAlerts from '~/hooks/use-alerts/use-alerts';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import useQueries from '~/hooks/use-queries';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
@@ -191,6 +192,8 @@ export default function DefaultLayout() {
   }, [tab]);
 
   const isDesktop = useDesktopQuery();
+  const feedStore = useFeed();
+  const [_, setQueries] = useQueries<{ post?: string }>();
 
   // 포스트 작성 에디터 초기값 초안으로 적용
   const writeEditorInitialValue = useMemo(() => {
@@ -268,11 +271,18 @@ export default function DefaultLayout() {
               postDraft.setFilesById({});
               postDraft.setAttachments([]);
             }}
-            onPublish={(_postId) => {
+            onPublish={(postId) => {
               postDraft.setDraft(null);
               postDraft.setFilesById({});
               postDraft.setAttachments([]);
               setWritePostOpen(false);
+              if (tab !== SideBarTab.FEED || feedStore.post) {
+                setQueries(() => {
+                  const params = new URLSearchParams(window.location.search);
+                  params.set('post', postId);
+                  return params;
+                });
+              }
             }}
             onClose={() => setWritePostOpen(false)}
           />
