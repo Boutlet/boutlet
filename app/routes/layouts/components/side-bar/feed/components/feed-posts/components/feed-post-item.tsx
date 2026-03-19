@@ -43,7 +43,7 @@ export default function FeedPostItem({
       aria-label="View post details"
       onClick={() => onClick(post)}
       className={cn(
-        'flex h-full w-full flex-col items-start bg-background shadow-xs t:rounded-xl dark:shadow-none',
+        'flex h-full w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:shadow-none',
         'gap-3.5 px-3.5 py-4 @sm:gap-4 @sm:px-4.5 @sm:py-5 @lg:gap-4.5 @2xl:px-5 @2xl:py-6 @3xl:gap-5 @3xl:px-7 @3xl:py-8',
         className,
       )}
