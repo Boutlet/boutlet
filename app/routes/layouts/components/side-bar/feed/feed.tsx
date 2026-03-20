@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
+import PenPost from '~/components/svg/pen-post.svg?react';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -101,12 +102,12 @@ export default memo(function Feed() {
               <div className="ml-auto flex items-center gap-2">
                 {feedTab == FeedTab.POSTS && (
                   <Button
-                    size="sm"
-                    variant="secondary"
-                    className="mr-1 border bg-background text-foreground dark:bg-foreground/90 dark:text-background/90"
+                    variant="ghost"
                     onClick={handleNoteDialogOpen}
+                    className="gap-1.75 px-3 text-sm tracking-tight hover:bg-primary/5 hover:text-primary"
                   >
-                    Post
+                    <PenPost />
+                    {t.sideBar.feed.post.postButton}
                   </Button>
                 )}
                 {/* {(feedTab === FeedTab.NEWS || feedTab === FeedTab.INSIGHTS) && (

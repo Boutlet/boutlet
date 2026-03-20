@@ -114,7 +114,6 @@ export default function DefaultLayout() {
   useFeed();
   useAgent();
   const alerts = useAlerts();
-  const postDraft = usePostDraft();
 
   // 뒤로가기 컨트롤
   // const [, setQueries] = useQueries();
@@ -191,9 +190,10 @@ export default function DefaultLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  const isDesktop = useDesktopQuery();
   const feedStore = useFeed();
+  const postDraft = usePostDraft();
   const [_, setQueries] = useQueries<{ post?: string }>();
+  const isDesktop = useDesktopQuery();
 
   // 포스트 작성 에디터 초기값 초안으로 적용
   const writeEditorInitialValue = useMemo(() => {
