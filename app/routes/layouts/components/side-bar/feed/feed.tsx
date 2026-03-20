@@ -104,7 +104,7 @@ export default memo(function Feed() {
                   <Button
                     variant="ghost"
                     onClick={handleNoteDialogOpen}
-                    className="gap-1.75 px-3 text-sm tracking-tight hover:bg-primary/5 hover:text-primary"
+                    className="gap-1.75 px-3 text-sm tracking-tight text-foreground/90 hover:bg-primary/5 hover:text-primary"
                   >
                     <PenPost />
                     {t.sideBar.feed.post.postButton}
