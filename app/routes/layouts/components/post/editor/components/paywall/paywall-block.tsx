@@ -46,7 +46,7 @@ function createDefaultOption(): PaywallOptionItem {
     optionLabel: '',
     network: Network.BASE,
     token: PayableToken.USDC,
-    price: '1',
+    price: '',
     payTo: '',
     settlementMethod: 'x402',
     isDefault: 'true',

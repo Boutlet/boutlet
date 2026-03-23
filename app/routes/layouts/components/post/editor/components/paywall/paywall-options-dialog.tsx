@@ -1,8 +1,10 @@
-import { Check, PlusIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useEffect } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { getAddress } from 'viem';
 
 import { PayableToken } from '~/common/config';
+import { ValidityStatus } from '~/common/constants';
 import { Network } from '~/common/network';
 import { Button } from '~/components/ui/button';
 import CryptoIcon from '~/components/ui/crypto-icon';
@@ -14,9 +16,11 @@ import {
   FieldLabel,
   FieldNumberInput,
   FieldSelect,
+  FieldValidity,
 } from '~/components/ui/field';
 import NetworkIcon from '~/components/ui/network-icon';
 import { SelectItem } from '~/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { cn } from '~/lib/utils';
@@ -41,7 +45,7 @@ function createDefaultOption(nextIndex = 0): PaywallOptionItem {
     optionLabel: '',
     network: Network.BASE,
     token: PayableToken.USDC,
-    price: '',
+    price: '123',
     payTo: '',
     settlementMethod: 'x402',
     isDefault: nextIndex === 0 ? 'true' : 'false',
@@ -59,29 +63,28 @@ function normalizeOptions(options: PaywallOptionItem[]): PaywallOptionItem[] {
 }
 
 function validatePrice(value: string) {
-  const trimmed = String(value ?? '').trim();
-  if (!trimmed) {
-    return '가격을 입력해주세요.';
+  const normalizedValue = value.replaceAll(',', '').trim();
+  if (!normalizedValue) {
+    return ValidityStatus.VALUE_MISSING;
   }
-  const num = Number(trimmed);
+  const num = Number(normalizedValue);
   if (!Number.isFinite(num)) {
-    return '올바른 숫자를 입력해주세요.';
+    return ValidityStatus.INVALID_NUMBER;
   }
   if (num <= 0) {
-    return '가격은 0보다 커야 합니다.';
+    return ValidityStatus.TOO_SMALL;
   }
-  return true;
+  return null;
 }
 
-function validatePayTo(value: string) {
-  const trimmed = String(value ?? '').trim();
-  if (!trimmed) {
-    return '지갑 주소를 입력해주세요.';
+function validateAddress(value?: string) {
+  if (!value) return ValidityStatus.VALUE_MISSING;
+  try {
+    getAddress(value);
+    return null;
+  } catch (_) {
+    return ValidityStatus.INVALID_ADDRESS;
   }
-  if (trimmed.length < 8) {
-    return '지갑 주소 형식이 올바르지 않습니다.';
-  }
-  return true;
 }
 
 interface PaywallOptionsFormValues {
@@ -140,14 +143,14 @@ export default function PaywallOptionsDialog({
     });
   }, [open, reset, value]);
 
-  const setDefaultOption = (optionId: string) => {
-    const current = getValues('options');
-    const next = current.map((option) => ({
-      ...option,
-      isDefault: option.id === optionId ? 'true' : 'false',
-    }));
-    replace(next as any);
-  };
+  // const setDefaultOption = (optionId: string) => {
+  //   const current = getValues('options');
+  //   const next = current.map((option) => ({
+  //     ...option,
+  //     isDefault: option.id === optionId ? 'true' : 'false',
+  //   }));
+  //   replace(next as any);
+  // };
 
   const addOption = () => {
     const current = getValues('options');
@@ -224,72 +227,54 @@ export default function PaywallOptionsDialog({
             <div className="flex flex-col gap-6 pt-4 pb-6">
               {fields.map((field, index) => {
                 const option = watchedOptions?.[index] ?? field;
-
                 return (
-                  <div key={field.formKey} className="rounded-xl border bg-secondary p-4">
+                  <div
+                    key={field.formKey}
+                    className="rounded-xl border bg-secondary p-4 pb-5"
+                  >
                     <div className="mb-3 flex items-start justify-between gap-3">
-                      <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                        <div className="flex items-center gap-1">
-                          <NetworkIcon network={option.network} className="size-3.75" />
-                          {t.networks[option.network]}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span>{option.token}</span>
-                        </div>
+                      <div className="mt-1 flex items-center gap-1 text-[15px] font-semibold text-foreground">
+                        결제 옵션 {index + 1}
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <Controller
-                          name={`options.${index}.isDefault`}
-                          control={control}
-                          render={({ field: rhfField }) => (
-                            <Field className="max-w-full gap-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className={cn(
-                                  'text-foreground hover:bg-background/60 hover:text-foreground',
-                                  {
-                                    'text-muted-foreground/80 [&_svg]:text-transparent hover:[&_svg]:text-foreground':
-                                      rhfField.value !== 'true',
-                                    'hover:bg-transparent hover:text-foreground':
-                                      rhfField.value === 'true',
-                                  },
-                                )}
-                                onClick={() => setDefaultOption(option.id)}
-                              >
-                                <Check className={cn('size-3.5')} />
-                                기본 결제
-                              </Button>
-                            </Field>
-                          )}
-                        />
-                        {getValues('options').length > 1 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive disabled:text-muted-foreground"
-                            onClick={() => removeOption(index)}
-                            disabled={fields.length <= 1}
-                          >
-                            <Trash2Icon className="size-3.5" />
-                          </Button>
+                        {getValues('options').length > 1 ? (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={(props) => (
+                                <Button
+                                  {...props}
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-destructive hover:bg-destructive/10 hover:text-destructive disabled:text-muted-foreground"
+                                  onClick={() => removeOption(index)}
+                                  disabled={fields.length <= 1}
+                                >
+                                  <Trash2Icon className="size-3.5" />
+                                  삭제
+                                </Button>
+                              )}
+                            />
+                            <TooltipContent>{t.words.delete}</TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <div className="h-8" />
                         )}
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 gap-x-10 gap-y-4 md:grid-cols-2">
+                      {/* Price */}
                       <Controller
                         name={`options.${index}.price`}
                         control={control}
-                        rules={{
-                          validate: validatePrice,
-                        }}
+                        rules={{ required: ValidityStatus.VALUE_MISSING }}
                         render={({ field: rhfField, fieldState }) => (
                           <Field
                             className="max-w-full gap-1"
+                            validationMode="onBlur"
+                            validate={validatePrice}
                             name={rhfField.name}
                             invalid={fieldState.invalid}
                             touched={fieldState.isTouched}
@@ -302,33 +287,46 @@ export default function PaywallOptionsDialog({
                               {t.words.price}
                             </FieldLabel>
                             <FieldNumberInput
-                              {...({
-                                ref: rhfField.ref,
-                                name: rhfField.name,
-                                value: rhfField.value,
-                                onBlur: rhfField.onBlur,
-                              } as any)}
                               id={`paywall-price-${field.id}`}
+                              name={rhfField.name}
+                              ref={rhfField.ref}
+                              value={rhfField.value}
+                              onBlur={rhfField.onBlur}
+                              onValueChange={rhfField.onChange}
                               decimalScale={6}
                               inputMode="decimal"
                               placeholder="가격을 입력하세요"
-                              onValueChange={(values) => {
-                                rhfField.onChange(values.value);
-                              }}
                             />
-                            {fieldState.error?.message && (
-                              <FieldError>{fieldState.error.message}</FieldError>
-                            )}
+                            <FieldValidity>
+                              {(status) => {
+                                switch (status.error) {
+                                  case ValidityStatus.VALUE_MISSING:
+                                    return (
+                                      <FieldError className="text-sm">
+                                        {t.invalid.payment.valueMissing}
+                                      </FieldError>
+                                    );
+                                  case ValidityStatus.INVALID_NUMBER:
+                                  case ValidityStatus.TOO_SMALL:
+                                    return (
+                                      <FieldError className="text-sm">
+                                        {t.invalid.payment.invalidPrice}
+                                      </FieldError>
+                                    );
+                                  default:
+                                    return null;
+                                }
+                              }}
+                            </FieldValidity>
                           </Field>
                         )}
                       />
 
+                      {/* Token */}
                       <Controller
                         name={`options.${index}.token`}
                         control={control}
-                        rules={{
-                          required: '토큰을 선택해주세요.',
-                        }}
+                        rules={{ required: ValidityStatus.VALUE_MISSING }}
                         render={({ field: rhfField, fieldState }) => (
                           <Field
                             className="max-w-full gap-1"
@@ -382,12 +380,11 @@ export default function PaywallOptionsDialog({
                         )}
                       />
 
+                      {/* Network */}
                       <Controller
                         name={`options.${index}.network`}
                         control={control}
-                        rules={{
-                          required: '네트워크를 선택해주세요.',
-                        }}
+                        rules={{ required: ValidityStatus.VALUE_MISSING }}
                         render={({ field: rhfField, fieldState }) => (
                           <Field
                             className="max-w-full gap-1"
@@ -438,16 +435,17 @@ export default function PaywallOptionsDialog({
                     </div>
 
                     <div className="mt-4">
+                      {/* Pay To */}
                       <Controller
                         name={`options.${index}.payTo`}
                         control={control}
-                        rules={{
-                          validate: validatePayTo,
-                        }}
+                        rules={{ required: ValidityStatus.VALUE_MISSING }}
                         render={({ field: rhfField, fieldState }) => (
                           <Field
                             className="max-w-full gap-1"
                             name={rhfField.name}
+                            validationMode="onBlur"
+                            validate={validateAddress}
                             invalid={fieldState.invalid}
                             touched={fieldState.isTouched}
                             dirty={fieldState.isDirty}
@@ -469,9 +467,26 @@ export default function PaywallOptionsDialog({
                               placeholder={t.sideBar.feed.paywall.payToPlaceholder}
                               className="w-full"
                             />
-                            {fieldState.error?.message && (
-                              <FieldError>{fieldState.error.message}</FieldError>
-                            )}
+                            <FieldValidity>
+                              {(status) => {
+                                switch (status.error) {
+                                  case ValidityStatus.VALUE_MISSING:
+                                    return (
+                                      <FieldError className="text-sm">
+                                        {t.invalid.evm.valueMissing}
+                                      </FieldError>
+                                    );
+                                  case ValidityStatus.INVALID_ADDRESS:
+                                    return (
+                                      <FieldError className="text-sm">
+                                        {t.invalid.evm.invalid}
+                                      </FieldError>
+                                    );
+                                  default:
+                                    return null;
+                                }
+                              }}
+                            </FieldValidity>
                           </Field>
                         )}
                       />

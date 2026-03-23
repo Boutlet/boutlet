@@ -125,22 +125,9 @@ function toNumberInputValue(value: unknown): string | number | undefined {
   return typeof value === 'string' || typeof value === 'number' ? value : undefined;
 }
 
-interface FieldNumberInputProps extends Omit<
-  NumberInputProps,
-  | 'id'
-  | 'name'
-  | 'required'
-  | 'disabled'
-  | 'readOnly'
-  | 'value'
-  | 'defaultValue'
-  | 'onBlur'
-  | 'onFocus'
-  | 'onChange'
-  | 'aria-invalid'
-  | 'aria-describedby'
-> {
+interface FieldNumberInputProps extends NumberInputProps {
   containerClassName?: string;
+  ref?: React.Ref<HTMLInputElement>;
 }
 
 function FieldNumberInput({
