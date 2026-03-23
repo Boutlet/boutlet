@@ -1,3 +1,6 @@
+import type { PayableToken } from '../config';
+import type { Network } from '../network';
+
 export type PostDocumentV1 = {
   version: 1;
   blocks: PostBlock[];
@@ -164,13 +167,31 @@ export type VideoBlock = BlockBase & {
   controls?: boolean;
 };
 
-export type PaywallBlock = BlockBase & {
-  type: 'paywall';
-  key: string;
-  preview?: InlineNode[];
+export type PaywallOption = {
+  label?: string;
+  network: Network;
+  token: PayableToken;
+  price: string; // decimal string for editor input
+  payTo: string;
+  settlementMethod?: 'x402' | string;
+  isDefault?: boolean;
 };
 
-export type PostBlock =
+export type PaywallSalePolicy = {
+  limitedSaleEnabled?: boolean;
+  maxSupply?: number;
+  saleEndsAt?: string; // ISO datetime
+  reserveSeconds?: number;
+};
+
+export type PaywallConfig = {
+  title?: string;
+  description?: string;
+  sale?: PaywallSalePolicy;
+  options: PaywallOption[];
+};
+
+export type NonPaywallPostBlock =
   | ParagraphBlock
   | HeadingBlock
   | QuoteBlock
@@ -181,5 +202,13 @@ export type PostBlock =
   | DividerBlock
   | HtmlBlock
   | TableBlock
-  | EmbedBlock
-  | PaywallBlock;
+  | EmbedBlock;
+
+export type PaywallBlock = BlockBase & {
+  type: 'paywall';
+  key: string; // stable server-side paywall key
+  config: PaywallConfig;
+  children: NonPaywallPostBlock[];
+};
+
+export type PostBlock = NonPaywallPostBlock | PaywallBlock;

@@ -76,6 +76,7 @@ function SelectContent({
       <SelectPositioner
         sideOffset={sideOffset}
         alignItemWithTrigger={position === 'item-aligned'}
+        className="z-50"
       >
         <SelectScrollUpButton />
         <BaseSelect.Popup

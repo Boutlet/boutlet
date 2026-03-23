@@ -1,7 +1,16 @@
 import { Field as BaseField } from '@base-ui/react/field';
+import * as React from 'react';
 
 import { cn } from '~/lib/utils';
 
+import { NumberInput, type NumberInputProps } from './input';
+import {
+  Select,
+  SelectContent,
+  type SelectTrigger as _SelectTrigger,
+  SelectTrigger,
+  SelectValue,
+} from './select';
 import { Textarea } from './textarea';
 
 function Field({ className, ...props }: React.ComponentProps<typeof BaseField.Root>) {
@@ -107,7 +116,119 @@ function FieldTextarea({ ...props }: React.ComponentProps<typeof BaseField.Contr
   return (
     <BaseField.Control
       {...props}
-      render={(renderProps) => <Textarea {...renderProps} />}
+      render={(renderProps) => <Textarea {...(renderProps as any)} />}
+    />
+  );
+}
+
+function toNumberInputValue(value: unknown): string | number | undefined {
+  return typeof value === 'string' || typeof value === 'number' ? value : undefined;
+}
+
+interface FieldNumberInputProps extends Omit<
+  NumberInputProps,
+  | 'id'
+  | 'name'
+  | 'required'
+  | 'disabled'
+  | 'readOnly'
+  | 'value'
+  | 'defaultValue'
+  | 'onBlur'
+  | 'onFocus'
+  | 'onChange'
+  | 'aria-invalid'
+  | 'aria-describedby'
+> {
+  containerClassName?: string;
+}
+
+function FieldNumberInput({
+  containerClassName,
+  inputContainerClassName,
+  leadingIcon,
+  trailingIcon,
+  className,
+  ...props
+}: FieldNumberInputProps) {
+  return (
+    <BaseField.Control
+      render={(renderProps) => {
+        const inputProps = renderProps as any;
+
+        return (
+          <NumberInput
+            {...props}
+            {...inputProps}
+            value={toNumberInputValue(inputProps.value)}
+            defaultValue={toNumberInputValue(inputProps.defaultValue)}
+            inputContainerClassName={cn(
+              'w-full',
+              inputContainerClassName,
+              containerClassName,
+            )}
+            leadingIcon={leadingIcon}
+            trailingIcon={trailingIcon}
+            className={className}
+            ref={inputProps.ref}
+          />
+        );
+      }}
+    />
+  );
+}
+
+interface FieldSelectProps extends Omit<
+  React.ComponentProps<typeof Select>,
+  'name' | 'required' | 'disabled' | 'value' | 'defaultValue' | 'onValueChange'
+> {
+  placeholder?: React.ReactNode;
+  children: React.ReactNode;
+  triggerClassName?: string;
+  contentClassName?: string;
+  size?: 'sm' | 'default';
+  renderValue?: React.ReactNode;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string, event?: Event) => void;
+}
+
+function FieldSelect({
+  placeholder,
+  children,
+  triggerClassName,
+  contentClassName,
+  size = 'default',
+  renderValue,
+  value,
+  defaultValue,
+  onValueChange,
+  items,
+  ...props
+}: FieldSelectProps) {
+  return (
+    <BaseField.Control
+      render={(renderProps) => {
+        const controlProps = renderProps as any;
+        return (
+          <Select
+            {...controlProps}
+            {...props}
+            name={controlProps.name}
+            required={controlProps.required}
+            disabled={controlProps.disabled}
+            value={value ?? controlProps.value}
+            defaultValue={defaultValue ?? controlProps.defaultValue}
+            onValueChange={onValueChange as any}
+            items={items}
+          >
+            <SelectTrigger size={size} className={cn('w-full', triggerClassName)}>
+              {renderValue ?? <SelectValue placeholder={placeholder} />}
+            </SelectTrigger>
+            <SelectContent className={contentClassName}>{children}</SelectContent>
+          </Select>
+        );
+      }}
     />
   );
 }
@@ -118,6 +239,8 @@ export {
   FieldError,
   FieldInput,
   FieldLabel,
+  FieldNumberInput,
+  FieldSelect,
   FieldTextarea,
   FieldValidity,
 };

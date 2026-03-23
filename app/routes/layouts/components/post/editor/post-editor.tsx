@@ -42,6 +42,8 @@ import CancelEditPostAlert from './components/cancel-edit-post-alert';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
+import { PaywallBlockSpec } from './components/paywall/paywall-block';
+import { insertPaywallItem } from './components/paywall/paywall-item';
 import { useImageUpload } from './hooks/use-image-upload';
 import { usePostMentionItems } from './hooks/use-post-mention-items';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
@@ -77,8 +79,7 @@ const schema = BlockNoteSchema.create({
       allowToggleHeadings: false,
       levels: [1, 2, 3, 4, 5, 6],
     }),
-    // 페이월 블록
-    // paywall: PaywallBlockSpec(),
+    paywall: PaywallBlockSpec(),
   },
   inlineContentSpecs: {
     ...remainingInlineContentSpecs,
@@ -383,7 +384,13 @@ export default function PostEditor({
           <SuggestionMenuController
             triggerCharacter="/"
             getItems={async (query) =>
-              filterSuggestionItems(getDefaultReactSlashMenuItems(editor), query)
+              filterSuggestionItems(
+                [
+                  ...getDefaultReactSlashMenuItems(editor),
+                  insertPaywallItem(editor as any, language),
+                ],
+                query,
+              )
             }
           />
           {/* 멘션(@) 메뉴 */}

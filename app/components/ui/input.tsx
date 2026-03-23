@@ -128,21 +128,12 @@ type NumberInputCoreProps = Omit<
   | 'valueIsNumericString'
 >;
 
-/**
- * Input과 동일한 UI/스타일 + react-number-format 래핑
- */
 export interface NumberInputProps extends NumberInputCoreProps {
   inputContainerClassName?: string;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
-
-  /** Input과 동일하게 className을 input에 적용 */
   className?: string;
-
-  /** 숫자 값 (string/number 모두 허용) */
   value?: NumberInputValue;
-
-  /** react-number-format 주요 옵션 */
   thousandSeparator?: boolean | string;
   decimalScale?: number;
   fixedDecimalScale?: boolean;
@@ -151,20 +142,7 @@ export interface NumberInputProps extends NumberInputCoreProps {
   prefix?: string;
   suffix?: string;
   valueIsNumericString?: boolean;
-
-  /**
-   * 원하면 부모가 숫자/원문/포맷 값을 동시에 받을 수 있게 노출
-   * - values.value: 콤마 없는 string
-   * - values.floatValue: number | undefined
-   * - values.formattedValue: 표시 문자열
-   */
   onValueChange?: NumericFormatProps['onValueChange'];
-
-  /**
-   * 기존 input onChange 패턴이 필요한 경우를 위해 제공
-   * (react-number-format은 실제 input change를 내부에서 처리하므로
-   *  onValueChange를 쓰는 걸 권장)
-   */
   onChange?: React.ChangeEventHandler<HTMLInputElement>;
 }
 
@@ -175,11 +153,9 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       className,
       leadingIcon,
       trailingIcon,
-
       value,
       onValueChange,
       onChange,
-
       thousandSeparator = ',',
       decimalScale,
       fixedDecimalScale,
@@ -188,7 +164,6 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
       prefix,
       suffix,
       valueIsNumericString,
-
       ...props
     },
     ref,
@@ -231,15 +206,9 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           onValueChange={(values, sourceInfo) => {
             onValueChange?.(values, sourceInfo);
           }}
-          /**
-           * 필요 시 기존 input onChange도 함께 받을 수 있게 브릿지
-           * (권장: onValueChange 사용)
-           */
           onChange={onChange as any}
-          // inputMode는 숫자 키보드 UX에 도움
           inputMode={decimalScale != null ? 'decimal' : 'numeric'}
         />
-
         {trailingIcon && (
           <span
             data-slot="input-trailing-icon"

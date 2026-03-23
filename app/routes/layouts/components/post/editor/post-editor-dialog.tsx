@@ -21,7 +21,7 @@ export default function PostEditorDialog({
           e.stopPropagation();
         }}
         showCloseButton={false}
-        className={cn('w-full max-w-lg p-0', className)}
+        className={cn('w-full max-w-199.5! p-0', className)}
       >
         {children}
       </DialogContent>
