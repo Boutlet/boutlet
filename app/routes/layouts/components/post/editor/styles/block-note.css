@@ -37,6 +37,12 @@
   --bn-colors-highlights-purple-text: var(--color-purple-600);
   --bn-colors-highlights-pink-text: var(--color-pink-500);
 
+  --bn-colors-paywall-background: color-mix(
+    in oklab,
+    var(--color-secondary) 80%,
+    transparent
+  );
+
   .dark & {
     --bn-colors-shadow: transparent;
 
@@ -49,6 +55,12 @@
     --bn-colors-highlights-blue-text: var(--color-blue-400);
     --bn-colors-highlights-purple-text: var(--color-purple-400);
     --bn-colors-highlights-pink-text: var(--color-pink-400);
+
+    --bn-colors-paywall-background: color-mix(
+      in oklab,
+      var(--color-accent) 80%,
+      transparent
+    );
   }
 
   & a {

@@ -23,7 +23,7 @@ import { SelectItem } from '~/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
-import { cn } from '~/lib/utils';
+import { cn, interpolate } from '~/lib/utils';
 
 import type { PaywallOptionItem } from './paywall-block';
 
@@ -45,7 +45,7 @@ function createDefaultOption(nextIndex = 0): PaywallOptionItem {
     optionLabel: '',
     network: Network.BASE,
     token: PayableToken.USDC,
-    price: '123',
+    price: '',
     payTo: '',
     settlementMethod: 'x402',
     isDefault: nextIndex === 0 ? 'true' : 'false',
@@ -156,7 +156,7 @@ export default function PaywallOptionsDialog({
     const current = getValues('options');
     if (current.length >= MAX_OPTIONS) {
       toast.add({
-        title: '결제 옵션은 최대 3개까지 추가할 수 있습니다.',
+        title: interpolate(t.sideBar.feed.post.upToOptions, { number: MAX_OPTIONS }),
         type: 'warning',
       });
       return;
@@ -188,7 +188,7 @@ export default function PaywallOptionsDialog({
 
   const onInvalid = () => {
     toast.add({
-      title: '입력값을 확인해주세요.',
+      title: t.sideBar.feed.post.invalidSubmission,
       type: 'warning',
     });
   };
@@ -205,7 +205,9 @@ export default function PaywallOptionsDialog({
         <form onSubmit={handleSubmit(onValid, onInvalid)} className="flex flex-col">
           <div className="flex items-center justify-between gap-4 border-b px-4 py-3">
             <div>
-              <h3 className="text-lg font-semibold">결제 옵션 설정</h3>
+              <h3 className="text-lg font-semibold">
+                {t.sideBar.feed.post.paymentOptions}
+              </h3>
             </div>
 
             <div className="flex gap-3">
@@ -218,7 +220,7 @@ export default function PaywallOptionsDialog({
                 {t.words.cancel}
               </Button>
               <Button type="submit" className="px-4 text-[15px]">
-                저장
+                {t.words.save}
               </Button>
             </div>
           </div>
@@ -230,11 +232,13 @@ export default function PaywallOptionsDialog({
                 return (
                   <div
                     key={field.formKey}
-                    className="rounded-xl border bg-secondary p-4 pb-5"
+                    className="rounded-xl border bg-secondary/80 p-4 pb-5 dark:bg-accent/80"
                   >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div className="mt-1 flex items-center gap-1 text-[15px] font-semibold text-foreground">
-                        결제 옵션 {index + 1}
+                        {interpolate(t.sideBar.feed.post.optionNumber, {
+                          number: index + 1,
+                        })}
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -252,7 +256,7 @@ export default function PaywallOptionsDialog({
                                   disabled={fields.length <= 1}
                                 >
                                   <Trash2Icon className="size-3.5" />
-                                  삭제
+                                  {t.words.delete}
                                 </Button>
                               )}
                             />
@@ -292,10 +296,12 @@ export default function PaywallOptionsDialog({
                               ref={rhfField.ref}
                               value={rhfField.value}
                               onBlur={rhfField.onBlur}
-                              onValueChange={rhfField.onChange}
+                              onValueChange={({ floatValue }) =>
+                                rhfField.onChange(floatValue.toString())
+                              }
                               decimalScale={6}
                               inputMode="decimal"
-                              placeholder="가격을 입력하세요"
+                              placeholder={t.sideBar.feed.post.writePrice}
                             />
                             <FieldValidity>
                               {(status) => {
@@ -341,7 +347,7 @@ export default function PaywallOptionsDialog({
                               onValueChange={(value) => {
                                 rhfField.onChange(value as PayableToken);
                               }}
-                              placeholder="토큰 선택"
+                              placeholder={t.sideBar.feed.post.selectToken}
                               renderValue={
                                 <div className="flex items-center gap-2">
                                   <CryptoIcon
@@ -399,7 +405,7 @@ export default function PaywallOptionsDialog({
                               onValueChange={(value) => {
                                 rhfField.onChange(value as Network);
                               }}
-                              placeholder="네트워크 선택"
+                              placeholder={t.sideBar.feed.post.selectNetwork}
                               renderValue={
                                 <div className="flex items-center gap-2">
                                   <NetworkIcon
@@ -427,7 +433,9 @@ export default function PaywallOptionsDialog({
                       />
 
                       <Field className="max-w-full gap-1">
-                        <FieldLabel className="text-sm">결제 방식</FieldLabel>
+                        <FieldLabel className="text-sm">
+                          {t.sideBar.feed.post.paymentMethod}
+                        </FieldLabel>
                         <div className="flex h-9 items-center px-1 text-sm font-medium">
                           x402
                         </div>
@@ -502,7 +510,7 @@ export default function PaywallOptionsDialog({
                 className="-mt-1 rounded-xl"
               >
                 <PlusIcon className="size-4" />
-                옵션 추가
+                {t.sideBar.feed.post.addOptions}
               </Button>
             </div>
           </div>

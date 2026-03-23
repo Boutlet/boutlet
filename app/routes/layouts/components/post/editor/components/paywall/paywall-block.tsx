@@ -150,7 +150,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
 
       return (
         <ToggleWrapper block={block} editor={editor}>
-          <div className="w-full rounded-xl border border-(--bn-colors-border) bg-(--bn-colors-accent-background) p-3">
+          <div className="w-full rounded-xl border border-(--bn-colors-border) bg-(--bn-colors-paywall-background) p-3">
             <div className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

@@ -135,6 +135,8 @@ function FieldNumberInput({
   inputContainerClassName,
   leadingIcon,
   trailingIcon,
+  value,
+  defaultValue,
   className,
   ...props
 }: FieldNumberInputProps) {
@@ -147,8 +149,8 @@ function FieldNumberInput({
           <NumberInput
             {...props}
             {...inputProps}
-            value={toNumberInputValue(inputProps.value)}
-            defaultValue={toNumberInputValue(inputProps.defaultValue)}
+            value={toNumberInputValue(value)}
+            defaultValue={toNumberInputValue(defaultValue)}
             inputContainerClassName={cn(
               'w-full',
               inputContainerClassName,
