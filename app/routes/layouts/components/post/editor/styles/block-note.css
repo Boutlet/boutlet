@@ -43,6 +43,14 @@
     transparent
   );
 
+  --bn-colors-primary-background: var(--color-primary);
+  --bn-colors-primary-background-hover: color-mix(
+    in oklab,
+    var(--color-primary) 90%,
+    transparent
+  );
+  --bn-colors-primary-text: var(--color-primary-foreground);
+
   .dark & {
     --bn-colors-shadow: transparent;
 
@@ -61,6 +69,14 @@
       var(--color-accent) 80%,
       transparent
     );
+
+    --bn-colors-primary-background: color-mix(
+      in oklab,
+      var(--color-primary) 90%,
+      transparent
+    );
+    --bn-colors-primary-background-hover: var(--color-primary);
+    --bn-colors-primary-text: var(--color-primary-foreground);
   }
 
   & a {

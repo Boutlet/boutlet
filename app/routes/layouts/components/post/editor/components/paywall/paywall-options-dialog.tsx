@@ -20,7 +20,6 @@ import {
 } from '~/components/ui/field';
 import NetworkIcon from '~/components/ui/network-icon';
 import { SelectItem } from '~/components/ui/select';
-import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { cn, interpolate } from '~/lib/utils';
@@ -156,7 +155,7 @@ export default function PaywallOptionsDialog({
     const current = getValues('options');
     if (current.length >= MAX_OPTIONS) {
       toast.add({
-        title: interpolate(t.sideBar.feed.post.upToOptions, { number: MAX_OPTIONS }),
+        title: interpolate(t.sideBar.feed.paywall.upToOptions, { number: MAX_OPTIONS }),
         type: 'warning',
       });
       return;
@@ -188,7 +187,7 @@ export default function PaywallOptionsDialog({
 
   const onInvalid = () => {
     toast.add({
-      title: t.sideBar.feed.post.invalidSubmission,
+      title: t.sideBar.feed.paywall.invalidSubmission,
       type: 'warning',
     });
   };
@@ -206,7 +205,7 @@ export default function PaywallOptionsDialog({
           <div className="flex items-center justify-between gap-4 border-b px-4 py-3">
             <div>
               <h3 className="text-lg font-semibold">
-                {t.sideBar.feed.post.paymentOptions}
+                {t.sideBar.feed.paywall.paymentOptions}
               </h3>
             </div>
 
@@ -236,32 +235,24 @@ export default function PaywallOptionsDialog({
                   >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div className="mt-1 flex items-center gap-1 text-[15px] font-semibold text-foreground">
-                        {interpolate(t.sideBar.feed.post.optionNumber, {
+                        {interpolate(t.sideBar.feed.paywall.optionNumber, {
                           number: index + 1,
                         })}
                       </div>
 
                       <div className="flex items-center gap-2">
                         {getValues('options').length > 1 ? (
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={(props) => (
-                                <Button
-                                  {...props}
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-destructive hover:bg-destructive/10 hover:text-destructive disabled:text-muted-foreground"
-                                  onClick={() => removeOption(index)}
-                                  disabled={fields.length <= 1}
-                                >
-                                  <Trash2Icon className="size-3.5" />
-                                  {t.words.delete}
-                                </Button>
-                              )}
-                            />
-                            <TooltipContent>{t.words.delete}</TooltipContent>
-                          </Tooltip>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive disabled:text-muted-foreground"
+                            onClick={() => removeOption(index)}
+                            disabled={fields.length <= 1}
+                          >
+                            <Trash2Icon className="size-3.5" />
+                            {t.words.delete}
+                          </Button>
                         ) : (
                           <div className="h-8" />
                         )}
@@ -301,7 +292,7 @@ export default function PaywallOptionsDialog({
                               }
                               decimalScale={6}
                               inputMode="decimal"
-                              placeholder={t.sideBar.feed.post.writePrice}
+                              placeholder={t.sideBar.feed.paywall.writePrice}
                             />
                             <FieldValidity>
                               {(status) => {
@@ -347,7 +338,7 @@ export default function PaywallOptionsDialog({
                               onValueChange={(value) => {
                                 rhfField.onChange(value as PayableToken);
                               }}
-                              placeholder={t.sideBar.feed.post.selectToken}
+                              placeholder={t.sideBar.feed.paywall.selectToken}
                               renderValue={
                                 <div className="flex items-center gap-2">
                                   <CryptoIcon
@@ -405,7 +396,7 @@ export default function PaywallOptionsDialog({
                               onValueChange={(value) => {
                                 rhfField.onChange(value as Network);
                               }}
-                              placeholder={t.sideBar.feed.post.selectNetwork}
+                              placeholder={t.sideBar.feed.paywall.selectNetwork}
                               renderValue={
                                 <div className="flex items-center gap-2">
                                   <NetworkIcon
@@ -434,7 +425,7 @@ export default function PaywallOptionsDialog({
 
                       <Field className="max-w-full gap-1">
                         <FieldLabel className="text-sm">
-                          {t.sideBar.feed.post.paymentMethod}
+                          {t.sideBar.feed.paywall.paymentMethod}
                         </FieldLabel>
                         <div className="flex h-9 items-center px-1 text-sm font-medium">
                           x402
@@ -510,7 +501,7 @@ export default function PaywallOptionsDialog({
                 className="-mt-1 rounded-xl"
               >
                 <PlusIcon className="size-4" />
-                {t.sideBar.feed.post.addOptions}
+                {t.sideBar.feed.paywall.addOptions}
               </Button>
             </div>
           </div>

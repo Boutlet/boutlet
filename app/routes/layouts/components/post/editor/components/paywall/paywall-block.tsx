@@ -1,15 +1,14 @@
 /* eslint-disable react-hooks/rules-of-hooks */
 import { defaultProps } from '@blocknote/core';
 import { createReactBlockSpec, ToggleWrapper } from '@blocknote/react';
-import { Settings2Icon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { PayableToken } from '~/common/config';
 import { Network } from '~/common/network';
+import SettingsAdjust from '~/components/svg/settings-adjust.svg?react';
 import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
-import NetworkIcon from '~/components/ui/network-icon';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 
 import PaywallOptionsDialog from './paywall-options-dialog';
@@ -139,14 +138,21 @@ export const PaywallBlockSpec = createReactBlockSpec(
       const defaultOption =
         options.find((option) => option.isDefault === 'true') ?? options[0];
 
-      const optionsSummary =
-        options.length === 1
-          ? '1 option configured'
-          : `${options.length} options configured`;
+      const invalidOptions = options.some(
+        (option) =>
+          option.price === '' || option.payTo === '' || !option.network || !option.token,
+      );
 
-      const defaultLabel = defaultOption?.optionLabel
-        ? defaultOption.optionLabel
-        : `${defaultOption?.network ?? Network.BASE} ${defaultOption?.token ?? PayableToken.USDC}`;
+      const isInitialOpenedOptionsDialog = useRef(false);
+      useLayoutEffect(() => {
+        if (
+          !isInitialOpenedOptionsDialog.current &&
+          (options.length === 0 || invalidOptions)
+        ) {
+          setOptionsDialogOpen(true);
+          isInitialOpenedOptionsDialog.current = true;
+        }
+      }, [options, invalidOptions]);
 
       return (
         <ToggleWrapper block={block} editor={editor}>
@@ -154,29 +160,45 @@ export const PaywallBlockSpec = createReactBlockSpec(
             <div className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold">Paywall</div>
+                  {invalidOptions ? (
+                    <div className="text-[15px] text-warning">
+                      ⚠️ 결제 옵션이 아직 설정되지 않았습니다.
+                    </div>
+                  ) : (
+                    <div className="text-[15px] font-semibold text-[--bn-colors-text]">
+                      <span>{defaultOption.price}</span>
+                      <span className="ml-1">{defaultOption.token}</span>
+                      {options.length > 1 && (
+                        <span className="ml-2 text-xs font-medium text-muted-foreground!">
+                          ({options.length}개의 결제 옵션)
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <div className="mt-0.5 text-xs text-muted-foreground">
-                    {t.sideBar.feed.paywall.paywallDescription}
+                    {invalidOptions
+                      ? '우측 "결제 옵션 설정" 버튼을 눌러 결제 옵션을 설정하세요.'
+                      : t.sideBar.feed.paywall.paywallDescription}
                   </div>
                 </div>
 
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
+                  size="md"
+                  variant="pure"
+                  className="border-(--bn-colors-border) bg-(--bn-colors-primary-background)! text-(--bn-colors-primary-text)! hover:bg-(--bn-colors-primary-background-hover)! focus-visible:ring-(--bn-colors-primary-background)! data-[state=open]:bg-(--bn-colors-primary-background-hover)!"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     setOptionsDialogOpen(true);
                   }}
                 >
-                  <Settings2Icon className="size-4" />
-                  결제 옵션 설정
+                  <SettingsAdjust className="size-4" />
+                  {t.sideBar.feed.paywall.paymentOptions}
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3">
                 <div className="flex items-center gap-2">
                   <Label htmlFor={`${block.id}-title`} className="min-w-16 shrink-0">
                     {t.sideBar.feed.paywall.paywallTitle}
@@ -221,7 +243,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                 </div>
               </div>
 
-              <div className="rounded-lg border border-(--bn-colors-border) bg-(--bn-colors-background) px-3 py-2.5">
+              {/* <div className="rounded-lg border border-(--bn-colors-border) bg-(--bn-colors-background) px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                   <div className="inline-flex items-center gap-1.5 font-medium">
                     <NetworkIcon
@@ -248,7 +270,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                     default payTo not set
                   </div>
                 )}
-              </div>
+              </div> */}
             </div>
           </div>
 
