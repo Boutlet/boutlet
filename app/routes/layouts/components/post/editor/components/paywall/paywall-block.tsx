@@ -10,6 +10,7 @@ import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { interpolate } from '~/lib/utils';
 
 import PaywallOptionsDialog from './paywall-options-dialog';
 
@@ -162,7 +163,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                 <div className="min-w-0">
                   {invalidOptions ? (
                     <div className="text-[15px] text-warning">
-                      ⚠️ 결제 옵션이 아직 설정되지 않았습니다.
+                      {t.sideBar.feed.paywall.noPaymentOptions}
                     </div>
                   ) : (
                     <div className="text-[15px] font-semibold text-[--bn-colors-text]">
@@ -170,14 +171,18 @@ export const PaywallBlockSpec = createReactBlockSpec(
                       <span className="ml-1">{defaultOption.token}</span>
                       {options.length > 1 && (
                         <span className="ml-2 text-xs font-medium text-muted-foreground!">
-                          ({options.length}개의 결제 옵션)
+                          (
+                          {interpolate(t.sideBar.feed.paywall.optionsCount, {
+                            count: options.length,
+                          })}
+                          )
                         </span>
                       )}
                     </div>
                   )}
                   <div className="mt-0.5 text-xs text-muted-foreground">
                     {invalidOptions
-                      ? '"결제 옵션 설정" 버튼을 눌러 결제 옵션을 설정하세요.'
+                      ? t.sideBar.feed.paywall.clickPaymentOption
                       : t.sideBar.feed.paywall.paywallDescription}
                   </div>
                 </div>
@@ -199,7 +204,8 @@ export const PaywallBlockSpec = createReactBlockSpec(
               </div>
 
               <div className="grid grid-cols-1 gap-3">
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                {/* Title */}
+                <div className="flex flex-col gap-2 md:flex-row">
                   <Label htmlFor={`${block.id}-title`} className="min-w-16 shrink-0">
                     {t.sideBar.feed.paywall.paywallTitle}
                   </Label>
@@ -219,7 +225,8 @@ export const PaywallBlockSpec = createReactBlockSpec(
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                {/* Description */}
+                <div className="flex flex-col gap-2 md:flex-row">
                   <Label
                     htmlFor={`${block.id}-description`}
                     className="min-w-16 shrink-0"
@@ -242,35 +249,6 @@ export const PaywallBlockSpec = createReactBlockSpec(
                   />
                 </div>
               </div>
-
-              {/* <div className="rounded-lg border border-(--bn-colors-border) bg-(--bn-colors-background) px-3 py-2.5">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <div className="inline-flex items-center gap-1.5 font-medium">
-                    <NetworkIcon
-                      network={defaultOption?.network ?? Network.BASE}
-                      className="size-4"
-                    />
-                    <span>{defaultLabel}</span>
-                  </div>
-
-                  <div className="text-muted-foreground">
-                    {defaultOption?.price || '1'}{' '}
-                    {defaultOption?.token || PayableToken.USDC}
-                  </div>
-
-                  <div className="text-xs text-muted-foreground">{optionsSummary}</div>
-                </div>
-
-                {defaultOption?.payTo ? (
-                  <div className="mt-1.5 truncate text-xs text-muted-foreground">
-                    default payTo: {defaultOption.payTo}
-                  </div>
-                ) : (
-                  <div className="mt-1.5 text-xs text-muted-foreground">
-                    default payTo not set
-                  </div>
-                )}
-              </div> */}
             </div>
           </div>
 
