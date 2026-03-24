@@ -373,7 +373,7 @@ export default function PostEditor({
       </div>
 
       {/* 에디터 바디 */}
-      <div className="min-h-0 flex-1 overflow-auto px-2 py-3">
+      <div className="min-h-0 flex-1 overflow-auto px-0 py-3 md:px-2">
         <BlockNoteView
           editor={editor}
           slashMenu={false}

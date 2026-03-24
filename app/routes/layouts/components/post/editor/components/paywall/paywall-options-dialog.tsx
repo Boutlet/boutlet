@@ -224,7 +224,7 @@ export default function PaywallOptionsDialog({
             </div>
           </div>
 
-          <div className="max-h-[80vh] overflow-y-auto px-14 py-4">
+          <div className="max-h-[80vh] overflow-y-auto px-4 py-4 md:px-14">
             <div className="flex flex-col gap-6 pt-4 pb-6">
               {fields.map((field, index) => {
                 const option = watchedOptions?.[index] ?? field;

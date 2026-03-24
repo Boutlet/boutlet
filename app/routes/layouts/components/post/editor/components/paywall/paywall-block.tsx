@@ -158,7 +158,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
         <ToggleWrapper block={block} editor={editor}>
           <div className="w-full rounded-xl border border-(--bn-colors-border) bg-(--bn-colors-paywall-background) p-3">
             <div className="flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col items-start justify-between gap-3 md:flex-row">
                 <div className="min-w-0">
                   {invalidOptions ? (
                     <div className="text-[15px] text-warning">
@@ -177,7 +177,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                   )}
                   <div className="mt-0.5 text-xs text-muted-foreground">
                     {invalidOptions
-                      ? '우측 "결제 옵션 설정" 버튼을 눌러 결제 옵션을 설정하세요.'
+                      ? '"결제 옵션 설정" 버튼을 눌러 결제 옵션을 설정하세요.'
                       : t.sideBar.feed.paywall.paywallDescription}
                   </div>
                 </div>
@@ -199,7 +199,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
               </div>
 
               <div className="grid grid-cols-1 gap-3">
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   <Label htmlFor={`${block.id}-title`} className="min-w-16 shrink-0">
                     {t.sideBar.feed.paywall.paywallTitle}
                   </Label>
@@ -219,7 +219,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                   />
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                   <Label
                     htmlFor={`${block.id}-description`}
                     className="min-w-16 shrink-0"
