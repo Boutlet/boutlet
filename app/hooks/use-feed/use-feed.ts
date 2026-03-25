@@ -2,7 +2,10 @@
 import { useEffect, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import type {
+  RenderFilesById,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -22,9 +25,8 @@ export default function useFeed() {
           if (postsInitialized.current || !data.items) return;
           store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
-          if (data.filesById) {
-            store.addFilesById(data.filesById as RenderFilesById);
-          }
+          store.addFilesById(data.filesById);
+          store.setPaywallsByPostId(data.paywallsByPostId);
         })
         .catch((error) => console.error(error))
         .finally(() => {
@@ -37,9 +39,8 @@ export default function useFeed() {
   useEffect(() => {
     if (postDetails && store.post?.id !== postDetails.post?.id) {
       store.setPost(postDetails.post as any as SafePost);
-      if (postDetails.filesById) {
-        store.addFilesById(postDetails.filesById as RenderFilesById);
-      }
+      store.addFilesById(postDetails.filesById as RenderFilesById);
+      store.setPaywallsByKey(postDetails.paywallsByKey as RenderPaywallsByKey);
     }
   }, [postDetails]);
 

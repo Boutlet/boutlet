@@ -15,6 +15,7 @@ import type { PostBlockRendererProps } from './types/post-renderer.types';
 export function PostBlockRenderer({
   block,
   filesById,
+  paywallsByKey,
   imageMaxHeight,
   clampEnabled,
   clampTableMaxHeight,
@@ -72,7 +73,13 @@ export function PostBlockRenderer({
       return <PostVideoBlock block={block} filesById={filesById} className={className} />;
 
     case 'paywall':
-      return <PostPaywallBlock block={block} className={className} />;
+      return (
+        <PostPaywallBlock
+          paywallBlock={block}
+          paywall={paywallsByKey?.[block.key]}
+          className={className}
+        />
+      );
 
     default:
       return null;

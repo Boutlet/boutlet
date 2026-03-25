@@ -1,8 +1,10 @@
 import type {
   InlineNode,
+  PaywallBlock,
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
+import type { DraftBundlePaywall } from '~/lib/api/posts/types/post.types';
 
 import type { ClampBlockWeights } from '../utils/post-document-clamp';
 
@@ -44,10 +46,26 @@ export interface RenderFile {
 }
 
 export type RenderFilesById = Record<string, RenderFile>;
+export type RenderPaywallsByKey = Record<string, DraftBundlePaywall>;
+
+export type RenderUnit =
+  | {
+      kind: 'block';
+      id: string;
+      block: PostBlock;
+    }
+  | {
+      kind: 'paywall-group';
+      id: string;
+      paywallBlock: PaywallBlock;
+      paywall: DraftBundlePaywall;
+      children: PostBlock[];
+    };
 
 export interface PostBlockRendererProps {
   block: PostBlock;
   filesById?: RenderFilesById;
+  paywallsByKey?: RenderPaywallsByKey;
   imageMaxHeight?: number;
   clampEnabled?: boolean;
   clampTableMaxHeight?: number;
@@ -58,6 +76,7 @@ export interface PostBlockRendererProps {
 export interface PostDocumentRendererProps {
   document: PostDocumentV1;
   filesById?: RenderFilesById;
+  paywallsByKey?: RenderPaywallsByKey;
   imageMaxHeight?: number;
   onImageFullscreen?: (url: string) => void;
   clampEnabled?: boolean;

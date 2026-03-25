@@ -9,7 +9,10 @@ import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
-import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import type {
+  RenderFilesById,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 import PostActions from './post-actions/post-actions';
 import PostMore from './post-actions/post-more';
@@ -17,6 +20,7 @@ import PostMore from './post-actions/post-more';
 interface Props {
   post: SafePost;
   filesById: RenderFilesById;
+  paywallsByKey: RenderPaywallsByKey;
   onClick: (post: SafePost) => void;
   onCommentClick: (post: SafePost) => void;
   onImageClick: (url: string) => void;
@@ -26,6 +30,7 @@ interface Props {
 export default function FeedPostItem({
   post,
   filesById,
+  paywallsByKey,
   onClick,
   onCommentClick,
   onImageClick,
@@ -106,6 +111,7 @@ export default function FeedPostItem({
             key={post.id}
             document={post.document.structure}
             filesById={filesById}
+            paywallsByKey={paywallsByKey}
             imageMaxHeight={420}
             onImageFullscreen={onImageClick}
             clampEnabled

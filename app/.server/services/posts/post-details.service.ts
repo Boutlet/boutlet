@@ -1,7 +1,9 @@
 import { prisma } from '~/.server/db/prisma/prisma';
-import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 
-import { collectFileIdsFromStructure } from './utils/collect-file-ids';
+import {
+  buildPaywallsByKey,
+  collectAllFileIdsFromPost,
+} from './utils/build-post-paywall-bundle';
 
 export const findPostDetails = async (postId: string) => {
   const post = await prisma.post.findUnique({
@@ -20,6 +22,19 @@ export const findPostDetails = async (postId: string) => {
         },
       },
       document: true,
+      paywalls: {
+        where: {
+          status: {
+            not: 'DELETED',
+          },
+        },
+        orderBy: [{ createdAt: 'asc' }],
+        include: {
+          options: {
+            orderBy: [{ createdAt: 'asc' }],
+          },
+        },
+      },
       reactions: {
         select: {
           userId: true,
@@ -29,9 +44,7 @@ export const findPostDetails = async (postId: string) => {
     },
   });
 
-  const fileIds = collectFileIdsFromStructure(
-    (post as any).document?.structure as PostDocumentV1 | null,
-  );
+  const fileIds = post ? collectAllFileIdsFromPost(post as any) : [];
 
   const files =
     fileIds.length > 0
@@ -50,9 +63,11 @@ export const findPostDetails = async (postId: string) => {
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
+  const paywallsByKey = post ? buildPaywallsByKey(post as any) : {};
 
   return {
     post,
     filesById,
+    paywallsByKey,
   };
 };

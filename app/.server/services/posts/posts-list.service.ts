@@ -2,9 +2,11 @@ import { PostStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
-import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 
-import { collectFileIdsFromStructure } from './utils/collect-file-ids';
+import {
+  buildPaywallsByPostId,
+  collectAllFileIdsFromPosts,
+} from './utils/build-post-paywall-bundle';
 
 interface SearchPostsListArgs {
   authorId?: string;
@@ -49,6 +51,19 @@ export const searchPostsList = async ({
         },
       },
       document: true,
+      paywalls: {
+        where: {
+          status: {
+            not: 'DELETED',
+          },
+        },
+        orderBy: [{ createdAt: 'asc' }],
+        include: {
+          options: {
+            orderBy: [{ createdAt: 'asc' }],
+          },
+        },
+      },
       reactions: {
         select: {
           userId: true,
@@ -61,15 +76,7 @@ export const searchPostsList = async ({
     cursor,
   });
 
-  const fileIds = [
-    ...new Set(
-      result.items.flatMap((post) =>
-        collectFileIdsFromStructure(
-          (post as any).document?.structure as PostDocumentV1 | null,
-        ),
-      ),
-    ),
-  ];
+  const fileIds = collectAllFileIdsFromPosts(result.items as any);
 
   const files =
     fileIds.length > 0
@@ -88,9 +95,11 @@ export const searchPostsList = async ({
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
+  const paywallsByPostId = buildPaywallsByPostId(result.items as any);
 
   return {
     ...result,
     filesById,
+    paywallsByPostId,
   };
 };

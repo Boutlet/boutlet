@@ -1,0 +1,139 @@
+import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type { DraftBundlePaywall } from '~/lib/api/posts/types/post.types';
+
+import { collectFileIdsFromStructure } from './collect-file-ids';
+
+type PostWithPaywalls = {
+  id: string;
+  document?: {
+    structure?: unknown | null;
+  } | null;
+  paywalls?: Array<{
+    id: string;
+    postId: string;
+    key: string;
+    title: string | null;
+    description: string | null;
+    preview: unknown | null;
+    structure: unknown;
+    markdown: string;
+    contentHash: string;
+    limitedSaleEnabled: boolean;
+    maxSupply: number | null;
+    saleEndsAt: Date | null;
+    reserveSeconds: number | null;
+    status: string;
+    blockCount: number | null;
+    purchaseCount: number;
+    lastPurchasedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    options: Array<{
+      id: string;
+      paywallId: string;
+      label: string | null;
+      network: string;
+      caip: string;
+      chainId: number | null;
+      tokenSymbol: string;
+      tokenAddress: string | null;
+      tokenDecimals: number;
+      priceDisplay: string;
+      priceAtomic: bigint;
+      payTo: string;
+      settlementMethod: string | null;
+      isActive: boolean;
+      isDefault: boolean;
+    }>;
+  }>;
+};
+
+export function buildPaywallsByKey(
+  post: PostWithPaywalls | null | undefined,
+): Record<string, DraftBundlePaywall> {
+  if (!post?.paywalls?.length) return {};
+
+  return Object.fromEntries(
+    post.paywalls.map((paywall) => [
+      paywall.key,
+      {
+        id: paywall.id,
+        postId: paywall.postId,
+        key: paywall.key,
+        title: paywall.title,
+        description: paywall.description,
+        preview: paywall.preview,
+        structure: paywall.structure as PostDocumentV1,
+        markdown: paywall.markdown,
+        contentHash: paywall.contentHash,
+        limitedSaleEnabled: paywall.limitedSaleEnabled,
+        maxSupply: paywall.maxSupply,
+        saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
+        reserveSeconds: paywall.reserveSeconds,
+        status: paywall.status,
+        blockCount: paywall.blockCount,
+        purchaseCount: paywall.purchaseCount,
+        lastPurchasedAt: paywall.lastPurchasedAt
+          ? paywall.lastPurchasedAt.toISOString()
+          : null,
+        createdAt: paywall.createdAt.toISOString(),
+        updatedAt: paywall.updatedAt.toISOString(),
+        options: paywall.options.map((option) => ({
+          id: option.id,
+          paywallId: option.paywallId,
+          label: option.label,
+          network: option.network,
+          caip: option.caip,
+          chainId: option.chainId,
+          tokenSymbol: option.tokenSymbol,
+          tokenAddress: option.tokenAddress,
+          tokenDecimals: option.tokenDecimals,
+          priceDisplay: option.priceDisplay,
+          priceAtomic: option.priceAtomic.toString(),
+          payTo: option.payTo,
+          settlementMethod: option.settlementMethod,
+          isActive: option.isActive,
+          isDefault: option.isDefault,
+        })),
+      },
+    ]),
+  );
+}
+
+export function buildPaywallsByPostId(
+  posts: PostWithPaywalls[],
+): Record<string, Record<string, DraftBundlePaywall>> {
+  return Object.fromEntries(posts.map((post) => [post.id, buildPaywallsByKey(post)]));
+}
+
+export function collectAllFileIdsFromPost(post: PostWithPaywalls): string[] {
+  const ids = new Set<string>();
+
+  for (const fileId of collectFileIdsFromStructure(
+    (post.document?.structure as PostDocumentV1 | null) ?? null,
+  )) {
+    ids.add(fileId);
+  }
+
+  for (const paywall of post.paywalls ?? []) {
+    for (const fileId of collectFileIdsFromStructure(
+      paywall.structure as PostDocumentV1 | null,
+    )) {
+      ids.add(fileId);
+    }
+  }
+
+  return [...ids];
+}
+
+export function collectAllFileIdsFromPosts(posts: PostWithPaywalls[]): string[] {
+  const ids = new Set<string>();
+
+  for (const post of posts) {
+    for (const fileId of collectAllFileIdsFromPost(post)) {
+      ids.add(fileId);
+    }
+  }
+
+  return [...ids];
+}

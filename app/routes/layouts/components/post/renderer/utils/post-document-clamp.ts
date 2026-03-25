@@ -17,7 +17,7 @@ export type MeasuredBlockMeta = {
 
 export type MeasuredBlockMetaMap = Map<string, MeasuredBlockMeta>;
 
-// 각 블록 유형별 기본 라인 비용 설정
+// 각 블록 유형별 클램프 계산 라인 사이즈
 const DEFAULT_BLOCK_LINE_WEIGHTS: ClampBlockWeights = {
   image: 3,
   paywall: 3,
@@ -71,7 +71,6 @@ export function buildClampPlan(params: {
   let hasHidden = false;
 
   for (const block of blocks) {
-    // 구분선은 남은 예산이 있으면 보여주고, 없으면 숨김 처리
     if (block.type === 'divider') {
       if (remaining > 0) {
         plan.push({
@@ -86,12 +85,11 @@ export function buildClampPlan(params: {
 
     const meta = measuredBlockMeta.get(block.id);
 
-    // 테이블 블록은 별도의 처리 로직 적용
     if (block.type === 'table') {
       const isOverflowing = meta?.tableOverflowing === true;
       const tableCost = blockLineWeights.table ?? 3;
+
       if (isOverflowing) {
-        // 남은 budget이 있으면 이 테이블까지 보여주고 종료
         if (remaining > 0) {
           plan.push({
             blockId: block.id,
@@ -101,7 +99,7 @@ export function buildClampPlan(params: {
         hasHidden = true;
         break;
       }
-      // overflow 안 하면 3줄 비용 취급
+
       if (tableCost <= remaining) {
         plan.push({
           blockId: block.id,
@@ -110,6 +108,7 @@ export function buildClampPlan(params: {
         remaining -= tableCost;
         continue;
       }
+
       hasHidden = true;
       break;
     }

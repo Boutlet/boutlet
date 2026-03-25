@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 
 import type { SafePost } from '~/common/types/data.types';
-import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import type {
+  RenderFilesById,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 export enum FeedTab {
   POSTS = 'posts',
@@ -33,6 +36,14 @@ interface FeedStore {
   filesById: RenderFilesById;
   setFilesById: (value: RenderFilesById) => void;
   addFilesById: (value: RenderFilesById) => void;
+
+  // 포스트 페이월
+  paywallsByKey: RenderPaywallsByKey;
+  setPaywallsByKey: (value: RenderPaywallsByKey) => void;
+  addPaywallsByKey: (value: RenderPaywallsByKey) => void;
+  paywallsByPostId: Record<string, RenderPaywallsByKey>;
+  setPaywallsByPostId: (value: Record<string, RenderPaywallsByKey>) => void;
+  addPaywallsByPostId: (postId: string, paywalls: RenderPaywallsByKey) => void;
 
   // 포스트 상세
   post: SafePost | null;
@@ -102,6 +113,20 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   addFilesById: (value) =>
     set((state) => ({
       filesById: { ...state.filesById, ...value },
+    })),
+
+  // 포스트 페이월
+  paywallsByKey: {},
+  setPaywallsByKey: (value) => set({ paywallsByKey: value }),
+  addPaywallsByKey: (value) =>
+    set((state) => ({
+      paywallsByKey: { ...state.paywallsByKey, ...value },
+    })),
+  paywallsByPostId: {},
+  setPaywallsByPostId: (value) => set({ paywallsByPostId: value }),
+  addPaywallsByPostId: (postId, paywalls) =>
+    set((state) => ({
+      paywallsByPostId: { ...state.paywallsByPostId, [postId]: paywalls },
     })),
 
   // 포스트 상세
