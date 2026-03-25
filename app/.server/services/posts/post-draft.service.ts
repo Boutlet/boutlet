@@ -1,6 +1,7 @@
 import { PostStatus, UserFileAttachmentTargetType } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import { collectFileIdsFromStructure } from '~/.server/services/posts/utils/collect-file-ids';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   DraftBundleAttachment,
@@ -125,40 +126,67 @@ export const findLatestPostDraft = async (
       blockId: true,
       role: true,
       sortOrder: true,
-      file: {
-        select: {
-          id: true,
-          mimeType: true,
-          publicUrl: true,
-          renderCache: true,
-          width: true,
-          height: true,
-          blurhash: true,
-          dominantColorHex: true,
-          status: true,
-        },
-      },
     },
   });
 
-  const filesById = Object.fromEntries(
-    attachments.map((attachment) => [
-      attachment.file.id,
+  const mainStructure = draft.document?.structure as PostDocumentV1 | null;
+  const paywallStructures = draft.paywalls.map(
+    (paywall) => paywall.structure as PostDocumentV1,
+  );
+
+  const fileIds = new Set<string>();
+
+  for (const fileId of collectFileIdsFromStructure(mainStructure)) {
+    fileIds.add(fileId);
+  }
+
+  for (const structure of paywallStructures) {
+    for (const fileId of collectFileIdsFromStructure(structure)) {
+      fileIds.add(fileId);
+    }
+  }
+
+  const files =
+    fileIds.size > 0
+      ? await prisma.userFile.findMany({
+          where: {
+            id: {
+              in: [...fileIds],
+            },
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+            mimeType: true,
+            publicUrl: true,
+            renderCache: true,
+            width: true,
+            height: true,
+            blurhash: true,
+            dominantColorHex: true,
+            status: true,
+          },
+        })
+      : [];
+
+  const filesById: Record<string, DraftBundleFile> = Object.fromEntries(
+    files.map((file) => [
+      file.id,
       {
-        id: attachment.file.id,
-        mimeType: attachment.file.mimeType,
-        publicUrl: attachment.file.publicUrl,
-        renderCache: attachment.file.renderCache,
-        width: attachment.file.width,
-        height: attachment.file.height,
-        blurhash: attachment.file.blurhash,
-        dominantColorHex: attachment.file.dominantColorHex,
-        status: attachment.file.status,
+        id: file.id,
+        mimeType: file.mimeType,
+        publicUrl: file.publicUrl,
+        renderCache: file.renderCache,
+        width: file.width,
+        height: file.height,
+        blurhash: file.blurhash,
+        dominantColorHex: file.dominantColorHex,
+        status: file.status,
       },
     ]),
   );
 
-  const paywallsByKey = Object.fromEntries(
+  const paywallsByKey: Record<string, DraftBundlePaywall> = Object.fromEntries(
     draft.paywalls.map((paywall) => [
       paywall.key,
       {

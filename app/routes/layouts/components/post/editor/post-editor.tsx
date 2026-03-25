@@ -423,6 +423,7 @@ export default function PostEditor({
         </BlockNoteView>
       </div>
 
+      {/* 초안 삭제 알럿 */}
       <DeletePostDraftAlert
         open={deleteDraftOpen}
         onOpenChange={setDeleteDraftOpen}
@@ -430,6 +431,7 @@ export default function PostEditor({
         onRemove={resetEditor}
       />
 
+      {/* 수정 취소 알럿 */}
       <CancelEditPostAlert
         open={cancelEditOpen}
         onOpenChange={setCancelEditOpen}
