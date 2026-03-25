@@ -17,7 +17,10 @@ import { useToast } from '~/hooks/use-toast';
 import { getTimeAgo } from '~/lib/date';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
-import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import type {
+  RenderFilesById,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import { findMentionUsers } from './apis/comment-mention-api';
@@ -31,6 +34,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   post?: SafePost;
   filesById?: RenderFilesById;
+  paywallsByKey?: RenderPaywallsByKey;
   onImageClick: (url: string) => void;
   noInitialize?: boolean;
   initialEditTo?: SafeComment;
@@ -42,6 +46,7 @@ export default function PostCommentsDialog({
   onOpenChange,
   post,
   filesById,
+  paywallsByKey,
   onImageClick,
   noInitialize = false,
   initialReplyTo,
@@ -409,6 +414,7 @@ export default function PostCommentsDialog({
                     key={post.id}
                     document={post.document.structure}
                     filesById={filesById}
+                    paywallsByKey={paywallsByKey}
                     imageMaxHeight={420}
                     onImageFullscreen={onImageClick}
                     clampEnabled

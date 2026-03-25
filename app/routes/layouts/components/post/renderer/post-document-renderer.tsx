@@ -33,6 +33,7 @@ export default function PostDocumentRenderer({
   clampBlockLineWeights,
   clampTableMaxHeight,
   className,
+  paidPreviewClassName,
 }: PostDocumentRendererProps) {
   const { t } = useRootLoaderData();
 
@@ -194,6 +195,7 @@ export default function PostDocumentRenderer({
             clampEnabled
             clampTableMaxHeight={clampTableMaxHeight}
             onImageFullscreen={onImageFullscreen}
+            paidPreviewClassName={paidPreviewClassName}
           />
         </div>
       );
@@ -209,6 +211,7 @@ export default function PostDocumentRenderer({
         clampEnabled={shouldClamp}
         clampTableMaxHeight={clampTableMaxHeight}
         onImageFullscreen={onImageFullscreen}
+        paidPreviewClassName={paidPreviewClassName}
       />
     );
   };
@@ -234,6 +237,7 @@ export default function PostDocumentRenderer({
               paywallBlock={unit.paywallBlock}
               paywall={unit.paywall}
               hoverPreview={!shouldClamp}
+              paidPreviewClassName={paidPreviewClassName}
             >
               <div className="flex flex-col gap-1">
                 {visibleChildren.map((child) => renderSingleBlock(child))}
@@ -283,6 +287,7 @@ export default function PostDocumentRenderer({
                     clampEnabled={false}
                     clampTableMaxHeight={clampTableMaxHeight}
                     onImageFullscreen={onImageFullscreen}
+                    paidPreviewClassName={paidPreviewClassName}
                   />
                 </div>
               );

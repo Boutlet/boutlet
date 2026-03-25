@@ -15,12 +15,14 @@ export function PostPaywallBlock({
   paywallBlock,
   paywall,
   hoverPreview = true,
+  paidPreviewClassName,
   children,
   className,
 }: {
   paywallBlock: PaywallBlock;
   paywall?: DraftBundlePaywall;
   hoverPreview?: boolean;
+  paidPreviewClassName?: string;
   children?: React.ReactNode;
   className?: string;
 }) {
@@ -53,7 +55,10 @@ export function PostPaywallBlock({
                   {...props}
                   variant="ghost"
                   size="icon-xs-tight"
-                  className={cn('absolute top-0 right-0 z-10 hover:bg-primary/6')}
+                  className={cn(
+                    'absolute top-0 right-0 z-10 hover:bg-primary/6',
+                    paidPreviewClassName,
+                  )}
                 >
                   <IoMdCheckmarkCircleOutline className="size-4 text-primary/60" />
                   {/* <MdOutlineSell className="size-4 text-primary/60" /> */}

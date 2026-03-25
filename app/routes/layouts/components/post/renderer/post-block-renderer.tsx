@@ -21,6 +21,7 @@ export function PostBlockRenderer({
   clampTableMaxHeight,
   onImageFullscreen,
   className,
+  paidPreviewClassName,
 }: PostBlockRendererProps) {
   switch (block.type) {
     case 'paragraph':
@@ -78,6 +79,7 @@ export function PostBlockRenderer({
           paywallBlock={block}
           paywall={paywallsByKey?.[block.key]}
           className={className}
+          paidPreviewClassName={paidPreviewClassName}
         />
       );
 

@@ -71,6 +71,7 @@ export interface PostBlockRendererProps {
   clampTableMaxHeight?: number;
   onImageFullscreen?: (url: string) => void;
   className?: string;
+  paidPreviewClassName?: string;
 }
 
 export interface PostDocumentRendererProps {
@@ -85,6 +86,7 @@ export interface PostDocumentRendererProps {
   clampBlockLineWeights?: ClampBlockWeights;
   clampTableMaxHeight?: number;
   className?: string;
+  paidPreviewClassName?: string;
 }
 
 export interface InlineRendererProps {
