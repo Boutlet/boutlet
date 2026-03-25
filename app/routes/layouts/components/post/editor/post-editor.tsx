@@ -151,27 +151,29 @@ export default function PostEditor({
     debounceMs: 180,
   });
 
-  // isProcessing이 바뀌는 시점에 editor에 알려주기 (예: 업로드 중에는 저장 트리거 막기 위해)
+  // isProcessing이 바뀌는 시점
   const isProcessingRef = useRef(false);
   useEffect(() => {
     isProcessingRef.current = isProcessing;
   }, [isProcessing]);
 
-  // 저장 함수: 현재 editor 상태를 서버에 저장
+  // * 포스트 초안 저장
   const [isEdited, setIsEdited] = useState(false);
   const saveDraftInternal = useCallback(async () => {
     if (!editorRef.current || isProcessingRef.current) return;
     setIsSaving(true);
     try {
+      console.log('editorRef.current.document', editorRef.current.document);
       const response = await savePostDraft({
         postId: initialValue?.postId ?? undefined,
         editorDocument: editorRef.current.document,
       });
+      console.log('response.data', response.data);
       if (response.ok === false) {
         console.error(response.data?.error?.message || 'Failed to save post draft');
         return;
       }
-      setLastSavedAt(response.data.updatedAt);
+      setLastSavedAt(response.data.post.updatedAt);
       onSaved?.(response.data);
     } catch (error) {
       console.error('Post draft save failed:', error);
@@ -279,7 +281,7 @@ export default function PostEditor({
         });
         return;
       }
-      setLastSavedAt(response.data.updatedAt);
+      setLastSavedAt(response.data.post.updatedAt);
       // 낙관적 업데이트
       if (response.data.post) {
         feedStore.updatePosts([response.data.post]);

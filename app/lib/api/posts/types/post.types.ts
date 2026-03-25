@@ -18,6 +18,47 @@ export type DraftBundleAttachment = {
   sortOrder: number;
 };
 
+export type DraftBundlePaywallOption = {
+  id: string;
+  paywallId: string;
+  label: string | null;
+  network: string;
+  caip: string;
+  chainId: number | null;
+  tokenSymbol: string;
+  tokenAddress: string | null;
+  tokenDecimals: number;
+  priceDisplay: string;
+  priceAtomic: string;
+  payTo: string;
+  settlementMethod: string | null;
+  isActive: boolean;
+  isDefault: boolean;
+};
+
+export type DraftBundlePaywall = {
+  id: string;
+  postId: string;
+  key: string;
+  title: string | null;
+  description: string | null;
+  preview: unknown | null;
+  structure: PostDocumentV1;
+  markdown: string;
+  contentHash: string;
+  limitedSaleEnabled: boolean;
+  maxSupply: number | null;
+  saleEndsAt: string | null;
+  reserveSeconds: number | null;
+  status: string;
+  blockCount: number | null;
+  purchaseCount: number;
+  lastPurchasedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  options: DraftBundlePaywallOption[];
+};
+
 export type DraftBundleDraft = {
   id: string;
   title: string | null;
@@ -31,15 +72,15 @@ export type DraftBundleDraft = {
 export type DraftBundleResult = {
   draft: DraftBundleDraft | null;
   filesById: Record<string, DraftBundleFile>;
+  paywallsByKey: Record<string, DraftBundlePaywall>;
   attachments: DraftBundleAttachment[];
 };
 
 export type UpsertPostContentResult = {
-  postId: string;
-  updatedAt: string;
+  post: any;
   draft: DraftBundleDraft | null;
-  post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
+  paywallsByKey: Record<string, DraftBundlePaywall>;
   attachments: DraftBundleAttachment[];
 };
 

@@ -187,6 +187,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                   </div>
                 </div>
 
+                {/* 결제 옵션 설정 버튼 */}
                 <Button
                   type="button"
                   size="md"
@@ -252,6 +253,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
             </div>
           </div>
 
+          {/* 결제 옵션 설정 다이얼로그 */}
           <PaywallOptionsDialog
             open={optionsDialogOpen}
             onOpenChange={setOptionsDialogOpen}

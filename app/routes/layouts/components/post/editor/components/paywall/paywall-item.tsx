@@ -3,12 +3,32 @@ import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions';
 import type { DefaultReactSuggestionItem } from '@blocknote/react';
 import { MdPayments } from 'react-icons/md';
 
+import { PayableToken } from '~/common/config';
 import { Network } from '~/common/network';
 
 import { PAYWALL_DICTIONARY } from '../../locales/paywall';
 
 function createStablePaywallKey() {
   return `pw_${crypto.randomUUID().replace(/-/g, '')}`;
+}
+
+function createOptionId() {
+  return `pwo_${crypto.randomUUID().replace(/-/g, '')}`;
+}
+
+function createDefaultOptionsJson() {
+  return JSON.stringify([
+    {
+      id: createOptionId(),
+      optionLabel: '',
+      network: Network.BASE,
+      token: PayableToken.USDC,
+      price: '',
+      payTo: '',
+      settlementMethod: 'x402',
+      isDefault: 'true',
+    },
+  ]);
 }
 
 export function insertPaywallItem(
@@ -30,17 +50,7 @@ export function insertPaywallItem(
           key: createStablePaywallKey(),
           title: '',
           description: '',
-          optionLabel: '',
-          network: Network.BASE,
-          token: 'USDC',
-          price: '1',
-          payTo: '',
-          settlementMethod: 'x402',
-          isDefault: 'true',
-          limitedSaleEnabled: 'false',
-          maxSupply: '',
-          saleEndsAt: '',
-          reserveSeconds: '',
+          optionsJson: createDefaultOptionsJson(),
         },
         content: undefined,
         children: [

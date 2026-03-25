@@ -9,6 +9,7 @@ import type {
   ListBlock,
   ListItem,
   ParagraphBlock,
+  PaywallBlock,
   PostBlock,
   QuoteBlock,
   TableBlock,
@@ -134,9 +135,24 @@ function resolveFileUrl(
     renderCache?.imageVariants?.large?.url ||
     renderCache?.imageVariants?.medium?.url ||
     renderCache?.imageVariants?.small?.url ||
+    renderCache?.derivatives?.lg?.url ||
+    renderCache?.derivatives?.md?.url ||
+    renderCache?.derivatives?.sm?.url ||
+    renderCache?.derivatives?.xs?.url ||
     file.publicUrl ||
     ''
   );
+}
+
+function normalizeRawBlockProps(
+  block: { props?: { textAlign?: string; width?: number } } | undefined,
+) {
+  return {
+    backgroundColor: 'default',
+    textColor: 'default',
+    ...(block?.props?.textAlign && { textAlignment: block.props.textAlign }),
+    ...(block?.props?.width !== undefined && { width: block.props.width }),
+  };
 }
 
 // -------------------------------------
@@ -230,10 +246,7 @@ function persistedParagraphToRaw(block: ParagraphBlock): RawBnBlock {
   return {
     id: block.id,
     type: 'paragraph',
-    props: {
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
-      ...(block.props?.width !== undefined && { width: block.props.width }),
-    },
+    props: normalizeRawBlockProps(block),
     content: inlineNodesToRawInlineContent(block.content),
     children: [],
   };
@@ -244,9 +257,8 @@ function persistedHeadingToRaw(block: HeadingBlock): RawBnBlock {
     id: block.id,
     type: 'heading',
     props: {
+      ...normalizeRawBlockProps(block),
       level: block.level,
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
-      ...(block.props?.width !== undefined && { width: block.props.width }),
     },
     content: inlineNodesToRawInlineContent(block.content),
     children: [],
@@ -257,10 +269,7 @@ function persistedQuoteToRaw(block: QuoteBlock): RawBnBlock {
   return {
     id: block.id,
     type: 'quote',
-    props: {
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
-      ...(block.props?.width !== undefined && { width: block.props.width }),
-    },
+    props: normalizeRawBlockProps(block),
     content: inlineNodesToRawInlineContent(block.content),
     children: [],
   };
@@ -271,10 +280,9 @@ function persistedCodeToRaw(block: CodeBlock): RawBnBlock {
     id: block.id,
     type: 'codeBlock',
     props: {
+      ...normalizeRawBlockProps(block),
       ...(block.language && { language: block.language }),
       ...(block.filename && { filename: block.filename }),
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
-      ...(block.props?.width !== undefined && { width: block.props.width }),
     },
     content: [{ type: 'text', text: block.code }],
     children: [],
@@ -285,10 +293,7 @@ function persistedDividerToRaw(block: DividerBlock): RawBnBlock {
   return {
     id: block.id,
     type: 'divider',
-    props: {
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
-      ...(block.props?.width !== undefined && { width: block.props.width }),
-    },
+    props: normalizeRawBlockProps(block),
     content: [],
     children: [],
   };
@@ -316,10 +321,7 @@ function persistedTableToRaw(block: TableBlock): RawBnBlock {
   return {
     id: block.id,
     type: 'table',
-    props: {
-      textColor: 'default',
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
-    },
+    props: normalizeRawBlockProps(block),
     content: {
       type: 'tableContent',
       columnWidths:
@@ -343,7 +345,7 @@ function persistedImageToRaw(
     id: block.id,
     type: 'image',
     props: {
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
+      ...normalizeRawBlockProps(block),
       ...(block.props?.width !== undefined && { previewWidth: block.props.width }),
       name: block.alt ?? '',
       url,
@@ -364,7 +366,7 @@ function persistedVideoToRaw(
     id: block.id,
     type: 'video',
     props: {
-      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
+      ...normalizeRawBlockProps(block),
       ...(block.props?.width !== undefined && { previewWidth: block.props.width }),
       url,
       caption: inlineNodesToPlainText(block.caption),
@@ -378,11 +380,67 @@ function persistedVideoToRaw(
   };
 }
 
+function persistedPaywallToRaw(
+  block: PaywallBlock,
+  initialValue?: PostEditorInitialValue | null,
+): RawBnBlock {
+  const hydrated = initialValue?.paywallsByKey?.[block.key];
+
+  const children = hydrated?.structure?.blocks?.flatMap((childBlock) =>
+    persistedBlockToRaw(childBlock, initialValue),
+  ) ?? [
+    {
+      id: createId(),
+      type: 'paragraph',
+      props: {
+        backgroundColor: 'default',
+        textColor: 'default',
+        textAlignment: 'left',
+      },
+      content: [],
+      children: [],
+    },
+  ];
+
+  const optionsJson = JSON.stringify(
+    (hydrated?.options ?? []).map((option) => ({
+      id: option.id,
+      optionLabel: option.label ?? '',
+      network: option.network,
+      token: option.tokenSymbol,
+      price: option.priceDisplay,
+      payTo: option.payTo,
+      settlementMethod: option.settlementMethod ?? 'x402',
+      isDefault: option.isDefault ? 'true' : 'false',
+    })),
+  );
+
+  return {
+    id: block.id,
+    type: 'paywall',
+    props: {
+      backgroundColor: 'default',
+      textColor: 'default',
+      ...(block.props?.textAlign && { textAlignment: block.props.textAlign }),
+      ...(block.props?.width !== undefined && { width: block.props.width }),
+      key: block.key,
+      title: hydrated?.title ?? '',
+      description: hydrated?.description ?? '',
+      optionsJson,
+    },
+    children,
+  };
+}
+
 function persistedFallbackToRaw(block: PostBlock): RawBnBlock {
   return {
     id: block.id,
     type: 'paragraph',
-    props: {},
+    props: {
+      backgroundColor: 'default',
+      textColor: 'default',
+      textAlignment: 'left',
+    },
     content: [
       {
         type: 'text',
@@ -416,6 +474,8 @@ function persistedBlockToRaw(
       return [persistedImageToRaw(block, initialValue)];
     case 'video':
       return [persistedVideoToRaw(block, initialValue)];
+    case 'paywall':
+      return [persistedPaywallToRaw(block, initialValue)];
     default:
       return [persistedFallbackToRaw(block)];
   }
@@ -431,8 +491,12 @@ export function postDocumentToBlockNote(
       {
         id: createId(),
         type: 'paragraph',
-        props: {},
-        content: [{ type: 'text', text: '' }],
+        props: {
+          backgroundColor: 'default',
+          textColor: 'default',
+          textAlignment: 'left',
+        },
+        content: [],
         children: [],
       },
     ];

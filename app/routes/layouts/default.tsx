@@ -203,6 +203,7 @@ export default function DefaultLayout() {
         updatedAt: postDraft.draft.updatedAt,
         structure: (postDraft.draft.document?.structure as PostDocumentV1) || null,
         filesById: postDraft.filesById,
+        paywallsByKey: postDraft.paywallsByKey,
         attachments: postDraft.attachments,
       };
     }
@@ -217,6 +218,7 @@ export default function DefaultLayout() {
         updatedAt: editPostData.post.lastEditedAt || editPostData.post.publishedAt,
         structure: (editPostData.post.document?.structure as PostDocumentV1) || null,
         filesById: editPostData.filesById,
+        // paywallsByKey: editPostData.paywallsByKey,
         attachments: editPostData.attachments,
       };
     }
@@ -264,16 +266,19 @@ export default function DefaultLayout() {
             onSaved={(data) => {
               postDraft.setDraft(data.draft);
               postDraft.setFilesById(data.filesById);
+              postDraft.setPaywallsByKey(data.paywallsByKey);
               postDraft.setAttachments(data.attachments);
             }}
             onDelete={() => {
               postDraft.setDraft(null);
               postDraft.setFilesById({});
+              postDraft.setPaywallsByKey({});
               postDraft.setAttachments([]);
             }}
             onPublish={(postId) => {
               postDraft.setDraft(null);
               postDraft.setFilesById({});
+              postDraft.setPaywallsByKey({});
               postDraft.setAttachments([]);
               setWritePostOpen(false);
               if (tab !== SideBarTab.FEED || feedStore.post) {

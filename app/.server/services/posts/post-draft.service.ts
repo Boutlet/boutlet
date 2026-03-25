@@ -1,40 +1,33 @@
 import { PostStatus, UserFileAttachmentTargetType } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type {
+  DraftBundleAttachment,
+  DraftBundleFile,
+  DraftBundlePaywall,
+} from '~/lib/api/posts/types/post.types';
 
-type LatestPostDraftResult = {
-  draft: {
-    id: string;
-    title: string | null;
-    updatedAt: Date;
-    document: {
-      structure: unknown;
-      markdown: string | null;
-    } | null;
+type LatestDraftBundleDraft = {
+  id: string;
+  title: string | null;
+  updatedAt: Date;
+  document: {
+    structure: any | null;
+    markdown: string | null;
   } | null;
+};
 
-  filesById: Record<
-    string,
-    {
-      id: string;
-      mimeType: string | null;
-      publicUrl: string | null;
-      renderCache: unknown | null;
-    }
-  >;
-
-  attachments: {
-    id: string;
-    fileId: string;
-    blockId: string | null;
-    role: string;
-    sortOrder: number;
-  }[];
+export type LatestDraftBundleResult = {
+  draft: LatestDraftBundleDraft | null;
+  filesById: Record<string, DraftBundleFile>;
+  paywallsByKey: Record<string, DraftBundlePaywall>;
+  attachments: DraftBundleAttachment[];
 };
 
 export const findLatestPostDraft = async (
   authorId: string,
-): Promise<LatestPostDraftResult> => {
+): Promise<LatestDraftBundleResult> => {
   const draft = await prisma.post.findFirst({
     where: {
       authorId,
@@ -58,6 +51,55 @@ export const findLatestPostDraft = async (
           updatedAt: true,
         },
       },
+      paywalls: {
+        where: {
+          status: {
+            not: 'DELETED',
+          },
+        },
+        orderBy: [{ createdAt: 'asc' }],
+        select: {
+          id: true,
+          postId: true,
+          key: true,
+          title: true,
+          description: true,
+          preview: true,
+          structure: true,
+          markdown: true,
+          contentHash: true,
+          limitedSaleEnabled: true,
+          maxSupply: true,
+          saleEndsAt: true,
+          reserveSeconds: true,
+          status: true,
+          blockCount: true,
+          purchaseCount: true,
+          lastPurchasedAt: true,
+          createdAt: true,
+          updatedAt: true,
+          options: {
+            orderBy: [{ createdAt: 'asc' }],
+            select: {
+              id: true,
+              paywallId: true,
+              label: true,
+              network: true,
+              caip: true,
+              chainId: true,
+              tokenSymbol: true,
+              tokenAddress: true,
+              tokenDecimals: true,
+              priceDisplay: true,
+              priceAtomic: true,
+              payTo: true,
+              settlementMethod: true,
+              isActive: true,
+              isDefault: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -65,6 +107,7 @@ export const findLatestPostDraft = async (
     return {
       draft: null,
       filesById: {},
+      paywallsByKey: {},
       attachments: [],
     };
   }
@@ -115,9 +158,56 @@ export const findLatestPostDraft = async (
     ]),
   );
 
+  const paywallsByKey = Object.fromEntries(
+    draft.paywalls.map((paywall) => [
+      paywall.key,
+      {
+        id: paywall.id,
+        postId: paywall.postId,
+        key: paywall.key,
+        title: paywall.title,
+        description: paywall.description,
+        preview: paywall.preview,
+        structure: paywall.structure as PostDocumentV1,
+        markdown: paywall.markdown,
+        contentHash: paywall.contentHash,
+        limitedSaleEnabled: paywall.limitedSaleEnabled,
+        maxSupply: paywall.maxSupply,
+        saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
+        reserveSeconds: paywall.reserveSeconds,
+        status: paywall.status,
+        blockCount: paywall.blockCount,
+        purchaseCount: paywall.purchaseCount,
+        lastPurchasedAt: paywall.lastPurchasedAt
+          ? paywall.lastPurchasedAt.toISOString()
+          : null,
+        createdAt: paywall.createdAt.toISOString(),
+        updatedAt: paywall.updatedAt.toISOString(),
+        options: paywall.options.map((option) => ({
+          id: option.id,
+          paywallId: option.paywallId,
+          label: option.label,
+          network: option.network,
+          caip: option.caip,
+          chainId: option.chainId,
+          tokenSymbol: option.tokenSymbol,
+          tokenAddress: option.tokenAddress,
+          tokenDecimals: option.tokenDecimals,
+          priceDisplay: option.priceDisplay,
+          priceAtomic: option.priceAtomic.toString(),
+          payTo: option.payTo,
+          settlementMethod: option.settlementMethod,
+          isActive: option.isActive,
+          isDefault: option.isDefault,
+        })),
+      },
+    ]),
+  );
+
   return {
     draft,
     filesById,
+    paywallsByKey,
     attachments: attachments.map((attachment) => ({
       id: attachment.id,
       fileId: attachment.fileId,

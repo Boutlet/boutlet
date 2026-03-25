@@ -2,6 +2,7 @@ import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   DraftBundleAttachment,
   DraftBundleFile,
+  DraftBundlePaywall,
 } from '~/lib/api/posts/types/post.types';
 
 export type PostMentionSourceInput = 'TITLE' | 'CONTENT';
@@ -47,5 +48,6 @@ export interface PostEditorInitialValue {
   updatedAt?: string | null;
   structure?: PostDocumentV1 | null;
   filesById?: Record<string, DraftBundleFile>;
+  paywallsByKey?: Record<string, DraftBundlePaywall>;
   attachments?: DraftBundleAttachment[];
 }

@@ -206,9 +206,8 @@ export type NonPaywallPostBlock =
 
 export type PaywallBlock = BlockBase & {
   type: 'paywall';
-  key: string; // stable server-side paywall key
-  config: PaywallConfig;
-  children: NonPaywallPostBlock[];
+  key: string;
+  preview?: InlineNode[];
 };
 
 export type PostBlock = NonPaywallPostBlock | PaywallBlock;
