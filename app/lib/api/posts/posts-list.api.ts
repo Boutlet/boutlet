@@ -3,7 +3,10 @@ import type { HandledError } from '~/common/types/common.types';
 import type { SafePost } from '~/common/types/data.types';
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
-import type { RenderFilesById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import type {
+  RenderFilesById,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 interface PostsListArgs {
   authorId?: string;
@@ -15,7 +18,10 @@ interface PostsListArgs {
 export async function postsList(args: PostsListArgs) {
   const query = formatQuery(args);
   const response = await safeFetch<
-    SearchResult<SafePost> & { filesById: RenderFilesById },
+    SearchResult<SafePost> & {
+      filesById: RenderFilesById;
+      paywallsByPostId: Record<string, RenderPaywallsByKey>;
+    },
     HandledError
   >(`/post?${query}`, {
     method: 'GET',

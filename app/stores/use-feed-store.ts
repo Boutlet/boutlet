@@ -43,7 +43,7 @@ interface FeedStore {
   addPaywallsByKey: (value: RenderPaywallsByKey) => void;
   paywallsByPostId: Record<string, RenderPaywallsByKey>;
   setPaywallsByPostId: (value: Record<string, RenderPaywallsByKey>) => void;
-  addPaywallsByPostId: (postId: string, paywalls: RenderPaywallsByKey) => void;
+  addPaywallsByPostId: (value: Record<string, RenderPaywallsByKey>) => void;
 
   // 포스트 상세
   post: SafePost | null;
@@ -124,9 +124,9 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     })),
   paywallsByPostId: {},
   setPaywallsByPostId: (value) => set({ paywallsByPostId: value }),
-  addPaywallsByPostId: (postId, paywalls) =>
+  addPaywallsByPostId: (value) =>
     set((state) => ({
-      paywallsByPostId: { ...state.paywallsByPostId, [postId]: paywalls },
+      paywallsByPostId: { ...state.paywallsByPostId, ...value },
     })),
 
   // 포스트 상세
