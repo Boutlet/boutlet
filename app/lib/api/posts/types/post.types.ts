@@ -95,9 +95,11 @@ export type DeletePostResult = {
 export type PublishPostResult = {
   post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
+  paywallsByKey: Record<string, DraftBundlePaywall>;
 };
 
 export type FindPostResult = {
   post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
+  paywallsByKey: Record<string, DraftBundlePaywall>;
 };

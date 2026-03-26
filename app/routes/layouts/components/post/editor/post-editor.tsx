@@ -244,7 +244,14 @@ export default function PostEditor({
       // 낙관적 업데이트
       if (response.data.post) {
         feedStore.prependPosts([response.data.post]);
-        feedStore.addFilesById(response.data.filesById);
+        if (response.data.filesById) {
+          feedStore.addFilesById(response.data.filesById);
+        }
+        if (response.data.paywallsByKey) {
+          feedStore.addPaywallsByPostId({
+            [response.data.post.id]: response.data.paywallsByKey,
+          });
+        }
       }
       onPublish?.(response.data.post?.id);
       toast.add({
