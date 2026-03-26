@@ -4,10 +4,7 @@ import { useMemo, useState } from 'react';
 import { FaCircleCheck } from 'react-icons/fa6';
 import { useLoaderData } from 'react-router';
 
-import {
-  registerAction,
-  registerLoader,
-} from '~/.server/controllers/users/register.controller';
+import { registerLoader } from '~/.server/controllers/users/register.controller';
 import { ValidityStatus } from '~/common/constants';
 import {
   CONTAINS_HANGUL_JAMO_REGEX,
@@ -38,7 +35,6 @@ import { debounce, formatQuery } from '~/lib/utils';
 import TermsDialog from './components/terms-dialog';
 
 export const loader = registerLoader;
-export const action = registerAction;
 
 export default function RegisterPage() {
   const { t, registerInfo, termsKo, termsEn, termsJa, privacyKo, privacyEn, privacyJa } =

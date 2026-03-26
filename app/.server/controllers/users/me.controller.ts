@@ -1,8 +1,4 @@
-import {
-  type ActionFunctionArgs,
-  type LoaderFunctionArgs,
-  redirectDocument,
-} from 'react-router';
+import { type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import {
@@ -20,7 +16,7 @@ import {
 //   notificationsListSchema,
 // } from '~/.server/schemas/notifications';
 import { type UpdateUser, updateUserSchema } from '~/.server/schemas/users';
-import { clearUserSession, userIdFromSession } from '~/.server/services/session.service';
+import { userIdFromSession } from '~/.server/services/session.service';
 import { ValidityStatus } from '~/common/constants';
 // import { findNotifications } from '~/.server/services/users/notifications.service';
 import {
@@ -28,15 +24,6 @@ import {
   START_LETTER_REGEX,
   USER_NAME_REGEX,
 } from '~/common/regex';
-
-export const logout = async ({ request }: LoaderFunctionArgs) => {
-  try {
-    const setCookie = await clearUserSession(request);
-    return redirectDocument('/', { headers: { 'Set-Cookie': setCookie } });
-  } catch (error) {
-    return handleServerError(error);
-  }
-};
 
 export const avatarList = async ({ request }: LoaderFunctionArgs) => {
   try {
