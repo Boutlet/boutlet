@@ -3,9 +3,10 @@ import { prisma } from '~/.server/db/prisma/prisma';
 import {
   buildPaywallsByKey,
   collectAllFileIdsFromPost,
+  filterAccessiblePaywallsForPost,
 } from './utils/build-post-paywall-bundle';
 
-export const findPostDetails = async (postId: string) => {
+export const findPostDetails = async (postId: string, userId?: string) => {
   const post = await prisma.post.findUnique({
     where: { id: postId },
     include: {
@@ -44,8 +45,17 @@ export const findPostDetails = async (postId: string) => {
     },
   });
 
-  const fileIds = post ? collectAllFileIdsFromPost(post as any) : [];
+  if (!post) {
+    return {
+      post: null,
+      filesById: {},
+      paywallsByKey: {},
+    };
+  }
 
+  const filteredPost = filterAccessiblePaywallsForPost(post as any, userId);
+
+  const fileIds = filteredPost ? collectAllFileIdsFromPost(filteredPost as any) : [];
   const files =
     fileIds.length > 0
       ? await prisma.userFile.findMany({
@@ -63,7 +73,7 @@ export const findPostDetails = async (postId: string) => {
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
-  const paywallsByKey = post ? buildPaywallsByKey(post as any) : {};
+  const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};
 
   return {
     post,

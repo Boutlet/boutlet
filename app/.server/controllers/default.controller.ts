@@ -60,7 +60,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   // 동기로 가져올 Promise들
   const promises = [
     agent ? fetchErc8004Agent(agent) : (null as ReturnType<typeof fetchErc8004Agent>),
-    post ? findPostDetails(post) : (null as ReturnType<typeof findPostDetails>),
+    post ? findPostDetails(post, userId) : (null as ReturnType<typeof findPostDetails>),
   ] as const;
   const [fetchedAgent, postDetails] = await Promise.all(promises);
 
@@ -71,6 +71,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
       ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
       : null,
     posts: searchPostsList({
+      userId,
       orderBy: 'desc',
       limit: 40,
     }).then((data) => toSafeJson(data)),

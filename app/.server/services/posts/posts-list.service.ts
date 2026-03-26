@@ -6,9 +6,11 @@ import { searchPrisma } from '~/.server/db/prisma/search/search';
 import {
   buildPaywallsByPostId,
   collectAllFileIdsFromPosts,
+  filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
 
 interface SearchPostsListArgs {
+  userId?: string;
   authorId?: string;
   orderBy?: 'desc' | 'asc';
   limit?: number;
@@ -16,6 +18,7 @@ interface SearchPostsListArgs {
 }
 
 export const searchPostsList = async ({
+  userId,
   authorId,
   orderBy = 'desc',
   limit,
@@ -76,8 +79,9 @@ export const searchPostsList = async ({
     cursor,
   });
 
-  const fileIds = collectAllFileIdsFromPosts(result.items as any);
+  const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId);
 
+  const fileIds = collectAllFileIdsFromPosts(filteredItems as any);
   const files =
     fileIds.length > 0
       ? await prisma.userFile.findMany({
@@ -95,7 +99,7 @@ export const searchPostsList = async ({
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
-  const paywallsByPostId = buildPaywallsByPostId(result.items as any);
+  const paywallsByPostId = buildPaywallsByPostId(filteredItems as any);
 
   return {
     ...result,

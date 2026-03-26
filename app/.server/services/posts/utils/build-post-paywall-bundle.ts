@@ -5,6 +5,7 @@ import { collectFileIdsFromStructure } from './collect-file-ids';
 
 type PostWithPaywalls = {
   id: string;
+  authorId?: string | null;
   document?: {
     structure?: unknown | null;
   } | null;
@@ -45,8 +46,63 @@ type PostWithPaywalls = {
       isActive: boolean;
       isDefault: boolean;
     }>;
+    accesses?: Array<{
+      userId: string;
+      isActive: boolean;
+      expiresAt: Date | null;
+      revokedAt: Date | null;
+    }>;
   }>;
 };
+
+function isPaywallAccessible(params: {
+  postAuthorId?: string | null;
+  paywall: NonNullable<PostWithPaywalls['paywalls']>[number];
+  userId?: string;
+  now?: Date;
+}) {
+  const { postAuthorId, paywall, userId, now = new Date() } = params;
+
+  if (!userId) return false;
+  if (postAuthorId && postAuthorId === userId) return true;
+
+  return (paywall.accesses ?? []).some((access) => {
+    if (access.userId !== userId) return false;
+    if (!access.isActive) return false;
+    if (access.revokedAt) return false;
+    if (access.expiresAt && access.expiresAt <= now) return false;
+    return true;
+  });
+}
+
+export function filterAccessiblePaywallsForPost(
+  post: PostWithPaywalls | null | undefined,
+  userId?: string,
+): PostWithPaywalls | null {
+  if (!post) return null;
+
+  const filteredPaywalls = (post.paywalls ?? []).filter((paywall) =>
+    isPaywallAccessible({
+      postAuthorId: post.authorId,
+      paywall,
+      userId,
+    }),
+  );
+
+  return {
+    ...post,
+    paywalls: filteredPaywalls,
+  };
+}
+
+export function filterAccessiblePaywallsForPosts(
+  posts: PostWithPaywalls[],
+  userId?: string,
+): PostWithPaywalls[] {
+  return posts.map(
+    (post) => filterAccessiblePaywallsForPost(post, userId) as PostWithPaywalls,
+  );
+}
 
 export function buildPaywallsByKey(
   post: PostWithPaywalls | null | undefined,
