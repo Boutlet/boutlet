@@ -108,53 +108,52 @@ export const userAction = async ({ request }: ActionFunctionArgs) => {
   }
 };
 
-// export const notificationsLoader = async ({ request }: LoaderFunctionArgs) => {
-//   try {
-//     const userId = await userIdFromSession(request);
-//     if (!userId) {
-//       throw new UnauthorizedException();
-//     }
-//     const { orderBy, offset, limit } = validateSearchParams<NotificationsListSchema>(
-//       request,
-//       notificationsListSchema,
-//     );
-//     return findNotifications({
-//       recipientId: userId,
-//       orderBy,
-//       offset,
-//       limit,
-//     });
-//   } catch (error) {
-//     return handleServerError(error);
-//   }
-// };
+export const notificationsLoader = async ({ request: _ }: LoaderFunctionArgs) => {
+  try {
+    // const userId = await userIdFromSession(request);
+    // if (!userId) {
+    //   throw new UnauthorizedException();
+    // }
+    // const { orderBy, offset, limit } = validateSearchParams<NotificationsListSchema>(
+    //   request,
+    //   notificationsListSchema,
+    // );
+    // return findNotifications({
+    //   recipientId: userId,
+    //   orderBy,
+    //   offset,
+    //   limit,
+    // });
+  } catch (error) {
+    return handleServerError(error);
+  }
+};
 
-// export const notificationsAction = async ({ request }: ActionFunctionArgs) => {
-//   try {
-//     const userId = await userIdFromSession(request);
-//     if (!userId) {
-//       throw new UnauthorizedException();
-//     }
-//     switch (request.method) {
-//       // 모든 알림 읽음 처리
-//       case 'PUT': {
-//         await prisma.notification.updateMany({
-//           where: {
-//             recipientId: userId,
-//             readAt: null,
-//           },
-//           data: {
-//             readAt: new Date(),
-//           },
-//         });
-//         return { success: true };
-//       }
-
-//       default: {
-//         throw new MethodNotAllowedException();
-//       }
-//     }
-//   } catch (error) {
-//     return handleServerError(error);
-//   }
-// };
+export const notificationsAction = async ({ request: _ }: ActionFunctionArgs) => {
+  try {
+    // const userId = await userIdFromSession(request);
+    // if (!userId) {
+    //   throw new UnauthorizedException();
+    // }
+    // switch (request.method) {
+    //   // 모든 알림 읽음 처리
+    //   case 'PUT': {
+    //     await prisma.notification.updateMany({
+    //       where: {
+    //         recipientId: userId,
+    //         readAt: null,
+    //       },
+    //       data: {
+    //         readAt: new Date(),
+    //       },
+    //     });
+    //     return { success: true };
+    //   }
+    //   default: {
+    //     throw new MethodNotAllowedException();
+    //   }
+    // }
+  } catch (error) {
+    return handleServerError(error);
+  }
+};

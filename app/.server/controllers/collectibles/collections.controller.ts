@@ -83,7 +83,6 @@ export const collectionActivityListLoader = async ({ request }) => {
         request,
         collectionActivityListLoaderSchema,
       );
-    console.log('collection', collection);
     return fetchCollectionActivitiesList({
       orderBy,
       limit: limit ?? 15,
