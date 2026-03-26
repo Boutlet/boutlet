@@ -15,11 +15,16 @@ import {
   BlockTypeSelect,
   ColorStyleButton,
   CreateLinkButton,
+  DragHandleMenu,
   FileCaptionButton,
+  FilePanelController,
   FileReplaceButton,
   FormattingToolbar,
   FormattingToolbarController,
   getDefaultReactSlashMenuItems,
+  RemoveBlockItem,
+  SideMenu,
+  SideMenuController,
   SuggestionMenuController,
   TextAlignButton,
   useCreateBlockNote,
@@ -44,6 +49,7 @@ import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
 import { PaywallBlockSpec } from './components/paywall/paywall-block';
 import { insertPaywallItem } from './components/paywall/paywall-item';
+import UploadFilePanel from './components/upload-file-panel';
 import { useImageUpload } from './hooks/use-image-upload';
 import { usePostMentionItems } from './hooks/use-post-mention-items';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
@@ -132,7 +138,19 @@ export default function PostEditor({
   const editor = useCreateBlockNote({
     initialContent: initialBlocks as any,
     schema,
-    uploadFile,
+    uploadFile: async (file) => {
+      const result = await uploadFile(file);
+      const currentBlock = editor.getTextCursorPosition().block;
+      if (currentBlock?.type === 'image') {
+        editor.updateBlock(currentBlock, {
+          props: {
+            ...currentBlock.props,
+            textAlignment: 'center',
+          },
+        });
+      }
+      return result;
+    },
     dictionary:
       language === 'ko' ? koDictionary : language === 'ja' ? jaDictionary : enDictionary,
   });
@@ -315,6 +333,15 @@ export default function PostEditor({
     }
   }, 300);
 
+  // 색상 메뉴 빠진 드래그 핸들 메뉴
+  function CustomDragHandleMenu() {
+    return (
+      <DragHandleMenu>
+        <RemoveBlockItem>{t.words.delete}</RemoveBlockItem>
+      </DragHandleMenu>
+    );
+  }
+
   // ? Debug
   useEffect(() => {
     // console.log('initialValue', initialValue);
@@ -393,6 +420,7 @@ export default function PostEditor({
           editor={editor}
           slashMenu={false}
           formattingToolbar={false}
+          filePanel={false}
           data-bn-theme
         >
           {/* 슬래시(/) 메뉴 */}
@@ -433,6 +461,14 @@ export default function PostEditor({
               </FormattingToolbar>
             )}
           />
+          {/* 사이드 메뉴 */}
+          <SideMenuController
+            sideMenu={(props) => (
+              <SideMenu {...props} dragHandleMenu={CustomDragHandleMenu} />
+            )}
+          />
+          {/* 파일 업로드 패널 */}
+          <FilePanelController filePanel={UploadFilePanel} />
         </BlockNoteView>
       </div>
 
