@@ -196,11 +196,7 @@ export default function RegisterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       })
-        .then(({ ok, data, status }) => {
-          if (status === 302) {
-            const redirect = (data as any)?.redirect || '/';
-            return (window.location.href = redirect);
-          }
+        .then(({ ok, data }) => {
           if (ok === false) {
             const message = data?.error?.message || 'Unknown error';
             if (message === 'this handle is not allowed') {
@@ -209,15 +205,13 @@ export default function RegisterPage() {
                 type: 'error',
               });
             }
-            toast.add({
+            return toast.add({
               description: t.toast.mustValid,
               type: 'error',
             });
           }
-          toast.add({
-            description: 'Unexpected response was received. Please try again.',
-            type: 'error',
-          });
+          const redirect = data?.redirect || '/';
+          return (window.location.href = redirect);
         })
         .catch((error) => {
           console.error(error);
