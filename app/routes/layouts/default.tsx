@@ -218,7 +218,7 @@ export default function DefaultLayout() {
         updatedAt: editPostData.post.lastEditedAt || editPostData.post.publishedAt,
         structure: (editPostData.post.document?.structure as PostDocumentV1) || null,
         filesById: editPostData.filesById,
-        // paywallsByKey: editPostData.paywallsByKey,
+        paywallsByKey: editPostData.paywallsByKey,
         attachments: editPostData.attachments,
       };
     }

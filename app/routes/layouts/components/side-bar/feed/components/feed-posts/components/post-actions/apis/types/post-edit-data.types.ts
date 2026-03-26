@@ -1,5 +1,10 @@
 import type { UserFileAttachmentRole } from '@prisma/client';
 
+import type {
+  RenderFilesById,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+
 export type PostEditDataResponse = {
   post: {
     id: string;
@@ -12,15 +17,8 @@ export type PostEditDataResponse = {
       markdown: string | null;
     } | null;
   } | null;
-  filesById: Record<
-    string,
-    {
-      id: string;
-      mimeType: string | null;
-      publicUrl: string | null;
-      renderCache: unknown | null;
-    }
-  >;
+  filesById: RenderFilesById;
+  paywallsByKey: RenderPaywallsByKey;
   attachments: {
     id: string;
     fileId: string;

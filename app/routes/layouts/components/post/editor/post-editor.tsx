@@ -163,12 +163,10 @@ export default function PostEditor({
     if (!editorRef.current || isProcessingRef.current) return;
     setIsSaving(true);
     try {
-      console.log('editorRef.current.document', editorRef.current.document);
       const response = await savePostDraft({
         postId: initialValue?.postId ?? undefined,
         editorDocument: editorRef.current.document,
       });
-      console.log('response.data', response.data);
       if (response.ok === false) {
         console.error(response.data?.error?.message || 'Failed to save post draft');
         return;
@@ -292,9 +290,17 @@ export default function PostEditor({
       // 낙관적 업데이트
       if (response.data.post) {
         feedStore.updatePosts([response.data.post]);
-        feedStore.addFilesById(response.data.filesById);
+        if (response.data.filesById) {
+          feedStore.addFilesById(response.data.filesById);
+        }
+        if (response.data.paywallsByKey) {
+          feedStore.addPaywallsByPostId({
+            [response.data.post.id]: response.data.paywallsByKey,
+          });
+        }
         if (feedStore.post?.id === response.data.post.id) {
           feedStore.setPost(response.data.post);
+          feedStore.setPaywallsByKey(response.data.paywallsByKey);
         }
       }
       onSaved?.(response.data);
