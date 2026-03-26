@@ -30,7 +30,6 @@ import {
 } from '~/components/ui/field';
 import Link from '~/components/ui/link';
 import MarkDown from '~/components/ui/mark-down';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useLanguage } from '~/hooks/use-language';
 import { useToast } from '~/hooks/use-toast';
 import { safeFetch } from '~/lib/fetch';
@@ -162,7 +161,7 @@ export default function RegisterPage() {
     const query = formatQuery({ handle });
     try {
       const response = await safeFetch<{ available?: boolean }, HandledError>(
-        `/api/register/handle?${query}`,
+        `/auth/register/check-handle?${query}`,
       );
       if (response.ok === false) {
         const message = response.data?.error?.message || ValidityStatus.UNKNOWN_ERROR;
@@ -187,23 +186,45 @@ export default function RegisterPage() {
 
   // * 회원가입
   const toast = useToast();
-  const { fetcher, isLoading } = useEasyFetcher<typeof action>((data) => {
-    if ('error' in data) {
-      if (data.error.message === 'this handle is not allowed') {
-        return toast.add({
-          description: t.toast.notAllowedHandle,
-          type: 'error',
-        });
-      }
-      toast.add({
-        description: t.toast.mustValid,
-        type: 'error',
-      });
-    }
-  });
+  const [isFetching, setIsFetching] = useState(false);
   const register = debounce(
     async (data: { name: string; handle: string; agreeTermsAndPrivacy: boolean }) => {
-      fetcher.submit(data, { method: 'post', encType: 'application/json' });
+      if (isFetching) return;
+      setIsFetching(true);
+      safeFetch<{ redirect: string }, HandledError>('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+        .then(({ ok, data, status }) => {
+          if (status === 302) {
+            const redirect = (data as any)?.redirect || '/';
+            return (window.location.href = redirect);
+          }
+          if (ok === false) {
+            const message = data?.error?.message || 'Unknown error';
+            if (message === 'this handle is not allowed') {
+              return toast.add({
+                description: t.toast.notAllowedHandle,
+                type: 'error',
+              });
+            }
+            toast.add({
+              description: t.toast.mustValid,
+              type: 'error',
+            });
+          }
+          toast.add({
+            description: 'Unexpected response was received. Please try again.',
+            type: 'error',
+          });
+        })
+        .catch((error) => {
+          console.error(error);
+        })
+        .finally(() => {
+          setIsFetching(false);
+        });
     },
     300,
   );
@@ -406,7 +427,7 @@ export default function RegisterPage() {
                 type="submit"
                 size="lg"
                 className="w-40 text-base"
-                disabled={isLoading}
+                disabled={isFetching}
               >
                 {t.registerForm.register}
               </Button>
