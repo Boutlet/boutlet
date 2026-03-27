@@ -12,6 +12,7 @@ import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
+  RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
@@ -23,6 +24,7 @@ interface Props {
   filesById: RenderFilesById;
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: RenderPaywallsByKey;
+  lockedPaywallsByKey: RenderLockedPaywallsByKey;
   onClick: (post: SafePost) => void;
   onCommentClick: (post: SafePost) => void;
   onImageClick: (url: string) => void;
@@ -34,6 +36,7 @@ export default function FeedPostItem({
   filesById,
   codeHtmlsById,
   paywallsByKey,
+  lockedPaywallsByKey,
   onClick,
   onCommentClick,
   onImageClick,
@@ -116,6 +119,7 @@ export default function FeedPostItem({
             filesById={filesById}
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
+            lockedPaywallsByKey={lockedPaywallsByKey}
             imageMaxHeight={420}
             onImageFullscreen={onImageClick}
             clampEnabled

@@ -5,6 +5,7 @@ import {
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
 import {
+  buildLockedPaywallsByKey,
   buildPaywallsByKey,
   collectAllFileIdsFromPost,
   filterAccessiblePaywallsForPost,
@@ -97,11 +98,18 @@ export const findPostDetails = async ({
     theme,
   );
   const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};
+  const lockedPaywallsByKey = filteredPost
+    ? buildLockedPaywallsByKey({
+        originalPost: post as any,
+        accessiblePost: filteredPost as any,
+      })
+    : {};
 
   return {
     post,
     filesById,
     codeHtmlsById,
     paywallsByKey,
+    lockedPaywallsByKey,
   };
 };

@@ -1,5 +1,10 @@
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import type { DraftBundlePaywall } from '~/lib/api/posts/types/post.types';
+import type {
+  DraftBundlePaywall,
+  LockedPaywall,
+  LockedPaywallOption,
+  PostPaywallPreview,
+} from '~/lib/api/posts/types/post.types';
 
 import { collectFileIdsFromStructure } from './collect-file-ids';
 
@@ -104,55 +109,103 @@ export function filterAccessiblePaywallsForPosts(
   );
 }
 
+function toDraftBundlePaywall(
+  paywall: NonNullable<PostWithPaywalls['paywalls']>[number],
+): DraftBundlePaywall {
+  return {
+    id: paywall.id,
+    postId: paywall.postId,
+    key: paywall.key,
+    title: paywall.title,
+    description: paywall.description,
+    preview: paywall.preview as PostPaywallPreview | null,
+    structure: paywall.structure as PostDocumentV1,
+    markdown: paywall.markdown,
+    contentHash: paywall.contentHash,
+    limitedSaleEnabled: paywall.limitedSaleEnabled,
+    maxSupply: paywall.maxSupply,
+    saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
+    reserveSeconds: paywall.reserveSeconds,
+    status: paywall.status,
+    blockCount: paywall.blockCount,
+    purchaseCount: paywall.purchaseCount,
+    lastPurchasedAt: paywall.lastPurchasedAt
+      ? paywall.lastPurchasedAt.toISOString()
+      : null,
+    createdAt: paywall.createdAt.toISOString(),
+    updatedAt: paywall.updatedAt.toISOString(),
+    options: paywall.options.map((option) => ({
+      id: option.id,
+      paywallId: option.paywallId,
+      label: option.label,
+      network: option.network,
+      caip: option.caip,
+      chainId: option.chainId,
+      tokenSymbol: option.tokenSymbol,
+      tokenAddress: option.tokenAddress,
+      tokenDecimals: option.tokenDecimals,
+      priceDisplay: option.priceDisplay,
+      priceAtomic: option.priceAtomic.toString(),
+      payTo: option.payTo,
+      settlementMethod: option.settlementMethod,
+      isActive: option.isActive,
+      isDefault: option.isDefault,
+    })),
+  };
+}
+
+function toLockedPaywallOption(
+  option: NonNullable<PostWithPaywalls['paywalls']>[number]['options'][number],
+): LockedPaywallOption {
+  return {
+    id: option.id,
+    paywallId: option.paywallId,
+    label: option.label,
+    network: option.network,
+    caip: option.caip,
+    chainId: option.chainId,
+    tokenSymbol: option.tokenSymbol,
+    tokenAddress: option.tokenAddress,
+    tokenDecimals: option.tokenDecimals,
+    priceDisplay: option.priceDisplay,
+    priceAtomic: option.priceAtomic.toString(),
+    payTo: option.payTo,
+    settlementMethod: option.settlementMethod,
+    isActive: option.isActive,
+    isDefault: option.isDefault,
+  };
+}
+
+function toLockedPaywall(
+  paywall: NonNullable<PostWithPaywalls['paywalls']>[number],
+): LockedPaywall {
+  return {
+    id: paywall.id,
+    postId: paywall.postId,
+    key: paywall.key,
+    title: paywall.title,
+    description: paywall.description,
+    preview: paywall.preview as PostPaywallPreview | null,
+    limitedSaleEnabled: paywall.limitedSaleEnabled,
+    maxSupply: paywall.maxSupply,
+    saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
+    reserveSeconds: paywall.reserveSeconds,
+    blockCount: paywall.blockCount,
+    purchaseCount: paywall.purchaseCount,
+    lastPurchasedAt: paywall.lastPurchasedAt
+      ? paywall.lastPurchasedAt.toISOString()
+      : null,
+    options: paywall.options.map(toLockedPaywallOption),
+  };
+}
+
 export function buildPaywallsByKey(
   post: PostWithPaywalls | null | undefined,
 ): Record<string, DraftBundlePaywall> {
   if (!post?.paywalls?.length) return {};
 
   return Object.fromEntries(
-    post.paywalls.map((paywall) => [
-      paywall.key,
-      {
-        id: paywall.id,
-        postId: paywall.postId,
-        key: paywall.key,
-        title: paywall.title,
-        description: paywall.description,
-        preview: paywall.preview,
-        structure: paywall.structure as PostDocumentV1,
-        markdown: paywall.markdown,
-        contentHash: paywall.contentHash,
-        limitedSaleEnabled: paywall.limitedSaleEnabled,
-        maxSupply: paywall.maxSupply,
-        saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
-        reserveSeconds: paywall.reserveSeconds,
-        status: paywall.status,
-        blockCount: paywall.blockCount,
-        purchaseCount: paywall.purchaseCount,
-        lastPurchasedAt: paywall.lastPurchasedAt
-          ? paywall.lastPurchasedAt.toISOString()
-          : null,
-        createdAt: paywall.createdAt.toISOString(),
-        updatedAt: paywall.updatedAt.toISOString(),
-        options: paywall.options.map((option) => ({
-          id: option.id,
-          paywallId: option.paywallId,
-          label: option.label,
-          network: option.network,
-          caip: option.caip,
-          chainId: option.chainId,
-          tokenSymbol: option.tokenSymbol,
-          tokenAddress: option.tokenAddress,
-          tokenDecimals: option.tokenDecimals,
-          priceDisplay: option.priceDisplay,
-          priceAtomic: option.priceAtomic.toString(),
-          payTo: option.payTo,
-          settlementMethod: option.settlementMethod,
-          isActive: option.isActive,
-          isDefault: option.isDefault,
-        })),
-      },
-    ]),
+    post.paywalls.map((paywall) => [paywall.key, toDraftBundlePaywall(paywall)]),
   );
 }
 
@@ -160,6 +213,46 @@ export function buildPaywallsByPostId(
   posts: PostWithPaywalls[],
 ): Record<string, Record<string, DraftBundlePaywall>> {
   return Object.fromEntries(posts.map((post) => [post.id, buildPaywallsByKey(post)]));
+}
+
+export function buildLockedPaywallsByKey(params: {
+  originalPost: PostWithPaywalls | null | undefined;
+  accessiblePost: PostWithPaywalls | null | undefined;
+}): Record<string, LockedPaywall> {
+  const { originalPost, accessiblePost } = params;
+
+  if (!originalPost?.paywalls?.length) return {};
+
+  const accessibleKeys = new Set(
+    (accessiblePost?.paywalls ?? []).map((paywall) => paywall.key),
+  );
+
+  const lockedPaywalls = originalPost.paywalls.filter(
+    (paywall) => !accessibleKeys.has(paywall.key),
+  );
+
+  return Object.fromEntries(
+    lockedPaywalls.map((paywall) => [paywall.key, toLockedPaywall(paywall)]),
+  );
+}
+
+export function buildLockedPaywallsByPostId(params: {
+  originalPosts: PostWithPaywalls[];
+  accessiblePosts: PostWithPaywalls[];
+}): Record<string, Record<string, LockedPaywall>> {
+  const { originalPosts, accessiblePosts } = params;
+
+  const accessiblePostMap = new Map(accessiblePosts.map((post) => [post.id, post]));
+
+  return Object.fromEntries(
+    originalPosts.map((post) => [
+      post.id,
+      buildLockedPaywallsByKey({
+        originalPost: post,
+        accessiblePost: accessiblePostMap.get(post.id),
+      }),
+    ]),
+  );
 }
 
 export function collectAllFileIdsFromPost(post: PostWithPaywalls): string[] {

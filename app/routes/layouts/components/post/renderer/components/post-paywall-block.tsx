@@ -8,12 +8,15 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from '~/components/ui/preview-card';
-import type { DraftBundlePaywall } from '~/lib/api/posts/types/post.types';
+import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 import { cn } from '~/lib/utils';
+
+import { PostLockedPaywallCard } from './post-locked-paywall-card';
 
 export function PostPaywallBlock({
   paywallBlock,
   paywall,
+  lockedPaywall,
   hoverPreview = true,
   paidPreviewClassName,
   children,
@@ -21,6 +24,7 @@ export function PostPaywallBlock({
 }: {
   paywallBlock: PaywallBlock;
   paywall?: DraftBundlePaywall;
+  lockedPaywall?: LockedPaywall;
   hoverPreview?: boolean;
   paidPreviewClassName?: string;
   children?: React.ReactNode;
@@ -28,7 +32,7 @@ export function PostPaywallBlock({
 }) {
   const [showPreview, setShowPreview] = useState(false);
 
-  // 접근 가능한 경우: wrapper 유지 + 내부 children 렌더
+  // * 접근 가능한 경우: wrapper 유지 + 내부 children 렌더
   if (paywall) {
     return (
       <section
@@ -80,16 +84,6 @@ export function PostPaywallBlock({
     );
   }
 
-  // 접근 불가능한 경우: 추후 payment card 자리
-  return (
-    <section
-      data-paywall-key={paywallBlock.key}
-      className={cn('my-4 rounded-xl border bg-muted/30 p-4', className)}
-    >
-      <div className="text-sm font-semibold">Protected Content</div>
-      <div className="mt-1 text-sm text-muted-foreground">
-        This content is protected and requires access.
-      </div>
-    </section>
-  );
+  // * 접근 불가능한 경우: PostLockedPaywallCard 렌더
+  return <PostLockedPaywallCard lockedPaywall={lockedPaywall!} className={className} />;
 }

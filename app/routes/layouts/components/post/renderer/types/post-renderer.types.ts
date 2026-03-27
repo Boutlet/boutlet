@@ -4,7 +4,7 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
-import type { DraftBundlePaywall } from '~/lib/api/posts/types/post.types';
+import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 
 import type { ClampBlockWeights } from '../utils/post-document-clamp';
 
@@ -48,6 +48,7 @@ export interface RenderFile {
 export type RenderFilesById = Record<string, RenderFile>;
 export type RenderCodeHtmlsById = Record<string, string>;
 export type RenderPaywallsByKey = Record<string, DraftBundlePaywall>;
+export type RenderLockedPaywallsByKey = Record<string, LockedPaywall>;
 
 export type RenderUnit =
   | {
@@ -68,6 +69,7 @@ export interface PostBlockRendererProps {
   filesById?: RenderFilesById;
   codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
+  lockedPaywallsByKey?: RenderLockedPaywallsByKey;
   imageMaxHeight?: number;
   clampEnabled?: boolean;
   clampTableMaxHeight?: number;
@@ -82,6 +84,7 @@ export interface PostDocumentRendererProps {
   filesById?: RenderFilesById;
   codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
+  lockedPaywallsByKey?: RenderLockedPaywallsByKey;
   imageMaxHeight?: number;
   onImageFullscreen?: (url: string) => void;
   clampEnabled?: boolean;

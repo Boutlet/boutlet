@@ -6,6 +6,7 @@ import { formatQuery } from '~/lib/utils';
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
+  RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
@@ -23,6 +24,7 @@ export async function postsList(args: PostsListArgs) {
       filesById: RenderFilesById;
       codeHtmlsByPostId: Record<string, RenderCodeHtmlsById>;
       paywallsByPostId: Record<string, RenderPaywallsByKey>;
+      lockedPaywallsByPostId: Record<string, RenderLockedPaywallsByKey>;
     },
     HandledError
   >(`/post?${query}`, {

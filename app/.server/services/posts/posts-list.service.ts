@@ -8,6 +8,7 @@ import {
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
 import {
+  buildLockedPaywallsByPostId,
   buildPaywallsByPostId,
   collectAllFileIdsFromPosts,
   filterAccessiblePaywallsForPosts,
@@ -86,7 +87,6 @@ export const searchPostsList = async ({
   });
 
   const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId);
-
   const fileIds = collectAllFileIdsFromPosts(filteredItems as any);
   const files =
     fileIds.length > 0
@@ -103,7 +103,6 @@ export const searchPostsList = async ({
           },
         })
       : [];
-
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
 
   const codeHtmlEntries = await Promise.all(
@@ -123,11 +122,16 @@ export const searchPostsList = async ({
   const codeHtmlsByPostId = Object.fromEntries(codeHtmlEntries);
 
   const paywallsByPostId = buildPaywallsByPostId(filteredItems as any);
+  const lockedPaywallsByPostId = buildLockedPaywallsByPostId({
+    originalPosts: result.items as any,
+    accessiblePosts: filteredItems as any,
+  });
 
   return {
     ...result,
     filesById,
     codeHtmlsByPostId,
     paywallsByPostId,
+    lockedPaywallsByPostId,
   };
 };

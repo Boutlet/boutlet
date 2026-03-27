@@ -1,0 +1,179 @@
+import { Loader } from 'lucide-react';
+import { Blurhash } from 'react-blurhash';
+
+import { Currency } from '~/common/config';
+import { Button } from '~/components/ui/button';
+import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
+import NetworkIcon from '~/components/ui/network-icon';
+import { useCurrency } from '~/hooks/use-currency';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
+import type {
+  LockedPaywall,
+  PostPaywallPreviewItem,
+} from '~/lib/api/posts/types/post.types';
+import { clamp, cn, toComma } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
+
+interface Props {
+  lockedPaywall: LockedPaywall;
+  className?: string;
+}
+
+export function PostLockedPaywallCard({ lockedPaywall, className }: Props) {
+  const { t, user } = useRootLoaderData();
+  const [currency] = useCurrency();
+  // const defaultOption = paywall?.options.find((option) => option.isDefault) ?? paywall?.options[0];
+  const maxDecimals = currency === Currency.JPY ? 2 : 1;
+
+  const preview = lockedPaywall.preview;
+  const totalTextLength = preview?.totalTextLength ?? 0;
+
+  // 메인 이미지 배경 처리
+  const mainImage = preview?.items.find(
+    (item): item is Extract<PostPaywallPreviewItem, { type: 'image' }> =>
+      item.type === 'image',
+  );
+  const targetW = mainImage?.width ? clamp(mainImage.width, 1, 720) : 720;
+  const maxH = 220;
+  const hasRatioMeta =
+    typeof mainImage?.width === 'number' &&
+    typeof mainImage?.height === 'number' &&
+    mainImage?.width > 0 &&
+    mainImage?.height > 0;
+  const ratio = hasRatioMeta ? mainImage.height / mainImage.width : undefined;
+  const naturalH = ratio ? targetW * ratio : undefined;
+  const shouldCover = typeof naturalH === 'number' && naturalH > maxH;
+  const wrapperStyle: React.CSSProperties = {
+    width: '100%',
+    maxWidth: '100%',
+    ...(shouldCover
+      ? { height: `${maxH}px` }
+      : hasRatioMeta
+        ? { aspectRatio: `${mainImage.width}/${mainImage.height}` } // modern browsers
+        : {}),
+  };
+
+  // 기본 결제 옵션
+  const defaultOption =
+    lockedPaywall.options.find((option) => option.isDefault) ?? lockedPaywall.options[0];
+
+  // * 결제 함수
+  const { setLoginOpen } = useSideBarStore();
+  // const { addPaywallContentsByKey, addAllowedPaywallKey } = useFeedStore();
+  const { status, isFetching } = useX402Payment();
+  const handlePaywallPayment = () => {
+    if (!user) {
+      setLoginOpen(true);
+      return;
+    }
+    // paymentPaywallContent({ socialId, key: args.key }).then((data) => {
+    //   addPaywallContentsByKey({
+    //     [args.key]: data,
+    //   });
+    //   addAllowedPaywallKey(args.key);
+    // });
+  };
+
+  return (
+    <div className={cn('my-4', className)}>
+      <div className="relative overflow-hidden rounded-xl border bg-card select-none">
+        {mainImage?.blurhash ? (
+          <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
+            <Blurhash hash={mainImage.blurhash} width="100%" height="100%" punch={1} />
+          </div>
+        ) : (
+          <div className="bg-foreground/30 dark:bg-accent" style={{ height: maxH }} />
+        )}
+
+        {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
+        {totalTextLength && (
+          <div
+            className={cn('absolute inset-4 top-20', {
+              'space-y-2.25': totalTextLength < 100,
+              'space-y-2.5': totalTextLength >= 100,
+            })}
+          >
+            {totalTextLength < 100 ? (
+              <>
+                <div className="h-3 w-[92%] rounded bg-background/50" />
+                <div className="h-3 w-[66%] rounded bg-background/50" />
+                <div className="h-3 w-[82%] rounded bg-background/50" />
+                <div className="h-3 w-[75%] rounded bg-background/50" />
+              </>
+            ) : (
+              <>
+                <div className="mt-1 h-4 w-[82%] rounded bg-background/50" />
+                <div className="h-4 w-[68%] rounded bg-background/50" />
+                <div className="h-4 w-[46%] rounded bg-background/50" />
+              </>
+            )}
+          </div>
+        )}
+
+        {/* blur/gradient overlay */}
+        <div className="pointer-events-none absolute inset-0 rounded-xl">
+          <div className="absolute inset-1 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
+        </div>
+
+        <div className="absolute top-0 left-0 flex w-full flex-col items-start justify-between gap-0.5 border-b bg-background/90 px-4 py-3 text-xs text-foreground/60 @md:flex-row @md:items-center @md:gap-2">
+          <div className="z-1">
+            <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
+              {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
+            </h2>
+            <div className="mt-0.5 flex items-center gap-1">
+              <NetworkIcon network={defaultOption.network} className="size-4" />
+              <div className="flex items-baseline gap-0.75">
+                <h3 className="text-[15px] font-medium text-foreground/75">
+                  {toComma(defaultOption.priceDisplay)}
+                </h3>
+                <h4 className="text-[13px] font-medium text-foreground/75">
+                  {defaultOption.tokenSymbol}
+                </h4>
+                {currency !== Currency.USD && (
+                  <p className="ml-0.75 text-[11px] text-muted-foreground/85">
+                    (
+                    <FiatDecimalsValue
+                      value={Number(defaultOption.priceDisplay)}
+                      quote={defaultOption.tokenSymbol}
+                      className="px-px text-sm text-muted-foreground/85"
+                      symbolClassName="text-[11px]"
+                      valueClassName="text-[13px]"
+                      decimalsClassName="text-[13px]"
+                      maxDecimals={maxDecimals}
+                    />
+                    )
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="z-1 mt-2 self-end @md:mt-0 @md:self-auto">
+            <Button
+              variant="primary"
+              className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePaywallPayment();
+              }}
+              disabled={status !== 'idle' || isFetching}
+            >
+              {status !== 'idle' && status !== 'disconnected' && (
+                <Loader className="animate-spin" />
+              )}
+              {t.sideBar.feed.paywall.payToUnlock}
+            </Button>
+          </div>
+        </div>
+
+        {lockedPaywall.description && (
+          <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
+            <p className="line-clamp-2">{lockedPaywall.description}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

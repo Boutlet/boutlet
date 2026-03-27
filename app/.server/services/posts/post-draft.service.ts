@@ -7,6 +7,7 @@ import type {
   DraftBundleAttachment,
   DraftBundleFile,
   DraftBundlePaywall,
+  PostPaywallPreview,
 } from '~/lib/api/posts/types/post.types';
 
 type LatestDraftBundleDraft = {
@@ -195,7 +196,7 @@ export const findLatestPostDraft = async (
         key: paywall.key,
         title: paywall.title,
         description: paywall.description,
-        preview: paywall.preview,
+        preview: paywall.preview as PostPaywallPreview | null,
         structure: paywall.structure as PostDocumentV1,
         markdown: paywall.markdown,
         contentHash: paywall.contentHash,

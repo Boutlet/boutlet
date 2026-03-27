@@ -66,7 +66,7 @@ export function PostCodeBlock({
     >
       {(block.language || block.filename) && (
         <figcaption className="absolute z-1 flex w-full items-start justify-between px-4 py-2 text-[13.5px] text-muted-foreground">
-          <span className="pt-0.5">{block.language || ''}</span>
+          <span className="pt-0.5 select-none">{block.language || ''}</span>
           <Tooltip>
             <TooltipTrigger
               render={(props) => (

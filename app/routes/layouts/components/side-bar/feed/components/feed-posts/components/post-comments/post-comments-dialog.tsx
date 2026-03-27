@@ -20,6 +20,7 @@ import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
+  RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -37,6 +38,7 @@ interface Props {
   filesById?: RenderFilesById;
   codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
+  lockedPaywallsByKey?: RenderLockedPaywallsByKey;
   onImageClick: (url: string) => void;
   noInitialize?: boolean;
   initialEditTo?: SafeComment;
@@ -50,6 +52,7 @@ export default function PostCommentsDialog({
   filesById,
   codeHtmlsById,
   paywallsByKey,
+  lockedPaywallsByKey,
   onImageClick,
   noInitialize = false,
   initialReplyTo,
@@ -419,6 +422,7 @@ export default function PostCommentsDialog({
                     filesById={filesById}
                     codeHtmlsById={codeHtmlsById}
                     paywallsByKey={paywallsByKey}
+                    lockedPaywallsByKey={lockedPaywallsByKey}
                     imageMaxHeight={420}
                     onImageFullscreen={onImageClick}
                     clampEnabled

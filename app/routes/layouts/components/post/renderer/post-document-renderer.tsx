@@ -36,6 +36,7 @@ export default function PostDocumentRenderer({
   filesById,
   codeHtmlsById,
   paywallsByKey,
+  lockedPaywallsByKey,
   imageMaxHeight,
   onImageFullscreen,
   clampEnabled = false,
@@ -208,6 +209,7 @@ export default function PostDocumentRenderer({
             filesById={filesById}
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
+            lockedPaywallsByKey={lockedPaywallsByKey}
             imageMaxHeight={imageMaxHeight}
             clampEnabled
             clampTableMaxHeight={clampTableMaxHeight}
@@ -226,6 +228,7 @@ export default function PostDocumentRenderer({
         filesById={filesById}
         codeHtmlsById={codeHtmlsById}
         paywallsByKey={paywallsByKey}
+        lockedPaywallsByKey={lockedPaywallsByKey}
         imageMaxHeight={imageMaxHeight}
         clampEnabled={shouldClamp}
         clampTableMaxHeight={clampTableMaxHeight}
@@ -302,6 +305,7 @@ export default function PostDocumentRenderer({
                       filesById={filesById}
                       codeHtmlsById={codeHtmlsById}
                       paywallsByKey={paywallsByKey}
+                      lockedPaywallsByKey={lockedPaywallsByKey}
                       imageMaxHeight={imageMaxHeight}
                       clampEnabled={false}
                       clampTableMaxHeight={clampTableMaxHeight}
@@ -339,6 +343,7 @@ export default function PostDocumentRenderer({
                           filesById={filesById}
                           codeHtmlsById={codeHtmlsById}
                           paywallsByKey={paywallsByKey}
+                          lockedPaywallsByKey={lockedPaywallsByKey}
                           imageMaxHeight={imageMaxHeight}
                           clampEnabled={false}
                           clampTableMaxHeight={clampTableMaxHeight}

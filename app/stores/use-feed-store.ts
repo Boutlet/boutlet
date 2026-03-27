@@ -4,6 +4,7 @@ import type { SafePost } from '~/common/types/data.types';
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
+  RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
@@ -53,6 +54,14 @@ interface FeedStore {
   paywallsByPostId: Record<string, RenderPaywallsByKey>;
   setPaywallsByPostId: (value: Record<string, RenderPaywallsByKey>) => void;
   addPaywallsByPostId: (value: Record<string, RenderPaywallsByKey>) => void;
+
+  // 포스트 페이월 잠긴 정보
+  lockedPaywallsByKey: RenderLockedPaywallsByKey;
+  setLockedPaywallsByKey: (value: RenderLockedPaywallsByKey) => void;
+  addLockedPaywallsByKey: (value: RenderLockedPaywallsByKey) => void;
+  lockedPaywallsByPostId: Record<string, RenderLockedPaywallsByKey>;
+  setLockedPaywallsByPostId: (value: Record<string, RenderLockedPaywallsByKey>) => void;
+  addLockedPaywallsByPostId: (value: Record<string, RenderLockedPaywallsByKey>) => void;
 
   // 포스트 상세
   post: SafePost | null;
@@ -150,6 +159,20 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   addPaywallsByPostId: (value) =>
     set((state) => ({
       paywallsByPostId: { ...state.paywallsByPostId, ...value },
+    })),
+
+  // 포스트 페이월 잠긴 정보
+  lockedPaywallsByKey: {},
+  setLockedPaywallsByKey: (value) => set({ lockedPaywallsByKey: value }),
+  addLockedPaywallsByKey: (value) =>
+    set((state) => ({
+      lockedPaywallsByKey: { ...state.lockedPaywallsByKey, ...value },
+    })),
+  lockedPaywallsByPostId: {},
+  setLockedPaywallsByPostId: (value) => set({ lockedPaywallsByPostId: value }),
+  addLockedPaywallsByPostId: (value) =>
+    set((state) => ({
+      lockedPaywallsByPostId: { ...state.lockedPaywallsByPostId, ...value },
     })),
 
   // 포스트 상세

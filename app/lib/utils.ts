@@ -339,3 +339,8 @@ export function normalizeScoreToOne(score: number): number {
   const clamped = Math.min(100, Math.max(0, score));
   return clamped / 100;
 }
+
+// * clamp 함수 - n이 min보다 작으면 min, max보다 크면 max, 그 사이면 n 반환
+export function clamp(n: number, min: number, max: number) {
+  return Math.min(Math.max(n, min), max);
+}

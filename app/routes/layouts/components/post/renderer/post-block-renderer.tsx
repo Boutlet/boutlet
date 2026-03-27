@@ -17,6 +17,7 @@ export function PostBlockRenderer({
   filesById,
   codeHtmlsById,
   paywallsByKey,
+  lockedPaywallsByKey,
   imageMaxHeight,
   clampEnabled,
   clampTableMaxHeight,
@@ -88,6 +89,7 @@ export function PostBlockRenderer({
         <PostPaywallBlock
           paywallBlock={block}
           paywall={paywallsByKey?.[block.key]}
+          lockedPaywall={lockedPaywallsByKey?.[block.key]}
           className={className}
           paidPreviewClassName={paidPreviewClassName}
         />
