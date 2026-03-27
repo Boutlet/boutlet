@@ -38,7 +38,10 @@ export function PostCodeBlock({
                   variant="ghost"
                   size="icon-sm-fit"
                   className="relative left-0.5 text-muted-foreground hover:bg-muted/90 hover:text-foreground/90"
-                  onClick={() => copy(block.code)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    copy(block.code);
+                  }}
                 >
                   <CopyCheck isCopied={isCopied} />
                 </Button>
@@ -51,7 +54,7 @@ export function PostCodeBlock({
 
       {highlightedHtml ? (
         <div
-          className="post-code-block-shiki overflow-x-auto bg-transparent pt-5"
+          className="post-code-block-shiki overflow-x-auto bg-transparent pt-5 font-normal"
           dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         />
       ) : (

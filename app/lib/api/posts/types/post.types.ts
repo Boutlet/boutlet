@@ -2,6 +2,7 @@ import type { UserFileAttachmentRole } from '@prisma/client';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type { RenderCodeHtmlsById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 export type DraftBundleFile = {
   id: string;
@@ -72,6 +73,7 @@ export type DraftBundleDraft = {
 export type DraftBundleResult = {
   draft: DraftBundleDraft | null;
   filesById: Record<string, DraftBundleFile>;
+  codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
   attachments: DraftBundleAttachment[];
 };
@@ -80,6 +82,7 @@ export type UpsertPostContentResult = {
   post: any;
   draft: DraftBundleDraft | null;
   filesById: Record<string, DraftBundleFile>;
+  codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
   attachments: DraftBundleAttachment[];
 };
@@ -95,11 +98,13 @@ export type DeletePostResult = {
 export type PublishPostResult = {
   post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
+  codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
 };
 
 export type FindPostResult = {
   post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
+  codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
 };

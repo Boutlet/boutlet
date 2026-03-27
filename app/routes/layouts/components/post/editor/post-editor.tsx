@@ -267,6 +267,12 @@ export default function PostEditor({
         if (response.data.filesById) {
           feedStore.addFilesById(response.data.filesById);
         }
+        if (response.data.codeHtmlsById) {
+          feedStore.addCodeHtmlsById(response.data.codeHtmlsById);
+          feedStore.addCodeHtmlsByPostId({
+            [response.data.post.id]: response.data.codeHtmlsById,
+          });
+        }
         if (response.data.paywallsByKey) {
           feedStore.addPaywallsByPostId({
             [response.data.post.id]: response.data.paywallsByKey,
@@ -315,14 +321,25 @@ export default function PostEditor({
         if (response.data.filesById) {
           feedStore.addFilesById(response.data.filesById);
         }
+        if (response.data.codeHtmlsById) {
+          feedStore.addCodeHtmlsByPostId({
+            [response.data.post.id]: response.data.codeHtmlsById,
+          });
+        }
         if (response.data.paywallsByKey) {
           feedStore.addPaywallsByPostId({
             [response.data.post.id]: response.data.paywallsByKey,
           });
         }
+        // 현재 보고 있는 포스트가 수정된 포스트라면 상세 정보도 업데이트
         if (feedStore.post?.id === response.data.post.id) {
           feedStore.setPost(response.data.post);
-          feedStore.setPaywallsByKey(response.data.paywallsByKey);
+          if (response.data.codeHtmlsById) {
+            feedStore.setCodeHtmlsById(response.data.codeHtmlsById);
+          }
+          if (response.data.paywallsByKey) {
+            feedStore.setPaywallsByKey(response.data.paywallsByKey);
+          }
         }
       }
       onSaved?.(response.data);
