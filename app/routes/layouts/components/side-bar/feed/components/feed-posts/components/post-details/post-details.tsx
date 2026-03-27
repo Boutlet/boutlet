@@ -172,6 +172,7 @@ export default function PostDetails({ className }: Props) {
           onOpenChange={setCommentDialogOpen}
           post={selectedPost}
           filesById={filesById}
+          codeHtmlsById={codeHtmlsById}
           paywallsByKey={paywallsByKey}
           onImageClick={handleImageClick}
           noInitialize

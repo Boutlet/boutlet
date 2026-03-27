@@ -13,6 +13,7 @@ export type ClampBlockWeights = Partial<Record<PostBlock['type'], number>>;
 export type MeasuredBlockMeta = {
   textLines?: number;
   tableOverflowing?: boolean;
+  codeOverflowing?: boolean;
 };
 
 export type MeasuredBlockMetaMap = Map<string, MeasuredBlockMeta>;
@@ -32,9 +33,7 @@ export function isTextClampableBlock(block: PostBlock) {
     case 'heading':
     case 'quote':
     case 'list':
-    case 'code':
     case 'html':
-    case 'table':
     case 'embed':
       return true;
     default:
@@ -87,7 +86,9 @@ export function buildClampPlan(params: {
 
     if (block.type === 'table') {
       const isOverflowing = meta?.tableOverflowing === true;
-      const tableCost = blockLineWeights.table ?? 3;
+      const measuredCost = meta?.textLines ?? 1;
+      const weightedCost = blockLineWeights.table;
+      const tableCost = typeof weightedCost === 'number' ? weightedCost : measuredCost;
 
       if (isOverflowing) {
         if (remaining > 0) {
@@ -106,6 +107,36 @@ export function buildClampPlan(params: {
           mode: 'full',
         });
         remaining -= tableCost;
+        continue;
+      }
+
+      hasHidden = true;
+      break;
+    }
+
+    if (block.type === 'code') {
+      const isOverflowing = meta?.codeOverflowing === true;
+      const measuredCost = meta?.textLines ?? 1;
+      const weightedCost = blockLineWeights.code;
+      const codeCost = typeof weightedCost === 'number' ? weightedCost : measuredCost;
+
+      if (isOverflowing) {
+        if (remaining > 0) {
+          plan.push({
+            blockId: block.id,
+            mode: 'full',
+          });
+        }
+        hasHidden = true;
+        break;
+      }
+
+      if (codeCost <= remaining) {
+        plan.push({
+          blockId: block.id,
+          mode: 'full',
+        });
+        remaining -= codeCost;
         continue;
       }
 

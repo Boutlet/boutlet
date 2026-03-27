@@ -430,6 +430,7 @@ export default function PostCommentsDialog({
                       embed: 3,
                     }}
                     clampTableMaxHeight={200}
+                    clampCodeMaxHeight={240}
                   />
                 </div>
               </div>

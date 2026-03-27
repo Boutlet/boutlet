@@ -20,6 +20,7 @@ export function PostBlockRenderer({
   imageMaxHeight,
   clampEnabled,
   clampTableMaxHeight,
+  clampCodeMaxHeight,
   onImageFullscreen,
   className,
   paidPreviewClassName,
@@ -40,6 +41,8 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           codeHtmlsById={codeHtmlsById}
+          clampEnabled={clampEnabled}
+          clampMaxHeight={clampCodeMaxHeight}
         />
       );
 

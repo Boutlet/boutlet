@@ -127,6 +127,7 @@ export default function FeedPostItem({
               embed: 3,
             }}
             clampTableMaxHeight={200}
+            clampCodeMaxHeight={240}
           />
         </div>
       </div>

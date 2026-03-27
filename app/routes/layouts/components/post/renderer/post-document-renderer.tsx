@@ -20,6 +20,16 @@ import { buildRenderUnits, flattenBlocksForClamp } from './utils/post-render-uni
 
 const DEFAULT_TEXT_LINE_LIMIT = 5;
 const DEFAULT_BASE_LINE_PX = 24;
+const DEFAULT_CODE_CLAMP_MAX_HEIGHT = 240;
+
+function getCodeLineCount(code?: string) {
+  if (!code) return 1;
+  return Math.max(1, code.split(/\r?\n/).length);
+}
+
+function isClampMeasureTarget(block: any) {
+  return isTextClampableBlock(block) || block.type === 'table' || block.type === 'code';
+}
 
 export default function PostDocumentRenderer({
   document,
@@ -33,6 +43,7 @@ export default function PostDocumentRenderer({
   clampBaseLinePx = DEFAULT_BASE_LINE_PX,
   clampBlockLineWeights,
   clampTableMaxHeight,
+  clampCodeMaxHeight = DEFAULT_CODE_CLAMP_MAX_HEIGHT,
   className,
   paidPreviewClassName,
 }: PostDocumentRendererProps) {
@@ -56,17 +67,14 @@ export default function PostDocumentRenderer({
 
   const renderUnits = useMemo(() => {
     if (!document?.blocks?.length) return [];
-
     const units = buildRenderUnits({
       document,
       paywallsByKey,
     });
-
     return units.map((unit) => {
       if (unit.kind === 'block') {
         return unit;
       }
-
       return {
         ...unit,
         children: removeTrailingEmptyParagraph(unit.children),
@@ -89,13 +97,10 @@ export default function PostDocumentRenderer({
       });
       return;
     }
-
     const next = new Map<string, MeasuredBlockMeta>();
-
     for (const block of clampBlocks) {
       const el = measureRefs.current[block.id];
       if (!el) continue;
-
       if (block.type === 'table') {
         const height = el.scrollHeight;
         next.set(block.id, {
@@ -107,9 +112,18 @@ export default function PostDocumentRenderer({
         });
         continue;
       }
-
+      if (block.type === 'code') {
+        const height = el.scrollHeight;
+        next.set(block.id, {
+          codeOverflowing:
+            typeof clampCodeMaxHeight === 'number' &&
+            clampCodeMaxHeight > 0 &&
+            height > clampCodeMaxHeight,
+          textLines: getCodeLineCount(block.code),
+        });
+        continue;
+      }
       if (!isTextClampableBlock(block)) continue;
-
       const rect = el.getBoundingClientRect();
       const height = rect.height;
       const lines = Math.max(1, Math.ceil(height / clampBaseLinePx));
@@ -117,7 +131,6 @@ export default function PostDocumentRenderer({
         textLines: lines,
       });
     }
-
     requestAnimationFrame(() => {
       setMeasuredBlockMeta(next);
       setReady(true);
@@ -127,7 +140,9 @@ export default function PostDocumentRenderer({
     shouldClamp,
     clampBaseLinePx,
     clampTableMaxHeight,
+    clampCodeMaxHeight,
     filesById,
+    codeHtmlsById,
     paywallsByKey,
     imageMaxHeight,
   ]);
@@ -139,7 +154,6 @@ export default function PostDocumentRenderer({
         hasHidden: false,
       };
     }
-
     if (!shouldClamp) {
       return {
         plan: clampBlocks.map((block) => ({
@@ -149,7 +163,6 @@ export default function PostDocumentRenderer({
         hasHidden: false,
       };
     }
-
     return buildClampPlan({
       blocks: clampBlocks,
       measuredBlockMeta,
@@ -170,12 +183,10 @@ export default function PostDocumentRenderer({
     if (!shouldClamp || !ready) {
       return renderUnits;
     }
-
     return renderUnits.filter((unit) => {
       if (unit.kind === 'block') {
         return planMap.has(unit.block.id);
       }
-
       return unit.children.some((child) => planMap.has(child.id));
     });
   }, [renderUnits, shouldClamp, ready, planMap]);
@@ -184,8 +195,12 @@ export default function PostDocumentRenderer({
 
   const renderSingleBlock = (block: any) => {
     const planItem = planMap.get(block.id);
-
-    if (shouldClamp && ready && planItem?.mode === 'partial') {
+    if (
+      shouldClamp &&
+      ready &&
+      planItem?.mode === 'partial' &&
+      isTextClampableBlock(block)
+    ) {
       return (
         <div key={block.id} style={getLineClampStyle(planItem.clampLines!)}>
           <PostBlockRenderer
@@ -196,6 +211,7 @@ export default function PostDocumentRenderer({
             imageMaxHeight={imageMaxHeight}
             clampEnabled
             clampTableMaxHeight={clampTableMaxHeight}
+            clampCodeMaxHeight={clampCodeMaxHeight}
             onImageFullscreen={onImageFullscreen}
             paidPreviewClassName={paidPreviewClassName}
           />
@@ -213,6 +229,7 @@ export default function PostDocumentRenderer({
         imageMaxHeight={imageMaxHeight}
         clampEnabled={shouldClamp}
         clampTableMaxHeight={clampTableMaxHeight}
+        clampCodeMaxHeight={clampCodeMaxHeight}
         onImageFullscreen={onImageFullscreen}
         paidPreviewClassName={paidPreviewClassName}
       />
@@ -226,14 +243,12 @@ export default function PostDocumentRenderer({
           if (unit.kind === 'block') {
             return renderSingleBlock(unit.block);
           }
-
           const visibleChildren =
             !shouldClamp || !ready
               ? unit.children
               : unit.children.filter((child) => planMap.has(child.id));
 
           if (visibleChildren.length === 0) return null;
-
           return (
             <PostPaywallBlock
               key={unit.id}
@@ -242,7 +257,7 @@ export default function PostDocumentRenderer({
               hoverPreview={!shouldClamp}
               paidPreviewClassName={paidPreviewClassName}
             >
-              <div className="flex flex-col gap-1">
+              <div className="flex min-w-0 flex-col gap-1">
                 {visibleChildren.map((child) => renderSingleBlock(child))}
               </div>
             </PostPaywallBlock>
@@ -272,28 +287,69 @@ export default function PostDocumentRenderer({
           className="pointer-events-none invisible absolute inset-0 -z-10 overflow-hidden"
         >
           <div className="space-y-1">
-            {clampBlocks.map((block) => {
-              if (!isTextClampableBlock(block) && block.type !== 'table') return null;
+            {renderUnits.map((unit) => {
+              if (unit.kind === 'block') {
+                if (!isClampMeasureTarget(unit.block)) return null;
+                return (
+                  <div
+                    key={`measure-${unit.block.id}`}
+                    ref={(node) => {
+                      measureRefs.current[unit.block.id] = node;
+                    }}
+                  >
+                    <PostBlockRenderer
+                      block={unit.block}
+                      filesById={filesById}
+                      codeHtmlsById={codeHtmlsById}
+                      paywallsByKey={paywallsByKey}
+                      imageMaxHeight={imageMaxHeight}
+                      clampEnabled={false}
+                      clampTableMaxHeight={clampTableMaxHeight}
+                      clampCodeMaxHeight={clampCodeMaxHeight}
+                      onImageFullscreen={onImageFullscreen}
+                      paidPreviewClassName={paidPreviewClassName}
+                    />
+                  </div>
+                );
+              }
+
+              const measurableChildren = unit.children.filter((child) =>
+                isClampMeasureTarget(child),
+              );
+              if (measurableChildren.length === 0) return null;
 
               return (
-                <div
-                  key={`measure-${block.id}`}
-                  ref={(node) => {
-                    measureRefs.current[block.id] = node;
-                  }}
+                <PostPaywallBlock
+                  key={`measure-paywall-${unit.id}`}
+                  paywallBlock={unit.paywallBlock}
+                  paywall={unit.paywall}
+                  hoverPreview={false}
+                  paidPreviewClassName={paidPreviewClassName}
                 >
-                  <PostBlockRenderer
-                    block={block}
-                    filesById={filesById}
-                    codeHtmlsById={codeHtmlsById}
-                    paywallsByKey={paywallsByKey}
-                    imageMaxHeight={imageMaxHeight}
-                    clampEnabled={false}
-                    clampTableMaxHeight={clampTableMaxHeight}
-                    onImageFullscreen={onImageFullscreen}
-                    paidPreviewClassName={paidPreviewClassName}
-                  />
-                </div>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    {measurableChildren.map((child) => (
+                      <div
+                        key={`measure-${child.id}`}
+                        ref={(node) => {
+                          measureRefs.current[child.id] = node;
+                        }}
+                      >
+                        <PostBlockRenderer
+                          block={child}
+                          filesById={filesById}
+                          codeHtmlsById={codeHtmlsById}
+                          paywallsByKey={paywallsByKey}
+                          imageMaxHeight={imageMaxHeight}
+                          clampEnabled={false}
+                          clampTableMaxHeight={clampTableMaxHeight}
+                          clampCodeMaxHeight={clampCodeMaxHeight}
+                          onImageFullscreen={onImageFullscreen}
+                          paidPreviewClassName={paidPreviewClassName}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </PostPaywallBlock>
               );
             })}
           </div>
