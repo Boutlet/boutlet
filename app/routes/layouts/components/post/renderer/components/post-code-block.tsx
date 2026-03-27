@@ -23,7 +23,7 @@ export function PostCodeBlock({
   return (
     <figure
       className={cn(
-        'overflow-hidden rounded-lg border bg-[rgb(247,248,248)] dark:bg-[rgb(31,35,53)]',
+        'my-3 overflow-hidden rounded-lg border bg-[rgb(247,248,248)] dark:bg-[rgb(31,35,53)]',
         className,
       )}
     >
@@ -58,7 +58,7 @@ export function PostCodeBlock({
           dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         />
       ) : (
-        <pre className="overflow-x-auto bg-white p-4 text-sm dark:bg-[rgb(31,35,53)]">
+        <pre className="mt-5 overflow-x-auto bg-white p-4 text-sm dark:bg-[rgb(31,35,53)]">
           <code>{block.code}</code>
         </pre>
       )}

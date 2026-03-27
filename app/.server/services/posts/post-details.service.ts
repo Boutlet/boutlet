@@ -1,6 +1,9 @@
 import { prisma } from '~/.server/db/prisma/prisma';
 
-import { buildCodeHtmlsById, parsePostDocumentStructure } from './utils/build-code-htmls';
+import {
+  buildMergedCodeHtmlsByDocuments,
+  parsePostDocumentStructure,
+} from './utils/build-code-htmls';
 import {
   buildPaywallsByKey,
   collectAllFileIdsFromPost,
@@ -84,8 +87,13 @@ export const findPostDetails = async ({
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
-  const codeHtmlsById = await buildCodeHtmlsById(
-    parsePostDocumentStructure(filteredPost?.document?.structure),
+  const codeHtmlsById = await buildMergedCodeHtmlsByDocuments(
+    [
+      parsePostDocumentStructure(filteredPost?.document?.structure),
+      ...(filteredPost?.paywalls ?? []).map((paywall) =>
+        parsePostDocumentStructure(paywall.structure),
+      ),
+    ],
     theme,
   );
   const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};

@@ -3,7 +3,10 @@ import { PostStatus } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
 
-import { buildCodeHtmlsByPostId } from './utils/build-code-htmls';
+import {
+  buildMergedCodeHtmlsByDocuments,
+  parsePostDocumentStructure,
+} from './utils/build-code-htmls';
 import {
   buildPaywallsByPostId,
   collectAllFileIdsFromPosts,
@@ -102,7 +105,23 @@ export const searchPostsList = async ({
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
-  const codeHtmlsByPostId = await buildCodeHtmlsByPostId(filteredItems as any, theme);
+
+  const codeHtmlEntries = await Promise.all(
+    filteredItems.map(async (filteredPost) => {
+      const codeHtmlsById = await buildMergedCodeHtmlsByDocuments(
+        [
+          parsePostDocumentStructure(filteredPost?.document?.structure),
+          ...(filteredPost?.paywalls ?? []).map((paywall) =>
+            parsePostDocumentStructure(paywall.structure),
+          ),
+        ],
+        theme,
+      );
+      return [filteredPost.id, codeHtmlsById] as const;
+    }),
+  );
+  const codeHtmlsByPostId = Object.fromEntries(codeHtmlEntries);
+
   const paywallsByPostId = buildPaywallsByPostId(filteredItems as any);
 
   return {

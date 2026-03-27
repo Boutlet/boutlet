@@ -123,3 +123,22 @@ export async function buildCodeHtmlsByPostId(
 
   return Object.fromEntries(entries);
 }
+
+export async function buildMergedCodeHtmlsByDocuments(
+  documents: Array<PostDocumentV1 | null | undefined>,
+  theme: 'light' | 'dark' = 'dark',
+): Promise<Record<string, string>> {
+  const validDocuments = documents.filter(
+    (document): document is PostDocumentV1 => !!document,
+  );
+
+  if (validDocuments.length === 0) {
+    return {};
+  }
+
+  const results = await Promise.all(
+    validDocuments.map((document) => buildCodeHtmlsById(document, theme)),
+  );
+
+  return Object.assign({}, ...results);
+}
