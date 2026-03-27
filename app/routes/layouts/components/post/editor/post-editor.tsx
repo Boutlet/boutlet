@@ -37,6 +37,7 @@ import { LuRefreshCw } from 'react-icons/lu';
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useTheme } from '~/hooks/use-theme';
 import { useToast } from '~/hooks/use-toast';
 import { publishPost, savePost, savePostDraft } from '~/lib/api/posts/post.api';
 import type { UpsertPostContentResult } from '~/lib/api/posts/types/post.types';
@@ -44,6 +45,7 @@ import { cn, debounce, interpolate } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import CancelEditPostAlert from './components/cancel-edit-post-alert';
+import { CodeBlockSpec } from './components/code/code-block';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
@@ -77,25 +79,6 @@ const {
   ...remainingStyleSpecs
 } = defaultStyleSpecs;
 
-const schema = BlockNoteSchema.create({
-  blockSpecs: {
-    ...remainingBlockSpecs,
-    // heading만 다시 덮어서 토글 기능 OFF
-    heading: createHeadingBlockSpec({
-      allowToggleHeadings: false,
-      levels: [1, 2, 3, 4, 5, 6],
-    }),
-    paywall: PaywallBlockSpec(),
-  },
-  inlineContentSpecs: {
-    ...remainingInlineContentSpecs,
-    mention: Mention, // 커스텀 멘션
-  },
-  styleSpecs: {
-    ...remainingStyleSpecs,
-  },
-});
-
 interface Props {
   initialValue?: PostEditorInitialValue | null;
   className?: string;
@@ -119,6 +102,27 @@ export default function PostEditor({
 }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
+  const [theme] = useTheme();
+
+  const schema = BlockNoteSchema.create({
+    blockSpecs: {
+      ...remainingBlockSpecs,
+      // heading만 다시 덮어서 토글 기능 OFF
+      heading: createHeadingBlockSpec({
+        allowToggleHeadings: false,
+        levels: [1, 2, 3, 4, 5, 6],
+      }),
+      codeBlock: CodeBlockSpec(theme),
+      paywall: PaywallBlockSpec(),
+    },
+    inlineContentSpecs: {
+      ...remainingInlineContentSpecs,
+      mention: Mention, // 커스텀 멘션
+    },
+    styleSpecs: {
+      ...remainingStyleSpecs,
+    },
+  });
 
   const initialBlocks = useMemo(
     () => getInitialEditorBlocks(initialValue),

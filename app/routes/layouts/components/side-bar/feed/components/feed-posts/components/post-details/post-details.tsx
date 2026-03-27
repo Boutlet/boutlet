@@ -26,7 +26,7 @@ interface Props {
 export default function PostDetails({ className }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const { post, filesById, paywallsByKey } = useFeedStore();
+  const { post, filesById, codeHtmlsById, paywallsByKey } = useFeedStore();
 
   // 이미지 풀스크린
   const [fullscreen, setFullscreen] = useState(false);
@@ -140,6 +140,7 @@ export default function PostDetails({ className }: Props) {
             key={post.id}
             document={post.document.structure}
             filesById={filesById}
+            codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             imageMaxHeight={600}
             onImageFullscreen={handleImageClick}

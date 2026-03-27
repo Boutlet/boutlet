@@ -207,6 +207,7 @@ body {
   --color-bitcoin: var(--bitcoin);
   --color-ethereum: var(--ethereum);
   --color-base-net: var(--base-net);
+  --color-code-block-background: var(--code-block-background);
 }
 
 @layer base {
@@ -422,5 +423,21 @@ body {
   /* react-easy-crop */
   .reactEasyCrop_CropArea {
     border-radius: 4rem !important;
+  }
+
+  /* CodeBlock */
+  .post-code-block-shiki pre.shiki {
+    margin: 0;
+    padding: 1rem;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.65;
+    background: transparent !important;
+    border-radius: 0;
+  }
+
+  .post-code-block-shiki code {
+    font-family:
+      'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace !important;
   }
 }

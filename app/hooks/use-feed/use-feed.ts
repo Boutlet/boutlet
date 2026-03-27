@@ -26,6 +26,7 @@ export default function useFeed() {
           store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
           store.addFilesById(data.filesById);
+          store.setCodeHtmlsByPostId(data.codeHtmlsByPostId);
           store.setPaywallsByPostId(data.paywallsByPostId);
         })
         .catch((error) => console.error(error))
@@ -40,6 +41,7 @@ export default function useFeed() {
     if (postDetails && store.post?.id !== postDetails.post?.id) {
       store.setPost(postDetails.post as any as SafePost);
       store.addFilesById(postDetails.filesById as RenderFilesById);
+      store.setCodeHtmlsById(postDetails.codeHtmlsById);
       store.setPaywallsByKey(postDetails.paywallsByKey as RenderPaywallsByKey);
     }
   }, [postDetails]);

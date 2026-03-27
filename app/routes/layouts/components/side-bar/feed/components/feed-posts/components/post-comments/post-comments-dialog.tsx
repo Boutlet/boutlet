@@ -18,6 +18,7 @@ import { getTimeAgo } from '~/lib/date';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type {
+  RenderCodeHtmlsById,
   RenderFilesById,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
@@ -34,6 +35,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   post?: SafePost;
   filesById?: RenderFilesById;
+  codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
   onImageClick: (url: string) => void;
   noInitialize?: boolean;
@@ -46,6 +48,7 @@ export default function PostCommentsDialog({
   onOpenChange,
   post,
   filesById,
+  codeHtmlsById,
   paywallsByKey,
   onImageClick,
   noInitialize = false,
@@ -414,6 +417,7 @@ export default function PostCommentsDialog({
                     key={post.id}
                     document={post.document.structure}
                     filesById={filesById}
+                    codeHtmlsById={codeHtmlsById}
                     paywallsByKey={paywallsByKey}
                     imageMaxHeight={420}
                     onImageFullscreen={onImageClick}

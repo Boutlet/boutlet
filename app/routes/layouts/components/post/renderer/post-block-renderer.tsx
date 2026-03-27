@@ -15,6 +15,7 @@ import type { PostBlockRendererProps } from './types/post-renderer.types';
 export function PostBlockRenderer({
   block,
   filesById,
+  codeHtmlsById,
   paywallsByKey,
   imageMaxHeight,
   clampEnabled,
@@ -34,7 +35,13 @@ export function PostBlockRenderer({
       return <PostQuoteBlock block={block} className={className} />;
 
     case 'code':
-      return <PostCodeBlock block={block} className={className} />;
+      return (
+        <PostCodeBlock
+          block={block}
+          className={className}
+          codeHtmlsById={codeHtmlsById}
+        />
+      );
 
     case 'divider':
       return <PostDividerBlock className={className} />;

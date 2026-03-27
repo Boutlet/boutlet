@@ -1,12 +1,23 @@
 import { prisma } from '~/.server/db/prisma/prisma';
 
+import { buildCodeHtmlsById, parsePostDocumentStructure } from './utils/build-code-htmls';
 import {
   buildPaywallsByKey,
   collectAllFileIdsFromPost,
   filterAccessiblePaywallsForPost,
 } from './utils/build-post-paywall-bundle';
 
-export const findPostDetails = async (postId: string, userId?: string) => {
+interface FindPostDetailsArgs {
+  postId: string;
+  userId?: string;
+  theme?: 'light' | 'dark';
+}
+
+export const findPostDetails = async ({
+  postId,
+  userId,
+  theme = 'dark',
+}: FindPostDetailsArgs) => {
   const post = await prisma.post.findUnique({
     where: { id: postId },
     include: {
@@ -73,11 +84,16 @@ export const findPostDetails = async (postId: string, userId?: string) => {
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
+  const codeHtmlsById = await buildCodeHtmlsById(
+    parsePostDocumentStructure(filteredPost?.document?.structure),
+    theme,
+  );
   const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};
 
   return {
     post,
     filesById,
+    codeHtmlsById,
     paywallsByKey,
   };
 };

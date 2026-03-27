@@ -3,6 +3,7 @@ import { PostStatus } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
 
+import { buildCodeHtmlsByPostId } from './utils/build-code-htmls';
 import {
   buildPaywallsByPostId,
   collectAllFileIdsFromPosts,
@@ -12,6 +13,7 @@ import {
 interface SearchPostsListArgs {
   userId?: string;
   authorId?: string;
+  theme?: 'light' | 'dark';
   orderBy?: 'desc' | 'asc';
   limit?: number;
   cursor?: string | null;
@@ -20,6 +22,7 @@ interface SearchPostsListArgs {
 export const searchPostsList = async ({
   userId,
   authorId,
+  theme = 'dark',
   orderBy = 'desc',
   limit,
   cursor,
@@ -99,11 +102,13 @@ export const searchPostsList = async ({
       : [];
 
   const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
+  const codeHtmlsByPostId = await buildCodeHtmlsByPostId(filteredItems as any, theme);
   const paywallsByPostId = buildPaywallsByPostId(filteredItems as any);
 
   return {
     ...result,
     filesById,
+    codeHtmlsByPostId,
     paywallsByPostId,
   };
 };

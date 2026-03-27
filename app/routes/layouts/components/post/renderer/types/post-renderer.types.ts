@@ -46,6 +46,7 @@ export interface RenderFile {
 }
 
 export type RenderFilesById = Record<string, RenderFile>;
+export type RenderCodeHtmlsById = Record<string, string>;
 export type RenderPaywallsByKey = Record<string, DraftBundlePaywall>;
 
 export type RenderUnit =
@@ -65,6 +66,7 @@ export type RenderUnit =
 export interface PostBlockRendererProps {
   block: PostBlock;
   filesById?: RenderFilesById;
+  codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
   imageMaxHeight?: number;
   clampEnabled?: boolean;
@@ -77,6 +79,7 @@ export interface PostBlockRendererProps {
 export interface PostDocumentRendererProps {
   document: PostDocumentV1;
   filesById?: RenderFilesById;
+  codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
   imageMaxHeight?: number;
   onImageFullscreen?: (url: string) => void;

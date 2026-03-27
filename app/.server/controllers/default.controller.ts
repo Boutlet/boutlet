@@ -6,6 +6,7 @@ import { toSafeJson } from '~/lib/utils';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 
 import { parseSearchParams } from '../lib/utils';
+import { themeCookie } from '../services/cookie.service';
 import { findPostDetails } from '../services/posts/post-details.service';
 import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
@@ -28,7 +29,10 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     agent?: string;
   }>(request.url);
   // const { language } = await languageCookie(request);
-  const userId = await userIdFromSession(request);
+  const [userId, { theme }] = await Promise.all([
+    userIdFromSession(request),
+    themeCookie(request),
+  ]);
   // const posts = searchSocials({
   //   types: [SocialType.POST],
   //   lang: language,
@@ -60,7 +64,9 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   // 동기로 가져올 Promise들
   const promises = [
     agent ? fetchErc8004Agent(agent) : (null as ReturnType<typeof fetchErc8004Agent>),
-    post ? findPostDetails(post, userId) : (null as ReturnType<typeof findPostDetails>),
+    post
+      ? findPostDetails({ postId: post, userId, theme })
+      : (null as ReturnType<typeof findPostDetails>),
   ] as const;
   const [fetchedAgent, postDetails] = await Promise.all(promises);
 
@@ -72,6 +78,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
       : null,
     posts: searchPostsList({
       userId,
+      theme,
       orderBy: 'desc',
       limit: 40,
     }).then((data) => toSafeJson(data)),

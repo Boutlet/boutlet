@@ -24,6 +24,7 @@ const DEFAULT_BASE_LINE_PX = 24;
 export default function PostDocumentRenderer({
   document,
   filesById,
+  codeHtmlsById,
   paywallsByKey,
   imageMaxHeight,
   onImageFullscreen,
@@ -190,6 +191,7 @@ export default function PostDocumentRenderer({
           <PostBlockRenderer
             block={block}
             filesById={filesById}
+            codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             imageMaxHeight={imageMaxHeight}
             clampEnabled
@@ -206,6 +208,7 @@ export default function PostDocumentRenderer({
         key={block.id}
         block={block}
         filesById={filesById}
+        codeHtmlsById={codeHtmlsById}
         paywallsByKey={paywallsByKey}
         imageMaxHeight={imageMaxHeight}
         clampEnabled={shouldClamp}
@@ -282,6 +285,7 @@ export default function PostDocumentRenderer({
                   <PostBlockRenderer
                     block={block}
                     filesById={filesById}
+                    codeHtmlsById={codeHtmlsById}
                     paywallsByKey={paywallsByKey}
                     imageMaxHeight={imageMaxHeight}
                     clampEnabled={false}

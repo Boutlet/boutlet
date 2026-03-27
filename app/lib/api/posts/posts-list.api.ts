@@ -4,6 +4,7 @@ import type { SafePost } from '~/common/types/data.types';
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
 import type {
+  RenderCodeHtmlsById,
   RenderFilesById,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
@@ -20,6 +21,7 @@ export async function postsList(args: PostsListArgs) {
   const response = await safeFetch<
     SearchResult<SafePost> & {
       filesById: RenderFilesById;
+      codeHtmlsByPostId: Record<string, RenderCodeHtmlsById>;
       paywallsByPostId: Record<string, RenderPaywallsByKey>;
     },
     HandledError

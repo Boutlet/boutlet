@@ -10,6 +10,7 @@ import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type {
+  RenderCodeHtmlsById,
   RenderFilesById,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
@@ -20,6 +21,7 @@ import PostMore from './post-actions/post-more';
 interface Props {
   post: SafePost;
   filesById: RenderFilesById;
+  codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: RenderPaywallsByKey;
   onClick: (post: SafePost) => void;
   onCommentClick: (post: SafePost) => void;
@@ -30,6 +32,7 @@ interface Props {
 export default function FeedPostItem({
   post,
   filesById,
+  codeHtmlsById,
   paywallsByKey,
   onClick,
   onCommentClick,
@@ -111,6 +114,7 @@ export default function FeedPostItem({
             key={post.id}
             document={post.document.structure}
             filesById={filesById}
+            codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             imageMaxHeight={420}
             onImageFullscreen={onImageClick}

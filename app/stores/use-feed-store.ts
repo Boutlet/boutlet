@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import type { SafePost } from '~/common/types/data.types';
 import type {
+  RenderCodeHtmlsById,
   RenderFilesById,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
@@ -36,6 +37,14 @@ interface FeedStore {
   filesById: RenderFilesById;
   setFilesById: (value: RenderFilesById) => void;
   addFilesById: (value: RenderFilesById) => void;
+
+  // 포스트 코드블록
+  codeHtmlsById: RenderCodeHtmlsById;
+  setCodeHtmlsById: (value: RenderCodeHtmlsById) => void;
+  addCodeHtmlsById: (value: RenderCodeHtmlsById) => void;
+  codeHtmlsByPostId: Record<string, RenderCodeHtmlsById>;
+  setCodeHtmlsByPostId: (value: Record<string, RenderCodeHtmlsById>) => void;
+  addCodeHtmlsByPostId: (value: Record<string, RenderCodeHtmlsById>) => void;
 
   // 포스트 페이월
   paywallsByKey: RenderPaywallsByKey;
@@ -113,6 +122,20 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   addFilesById: (value) =>
     set((state) => ({
       filesById: { ...state.filesById, ...value },
+    })),
+
+  // 포스트 코드블록
+  codeHtmlsById: {},
+  setCodeHtmlsById: (value) => set({ codeHtmlsById: value }),
+  addCodeHtmlsById: (value) =>
+    set((state) => ({
+      codeHtmlsById: { ...state.codeHtmlsById, ...value },
+    })),
+  codeHtmlsByPostId: {},
+  setCodeHtmlsByPostId: (value) => set({ codeHtmlsByPostId: value }),
+  addCodeHtmlsByPostId: (value) =>
+    set((state) => ({
+      codeHtmlsByPostId: { ...state.codeHtmlsByPostId, ...value },
     })),
 
   // 포스트 페이월
