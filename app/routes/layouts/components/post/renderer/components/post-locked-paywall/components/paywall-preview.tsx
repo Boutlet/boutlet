@@ -3,7 +3,6 @@ import { Blurhash } from 'react-blurhash';
 import { Currency } from '~/common/config';
 import { Button } from '~/components/ui/button';
 import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
-// import NetworkIcon from '~/components/ui/network-icon';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
@@ -107,7 +106,6 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
             {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
           </h2>
           <div className="mt-0.5 flex items-center gap-1">
-            {/* <NetworkIcon network={defaultOption.network} className="size-4" /> */}
             <div className="flex items-baseline gap-0.75">
               <h3 className="text-[15px] font-medium text-foreground/75">
                 {toComma(defaultOption.priceDisplay)}

@@ -2,8 +2,9 @@ import { XIcon } from 'lucide-react';
 
 import { Currency } from '~/common/config';
 import { Button } from '~/components/ui/button';
+import CryptoIcon from '~/components/ui/crypto-icon';
 import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
-// import NetworkIcon from '~/components/ui/network-icon';
+import NetworkIcon from '~/components/ui/network-icon';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
@@ -17,25 +18,8 @@ interface Props {
 }
 
 export default function PaywallOptions({ lockedPaywall, onCancel, className }: Props) {
-  const { t: _t } = useRootLoaderData();
+  const { t } = useRootLoaderData();
   const [currency] = useCurrency();
-
-  // * 결제 함수
-  // const { setLoginOpen } = useSideBarStore();
-  // const { addPaywallContentsByKey, addAllowedPaywallKey } = useFeedStore();
-  // const { status, isFetching } = useX402Payment();
-  // const handlePaywallPayment = (option: PaywallOption) => {
-  //   if (!user) {
-  //     setLoginOpen(true);
-  //     return;
-  //   }
-  //   paymentPaywallContent({ socialId, key: lockedPaywall.key, optionKey: option.key }).then((data) => {
-  //     addPaywallContentsByKey({
-  //       [lockedPaywall.key]: data,
-  //     });
-  //     addAllowedPaywallKey(lockedPaywall.key);
-  //   });
-  // };
 
   const totalOptions = lockedPaywall.options.length;
 
@@ -62,7 +46,7 @@ export default function PaywallOptions({ lockedPaywall, onCancel, className }: P
           <Button
             key={option.id}
             variant="outline"
-            className={cn('w-full justify-between', {
+            className={cn('w-full justify-between px-3 @sm:px-3.5 @lg:px-4 @xl:px-4.5', {
               'h-11': totalOptions === 1,
               'h-10': totalOptions === 2,
               'h-9': totalOptions > 2,
@@ -73,27 +57,36 @@ export default function PaywallOptions({ lockedPaywall, onCancel, className }: P
             }}
             // disabled={status !== 'idle' || isFetching}
           >
-            <span>
-              {toComma(option.priceDisplay)} {option.tokenSymbol}
-              {currency !== Currency.USD && (
-                <span className="ml-1 text-sm text-muted-foreground/85">
-                  (
-                  <FiatDecimalsValue
-                    value={Number(option.priceDisplay)}
-                    quote={option.tokenSymbol}
-                    className="px-px text-sm text-muted-foreground/85"
-                    symbolClassName="text-[11px]"
-                    valueClassName="text-[13px]"
-                    decimalsClassName="text-[13px]"
-                    maxDecimals={currency === Currency.JPY ? 2 : 1}
-                  />
-                  )
-                </span>
-              )}
-            </span>
-            {/* {status !== 'idle' && status !== 'disconnected' && (
-              <Loader className="animate-spin" />
-            )} */}
+            <div className="flex shrink-0 items-baseline gap-1.25">
+              <CryptoIcon
+                symbol={option.tokenSymbol}
+                className="relative top-px size-3 rounded-full"
+              />
+              <span>
+                <span className="text-[14px]">{toComma(option.priceDisplay)}</span>
+                <span className="ml-0.5 text-[13.5px]">{option.tokenSymbol}</span>
+                {currency !== Currency.USD && (
+                  <span className="ml-1.25 text-[12px] text-muted-foreground/85">
+                    (
+                    <FiatDecimalsValue
+                      value={Number(option.priceDisplay)}
+                      quote={option.tokenSymbol}
+                      className="px-px text-sm text-muted-foreground/85"
+                      symbolClassName="text-[11px]"
+                      valueClassName="text-[12.5px]"
+                      decimalsClassName="text-[11.5px]"
+                      maxDecimals={currency === Currency.JPY ? 2 : 1}
+                    />
+                    )
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 text-foreground/80">
+              <NetworkIcon network={option.network} className="size-3.5" />
+              <span>{t.networks[option.network]}</span>
+            </div>
           </Button>
         ))}
       </div>
