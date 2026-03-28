@@ -344,3 +344,12 @@ export function normalizeScoreToOne(score: number): number {
 export function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max);
 }
+
+// * 사파리 브라우저 감지
+export function isSafariBrowser() {
+  if (!isClient()) return false;
+  const ua = navigator.userAgent;
+  const isSafari = /Safari/i.test(ua);
+  const isChrome = /Chrome|CriOS|Edg|EdgiOS|Firefox|FxiOS|SamsungBrowser/i.test(ua);
+  return isSafari && !isChrome;
+}

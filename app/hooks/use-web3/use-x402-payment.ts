@@ -5,7 +5,7 @@ import {
 } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
 import { ExactEvmScheme } from '@x402/evm/exact/client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createWalletClient, custom } from 'viem';
 import {
   injected,
@@ -33,33 +33,53 @@ export const useX402Payment = () => {
   const [status, setStatus] = useState<X402PaymentStatus>('idle');
   const [isFetching, setIsFetching] = useState(false);
 
-  const ensureWalletConnected = async () => {
-    const uninstalled = checkConnectors(connectors);
-    if (uninstalled) {
-      setStatus('disconnected');
-      toast.add({
-        title: 'No EVM wallet found',
-        description: 'Please install an injected EVM wallet like MetaMask to proceed.',
-        type: 'error',
-      });
-      throw new Error('No injected EVM wallet found (MetaMask, etc.)');
-    }
+  // * 지갑 연결
+  const connectWallet: () => Promise<boolean> = async () => {
     try {
-      if (connection.status !== 'connected' || !connection.address) {
+      const uninstalled = checkConnectors(connectors);
+      if (uninstalled) {
+        setStatus('disconnected');
+        return false;
+      }
+      if (
+        (connection.status !== 'connected' && connection.status !== 'reconnecting') ||
+        !connection.address
+      ) {
         setStatus('connecting');
         await connectAsync({ connector: injected() });
+        setStatus('idle');
+        return true;
       }
     } catch (error) {
+      console.error(error);
+      setStatus('disconnected');
+      return false;
+    }
+    return true;
+  };
+
+  const ensureWalletConnected = async () => {
+    const isConnected = await connectWallet();
+    if (!isConnected) {
       toast.add({
         title: 'No EVM wallet found',
         description: 'Please install an injected EVM wallet like MetaMask to proceed.',
         type: 'error',
       });
-      throw error;
-    } finally {
-      setStatus('idle');
+      throw new Error('No EVM wallet found');
     }
   };
+
+  // 미연결 상태에서 지갑이 연결 된 경우 상태를 idle로 변경
+  useEffect(() => {
+    if (
+      status === 'disconnected' &&
+      (connection.status === 'connected' || connection.status === 'reconnecting') &&
+      connection.address
+    ) {
+      setStatus('idle');
+    }
+  }, [status, connection.status, connection.address]);
 
   const client = useMemo(() => {
     if (!connection.address) return null;
@@ -184,5 +204,11 @@ export const useX402Payment = () => {
     return res.data;
   };
 
-  return { status, isFetching, paymentPaywallContent };
+  return {
+    status,
+    isFetching,
+    connectWallet,
+    paymentPaywallContent,
+    ensureWalletConnected,
+  };
 };

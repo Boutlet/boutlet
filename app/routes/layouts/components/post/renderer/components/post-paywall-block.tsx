@@ -11,7 +11,7 @@ import {
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 import { cn } from '~/lib/utils';
 
-import { PostLockedPaywallCard } from './post-locked-paywall-card';
+import { PostLockedPaywall } from './post-locked-paywall/post-locked-paywall';
 
 export function PostPaywallBlock({
   paywallBlock,
@@ -84,6 +84,6 @@ export function PostPaywallBlock({
     );
   }
 
-  // * 접근 불가능한 경우: PostLockedPaywallCard 렌더
-  return <PostLockedPaywallCard lockedPaywall={lockedPaywall!} className={className} />;
+  // * 접근 불가능한 경우: PostLockedPaywall 렌더
+  return <PostLockedPaywall lockedPaywall={lockedPaywall!} className={className} />;
 }

@@ -26,7 +26,8 @@ interface Props {
 export default function PostDetails({ className }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const { post, filesById, codeHtmlsById, paywallsByKey } = useFeedStore();
+  const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
+    useFeedStore();
 
   // 이미지 풀스크린
   const [fullscreen, setFullscreen] = useState(false);
@@ -142,6 +143,7 @@ export default function PostDetails({ className }: Props) {
             filesById={filesById}
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
+            lockedPaywallsByKey={lockedPaywallsByKey}
             imageMaxHeight={600}
             onImageFullscreen={handleImageClick}
           />
@@ -174,6 +176,7 @@ export default function PostDetails({ className }: Props) {
           filesById={filesById}
           codeHtmlsById={codeHtmlsById}
           paywallsByKey={paywallsByKey}
+          lockedPaywallsByKey={lockedPaywallsByKey}
           onImageClick={handleImageClick}
           noInitialize
           initialEditTo={editTo}
