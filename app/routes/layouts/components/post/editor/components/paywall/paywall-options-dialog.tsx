@@ -246,7 +246,7 @@ export default function PaywallOptionsDialog({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="text-destructive hover:bg-destructive/10 hover:text-destructive disabled:text-muted-foreground"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                             onClick={() => removeOption(index)}
                             disabled={fields.length <= 1}
                           >

@@ -67,6 +67,7 @@ export const findLatestPostDraft = async (
           title: true,
           description: true,
           preview: true,
+          thumbnailFileId: true,
           structure: true,
           markdown: true,
           contentHash: true,
@@ -130,20 +131,22 @@ export const findLatestPostDraft = async (
     },
   });
 
-  const mainStructure = draft.document?.structure as PostDocumentV1 | null;
-  const paywallStructures = draft.paywalls.map(
-    (paywall) => paywall.structure as PostDocumentV1,
-  );
-
   const fileIds = new Set<string>();
 
+  // 포스트 본문 구조체에서 파일 ID 수집
+  const mainStructure = draft.document?.structure as PostDocumentV1 | null;
   for (const fileId of collectFileIdsFromStructure(mainStructure)) {
     fileIds.add(fileId);
   }
 
-  for (const structure of paywallStructures) {
+  // paywall 구조체 및 썸네일에 포함된 파일 ID도 수집
+  for (const paywall of draft.paywalls) {
+    const structure = paywall.structure as PostDocumentV1 | null;
     for (const fileId of collectFileIdsFromStructure(structure)) {
       fileIds.add(fileId);
+    }
+    if (paywall.thumbnailFileId) {
+      fileIds.add(paywall.thumbnailFileId);
     }
   }
 
@@ -165,7 +168,6 @@ export const findLatestPostDraft = async (
             height: true,
             blurhash: true,
             dominantColorHex: true,
-            status: true,
           },
         })
       : [];
@@ -182,7 +184,6 @@ export const findLatestPostDraft = async (
         height: file.height,
         blurhash: file.blurhash,
         dominantColorHex: file.dominantColorHex,
-        status: file.status,
       },
     ]),
   );
@@ -197,6 +198,7 @@ export const findLatestPostDraft = async (
         title: paywall.title,
         description: paywall.description,
         preview: paywall.preview as PostPaywallPreview | null,
+        thumbnailFileId: paywall.thumbnailFileId ?? null,
         structure: paywall.structure as PostDocumentV1,
         markdown: paywall.markdown,
         contentHash: paywall.contentHash,

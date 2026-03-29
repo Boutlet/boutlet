@@ -9,6 +9,10 @@ export type DraftBundleFile = {
   mimeType: string | null;
   publicUrl: string | null;
   renderCache: unknown | null;
+  width: number | null;
+  height: number | null;
+  blurhash: string | null;
+  dominantColorHex: string | null;
 };
 
 export type DraftBundleAttachment = {
@@ -44,6 +48,7 @@ export type DraftBundlePaywall = {
   title: string | null;
   description: string | null;
   preview: PostPaywallPreview | null;
+  thumbnailFileId: string | null;
   structure: PostDocumentV1;
   markdown: string;
   contentHash: string;
@@ -127,6 +132,7 @@ export type LockedPaywall = {
   title: string | null;
   description: string | null;
   preview: PostPaywallPreview | null;
+  thumbnailFileId: string | null;
   limitedSaleEnabled: boolean;
   maxSupply: number | null;
   saleEndsAt: string | null;

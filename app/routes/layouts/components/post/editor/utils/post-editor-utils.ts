@@ -155,6 +155,61 @@ function normalizeRawBlockProps(
   };
 }
 
+function buildThumbnailJson(
+  initialValue: PostEditorInitialValue | null | undefined,
+  fileId?: string | null,
+): string {
+  if (!fileId) return '';
+
+  const file = initialValue?.filesById?.[fileId];
+  if (!file) {
+    return JSON.stringify({
+      fileId,
+      url: '',
+      width: null,
+      height: null,
+      blurhash: null,
+      dominantColorHex: null,
+    });
+  }
+
+  const renderCache = file.renderCache as any;
+  const url =
+    renderCache?.preview?.url ||
+    renderCache?.thumbnails?.md?.url ||
+    renderCache?.original?.url ||
+    file.publicUrl ||
+    '';
+
+  const width =
+    renderCache?.preview?.width ||
+    renderCache?.thumbnails?.md?.width ||
+    renderCache?.original?.width ||
+    file.width ||
+    null;
+
+  const height =
+    renderCache?.preview?.height ||
+    renderCache?.thumbnails?.md?.height ||
+    renderCache?.original?.height ||
+    file.height ||
+    null;
+
+  const blurhash = renderCache?.original?.blurhash || file.blurhash || null;
+
+  const dominantColorHex =
+    renderCache?.original?.dominantColorHex || file.dominantColorHex || null;
+
+  return JSON.stringify({
+    fileId,
+    url,
+    width,
+    height,
+    blurhash,
+    dominantColorHex,
+  });
+}
+
 // -------------------------------------
 // inline conversions
 // -------------------------------------
@@ -427,6 +482,7 @@ function persistedPaywallToRaw(
       title: hydrated?.title ?? '',
       description: hydrated?.description ?? '',
       optionsJson,
+      thumbnailJson: buildThumbnailJson(initialValue, hydrated?.thumbnailFileId ?? null),
     },
     children,
   };

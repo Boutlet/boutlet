@@ -21,6 +21,7 @@ type PostWithPaywalls = {
     title: string | null;
     description: string | null;
     preview: unknown | null;
+    thumbnailFileId?: string | null;
     structure: unknown;
     markdown: string;
     contentHash: string;
@@ -119,6 +120,7 @@ function toDraftBundlePaywall(
     title: paywall.title,
     description: paywall.description,
     preview: paywall.preview as PostPaywallPreview | null,
+    thumbnailFileId: paywall.thumbnailFileId ?? null,
     structure: paywall.structure as PostDocumentV1,
     markdown: paywall.markdown,
     contentHash: paywall.contentHash,
@@ -186,6 +188,7 @@ function toLockedPaywall(
     title: paywall.title,
     description: paywall.description,
     preview: paywall.preview as PostPaywallPreview | null,
+    thumbnailFileId: paywall.thumbnailFileId ?? null,
     limitedSaleEnabled: paywall.limitedSaleEnabled,
     maxSupply: paywall.maxSupply,
     saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
@@ -265,6 +268,10 @@ export function collectAllFileIdsFromPost(post: PostWithPaywalls): string[] {
   }
 
   for (const paywall of post.paywalls ?? []) {
+    if (paywall.thumbnailFileId) {
+      ids.add(paywall.thumbnailFileId);
+    }
+
     for (const fileId of collectFileIdsFromStructure(
       paywall.structure as PostDocumentV1 | null,
     )) {

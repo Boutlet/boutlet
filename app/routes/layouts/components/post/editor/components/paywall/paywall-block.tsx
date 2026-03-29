@@ -1,13 +1,15 @@
 /* eslint-disable react-hooks/rules-of-hooks */
 import { defaultProps } from '@blocknote/core';
 import { createReactBlockSpec, ToggleWrapper } from '@blocknote/react';
-import { Loader2, Trash2, View } from 'lucide-react';
+import { Loader2, Trash2Icon, View } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Blurhash } from 'react-blurhash';
 
 import ImageUp from '~/components/svg/image-up.svg?react';
 import SettingsAdjust from '~/components/svg/settings-adjust.svg?react';
-import { Button } from '~/components/ui/button';
 import { Label } from '~/components/ui/label';
+import LazyImage from '~/components/ui/lazy-image';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { interpolate } from '~/lib/utils';
 
@@ -202,54 +204,78 @@ export const PaywallBlockSpec = createReactBlockSpec(
               <div className="grid grid-cols-1 gap-3">
                 <div className="flex flex-col gap-2 md:flex-row">
                   <Label htmlFor={`${block.id}-title`} className="min-w-16 shrink-0">
-                    썸네일
+                    {t.words.thumbnail}
                   </Label>
                   <div className="flex items-start gap-6">
                     {thumbnail ? (
-                      <div className="flex items-start gap-3">
-                        <div className="relative h-32 w-56 overflow-hidden rounded-lg border bg-muted">
-                          <img
+                      <div className="flex items-start gap-1">
+                        <div className="relative aspect-video h-32 overflow-hidden rounded-lg border bg-muted">
+                          <LazyImage
                             src={thumbnail.url}
-                            alt="Paywall thumbnail"
-                            className="h-full w-full object-cover"
+                            alt={thumbnail.fileId}
+                            className="aspect-video"
+                            fallback={
+                              thumbnail.blurhash ? (
+                                <Blurhash
+                                  hash={thumbnail.blurhash}
+                                  width="100%"
+                                  height="100%"
+                                  punch={1}
+                                />
+                              ) : null
+                            }
                           />
-                          {thumbnail.status === 'processing' ? (
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                              <Loader2 className="size-5 animate-spin text-white" />
-                            </div>
-                          ) : null}
                         </div>
-                        <div className="flex flex-col gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              fileInputRef.current?.click();
-                            }}
-                            disabled={isThumbnailUploading}
-                          >
-                            {isThumbnailUploading && (
-                              <Loader2 className="size-4 animate-spin" />
-                            )}
-                            Change
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleThumbnailRemove();
-                            }}
-                            disabled={isThumbnailUploading}
-                          >
-                            <Trash2 className="size-4" />
-                            {t.words.delete}
-                          </Button>
+                        <div className="flex h-32 flex-col gap-1">
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={(props) => (
+                                <EditorButton
+                                  {...props}
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    fileInputRef.current?.click();
+                                  }}
+                                  disabled={isThumbnailUploading}
+                                >
+                                  {isThumbnailUploading ? (
+                                    <Loader2 className="animate-spin" />
+                                  ) : (
+                                    <ImageUp className="" />
+                                  )}
+                                </EditorButton>
+                              )}
+                            />
+                            <TooltipContent side="top">{t.words.change}</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={(props) => (
+                                <EditorButton
+                                  {...props}
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-(--bn-colors-destructive)! hover:bg-(--bn-colors-destructive-10)! hover:text-(--bn-colors-destructive)!"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleThumbnailRemove();
+                                  }}
+                                  disabled={isThumbnailUploading}
+                                >
+                                  <Trash2Icon />
+                                </EditorButton>
+                              )}
+                            />
+                            <TooltipContent side="bottom">
+                              {t.words.delete}
+                            </TooltipContent>
+                          </Tooltip>
                         </div>
                       </div>
                     ) : (
@@ -270,15 +296,17 @@ export const PaywallBlockSpec = createReactBlockSpec(
                         ) : (
                           <ImageUp className="size-4" />
                         )}
-                        썸네일 업로드
+                        {t.sideBar.feed.paywall.uploadThumbnail}
                       </EditorButton>
                     )}
-                    <div>
+
+                    {/* 결제 화면 미리보기 */}
+                    <div className="hidden t:block">
                       <EditorButton
                         type="button"
                         variant="ghost"
                         size="md"
-                        className="text-(--bn-colors-foreground-80)!"
+                        className="text-(--bn-colors-foreground-75)!"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();

@@ -8,6 +8,7 @@ interface Props {
   src: string;
   alt?: string;
   lazy?: boolean;
+  fallback?: React.ReactNode;
   className?: string;
   loadedClassName?: string;
   imageClassName?: string;
@@ -16,10 +17,11 @@ interface Props {
 export default function LazyImage({
   src,
   alt,
+  lazy = true,
+  fallback,
   className,
   loadedClassName,
   imageClassName,
-  lazy = true,
 }: Props) {
   const [isLoaded, setIsLoaded] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -52,7 +54,7 @@ export default function LazyImage({
         loadedClassName && { [loadedClassName]: isLoaded },
       )}
     >
-      {!isLoaded && <Skeleton className="h-full w-full" />}
+      {!isLoaded && (fallback || <Skeleton className="h-full w-full" />)}
       <img
         ref={imgRef}
         src={src}
