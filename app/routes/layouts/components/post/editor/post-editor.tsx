@@ -32,6 +32,7 @@ import {
 } from '@blocknote/react';
 import { Loader } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { LuRefreshCw } from 'react-icons/lu';
 
 import { Button } from '~/components/ui/button';
@@ -144,13 +145,16 @@ export default function PostEditor({
     schema,
     uploadFile: async (file) => {
       const result = await uploadFile(file);
+      // TODO: 업로드된 이미지 블록을 직접 찾아서 업데이트하는 방식으로 변경하기
       const currentBlock = editor.getTextCursorPosition().block;
       if (currentBlock?.type === 'image') {
-        editor.updateBlock(currentBlock, {
-          props: {
-            ...currentBlock.props,
-            textAlignment: 'center',
-          },
+        flushSync(() => {
+          editor.updateBlock(currentBlock, {
+            props: {
+              ...currentBlock.props,
+              textAlignment: 'center',
+            },
+          });
         });
       }
       return result;

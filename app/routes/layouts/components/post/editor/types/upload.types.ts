@@ -1,0 +1,50 @@
+export type ImageUploadPurpose = 'post_block_image' | 'paywall_thumbnail';
+
+export type UploadImageParams = {
+  purpose?: ImageUploadPurpose;
+  paywallKey?: string;
+};
+
+export type PresignResponse = {
+  uploadUrl: string;
+  key: string;
+  fileId?: string;
+  url?: string; // 서버가 최종 공개 URL 또는 임시 표시용 URL을 줄 수 있음
+};
+
+export type CompleteResponse = {
+  status?: 'processing' | 'ready';
+  blurhash?: string | null;
+  dominantColorHex?: string | null;
+  width?: number | null;
+  height?: number | null;
+  variants?: Record<string, string> | null;
+  url?: string;
+};
+
+export type UploadedImageAsset = {
+  key: string;
+  url: string;
+  contentType: string;
+  fileId?: string;
+  status?: 'processing' | 'ready';
+  blurhash?: string | null;
+  dominantColorHex?: string | null;
+  width?: number | null;
+  height?: number | null;
+};
+
+export type BlockNoteUploadResult = {
+  key: string;
+  url: string;
+  contentType: string;
+  fileId?: string;
+};
+
+export type UseImageUploadOptions = {
+  presignPath?: string;
+  completePath?: string;
+  credentials?: RequestCredentials;
+  accept?: string[];
+  maxSizeBytes?: number;
+};

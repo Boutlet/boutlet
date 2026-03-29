@@ -24,7 +24,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { cn, interpolate } from '~/lib/utils';
 
-import type { PaywallOptionItem } from './paywall-block';
+import type { PaywallOptionItem } from '../../types/paywall-block.types';
 
 const MAX_OPTIONS = 3;
 

@@ -19,6 +19,10 @@ model PostPaywall {
   description String? @db.Text
   preview     Json?   @db.JsonB
 
+  // 썸네일
+  thumbnailFileId String?   @db.VarChar(32)
+  thumbnailFile   UserFile? @relation("PostPaywallThumbnailFile", fields: [thumbnailFileId], references: [id], onDelete: SetNull)
+
   // 실제 유료 블록 구조
   structure Json   @db.JsonB
   markdown  String @db.Text // 마크다운 페이지용

@@ -1,67 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
 
+import type { HandledError } from '~/common/types/common.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { safeFetch } from '~/lib/fetch';
 import { interpolate } from '~/lib/utils';
 
-type HandledError = {
-  error?: {
-    message?: string;
-    path?: string;
-  };
-};
+import type {
+  BlockNoteUploadResult,
+  CompleteResponse,
+  PresignResponse,
+  UploadedImageAsset,
+  UploadImageParams,
+  UseImageUploadOptions,
+} from '../types/upload.types';
+import { assertFileAllowed, getErrorMessage } from '../utils/upload-utils';
 
-type PresignResponse = {
-  uploadUrl: string;
-  key: string;
-  fileId?: string;
-  url?: string; // 서버가 최종 공개 URL 또는 임시 표시용 URL을 줄 수 있음
-};
-
-type CompleteResponse = {
-  status?: 'processing' | 'ready';
-  blurhash?: string | null;
-  variants?: Record<string, string> | null;
-  url?: string; // 후처리 완료 후 최종 대표 URL
-};
-
-export type BlockNoteUploadResult = {
-  key: string;
-  url: string;
-  contentType: string;
-  fileId?: string;
-};
-
-type UseImageUploadOptions = {
-  presignPath?: string;
-  completePath?: string;
-  credentials?: RequestCredentials;
-  accept?: string[];
-  maxSizeBytes?: number;
-};
-
-function assertFileAllowed(file: File, accept?: string[], maxSizeBytes?: number) {
-  if (accept?.length && !accept.includes(file.type)) {
-    throw new Error(`Unsupported file type: ${file.type}`);
-  }
-
-  if (maxSizeBytes != null && file.size > maxSizeBytes) {
-    throw new Error(`File too large: ${file.size} bytes`);
-  }
-}
-
-function getErrorMessage(error: HandledError | undefined, fallback: string) {
-  return error?.error?.message || fallback;
-}
-
-/**
- * BlockNote uploadFile(file)에 바로 연결 가능한 업로드 훅
- * - 원본 파일 그대로 presigned PUT 업로드
- * - presign 응답에서 uploadUrl을 받아 PUT 수행
- * - complete 호출까지 성공해야 최종 성공 처리
- * - toast는 uploadFile의 toast.promise에서만 관리
- */
 export function useImageUpload({
   presignPath = '/upload/image/presign',
   completePath = '/upload/image/complete',
@@ -69,30 +23,25 @@ export function useImageUpload({
   accept = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'],
   maxSizeBytes,
 }: UseImageUploadOptions = {}) {
+  const { t } = useRootLoaderData();
+  const toast = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
-
   const latestUploadId = useRef(0);
 
-  const { t } = useRootLoaderData();
-  const toast = useToast();
-
+  // * Presign + Storage 업로드를 처리하는 함수
   const uploadImage = useCallback(
-    async (file: File): Promise<BlockNoteUploadResult> => {
+    async (file: File, params?: UploadImageParams): Promise<BlockNoteUploadResult> => {
       const uploadId = ++latestUploadId.current;
-
       if (isUploading) {
         throw new Error('Another upload is already in progress');
       }
-
       setIsUploading(true);
 
       try {
         assertFileAllowed(file, accept, maxSizeBytes);
-
         const extension = file.name.split('.').pop()?.toLowerCase() || undefined;
-
         const presignResponse = await safeFetch<PresignResponse, HandledError>(
           presignPath,
           {
@@ -106,6 +55,8 @@ export function useImageUpload({
               size: file.size,
               extension,
               fileName: file.name,
+              purpose: params?.purpose ?? 'post_block_image',
+              ...(params?.paywallKey && { paywallKey: params.paywallKey }),
             }),
           },
         );
@@ -117,7 +68,6 @@ export function useImageUpload({
         }
 
         const { uploadUrl, key, fileId, url } = presignResponse.data;
-
         if (!uploadUrl || !key) {
           throw new Error('Presign response is missing uploadUrl or key');
         }
@@ -129,15 +79,12 @@ export function useImageUpload({
           },
           body: file,
         });
-
         if (!putRes.ok) {
           throw new Error(`Storage upload failed: ${putRes.status}`);
         }
-
         if (uploadId !== latestUploadId.current) {
           throw new Error('Stale upload result ignored');
         }
-
         if (!url) {
           throw new Error('Presign response is missing display url');
         }
@@ -155,12 +102,18 @@ export function useImageUpload({
     [accept, credentials, isUploading, maxSizeBytes, presignPath],
   );
 
+  // * 업로드된 파일의 후처리를 완료하는 함수
   const completeImageUpload = useCallback(
-    async (params: { contentType: string; key: string; fileId?: string }) => {
+    async (
+      params: {
+        contentType: string;
+        key: string;
+        fileId?: string;
+      } & UploadImageParams,
+    ) => {
       if (isCompleting) {
         throw new Error('Image completion is already in progress');
       }
-
       setIsCompleting(true);
 
       try {
@@ -173,24 +126,22 @@ export function useImageUpload({
           body: JSON.stringify({
             contentType: params.contentType,
             key: params.key,
+            purpose: params.purpose ?? 'post_block_image',
             ...(params.fileId && { fileId: params.fileId }),
+            ...(params.paywallKey && { paywallKey: params.paywallKey }),
           }),
         });
-
         if (response.ok === false) {
           throw new Error(
             getErrorMessage(response.data, 'Failed to complete image upload'),
           );
         }
-
         if (!response.data) {
           throw new Error('Complete response is empty');
         }
-
         if (!response.data.url) {
           throw new Error('Complete response is missing final image url');
         }
-
         return response.data;
       } finally {
         setIsCompleting(false);
@@ -199,34 +150,49 @@ export function useImageUpload({
     [completePath, credentials, isCompleting],
   );
 
-  /**
-   * BlockNote에서 요구하는 업로드 함수
-   * - upload + complete 둘 다 성공해야 최종 URL 반환
-   * - 실패하면 toast.promise가 error 상태로 전환됨
-   */
+  // * 파일을 업로드하고 후처리까지 완료하는 함수
+  const uploadImageAsset = useCallback(
+    async (file: File, params?: UploadImageParams): Promise<UploadedImageAsset> => {
+      setIsProcessing(true);
+      try {
+        const uploaded = await uploadImage(file, params);
+        const completed = await completeImageUpload({
+          contentType: uploaded.contentType,
+          key: uploaded.key,
+          fileId: uploaded.fileId,
+          purpose: params?.purpose,
+          paywallKey: params?.paywallKey,
+        });
+        return {
+          key: uploaded.key,
+          url: completed.url!,
+          contentType: uploaded.contentType,
+          fileId: uploaded.fileId,
+          status: completed.status ?? 'processing',
+          blurhash: completed.blurhash ?? null,
+          dominantColorHex: completed.dominantColorHex ?? null,
+          width: completed.width ?? null,
+          height: completed.height ?? null,
+        };
+      } catch (error) {
+        console.error('Image upload error:', error);
+        throw error;
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [completeImageUpload, uploadImage],
+  );
+
+  // * BlockNote 에디터에 전달할 uploadFile 함수
   const uploadFile = useCallback(
     (file: File): Promise<string> => {
       const task = (async () => {
-        setIsProcessing(true);
-
-        try {
-          const uploaded = await uploadImage(file);
-
-          const completed = await completeImageUpload({
-            contentType: uploaded.contentType,
-            key: uploaded.key,
-            fileId: uploaded.fileId,
-          });
-
-          return completed.url!;
-        } catch (error) {
-          console.error('Image upload error:', error);
-          throw error;
-        } finally {
-          setIsProcessing(false);
-        }
+        const uploaded = await uploadImageAsset(file, {
+          purpose: 'post_block_image',
+        });
+        return uploaded.url;
       })();
-
       return toast.promise(task, {
         loading: interpolate(t.sideBar.feed.media.uploading, { fileName: file.name }),
         success: () =>
@@ -236,8 +202,26 @@ export function useImageUpload({
           interpolate(t.sideBar.feed.media.uploadFailed, { fileName: file.name }),
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [completeImageUpload, toast, uploadImage],
+    [toast, t, uploadImageAsset],
+  );
+
+  // * Paywall 썸네일 업로드 함수
+  const uploadPaywallThumbnail = useCallback(
+    (file: File, params?: { paywallKey?: string }) => {
+      const task = uploadImageAsset(file, {
+        purpose: 'paywall_thumbnail',
+        paywallKey: params?.paywallKey,
+      });
+      return toast.promise(task, {
+        loading: interpolate(t.sideBar.feed.media.uploading, { fileName: file.name }),
+        success: () =>
+          interpolate(t.sideBar.feed.media.uploadSuccess, { fileName: file.name }),
+        error: (err: Error) =>
+          err.message ||
+          interpolate(t.sideBar.feed.media.uploadFailed, { fileName: file.name }),
+      });
+    },
+    [toast, t, uploadImageAsset],
   );
 
   return {
@@ -246,6 +230,8 @@ export function useImageUpload({
     isCompleting,
     uploadImage,
     completeImageUpload,
+    uploadImageAsset,
     uploadFile,
+    uploadPaywallThumbnail,
   };
 }

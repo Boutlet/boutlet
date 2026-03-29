@@ -4,7 +4,7 @@ import { NumericFormat, type NumericFormatProps } from 'react-number-format';
 
 import { cn } from '~/lib/utils';
 
-interface InputProps extends React.ComponentProps<typeof BaseInput> {
+export interface InputProps extends React.ComponentProps<typeof BaseInput> {
   inputContainerClassName?: string;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
@@ -43,7 +43,7 @@ function Input({
           trailingIcon && 'pr-10',
           className,
         )}
-        {...props}
+        {...(props as any)}
       />
       {trailingIcon && (
         <span
@@ -75,7 +75,7 @@ function LikeInput({
         className,
       )}
       data-slot="input-container"
-      {...props}
+      {...(props as any)}
     >
       {leadingIcon && (
         <span

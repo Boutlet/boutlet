@@ -97,11 +97,12 @@ model UserFile {
   extra Json? @db.JsonB // 추가 정보
 
   // relations
-  derivatives UserFileDerivative[]
-  events      UserFileEvent[]
-  attachments UserFileAttachment[]
-  avatars     Avatar[]
-  thumbnails  Post[]               @relation("PostThumbnailFile") // 내가 첨부된 글들
+  derivatives       UserFileDerivative[]
+  events            UserFileEvent[]
+  attachments       UserFileAttachment[]
+  avatars           Avatar[]
+  postThumbnails    Post[]               @relation("PostThumbnailFile") // 내가 첨부된 글들
+  paywallThumbnails PostPaywall[]        @relation("PostPaywallThumbnailFile") // 내가 첨부된 유료 블록들
 
   @@unique([bucket, key])
   @@index([userId, kind, status, createdAt])

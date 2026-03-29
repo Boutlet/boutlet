@@ -1,99 +1,41 @@
 /* eslint-disable react-hooks/rules-of-hooks */
 import { defaultProps } from '@blocknote/core';
 import { createReactBlockSpec, ToggleWrapper } from '@blocknote/react';
+import { Loader2, Trash2, View } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { PayableToken } from '~/common/config';
-import { Network } from '~/common/network';
+import ImageUp from '~/components/svg/image-up.svg?react';
 import SettingsAdjust from '~/components/svg/settings-adjust.svg?react';
 import { Button } from '~/components/ui/button';
-import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { interpolate } from '~/lib/utils';
 
+import { useImageUpload } from '../../hooks/use-image-upload';
+import type {
+  PaywallOptionItem,
+  PaywallThumbnailValue,
+} from '../../types/paywall-block.types';
+import {
+  createDefaultOption,
+  createStablePaywallKey,
+  parseOptionsJson,
+  parseThumbnailJson,
+  stringifyOptions,
+  stringifyThumbnailJson,
+  toStringValue,
+} from '../../utils/paywall-utils';
+import EditorButton from '../editor-button';
+import EditorInput from '../editor-input';
 import PaywallOptionsDialog from './paywall-options-dialog';
-
-function createStablePaywallKey() {
-  return `pw_${crypto.randomUUID().replace(/-/g, '')}`;
-}
-
-export type PaywallOptionItem = {
-  id: string;
-  optionLabel: string;
-  network: Network;
-  token: PayableToken;
-  price: string;
-  payTo: string;
-  settlementMethod: string;
-  isDefault: 'true' | 'false';
-};
 
 export type PaywallBlockProps = {
   key: string;
   title: string;
   description: string;
   optionsJson: string;
+  thumbnailJson: string;
 };
-
-function createOptionId() {
-  return `pwo_${crypto.randomUUID().replace(/-/g, '')}`;
-}
-
-function createDefaultOption(): PaywallOptionItem {
-  return {
-    id: createOptionId(),
-    optionLabel: '',
-    network: Network.BASE,
-    token: PayableToken.USDC,
-    price: '',
-    payTo: '',
-    settlementMethod: 'x402',
-    isDefault: 'true',
-  };
-}
-
-function toStringValue(value: unknown, fallback = '') {
-  return typeof value === 'string' ? value : fallback;
-}
-
-function parseOptionsJson(value: unknown): PaywallOptionItem[] {
-  const raw = toStringValue(value, '');
-
-  if (!raw) {
-    return [createDefaultOption()];
-  }
-
-  try {
-    const parsed = JSON.parse(raw);
-
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      return [createDefaultOption()];
-    }
-
-    return parsed.map((item) => ({
-      id: typeof item?.id === 'string' ? item.id : createOptionId(),
-      optionLabel: typeof item?.optionLabel === 'string' ? item.optionLabel : '',
-      network:
-        typeof item?.network === 'string' ? (item.network as Network) : Network.BASE,
-      token:
-        typeof item?.token === 'string'
-          ? (item.token as PayableToken)
-          : PayableToken.USDC,
-      price: typeof item?.price === 'string' ? item.price : '1',
-      payTo: typeof item?.payTo === 'string' ? item.payTo : '',
-      settlementMethod:
-        typeof item?.settlementMethod === 'string' ? item.settlementMethod : 'x402',
-      isDefault: item?.isDefault === 'false' ? 'false' : 'true',
-    }));
-  } catch {
-    return [createDefaultOption()];
-  }
-}
-
-function stringifyOptions(options: PaywallOptionItem[]) {
-  return JSON.stringify(options);
-}
 
 export const PaywallBlockSpec = createReactBlockSpec(
   {
@@ -112,6 +54,9 @@ export const PaywallBlockSpec = createReactBlockSpec(
       optionsJson: {
         default: stringifyOptions([createDefaultOption()]),
       },
+      thumbnailJson: {
+        default: '',
+      },
     },
     content: 'none',
   },
@@ -119,12 +64,20 @@ export const PaywallBlockSpec = createReactBlockSpec(
     render: ({ block, editor }) => {
       const { t } = useRootLoaderData();
       const [optionsDialogOpen, setOptionsDialogOpen] = useState(false);
+      const [isThumbnailUploading, setIsThumbnailUploading] = useState(false);
+      const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+      const { uploadPaywallThumbnail } = useImageUpload();
 
       const title = toStringValue(block.props.title);
       const description = toStringValue(block.props.description);
       const options = useMemo(
         () => parseOptionsJson(block.props.optionsJson),
         [block.props.optionsJson],
+      );
+      const thumbnail = useMemo(
+        () => parseThumbnailJson(block.props.thumbnailJson),
+        [block.props.thumbnailJson],
       );
 
       const handleSaveOptions = (nextOptions: PaywallOptionItem[]) => {
@@ -134,6 +87,51 @@ export const PaywallBlockSpec = createReactBlockSpec(
             optionsJson: stringifyOptions(nextOptions),
           },
         });
+      };
+
+      const handleThumbnailRemove = () => {
+        editor.updateBlock(block, {
+          props: {
+            ...block.props,
+            thumbnailJson: '',
+          },
+        });
+      };
+
+      const handleThumbnailFileChange = async (
+        e: React.ChangeEvent<HTMLInputElement>,
+      ) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+
+        try {
+          setIsThumbnailUploading(true);
+
+          const uploaded = await uploadPaywallThumbnail(file, {
+            paywallKey: String(block.props.key ?? ''),
+          });
+
+          const nextThumbnail: PaywallThumbnailValue = {
+            fileId: uploaded.fileId ?? '',
+            key: uploaded.key,
+            url: uploaded.url,
+            width: uploaded.width ?? null,
+            height: uploaded.height ?? null,
+            blurhash: uploaded.blurhash ?? null,
+            dominantColorHex: uploaded.dominantColorHex ?? null,
+            status: uploaded.status ?? 'processing',
+          };
+
+          editor.updateBlock(block, {
+            props: {
+              ...block.props,
+              thumbnailJson: stringifyThumbnailJson(nextThumbnail),
+            },
+          });
+        } finally {
+          setIsThumbnailUploading(false);
+        }
       };
 
       const defaultOption =
@@ -157,7 +155,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
 
       return (
         <ToggleWrapper block={block} editor={editor}>
-          <div className="w-full rounded-xl border border-(--bn-colors-border) bg-(--bn-colors-paywall-background) p-3">
+          <div className="w-full rounded-xl border border-(--bn-colors-border) bg-(--bn-colors-bg-option-card) p-3">
             <div className="flex flex-col gap-3">
               <div className="flex flex-col items-start justify-between gap-3 md:flex-row">
                 <div className="min-w-0">
@@ -166,11 +164,11 @@ export const PaywallBlockSpec = createReactBlockSpec(
                       {t.sideBar.feed.paywall.noPaymentOptions}
                     </div>
                   ) : (
-                    <div className="text-[15px] font-semibold text-[--bn-colors-text]">
+                    <div className="text-[15px] font-semibold text-(--bn-colors-foreground)">
                       <span>{defaultOption.price}</span>
                       <span className="ml-1">{defaultOption.token}</span>
                       {options.length > 1 && (
-                        <span className="ml-2 text-xs font-medium text-muted-foreground!">
+                        <span className="ml-2 text-xs font-medium text-(--bn-colors-muted-foreground)">
                           (
                           {interpolate(t.sideBar.feed.paywall.optionsCount, {
                             count: options.length,
@@ -180,7 +178,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                       )}
                     </div>
                   )}
-                  <div className="mt-0.5 text-xs text-muted-foreground">
+                  <div className="mt-0.5 text-xs text-(--bn-colors-muted-foreground)">
                     {invalidOptions
                       ? t.sideBar.feed.paywall.clickPaymentOption
                       : t.sideBar.feed.paywall.paywallDescription}
@@ -188,11 +186,8 @@ export const PaywallBlockSpec = createReactBlockSpec(
                 </div>
 
                 {/* 결제 옵션 설정 버튼 */}
-                <Button
-                  type="button"
+                <EditorButton
                   size="md"
-                  variant="pure"
-                  className="border-(--bn-colors-border) bg-(--bn-colors-primary-background)! text-(--bn-colors-primary-text)! hover:bg-(--bn-colors-primary-background-hover)! focus-visible:ring-(--bn-colors-primary-background)! data-[state=open]:bg-(--bn-colors-primary-background-hover)!"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
@@ -201,16 +196,116 @@ export const PaywallBlockSpec = createReactBlockSpec(
                 >
                   <SettingsAdjust className="size-4" />
                   {t.sideBar.feed.paywall.paymentOptions}
-                </Button>
+                </EditorButton>
               </div>
 
               <div className="grid grid-cols-1 gap-3">
-                {/* Title */}
+                <div className="flex flex-col gap-2 md:flex-row">
+                  <Label htmlFor={`${block.id}-title`} className="min-w-16 shrink-0">
+                    썸네일
+                  </Label>
+                  <div className="flex items-start gap-6">
+                    {thumbnail ? (
+                      <div className="flex items-start gap-3">
+                        <div className="relative h-32 w-56 overflow-hidden rounded-lg border bg-muted">
+                          <img
+                            src={thumbnail.url}
+                            alt="Paywall thumbnail"
+                            className="h-full w-full object-cover"
+                          />
+                          {thumbnail.status === 'processing' ? (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                              <Loader2 className="size-5 animate-spin text-white" />
+                            </div>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-col gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              fileInputRef.current?.click();
+                            }}
+                            disabled={isThumbnailUploading}
+                          >
+                            {isThumbnailUploading && (
+                              <Loader2 className="size-4 animate-spin" />
+                            )}
+                            Change
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleThumbnailRemove();
+                            }}
+                            disabled={isThumbnailUploading}
+                          >
+                            <Trash2 className="size-4" />
+                            {t.words.delete}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <EditorButton
+                        type="button"
+                        variant="outline"
+                        className="bg-(--bn-colors-input)!"
+                        size="md"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          fileInputRef.current?.click();
+                        }}
+                        disabled={isThumbnailUploading}
+                      >
+                        {isThumbnailUploading ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <ImageUp className="size-4" />
+                        )}
+                        썸네일 업로드
+                      </EditorButton>
+                    )}
+                    <div>
+                      <EditorButton
+                        type="button"
+                        variant="ghost"
+                        size="md"
+                        className="text-(--bn-colors-foreground-80)!"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                        disabled={isThumbnailUploading}
+                      >
+                        <View />
+                        결제 화면 미리보기
+                      </EditorButton>
+                    </div>
+                  </div>
+
+                  {/* 썸네일 파일 업로드 히든 input */}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                    className="hidden"
+                    onChange={handleThumbnailFileChange}
+                  />
+                </div>
+
                 <div className="flex flex-col gap-2 md:flex-row">
                   <Label htmlFor={`${block.id}-title`} className="min-w-16 shrink-0">
                     {t.sideBar.feed.paywall.paywallTitle}
                   </Label>
-                  <Input
+                  <EditorInput
                     id={`${block.id}-title`}
                     value={title}
                     onChange={(e) =>
@@ -222,11 +317,9 @@ export const PaywallBlockSpec = createReactBlockSpec(
                       })
                     }
                     placeholder={t.sideBar.feed.paywall.paywallTitlePlaceholder}
-                    className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
                   />
                 </div>
 
-                {/* Description */}
                 <div className="flex flex-col gap-2 md:flex-row">
                   <Label
                     htmlFor={`${block.id}-description`}
@@ -234,7 +327,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                   >
                     {t.sideBar.feed.paywall.contentDescription}
                   </Label>
-                  <Input
+                  <EditorInput
                     id={`${block.id}-description`}
                     value={description}
                     onChange={(e) =>
@@ -246,14 +339,12 @@ export const PaywallBlockSpec = createReactBlockSpec(
                       })
                     }
                     placeholder={t.sideBar.feed.paywall.contentDescriptionPlaceholder}
-                    className="border-(--bn-colors-border) bg-(--bn-colors-background) text-(--bn-colors-input-text)"
                   />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 결제 옵션 설정 다이얼로그 */}
           <PaywallOptionsDialog
             open={optionsDialogOpen}
             onOpenChange={setOptionsDialogOpen}
