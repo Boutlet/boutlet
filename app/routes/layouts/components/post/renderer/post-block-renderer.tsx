@@ -90,6 +90,7 @@ export function PostBlockRenderer({
           paywallBlock={block}
           paywall={paywallsByKey?.[block.key]}
           lockedPaywall={lockedPaywallsByKey?.[block.key]}
+          filesById={filesById}
           className={className}
           paidPreviewClassName={paidPreviewClassName}
         />

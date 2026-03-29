@@ -14,17 +14,29 @@ import { cn, toComma } from '~/lib/utils';
 interface Props {
   lockedPaywall: LockedPaywall;
   onCancel: () => void;
+  existThumbnail?: boolean;
   className?: string;
 }
 
-export default function PaywallOptions({ lockedPaywall, onCancel, className }: Props) {
+export default function PaywallOptions({
+  lockedPaywall,
+  onCancel,
+  existThumbnail,
+  className,
+}: Props) {
   const { t } = useRootLoaderData();
   const [currency] = useCurrency();
 
   const totalOptions = lockedPaywall.options.length;
 
   return (
-    <div className={cn('flex h-55 flex-col gap-4 bg-input/80 p-4', className)}>
+    <div
+      className={cn(
+        'flex h-55 flex-col gap-4 bg-input/80 p-4',
+        { 'h-72 gap-8': existThumbnail },
+        className,
+      )}
+    >
       <div className="">
         <h2 className="text-[15px]">결제 옵션을 선택하세요.</h2>
         <div className="absolute top-3 right-3 z-1 flex items-center gap-4">
@@ -48,8 +60,8 @@ export default function PaywallOptions({ lockedPaywall, onCancel, className }: P
             variant="outline"
             className={cn('w-full justify-between px-3 @sm:px-3.5 @lg:px-4 @xl:px-4.5', {
               'h-11': totalOptions === 1,
-              'h-10': totalOptions === 2,
-              'h-9': totalOptions > 2,
+              'h-10': !existThumbnail && totalOptions === 2,
+              'h-9': !existThumbnail && totalOptions > 2,
             })}
             onClick={(e) => {
               e.stopPropagation();

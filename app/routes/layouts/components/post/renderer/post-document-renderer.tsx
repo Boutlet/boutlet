@@ -257,6 +257,8 @@ export default function PostDocumentRenderer({
               key={unit.id}
               paywallBlock={unit.paywallBlock}
               paywall={unit.paywall}
+              lockedPaywall={lockedPaywallsByKey?.[unit.paywallBlock.key]}
+              filesById={filesById}
               hoverPreview={!shouldClamp}
               paidPreviewClassName={paidPreviewClassName}
             >
@@ -327,6 +329,8 @@ export default function PostDocumentRenderer({
                   key={`measure-paywall-${unit.id}`}
                   paywallBlock={unit.paywallBlock}
                   paywall={unit.paywall}
+                  lockedPaywall={lockedPaywallsByKey?.[unit.paywallBlock.key]}
+                  filesById={filesById}
                   hoverPreview={false}
                   paidPreviewClassName={paidPreviewClassName}
                 >

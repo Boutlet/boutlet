@@ -10,7 +10,7 @@ import {
 import {
   buildLockedPaywallsByPostId,
   buildPaywallsByPostId,
-  collectAllFileIdsFromPosts,
+  collectDisplayFileIdsFromPosts,
   filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
 
@@ -137,7 +137,10 @@ export const searchPostsList = async ({
   });
 
   const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId);
-  const fileIds = collectAllFileIdsFromPosts(filteredItems as any);
+  const fileIds = collectDisplayFileIdsFromPosts({
+    originalPosts: result.items as any,
+    accessiblePosts: filteredItems as any,
+  });
   const files =
     fileIds.length > 0
       ? await prisma.userFile.findMany({

@@ -8,18 +8,21 @@ import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
 import { cn } from '~/lib/utils';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
+import type { RenderFilesById } from '../../types/post-renderer.types';
 import PaywallConnecting from './components/paywall-connecting';
 import PaywallOptions from './components/paywall-options';
 import PaywallPreview from './components/paywall-preview';
+import PaywallThumbnail from './components/paywall-thumbnail';
 
 type LockedPaywallTab = 'preview' | 'options' | 'connecting';
 
 interface Props {
   lockedPaywall: LockedPaywall;
+  filesById: RenderFilesById;
   className?: string;
 }
 
-export function PostLockedPaywall({ lockedPaywall, className }: Props) {
+export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props) {
   const { user } = useRootLoaderData();
   const toast = useToast();
   const [tab, setTab] = useState<LockedPaywallTab>('preview');
@@ -57,6 +60,10 @@ export function PostLockedPaywall({ lockedPaywall, className }: Props) {
     setTab('preview');
   };
 
+  const existThumbnail = Boolean(
+    lockedPaywall.thumbnailFileId && filesById[lockedPaywall.thumbnailFileId],
+  );
+
   // ? Debug
   useEffect(() => {
     console.log('status', status);
@@ -65,16 +72,27 @@ export function PostLockedPaywall({ lockedPaywall, className }: Props) {
   return (
     <div
       className={cn(
-        '@container my-4 min-h-55 overflow-hidden rounded-xl border',
+        '@container my-4 min-h-55 overflow-hidden rounded-xl border shadow-sm dark:shadow-none',
         className,
       )}
     >
       <SmoothFadeIn offsetX={16} offsetY={0} skipInitialAnimation replayKey={tab}>
-        {tab === 'preview' && (
-          <PaywallPreview lockedPaywall={lockedPaywall} onPayClick={handlePayClick} />
-        )}
+        {tab === 'preview' &&
+          (existThumbnail ? (
+            <PaywallThumbnail
+              lockedPaywall={lockedPaywall}
+              thumbnail={filesById[lockedPaywall.thumbnailFileId]}
+              onPayClick={handlePayClick}
+            />
+          ) : (
+            <PaywallPreview lockedPaywall={lockedPaywall} onPayClick={handlePayClick} />
+          ))}
         {tab === 'options' && (
-          <PaywallOptions lockedPaywall={lockedPaywall} onCancel={handleCancelClick} />
+          <PaywallOptions
+            lockedPaywall={lockedPaywall}
+            onCancel={handleCancelClick}
+            existThumbnail={existThumbnail}
+          />
         )}
         {tab === 'connecting' && <PaywallConnecting />}
       </SmoothFadeIn>

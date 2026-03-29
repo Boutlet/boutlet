@@ -293,3 +293,88 @@ export function collectAllFileIdsFromPosts(posts: PostWithPaywalls[]): string[] 
 
   return [...ids];
 }
+
+function getAccessiblePaywallKeySet(
+  accessiblePost: PostWithPaywalls | null | undefined,
+): Set<string> {
+  return new Set((accessiblePost?.paywalls ?? []).map((paywall) => paywall.key));
+}
+
+export function collectLockedThumbnailFileIdsFromPost(params: {
+  originalPost: PostWithPaywalls | null | undefined;
+  accessiblePost: PostWithPaywalls | null | undefined;
+}): string[] {
+  const { originalPost, accessiblePost } = params;
+
+  if (!originalPost?.paywalls?.length) return [];
+
+  const accessibleKeys = getAccessiblePaywallKeySet(accessiblePost);
+  const ids = new Set<string>();
+
+  for (const paywall of originalPost.paywalls) {
+    if (accessibleKeys.has(paywall.key)) continue;
+    if (paywall.thumbnailFileId) {
+      ids.add(paywall.thumbnailFileId);
+    }
+  }
+
+  return [...ids];
+}
+
+export function collectAllAccessibleFileIdsFromPost(
+  post: PostWithPaywalls | null | undefined,
+): string[] {
+  if (!post) return [];
+  return collectAllFileIdsFromPost(post);
+}
+
+export function collectAllAccessibleFileIdsFromPosts(
+  posts: PostWithPaywalls[],
+): string[] {
+  return collectAllFileIdsFromPosts(posts);
+}
+
+export function collectDisplayFileIdsFromPost(params: {
+  originalPost: PostWithPaywalls | null | undefined;
+  accessiblePost: PostWithPaywalls | null | undefined;
+}): string[] {
+  const { originalPost, accessiblePost } = params;
+
+  const ids = new Set<string>();
+
+  for (const fileId of collectAllAccessibleFileIdsFromPost(accessiblePost)) {
+    ids.add(fileId);
+  }
+
+  for (const fileId of collectLockedThumbnailFileIdsFromPost({
+    originalPost,
+    accessiblePost,
+  })) {
+    ids.add(fileId);
+  }
+
+  return [...ids];
+}
+
+export function collectDisplayFileIdsFromPosts(params: {
+  originalPosts: PostWithPaywalls[];
+  accessiblePosts: PostWithPaywalls[];
+}): string[] {
+  const { originalPosts, accessiblePosts } = params;
+
+  const accessiblePostMap = new Map(accessiblePosts.map((post) => [post.id, post]));
+  const ids = new Set<string>();
+
+  for (const originalPost of originalPosts) {
+    const accessiblePost = accessiblePostMap.get(originalPost.id);
+
+    for (const fileId of collectDisplayFileIdsFromPost({
+      originalPost,
+      accessiblePost,
+    })) {
+      ids.add(fileId);
+    }
+  }
+
+  return [...ids];
+}

@@ -11,12 +11,14 @@ import {
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 import { cn } from '~/lib/utils';
 
+import type { RenderFilesById } from '../types/post-renderer.types';
 import { PostLockedPaywall } from './post-locked-paywall/post-locked-paywall';
 
 export function PostPaywallBlock({
   paywallBlock,
   paywall,
   lockedPaywall,
+  filesById,
   hoverPreview = true,
   paidPreviewClassName,
   children,
@@ -25,6 +27,7 @@ export function PostPaywallBlock({
   paywallBlock: PaywallBlock;
   paywall?: DraftBundlePaywall;
   lockedPaywall?: LockedPaywall;
+  filesById?: RenderFilesById;
   hoverPreview?: boolean;
   paidPreviewClassName?: string;
   children?: React.ReactNode;
@@ -85,5 +88,11 @@ export function PostPaywallBlock({
   }
 
   // * 접근 불가능한 경우: PostLockedPaywall 렌더
-  return <PostLockedPaywall lockedPaywall={lockedPaywall!} className={className} />;
+  return (
+    <PostLockedPaywall
+      lockedPaywall={lockedPaywall!}
+      filesById={filesById}
+      className={className}
+    />
+  );
 }

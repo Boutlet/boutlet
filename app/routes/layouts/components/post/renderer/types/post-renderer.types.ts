@@ -35,6 +35,12 @@ export interface RenderFileCache {
     large?: RenderFileVariant | null;
     xlarge?: RenderFileVariant | null;
   } | null;
+  preview?: RenderFileVariant | null;
+  thumbnail?: {
+    sm?: RenderFileVariant | null;
+    md?: RenderFileVariant | null;
+    lg?: RenderFileVariant | null;
+  } | null;
   videoVariants?: Record<string, RenderFileVariant | null> | null;
 }
 

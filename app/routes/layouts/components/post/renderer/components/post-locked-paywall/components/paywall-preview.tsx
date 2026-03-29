@@ -70,7 +70,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
       )}
 
       {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
-      {totalTextLength && (
+      {totalTextLength > 0 && (
         <div
           className={cn('absolute inset-4 top-20', {
             'space-y-2.25': totalTextLength <= 100,
@@ -140,11 +140,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
               e.stopPropagation();
               onPayClick();
             }}
-            // disabled={status !== 'idle' || isFetching}
           >
-            {/* {status !== 'idle' && status !== 'disconnected' && (
-              <Loader className="animate-spin" />
-            )} */}
             {t.sideBar.feed.paywall.payToUnlock}
           </Button>
         </div>
