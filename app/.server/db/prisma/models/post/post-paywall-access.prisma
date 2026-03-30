@@ -1,52 +1,37 @@
-enum PostPaywallAccessGrantType {
-  PURCHASE // 구매로 획득
-  AUTHOR // 작성자 자동 권한
-  ADMIN // 관리자 부여
-  PROMOTION // 이벤트/프로모션
-  COUPON // 쿠폰/코드
-  GIFT // 선물
-  SYSTEM // 시스템 정책상 자동 부여
-}
-
 model PostPaywallAccess {
-  id String @id @default(cuid()) @db.VarChar(32)
-
-  // 권한 대상 유저
-  userId String @db.VarChar(32)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // 어떤 paywall에 대한 권한인지
-  paywallId String      @db.VarChar(32)
-  paywall   PostPaywall @relation(fields: [paywallId], references: [id], onDelete: Cascade)
-
-  // 어떤 구매/부여에서 유래했는지
-  purchaseId String?              @db.VarChar(32)
-  purchase   PostPaywallPurchase? @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
-
+  id            String                     @id @default(cuid()) @db.VarChar(32)
+  userId        String                     @db.VarChar(32)
+  paywallId     String                     @db.VarChar(32)
+  purchaseId    String?                    @db.VarChar(32)
   grantType     PostPaywallAccessGrantType
-  grantedByType String?                    @db.VarChar(20) // USER, ADMIN, SYSTEM
+  grantedByType String?                    @db.VarChar(20)
   grantedById   String?                    @db.VarChar(32)
-
-  // 현재 활성 권한인지
-  isActive Boolean @default(true)
-
-  // 시간
-  grantedAt DateTime  @default(now()) @db.Timestamptz
-  expiresAt DateTime? @db.Timestamptz
-  revokedAt DateTime? @db.Timestamptz
-
-  // 회수/메모
-  revokeReason String? @db.VarChar(100)
-  note         String? @db.Text
-
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
-
-  extra Json? @db.JsonB // 추가 정보
+  isActive      Boolean                    @default(true)
+  grantedAt     DateTime                   @default(now()) @db.Timestamptz(6)
+  expiresAt     DateTime?                  @db.Timestamptz(6)
+  revokedAt     DateTime?                  @db.Timestamptz(6)
+  revokeReason  String?                    @db.VarChar(100)
+  note          String?
+  createdAt     DateTime                   @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime                   @updatedAt @db.Timestamptz(6)
+  extra         Json?
+  paywall       PostPaywall                @relation(fields: [paywallId], references: [id], onDelete: Cascade)
+  purchase      PostPaywallPurchase?       @relation(fields: [purchaseId], references: [id])
+  user          User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, paywallId])
   @@index([paywallId, isActive])
   @@index([userId, isActive])
   @@index([expiresAt])
   @@map("post_paywall_accesses")
+}
+
+enum PostPaywallAccessGrantType {
+  PURCHASE
+  AUTHOR
+  ADMIN
+  PROMOTION
+  COUPON
+  GIFT
+  SYSTEM
 }

@@ -1,46 +1,27 @@
 model PostPaywallOption {
-  id String @id @default(cuid()) @db.VarChar(32)
-
-  paywallId String      @db.VarChar(32)
-  paywall   PostPaywall @relation(fields: [paywallId], references: [id], onDelete: Cascade)
-
-  // 표시용 라벨
-  label String? @db.VarChar(100) // ex) "Base USDC", "Solana USDC"
-
-  // 결제 자산/체인
-  network       String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
-  caip          String  @db.VarChar(128) // chain namespace:reference (예: eip155:1)
-  chainId       Int? // 체인 ID (EVM 계열의 경우)
-  tokenSymbol   String  @db.VarChar(20) // ex) "USDC", "USDT"
-  tokenAddress  String? @db.VarChar(120) // 체인별 토큰 주소/민트 주소
-  tokenDecimals Int
-
-  // 가격
-  priceDisplay String @db.VarChar(50) // 표시용 가격 (예: 1.5)
-  priceAtomic  BigInt // 실제 결제 단위 금액 (예: 1500000)
-
-  // 수령자
-  payTo String @db.VarChar(120)
-
-  // x402 / 결제 라우팅용 추가 식별자
-  settlementMethod String? @default("x402") @db.VarChar(50)
-
-  // 상태
-  isActive  Boolean @default(true)
-  isDefault Boolean @default(false)
-
-  // 옵션별 통계 캐시
-  purchaseCount   Int       @default(0)
-  grossAtomic     BigInt?
-  lastPurchasedAt DateTime? @db.Timestamptz
-
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
-
-  extra Json? @db.JsonB
-
-  // 릴레이션
-  purchases PostPaywallPurchase[]
+  id               String                @id @default(cuid()) @db.VarChar(32)
+  paywallId        String                @db.VarChar(32)
+  label            String?               @db.VarChar(100)
+  network          String                @db.VarChar(64)
+  caip             String                @db.VarChar(128)
+  chainId          Int?
+  tokenSymbol      String                @db.VarChar(20)
+  tokenAddress     String?               @db.VarChar(120)
+  tokenDecimals    Int
+  priceDisplay     String                @db.VarChar(50)
+  priceAtomic      BigInt
+  payTo            String                @db.VarChar(120)
+  settlementMethod String?               @default("x402") @db.VarChar(50)
+  isActive         Boolean               @default(true)
+  isDefault        Boolean               @default(false)
+  purchaseCount    Int                   @default(0)
+  grossAtomic      BigInt?
+  lastPurchasedAt  DateTime?             @db.Timestamptz(6)
+  createdAt        DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(6)
+  extra            Json?
+  paywall          PostPaywall           @relation(fields: [paywallId], references: [id], onDelete: Cascade)
+  purchases        PostPaywallPurchase[]
 
   @@unique([paywallId, network, tokenSymbol, payTo])
   @@index([paywallId, isActive])

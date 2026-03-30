@@ -1,3 +1,53 @@
+model UserFile {
+  id                String                @id @default(cuid())
+  userId            String
+  kind              UserFileKind          @default(OTHER)
+  status            UserFileStatus        @default(PENDING)
+  visibility        UserFileVisibility    @default(UNLISTED)
+  storageProvider   String?               @default("S3") @db.VarChar(20)
+  bucket            String?               @db.VarChar(120)
+  region            String?               @db.VarChar(50)
+  key               String                @db.VarChar(1024)
+  publicUrl         String?
+  originalName      String?               @db.VarChar(260)
+  mimeType          String?               @db.VarChar(100)
+  ext               String?               @db.VarChar(20)
+  bytes             BigInt?
+  checksumKind      UserFileChecksumKind?
+  checksumValue     String?               @db.VarChar(128)
+  width             Int?
+  height            Int?
+  durationMs        Int?
+  pageCount         Int?
+  nsfwScore         Float?
+  blurhash          String?               @db.VarChar(120)
+  dominantColorHex  String?               @db.VarChar(9)
+  virusScanStatus   UserFileScanStatus?   @default(PENDING)
+  virusScannedAt    DateTime?             @db.Timestamptz(6)
+  processingError   String?
+  uploadedAt        DateTime?             @db.Timestamptz(6)
+  readyAt           DateTime?             @db.Timestamptz(6)
+  failedAt          DateTime?             @db.Timestamptz(6)
+  renderCache       Json?
+  createdAt         DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @db.Timestamptz(6)
+  deletedAt         DateTime?             @db.Timestamptz(6)
+  extra             Json?
+  avatars           Avatar[]
+  paywallThumbnails PostPaywall[]         @relation("PostPaywallThumbnailFile")
+  postThumbnails    Post[]                @relation("PostThumbnailFile")
+  attachments       UserFileAttachment[]
+  derivatives       UserFileDerivative[]
+  events            UserFileEvent[]
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([bucket, key])
+  @@index([userId, kind, status, createdAt])
+  @@index([visibility, status, createdAt])
+  @@index([checksumKind, checksumValue])
+  @@map("user_files")
+}
+
 enum UserFileKind {
   IMAGE
   VIDEO
@@ -7,106 +57,29 @@ enum UserFileKind {
 }
 
 enum UserFileStatus {
-  PENDING // 업로드 요청만 생성됨
-  UPLOADED // 원본 업로드 완료
-  PROCESSING // 파생 생성/분석/스캔 중
-  READY // 사용 가능
-  FAILED // 처리 실패
-  DELETED // 소프트 삭제
+  PENDING
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+  DELETED
 }
 
 enum UserFileVisibility {
-  PRIVATE // 기본적으로 본인만 접근
-  UNLISTED // 직접 링크를 아는 경우 접근 가능(고정 공개 URL 기반)
-  PROTECTED // 권한 확인 후 signed URL/cookie 등으로 접근
-  PUBLIC // 공개 CDN/웹 링크로 접근 가능
+  PRIVATE
+  UNLISTED
+  PROTECTED
+  PUBLIC
 }
 
 enum UserFileChecksumKind {
-  SHA256 // SHA-256 해시 (무결성 검증, 중복 탐지)
-  ETAG // S3 ETag (멀티파트 업로드는 ETag가 정확한 무결성 검증 수단이 아님)
+  SHA256
+  ETAG
 }
 
 enum UserFileScanStatus {
-  PENDING // 악성 코드 검사 대기
-  CLEAN // 악성 코드 없음
-  INFECTED // 악성 코드 감염됨
-  FAILED // 검사 실패
-}
-
-model UserFile {
-  id String @id @default(cuid())
-
-  // 소유자
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // 파일 분류 / 상태 / 기본 공개 범위
-  kind       UserFileKind       @default(OTHER)
-  status     UserFileStatus     @default(PENDING)
-  visibility UserFileVisibility @default(UNLISTED)
-
-  // 저장소 식별
-  storageProvider String? @default("S3") @db.VarChar(20) // S3, R2 등 확장용
-  bucket          String? @db.VarChar(120)
-  region          String? @db.VarChar(50)
-  key             String  @db.VarChar(1024) // S3 key
-
-  // 공개 고정 URL이 있는 경우에만 저장
-  publicUrl String? @db.Text
-
-  // 일반 메타
-  originalName String? @db.VarChar(260)
-  mimeType     String? @db.VarChar(100)
-  ext          String? @db.VarChar(20)
-  bytes        BigInt?
-
-  // 무결성 / 중복 탐지
-  checksumKind  UserFileChecksumKind?
-  checksumValue String?               @db.VarChar(128)
-
-  // 미디어 공통 메타(선택)
-  width      Int?
-  height     Int?
-  durationMs Int? // video/audio
-  pageCount  Int? // document(pdf 등)
-  nsfwScore  Float? // NSFW 확률 점수(0.0 - 1.0)
-
-  // 이미지/프리뷰 보조 메타
-  blurhash         String? @db.VarChar(120)
-  dominantColorHex String? @db.VarChar(9)
-
-  // 보안 / 처리
-  virusScanStatus UserFileScanStatus? @default(PENDING)
-  virusScannedAt  DateTime?           @db.Timestamptz
-  processingError String?             @db.Text
-
-  // 수명 주기 관리
-  uploadedAt DateTime? @db.Timestamptz
-  readyAt    DateTime? @db.Timestamptz
-  failedAt   DateTime? @db.Timestamptz
-
-  // 렌더용 파생이미지 캐시 (타입: FileRenderCache)
-  renderCache Json? @db.JsonB
-
-  // 관리 필드
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  updatedAt DateTime  @updatedAt @db.Timestamptz
-  deletedAt DateTime? @db.Timestamptz
-
-  extra Json? @db.JsonB // 추가 정보
-
-  // relations
-  derivatives       UserFileDerivative[]
-  events            UserFileEvent[]
-  attachments       UserFileAttachment[]
-  avatars           Avatar[]
-  postThumbnails    Post[]               @relation("PostThumbnailFile") // 내가 첨부된 글들
-  paywallThumbnails PostPaywall[]        @relation("PostPaywallThumbnailFile") // 내가 첨부된 유료 블록들
-
-  @@unique([bucket, key])
-  @@index([userId, kind, status, createdAt])
-  @@index([visibility, status, createdAt])
-  @@index([checksumKind, checksumValue])
-  @@map("user_files")
+  PENDING
+  CLEAN
+  INFECTED
+  FAILED
 }

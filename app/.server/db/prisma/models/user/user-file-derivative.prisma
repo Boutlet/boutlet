@@ -1,24 +1,45 @@
+model UserFileDerivative {
+  id              String                   @id @default(cuid())
+  fileId          String
+  type            UserFileDerivativeType
+  status          UserFileDerivativeStatus @default(PENDING)
+  width           Int?
+  height          Int?
+  mimeType        String?                  @db.VarChar(100)
+  ext             String?                  @db.VarChar(20)
+  bytes           BigInt?
+  storageProvider String?                  @default("S3") @db.VarChar(20)
+  bucket          String?                  @db.VarChar(120)
+  region          String?                  @db.VarChar(50)
+  key             String                   @db.VarChar(1024)
+  publicUrl       String?
+  snapshot        Json?
+  processingError String?
+  createdAt       DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime                 @updatedAt @db.Timestamptz(6)
+  deletedAt       DateTime?                @db.Timestamptz(6)
+  extra           Json?
+  file            UserFile                 @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([bucket, key])
+  @@index([fileId, type, status])
+  @@map("user_file_derivatives")
+}
+
 enum UserFileDerivativeType {
-  // 일반 이미지
   THUMBNAIL
   SMALL
   MEDIUM
   LARGE
   XLARGE
-  PREVIEW // 문서/이미지 프리뷰
-
-  // 아바타
-  AVATAR_XS // 32x32
-  AVATAR_SM // 64x64
-  AVATAR_MD // 128x128
-  AVATAR_LG // 256x256
-
-  // 영상/오디오
+  PREVIEW
+  AVATAR_XS
+  AVATAR_SM
+  AVATAR_MD
+  AVATAR_LG
   HLS
   DASH
   MP4
-
-  // 기타
   CUSTOM
 }
 
@@ -27,46 +48,4 @@ enum UserFileDerivativeStatus {
   READY
   FAILED
   DELETED
-}
-
-model UserFileDerivative {
-  id String @id @default(cuid())
-
-  // 원본 파일
-  fileId String
-  file   UserFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
-
-  type   UserFileDerivativeType
-  status UserFileDerivativeStatus @default(PENDING)
-
-  // 파생 리소스 메타
-  width    Int?
-  height   Int?
-  mimeType String? @db.VarChar(100)
-  ext      String? @db.VarChar(20)
-  bytes    BigInt?
-
-  // 저장소 식별
-  storageProvider String? @default("S3") @db.VarChar(20)
-  bucket          String? @db.VarChar(120)
-  region          String? @db.VarChar(50)
-  key             String  @db.VarChar(1024)
-
-  // 공개 고정 URL이 있는 경우만 저장
-  publicUrl String? @db.Text
-
-  // 변환 옵션 / 스냅샷
-  snapshot        Json?   @db.JsonB // ex) { fit, quality, fps, bitrate, codec }
-  processingError String? @db.Text // 처리 실패 시 에러 메시지
-
-  // 관리 필드
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  updatedAt DateTime  @updatedAt @db.Timestamptz
-  deletedAt DateTime? @db.Timestamptz
-
-  extra Json? @db.JsonB // 기타 추가 정보
-
-  @@unique([bucket, key])
-  @@index([fileId, type, status])
-  @@map("user_file_derivatives")
 }

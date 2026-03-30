@@ -1,16 +1,12 @@
 model CommentMention {
-  id String @id @default(cuid()) @db.VarChar(32)
-
-  commentId String  @db.VarChar(32)
-  comment   Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
-
-  mentionedUserId String @db.VarChar(32)
-  mentionedUser   User   @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
-
-  startOffset Int?
-  endOffset   Int?
-
-  createdAt DateTime @default(now()) @db.Timestamptz
+  id              String   @id @default(cuid()) @db.VarChar(32)
+  commentId       String   @db.VarChar(32)
+  mentionedUserId String   @db.VarChar(32)
+  startOffset     Int?
+  endOffset       Int?
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  comment         Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  mentionedUser   User     @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
 
   @@index([mentionedUserId, createdAt])
   @@index([commentId, createdAt])

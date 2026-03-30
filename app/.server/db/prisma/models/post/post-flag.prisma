@@ -1,32 +1,26 @@
-enum FlagStatus {
-  OPEN // 신고 접수된 상태
-  RESOLVED // 신고 처리 완료된 상태
-  REJECTED // 신고가 부적절하여 거부된 상태
-}
-
 model PostFlag {
-  id String @id @default(cuid()) @db.VarChar(32)
-
-  postId String @db.VarChar(32)
-  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
-
-  reporterId String @db.VarChar(32)
-  reporter   User   @relation(fields: [reporterId], references: [id], onDelete: Cascade)
-
-  reason String?    @db.VarChar(200)
-  detail String?    @db.Text
-  status FlagStatus @default(OPEN)
-
-  resolvedAt DateTime? @db.Timestamptz
-  resolvedBy String?   @db.VarChar(32)
-
-  createdAt DateTime @default(now()) @db.Timestamptz
-
-  extra Json? @db.JsonB
+  id         String     @id @default(cuid()) @db.VarChar(32)
+  postId     String     @db.VarChar(32)
+  reporterId String     @db.VarChar(32)
+  reason     String?    @db.VarChar(200)
+  detail     String?
+  status     FlagStatus @default(OPEN)
+  resolvedAt DateTime?  @db.Timestamptz(6)
+  resolvedBy String?    @db.VarChar(32)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(6)
+  extra      Json?
+  post       Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reporter   User       @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([postId, reporterId])
   @@index([postId, createdAt])
   @@index([reporterId, createdAt])
   @@index([status, createdAt])
   @@map("post_flags")
+}
+
+enum FlagStatus {
+  OPEN
+  RESOLVED
+  REJECTED
 }

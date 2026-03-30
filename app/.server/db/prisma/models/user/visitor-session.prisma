@@ -1,48 +1,30 @@
-// 방문 Client 세션
 model VisitorSession {
-  id String @id @default(cuid()) @db.VarChar(32)
-
-  // 유저 (선택: 로그인한 경우 기록)
-  userId String? @db.VarChar(32) // 연결된 User ID visitor:user는 N:1 관계
-  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
-
-  // 식별 정보
-  sessionKey String @unique @db.VarChar(64)
-
-  // 접속 정보
-  ipAddress String @db.Inet // IP 주소
-  userAgent String @db.Text // User-Agent 문자열
-
-  // 지리 정보
-  countryCode String? @db.VarChar(2) // ISO 2자리 국가 코드
-  region      String? @db.VarChar(100) // 지역
-  city        String? @db.VarChar(100) // 도시
-
-  // 디바이스/브라우저 정보
-  deviceType     String  @default("unknown") @db.VarChar(50) // 디바이스 유형 (mobile, desktop 등)
-  browserName    String? @db.VarChar(50) // 브라우저 이름
-  browserVersion String? @db.VarChar(20) // 브라우저 버전
-  osName         String? @db.VarChar(50) // 운영체제 이름
-  osVersion      String? @db.VarChar(20) // 운영체제 버전
-
-  // 사용자 환경
-  acceptLanguage   String? @db.VarChar(500) // 브라우저 Accept-Language 헤더
-  screenResolution String? @db.VarChar(20) // 화면 해상도 (예: 1920x1080)
-
-  // 접속 패턴
-  referrer      String? @db.Text // 유입 경로 URL
-  landingPath   String  @db.Text // 방문 시작 페이지 Path
-  landingSearch String? @db.Text // 방문 시작 페이지 search query
-  lastPath      String  @db.Text // 마지막으로 방문한 페이지 Path
-  lastSearch    String? @db.Text // 마지막으로 방문한 페이지 search query
-  pageViews     Int     @default(1)
-
-  // 시간
-  startedAt      DateTime  @default(now()) @db.Timestamptz
-  endedAt        DateTime? @db.Timestamptz
-  lastActivityAt DateTime  @default(now()) @db.Timestamptz
-
-  extra Json? @db.JsonB // 추가 정보
+  id               String    @id @default(cuid()) @db.VarChar(32)
+  userId           String?   @db.VarChar(32)
+  sessionKey       String    @unique @db.VarChar(64)
+  ipAddress        String    @db.Inet
+  userAgent        String
+  countryCode      String?   @db.VarChar(2)
+  region           String?   @db.VarChar(100)
+  city             String?   @db.VarChar(100)
+  deviceType       String    @default("unknown") @db.VarChar(50)
+  browserName      String?   @db.VarChar(50)
+  browserVersion   String?   @db.VarChar(20)
+  osName           String?   @db.VarChar(50)
+  osVersion        String?   @db.VarChar(20)
+  acceptLanguage   String?   @db.VarChar(500)
+  screenResolution String?   @db.VarChar(20)
+  referrer         String?
+  landingPath      String
+  landingSearch    String?
+  lastPath         String
+  lastSearch       String?
+  pageViews        Int       @default(1)
+  startedAt        DateTime  @default(now()) @db.Timestamptz(6)
+  endedAt          DateTime? @db.Timestamptz(6)
+  lastActivityAt   DateTime  @default(now()) @db.Timestamptz(6)
+  extra            Json?
+  user             User?     @relation(fields: [userId], references: [id])
 
   @@index([userId, startedAt])
   @@index([startedAt])
