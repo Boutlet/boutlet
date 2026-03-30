@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/rules-of-hooks */
 import { defaultProps } from '@blocknote/core';
 import { createReactBlockSpec, ToggleWrapper } from '@blocknote/react';
-import { Loader2, Trash2Icon, View } from 'lucide-react';
+import { Loader2, Trash2Icon } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 
@@ -9,17 +9,10 @@ import ImageUp from '~/components/svg/image-up.svg?react';
 import SettingsAdjust from '~/components/svg/settings-adjust.svg?react';
 import { Label } from '~/components/ui/label';
 import LazyImage from '~/components/ui/lazy-image';
-import {
-  PreviewCard,
-  PreviewCardContent,
-  PreviewCardTrigger,
-} from '~/components/ui/preview-card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { interpolate } from '~/lib/utils';
 
-import PaywallPreview from '../../../renderer/components/post-locked-paywall/components/paywall-preview';
-import PaywallThumbnail from '../../../renderer/components/post-locked-paywall/components/paywall-thumbnail';
 import { useImageUpload } from '../../hooks/use-image-upload';
 import type {
   PaywallOptionItem,
@@ -37,6 +30,7 @@ import {
 import EditorButton from '../editor-button';
 import EditorInput from '../editor-input';
 import PaywallOptionsDialog from './paywall-options-dialog';
+import PaywallPreviewPayment from './paywall-preview-payment';
 
 export type PaywallBlockProps = {
   key: string;
@@ -141,8 +135,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
         }
       };
 
-      // 결제 카드 미리보기
-      const [preview, setPreview] = useState(false);
+      // 결제 카드 미리보기 데이터
       const previewData = useMemo(() => {
         const lockedPaywall = {
           id: '',
@@ -189,22 +182,27 @@ export const PaywallBlockSpec = createReactBlockSpec(
 
       const defaultOption =
         options.find((option) => option.isDefault === 'true') ?? options[0];
-
-      const invalidOptions = options.some(
+      const noOptions = options.some(
         (option) =>
           option.price === '' || option.payTo === '' || !option.network || !option.token,
       );
+      const duplicateOptionExists = options.some((option) => {
+        const sameOptions = options.filter(
+          (o) => o.network === option.network && o.token === option.token,
+        );
+        return sameOptions.length > 1;
+      });
 
       const isInitialOpenedOptionsDialog = useRef(false);
       useLayoutEffect(() => {
         if (
           !isInitialOpenedOptionsDialog.current &&
-          (options.length === 0 || invalidOptions)
+          (options.length === 0 || noOptions || duplicateOptionExists)
         ) {
           setOptionsDialogOpen(true);
           isInitialOpenedOptionsDialog.current = true;
         }
-      }, [options, invalidOptions]);
+      }, [options, noOptions, duplicateOptionExists]);
 
       return (
         <ToggleWrapper block={block} editor={editor}>
@@ -212,9 +210,11 @@ export const PaywallBlockSpec = createReactBlockSpec(
             <div className="flex flex-col gap-3">
               <div className="flex flex-col items-start justify-between gap-3 md:flex-row">
                 <div className="min-w-0">
-                  {invalidOptions ? (
+                  {noOptions || duplicateOptionExists ? (
                     <div className="text-[15px] text-warning">
-                      {t.sideBar.feed.paywall.noPaymentOptions}
+                      {noOptions
+                        ? t.sideBar.feed.paywall.noPaymentOptions
+                        : t.sideBar.feed.paywall.invalidOptions}
                     </div>
                   ) : (
                     <div className="text-[15px] font-semibold text-(--bn-colors-foreground)">
@@ -232,7 +232,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                     </div>
                   )}
                   <div className="mt-0.5 text-xs text-(--bn-colors-muted-foreground)">
-                    {invalidOptions
+                    {noOptions || duplicateOptionExists
                       ? t.sideBar.feed.paywall.clickPaymentOption
                       : t.sideBar.feed.paywall.paywallDescription}
                   </div>
@@ -353,57 +353,11 @@ export const PaywallBlockSpec = createReactBlockSpec(
 
                     {/* 결제 화면 미리보기 */}
                     <div className="hidden t:block">
-                      <PreviewCard open={preview} onOpenChange={setPreview}>
-                        <PreviewCardTrigger
-                          delay={200}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPreview((v) => !v);
-                          }}
-                          render={(props) => (
-                            <EditorButton
-                              {...props}
-                              type="button"
-                              variant="ghost"
-                              size="md"
-                              className="text-(--bn-colors-foreground-75)!"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setPreview((v) => !v);
-                              }}
-                              disabled={isThumbnailUploading}
-                            >
-                              <View />
-                              {t.sideBar.feed.paywall.previewButton}
-                            </EditorButton>
-                          )}
-                        />
-                        <PreviewCardContent
-                          side="bottom"
-                          align="start"
-                          className="max-w-full min-w-110"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="@container my-4 min-h-55 overflow-hidden rounded-xl border shadow-sm dark:shadow-none">
-                            {previewData.thumbnail ? (
-                              <PaywallThumbnail
-                                lockedPaywall={previewData.lockedPaywall as any}
-                                thumbnail={previewData.thumbnail}
-                                onPayClick={() => null}
-                              />
-                            ) : (
-                              <PaywallPreview
-                                lockedPaywall={previewData.lockedPaywall as any}
-                                onPayClick={() => null}
-                              />
-                            )}
-                          </div>
-                          <p className="text-center text-xs text-muted-foreground!">
-                            {t.sideBar.feed.paywall.previewDescription}
-                          </p>
-                        </PreviewCardContent>
-                      </PreviewCard>
+                      <PaywallPreviewPayment
+                        lockedPaywall={previewData.lockedPaywall as any}
+                        thumbnail={previewData.thumbnail}
+                        disabled={isThumbnailUploading}
+                      />
                     </div>
                   </div>
 

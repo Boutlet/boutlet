@@ -32,7 +32,7 @@ export default function PaywallOptions({
   return (
     <div
       className={cn(
-        'flex h-55 flex-col gap-4 bg-input/80 p-4',
+        'relative flex h-55 flex-col gap-4 bg-input/80 p-4',
         { 'h-72 gap-8': existThumbnail },
         className,
       )}

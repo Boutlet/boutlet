@@ -9,7 +9,7 @@ import type {
   LockedPaywall,
   PostPaywallPreviewItem,
 } from '~/lib/api/posts/types/post.types';
-import { clamp, cn, interpolate, isSafariBrowser, toComma } from '~/lib/utils';
+import { clamp, cn, isSafariBrowser, toComma } from '~/lib/utils';
 
 // * 결제 미리보기 카드
 interface Props {
@@ -100,7 +100,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
       </div>
 
-      <div className="absolute top-0 left-0 flex w-full flex-col items-start justify-between gap-0.5 border-b bg-background/90 px-4 py-3 text-xs text-foreground/60 @sm:flex-row @sm:items-center @sm:gap-2">
+      <div className="absolute top-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 text-xs text-foreground/60">
         <div className="z-1">
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
             {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
@@ -128,18 +128,11 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
                   )
                 </p>
               )}
-              {lockedPaywall.options.length > 1 && (
-                <p className="ml-0.75 text-[11px] text-muted-foreground/85">
-                  {interpolate(t.sideBar.feed.paywall.optionsCount, {
-                    count: lockedPaywall.options.length,
-                  })}
-                </p>
-              )}
             </div>
           </div>
         </div>
 
-        <div className="z-1 mt-2 self-end @sm:mt-0 @sm:self-auto">
+        <div className="z-1">
           <Button
             variant="primary"
             className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground!"

@@ -86,6 +86,24 @@ function validateAddress(value?: string) {
   }
 }
 
+function buildTokenNetworkKey(option?: Partial<PaywallOptionItem>) {
+  const token = String(option?.token ?? '').trim();
+  const network = String(option?.network ?? '').trim();
+  return `${token}::${network}`;
+}
+
+function hasDuplicateTokenNetwork(options: PaywallOptionItem[], currentIndex: number) {
+  const current = options[currentIndex];
+  if (!current?.token || !current?.network) return false;
+
+  const currentKey = buildTokenNetworkKey(current);
+
+  return options.some((option, index) => {
+    if (index === currentIndex) return false;
+    return buildTokenNetworkKey(option) === currentKey;
+  });
+}
+
 interface PaywallOptionsFormValues {
   options: PaywallOptionItem[];
 }
@@ -114,6 +132,7 @@ export default function PaywallOptionsDialog({
     reset,
     getValues,
     // setValue,
+    trigger,
   } = useForm<PaywallOptionsFormValues>({
     defaultValues: {
       options: normalizeOptions(value.length > 0 ? value : [createDefaultOption(0)]),
@@ -173,6 +192,14 @@ export default function PaywallOptionsDialog({
     replace(normalizeOptions(next));
   };
 
+  const validateUniqueTokenNetwork = (index: number) => {
+    const options = getValues('options');
+    if (hasDuplicateTokenNetwork(options, index)) {
+      return t.sideBar.feed.paywall.duplicateTokenNetworkOption;
+    }
+    return true;
+  };
+
   const onValid = (data: PaywallOptionsFormValues) => {
     const normalized = normalizeOptions(data.options).map((option) => ({
       ...option,
@@ -185,9 +212,19 @@ export default function PaywallOptionsDialog({
     onOpenChange?.(false);
   };
 
-  const onInvalid = () => {
+  const onInvalid = (errors: any) => {
+    const hasDuplicateError = fields.some((_, index) => {
+      const tokenError = errors?.options?.[index]?.token?.message;
+      const networkError = errors?.options?.[index]?.network?.message;
+      return (
+        tokenError === t.sideBar.feed.paywall.duplicateTokenNetworkOption ||
+        networkError === t.sideBar.feed.paywall.duplicateTokenNetworkOption
+      );
+    });
     toast.add({
-      title: t.sideBar.feed.paywall.invalidSubmission,
+      title: hasDuplicateError
+        ? t.sideBar.feed.paywall.duplicateTokenNetworkOption
+        : t.sideBar.feed.paywall.invalidSubmission,
       type: 'warning',
     });
   };
@@ -323,7 +360,10 @@ export default function PaywallOptionsDialog({
                       <Controller
                         name={`options.${index}.token`}
                         control={control}
-                        rules={{ required: ValidityStatus.VALUE_MISSING }}
+                        rules={{
+                          required: ValidityStatus.VALUE_MISSING,
+                          validate: () => validateUniqueTokenNetwork(index),
+                        }}
                         render={({ field: rhfField, fieldState }) => (
                           <Field
                             className="max-w-full gap-1"
@@ -337,6 +377,10 @@ export default function PaywallOptionsDialog({
                               value={rhfField.value}
                               onValueChange={(value) => {
                                 rhfField.onChange(value as PayableToken);
+                                void trigger([
+                                  `options.${index}.token`,
+                                  `options.${index}.network`,
+                                ]);
                               }}
                               placeholder={t.sideBar.feed.paywall.selectToken}
                               renderValue={
@@ -381,7 +425,10 @@ export default function PaywallOptionsDialog({
                       <Controller
                         name={`options.${index}.network`}
                         control={control}
-                        rules={{ required: ValidityStatus.VALUE_MISSING }}
+                        rules={{
+                          required: ValidityStatus.VALUE_MISSING,
+                          validate: () => validateUniqueTokenNetwork(index),
+                        }}
                         render={({ field: rhfField, fieldState }) => (
                           <Field
                             className="max-w-full gap-1"
@@ -395,6 +442,10 @@ export default function PaywallOptionsDialog({
                               value={rhfField.value}
                               onValueChange={(value) => {
                                 rhfField.onChange(value as Network);
+                                void trigger([
+                                  `options.${index}.token`,
+                                  `options.${index}.network`,
+                                ]);
                               }}
                               placeholder={t.sideBar.feed.paywall.selectNetwork}
                               renderValue={

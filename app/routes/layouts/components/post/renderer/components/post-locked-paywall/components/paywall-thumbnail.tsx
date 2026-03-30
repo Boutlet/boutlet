@@ -74,7 +74,7 @@ export default function PaywallThumbnail({
         />
       </div>
 
-      <div className="absolute bottom-0 left-0 flex w-full flex-col items-start justify-between gap-0.5 bg-background px-4 py-3 text-xs text-foreground/60 @sm:flex-row @sm:items-center @sm:gap-2">
+      <div className="absolute bottom-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 text-xs text-foreground/60">
         <div className="z-1">
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
             {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
@@ -106,7 +106,7 @@ export default function PaywallThumbnail({
           </div>
         </div>
 
-        <div className="z-1 mt-2 self-end @sm:mt-0 @sm:self-auto">
+        <div className="z-1">
           <Button
             variant="primary"
             className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
