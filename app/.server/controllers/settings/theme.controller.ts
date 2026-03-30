@@ -3,7 +3,7 @@ import type { ActionFunctionArgs } from 'react-router';
 import { InvalidException, MethodNotAllowedException } from '~/.server/lib/exceptions';
 import { localizedError } from '~/.server/lib/localization';
 import { handleServerError } from '~/.server/lib/utils';
-import { themeCookie } from '~/.server/services/cookie.service';
+import { themeCookie } from '~/.server/services/cookies/cookie.service';
 import { isTheme, Theme } from '~/hooks/use-theme';
 import { interpolate } from '~/lib/utils';
 

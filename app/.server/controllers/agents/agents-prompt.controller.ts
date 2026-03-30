@@ -8,7 +8,7 @@ import {
   type AgentGenContentPromptSchema,
   agentGenContentPromptSchema,
 } from '~/.server/schemas/agents';
-import { userIdFromSession } from '~/.server/services/session.service';
+import { userIdFromSession } from '~/.server/services/cookies/user-session.service';
 import { safeFetch } from '~/lib/fetch';
 
 // * 에이전트 챗 프롬프트

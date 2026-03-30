@@ -4,10 +4,12 @@ model VisitorSession {
   sessionKey       String    @unique @db.VarChar(64)
   ipAddress        String    @db.Inet
   userAgent        String
+  isBot            Boolean   @default(false)
+  botReason        String?   @db.VarChar(100)
   countryCode      String?   @db.VarChar(2)
   region           String?   @db.VarChar(100)
   city             String?   @db.VarChar(100)
-  deviceType       String    @default("unknown") @db.VarChar(50)
+  deviceType       String    @default("UNKNOWN") @db.VarChar(50)
   browserName      String?   @db.VarChar(50)
   browserVersion   String?   @db.VarChar(20)
   osName           String?   @db.VarChar(50)
@@ -20,6 +22,7 @@ model VisitorSession {
   lastPath         String
   lastSearch       String?
   pageViews        Int       @default(1)
+  visitedPages     Json      @default("[]")
   startedAt        DateTime  @default(now()) @db.Timestamptz(6)
   endedAt          DateTime? @db.Timestamptz(6)
   lastActivityAt   DateTime  @default(now()) @db.Timestamptz(6)

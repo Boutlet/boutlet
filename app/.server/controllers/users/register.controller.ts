@@ -2,7 +2,7 @@ import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
 import { getRedisJson, RedisDB } from '~/.server/lib/redis';
-import { getVisitorSession } from '~/.server/services/visitor/visitor-session.service';
+import { visitorSession } from '~/.server/services/cookies/visitor-session.service';
 import privacyEn from '~/docs/privacy.en.md?raw';
 import privacyJa from '~/docs/privacy.ja.md?raw';
 import privacyKo from '~/docs/privacy.ko.md?raw';
@@ -23,8 +23,9 @@ export interface RegisterInfo {
 
 export const registerLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize(request, 'register');
-  const visitorSession = await getVisitorSession(request);
-  const registerKey = `register:${visitorSession.id}`;
+  const { getSession } = await visitorSession(request);
+  const session = getSession();
+  const registerKey = `register:${session.id}`;
   const registerInfo = await getRedisJson<RegisterInfo>(registerKey, RedisDB.SESSION);
   if (!registerInfo) {
     return redirect('/');

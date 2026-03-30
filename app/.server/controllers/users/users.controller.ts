@@ -3,7 +3,7 @@ import type { LoaderFunctionArgs } from 'react-router';
 import { UnauthorizedException } from '~/.server/lib/exceptions';
 import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
 import { type FindUsersList, findUsersListSchema } from '~/.server/schemas/users';
-import { userIdFromSession } from '~/.server/services/session.service';
+import { userIdFromSession } from '~/.server/services/cookies/user-session.service';
 import { findUsers } from '~/.server/services/users/users-list.service';
 
 export const usersList = async ({ request }: LoaderFunctionArgs) => {

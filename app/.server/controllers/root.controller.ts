@@ -8,10 +8,10 @@ import {
   languageCookie,
   sideBarCookie,
   themeCookie,
-} from '../services/cookie.service';
+} from '../services/cookies/cookie.service';
 import { getAllExchangeRates } from '../services/exchanges/tickers.service';
 import { getGlobalInitData } from '../services/global/global-init.service';
-import { visit } from '../services/visitor/visitor-session.service';
+import { getUserPreview } from '../services/users/user.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   // async 데이터
@@ -24,7 +24,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     { currency },
     { sideBar },
     { cryptoTicker },
-    { user, headers },
+    user,
     rates,
   ] = await Promise.all([
     localize(request, 'common'),
@@ -33,31 +33,28 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     currencyCookie(request),
     sideBarCookie(request),
     cryptoTickerCookie(request),
-    visit(request),
+    getUserPreview(request),
     getAllExchangeRates(),
   ]);
   const pathName = new URL(request.url).pathname;
   const pathSplits = pathName.split('/');
   const pageName = pathSplits[2] ?? pathSplits[1] ?? 'home';
   const awsCfDomainUrl = env('AWS_CF_DOMAIN_URL');
-  return data(
-    {
-      // sync 데이터
-      t,
-      pathName,
-      pageName,
-      lang: language,
-      ssrTheme: theme,
-      currency,
-      sideBar,
-      cryptoTicker,
-      user,
-      rates,
-      awsCfDomainUrl,
-      cookie: request.headers.get('cookie') ?? '',
-      // async 데이터
-      globalInit,
-    },
-    { headers },
-  );
+  return data({
+    // sync 데이터
+    t,
+    pathName,
+    pageName,
+    lang: language,
+    ssrTheme: theme,
+    currency,
+    sideBar,
+    cryptoTicker,
+    user,
+    rates,
+    awsCfDomainUrl,
+    cookie: request.headers.get('cookie') ?? '',
+    // async 데이터
+    globalInit,
+  });
 };

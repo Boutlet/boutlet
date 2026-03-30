@@ -2,7 +2,7 @@ import type { OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
 import { fetchCryptoAssetsList } from '~/lib/warehouse/warehouse-markets';
 
-import { cryptoTickerCookie } from '../cookie.service';
+import { cryptoTickerCookie } from '../cookies/cookie.service';
 
 interface AssetWithBookmarksArgs {
   request: Request;

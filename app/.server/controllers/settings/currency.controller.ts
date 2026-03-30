@@ -3,7 +3,7 @@ import { type ActionFunctionArgs } from 'react-router';
 import { MethodNotAllowedException } from '~/.server/lib/exceptions';
 import { handleServerError, toJson, validateFormData } from '~/.server/lib/utils';
 import { type UpdateCurrency, updateCurrencySchema } from '~/.server/schemas/currency';
-import { currencyCookie } from '~/.server/services/cookie.service';
+import { currencyCookie } from '~/.server/services/cookies/cookie.service';
 import type { Currency } from '~/common/config';
 
 export const currencyAction = async ({ request }: ActionFunctionArgs) => {

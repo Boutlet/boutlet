@@ -16,7 +16,7 @@ import {
 //   notificationsListSchema,
 // } from '~/.server/schemas/notifications';
 import { type UpdateUser, updateUserSchema } from '~/.server/schemas/users';
-import { userIdFromSession } from '~/.server/services/session.service';
+import { userIdFromSession } from '~/.server/services/cookies/user-session.service';
 import { ValidityStatus } from '~/common/constants';
 // import { findNotifications } from '~/.server/services/users/notifications.service';
 import {

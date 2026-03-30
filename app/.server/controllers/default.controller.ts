@@ -6,12 +6,12 @@ import { toSafeJson } from '~/lib/utils';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 
 import { parseSearchParams } from '../lib/utils';
-import { themeCookie } from '../services/cookie.service';
+import { themeCookie } from '../services/cookies/cookie.service';
+// import { languageCookie } from '../services/cookie.service';
+import { userIdFromSession } from '../services/cookies/user-session.service';
 import { findPostDetails } from '../services/posts/post-details.service';
 import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
-// import { languageCookie } from '../services/cookie.service';
-import { userIdFromSession } from '../services/session.service';
 // import {
 //   findSocialById,
 //   findSocialDraft,

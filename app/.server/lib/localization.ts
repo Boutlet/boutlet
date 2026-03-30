@@ -9,7 +9,7 @@ import type {
   NamespaceMap,
   NonCommonNamespace,
 } from '../locales/locales.types';
-import { languageCookie } from '../services/cookie.service';
+import { languageCookie } from '../services/cookies/cookie.service';
 
 // * Accept-Language 헤더에서 가장 적합한 언어를 결정 (언어 코드만 반환: 'en', 'ko')
 export const getAcceptLanguage = (request: Request) => {

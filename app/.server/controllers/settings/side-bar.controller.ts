@@ -3,7 +3,7 @@ import { type ActionFunctionArgs } from 'react-router';
 import { MethodNotAllowedException } from '~/.server/lib/exceptions';
 import { handleServerError, validateJsonData } from '~/.server/lib/utils';
 import { type UpdateSideBar, updateSideBarSchema } from '~/.server/schemas/side-bar';
-import { sideBarCookie } from '~/.server/services/cookie.service';
+import { sideBarCookie } from '~/.server/services/cookies/cookie.service';
 
 export const sideBarAction = async ({ request }: ActionFunctionArgs) => {
   try {

@@ -15,9 +15,9 @@ import { isTheme, type Theme } from '~/hooks/use-theme';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
-import { signCookie, verifySignedCookie } from '../lib/cookie';
-import { getAcceptLanguage } from '../lib/localization';
-import { env } from '../lib/utils';
+import { getAcceptLanguage } from '../../lib/localization';
+import { env } from '../../lib/utils';
+import { signCookie, verifySignedCookie } from './utils/cookie-utils';
 
 // * 언어 쿠키
 export const languageCookie = async (request: Request) => {
@@ -217,32 +217,10 @@ export const visitorSessionCookie = async (request: Request) => {
   }
   return {
     sessionKey,
-    setSessionKey: (newValue: string) => {
-      const signedValue = signCookie(newValue, env('SESSION_SECRET'));
-      return cookie.serialize('visitor', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 60 * 60 * 24 * 30, // 30일 유지
-      });
-    },
-    clearSessionKey: () => {
-      return cookie.serialize('visitor', '', {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 0,
-      });
-    },
   };
 };
 
 // * 유저 세션 쿠키
-export const USER_SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7일
-export const USER_SESSION_REFRESH_MIN_SEC = 60 * 60 * 24; // 24시간
-
 export const userSessionCookie = async (request: Request) => {
   const cookies = cookie.parse(request.headers.get('Cookie') || '');
   const signedValue = cookies.user;
@@ -252,24 +230,5 @@ export const userSessionCookie = async (request: Request) => {
   }
   return {
     sessionKey,
-    setSessionKey: (newValue: string) => {
-      const signedValue = signCookie(newValue, env('SESSION_SECRET'));
-      return cookie.serialize('user', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: USER_SESSION_TTL_SEC,
-      });
-    },
-    clearSessionKey: () => {
-      return cookie.serialize('user', '', {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 0,
-      });
-    },
   };
 };

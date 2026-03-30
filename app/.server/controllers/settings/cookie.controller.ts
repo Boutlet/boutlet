@@ -3,7 +3,7 @@ import { type ActionFunctionArgs } from 'react-router';
 import { MethodNotAllowedException } from '~/.server/lib/exceptions';
 import { handleServerError, toJson, validateJsonData } from '~/.server/lib/utils';
 import { type CryptoTicker, cryptoTickerSchema } from '~/.server/schemas/cookie';
-import { cryptoTickerCookie } from '~/.server/services/cookie.service';
+import { cryptoTickerCookie } from '~/.server/services/cookies/cookie.service';
 
 export const cryptoTickerAction = async ({ request }: ActionFunctionArgs) => {
   try {
