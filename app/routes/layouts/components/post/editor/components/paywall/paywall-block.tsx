@@ -9,10 +9,17 @@ import ImageUp from '~/components/svg/image-up.svg?react';
 import SettingsAdjust from '~/components/svg/settings-adjust.svg?react';
 import { Label } from '~/components/ui/label';
 import LazyImage from '~/components/ui/lazy-image';
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components/ui/preview-card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { interpolate } from '~/lib/utils';
 
+import PaywallPreview from '../../../renderer/components/post-locked-paywall/components/paywall-preview';
+import PaywallThumbnail from '../../../renderer/components/post-locked-paywall/components/paywall-thumbnail';
 import { useImageUpload } from '../../hooks/use-image-upload';
 import type {
   PaywallOptionItem,
@@ -69,8 +76,10 @@ export const PaywallBlockSpec = createReactBlockSpec(
       const [isThumbnailUploading, setIsThumbnailUploading] = useState(false);
       const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+      // 썸네일 업로드 함수
       const { uploadPaywallThumbnail } = useImageUpload();
 
+      // 블록 props 파싱
       const title = toStringValue(block.props.title);
       const description = toStringValue(block.props.description);
       const options = useMemo(
@@ -106,14 +115,11 @@ export const PaywallBlockSpec = createReactBlockSpec(
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file) return;
-
         try {
           setIsThumbnailUploading(true);
-
           const uploaded = await uploadPaywallThumbnail(file, {
             paywallKey: String(block.props.key ?? ''),
           });
-
           const nextThumbnail: PaywallThumbnailValue = {
             fileId: uploaded.fileId ?? '',
             key: uploaded.key,
@@ -124,7 +130,6 @@ export const PaywallBlockSpec = createReactBlockSpec(
             dominantColorHex: uploaded.dominantColorHex ?? null,
             status: uploaded.status ?? 'processing',
           };
-
           editor.updateBlock(block, {
             props: {
               ...block.props,
@@ -135,6 +140,52 @@ export const PaywallBlockSpec = createReactBlockSpec(
           setIsThumbnailUploading(false);
         }
       };
+
+      // 결제 카드 미리보기
+      const [preview, setPreview] = useState(false);
+      const previewData = useMemo(() => {
+        const lockedPaywall = {
+          id: '',
+          key: String(block.props.key ?? ''),
+          title,
+          description,
+          preview: {
+            version: 1,
+            totalTextLength: 10,
+            items: [],
+          },
+          thumbnailFileId: thumbnail?.fileId ?? null,
+          options: options.map((option) => ({
+            ...option,
+            tokenSymbol: option.token,
+            priceDisplay: option.price,
+            isDefault: option.isDefault === 'true',
+          })),
+        };
+        return {
+          lockedPaywall,
+          thumbnail: thumbnail
+            ? {
+                id: thumbnail.fileId,
+                mimeType: 'image/*',
+                publicUrl: thumbnail.url,
+                renderCache: {
+                  original: {
+                    url: thumbnail.url,
+                    width: thumbnail.width,
+                    height: thumbnail.height,
+                    blurhash: thumbnail.blurhash,
+                    dominantColorHex: thumbnail.dominantColorHex,
+                  },
+                },
+                width: thumbnail.width,
+                height: thumbnail.height,
+                blurhash: thumbnail.blurhash,
+                dominantColorHex: thumbnail.dominantColorHex,
+              }
+            : null,
+        };
+      }, [block.props.key, title, description, options, thumbnail]);
 
       const defaultOption =
         options.find((option) => option.isDefault === 'true') ?? options[0];
@@ -302,20 +353,57 @@ export const PaywallBlockSpec = createReactBlockSpec(
 
                     {/* 결제 화면 미리보기 */}
                     <div className="hidden t:block">
-                      <EditorButton
-                        type="button"
-                        variant="ghost"
-                        size="md"
-                        className="text-(--bn-colors-foreground-75)!"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                        }}
-                        disabled={isThumbnailUploading}
-                      >
-                        <View />
-                        결제 화면 미리보기
-                      </EditorButton>
+                      <PreviewCard open={preview} onOpenChange={setPreview}>
+                        <PreviewCardTrigger
+                          delay={200}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreview((v) => !v);
+                          }}
+                          render={(props) => (
+                            <EditorButton
+                              {...props}
+                              type="button"
+                              variant="ghost"
+                              size="md"
+                              className="text-(--bn-colors-foreground-75)!"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setPreview((v) => !v);
+                              }}
+                              disabled={isThumbnailUploading}
+                            >
+                              <View />
+                              {t.sideBar.feed.paywall.previewButton}
+                            </EditorButton>
+                          )}
+                        />
+                        <PreviewCardContent
+                          side="bottom"
+                          align="start"
+                          className="max-w-full min-w-110"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="@container my-4 min-h-55 overflow-hidden rounded-xl border shadow-sm dark:shadow-none">
+                            {previewData.thumbnail ? (
+                              <PaywallThumbnail
+                                lockedPaywall={previewData.lockedPaywall as any}
+                                thumbnail={previewData.thumbnail}
+                                onPayClick={() => null}
+                              />
+                            ) : (
+                              <PaywallPreview
+                                lockedPaywall={previewData.lockedPaywall as any}
+                                onPayClick={() => null}
+                              />
+                            )}
+                          </div>
+                          <p className="text-center text-xs text-muted-foreground!">
+                            {t.sideBar.feed.paywall.previewDescription}
+                          </p>
+                        </PreviewCardContent>
+                      </PreviewCard>
                     </div>
                   </div>
 

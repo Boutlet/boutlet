@@ -27,7 +27,6 @@ export default function PaywallThumbnail({
 }: Props) {
   const { t } = useRootLoaderData();
   const [currency] = useCurrency();
-  const maxDecimals = currency === Currency.JPY ? 2 : 1;
 
   const image = thumbnail.renderCache?.preview || thumbnail.renderCache?.original;
   const targetW = image.width ? clamp(image.width, 1, 720) : 720;
@@ -53,6 +52,8 @@ export default function PaywallThumbnail({
   // 기본 결제 옵션
   const defaultOption =
     lockedPaywall.options.find((option) => option.isDefault) ?? lockedPaywall.options[0];
+  const maxDecimals =
+    Number(defaultOption.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
 
   return (
     <div className={cn('relative h-72 bg-card select-none', className)}>
@@ -78,7 +79,7 @@ export default function PaywallThumbnail({
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
             {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
           </h2>
-          <div className="mt-0.5 flex items-center gap-1">
+          <div className="mt-0.5 flex flex-col items-baseline gap-0.5">
             <div className="flex items-baseline gap-0.75">
               <h3 className="text-[15px] font-medium text-foreground/75">
                 {toComma(defaultOption.priceDisplay)}

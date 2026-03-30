@@ -9,7 +9,7 @@ import type {
   LockedPaywall,
   PostPaywallPreviewItem,
 } from '~/lib/api/posts/types/post.types';
-import { clamp, cn, isSafariBrowser, toComma } from '~/lib/utils';
+import { clamp, cn, interpolate, isSafariBrowser, toComma } from '~/lib/utils';
 
 // * 결제 미리보기 카드
 interface Props {
@@ -21,8 +21,6 @@ interface Props {
 export default function PaywallPreview({ lockedPaywall, onPayClick, className }: Props) {
   const { t } = useRootLoaderData();
   const [currency] = useCurrency();
-  // const defaultOption = paywall?.options.find((option) => option.isDefault) ?? paywall?.options[0];
-  const maxDecimals = currency === Currency.JPY ? 2 : 1;
 
   const preview = lockedPaywall.preview;
   const totalTextLength = preview?.totalTextLength ?? 0;
@@ -55,6 +53,8 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
   // 기본 결제 옵션
   const defaultOption =
     lockedPaywall.options.find((option) => option.isDefault) ?? lockedPaywall.options[0];
+  const maxDecimals =
+    Number(defaultOption.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
 
   // 사파리 여부
   const isSafari = isSafariBrowser();
@@ -105,7 +105,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
             {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
           </h2>
-          <div className="mt-0.5 flex items-center gap-1">
+          <div className="mt-0.5 flex flex-col items-baseline gap-0.5">
             <div className="flex items-baseline gap-0.75">
               <h3 className="text-[15px] font-medium text-foreground/75">
                 {toComma(defaultOption.priceDisplay)}
@@ -126,6 +126,13 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
                     maxDecimals={maxDecimals}
                   />
                   )
+                </p>
+              )}
+              {lockedPaywall.options.length > 1 && (
+                <p className="ml-0.75 text-[11px] text-muted-foreground/85">
+                  {interpolate(t.sideBar.feed.paywall.optionsCount, {
+                    count: lockedPaywall.options.length,
+                  })}
                 </p>
               )}
             </div>
