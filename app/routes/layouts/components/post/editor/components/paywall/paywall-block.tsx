@@ -29,6 +29,7 @@ import {
 } from '../../utils/paywall-utils';
 import EditorButton from '../editor-button';
 import EditorInput from '../editor-input';
+import PaywallDeleteThumbnailAlert from './paywall-delete-thumbnail-alert';
 import PaywallOptionsDialog from './paywall-options-dialog';
 import PaywallPreviewPayment from './paywall-preview-payment';
 
@@ -94,6 +95,8 @@ export const PaywallBlockSpec = createReactBlockSpec(
         });
       };
 
+      // * 썸네일 삭제
+      const [isDeleteThumbnailAlertOpen, setIsDeleteThumbnailAlertOpen] = useState(false);
       const handleThumbnailRemove = () => {
         editor.updateBlock(block, {
           props: {
@@ -101,6 +104,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
             thumbnailJson: '',
           },
         });
+        setIsDeleteThumbnailAlertOpen(false);
       };
 
       const handleThumbnailFileChange = async (
@@ -315,7 +319,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
                                   onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    handleThumbnailRemove();
+                                    setIsDeleteThumbnailAlertOpen(true);
                                   }}
                                   disabled={isThumbnailUploading}
                                 >
@@ -420,6 +424,11 @@ export const PaywallBlockSpec = createReactBlockSpec(
             onOpenChange={setOptionsDialogOpen}
             value={options}
             onSave={handleSaveOptions}
+          />
+          <PaywallDeleteThumbnailAlert
+            open={isDeleteThumbnailAlertOpen}
+            onOpenChange={setIsDeleteThumbnailAlertOpen}
+            onRemove={handleThumbnailRemove}
           />
         </ToggleWrapper>
       );

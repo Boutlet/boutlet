@@ -71,7 +71,7 @@ export default function PaywallPreviewPayment({
       <PreviewCardContent
         side="bottom"
         align="start"
-        className="max-w-[calc(100vw-2rem)] min-w-md px-8"
+        className="max-w-[calc(100vw-2rem)] min-w-md px-8 py-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="@container my-4 min-h-55 overflow-hidden rounded-xl border shadow-sm dark:shadow-none">
