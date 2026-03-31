@@ -10,6 +10,7 @@ import {
   collectDisplayFileIdsFromPost,
   filterAccessiblePaywallsForPost,
 } from './utils/build-post-paywall-bundle';
+import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 
 interface FindPostDetailsArgs {
   postId: string;
@@ -124,23 +125,7 @@ export const findPostDetails = async ({
     originalPost: post as any,
     accessiblePost: filteredPost as any,
   });
-  const files =
-    fileIds.length > 0
-      ? await prisma.userFile.findMany({
-          where: {
-            id: { in: fileIds },
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            mimeType: true,
-            publicUrl: true,
-            renderCache: true,
-          },
-        })
-      : [];
-
-  const filesById = Object.fromEntries(files.map((file) => [file.id, file]));
+  const filesById = await buildSignedFilesById(fileIds, 120);
   const codeHtmlsById = await buildMergedCodeHtmlsByDocuments(
     [
       parsePostDocumentStructure(filteredPost?.document?.structure),

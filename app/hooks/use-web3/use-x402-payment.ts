@@ -21,6 +21,7 @@ import { safeFetch } from '~/lib/fetch';
 import { checkConnectors } from '~/lib/web3/wagmi';
 
 import { useToast } from '../use-toast';
+import type { ProtectedPaywallContentResponse } from './types/protected.types';
 import type { X402PaymentStatus } from './types/x402.types';
 import { buildX402EvmSigner } from './utils/build-x402-signer';
 import { getChainByEip155 } from './utils/network-utils';
@@ -118,13 +119,16 @@ export const useX402Payment = () => {
     signature?: string;
   }) => {
     setIsFetching(true);
-    return safeFetch<any, HandledError>(`/post/${postId}/paywalls/${key}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(signature && { 'PAYMENT-SIGNATURE': signature }),
+    return safeFetch<ProtectedPaywallContentResponse, HandledError>(
+      `/post/${postId}/paywalls/${key}`,
+      {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(signature && { 'PAYMENT-SIGNATURE': signature }),
+        },
       },
-    })
+    )
       .then((res) => res)
       .catch((error) => {
         throw error;
@@ -140,7 +144,7 @@ export const useX402Payment = () => {
     postId: string;
     key: string;
     option: LockedPaywallOption;
-  }) => {
+  }): Promise<ProtectedPaywallContentResponse> => {
     await ensureWalletConnected();
     const res = await fetchProtectedPaywallContent({ postId, key });
 
@@ -195,7 +199,10 @@ export const useX402Payment = () => {
           key,
           signature: paymentHeader,
         });
-        console.log('Paid Response:', paidRes);
+        if (paidRes.ok === false) {
+          throw new Error(`Payment failed with status ${paidRes.status}`);
+        }
+        console.log('Paid Response:', paidRes.data);
         return paidRes.data;
       } catch (error) {
         console.error('Error settling payment:', error);
@@ -209,8 +216,9 @@ export const useX402Payment = () => {
         setStatus('idle');
       }
     }
+
     // x402 결제 불필요한 경우 응답 데이터 반환
-    return res.data;
+    return res.data as ProtectedPaywallContentResponse;
   };
 
   return {

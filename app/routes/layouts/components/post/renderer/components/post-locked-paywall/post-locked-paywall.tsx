@@ -9,6 +9,7 @@ import type {
   LockedPaywallOption,
 } from '~/lib/api/posts/types/post.types';
 import { cn, debounce } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import type { RenderFilesById } from '../../types/post-renderer.types';
@@ -62,6 +63,7 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
   };
 
   // * 결제 진행
+  const store = useFeedStore();
   const [paymentOption, setPaymentOption] = useState<LockedPaywallOption | null>(null);
   const handlePayment = debounce(async (optionId: string) => {
     const option = lockedPaywall.options.find((opt) => opt.id === optionId);
@@ -79,7 +81,19 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
       postId: lockedPaywall.postId,
       key: lockedPaywall.key,
       option,
-    });
+    })
+      .then((data) => {
+        store.addFilesById(data.filesById);
+        store.addCodeHtmlsByPostId({ [lockedPaywall.postId]: data.codeHtmlsById });
+        store.addPaywallsByPostId({ [lockedPaywall.postId]: data.paywallsByKey });
+        if (store.post?.id === lockedPaywall.postId) {
+          store.addCodeHtmlsById(data.codeHtmlsById);
+          store.setPaywallsByKey(data.paywallsByKey);
+        }
+      })
+      .catch(() => {
+        setTab('options');
+      });
   }, 300);
 
   const existThumbnail = Boolean(

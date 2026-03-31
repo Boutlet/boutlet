@@ -41,7 +41,7 @@ export function PostPaywallBlock({
       <section
         data-paywall-key={paywallBlock.key}
         className={cn(
-          'group/paywall relative',
+          'group/paywall relative py-1',
           {
             'relative before:absolute before:h-full before:w-full before:rounded-xl before:border-dashed before:border-primary/60 hover:before:border':
               showPreview,
@@ -52,7 +52,7 @@ export function PostPaywallBlock({
         {hoverPreview && (
           <PreviewCard open={showPreview} onOpenChange={setShowPreview}>
             <PreviewCardTrigger
-              delay={50}
+              delay={200}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowPreview((v) => !v);
@@ -63,7 +63,7 @@ export function PostPaywallBlock({
                   variant="ghost"
                   size="icon-xs-tight"
                   className={cn(
-                    'absolute top-0 right-0 z-10 hover:bg-primary/6',
+                    'absolute top-0 right-0 z-10 hover:bg-primary/10',
                     paidPreviewClassName,
                   )}
                 >
