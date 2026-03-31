@@ -10,9 +10,10 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   src: string;
+  refreshUrl?: () => Promise<void> | void;
 }
 
-export default function ImageFullscreen({ open, onOpenChange, src }: Props) {
+export default function ImageFullscreen({ open, onOpenChange, src, refreshUrl }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent variant="fullscreen" showCloseButton={false}>
@@ -42,6 +43,7 @@ export default function ImageFullscreen({ open, onOpenChange, src }: Props) {
               src={src}
               alt="fullscreen"
               className="aspect-auto h-auto max-w-full object-contain object-center select-none d:max-w-[90vw]"
+              refreshUrl={refreshUrl}
             />
           </div>
         </div>

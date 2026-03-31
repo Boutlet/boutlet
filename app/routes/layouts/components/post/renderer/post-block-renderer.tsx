@@ -23,6 +23,7 @@ export function PostBlockRenderer({
   clampTableMaxHeight,
   clampCodeMaxHeight,
   onImageFullscreen,
+  onRefreshFile,
   className,
   paidPreviewClassName,
 }: PostBlockRendererProps) {
@@ -77,6 +78,7 @@ export function PostBlockRenderer({
           maxHeight={imageMaxHeight}
           fitWithinMaxHeight={true}
           onImageFullscreen={onImageFullscreen}
+          onRefreshFile={onRefreshFile}
           className={className}
         />
       );

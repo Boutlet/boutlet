@@ -27,7 +27,8 @@ interface Props {
   lockedPaywallsByKey: RenderLockedPaywallsByKey;
   onClick: (post: SafePost) => void;
   onCommentClick: (post: SafePost) => void;
-  onImageClick: (url: string) => void;
+  onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
+  onRefreshFile: (fileId: string) => Promise<void> | void;
   className?: string;
 }
 
@@ -40,6 +41,7 @@ export default function FeedPostItem({
   onClick,
   onCommentClick,
   onImageClick,
+  onRefreshFile,
   className,
 }: Props) {
   const [language] = useLanguage();
@@ -122,6 +124,7 @@ export default function FeedPostItem({
             lockedPaywallsByKey={lockedPaywallsByKey}
             imageMaxHeight={420}
             onImageFullscreen={onImageClick}
+            onRefreshFile={onRefreshFile}
             clampEnabled
             clampTextLines={5}
             clampBlockLineWeights={{

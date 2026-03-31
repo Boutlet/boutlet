@@ -39,7 +39,8 @@ interface Props {
   codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
   lockedPaywallsByKey?: RenderLockedPaywallsByKey;
-  onImageClick: (url: string) => void;
+  onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
+  onRefreshFile?: (fileId: string) => Promise<void> | void;
   noInitialize?: boolean;
   initialEditTo?: SafeComment;
   initialReplyTo?: SafeComment;
@@ -54,6 +55,7 @@ export default function PostCommentsDialog({
   paywallsByKey,
   lockedPaywallsByKey,
   onImageClick,
+  onRefreshFile,
   noInitialize = false,
   initialReplyTo,
   initialEditTo,
@@ -425,6 +427,7 @@ export default function PostCommentsDialog({
                     lockedPaywallsByKey={lockedPaywallsByKey}
                     imageMaxHeight={420}
                     onImageFullscreen={onImageClick}
+                    onRefreshFile={onRefreshFile}
                     clampEnabled
                     clampTextLines={5}
                     clampBlockLineWeights={{

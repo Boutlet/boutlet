@@ -109,20 +109,26 @@ export function PostImageBlock({
   block,
   filesById,
   onImageFullscreen,
+  onRefreshFile,
   maxHeight,
   fitWithinMaxHeight = false,
   className,
 }: {
   block: ImageBlock;
   filesById?: RenderFilesById;
-  onImageFullscreen?: (url: string) => void;
+  onImageFullscreen?: ({ url, fileId }: { url: string; fileId: string }) => void;
+  onRefreshFile?: (fileId: string) => Promise<void> | void;
   maxHeight?: number;
   fitWithinMaxHeight?: boolean;
   className?: string;
 }) {
   const { t } = useRootLoaderData();
   const file = filesById?.[block.fileId];
+
+  // 이미지 로드, 새로고침 상태 관리
   const [loaded, setLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   // 이미지 후보군과 메타 정보 계산
   const candidates = useMemo(() => getImageCandidates(file), [file]);
@@ -218,7 +224,7 @@ export function PostImageBlock({
           onClick={(e) => {
             if (fullscreenSrc && onImageFullscreen) {
               e.stopPropagation();
-              onImageFullscreen(fullscreenSrc);
+              onImageFullscreen({ url: fullscreenSrc, fileId: block.fileId });
             }
           }}
         >
@@ -242,7 +248,21 @@ export function PostImageBlock({
             loading="lazy"
             draggable={false}
             onLoad={() => setLoaded(true)}
-            onError={() => setLoaded(true)}
+            onError={async () => {
+              if (refreshing) return setLoaded(true);
+              if (retryCount >= 1) return setLoaded(true);
+              if (!file?.id || !onRefreshFile) return setLoaded(true);
+              try {
+                setRefreshing(true);
+                await onRefreshFile(file.id);
+                setRetryCount((prev) => prev + 1);
+              } catch (error) {
+                console.error('Failed to refresh signed file url:', error);
+              } finally {
+                setRefreshing(false);
+                setLoaded(true);
+              }
+            }}
             className={cn(
               'relative z-1 block w-full transition-opacity duration-300 select-none',
               loaded ? 'opacity-100' : 'opacity-0',

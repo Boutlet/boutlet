@@ -39,6 +39,7 @@ export default function PostDocumentRenderer({
   lockedPaywallsByKey,
   imageMaxHeight,
   onImageFullscreen,
+  onRefreshFile,
   clampEnabled = false,
   clampTextLines = DEFAULT_TEXT_LINE_LIMIT,
   clampBaseLinePx = DEFAULT_BASE_LINE_PX,
@@ -215,6 +216,7 @@ export default function PostDocumentRenderer({
             clampTableMaxHeight={clampTableMaxHeight}
             clampCodeMaxHeight={clampCodeMaxHeight}
             onImageFullscreen={onImageFullscreen}
+            onRefreshFile={onRefreshFile}
             paidPreviewClassName={paidPreviewClassName}
           />
         </div>
@@ -234,6 +236,7 @@ export default function PostDocumentRenderer({
         clampTableMaxHeight={clampTableMaxHeight}
         clampCodeMaxHeight={clampCodeMaxHeight}
         onImageFullscreen={onImageFullscreen}
+        onRefreshFile={onRefreshFile}
         paidPreviewClassName={paidPreviewClassName}
       />
     );
@@ -313,6 +316,7 @@ export default function PostDocumentRenderer({
                       clampTableMaxHeight={clampTableMaxHeight}
                       clampCodeMaxHeight={clampCodeMaxHeight}
                       onImageFullscreen={onImageFullscreen}
+                      onRefreshFile={onRefreshFile}
                       paidPreviewClassName={paidPreviewClassName}
                     />
                   </div>
@@ -353,6 +357,7 @@ export default function PostDocumentRenderer({
                           clampTableMaxHeight={clampTableMaxHeight}
                           clampCodeMaxHeight={clampCodeMaxHeight}
                           onImageFullscreen={onImageFullscreen}
+                          onRefreshFile={onRefreshFile}
                           paidPreviewClassName={paidPreviewClassName}
                         />
                       </div>

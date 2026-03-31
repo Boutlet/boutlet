@@ -84,7 +84,8 @@ export interface PostBlockRendererProps {
   clampEnabled?: boolean;
   clampTableMaxHeight?: number;
   clampCodeMaxHeight?: number;
-  onImageFullscreen?: (url: string) => void;
+  onImageFullscreen?: ({ url, fileId }: { url: string; fileId: string }) => void;
+  onRefreshFile?: (fileId: string) => Promise<void> | void;
   className?: string;
   paidPreviewClassName?: string;
 }
@@ -96,7 +97,8 @@ export interface PostDocumentRendererProps {
   paywallsByKey?: RenderPaywallsByKey;
   lockedPaywallsByKey?: RenderLockedPaywallsByKey;
   imageMaxHeight?: number;
-  onImageFullscreen?: (url: string) => void;
+  onImageFullscreen?: ({ url, fileId }: { url: string; fileId: string }) => void;
+  onRefreshFile?: (fileId: string) => Promise<void> | void;
   clampEnabled?: boolean;
   clampTextLines?: number;
   clampBaseLinePx?: number;

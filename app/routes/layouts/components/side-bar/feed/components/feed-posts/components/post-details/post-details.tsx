@@ -10,6 +10,7 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
+import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import { useFeedStore } from '~/stores/use-feed-store';
 
@@ -32,9 +33,26 @@ export default function PostDetails({ className }: Props) {
   // 이미지 풀스크린
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
-  const handleImageClick = (url: string) => {
+  const [fullscreenFileId, setFullscreenFileId] = useState<string | null>(null);
+  const handleImageClick = ({ url, fileId }: { url: string; fileId: string }) => {
     setFullscreenSrc(url);
+    setFullscreenFileId(fileId);
     setFullscreen(true);
+  };
+  // 파일 새로고침 훅
+  const { fetchRefreshedFiles, refreshFile } = useRefreshSignedFiles();
+  const handleRefreshFullscreenUrl = async () => {
+    if (!fullscreenFileId) return;
+    const response = await fetchRefreshedFiles([fullscreenFileId]);
+    if (response.ok === false) return;
+    if (response.data.filesById) {
+      const refreshed = response.data.filesById[fullscreenFileId];
+      const nextUrl =
+        refreshed?.renderCache?.original?.url || refreshed?.publicUrl || fullscreenSrc;
+      if (nextUrl) {
+        setFullscreenSrc(nextUrl);
+      }
+    }
   };
 
   // * 코멘트 다이얼로그
@@ -146,6 +164,7 @@ export default function PostDetails({ className }: Props) {
             lockedPaywallsByKey={lockedPaywallsByKey}
             imageMaxHeight={600}
             onImageFullscreen={handleImageClick}
+            onRefreshFile={refreshFile}
           />
         </div>
       </div>
@@ -178,6 +197,7 @@ export default function PostDetails({ className }: Props) {
           paywallsByKey={paywallsByKey}
           lockedPaywallsByKey={lockedPaywallsByKey}
           onImageClick={handleImageClick}
+          onRefreshFile={refreshFile}
           noInitialize
           initialEditTo={editTo}
           initialReplyTo={replyTo}
@@ -199,6 +219,7 @@ export default function PostDetails({ className }: Props) {
         open={fullscreen}
         onOpenChange={setFullscreen}
         src={fullscreenSrc || ''}
+        refreshUrl={handleRefreshFullscreenUrl}
       />
     </article>
   );
