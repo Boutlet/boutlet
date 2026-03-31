@@ -1,16 +1,16 @@
-import type { Address, WalletClient } from 'viem';
+import type { Address, TypedDataDomain, TypedDataParameter, WalletClient } from 'viem';
 
 type X402EvmSigner = {
   address: Address;
   signTypedData: (args: {
-    domain: any;
-    types: any;
+    domain: TypedDataDomain;
+    types: Record<string, readonly TypedDataParameter[]>;
     primaryType: string;
-    message: any;
+    message: Record<string, unknown>;
   }) => Promise<`0x${string}`>;
 };
 
-export function makeX402EvmSigner(
+export function buildX402EvmSigner(
   walletClient: WalletClient,
   address: Address,
 ): X402EvmSigner {

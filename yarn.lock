@@ -2305,7 +2305,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/curves@npm:^1.4.2, @noble/curves@npm:^1.9.7, @noble/curves@npm:~1.9.0":
+"@noble/curves@npm:^1.4.2, @noble/curves@npm:^1.9.0, @noble/curves@npm:^1.9.7, @noble/curves@npm:~1.9.0":
   version: 1.9.7
   resolution: "@noble/curves@npm:1.9.7"
   dependencies:
@@ -2328,7 +2328,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/hashes@npm:1.8.0, @noble/hashes@npm:^1.2.0, @noble/hashes@npm:^1.3.1, @noble/hashes@npm:^1.4.0, @noble/hashes@npm:^1.8.0, @noble/hashes@npm:~1.8.0":
+"@noble/hashes@npm:1.8.0, @noble/hashes@npm:^1.1.2, @noble/hashes@npm:^1.2.0, @noble/hashes@npm:^1.3.1, @noble/hashes@npm:^1.4.0, @noble/hashes@npm:^1.8.0, @noble/hashes@npm:~1.8.0":
   version: 1.8.0
   resolution: "@noble/hashes@npm:1.8.0"
   checksum: 10c0/06a0b52c81a6fa7f04d67762e08b2c476a00285858150caeaaff4037356dd5e119f45b2a530f638b77a5eeca013168ec1b655db41bae3236cb2e9d511484fc77
@@ -2904,7 +2904,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@scure/base@npm:^1.1.3, @scure/base@npm:~1.2.5":
+"@scure/base@npm:^1.1.3, @scure/base@npm:^1.2.6, @scure/base@npm:~1.2.5":
   version: 1.2.6
   resolution: "@scure/base@npm:1.2.6"
   checksum: 10c0/49bd5293371c4e062cb6ba689c8fe3ea3981b7bb9c000400dc4eafa29f56814cdcdd27c04311c2fec34de26bc373c593a1d6ca6d754398a488d587943b7c128a
@@ -4332,6 +4332,51 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@spruceid/siwe-parser@npm:^2.1.2":
+  version: 2.1.2
+  resolution: "@spruceid/siwe-parser@npm:2.1.2"
+  dependencies:
+    "@noble/hashes": "npm:^1.1.2"
+    apg-js: "npm:^4.3.0"
+    uri-js: "npm:^4.4.1"
+    valid-url: "npm:^1.0.9"
+  checksum: 10c0/79005ae8978b9dd0c1ece949dbc2294d6a641db757c14ae0864b6803358cc498bac882d8031e656b4dbf3e838be043ce6517c857b6e2df26a1e8922baeb2c07d
+  languageName: node
+  linkType: hard
+
+"@stablelib/binary@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@stablelib/binary@npm:1.0.1"
+  dependencies:
+    "@stablelib/int": "npm:^1.0.1"
+  checksum: 10c0/154cb558d8b7c20ca5dc2e38abca2a3716ce36429bf1b9c298939cea0929766ed954feb8a9c59245ac64c923d5d3466bb7d99f281debd3a9d561e1279b11cd35
+  languageName: node
+  linkType: hard
+
+"@stablelib/int@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@stablelib/int@npm:1.0.1"
+  checksum: 10c0/e1a6a7792fc2146d65de56e4ef42e8bc385dd5157eff27019b84476f564a1a6c43413235ed0e9f7c9bb8907dbdab24679467aeb10f44c92e6b944bcd864a7ee0
+  languageName: node
+  linkType: hard
+
+"@stablelib/random@npm:^1.0.1":
+  version: 1.0.2
+  resolution: "@stablelib/random@npm:1.0.2"
+  dependencies:
+    "@stablelib/binary": "npm:^1.0.1"
+    "@stablelib/wipe": "npm:^1.0.1"
+  checksum: 10c0/ebb217cfb76db97d98ec07bd7ce03a650fa194b91f0cb12382738161adff1830f405de0e9bad22bbc352422339ff85f531873b6a874c26ea9b59cfcc7ea787e0
+  languageName: node
+  linkType: hard
+
+"@stablelib/wipe@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@stablelib/wipe@npm:1.0.1"
+  checksum: 10c0/c5a54f769c286a5b3ecff979471dfccd4311f2e84a959908e8c0e3aa4eed1364bd9707f7b69d1384b757e62cc295c221fa27286c7f782410eb8a690f30cfd796
+  languageName: node
+  linkType: hard
+
 "@standard-schema/spec@npm:^1.0.0":
   version: 1.0.0
   resolution: "@standard-schema/spec@npm:1.0.0"
@@ -5401,17 +5446,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wagmi/connectors@npm:7.1.6":
-  version: 7.1.6
-  resolution: "@wagmi/connectors@npm:7.1.6"
+"@wagmi/connectors@npm:8.0.0":
+  version: 8.0.0
+  resolution: "@wagmi/connectors@npm:8.0.0"
   peerDependencies:
     "@base-org/account": ^2.5.1
     "@coinbase/wallet-sdk": ^4.3.6
-    "@gemini-wallet/core": ~0.3.1
-    "@metamask/sdk": ~0.33.1
+    "@metamask/connect-evm": ~0.9.0
     "@safe-global/safe-apps-provider": ~0.18.6
     "@safe-global/safe-apps-sdk": ^9.1.0
-    "@wagmi/core": 3.3.2
+    "@wagmi/core": 3.4.1
     "@walletconnect/ethereum-provider": ^2.21.1
     porto: ~0.2.35
     typescript: ">=5.7.3"
@@ -5421,9 +5465,7 @@ __metadata:
       optional: true
     "@coinbase/wallet-sdk":
       optional: true
-    "@gemini-wallet/core":
-      optional: true
-    "@metamask/sdk":
+    "@metamask/connect-evm":
       optional: true
     "@safe-global/safe-apps-provider":
       optional: true
@@ -5435,13 +5477,13 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/e8aa2fd9242b4d8242c546828443af1b2bf71b3cedd935026049e620f2038e57f5c148eee543ecedd3da2b9c45f36857a68b18c2d8a7ddc920fa94af5bc52678
+  checksum: 10c0/d7e0925156b90964ce79d0928ab9d1b5dd7b7a2ef268961d4572eb7613e3de56dfec7f354d92f70ad63d8dfe622371dda942db393ddda433c0903643e3282031
   languageName: node
   linkType: hard
 
-"@wagmi/core@npm:3.3.2":
-  version: 3.3.2
-  resolution: "@wagmi/core@npm:3.3.2"
+"@wagmi/core@npm:3.4.1":
+  version: 3.4.1
+  resolution: "@wagmi/core@npm:3.4.1"
   dependencies:
     eventemitter3: "npm:5.0.1"
     mipd: "npm:0.0.7"
@@ -5458,49 +5500,55 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/40e3c38bcdece3b7633f310184dcb0e909375092282c668a913f8712aceaab4f86008ed4d0a2f2b954190ee88420c04f99ce99b71e42b145165f4871d20b40fd
+  checksum: 10c0/236e47e80bfc8f0f1a408216d4fea6a46583c653570d52f854ec9984b96ca771a8eb5ccb37331e7d5d3274fd27c1a94be91cbd893b9b67c502b49db5f63a1767
   languageName: node
   linkType: hard
 
-"@x402/core@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@x402/core@npm:2.2.0"
+"@x402/core@npm:^2.8.0, @x402/core@npm:~2.8.0":
+  version: 2.8.0
+  resolution: "@x402/core@npm:2.8.0"
   dependencies:
     zod: "npm:^3.24.2"
-  checksum: 10c0/f88805a3b679e084402d5a8ef7c30cb4af47291a223e82b7ff75c65fe221d282b2aa0b546c37e22613c29618b7e507ea7bada868dde6e5fb83f1592b9429f297
+  checksum: 10c0/80577c4a44fc75253c29fdd64a1ab61a914859dc85e48d9bd0023e678bfec0e604fb26a8c5610709d6abc8b20fcc2a50aee54558b0bbdea8b8d2a4b677ed5af2
   languageName: node
   linkType: hard
 
-"@x402/evm@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@x402/evm@npm:2.2.0"
+"@x402/evm@npm:^2.8.0":
+  version: 2.8.0
+  resolution: "@x402/evm@npm:2.8.0"
   dependencies:
-    "@x402/core": "npm:^2.2.0"
+    "@x402/core": "npm:~2.8.0"
     viem: "npm:^2.39.3"
     zod: "npm:^3.24.2"
-  checksum: 10c0/690d92349b68a93206d68b21ad6bf9d9552f9223779b0fa20be04a1d3f23499582812a2c0a8be16ae8f40105a6d9b812286ee97ccb27201b6ba77ab9523d920b
+  checksum: 10c0/18a070cf067cd3842f4369341fd5fbf962ccd6bd58c7d2781d175551d781d9ed4f4b7a1718179b1882fc27aa6764d64109962f1793ed5c9ca309f1ab63824905
   languageName: node
   linkType: hard
 
-"@x402/extensions@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@x402/extensions@npm:2.2.0"
+"@x402/extensions@npm:^2.8.0":
+  version: 2.8.0
+  resolution: "@x402/extensions@npm:2.8.0"
   dependencies:
-    "@x402/core": "npm:^2.2.0"
+    "@noble/curves": "npm:^1.9.0"
+    "@scure/base": "npm:^1.2.6"
+    "@x402/core": "npm:~2.8.0"
     ajv: "npm:^8.17.1"
+    jose: "npm:^5.9.6"
+    siwe: "npm:^2.3.2"
+    tweetnacl: "npm:^1.0.3"
+    viem: "npm:^2.43.5"
     zod: "npm:^3.24.2"
-  checksum: 10c0/a0901c9f2382f226dd4e830e4d8a68cd9fdbbc1ab4f52a4964999118a8058b266e1240bbdf38e638f7cfb2ae365980f19703a9395190b23f506e59a541d62b3b
+  checksum: 10c0/b7a73550f6c7545c8dc7d0c16ce3615c2e65fcb50b34712aec20940133350038fc04876e22e7f14b8ae852c6190f9489a909fb4b8380b0ae169cf37b22a5ab70
   languageName: node
   linkType: hard
 
-"@x402/fetch@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@x402/fetch@npm:2.2.0"
+"@x402/fetch@npm:^2.8.0":
+  version: 2.8.0
+  resolution: "@x402/fetch@npm:2.8.0"
   dependencies:
-    "@x402/core": "npm:^2.2.0"
+    "@x402/core": "npm:~2.8.0"
     viem: "npm:^2.39.3"
     zod: "npm:^3.24.2"
-  checksum: 10c0/b5ea2484f122570d719107268a1a30e8b32e7729eff2aca7cf83d8ee19a212b8d9022dfb2bef4ea4d6d365017099ec9da74d840e8e2919e7bc44253b18887ae0
+  checksum: 10c0/3fcb07443a12360ffce53c74ec41f5ab762237bb3dbd073a925693154b65f10ccaf62de900f126890fd5b3736f6928be200aa4bc44b5b39e24bf9abe66186458
   languageName: node
   linkType: hard
 
@@ -5726,6 +5774,13 @@ __metadata:
   version: 6.2.1
   resolution: "ansi-styles@npm:6.2.1"
   checksum: 10c0/5d1ec38c123984bcedd996eac680d548f31828bd679a66db2bdf11844634dde55fec3efa9c6bb1d89056a5e79c1ac540c4c784d592ea1d25028a92227d2f2d5c
+  languageName: node
+  linkType: hard
+
+"apg-js@npm:^4.3.0":
+  version: 4.4.0
+  resolution: "apg-js@npm:4.4.0"
+  checksum: 10c0/b3e60e2ba8b25fe1c9fcc648f43b98f02f0eff3bbd593fd2866302fe57b1b7840ee9be894ebed6214876a6feecd543cc717d7b68351bf2df831db110ae01e6bb
   languageName: node
   linkType: hard
 
@@ -6140,10 +6195,10 @@ __metadata:
     "@types/react-mentions": "npm:^4.4.1"
     "@typescript-eslint/eslint-plugin": "npm:^8.50.0"
     "@typescript-eslint/parser": "npm:^8.50.0"
-    "@x402/core": "npm:^2.2.0"
-    "@x402/evm": "npm:^2.2.0"
-    "@x402/extensions": "npm:^2.2.0"
-    "@x402/fetch": "npm:^2.2.0"
+    "@x402/core": "npm:^2.8.0"
+    "@x402/evm": "npm:^2.8.0"
+    "@x402/extensions": "npm:^2.8.0"
+    "@x402/fetch": "npm:^2.8.0"
     ajv: "npm:^8.17.1"
     ajv-errors: "npm:^3.0.0"
     ajv-formats: "npm:^3.0.1"
@@ -6209,12 +6264,12 @@ __metadata:
     typescript: "npm:^5.9.3"
     ua-parser-js: "npm:^2.0.9"
     vaul-base: "npm:^1.0.0"
-    viem: "npm:^2.45.1"
+    viem: "npm:^2.47.6"
     vite: "npm:^6.3.5"
     vite-plugin-devtools-json: "npm:^1.0.0"
     vite-plugin-svgr: "npm:^4.5.0"
     vite-tsconfig-paths: "npm:^6.0.5"
-    wagmi: "npm:^3.4.2"
+    wagmi: "npm:^3.6.0"
     zod: "npm:^4.3.6"
     zustand: "npm:^5.0.11"
   languageName: unknown
@@ -9848,6 +9903,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"jose@npm:^5.9.6":
+  version: 5.10.0
+  resolution: "jose@npm:5.10.0"
+  checksum: 10c0/e20d9fc58d7e402f2e5f04e824b8897d5579aae60e64cb88ebdea1395311c24537bf4892f7de413fab1acf11e922797fb1b42269bc8fc65089a3749265ccb7b0
+  languageName: node
+  linkType: hard
+
 "jose@npm:^6.0.8":
   version: 6.1.0
   resolution: "jose@npm:6.1.0"
@@ -11953,6 +12015,27 @@ __metadata:
   languageName: node
   linkType: hard
 
+"ox@npm:0.14.7":
+  version: 0.14.7
+  resolution: "ox@npm:0.14.7"
+  dependencies:
+    "@adraffy/ens-normalize": "npm:^1.11.0"
+    "@noble/ciphers": "npm:^1.3.0"
+    "@noble/curves": "npm:1.9.1"
+    "@noble/hashes": "npm:^1.8.0"
+    "@scure/bip32": "npm:^1.7.0"
+    "@scure/bip39": "npm:^1.6.0"
+    abitype: "npm:^1.2.3"
+    eventemitter3: "npm:5.0.1"
+  peerDependencies:
+    typescript: ">=5.4.0"
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10c0/c4bc216b4e689a0d4e6d6640be30bcc7e82209e4d69c1dd2d2c10c6b3b709f658c6b3e7ebe68e590602d6b0ef15785090d890b75cc7e67a094fe50d84778b9f9
+  languageName: node
+  linkType: hard
+
 "ox@npm:0.9.3":
   version: 0.9.3
   resolution: "ox@npm:0.9.3"
@@ -13808,6 +13891,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"siwe@npm:^2.3.2":
+  version: 2.3.2
+  resolution: "siwe@npm:2.3.2"
+  dependencies:
+    "@spruceid/siwe-parser": "npm:^2.1.2"
+    "@stablelib/random": "npm:^1.0.1"
+    uri-js: "npm:^4.4.1"
+    valid-url: "npm:^1.0.9"
+  peerDependencies:
+    ethers: ^5.6.8 || ^6.0.8
+  checksum: 10c0/05ee09cdabef72a8ec54ffe24e517c386eb49bb6385ffc7ec159e266b3661a98405ca88b8e75278b376754e943a5118790c2add98b5012e1c4ec13bce4e6ee03
+  languageName: node
+  linkType: hard
+
 "slice-ansi@npm:^7.1.0":
   version: 7.1.0
   resolution: "slice-ansi@npm:7.1.0"
@@ -14464,6 +14561,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tweetnacl@npm:^1.0.3":
+  version: 1.0.3
+  resolution: "tweetnacl@npm:1.0.3"
+  checksum: 10c0/069d9df51e8ad4a89fbe6f9806c68e06c65be3c7d42f0701cc43dba5f0d6064686b238bbff206c5addef8854e3ce00c643bff59432ea2f2c639feab0ee1a93f9
+  languageName: node
+  linkType: hard
+
 "type-check@npm:^0.4.0, type-check@npm:~0.4.0":
   version: 0.4.0
   resolution: "type-check@npm:0.4.0"
@@ -14823,7 +14927,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"uri-js@npm:^4.2.2":
+"uri-js@npm:^4.2.2, uri-js@npm:^4.4.1":
   version: 4.4.1
   resolution: "uri-js@npm:4.4.1"
   dependencies:
@@ -14995,6 +15099,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"valid-url@npm:^1.0.9":
+  version: 1.0.9
+  resolution: "valid-url@npm:1.0.9"
+  checksum: 10c0/3995e65f9942dbcb1621754c0f9790335cec61e9e9310c0a809e9ae0e2ae91bb7fc6a471fba788e979db0418d9806639f681ecebacc869bc8c3de88efa562ee6
+  languageName: node
+  linkType: hard
+
 "varuint-bitcoin@npm:^2.0.0":
   version: 2.0.0
   resolution: "varuint-bitcoin@npm:2.0.0"
@@ -15094,9 +15205,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"viem@npm:^2.45.1":
-  version: 2.45.1
-  resolution: "viem@npm:2.45.1"
+"viem@npm:^2.43.5, viem@npm:^2.47.6":
+  version: 2.47.6
+  resolution: "viem@npm:2.47.6"
   dependencies:
     "@noble/curves": "npm:1.9.1"
     "@noble/hashes": "npm:1.8.0"
@@ -15104,14 +15215,14 @@ __metadata:
     "@scure/bip39": "npm:1.6.0"
     abitype: "npm:1.2.3"
     isows: "npm:1.0.7"
-    ox: "npm:0.11.3"
+    ox: "npm:0.14.7"
     ws: "npm:8.18.3"
   peerDependencies:
     typescript: ">=5.0.4"
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/1081c3cae0cbbb629c6a9391ca64f489fd0382a3397530567889c6fa473acfb23fba75cd88611d9108df6b4ef70ac494508adae5235785b51e179b27732371e2
+  checksum: 10c0/e89fa80221c193b3fdda4816a407b16f26f2fe680ac6d2533029cb0532d71c0cf41b272087ea93216c8d57ab82c4bd6621d38576c24e8f5ae3cfdf5012e39ceb
   languageName: node
   linkType: hard
 
@@ -15284,12 +15395,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"wagmi@npm:^3.4.2":
-  version: 3.4.2
-  resolution: "wagmi@npm:3.4.2"
+"wagmi@npm:^3.6.0":
+  version: 3.6.0
+  resolution: "wagmi@npm:3.6.0"
   dependencies:
-    "@wagmi/connectors": "npm:7.1.6"
-    "@wagmi/core": "npm:3.3.2"
+    "@wagmi/connectors": "npm:8.0.0"
+    "@wagmi/core": "npm:3.4.1"
     use-sync-external-store: "npm:1.4.0"
   peerDependencies:
     "@tanstack/react-query": ">=5.0.0"
@@ -15299,7 +15410,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/318a6322223da1cc738294aa0c8429e3a5e6bb18e6b8f27a1b96c5458cc8ed3af8a8850b920ab45cc23aa664411c215c91c8fa8209b1c023bee37c2b33c22384
+  checksum: 10c0/19fb36bd0bd3dc12512d171dacd9eab51baa815e7d14290d523c3cd7a319a2d68e8247aba964c40d853e04f9bbc80b83c83c1bdd0f5fedd7d5d0e37c56da1588
   languageName: node
   linkType: hard
 

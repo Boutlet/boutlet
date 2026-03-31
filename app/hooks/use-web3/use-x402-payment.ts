@@ -5,7 +5,7 @@ import {
 } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
 import { ExactEvmScheme } from '@x402/evm/exact/client';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createWalletClient, custom } from 'viem';
 import {
   injected,
@@ -14,15 +14,16 @@ import {
   useConnectors,
   useSwitchChain,
 } from 'wagmi';
-import { base } from 'wagmi/chains';
 
-import { fetchJsonWithStatus, formatQuery } from '~/lib/utils';
+import type { HandledError } from '~/common/types/common.types';
+import type { LockedPaywallOption } from '~/lib/api/posts/types/post.types';
+import { safeFetch } from '~/lib/fetch';
 import { checkConnectors } from '~/lib/web3/wagmi';
 
 import { useToast } from '../use-toast';
-import { makeX402EvmSigner } from './utils/x402';
-
-type X402PaymentStatus = 'disconnected' | 'idle' | 'connecting' | 'signing' | 'settle';
+import type { X402PaymentStatus } from './types/x402.types';
+import { buildX402EvmSigner } from './utils/build-x402-signer';
+import { getChainByEip155 } from './utils/network-utils';
 
 export const useX402Payment = () => {
   const connection = useConnection();
@@ -58,6 +59,7 @@ export const useX402Payment = () => {
     return true;
   };
 
+  // * 지갑 연결 보장
   const ensureWalletConnected = async () => {
     const isConnected = await connectWallet();
     if (!isConnected) {
@@ -81,68 +83,70 @@ export const useX402Payment = () => {
     }
   }, [status, connection.status, connection.address]);
 
-  const client = useMemo(() => {
-    if (!connection.address) return null;
-    const selectPayment = (_version: number, requirements: PaymentRequirements[]) => {
-      // TODO: Network 선택할 수 있도록
-      const prefer =
-        requirements.find((r) => r.network === `eip155:${base.id}`) ?? requirements[0];
-      return prefer;
-    };
-    const walletClient = createWalletClient({
-      chain: base,
-      transport: custom((window as any)?.ethereum),
-    });
-    const evmSigner = makeX402EvmSigner(walletClient, connection.address);
-    return new x402Client(selectPayment).register(
-      'eip155:*',
-      new ExactEvmScheme(evmSigner),
-    );
-  }, [connection.address]);
+  // * EVM 지갑이 설치되어 있는지 여부
+  const hasInjectedProvider = useMemo(() => {
+    return typeof window !== 'undefined' && !!(window as any)?.ethereum;
+  }, []);
 
-  const fetchProtectedPaywallContent = async ({
-    socialId,
+  // * x402 클라이언트 생성 함수 (eip155 네트워크에 따라 생성)
+  const createX402Client = useCallback(
+    (network: string) => {
+      if (!connection.address) {
+        throw new Error('Wallet address is not connected');
+      }
+      if (!hasInjectedProvider) {
+        throw new Error('Injected provider is not available');
+      }
+      const chain = getChainByEip155(network);
+      const walletClient = createWalletClient({
+        chain,
+        transport: custom((window as any).ethereum),
+      });
+      const evmSigner = buildX402EvmSigner(walletClient, connection.address);
+      return new x402Client().register('eip155:*', new ExactEvmScheme(evmSigner));
+    },
+    [connection.address, hasInjectedProvider],
+  );
+
+  const fetchProtectedPaywallContent = ({
+    postId,
     key,
     signature,
   }: {
-    socialId: string;
+    postId: string;
     key: string;
     signature?: string;
   }) => {
-    try {
-      setIsFetching(true);
-      const query = formatQuery({ key });
-      const res = await fetchJsonWithStatus(
-        `/api/socials/${socialId}/paywalls?${query}`,
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(signature && { 'PAYMENT-SIGNATURE': signature }),
-          },
-        },
-      );
-      console.log('Payment Response:', res);
-      return res;
-    } catch (error) {
-      console.error('Error fetching payment:', error);
-    } finally {
-      setIsFetching(false);
-    }
+    setIsFetching(true);
+    return safeFetch<any, HandledError>(`/post/${postId}/paywalls/${key}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(signature && { 'PAYMENT-SIGNATURE': signature }),
+      },
+    })
+      .then((res) => res)
+      .catch((error) => {
+        throw error;
+      })
+      .finally(() => setIsFetching(false));
   };
 
   const paymentPaywallContent = async ({
-    socialId,
+    postId,
     key,
+    option,
   }: {
-    socialId: string;
+    postId: string;
     key: string;
+    option: LockedPaywallOption;
   }) => {
     await ensureWalletConnected();
+    const res = await fetchProtectedPaywallContent({ postId, key });
 
-    const res = await fetchProtectedPaywallContent({ socialId, key });
-    if (res.status === 402) {
-      console.log('💳 Payment required! Processing...\n');
+    // x402 결제 필요한 경우
+    if (res.ok === false && res.status === 402) {
+      console.log('💳 Payment required! Processing...');
       setStatus('signing');
       const paymentRequiredHeader = res.headers?.get('PAYMENT-REQUIRED');
       if (!paymentRequiredHeader) {
@@ -154,17 +158,22 @@ export const useX402Payment = () => {
       const requirements: PaymentRequirements[] = Array.isArray(paymentRequired.accepts)
         ? paymentRequired.accepts
         : [paymentRequired.accepts];
-      console.log('📋 Payment requirements:');
-      requirements.forEach((req, i) => {
-        console.log(`   ${i + 1}. ${req.network} / ${req.scheme} - ${req.amount}`);
-      });
+      console.log('📋 Payment requirements:', requirements);
 
-      console.log('\n🔐 Creating payment...\n');
+      const matchedRequirement = requirements.find(
+        (req) =>
+          req.network === option.caip &&
+          req.asset.toLocaleLowerCase() === option.tokenAddress.toLocaleLowerCase(),
+      );
+      console.log('🔍 Matched requirement:', matchedRequirement);
+
+      console.log('🔐 Creating payment...');
       let paymentHeader: string;
       try {
         await switchChainAsync({
-          chainId: Number(requirements[0].network.split(':')[1]),
+          chainId: Number(matchedRequirement.network.split(':')[1]),
         });
+        const client = createX402Client(matchedRequirement.network);
         const paymentPayload = await client.createPaymentPayload(paymentRequired);
         paymentHeader = encodePaymentSignatureHeader(paymentPayload);
       } catch (error) {
@@ -182,7 +191,7 @@ export const useX402Payment = () => {
       setStatus('settle');
       try {
         const paidRes = await fetchProtectedPaywallContent({
-          socialId,
+          postId,
           key,
           signature: paymentHeader,
         });
@@ -208,7 +217,8 @@ export const useX402Payment = () => {
     status,
     isFetching,
     connectWallet,
-    paymentPaywallContent,
     ensureWalletConnected,
+    fetchProtectedPaywallContent,
+    paymentPaywallContent,
   };
 };

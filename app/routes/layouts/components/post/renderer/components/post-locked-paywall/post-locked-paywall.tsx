@@ -4,17 +4,21 @@ import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
-import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
-import { cn } from '~/lib/utils';
+import type {
+  LockedPaywall,
+  LockedPaywallOption,
+} from '~/lib/api/posts/types/post.types';
+import { cn, debounce } from '~/lib/utils';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import type { RenderFilesById } from '../../types/post-renderer.types';
 import PaywallConnecting from './components/paywall-connecting';
 import PaywallOptions from './components/paywall-options';
+import PaywallPayment from './components/paywall-payment';
 import PaywallPreview from './components/paywall-preview';
 import PaywallThumbnail from './components/paywall-thumbnail';
 
-type LockedPaywallTab = 'preview' | 'options' | 'connecting';
+type LockedPaywallTab = 'preview' | 'options' | 'connecting' | 'payment';
 
 interface Props {
   lockedPaywall: LockedPaywall;
@@ -27,17 +31,15 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
   const toast = useToast();
   const [tab, setTab] = useState<LockedPaywallTab>('preview');
 
-  // * 결제 함수
+  // * 결제 옵션 화면으로
   const { setLoginOpen } = useSideBarStore();
-  // const { addPaywallContentsByKey, addAllowedPaywallKey } = useFeedStore();
-  const { status, connectWallet } = useX402Payment();
+  const { status, connectWallet, paymentPaywallContent } = useX402Payment();
   const handlePayClick = async () => {
     if (!user) {
       setLoginOpen(true);
       return;
     }
     try {
-      // nextTab.current = 'options';
       const isConnected = await connectWallet();
       if (!isConnected) {
         toast.add({
@@ -47,7 +49,6 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
         });
         return;
       }
-      // nextTab.current = null;
       setTab('options');
     } catch (error) {
       console.error(error);
@@ -59,6 +60,27 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
   const handleCancelClick = () => {
     setTab('preview');
   };
+
+  // * 결제 진행
+  const [paymentOption, setPaymentOption] = useState<LockedPaywallOption | null>(null);
+  const handlePayment = debounce(async (optionId: string) => {
+    const option = lockedPaywall.options.find((opt) => opt.id === optionId);
+    if (!option) {
+      toast.add({
+        title: 'Invalid payment option',
+        description: 'The selected payment option is not valid.',
+        type: 'error',
+      });
+      return setTab('options');
+    }
+    setPaymentOption(option);
+    setTab('payment');
+    paymentPaywallContent({
+      postId: lockedPaywall.postId,
+      key: lockedPaywall.key,
+      option,
+    });
+  }, 300);
 
   const existThumbnail = Boolean(
     lockedPaywall.thumbnailFileId && filesById[lockedPaywall.thumbnailFileId],
@@ -91,10 +113,19 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
           <PaywallOptions
             lockedPaywall={lockedPaywall}
             onCancel={handleCancelClick}
+            onPay={handlePayment}
             existThumbnail={existThumbnail}
           />
         )}
-        {tab === 'connecting' && <PaywallConnecting />}
+        {tab === 'connecting' && (
+          <PaywallConnecting className={existThumbnail ? 'h-72' : 'h-55'} />
+        )}
+        {tab === 'payment' && (
+          <PaywallPayment
+            option={paymentOption}
+            className={existThumbnail ? 'h-72' : 'h-55'}
+          />
+        )}
       </SmoothFadeIn>
     </div>
   );

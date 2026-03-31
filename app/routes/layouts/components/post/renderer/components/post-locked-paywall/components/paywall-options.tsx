@@ -14,6 +14,7 @@ import { cn, toComma } from '~/lib/utils';
 interface Props {
   lockedPaywall: LockedPaywall;
   onCancel: () => void;
+  onPay?: (optionId: string) => void;
   existThumbnail?: boolean;
   className?: string;
 }
@@ -21,6 +22,7 @@ interface Props {
 export default function PaywallOptions({
   lockedPaywall,
   onCancel,
+  onPay,
   existThumbnail,
   className,
 }: Props) {
@@ -65,7 +67,7 @@ export default function PaywallOptions({
             })}
             onClick={(e) => {
               e.stopPropagation();
-              // handlePaywallPayment(option);
+              onPay?.(option.id);
             }}
             // disabled={status !== 'idle' || isFetching}
           >
