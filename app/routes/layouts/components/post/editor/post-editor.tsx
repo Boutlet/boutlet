@@ -145,18 +145,27 @@ export default function PostEditor({
     schema,
     uploadFile: async (file) => {
       const result = await uploadFile(file);
-      // TODO: 업로드된 이미지 블록을 직접 찾아서 업데이트하는 방식으로 변경하기
-      const currentBlock = editor.getTextCursorPosition().block;
-      if (currentBlock?.type === 'image') {
-        flushSync(() => {
-          editor.updateBlock(currentBlock, {
-            props: {
-              ...currentBlock.props,
-              textAlignment: 'center',
-            },
+      const fileName = file.name;
+      // 업로드된 이미지 블록을 찾아 가운데 정렬 속성 추가
+      editor.forEachBlock((block) => {
+        if (
+          block.type === 'image' &&
+          block.props.name === fileName &&
+          block.props.url === ''
+        ) {
+          flushSync(() => {
+            editor.updateBlock(block, {
+              props: {
+                ...block.props,
+                textAlignment: 'center',
+                url: result,
+              },
+            });
           });
-        });
-      }
+          return false;
+        }
+        return true;
+      });
       return result;
     },
     dictionary:

@@ -31,7 +31,7 @@ export default function UploadFilePanel({ blockId }: FilePanelProps) {
           className="hidden"
           onChange={handleChange}
         />
-        <span className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border-(--bn-colors-border) bg-(--bn-colors-primary-background)! px-4 text-xs font-medium whitespace-nowrap text-(--bn-colors-primary-text)! transition-all duration-100 hover:bg-(--bn-colors-primary-background-hover)! focus-visible:ring-[3px] focus-visible:ring-(--bn-colors-primary-background)! disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-(--bn-colors-primary-background-hover)! [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
+        <span className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border-(--bn-colors-border) bg-(--bn-colors-bg-primary)! px-4 text-xs font-medium whitespace-nowrap text-(--bn-colors-primary-foreground)! shadow-xs transition-all duration-100 hover:bg-(--bn-colors-bg-primary-hover)! focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
           <ImageUp />
           {t.words.upload}
         </span>
