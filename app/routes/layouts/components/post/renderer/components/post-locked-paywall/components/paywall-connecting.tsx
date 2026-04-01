@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default function PaywallConnecting({ className }: Props) {
-  const { t: _t } = useRootLoaderData();
+  const { t } = useRootLoaderData();
 
   return (
     <div
@@ -18,7 +18,7 @@ export default function PaywallConnecting({ className }: Props) {
       )}
     >
       <Loader className="size-4.5 animate-spin" />
-      <span className="text-[17px]">지갑 연결 중...</span>
+      <span className="text-[17px]">{t.sideBar.feed.paywall.connectingWallet}</span>
     </div>
   );
 }

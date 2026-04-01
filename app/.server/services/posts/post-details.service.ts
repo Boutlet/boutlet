@@ -74,9 +74,26 @@ export const findPostDetails = async ({
                 },
                 select: {
                   userId: true,
+                  grantType: true,
                   isActive: true,
                   expiresAt: true,
                   revokedAt: true,
+                  purchase: {
+                    select: {
+                      optionId: true,
+                      network: true,
+                      caip: true,
+                      chainId: true,
+                      tokenSymbol: true,
+                      tokenAddress: true,
+                      tokenDecimals: true,
+                      priceDisplay: true,
+                      priceAtomic: true,
+                      payTo: true,
+                      txHash: true,
+                      createdAt: true,
+                    },
+                  },
                 },
               }
             : false,

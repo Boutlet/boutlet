@@ -40,7 +40,7 @@ export default function PaywallOptions({
       )}
     >
       <div className="">
-        <h2 className="text-[15px]">결제 옵션을 선택하세요.</h2>
+        <h2 className="text-[15px]">{t.sideBar.feed.paywall.selectPaymentOption}</h2>
         <div className="absolute top-3 right-3 z-1 flex items-center gap-4">
           <Button
             variant="ghost"
@@ -106,7 +106,7 @@ export default function PaywallOptions({
       </div>
 
       <div className="text-xs text-muted-foreground/80">
-        결제는 x402로 진행되며 별도의 전송수수료가 필요하지 않습니다.
+        {t.sideBar.feed.paywall.x402MethodDisclaimer}
       </div>
     </div>
   );

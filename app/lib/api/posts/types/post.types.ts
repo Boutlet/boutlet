@@ -41,6 +41,28 @@ export type DraftBundlePaywallOption = {
   isDefault: boolean;
 };
 
+export type BundlePaywallAccess = {
+  userId: string;
+  grantType: string;
+  isActive: boolean;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  purchase: {
+    optionId: string;
+    network: string;
+    caip: string;
+    chainId: number | null;
+    tokenSymbol: string;
+    tokenAddress: string | null;
+    tokenDecimals: number;
+    priceDisplay: string;
+    priceAtomic: string;
+    payTo: string;
+    txHash: string | null;
+    createdAt: string;
+  } | null;
+};
+
 export type DraftBundlePaywall = {
   id: string;
   postId: string;
@@ -63,6 +85,7 @@ export type DraftBundlePaywall = {
   createdAt: string;
   updatedAt: string;
   options: DraftBundlePaywallOption[];
+  accesses: BundlePaywallAccess[];
 };
 
 export type PostPaywallPreviewItem =

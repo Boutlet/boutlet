@@ -13,13 +13,12 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import type { RenderFilesById } from '../../types/post-renderer.types';
-import PaywallConnecting from './components/paywall-connecting';
 import PaywallOptions from './components/paywall-options';
 import PaywallPayment from './components/paywall-payment';
 import PaywallPreview from './components/paywall-preview';
 import PaywallThumbnail from './components/paywall-thumbnail';
 
-type LockedPaywallTab = 'preview' | 'options' | 'connecting' | 'payment';
+type LockedPaywallTab = 'preview' | 'options' | 'payment';
 
 interface Props {
   lockedPaywall: LockedPaywall;
@@ -48,6 +47,7 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
           description: 'Please install an injected EVM wallet like MetaMask to proceed.',
           type: 'error',
         });
+        setTab('preview');
         return;
       }
       setTab('options');
@@ -131,9 +131,9 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
             existThumbnail={existThumbnail}
           />
         )}
-        {tab === 'connecting' && (
+        {/* {tab === 'connecting' && (
           <PaywallConnecting className={existThumbnail ? 'h-72' : 'h-55'} />
-        )}
+        )} */}
         {tab === 'payment' && (
           <PaywallPayment
             option={paymentOption}

@@ -3,10 +3,12 @@ import type {
   Comment,
   Post,
   PostDocument,
+  PostPaywall,
   ReactionKind,
   UserKind,
 } from '@prisma/client';
 
+import type { PaywallOption } from './post-blocks-v1.types';
 import type { AvatarRenderCache } from './render-cache.types';
 import type { ToSafeJson } from './serialize.types';
 
@@ -34,6 +36,7 @@ export type SafePost = ToSafeJson<
     author: UserPreview;
     document: PostDocument;
     reactions: PostReactionOnlyKind[];
+    paywalls: SafePaywall[];
   }
 >;
 
@@ -58,3 +61,35 @@ export type ReplyComment = Comment & {
 };
 
 export type SafeReplyComment = ToSafeJson<ReplyComment>;
+
+// * Paywall
+export type SafePaywall = ToSafeJson<
+  PostPaywall & {
+    accesses: PaywallAccessPreview[];
+    options: PaywallOption[];
+  }
+>;
+
+export type PaywallAccessPreview = {
+  userId: string;
+  grantType: string;
+  isActive: boolean;
+  expiredAt: string | null;
+  revokedAt: string | null;
+  purchase?: PaywallPurchasePreview;
+};
+
+export type PaywallPurchasePreview = {
+  optionId: string;
+  network: string;
+  caip: string;
+  chainId: number | null;
+  tokenSymbol: string;
+  tokenAddress: string | null;
+  tokenDecimals: number;
+  priceDisplay: string;
+  priceAtomic: string;
+  payTo: string;
+  txHash: string | null;
+  createdAt: string;
+};

@@ -54,9 +54,24 @@ type PostWithPaywalls = {
     }>;
     accesses?: Array<{
       userId: string;
+      grantType: string;
       isActive: boolean;
       expiresAt: Date | null;
       revokedAt: Date | null;
+      purchase: {
+        optionId: string;
+        network: string;
+        caip: string;
+        chainId: number | null;
+        tokenSymbol: string;
+        tokenAddress: string | null;
+        tokenDecimals: number;
+        priceDisplay: string;
+        priceAtomic: bigint;
+        payTo: string;
+        txHash: string | null;
+        createdAt: Date;
+      };
     }>;
   }>;
 };
@@ -153,6 +168,30 @@ function toDraftBundlePaywall(
       isActive: option.isActive,
       isDefault: option.isDefault,
     })),
+    accesses:
+      paywall.accesses?.map((access) => ({
+        userId: access.userId,
+        grantType: access.grantType,
+        isActive: access.isActive,
+        expiresAt: access.expiresAt ? access.expiresAt.toISOString() : null,
+        revokedAt: access.revokedAt ? access.revokedAt.toISOString() : null,
+        purchase: access.purchase
+          ? {
+              optionId: access.purchase.optionId,
+              network: access.purchase.network,
+              caip: access.purchase.caip,
+              chainId: access.purchase.chainId,
+              tokenSymbol: access.purchase.tokenSymbol,
+              tokenAddress: access.purchase.tokenAddress,
+              tokenDecimals: access.purchase.tokenDecimals,
+              priceDisplay: access.purchase.priceDisplay,
+              priceAtomic: access.purchase.priceAtomic.toString(),
+              payTo: access.purchase.payTo,
+              txHash: access.purchase.txHash,
+              createdAt: access.purchase.createdAt.toISOString(),
+            }
+          : null,
+      })) ?? [],
   };
 }
 
