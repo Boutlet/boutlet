@@ -1,5 +1,5 @@
 import { Loader, XIcon } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
@@ -25,6 +25,7 @@ import { useCommentsStore } from '../post-comments/stores/use-comments-store';
 
 interface Props {
   post: SafePost;
+  focusKey?: number; // 외부에서 포커싱을 제어하기 위한 키
   editTo?: SafeComment | null;
   setEditTo?: (comment: SafeComment | null) => void;
   replyTo?: SafeComment | null;
@@ -36,6 +37,7 @@ interface Props {
 
 export default function PostWriteComment({
   post,
+  focusKey,
   editTo,
   setEditTo,
   replyTo,
@@ -71,7 +73,6 @@ export default function PostWriteComment({
         return;
       }
       abort?.abort();
-      // eslint-disable-next-line react-hooks/immutability
       abort = new AbortController();
       try {
         const response = await findMentionUsers(query, { signal: abort.signal });
@@ -138,6 +139,22 @@ export default function PostWriteComment({
       requestAnimationFrame(() => textarea.focus());
     });
   };
+
+  // 포커스 제어
+  const prevFocusKey = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (focusKey && focusKey !== prevFocusKey.current) {
+      prevFocusKey.current = focusKey;
+      focus();
+    } else if (editTo) {
+      setContent(editTo.content);
+      setIsEmpty(editTo.content.trim() === '');
+      focus();
+    } else if (replyTo) {
+      focus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, editTo, replyTo]);
 
   // * 폼 제출 핸들러
   const { posts, updatePosts } = useFeedStore();

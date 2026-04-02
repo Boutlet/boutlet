@@ -12,7 +12,6 @@ import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import { useFeedStore } from '~/stores/use-feed-store';
 
-import PostActions from '../post-actions/post-actions';
 import PostMore from '../post-actions/post-more';
 
 interface Props {
@@ -130,46 +129,6 @@ export default function PostDetailsContent({ className }: Props) {
         <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>
         {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
       </div>
-
-      <div className="mt-4 w-full border-t border-b py-4">
-        <PostActions post={post} onCommentClick={() => null} size="md" />
-      </div>
-
-      {/* <PostComments
-        post={post}
-        onEdit={handleEditTo}
-        onReply={handleReplyTo}
-        size="md"
-        className="bg-transparent px-0 dark:bg-transparent"
-      /> */}
-
-      {/* 코멘트 */}
-      {/* {isDesktop ? (
-        <PostCommentsDialog
-          open={commentDialogOpen}
-          onOpenChange={setCommentDialogOpen}
-          post={selectedPost}
-          filesById={filesById}
-          codeHtmlsById={codeHtmlsById}
-          paywallsByKey={paywallsByKey}
-          lockedPaywallsByKey={lockedPaywallsByKey}
-          onImageClick={handleImageClick}
-          onRefreshFile={refreshFile}
-          noInitialize
-          initialEditTo={editTo}
-          initialReplyTo={replyTo}
-        />
-      ) : (
-        <PostCommentsDrawer
-          open={commentDialogOpen}
-          onOpenChange={setCommentDialogOpen}
-          post={selectedPost}
-          noInitialize
-          showComments={false}
-          initialEditTo={editTo}
-          initialReplyTo={replyTo}
-        />
-      )} */}
 
       {/* 이미지 풀스크린 */}
       <ImageFullscreen

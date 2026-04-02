@@ -4,6 +4,7 @@ import type { SafeComment } from '~/common/types/data.types';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
+import PostActions from './components/post-actions/post-actions';
 import PostComments from './components/post-comments/post-comments';
 import PostWriteComment from './components/post-comments/post-write-comment';
 import PostDetailsContent from './components/post-details/post-details-content';
@@ -18,12 +19,17 @@ export default function FeedPostDetails({ className }: Props) {
   // 댓글
   const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
   const [editTo, setEditTo] = useState<SafeComment | null>(null); // 수정 대상 댓글
+  const [focusKey, setFocusKey] = useState<number | null>(0); // 포커싱 제어 키
+  const handleCommentClick = () => {
+    setEditTo(null);
+    setReplyTo(null);
+    setFocusKey((prev) => prev + 1);
+  };
 
   // 답글 작성 핸들러
   const handleReplyTo = (comment: SafeComment) => {
     setEditTo(null);
     setReplyTo(comment);
-    // handleChange('');
     focus();
   };
 
@@ -31,7 +37,6 @@ export default function FeedPostDetails({ className }: Props) {
   const handleEditTo = (comment: SafeComment) => {
     setReplyTo(null);
     setEditTo(comment);
-    // handleChange(comment.content);
     focus();
   };
 
@@ -44,6 +49,12 @@ export default function FeedPostDetails({ className }: Props) {
       )}
     >
       <PostDetailsContent />
+      <PostActions
+        post={post}
+        onCommentClick={handleCommentClick}
+        size="md"
+        className="mt-4 w-full border-t border-b py-4"
+      />
       <PostComments
         post={post}
         onEdit={handleEditTo}
@@ -53,6 +64,7 @@ export default function FeedPostDetails({ className }: Props) {
       />
       <PostWriteComment
         post={post}
+        focusKey={focusKey}
         editTo={editTo}
         setEditTo={setEditTo}
         replyTo={replyTo}
