@@ -1,6 +1,5 @@
 import {
   startTransition,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -114,11 +113,14 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
     return isForcedVisible || isBVisible || isFocused;
   }, [isForcedVisible, isBVisible, isFocused]);
 
-  // 패딩 생성 함수 (inner 오버플로우 보이도록 하기 위해)
-  const padding = useCallback((t: 'x' | 'l' | 'r') => {
-    return `p${t}-5 @sm:p${t}-5.5 @md:p${t}-6 @lg:p${t}-7 @xl:p${t}-8 @2xl:p${t}-9 @3xl:p${t}-10`;
-  }, []);
   const isMobile = useMobileQuery();
+  const padding = useMemo(() => {
+    return {
+      pl: 'pl-5 @sm:pl-5.5 @md:pl-6 @lg:pl-7 @xl:pl-8 @2xl:pl-9 @3xl:pl-10',
+      pr: 'pr-5 @sm:pr-5.5 @md:pr-6 @lg:pr-7 @xl:pr-8 @2xl:pr-9 @3xl:pr-10',
+      px: 'px-5 @sm:px-5.5 @md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
+    };
+  }, []);
 
   return (
     <div
@@ -128,10 +130,11 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
         className,
       )}
     >
+      {/* 포스트 내용 */}
       <PostDetailsContent padding={padding} />
 
       {/* A앵커 */}
-      <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding('x'))}>
+      <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>
         <PostActions
           post={post}
           onCommentClick={handleCommentClick}
@@ -141,7 +144,7 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
       </div>
 
       {/* B앵커 */}
-      <div ref={bAnchorRef} className={cn('w-full shrink-0 grow', padding('x'))}>
+      <div ref={bAnchorRef} className={cn('w-full shrink-0 grow', padding.px)}>
         <PostComments
           post={post}
           onEdit={handleEditTo}
@@ -160,7 +163,7 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
             : 'pointer-events-none translate-y-3 opacity-0',
         )}
       >
-        <div className={cn('w-full', !isMobile ? padding('x') : null)}>
+        <div className={cn('w-full', !isMobile ? padding.px : null)}>
           <PostWriteComment
             post={post}
             focusKey={focusKey}

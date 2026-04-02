@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -15,7 +15,10 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import PostMore from '../post-actions/post-more';
 
 interface Props {
-  padding: (t: 'x' | 'l' | 'r') => string;
+  padding: {
+    pl: string;
+    pr: string;
+  };
   className?: string;
 }
 
@@ -54,17 +57,10 @@ export default function PostDetailsContent({ padding, className }: Props) {
     | AvatarRenderCache
     | undefined;
 
-  const pl = useMemo(() => {
-    return padding('l');
-  }, [padding]);
-  const pr = useMemo(() => {
-    return padding('r');
-  }, [padding]);
-
   if (!post) return null;
   return (
-    <article className={cn(`w-full`, pr, className)}>
-      <div className={cn('flex w-full items-start justify-between gap-4', pl)}>
+    <article className={cn(`w-full`, padding.pr, className)}>
+      <div className={cn('flex w-full items-start justify-between gap-4', padding.pl)}>
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={
@@ -121,7 +117,7 @@ export default function PostDetailsContent({ padding, className }: Props) {
         <div
           className={cn(
             'flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5',
-            pl,
+            padding.pl,
           )}
         >
           <PostDocumentRenderer
@@ -131,7 +127,7 @@ export default function PostDetailsContent({ padding, className }: Props) {
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             lockedPaywallsByKey={lockedPaywallsByKey}
-            imageMaxHeight={600}
+            imageMaxHeight={847}
             onImageFullscreen={handleImageClick}
             onRefreshFile={refreshFile}
             paidPreviewClassName="-left-5.25 @sm:-left-5.5 @md:-left-6 @lg:-left-7"
@@ -139,7 +135,12 @@ export default function PostDetailsContent({ padding, className }: Props) {
         </div>
       </div>
 
-      <div className={cn('mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9', pl)}>
+      <div
+        className={cn(
+          'mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9',
+          padding.pl,
+        )}
+      >
         <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>
         {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
       </div>

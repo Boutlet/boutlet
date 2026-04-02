@@ -53,7 +53,7 @@ export async function publishPost(postId: string) {
 
 export async function savePost({ postId, title, editorDocument }: SavePostDraftInput) {
   const response = await safeFetch<UpsertPostContentResult, HandledError>(
-    `/post/${postId}`,
+    `/api/post/${postId}`,
     {
       method: 'PUT',
       headers: {

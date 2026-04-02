@@ -122,7 +122,7 @@ export default function FeedPostItem({
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             lockedPaywallsByKey={lockedPaywallsByKey}
-            imageMaxHeight={420}
+            imageMaxHeight={520}
             onImageFullscreen={onImageClick}
             onRefreshFile={onRefreshFile}
             clampEnabled
