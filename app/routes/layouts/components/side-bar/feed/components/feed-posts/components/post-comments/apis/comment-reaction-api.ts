@@ -20,7 +20,7 @@ export async function createCommentReaction(args: CreateOrDeleteCommentReactionA
     kind: args.kind,
   });
   const response = await safeFetch<CommentReactionCreateResponse, HandledError>(
-    `/post/${args.postId}/comments/${args.commentId}/reactions?${query}`,
+    `/api/post/${args.postId}/comments/${args.commentId}/reactions?${query}`,
     {
       method: 'POST',
       credentials: 'include',
@@ -34,7 +34,7 @@ export async function deleteCommentReaction(args: CreateOrDeleteCommentReactionA
     kind: args.kind,
   });
   const response = await safeFetch<CommentReactionDeleteResponse, HandledError>(
-    `/post/${args.postId}/comments/${args.commentId}/reactions?${query}`,
+    `/api/post/${args.postId}/comments/${args.commentId}/reactions?${query}`,
     {
       method: 'DELETE',
       credentials: 'include',

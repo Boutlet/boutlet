@@ -5,7 +5,7 @@ import type { PostEditDataResponse } from './types/post-edit-data.types';
 
 export async function postEditData(postId: string) {
   const response = await safeFetch<PostEditDataResponse, HandledError>(
-    `/post/${postId}/edit-data`,
+    `/api/post/${postId}/edit-data`,
     {
       method: 'GET',
       credentials: 'include',

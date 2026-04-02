@@ -10,7 +10,7 @@ interface FlagPostArgs {
 
 export async function flagPost(args: FlagPostArgs) {
   const response = await safeFetch<PostFlagResponse, HandledError>(
-    `/post/${args.postId}/flags`,
+    `/api/post/${args.postId}/flags`,
     {
       method: 'POST',
       credentials: 'include',

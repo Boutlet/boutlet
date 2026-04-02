@@ -11,7 +11,7 @@ interface FlagCommentArgs {
 
 export async function flagComment(args: FlagCommentArgs) {
   const response = await safeFetch<CommentFlagResponse, HandledError>(
-    `/post/${args.postId}/comments/${args.commentId}/flags`,
+    `/api/post/${args.postId}/comments/${args.commentId}/flags`,
     {
       method: 'POST',
       credentials: 'include',

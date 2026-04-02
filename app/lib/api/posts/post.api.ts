@@ -15,30 +15,39 @@ interface SavePostDraftInput {
 }
 
 export async function savePostDraft(input: SavePostDraftInput) {
-  const response = await safeFetch<UpsertPostContentResult, HandledError>('/post/draft', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
+  const response = await safeFetch<UpsertPostContentResult, HandledError>(
+    '/api/post/draft',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify(input),
     },
-    credentials: 'include',
-    body: JSON.stringify(input),
-  });
+  );
   return response;
 }
 
 export async function deletePost(postId: string) {
-  const response = await safeFetch<DeletePostResult, HandledError>(`/post/${postId}`, {
-    method: 'DELETE',
-    credentials: 'include',
-  });
+  const response = await safeFetch<DeletePostResult, HandledError>(
+    `/api/post/${postId}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+    },
+  );
   return response;
 }
 
 export async function publishPost(postId: string) {
-  const response = await safeFetch<PublishPostResult, HandledError>(`/post/${postId}`, {
-    method: 'POST',
-    credentials: 'include',
-  });
+  const response = await safeFetch<PublishPostResult, HandledError>(
+    `/api/post/${postId}`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
   return response;
 }
 
@@ -58,7 +67,7 @@ export async function savePost({ postId, title, editorDocument }: SavePostDraftI
 }
 
 export async function findPost(postId: string) {
-  const response = await safeFetch<FindPostResult, HandledError>(`/post/${postId}`, {
+  const response = await safeFetch<FindPostResult, HandledError>(`/api/post/${postId}`, {
     method: 'GET',
     credentials: 'include',
   });

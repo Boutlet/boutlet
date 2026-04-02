@@ -80,7 +80,7 @@ export const useX402Payment = () => {
     ({ postId, key, signature }: { postId: string; key: string; signature?: string }) => {
       setIsFetching(true);
       return safeFetch<ProtectedPaywallContentResponse, HandledError>(
-        `/post/${postId}/paywalls/${key}`,
+        `/api/post/${postId}/paywalls/${key}`,
         {
           method: 'GET',
           headers: {
