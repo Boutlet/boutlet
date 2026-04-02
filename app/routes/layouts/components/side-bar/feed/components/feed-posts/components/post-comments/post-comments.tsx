@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { SafeComment, SafePost, SafeReplyComment } from '~/common/types/data.types';
-import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -128,41 +128,40 @@ export default function PostComments({
   return (
     <>
       {/* 기존 댓글 */}
-      <BlurFadeIn>
-        {(post.commentCount > 0 || comments?.length > 0) && (
-          <BlurFadeInPlayableContent
-            replayKey={comments === null ? 0 : 1}
-            className="w-full"
+      {(post.commentCount > 0 || comments?.length > 0) && (
+        <SmoothFadeIn
+          replayKey={comments === null ? 0 : 1}
+          offsetX={0}
+          className="w-full"
+        >
+          <div
+            className={cn(
+              'flex flex-col gap-4.5 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40',
+              { 'gap-5': size === 'md' },
+              className,
+            )}
           >
-            <div
-              className={cn(
-                'flex flex-col gap-4.5 rounded-2xl bg-accent/40 px-4 py-5 dark:bg-accent/40',
-                { 'gap-5': size === 'md' },
-                className,
-              )}
-            >
-              {comments === null &&
-                Array.from({ length: Math.min(post.commentCount - 1, 9) }).map((_, i) => (
-                  <CommentSkeleton key={i} />
-                ))}
-              {comments?.map((comment) => (
-                <CommentItem
-                  key={comment.id}
-                  comment={comment}
-                  post={post}
-                  onEdit={onEdit}
-                  onRemove={handleOpenRemoveAlert}
-                  onFlag={handleOpenFlagDialog}
-                  onReply={onReply}
-                  onReplyFlag={handleOpenFlagDialog}
-                  size={size}
-                />
+            {comments === null &&
+              Array.from({ length: Math.min(post.commentCount - 1, 9) }).map((_, i) => (
+                <CommentSkeleton key={i} />
               ))}
-              {isLoading && <CommentSkeleton />}
-            </div>
-          </BlurFadeInPlayableContent>
-        )}
-      </BlurFadeIn>
+            {comments?.map((comment) => (
+              <CommentItem
+                key={comment.id}
+                comment={comment}
+                post={post}
+                onEdit={onEdit}
+                onRemove={handleOpenRemoveAlert}
+                onFlag={handleOpenFlagDialog}
+                onReply={onReply}
+                onReplyFlag={handleOpenFlagDialog}
+                size={size}
+              />
+            ))}
+            {isLoading && <CommentSkeleton />}
+          </div>
+        </SmoothFadeIn>
+      )}
       {showNoComments && post.commentCount === 0 && (
         <p className="py-12 text-center text-sm text-muted-foreground d:pt-5 d:pb-12">
           {t.words.noComments}
