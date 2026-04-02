@@ -27,11 +27,11 @@ import {
   FieldValidity,
 } from '~/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
-import { useAvatarUpload } from '~/hooks/use-avatar/user-avatar-upload';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { safeFetch } from '~/lib/fetch';
 import { cn, debounce, fetchJson } from '~/lib/utils';
+import { useAvatarUpload } from '~/routes/layouts/components/header/hooks/user-avatar-upload';
 
 import EditAvatarDialog from './edit-avatar-dialog';
 

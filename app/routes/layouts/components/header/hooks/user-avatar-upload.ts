@@ -41,7 +41,7 @@ export function useAvatarUpload() {
 
       // 1) presign 요청
       const presignResponse = await safeFetch<PresignAvatarResponse, HandledError>(
-        '/upload/avatar/presign',
+        '/api/upload/avatar/presign',
         {
           method: 'POST',
           headers: {
@@ -107,7 +107,7 @@ export function useAvatarUpload() {
 
     try {
       const response = await safeFetch<CompleteAvatarResponse, HandledError>(
-        '/upload/avatar/complete',
+        '/api/upload/avatar/complete',
         {
           method: 'POST',
           headers: {

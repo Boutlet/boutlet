@@ -17,8 +17,8 @@ import type {
 import { assertFileAllowed, getErrorMessage } from '../utils/upload-utils';
 
 export function useImageUpload({
-  presignPath = '/upload/image/presign',
-  completePath = '/upload/image/complete',
+  presignPath = '/api/upload/image/presign',
+  completePath = '/api/upload/image/complete',
   credentials = 'include',
   accept = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'],
   maxSizeBytes,
