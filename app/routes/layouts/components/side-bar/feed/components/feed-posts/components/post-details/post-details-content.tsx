@@ -127,7 +127,7 @@ export default function PostDetailsContent({ padding, className }: Props) {
             imageMaxHeight={600}
             onImageFullscreen={handleImageClick}
             onRefreshFile={refreshFile}
-            paidPreviewClassName="-left-5.25 @sm:-left-5.75 @md:-left-6.5 @lg:-left-7"
+            paidPreviewClassName="-left-5.25 @sm:-left-5.5 @md:-left-6 @lg:-left-7"
           />
         </div>
       </div>
