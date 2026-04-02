@@ -116,9 +116,9 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
   const isMobile = useMobileQuery();
   const padding = useMemo(() => {
     return {
-      pl: 'pl-5 @sm:pl-5.5 @md:pl-6 @lg:pl-7 @xl:pl-8 @2xl:pl-9 @3xl:pl-10',
-      pr: 'pr-5 @sm:pr-5.5 @md:pr-6 @lg:pr-7 @xl:pr-8 @2xl:pr-9 @3xl:pr-10',
-      px: 'px-5 @sm:px-5.5 @md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
+      pl: 'pl-4 t:pl-5 t:@sm:pl-5.5 t:@md:pl-6 @lg:pl-7 @xl:pl-8 @2xl:pl-9 @3xl:pl-10',
+      pr: 'pr-4 t:pr-5 t:@sm:pr-5.5 t:@md:pr-6 @lg:pr-7 @xl:pr-8 @2xl:pr-9 @3xl:pr-10',
+      px: 'px-4 t:px-5 t:@sm:px-5.5 t:@md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
     };
   }, []);
 

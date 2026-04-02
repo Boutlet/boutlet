@@ -135,6 +135,7 @@ export default function FeedPostItem({
             }}
             clampTableMaxHeight={200}
             clampCodeMaxHeight={240}
+            paidPreviewClassName="hidden"
           />
         </div>
       </div>
