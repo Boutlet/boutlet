@@ -7,6 +7,7 @@ const EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
 
 export function SmoothFadeIn({
   children,
+  ref,
   replayKey,
   skipInitialAnimation = true,
   active = true,
@@ -20,6 +21,7 @@ export function SmoothFadeIn({
   style,
 }: {
   children: React.ReactNode;
+  ref?: React.Ref<HTMLDivElement>;
   replayKey?: string | number;
   skipInitialAnimation?: boolean;
   active?: boolean;
@@ -86,6 +88,7 @@ export function SmoothFadeIn({
 
   return (
     <motion.div
+      ref={ref}
       initial={false}
       animate={controls}
       style={style}

@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 
-import type { SafeComment, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
-import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
@@ -16,15 +14,12 @@ import { useFeedStore } from '~/stores/use-feed-store';
 
 import PostActions from '../post-actions/post-actions';
 import PostMore from '../post-actions/post-more';
-import PostComments from '../post-comments/post-comments';
-import PostCommentsDialog from '../post-comments/post-comments-dialog';
-import PostCommentsDrawer from '../post-comments/post-comments-drawer';
 
 interface Props {
   className?: string;
 }
 
-export default function PostDetails({ className }: Props) {
+export default function PostDetailsContent({ className }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
@@ -55,51 +50,13 @@ export default function PostDetails({ className }: Props) {
     }
   };
 
-  // * 코멘트 다이얼로그
-  const [commentDialogOpen, setCommentDialogOpen] = useState(false);
-  const [selectedPost, setSelectedPost] = useState<SafePost | null>(null);
-  const [editTo, setEditTo] = useState<SafeComment | null>(null); // 수정 대상 댓글
-  const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
-
-  // 코멘트 다이얼로그 열기 핸들러
-  const handleCommentOpen = (p: SafePost) => {
-    setReplyTo(null);
-    setEditTo(null);
-    setSelectedPost(p);
-    setCommentDialogOpen(true);
-  };
-
-  // 답글 수정 핸들러
-  const handleEditTo = (comment: SafeComment) => {
-    setReplyTo(null);
-    setEditTo(comment);
-    setSelectedPost(post);
-    setCommentDialogOpen(true);
-  };
-
-  // 답글 작성 핸들러
-  const handleReplyTo = (comment: SafeComment) => {
-    setEditTo(null);
-    setReplyTo(comment);
-    setSelectedPost(post);
-    setCommentDialogOpen(true);
-  };
-
   const avatarRenderCache = post?.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
     | undefined;
 
-  const isDesktop = useDesktopQuery();
-
   if (!post) return null;
   return (
-    <article
-      className={cn(
-        '@container flex h-full w-full flex-col items-start bg-background',
-        'px-5 py-4 @sm:px-5.5 @md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
-        className,
-      )}
-    >
+    <article className={cn('w-full', className)}>
       <div className={cn('flex w-full items-start justify-between gap-4')}>
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
@@ -175,19 +132,19 @@ export default function PostDetails({ className }: Props) {
       </div>
 
       <div className="mt-4 w-full border-t border-b py-4">
-        <PostActions post={post} onCommentClick={handleCommentOpen} size="md" />
+        <PostActions post={post} onCommentClick={() => null} size="md" />
       </div>
 
-      <PostComments
+      {/* <PostComments
         post={post}
         onEdit={handleEditTo}
         onReply={handleReplyTo}
         size="md"
         className="bg-transparent px-0 dark:bg-transparent"
-      />
+      /> */}
 
       {/* 코멘트 */}
-      {isDesktop ? (
+      {/* {isDesktop ? (
         <PostCommentsDialog
           open={commentDialogOpen}
           onOpenChange={setCommentDialogOpen}
@@ -212,7 +169,7 @@ export default function PostDetails({ className }: Props) {
           initialEditTo={editTo}
           initialReplyTo={replyTo}
         />
-      )}
+      )} */}
 
       {/* 이미지 풀스크린 */}
       <ImageFullscreen

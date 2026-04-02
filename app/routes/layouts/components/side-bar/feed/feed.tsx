@@ -1,17 +1,20 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { IoArrowBackOutline } from 'react-icons/io5';
 
-import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import PenPost from '~/components/svg/pen-post.svg?react';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
+import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { FeedTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedHeader from './components/feed-header';
-import PostDetails from './components/feed-posts/components/post-details/post-details';
+import FeedPostDetails from './components/feed-posts/feed-post-details';
 import FeedPosts from './components/feed-posts/feed-posts';
 import NewPosts from './components/new-posts';
 
@@ -19,6 +22,17 @@ export default memo(function Feed() {
   const { user, t } = useRootLoaderData();
   const { feedTab, setFeedTab, newPostsCount, post, setScrollRef } = useFeedStore();
   const { setLoginOpen, setWritePostOpen } = useSideBarStore();
+
+  const [, setQueries] = useQueries<{ post?: string }>();
+  const { setPost } = useFeedStore();
+  const handleBack = () => {
+    setQueries(() => {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('post');
+      return params;
+    });
+    setPost(null);
+  };
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -46,8 +60,10 @@ export default memo(function Feed() {
   };
 
   const replayKey = useMemo(() => {
-    if (feedTab === FeedTab.POSTS) return 1;
-  }, [feedTab]);
+    if (feedTab === FeedTab.POSTS) {
+      return `feed-posts-${post ? post.id : 'list'}`;
+    }
+  }, [feedTab, post]);
 
   // ? Debug
   useEffect(() => {
@@ -72,86 +88,75 @@ export default memo(function Feed() {
           }
         }}
       >
-        <Tabs value={feedTab} onValueChange={setFeedTab} variant="underline">
-          <div ref={contentRef}>
-            {/* 피드 해더 */}
-            <FeedHeader
-              post={post}
-              className={cn(
-                'border-b border-transparent px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
-                {
-                  'border-border': scrolled,
-                  'bg-background!': post,
-                },
-              )}
-            >
-              <TabsList
-                className="relative top-1.5"
-                indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
-              >
-                <TabsTrigger value={FeedTab.POSTS} className="mb-2">
-                  {t.sideBar.feed.tabs.feed}
-                </TabsTrigger>
-                {/* <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
+        <SmoothFadeIn offsetX={0} ref={contentRef} replayKey={replayKey}>
+          {post ? (
+            // * 포스트 상세
+            <div>
+              <FeedHeader scrolled={scrolled} className="bg-background">
+                <div className="flex items-center gap-2">
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Button
+                        variant="ghost"
+                        size="icon-fit"
+                        onClick={handleBack}
+                        className="text-foreground/40"
+                      >
+                        <IoArrowBackOutline />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>{t.sideBar.feed.goBack}</TooltipContent>
+                  </Tooltip>
+                </div>
+              </FeedHeader>
+              <FeedPostDetails />
+            </div>
+          ) : (
+            // * 피드 포스트 리스트
+            <Tabs value={feedTab} onValueChange={setFeedTab} variant="underline">
+              <FeedHeader scrolled={scrolled} className="bg-input">
+                <TabsList
+                  className="relative top-1.5"
+                  indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+                >
+                  <TabsTrigger value={FeedTab.POSTS} className="mb-2">
+                    {t.sideBar.feed.tabs.feed}
+                  </TabsTrigger>
+                  {/* <TabsTrigger value={FeedTab.INSIGHTS} className="mb-2">
                   {t.sideBar.feed.tabs.aiInsights}
                 </TabsTrigger>
                 <TabsTrigger value={FeedTab.NEWS} className="mb-2">
                   {t.sideBar.feed.tabs.news}
                 </TabsTrigger> */}
-              </TabsList>
-              <div className="ml-auto flex items-center gap-2">
-                {feedTab == FeedTab.POSTS && (
-                  <Button
-                    variant="ghost"
-                    onClick={handleNoteDialogOpen}
-                    className="gap-1.75 px-3 text-sm tracking-tight text-foreground/90 hover:bg-primary/5 hover:text-primary"
-                  >
-                    <PenPost />
-                    {t.sideBar.feed.post.postButton}
-                  </Button>
-                )}
-                {/* {(feedTab === FeedTab.NEWS || feedTab === FeedTab.INSIGHTS) && (
+                </TabsList>
+                <div className="ml-auto flex items-center gap-2">
+                  {feedTab == FeedTab.POSTS && (
+                    <Button
+                      variant="ghost"
+                      onClick={handleNoteDialogOpen}
+                      className="gap-1.75 px-3 text-sm tracking-tight text-foreground/90 hover:bg-primary/5 hover:text-primary"
+                    >
+                      <PenPost />
+                      {t.sideBar.feed.post.postButton}
+                    </Button>
+                  )}
+                  {/* {(feedTab === FeedTab.NEWS || feedTab === FeedTab.INSIGHTS) && (
                   <FeedCryptoFilter />
                 )} */}
-              </div>
-              {feedTab === FeedTab.POSTS && newPostsCount && (
-                <NewPosts count={newPostsCount} scrollRef={scrollRef} />
-              )}
-              {/* {feedTab === FeedTab.INSIGHTS && newInsightsCount && (
+                </div>
+                {feedTab === FeedTab.POSTS && newPostsCount && (
+                  <NewPosts count={newPostsCount} scrollRef={scrollRef} />
+                )}
+                {/* {feedTab === FeedTab.INSIGHTS && newInsightsCount && (
                 <NewInsights count={newInsightsCount} scrollRef={scrollRef} />
               )} */}
-            </FeedHeader>
-
-            {/* 피드 바디 */}
-            <BlurFadeIn>
-              {/* 피드 상세 */}
-              {post ? (
-                <BlurFadeInPlayableContent replayKey={replayKey}>
-                  <PostDetails />
-                </BlurFadeInPlayableContent>
-              ) : (
-                <BlurFadeInPlayableContent replayKey={replayKey}>
-                  {/* 포스트 */}
-                  <TabsContent value={FeedTab.POSTS}>
-                    <FeedPosts scrollRef={scrollRef} />
-                  </TabsContent>
-                  {/* AI 인사이트 */}
-                  {/* <TabsContent value={FeedTab.INSIGHTS}>
-                    <BlurFadeInContent key={FeedTab.INSIGHTS}>
-                      <FeedInsights feed={feed} scrollRef={scrollRef} />
-                    </BlurFadeInContent>
-                  </TabsContent> */}
-                  {/* 뉴스 */}
-                  {/* <TabsContent value={FeedTab.NEWS}>
-                    <BlurFadeInContent key={FeedTab.NEWS}>
-                      <FeedNews feed={feed} scrollRef={scrollRef} />
-                    </BlurFadeInContent>
-                  </TabsContent> */}
-                </BlurFadeInPlayableContent>
-              )}
-            </BlurFadeIn>
-          </div>
-        </Tabs>
+              </FeedHeader>
+              <TabsContent value={FeedTab.POSTS}>
+                <FeedPosts scrollRef={scrollRef} />
+              </TabsContent>
+            </Tabs>
+          )}
+        </SmoothFadeIn>
       </ScrollArea>
     </div>
   );
