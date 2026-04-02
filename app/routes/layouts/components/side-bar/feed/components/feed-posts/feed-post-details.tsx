@@ -1,4 +1,11 @@
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import type { SafeComment } from '~/common/types/data.types';
 import { useMobileQuery } from '~/hooks/use-media-query';
@@ -11,11 +18,12 @@ import PostWriteComment from './components/post-comments/post-write-comment';
 import PostDetailsContent from './components/post-details/post-details-content';
 
 interface Props {
+  scrollRef: React.RefObject<HTMLDivElement>;
   className?: string;
 }
 
-export default function FeedPostDetails({ className }: Props) {
-  const { post } = useFeedStore();
+export default function FeedPostDetails({ scrollRef, className }: Props) {
+  const { post, requestRestoreListScroll } = useFeedStore();
 
   // 댓글
   const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
@@ -30,6 +38,22 @@ export default function FeedPostDetails({ className }: Props) {
   const [isForcedVisible, setIsForcedVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
+  // 상세 진입 시 스크롤 최상단으로 이동
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    el.scrollTop = 0;
+  }, [scrollRef, post?.id]);
+
+  // 상세 페이지 벗어날 때 스크롤 복원하도록
+  useEffect(() => {
+    return () => {
+      requestRestoreListScroll();
+    };
+  }, [requestRestoreListScroll]);
+
+  // 댓글 작성 클릭 핸들러
   const handleCommentClick = () => {
     setEditTo(null);
     setReplyTo(null);
@@ -49,6 +73,7 @@ export default function FeedPostDetails({ className }: Props) {
     setEditTo(comment);
   };
 
+  // 앵커 노출 상태 감지
   useEffect(() => {
     const aEl = aAnchorRef.current;
     const bEl = bAnchorRef.current;
@@ -83,6 +108,7 @@ export default function FeedPostDetails({ className }: Props) {
     }
   }, [isAVisible, isBVisible, isFocused]);
 
+  // A/B 앵커 또는 포커스 중 하나라도 보이면 댓글 입력창 노출
   const showWriteComment = useMemo(() => {
     return isForcedVisible || isBVisible || isFocused;
   }, [isForcedVisible, isBVisible, isFocused]);

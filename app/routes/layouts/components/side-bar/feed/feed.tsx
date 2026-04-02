@@ -114,7 +114,7 @@ export default memo(function Feed() {
                   </Tooltip>
                 </div>
               </FeedHeader>
-              <FeedPostDetails />
+              <FeedPostDetails scrollRef={scrollRef} />
             </div>
           ) : (
             // * 피드 포스트 리스트

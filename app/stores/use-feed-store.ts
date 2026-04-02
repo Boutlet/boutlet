@@ -71,13 +71,16 @@ interface FeedStore {
   fullscreen: boolean;
   setFullscreen: (value: boolean) => void;
 
-  // 스크롤
+  // 스크롤 관리
   scrollRef: React.RefObject<HTMLDivElement>;
   setScrollRef: (ref: React.RefObject<HTMLDivElement>) => void;
   listScrollByTab: ScrollByTab;
   setListScroll: (tab: FeedTab, top: number) => void;
   getListScroll: (tab: FeedTab) => number;
   clearListScroll: (tab?: FeedTab) => void;
+  shouldRestoreListScroll: boolean;
+  requestRestoreListScroll: () => void;
+  consumeRestoreListScroll: () => void;
   pendingAdjust: {
     prevScrollHeight: number;
     prevScrollTop: number;
@@ -183,7 +186,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   fullscreen: false,
   setFullscreen: (value) => set({ fullscreen: value }),
 
-  // 스크롤
+  // 스크롤 관리
   scrollRef: { current: null },
   setScrollRef: (ref) => set({ scrollRef: ref }),
   listScrollByTab: {},
@@ -199,6 +202,9 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       delete next[tab];
       return { listScrollByTab: next };
     }),
+  shouldRestoreListScroll: false,
+  requestRestoreListScroll: () => set({ shouldRestoreListScroll: true }),
+  consumeRestoreListScroll: () => set({ shouldRestoreListScroll: false }),
   pendingAdjust: null,
   setPendingAdjust: (value) => set({ pendingAdjust: value }),
 }));
