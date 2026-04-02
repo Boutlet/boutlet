@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -54,10 +54,17 @@ export default function PostDetailsContent({ padding, className }: Props) {
     | AvatarRenderCache
     | undefined;
 
+  const pl = useMemo(() => {
+    return padding('l');
+  }, [padding]);
+  const pr = useMemo(() => {
+    return padding('r');
+  }, [padding]);
+
   if (!post) return null;
   return (
-    <article className={cn('w-full', padding('r'), className)}>
-      <div className={cn('flex w-full items-start justify-between gap-4', padding('l'))}>
+    <article className={cn(`w-full`, pr, className)}>
+      <div className={cn('flex w-full items-start justify-between gap-4', pl)}>
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={
@@ -114,7 +121,7 @@ export default function PostDetailsContent({ padding, className }: Props) {
         <div
           className={cn(
             'flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5',
-            padding('l'),
+            pl,
           )}
         >
           <PostDocumentRenderer
@@ -132,12 +139,7 @@ export default function PostDetailsContent({ padding, className }: Props) {
         </div>
       </div>
 
-      <div
-        className={cn(
-          'mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9',
-          padding('l'),
-        )}
-      >
+      <div className={cn('mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9', pl)}>
         <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>
         {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
       </div>

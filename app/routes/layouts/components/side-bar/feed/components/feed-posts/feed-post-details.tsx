@@ -1,5 +1,6 @@
 import {
   startTransition,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -114,9 +115,9 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
   }, [isForcedVisible, isBVisible, isFocused]);
 
   // 패딩 생성 함수 (inner 오버플로우 보이도록 하기 위해)
-  const padding = (t: 'x' | 'l' | 'r') => {
+  const padding = useCallback((t: 'x' | 'l' | 'r') => {
     return `p${t}-5 @sm:p${t}-5.5 @md:p${t}-6 @lg:p${t}-7 @xl:p${t}-8 @2xl:p${t}-9 @3xl:p${t}-10`;
-  };
+  }, []);
   const isMobile = useMobileQuery();
 
   return (
