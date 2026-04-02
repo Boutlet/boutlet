@@ -30,6 +30,7 @@ interface Props {
   setEditTo?: (comment: SafeComment | null) => void;
   replyTo?: SafeComment | null;
   setReplyTo?: (comment: SafeComment | null) => void;
+  onFocusChange?: (focused: boolean) => void; // 포커스 상태 변경 콜백
   onEdited?: (comment: SafeComment) => void;
   onReplied?: (comment: SafeComment) => void;
   className?: string;
@@ -42,6 +43,7 @@ export default function PostWriteComment({
   setEditTo,
   replyTo,
   setReplyTo,
+  onFocusChange,
   onEdited,
   onReplied,
   className,
@@ -308,6 +310,12 @@ export default function PostWriteComment({
     }
   });
 
+  useEffect(() => {
+    if (onFocusChange) {
+      onFocusChange(isFocused);
+    }
+  }, [isFocused, onFocusChange]);
+
   const userRenderCache = user?.currentAvatar?.renderCache as
     | AvatarRenderCache
     | undefined;
@@ -324,7 +332,7 @@ export default function PostWriteComment({
         'relative h-auto w-full rounded-md border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
         'flex flex-col gap-2',
         { 'border-ring ring-3 ring-ring/40': isFocused },
-        'shadow-[0_-2px_3px_var(--border)]',
+        'shadow-[0_-3px_5px_var(--border)]',
         className,
       )}
       onClick={handleClick}

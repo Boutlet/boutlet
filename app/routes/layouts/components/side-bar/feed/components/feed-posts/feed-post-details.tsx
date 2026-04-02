@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SafeComment } from '~/common/types/data.types';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
@@ -20,9 +21,19 @@ export default function FeedPostDetails({ className }: Props) {
   const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
   const [editTo, setEditTo] = useState<SafeComment | null>(null); // 수정 대상 댓글
   const [focusKey, setFocusKey] = useState<number | null>(0); // 포커싱 제어 키
+
+  // 앵커 노출 상태
+  const aAnchorRef = useRef<HTMLDivElement | null>(null);
+  const bAnchorRef = useRef<HTMLDivElement | null>(null);
+  const [isAVisible, setIsAVisible] = useState(false);
+  const [isBVisible, setIsBVisible] = useState(false);
+  const [isForcedVisible, setIsForcedVisible] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+
   const handleCommentClick = () => {
     setEditTo(null);
     setReplyTo(null);
+    setIsForcedVisible(true);
     setFocusKey((prev) => prev + 1);
   };
 
@@ -30,49 +41,113 @@ export default function FeedPostDetails({ className }: Props) {
   const handleReplyTo = (comment: SafeComment) => {
     setEditTo(null);
     setReplyTo(comment);
-    focus();
   };
 
   // 수정 작성 핸들러
   const handleEditTo = (comment: SafeComment) => {
     setReplyTo(null);
     setEditTo(comment);
-    focus();
   };
+
+  useEffect(() => {
+    const aEl = aAnchorRef.current;
+    const bEl = bAnchorRef.current;
+    if (!aEl && !bEl) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.target === aEl) {
+            setIsAVisible(entry.isIntersecting);
+          }
+          if (entry.target === bEl) {
+            setIsBVisible(entry.isIntersecting);
+          }
+        }
+      },
+      {
+        root: null,
+        threshold: 0.01,
+      },
+    );
+    if (aEl) observer.observe(aEl);
+    if (bEl) observer.observe(bEl);
+    return () => observer.disconnect();
+  }, []);
+
+  // A/B 둘 다 안 보이면 강제 노출 상태 해제
+  useEffect(() => {
+    if (!isAVisible && !isBVisible && !isFocused) {
+      startTransition(() => {
+        setIsForcedVisible(false);
+      });
+    }
+  }, [isAVisible, isBVisible, isFocused]);
+
+  const showWriteComment = useMemo(() => {
+    return isForcedVisible || isBVisible || isFocused;
+  }, [isForcedVisible, isBVisible, isFocused]);
+
+  // 패딩 생성 함수 (inner 오버플로우 보이도록 하기 위해)
+  const padding = (t: 'x' | 'l' | 'r') => {
+    return `p${t}-5 @sm:p${t}-5.5 @md:p${t}-6 @lg:p${t}-7 @xl:p${t}-8 @2xl:p${t}-9 @3xl:p${t}-10`;
+  };
+  const isMobile = useMobileQuery();
 
   return (
     <div
       className={cn(
         '@container flex h-full w-full flex-col items-start bg-background',
-        'px-5 py-4 @sm:px-5.5 @md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
+        'min-h-[calc(100dvh-var(--header-m-h)-49px)] t:min-h-[calc(100vh-var(--header-t-h)-49px)] d:min-h-[calc(100vh-var(--header-d-h)-49px)]',
         className,
       )}
     >
-      <PostDetailsContent />
-      <PostActions
-        post={post}
-        onCommentClick={handleCommentClick}
-        size="md"
-        className="mt-4 w-full border-t border-b py-4"
-      />
-      <PostComments
-        post={post}
-        onEdit={handleEditTo}
-        onReply={handleReplyTo}
-        size="md"
-        className="bg-transparent px-0 dark:bg-transparent"
-      />
-      <PostWriteComment
-        post={post}
-        focusKey={focusKey}
-        editTo={editTo}
-        setEditTo={setEditTo}
-        replyTo={replyTo}
-        setReplyTo={setReplyTo}
-        onEdited={() => setEditTo(null)}
-        onReplied={() => setReplyTo(null)}
-        className=""
-      />
+      <PostDetailsContent padding={padding} />
+
+      {/* A앵커 */}
+      <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding('x'))}>
+        <PostActions
+          post={post}
+          onCommentClick={handleCommentClick}
+          size="md"
+          className="border-t border-b py-4"
+        />
+      </div>
+
+      {/* B앵커 */}
+      <div ref={bAnchorRef} className={cn('w-full shrink-0 grow', padding('x'))}>
+        <PostComments
+          post={post}
+          onEdit={handleEditTo}
+          onReply={handleReplyTo}
+          size="md"
+          className="bg-transparent pt-0 dark:bg-transparent"
+        />
+      </div>
+
+      {/* 댓글 입력 창: 포커스, A, B 앵커에 따라 보임 */}
+      <div
+        className={cn(
+          'sticky bottom-0! z-40 w-full transition-all duration-200',
+          showWriteComment
+            ? 'pointer-events-auto translate-y-0 opacity-100'
+            : 'pointer-events-none translate-y-3 opacity-0',
+        )}
+      >
+        <div className={cn('w-full', !isMobile ? padding('x') : null)}>
+          <PostWriteComment
+            post={post}
+            focusKey={focusKey}
+            editTo={editTo}
+            setEditTo={setEditTo}
+            replyTo={replyTo}
+            setReplyTo={setReplyTo}
+            onFocusChange={(focused) => setIsFocused(focused)}
+            onEdited={() => setEditTo(null)}
+            onReplied={() => setReplyTo(null)}
+            className="bg-input py-4 @md:px-4 @md:py-5"
+          />
+        </div>
+      </div>
     </div>
   );
 }

@@ -69,7 +69,7 @@ export default memo(function MobileBar({ tab, onTabChange, alerts }: Props) {
   return (
     <section
       className={cn(
-        'fixed bottom-0 left-0 z-200 box-content h-12 w-full bg-background shadow-[0_-1px_5px_var(--border)] d:hidden dark:shadow-none',
+        'fixed bottom-0 left-0 z-200 box-content h-12 w-full bg-background d:hidden',
         { 'h-dvh': tab },
       )}
     >
@@ -101,7 +101,11 @@ export default memo(function MobileBar({ tab, onTabChange, alerts }: Props) {
       </div>
       {/* 모바일 탭바 */}
       <MobileBarLayout
-        className={cn(!tab && 'dark:border-t', { 'bg-input': tab === SideBarTab.AI })}
+        className={cn(
+          (!tab || tab === SideBarTab.FEED) &&
+            'shadow-[0_-1px_5px_var(--border)] dark:border-t dark:shadow-none',
+          { 'bg-input': tab === SideBarTab.AI },
+        )}
       >
         <MobileBarTab
           active={tab === null}

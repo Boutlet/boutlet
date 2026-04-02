@@ -10,7 +10,7 @@ export default function FeedHeader({ scrolled, className, children }: Props) {
   return (
     <div
       className={cn(
-        'sticky top-0 z-10',
+        'sticky top-0 z-20',
         'box-content flex h-12 items-center justify-between gap-4 px-2 text-foreground',
         'border-b border-transparent px-3 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
         { 'border-border': scrolled },

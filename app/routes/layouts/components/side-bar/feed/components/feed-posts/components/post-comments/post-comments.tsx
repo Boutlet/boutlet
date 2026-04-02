@@ -21,6 +21,7 @@ interface Props {
   onEdit?: (comment: SafeComment) => void;
   onReply?: (comment: SafeComment) => void;
   noInitialize?: boolean;
+  showNoComments?: boolean;
   size?: 'sm' | 'md';
   className?: string;
 }
@@ -30,6 +31,7 @@ export default function PostComments({
   onEdit,
   onReply,
   noInitialize = false,
+  showNoComments = true,
   size = 'sm',
   className,
 }: Props) {
@@ -161,13 +163,13 @@ export default function PostComments({
           </BlurFadeInPlayableContent>
         )}
       </BlurFadeIn>
-      {observerTarget && (
-        <div ref={observerTarget} className="relative bottom-20 h-10 w-px" />
-      )}
-      {post.commentCount === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground d:hidden">
+      {showNoComments && post.commentCount === 0 && (
+        <p className="py-12 text-center text-sm text-muted-foreground d:pt-5 d:pb-12">
           {t.words.noComments}
         </p>
+      )}
+      {post.commentCount > 0 && observerTarget && (
+        <div ref={observerTarget} className="relative bottom-20 h-10 w-px" />
       )}
 
       {/* 삭제/신고 알림 */}

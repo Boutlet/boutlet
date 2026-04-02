@@ -15,10 +15,11 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import PostMore from '../post-actions/post-more';
 
 interface Props {
+  padding: (t: 'x' | 'l' | 'r') => string;
   className?: string;
 }
 
-export default function PostDetailsContent({ className }: Props) {
+export default function PostDetailsContent({ padding, className }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
@@ -55,8 +56,8 @@ export default function PostDetailsContent({ className }: Props) {
 
   if (!post) return null;
   return (
-    <article className={cn('w-full', className)}>
-      <div className={cn('flex w-full items-start justify-between gap-4')}>
+    <article className={cn('w-full', padding('r'), className)}>
+      <div className={cn('flex w-full items-start justify-between gap-4', padding('l'))}>
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={
@@ -110,7 +111,12 @@ export default function PostDetailsContent({ className }: Props) {
           'mt-4 h-auto gap-2 @sm:mt-5 @md:mt-6',
         )}
       >
-        <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
+        <div
+          className={cn(
+            'flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5',
+            padding('l'),
+          )}
+        >
           <PostDocumentRenderer
             key={post.id}
             document={post.document.structure}
@@ -121,11 +127,17 @@ export default function PostDetailsContent({ className }: Props) {
             imageMaxHeight={600}
             onImageFullscreen={handleImageClick}
             onRefreshFile={refreshFile}
+            paidPreviewClassName="-left-5.25 @sm:-left-5.75 @md:-left-6.5 @lg:-left-7"
           />
         </div>
       </div>
 
-      <div className="mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9">
+      <div
+        className={cn(
+          'mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9',
+          padding('l'),
+        )}
+      >
         <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>
         {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
       </div>

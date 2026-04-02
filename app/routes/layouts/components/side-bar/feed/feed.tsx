@@ -79,7 +79,7 @@ export default memo(function Feed() {
       {/* 피드 영역 */}
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100dvh-48px)] shrink grow d:h-[calc(100vh-500px)]"
+        className="relative h-[calc(100dvh-48px)] shrink grow d:h-[calc(100vh-500px)]"
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);
@@ -88,7 +88,12 @@ export default memo(function Feed() {
           }
         }}
       >
-        <SmoothFadeIn offsetX={0} ref={contentRef} replayKey={replayKey}>
+        <SmoothFadeIn
+          offsetX={0}
+          ref={contentRef}
+          replayKey={replayKey}
+          className="h-auto"
+        >
           {post ? (
             // * 포스트 상세
             <div>

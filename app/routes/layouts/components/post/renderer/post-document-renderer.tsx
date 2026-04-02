@@ -217,6 +217,7 @@ export default function PostDocumentRenderer({
             clampCodeMaxHeight={clampCodeMaxHeight}
             onImageFullscreen={onImageFullscreen}
             onRefreshFile={onRefreshFile}
+            className={className}
             paidPreviewClassName={paidPreviewClassName}
           />
         </div>
@@ -237,6 +238,7 @@ export default function PostDocumentRenderer({
         clampCodeMaxHeight={clampCodeMaxHeight}
         onImageFullscreen={onImageFullscreen}
         onRefreshFile={onRefreshFile}
+        className={className}
         paidPreviewClassName={paidPreviewClassName}
       />
     );
@@ -263,6 +265,7 @@ export default function PostDocumentRenderer({
               lockedPaywall={lockedPaywallsByKey?.[unit.paywallBlock.key]}
               filesById={filesById}
               hoverPreview={!shouldClamp}
+              className={className}
               paidPreviewClassName={paidPreviewClassName}
             >
               <div className="flex min-w-0 flex-col gap-1">
@@ -317,6 +320,7 @@ export default function PostDocumentRenderer({
                       clampCodeMaxHeight={clampCodeMaxHeight}
                       onImageFullscreen={onImageFullscreen}
                       onRefreshFile={onRefreshFile}
+                      className={className}
                       paidPreviewClassName={paidPreviewClassName}
                     />
                   </div>
@@ -336,6 +340,7 @@ export default function PostDocumentRenderer({
                   lockedPaywall={lockedPaywallsByKey?.[unit.paywallBlock.key]}
                   filesById={filesById}
                   hoverPreview={false}
+                  className={className}
                   paidPreviewClassName={paidPreviewClassName}
                 >
                   <div className="flex min-w-0 flex-col gap-1">
@@ -358,6 +363,7 @@ export default function PostDocumentRenderer({
                           clampCodeMaxHeight={clampCodeMaxHeight}
                           onImageFullscreen={onImageFullscreen}
                           onRefreshFile={onRefreshFile}
+                          className={className}
                           paidPreviewClassName={paidPreviewClassName}
                         />
                       </div>

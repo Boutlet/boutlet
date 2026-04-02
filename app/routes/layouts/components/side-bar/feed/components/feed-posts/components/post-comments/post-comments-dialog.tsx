@@ -453,6 +453,7 @@ export default function PostCommentsDialog({
                 onReply={handleReplyTo}
                 size="sm"
                 noInitialize={noInitialize}
+                showNoComments={false}
               />
             </div>
           )}

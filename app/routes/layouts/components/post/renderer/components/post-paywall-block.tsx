@@ -55,7 +55,6 @@ export function PostPaywallBlock({
         data-paywall-key={paywallBlock.key}
         className={cn(
           'group/paywall relative',
-          { 'pt-2': hoverPreview },
           {
             'relative before:absolute before:h-full before:w-full before:rounded-xl before:border-dashed before:border-primary/60 hover:before:border':
               showPreview,
@@ -77,7 +76,7 @@ export function PostPaywallBlock({
                   variant="ghost"
                   size="icon-xs-tight"
                   className={cn(
-                    'absolute top-0 right-0 z-10 text-primary/80 hover:bg-accent hover:text-accent-foreground',
+                    'absolute top-0 right-0 z-10 text-primary/80 hover:bg-primary/10 hover:text-primary',
                     paidPreviewClassName,
                   )}
                 >
