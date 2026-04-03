@@ -14,6 +14,7 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { FeedTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedHeader from './components/feed-header';
+import PostMore from './components/feed-posts/components/post-actions/post-more';
 import FeedPostDetails from './components/feed-posts/feed-post-details';
 import FeedPosts from './components/feed-posts/feed-posts';
 import NewPosts from './components/new-posts';
@@ -113,6 +114,18 @@ export default memo(function Feed() {
                     <TooltipContent>{t.sideBar.feed.goBack}</TooltipContent>
                   </Tooltip>
                 </div>
+                {/* 가운데 */}
+                {post.title && (
+                  <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 overflow-hidden text-start">
+                    <div className="min-w-0">
+                      <h1 className="max-h-8.5 max-w-55 truncate text-xs tracking-tight text-muted-foreground @md:max-w-60 @lg:max-w-72 @xl:max-w-88 @2xl:max-w-md @3xl:max-w-lg">
+                        {post.title}
+                      </h1>
+                    </div>
+                  </div>
+                )}
+                {/* 우측 */}
+                <PostMore post={post} variant="header" iconClassName="size-4.5" />
               </FeedHeader>
               <FeedPostDetails scrollRef={scrollRef} />
             </div>

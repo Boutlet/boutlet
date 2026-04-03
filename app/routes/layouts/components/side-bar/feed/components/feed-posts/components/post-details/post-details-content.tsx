@@ -12,8 +12,6 @@ import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import { useFeedStore } from '~/stores/use-feed-store';
 
-import PostMore from '../post-actions/post-more';
-
 interface Props {
   padding: {
     pl: string;
@@ -60,7 +58,12 @@ export default function PostDetailsContent({ padding, className }: Props) {
   if (!post) return null;
   return (
     <article className={cn(`w-full`, padding.pr, className)}>
-      <div className={cn('flex w-full items-start justify-between gap-4', padding.pl)}>
+      <div
+        className={cn(
+          'mt-2 flex w-full items-start justify-between gap-4 @md:mt-3',
+          padding.pl,
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={
@@ -104,14 +107,12 @@ export default function PostDetailsContent({ padding, className }: Props) {
             </time>
           </div>
         </div>
-        {/* 추가 메뉴 */}
-        <PostMore post={post} />
       </div>
 
       <div
         className={cn(
           'flex w-full shrink grow flex-col justify-center overflow-hidden',
-          'mt-4 h-auto gap-2 @sm:mt-5 @md:mt-6',
+          'mt-7 h-auto gap-2 @md:mt-8',
         )}
       >
         <div

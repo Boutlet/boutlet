@@ -1,8 +1,8 @@
 import { FaMarkdown } from 'react-icons/fa';
 import { FiPaperclip } from 'react-icons/fi';
-import { RiShare2Line } from 'react-icons/ri';
 
 import type { SafePost } from '~/common/types/data.types';
+import Share from '~/components/svg/share.svg?react';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -39,9 +39,7 @@ export default function PostShare({ post, size = 'sm' }: Props) {
                   className="rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <RiShare2Line
-                    className={cn('size-4.5', { 'size-5.25': size === 'md' })}
-                  />
+                  <Share className={cn('size-4', { 'size-4.75': size === 'md' })} />
                 </Button>
               )}
             />
