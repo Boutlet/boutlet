@@ -13,7 +13,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { bts, cn } from '~/lib/utils';
+import { cn } from '~/lib/utils';
 
 interface Props {
   post: SafePost;
@@ -54,7 +54,13 @@ export default function PostShare({ post, size = 'sm' }: Props) {
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            copy(`${window.location.href}&feed=${bts(post.id)}`);
+            // TODO: 포스트 전용 페이지로 링크 교체 필요
+            const queryExists = new URLSearchParams(window.location.search).has('post');
+            copy(
+              queryExists
+                ? `${window.location.href}`
+                : `${window.location.href}&post=${post.id}`,
+            );
           }}
         >
           <FiPaperclip />
@@ -64,7 +70,7 @@ export default function PostShare({ post, size = 'sm' }: Props) {
           onClick={(e) => {
             e.stopPropagation();
             const { protocol, host } = window.location;
-            copy(`${protocol}//${host}/md/socials/${bts(post.id)}`);
+            copy(`${protocol}//${host}/posts/${post.id}.md`);
           }}
         >
           <FaMarkdown />
