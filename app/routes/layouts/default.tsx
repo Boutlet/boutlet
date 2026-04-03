@@ -257,10 +257,10 @@ export default function DefaultLayout() {
         <PostEditorDialog
           open={writePostOpen}
           onOpenChange={setWritePostOpen}
-          className="max-h-[calc(100vh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
         >
           <PostEditor
-            className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
+            className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
             initialValue={writeEditorInitialValue}
             autoSave
             onSaved={(data) => {
@@ -296,10 +296,10 @@ export default function DefaultLayout() {
         {/* 포스트 ?수정? 다이얼로그 */}
         <PostEditorDialog
           open={editPostOpen}
-          className="max-h-[calc(100vh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
         >
           <PostEditor
-            className="max-h-[calc(100vh-2rem)] t:max-h-[calc(100vh-3rem)]!"
+            className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
             initialValue={editEditorInitialValue}
             autoSave={false}
             editMode={true}
