@@ -1,0 +1,86 @@
+model Channel {
+  id                   String               @id @default(cuid()) @db.VarChar(32)
+  slug                 String               @unique @db.VarChar(80)
+  name                 String               @db.VarChar(100)
+  shortDescription     String?              @db.VarChar(220)
+  description          String?
+  rules                String?
+  kind                 ChannelKind          @default(USER)
+  status               ChannelStatus        @default(ACTIVE)
+  visibility           ChannelVisibility    @default(UNLISTED)
+  joinPolicy           ChannelJoinPolicy    @default(OPEN)
+  postingPolicy        ChannelPostingPolicy @default(MEMBERS_ONLY)
+  topic                String               @db.VarChar(100)
+  categories           String[]             @db.VarChar(50)
+  tags                 String[]             @db.VarChar(50)
+  primaryOwnerId       String?              @db.VarChar(32)
+  avatarFileId         String?              @db.VarChar(32)
+  coverFileId          String?              @db.VarChar(32)
+  isVerified           Boolean              @default(false)
+  isOfficial           Boolean              @default(false)
+  officialKey          String?              @db.VarChar(100)
+  followerCount        Int                  @default(0)
+  memberCount          Int                  @default(0)
+  postCount            Int                  @default(0)
+  trendingScore        Float?
+  trendingCalculatedAt DateTime?            @db.Timestamptz(6)
+  trendingVersion      Int?                 @default(1)
+  lastPostedAt         DateTime?            @db.Timestamptz(6)
+  publicListedAt       DateTime?            @db.Timestamptz(6)
+  officialGrantedAt    DateTime?            @db.Timestamptz(6)
+  verifiedAt           DateTime?            @db.Timestamptz(6)
+  createdAt            DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime             @updatedAt @db.Timestamptz(6)
+  deletedAt            DateTime?            @db.Timestamptz(6)
+  deletedBy            String?              @db.VarChar(32)
+  extra                Json?
+  events               ChannelEvent[]
+  followers            ChannelFollow[]
+  members              ChannelMember[]
+  requests             ChannelRequest[]
+  avatarFile           UserFile?            @relation("ChannelAvatarFile", fields: [avatarFileId], references: [id])
+  coverFile            UserFile?            @relation("ChannelCoverFile", fields: [coverFileId], references: [id])
+  primaryOwner         User?                @relation("ChannelPrimaryOwner", fields: [primaryOwnerId], references: [id])
+  posts                Post[]
+
+  @@index([kind, status, visibility])
+  @@index([primaryOwnerId, status, createdAt])
+  @@index([topic, status, visibility])
+  @@index([categories], type: Gin)
+  @@index([tags], type: Gin)
+  @@index([trendingScore, trendingCalculatedAt])
+  @@index([lastPostedAt, createdAt])
+  @@map("channels")
+}
+
+enum ChannelKind {
+  SYSTEM
+  USER
+}
+
+enum ChannelStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+  DELETED
+}
+
+enum ChannelVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum ChannelJoinPolicy {
+  OPEN
+  APPROVAL_REQUIRED
+  CLOSED
+}
+
+enum ChannelPostingPolicy {
+  OWNER_ONLY
+  ADMINS_ONLY
+  MODERATORS_ONLY
+  MEMBERS_ONLY
+  EVERYONE
+}

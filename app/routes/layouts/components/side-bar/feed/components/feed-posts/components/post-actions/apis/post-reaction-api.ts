@@ -16,7 +16,7 @@ export async function createPostReaction(args: CreateOrDeletePostReactionArgs) {
     kind: args.kind,
   });
   const response = await safeFetch<ReactionCreateResponse, HandledError>(
-    `/api/post/${args.postId}/reactions?${query}`,
+    `/api/posts/${args.postId}/reactions?${query}`,
     {
       method: 'POST',
       credentials: 'include',
@@ -30,7 +30,7 @@ export async function deletePostReaction(args: CreateOrDeletePostReactionArgs) {
     kind: args.kind,
   });
   const response = await safeFetch<ReactionCreateResponse, HandledError>(
-    `/api/post/${args.postId}/reactions?${query}`,
+    `/api/posts/${args.postId}/reactions?${query}`,
     {
       method: 'DELETE',
       credentials: 'include',

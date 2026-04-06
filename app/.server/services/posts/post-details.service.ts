@@ -125,6 +125,16 @@ export const findPostDetails = async ({
           kind: true,
         },
       },
+      ...(userId && {
+        bookmarks: {
+          where: {
+            userId,
+          },
+          select: {
+            userId: true,
+          },
+        },
+      }),
     },
   });
 

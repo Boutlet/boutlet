@@ -9,7 +9,7 @@ export async function findMentionUsers(handle: string, options?: RequestInit) {
     handle,
   });
   const response = await safeFetch<SearchResult<UserPreview>, HandledError>(
-    `/api/post/mention/users?${query}`,
+    `/api/posts/mention/users?${query}`,
     {
       method: 'GET',
       credentials: 'include',

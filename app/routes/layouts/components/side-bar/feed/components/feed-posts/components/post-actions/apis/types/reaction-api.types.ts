@@ -5,3 +5,7 @@ export type ReactionCreateResponse = {
 export type ReactionDeleteResponse = {
   removed: boolean;
 };
+
+export type PostBookmarkResponse = {
+  bookmarked: boolean;
+};

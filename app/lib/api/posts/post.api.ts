@@ -16,7 +16,7 @@ interface SavePostDraftInput {
 
 export async function savePostDraft(input: SavePostDraftInput) {
   const response = await safeFetch<UpsertPostContentResult, HandledError>(
-    '/api/post/draft',
+    '/api/posts/draft',
     {
       method: 'POST',
       headers: {
@@ -31,7 +31,7 @@ export async function savePostDraft(input: SavePostDraftInput) {
 
 export async function deletePost(postId: string) {
   const response = await safeFetch<DeletePostResult, HandledError>(
-    `/api/post/${postId}`,
+    `/api/posts/${postId}`,
     {
       method: 'DELETE',
       credentials: 'include',
@@ -42,7 +42,7 @@ export async function deletePost(postId: string) {
 
 export async function publishPost(postId: string) {
   const response = await safeFetch<PublishPostResult, HandledError>(
-    `/api/post/${postId}`,
+    `/api/posts/${postId}`,
     {
       method: 'POST',
       credentials: 'include',
@@ -53,7 +53,7 @@ export async function publishPost(postId: string) {
 
 export async function savePost({ postId, title, editorDocument }: SavePostDraftInput) {
   const response = await safeFetch<UpsertPostContentResult, HandledError>(
-    `/api/post/${postId}`,
+    `/api/posts/${postId}`,
     {
       method: 'PUT',
       headers: {
@@ -67,7 +67,7 @@ export async function savePost({ postId, title, editorDocument }: SavePostDraftI
 }
 
 export async function findPost(postId: string) {
-  const response = await safeFetch<FindPostResult, HandledError>(`/api/post/${postId}`, {
+  const response = await safeFetch<FindPostResult, HandledError>(`/api/posts/${postId}`, {
     method: 'GET',
     credentials: 'include',
   });

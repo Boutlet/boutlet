@@ -36,6 +36,7 @@ export type SafePost = ToSafeJson<
     author: UserPreview;
     document: PostDocument;
     reactions: PostReactionOnlyKind[];
+    bookmarks?: PostBookmarkOnlyUserId[];
     paywalls: SafePaywall[];
   }
 >;
@@ -43,6 +44,10 @@ export type SafePost = ToSafeJson<
 export type PostReactionOnlyKind = {
   userId: string;
   kind: ReactionKind;
+};
+
+export type PostBookmarkOnlyUserId = {
+  userId: string;
 };
 
 // * Comment

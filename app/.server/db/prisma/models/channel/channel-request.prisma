@@ -1,0 +1,41 @@
+model ChannelRequest {
+  id              String               @id @default(cuid()) @db.VarChar(32)
+  channelId       String               @db.VarChar(32)
+  requesterId     String               @db.VarChar(32)
+  type            ChannelRequestType
+  status          ChannelRequestStatus @default(PENDING)
+  message         String?
+  proposedChanges Json?
+  reviewedById    String?              @db.VarChar(32)
+  reviewedAt      DateTime?            @db.Timestamptz(6)
+  rejectionReason String?
+  note            String?
+  canceledAt      DateTime?            @db.Timestamptz(6)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(6)
+  extra           Json?
+  events          ChannelEvent[]
+  channel         Channel              @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  requester       User                 @relation("ChannelRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  reviewedBy      User?                @relation("ChannelRequestReviewedBy", fields: [reviewedById], references: [id])
+
+  @@index([channelId, status, createdAt])
+  @@index([requesterId, status, createdAt])
+  @@index([type, status, createdAt])
+  @@map("channel_requests")
+}
+
+enum ChannelRequestType {
+  PUBLIC_LISTING
+  OFFICIAL_VERIFICATION
+  OWNER_TRANSFER
+  RESTORE
+  OTHER
+}
+
+enum ChannelRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELED
+}

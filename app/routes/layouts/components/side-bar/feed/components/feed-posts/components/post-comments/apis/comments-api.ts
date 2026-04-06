@@ -22,7 +22,7 @@ export async function commentsList(args: CommentListArgs) {
     ...(args.cursor && { cursor: args.cursor }),
   });
   const response = await safeFetch<SearchResult<SafeComment>, HandledError>(
-    `/api/post/${args.postId}/comments?${query}`,
+    `s/${args.postId}/comments?${query}`,
     {
       method: 'GET',
       credentials: 'include',
@@ -43,7 +43,7 @@ export async function createComment(args: CreateCommentArgs) {
     ...(args.parentCommentId && { parentCommentId: args.parentCommentId }),
   });
   const response = await safeFetch<SafeComment, HandledError>(
-    `/api/post/${args.postId}/comments`,
+    `/api/posts/${args.postId}/comments`,
     {
       method: 'POST',
       credentials: 'include',
@@ -67,7 +67,7 @@ export async function updateComment(args: UpdateCommentArgs) {
     content: args.content,
   });
   const response = await safeFetch<SafeComment, HandledError>(
-    `/api/post/${args.postId}/comments/${args.commentId}`,
+    `/api/posts/${args.postId}/comments/${args.commentId}`,
     {
       method: 'PUT',
       credentials: 'include',
@@ -91,7 +91,7 @@ export async function deleteComment(args: DeleteCommentArgs) {
     ? `?${formatQuery({ parentCommentId: args.parentCommentId })}`
     : '';
   const response = await safeFetch<CommentDeleteResponse, HandledError>(
-    `/api/post/${args.postId}/comments/${args.commentId}${querystring}`,
+    `/api/posts/${args.postId}/comments/${args.commentId}${querystring}`,
     {
       method: 'DELETE',
       credentials: 'include',

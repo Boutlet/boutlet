@@ -148,6 +148,16 @@ export const searchPostsList = async ({
           kind: true,
         },
       },
+      ...(userId && {
+        bookmarks: {
+          where: {
+            userId,
+          },
+          select: {
+            userId: true,
+          },
+        },
+      }),
     },
     orderBy: orderByValue as any,
     limit,

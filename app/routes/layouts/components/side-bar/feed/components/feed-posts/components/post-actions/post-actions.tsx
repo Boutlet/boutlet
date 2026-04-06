@@ -1,6 +1,7 @@
 import type { SafePost } from '~/common/types/data.types';
 import { cn } from '~/lib/utils';
 
+import PostBookmark from './components/post-bookmark';
 import PostCommentAction from './components/post-comment-action';
 import PostReaction from './components/post-reaction';
 import PostShare from './components/post-share';
@@ -21,15 +22,23 @@ export default function PostActions({
   innerClassName,
 }: Props) {
   return (
-    <div className={cn('flex w-full items-end justify-between gap-2 t:gap-3', className)}>
-      <div className={cn('flex grow items-end gap-2 t:gap-3', innerClassName)}>
+    <div
+      className={cn('flex w-full items-end justify-between gap-2 @md:gap-3', className)}
+    >
+      <div
+        className={cn('flex grow items-end gap-2 @sm:gap-3 @md:gap-4', innerClassName)}
+      >
         {/* 댓글 */}
         <PostCommentAction post={post} onClick={onCommentClick} size={size} />
         {/* 리액션 */}
         <PostReaction post={post} size={size} />
       </div>
-      {/* 공유 */}
-      <PostShare post={post} size={size} />
+      <div className="flex items-end gap-0 @sm:gap-0.5 @md:gap-1 @lg:gap-1.5">
+        {/* 북마크 */}
+        <PostBookmark post={post} size={size} />
+        {/* 공유 */}
+        <PostShare post={post} size={size} />
+      </div>
     </div>
   );
 }

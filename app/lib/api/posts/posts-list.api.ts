@@ -27,7 +27,7 @@ export async function postsList(args: PostsListArgs) {
       lockedPaywallsByPostId: Record<string, RenderLockedPaywallsByKey>;
     },
     HandledError
-  >(`/api/post?${query}`, {
+  >(`/api/posts?${query}`, {
     method: 'GET',
     credentials: 'include',
   });

@@ -1,0 +1,43 @@
+model ChannelMember {
+  id           String              @id @default(cuid()) @db.VarChar(32)
+  channelId    String              @db.VarChar(32)
+  userId       String              @db.VarChar(32)
+  role         ChannelMemberRole   @default(MEMBER)
+  status       ChannelMemberStatus @default(PENDING)
+  invitedById  String?             @db.VarChar(32)
+  reviewedById String?             @db.VarChar(32)
+  joinedAt     DateTime?           @db.Timestamptz(6)
+  reviewedAt   DateTime?           @db.Timestamptz(6)
+  leftAt       DateTime?           @db.Timestamptz(6)
+  bannedAt     DateTime?           @db.Timestamptz(6)
+  note         String?
+  extra        Json?
+  createdAt    DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(6)
+  channel      Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  invitedBy    User?               @relation("ChannelMemberInvitedBy", fields: [invitedById], references: [id])
+  reviewedBy   User?               @relation("ChannelMemberReviewedBy", fields: [reviewedById], references: [id])
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId, status, createdAt])
+  @@index([channelId, role, status])
+  @@index([channelId, status, createdAt])
+  @@map("channel_members")
+}
+
+enum ChannelMemberRole {
+  OWNER
+  ADMIN
+  MODERATOR
+  MEMBER
+}
+
+enum ChannelMemberStatus {
+  PENDING
+  INVITED
+  ACTIVE
+  REJECTED
+  BANNED
+  LEFT
+}

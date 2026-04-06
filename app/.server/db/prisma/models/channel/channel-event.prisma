@@ -1,0 +1,44 @@
+model ChannelEvent {
+  id          String           @id @default(cuid()) @db.VarChar(32)
+  channelId   String           @db.VarChar(32)
+  type        ChannelEventType
+  actorUserId String?          @db.VarChar(32)
+  requestId   String?          @db.VarChar(32)
+  message     String?
+  before      Json?
+  after       Json?
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  extra       Json?
+  actorUser   User?            @relation("ChannelEventActor", fields: [actorUserId], references: [id])
+  channel     Channel          @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  request     ChannelRequest?  @relation(fields: [requestId], references: [id])
+
+  @@index([channelId, createdAt])
+  @@index([type, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("channel_events")
+}
+
+enum ChannelEventType {
+  CREATED
+  UPDATED
+  VISIBILITY_CHANGED
+  STATUS_CHANGED
+  OFFICIAL_GRANTED
+  VERIFIED_GRANTED
+  OFFICIAL_REVOKED
+  VERIFIED_REVOKED
+  OWNER_TRANSFERRED
+  MEMBER_ROLE_CHANGED
+  MEMBER_JOINED
+  MEMBER_LEFT
+  MEMBER_REMOVED
+  MEMBER_BANNED
+  MEMBER_UNBANNED
+  REQUEST_CREATED
+  REQUEST_APPROVED
+  REQUEST_REJECTED
+  REQUEST_CANCELED
+  RESTORED
+  DELETED
+}

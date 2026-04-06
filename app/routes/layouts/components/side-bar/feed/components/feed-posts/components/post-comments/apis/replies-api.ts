@@ -21,7 +21,7 @@ export async function repliesList(args: RepliesListArgs) {
     ...(args.cursor && { cursor: args.cursor }),
   });
   const response = await safeFetch<SearchResult<SafeReplyComment>, HandledError>(
-    `/api/post/${args.postId}/comments/${args.parentCommentId}/replies?${query}`,
+    `/api/posts/${args.postId}/comments/${args.parentCommentId}/replies?${query}`,
     {
       method: 'GET',
       credentials: 'include',

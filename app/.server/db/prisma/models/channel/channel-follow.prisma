@@ -1,0 +1,14 @@
+model ChannelFollow {
+  id                   String   @id @default(cuid()) @db.VarChar(32)
+  channelId            String   @db.VarChar(32)
+  userId               String   @db.VarChar(32)
+  notificationsEnabled Boolean  @default(false)
+  createdAt            DateTime @default(now()) @db.Timestamptz(6)
+  channel              Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([userId, createdAt])
+  @@index([channelId, createdAt])
+  @@map("channel_follows")
+}
