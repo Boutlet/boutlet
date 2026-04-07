@@ -1,9 +1,9 @@
 import type { ReactionKind } from '@prisma/client';
 import { AnimateNumber } from 'motion-plus/react';
 import { useState } from 'react';
-import { MdOutlineAddReaction } from 'react-icons/md';
 
 import type { PostReactionOnlyKind, SafePost } from '~/common/types/data.types';
+import Reaction from '~/components/svg/reaction.svg?react';
 import { Button } from '~/components/ui/button';
 import {
   DropdownMenu,
@@ -170,7 +170,7 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
               'w-fit shrink-0 grow-0 gap-1.25 rounded-xl bg-accent/80 px-2.5 text-sm hover:bg-brand/12 dark:bg-accent/40 dark:hover:bg-brand/10',
               {
                 'bg-brand/12 dark:bg-brand/10': myReactionKinds.has(kind),
-                'px-3 text-base': size === 'md',
+                'px-2.75 text-base': size === 'md',
               },
             )}
             onClick={(e) => {
@@ -242,7 +242,13 @@ function ReactionEmoji({
                     e.stopPropagation();
                   }}
                 >
-                  <MdOutlineAddReaction className={cn(iconClassName)} />
+                  <Reaction
+                    className={cn(
+                      'size-4.25!',
+                      { 'size-5!': size === 'md' },
+                      iconClassName,
+                    )}
+                  />
                 </Button>
               )}
             />

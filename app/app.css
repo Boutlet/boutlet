@@ -47,6 +47,18 @@
       transform: scale(1);
     }
   }
+
+  @keyframes bookmark-pop {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.15);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
 }
 
 html,
@@ -374,6 +386,24 @@ body {
       animation: star-pop 0.2s ease-out;
       path {
         fill: currentColor;
+      }
+    }
+  }
+
+  .bookmark-icon-svg {
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transform-origin: center;
+    fill: transparent;
+    path {
+      transition:
+        fill 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+        stroke-width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    &.is-filled {
+      animation: bookmark-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      path {
+        fill: currentColor;
+        stroke-width: 0;
       }
     }
   }

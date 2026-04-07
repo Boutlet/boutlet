@@ -43,6 +43,7 @@ export default function PostCommentAction({ post, onClick, size = 'sm' }: Props)
             >
               <HiOutlineChatBubbleOvalLeft
                 className={cn(size === 'sm' ? 'size-5' : 'size-6')}
+                strokeWidth={1.3}
               />
               {post.commentCount > 0 && (
                 <AnimateNumber

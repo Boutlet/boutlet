@@ -39,7 +39,7 @@ export default function PostShare({ post, size = 'sm' }: Props) {
                   className="rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Share className={cn('size-4', { 'size-4.75': size === 'md' })} />
+                  <Share className={cn('size-4!', { 'size-4.75!': size === 'md' })} />
                 </Button>
               )}
             />

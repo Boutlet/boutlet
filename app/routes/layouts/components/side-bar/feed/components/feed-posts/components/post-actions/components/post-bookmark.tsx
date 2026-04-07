@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { HiMiniBookmark, HiOutlineBookmark } from 'react-icons/hi2';
 
 import type { SafePost } from '~/common/types/data.types';
+import FillBookmark from '~/components/motion/icons/fill-bookmark';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -84,15 +84,12 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
               handleBookmark();
             }}
           >
-            {bookmarked ? (
-              <HiMiniBookmark
-                className={cn('size-4.5', { 'size-5.25': size === 'md' })}
-              />
-            ) : (
-              <HiOutlineBookmark
-                className={cn('size-4.5', { 'size-5.25': size === 'md' })}
-              />
-            )}
+            <FillBookmark
+              isFilled={bookmarked}
+              className={cn('size-4.25', {
+                'relative bottom-[0.5px] size-5': size === 'md',
+              })}
+            />
           </Button>
         )}
       />
