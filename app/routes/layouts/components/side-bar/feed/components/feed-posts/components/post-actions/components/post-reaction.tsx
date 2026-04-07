@@ -1,7 +1,7 @@
 import type { ReactionKind } from '@prisma/client';
-import { motion } from 'motion/react';
+import { motion, useAnimation } from 'motion/react';
 import { AnimateNumber } from 'motion-plus/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { PostReactionOnlyKind, SafePost } from '~/common/types/data.types';
 import Reaction from '~/components/svg/reaction.svg?react';
@@ -96,10 +96,7 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
           } else {
             newReactions[reactionKind] = newReactions[reactionKind] - 1;
           }
-          const sortedReactions = Object.fromEntries(
-            Object.entries(newReactions).sort((a, b) => b[1] - a[1]),
-          ) as Record<string, number>;
-          return sortedReactions;
+          return newReactions;
         });
         setMyReactionKinds((prev) => {
           const newSet = new Set(prev);
@@ -162,52 +159,20 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
   return (
     <div className="flex shrink grow-8">
       <div className="flex flex-wrap gap-1 rounded-lg px-1">
-        {Object.entries(reactions).map(([kind, count]) => (
-          <Button
-            key={kind}
-            size={size}
-            variant="ghost"
-            className={cn(
-              'w-fit shrink-0 grow-0 gap-1.25 rounded-xl bg-accent/80 px-2.5 text-sm hover:bg-brand/12 dark:bg-accent/40 dark:hover:bg-brand/10',
-              {
-                'bg-brand/12 dark:bg-brand/10': myReactionKinds.has(kind),
-                'px-2.75 text-base': size === 'md',
-              },
-            )}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleReaction(kind);
-            }}
-          >
-            <motion.span
-              className="inline-block origin-center" // 중앙 기준으로 커지도록 설정
-              initial={{ scale: 0.68, opacity: 0.5 }} // 시작: 작고 투명하게
-              animate={{ scale: [1.28, 1], opacity: 1 }} // 애니메이션: 1.28배 커졌다가 원래 크기(1)로 돌아옴
-              transition={{
-                type: 'spring', // 스프링 물리 효과 사용
-                stiffness: 340, // 강도 (높을수록 팅~ 하는 느낌이 강함)
-                damping: 10, // 반동 제어 (낮을수록 많이 흔들림)
-              }}
-            >
-              {REACTION_KINDS[kind]}
-            </motion.span>
-            {count > 1 && (
-              <AnimateNumber
-                className={cn('text-xs tracking-tight text-muted-foreground', {
-                  'text-sm': size === 'md',
-                })}
-                transition={{
-                  layout: { duration: 0 },
-                  opacity: { ease: 'linear' },
-                  y: { type: 'spring', visualDuration: 0.4, bounce: 0.2 },
-                }}
-                initial={false}
-              >
-                {count}
-              </AnimateNumber>
-            )}
-          </Button>
-        ))}
+        {Object.entries(reactions).map(([kind, count]) => {
+          const isMine = myReactionKinds.has(kind);
+          return (
+            <ReactionButton
+              key={kind}
+              kind={kind}
+              emoji={REACTION_KINDS[kind]}
+              count={count}
+              isMine={isMine} // 현재 내가 누른 상태인지 전달
+              size={size}
+              onClick={() => handleReaction(kind)} // 클릭 핸들러 전달
+            />
+          );
+        })}
         <ReactionEmoji
           onReaction={handleReaction}
           myReactionKinds={myReactionKinds}
@@ -219,6 +184,85 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
   );
 }
 
+// * 리액션 버튼
+function ReactionButton({
+  kind,
+  emoji,
+  count,
+  isMine,
+  size,
+  onClick,
+}: {
+  kind: string;
+  emoji: string;
+  count: number;
+  isMine: boolean;
+  size: 'sm' | 'md';
+  onClick: () => void;
+}) {
+  const controls = useAnimation();
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    // 초기 렌더링 시에 애니메이션 패스
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (isMine) {
+      controls.start({
+        scale: [0.68, 1.28, 1], // 작았다가 -> 커졌다가 -> 원래 크기로
+        opacity: [0.7, 1, 1],
+        transition: {
+          type: 'spring',
+          stiffness: 340, // 스프링 정도
+          damping: 14, // 반동 제어
+          duration: 0.4,
+        },
+      });
+    }
+  }, [isMine, controls]);
+
+  return (
+    <Button
+      key={kind}
+      size={size}
+      variant="ghost"
+      className={cn(
+        'w-fit shrink-0 grow-0 gap-1.25 rounded-xl bg-accent/80 px-2.5 text-sm hover:bg-brand/12 dark:bg-accent/40 dark:hover:bg-brand/10',
+        {
+          'bg-brand/12 dark:bg-brand/10': isMine,
+          'px-2.75 text-base': size === 'md',
+        },
+      )}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      <motion.span className="inline-block origin-center" animate={controls}>
+        {emoji}
+      </motion.span>
+      {count > 1 && (
+        <AnimateNumber
+          className={cn('text-xs tracking-tight text-muted-foreground', {
+            'text-sm': size === 'md',
+          })}
+          transition={{
+            layout: { duration: 0 },
+            opacity: { ease: 'linear' },
+            y: { type: 'spring', visualDuration: 0.4, bounce: 0.2 },
+          }}
+          initial={false}
+        >
+          {count}
+        </AnimateNumber>
+      )}
+    </Button>
+  );
+}
+
+// * 리액션 선택 드롭다운
 function ReactionEmoji({
   onReaction,
   myReactionKinds,
@@ -298,6 +342,7 @@ function ReactionEmoji({
   );
 }
 
+// * 리액션 선택 버튼
 function EmojiReactionButton({
   emoji,
   reactionKind,
