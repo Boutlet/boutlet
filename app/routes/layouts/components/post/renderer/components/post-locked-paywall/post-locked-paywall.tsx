@@ -102,7 +102,7 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
 
   // ? Debug
   useEffect(() => {
-    console.log('status', status);
+    // console.log('status', status);
   }, [status]);
 
   return (
@@ -112,7 +112,15 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
         className,
       )}
     >
-      <SmoothFadeIn offsetX={16} offsetY={0} skipInitialAnimation replayKey={tab}>
+      <SmoothFadeIn
+        offsetX={16}
+        offsetY={0}
+        opacityDuration={0.2}
+        filterDuration={0.3}
+        moveDuration={0.35}
+        skipInitialAnimation
+        replayKey={tab}
+      >
         {tab === 'preview' &&
           (existThumbnail ? (
             <PaywallThumbnail
