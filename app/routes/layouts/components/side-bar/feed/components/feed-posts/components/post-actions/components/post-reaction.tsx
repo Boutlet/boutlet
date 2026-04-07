@@ -1,4 +1,5 @@
 import type { ReactionKind } from '@prisma/client';
+import { motion } from 'motion/react';
 import { AnimateNumber } from 'motion-plus/react';
 import { useState } from 'react';
 
@@ -178,7 +179,18 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
               handleReaction(kind);
             }}
           >
-            {REACTION_KINDS[kind]}
+            <motion.span
+              className="inline-block origin-center" // 중앙 기준으로 커지도록 설정
+              initial={{ scale: 0.68, opacity: 0.5 }} // 시작: 작고 투명하게
+              animate={{ scale: [1.28, 1], opacity: 1 }} // 애니메이션: 1.28배 커졌다가 원래 크기(1)로 돌아옴
+              transition={{
+                type: 'spring', // 스프링 물리 효과 사용
+                stiffness: 340, // 강도 (높을수록 팅~ 하는 느낌이 강함)
+                damping: 10, // 반동 제어 (낮을수록 많이 흔들림)
+              }}
+            >
+              {REACTION_KINDS[kind]}
+            </motion.span>
             {count > 1 && (
               <AnimateNumber
                 className={cn('text-xs tracking-tight text-muted-foreground', {
@@ -198,6 +210,7 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
         ))}
         <ReactionEmoji
           onReaction={handleReaction}
+          myReactionKinds={myReactionKinds}
           size={size}
           iconClassName={size === 'sm' ? 'size-4.5' : 'size-5.25'}
         />
@@ -208,11 +221,13 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
 
 function ReactionEmoji({
   onReaction,
+  myReactionKinds,
   size = 'sm',
   className,
   iconClassName,
 }: {
   onReaction: (reactionKind: string) => void;
+  myReactionKinds?: Set<string>;
   size?: 'xs' | 'sm' | 'md';
   className?: string;
   iconClassName?: string;
@@ -270,6 +285,7 @@ function ReactionEmoji({
               key={i}
               emoji={emoji}
               reactionKind={kind}
+              selected={myReactionKinds ? myReactionKinds.has(kind) : false}
               onClick={(reactionKind) => {
                 close();
                 onReaction(reactionKind);
@@ -285,10 +301,12 @@ function ReactionEmoji({
 function EmojiReactionButton({
   emoji,
   reactionKind,
+  selected,
   onClick,
 }: {
   emoji: string;
   reactionKind: string;
+  selected?: boolean;
   onClick: (reactionKind: string) => void;
 }) {
   const isDesktop = useDesktopQuery();
@@ -297,7 +315,10 @@ function EmojiReactionButton({
     <Button
       variant="ghost"
       size={isDesktop ? 'icon-fit' : 'icon-lg-fit'}
-      className={isDesktop ? 'text-lg' : 'text-xl'}
+      className={cn('text-lg', {
+        'text-xl hover:bg-secondary dark:hover:bg-accent/90': isDesktop,
+        'bg-accent/90 dark:bg-accent/50': selected,
+      })}
       aria-description={reactionKind}
       onClick={(e) => {
         e.stopPropagation();
