@@ -115,8 +115,8 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
       <SmoothFadeIn
         offsetX={16}
         offsetY={0}
-        opacityDuration={0.2}
-        filterDuration={0.3}
+        opacityDuration={0.15}
+        filterDuration={0.22}
         moveDuration={0.35}
         skipInitialAnimation
         replayKey={tab}
