@@ -8,18 +8,16 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
-export enum FeedTab {
-  POSTS = 'posts',
-  // INSIGHTS = 'insights',
-  // NEWS = 'news',
-}
+export const FEED = 'feed';
 
-type ScrollByTab = Partial<Record<FeedTab, number>>;
+type ScrollByTab = Partial<Record<string, number>>;
 
 // * Feed Store
 interface FeedStore {
-  feedTab: FeedTab;
-  setFeedTab: (value: FeedTab) => void;
+  feedTab: string;
+  setFeedTab: (value: string) => void;
+  replayKey: number;
+  replay: () => void;
 
   // 포스트
   posts: SafePost[]; // 초기 로드된 포스트
@@ -75,9 +73,9 @@ interface FeedStore {
   scrollRef: React.RefObject<HTMLDivElement>;
   setScrollRef: (ref: React.RefObject<HTMLDivElement>) => void;
   listScrollByTab: ScrollByTab;
-  setListScroll: (tab: FeedTab, top: number) => void;
-  getListScroll: (tab: FeedTab) => number;
-  clearListScroll: (tab?: FeedTab) => void;
+  setListScroll: (tab: string, top: number) => void;
+  getListScroll: (tab: string) => number;
+  clearListScroll: (tab?: string) => void;
   shouldRestoreListScroll: boolean;
   requestRestoreListScroll: () => void;
   consumeRestoreListScroll: () => void;
@@ -96,8 +94,10 @@ interface FeedStore {
 }
 
 export const useFeedStore = create<FeedStore>((set, get) => ({
-  feedTab: FeedTab.POSTS,
+  feedTab: FEED,
   setFeedTab: (value) => set({ feedTab: value }),
+  replayKey: 0,
+  replay: () => set((state) => ({ replayKey: state.replayKey + 1 })),
 
   // 포스트
   posts: [],

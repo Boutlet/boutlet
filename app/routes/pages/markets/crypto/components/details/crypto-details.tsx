@@ -28,9 +28,6 @@ import CryptoDesc from './components/crypto-desc';
 import CryptoDexInfo from './components/crypto-dex-info';
 import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
-// import CryptoInsights from './components/crypto-insights';
-import CryptoNews from './components/crypto-news';
-import CryptoResearches from './components/crypto-researches';
 import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
 
@@ -191,7 +188,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
   // * 뉴스
   const [isInitializedNews, setIsInitializedNews] = useState(false);
-  const [cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
+  const [_cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
   const isNewsFetching = useRef(false);
   // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
   const fetchInitialNews = useCallback(async (query: string) => {
@@ -319,8 +316,8 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     // });
     // checkCryptoResearch(query).catch(console.error);
   }, [crypto]);
-  const [isInitializedResearches, setIsInitializedResearches] = useState(false);
-  const [cryptoResearches, setCryptoResearches] = useState<ClientSocial[]>([]);
+  const [_isInitializedResearches, setIsInitializedResearches] = useState(false);
+  const [_cryptoResearches, setCryptoResearches] = useState<ClientSocial[]>([]);
   const isResearchesFetching = useRef(false);
   // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
   const fetchInitialResearches = useCallback(async (query: string) => {
@@ -453,11 +450,11 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         <div ref={contentRef} className="min-w-0">
           <BlurFadeInContent>
             <div className="@container pt-1.5 pb-8">
-              <CryptoResearches
+              {/* <CryptoResearches
                 crypto={crypto}
                 isInitialized={isInitializedResearches}
                 researches={cryptoResearches}
-              />
+              /> */}
             </div>
           </BlurFadeInContent>
         </div>
@@ -474,7 +471,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           {isInitializedNews && (
             <BlurFadeInContent>
               <div className="@container pt-1.5 pb-8">
-                <CryptoNews crypto={crypto} news={cryptoNews} />
+                {/* <CryptoNews crypto={crypto} news={cryptoNews} /> */}
               </div>
             </BlurFadeInContent>
           )}
