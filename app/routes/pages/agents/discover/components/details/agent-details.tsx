@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { BlurFadeIn, BlurFadeInPlayableContent } from '~/components/motion/blur-fade-in';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
@@ -195,22 +195,17 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                   </div>
 
                   {/* 상세정보 탭 내용 */}
-                  <BlurFadeIn>
+                  <SmoothFadeIn offsetX={0} replayKey={store.detailsTab}>
                     <TabsContent
                       value={DetailsTab.OVERVIEW}
                       key={DetailsTab.OVERVIEW}
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInPlayableContent
-                        active={store.detailsTab === DetailsTab.OVERVIEW}
-                        replayKey={replayCountersRef.current[DetailsTab.OVERVIEW] ?? 0}
-                      >
-                        <AgentOverview agent={agent} onTabChange={handleTabChange} />
-                        {agent.description && (
-                          <AgentDesc agent={agent} className="mt-8 block @4xl:hidden" />
-                        )}
-                      </BlurFadeInPlayableContent>
+                      <AgentOverview agent={agent} onTabChange={handleTabChange} />
+                      {agent.description && (
+                        <AgentDesc agent={agent} className="mt-8 block @4xl:hidden" />
+                      )}
                     </TabsContent>
                     <TabsContent
                       value={DetailsTab.SERVICES}
@@ -218,12 +213,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInPlayableContent
-                        active={store.detailsTab === DetailsTab.SERVICES}
-                        replayKey={replayCountersRef.current[DetailsTab.SERVICES] ?? 0}
-                      >
-                        <AgentServices agent={agent} />
-                      </BlurFadeInPlayableContent>
+                      <AgentServices agent={agent} />
                     </TabsContent>
                     <TabsContent
                       value={DetailsTab.REVIEWS}
@@ -231,12 +221,7 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInPlayableContent
-                        active={store.detailsTab === DetailsTab.REVIEWS}
-                        replayKey={replayCountersRef.current[DetailsTab.REVIEWS] ?? 0}
-                      >
-                        <AgentReviews agent={agent} />
-                      </BlurFadeInPlayableContent>
+                      <AgentReviews agent={agent} />
                     </TabsContent>
                     <TabsContent
                       value={DetailsTab.METADATA}
@@ -244,14 +229,9 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                       className="pb-8"
                       keepMounted
                     >
-                      <BlurFadeInPlayableContent
-                        active={store.detailsTab === DetailsTab.METADATA}
-                        replayKey={replayCountersRef.current[DetailsTab.METADATA] ?? 0}
-                      >
-                        <AgentMetadata agent={agent} />
-                      </BlurFadeInPlayableContent>
+                      <AgentMetadata agent={agent} />
                     </TabsContent>
-                  </BlurFadeIn>
+                  </SmoothFadeIn>
                 </Tabs>
               </div>
             </ScrollArea>

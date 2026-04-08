@@ -167,9 +167,9 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
               kind={kind}
               emoji={REACTION_KINDS[kind]}
               count={count}
-              isMine={isMine} // 현재 내가 누른 상태인지 전달
+              isMine={isMine}
               size={size}
-              onClick={() => handleReaction(kind)} // 클릭 핸들러 전달
+              onClick={() => handleReaction(kind)}
             />
           );
         })}
@@ -185,13 +185,14 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
 }
 
 // * 리액션 버튼
-function ReactionButton({
+export function ReactionButton({
   kind,
   emoji,
   count,
   isMine,
   size,
   onClick,
+  className,
 }: {
   kind: string;
   emoji: string;
@@ -199,6 +200,7 @@ function ReactionButton({
   isMine: boolean;
   size: 'sm' | 'md';
   onClick: () => void;
+  className?: string;
 }) {
   const controls = useAnimation();
   const isFirstRender = useRef(true);
@@ -234,6 +236,7 @@ function ReactionButton({
           'bg-brand/12 dark:bg-brand/10': isMine,
           'px-2.75 text-base': size === 'md',
         },
+        className,
       )}
       onClick={(e) => {
         e.stopPropagation();
@@ -263,7 +266,7 @@ function ReactionButton({
 }
 
 // * 리액션 선택 드롭다운
-function ReactionEmoji({
+export function ReactionEmoji({
   onReaction,
   myReactionKinds,
   size = 'sm',
@@ -343,7 +346,7 @@ function ReactionEmoji({
 }
 
 // * 리액션 선택 버튼
-function EmojiReactionButton({
+export function EmojiReactionButton({
   emoji,
   reactionKind,
   selected,
