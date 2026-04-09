@@ -1,12 +1,15 @@
 import { type LoaderFunctionArgs } from 'react-router';
 
+import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
 // import { NOTIFICATIONS_PAGE_SIZE } from '~/common/config';
 // import { OrderBy, SocialType } from '~/common/constants';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
+import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
+import { CRYPTO_NEWS_SLUG } from '~/stores/use-side-bar-store';
 
 import { parseSearchParams } from '../lib/utils';
-import { themeCookie } from '../services/cookies/cookie.service';
+import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
 // import { languageCookie } from '../services/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
 import { findPostDetails } from '../services/posts/post-details.service';
@@ -24,15 +27,17 @@ import { searchPostsList } from '../services/posts/posts-list.service';
 // } from '../services/users/notifications.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { post, agent } = parseSearchParams<{
-    post?: string;
+  const { post, agent, news } = parseSearchParams<{
     agent?: string;
+    post?: string;
+    news?: string;
   }>(request.url);
-  // const { language } = await languageCookie(request);
-  const [userId, { theme }] = await Promise.all([
+  const [userId, { theme }, { sideBar }] = await Promise.all([
     userIdFromSession(request),
     themeCookie(request),
+    sideBarCookie(request),
   ]);
+
   // const posts = searchSocials({
   //   types: [SocialType.POST],
   //   lang: language,
@@ -67,8 +72,12 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     post
       ? findPostDetails({ postId: post, userId, theme })
       : (null as ReturnType<typeof findPostDetails>),
+    news ? fetchNews(news) : (null as ReturnType<typeof fetchNews>),
   ] as const;
-  const [fetchedAgent, postDetails] = await Promise.all(promises);
+  const [fetchedAgent, postDetails, newsDetails] = await Promise.all(promises);
+
+  // const news = await fetchNewsList({});
+  // console.log('news', news);
 
   return {
     agent: fetchedAgent || null,
@@ -79,9 +88,18 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     posts: searchPostsList({
       userId,
       theme,
-      orderBy: 'desc',
+      orderBy: OrderBy.DESC,
       limit: 40,
     }).then((data) => toSafeJson(data)),
+
+    newsDetails: newsDetails || null,
+    newsList: sideBar?.feedTabs?.includes(CRYPTO_NEWS_SLUG)
+      ? fetchNewsList({
+          orderBy: OrderBy.DESC,
+          limit: 40,
+        }).then((data) => toSafeJson(data))
+      : null,
+
     // insights,
     // news,
     // notifications,

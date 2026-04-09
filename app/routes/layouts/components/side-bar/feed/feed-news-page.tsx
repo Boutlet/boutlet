@@ -1,0 +1,63 @@
+import { IoArrowBackOutline } from 'react-icons/io5';
+
+import { Button } from '~/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
+import useQueries from '~/hooks/use-queries';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
+
+import FeedHeader from './components/feed-header';
+import FeedNewsDetails from './components/feed-news/feed-news-details';
+
+interface Props {
+  scrollRef: React.RefObject<HTMLDivElement>;
+  scrolled: boolean;
+  className?: string;
+}
+
+export default function FeedNewsPage({ scrollRef, scrolled, className }: Props) {
+  const { t } = useRootLoaderData();
+  const { newsDetails, setNewsDetails } = useCryptoNewsStore();
+  const [, setQueries] = useQueries<{ news?: string }>();
+  const handleBack = () => {
+    setQueries(() => {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('news');
+      return params;
+    });
+    setNewsDetails(null);
+  };
+
+  return (
+    <div className={className}>
+      <FeedHeader scrolled={scrolled} className="bg-background">
+        <div className="flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger>
+              <Button
+                variant="ghost"
+                size="icon-fit"
+                onClick={handleBack}
+                className="text-foreground/40"
+              >
+                <IoArrowBackOutline />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t.sideBar.feed.goBack}</TooltipContent>
+          </Tooltip>
+        </div>
+        {/* 가운데 */}
+        {newsDetails?.title && (
+          <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 overflow-hidden text-start">
+            <div className="min-w-0">
+              <h1 className="max-h-8.5 max-w-55 truncate text-xs tracking-tight text-muted-foreground @md:max-w-60 @lg:max-w-72 @xl:max-w-88 @2xl:max-w-md @3xl:max-w-lg">
+                {newsDetails.title}
+              </h1>
+            </div>
+          </div>
+        )}
+      </FeedHeader>
+      <FeedNewsDetails scrollRef={scrollRef} />
+    </div>
+  );
+}

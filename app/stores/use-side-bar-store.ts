@@ -16,14 +16,15 @@ export enum SideBarTab {
   PROFILE = 'profile',
 }
 
-export enum FeedTab {
-  POSTS = 'posts',
-  INSIGHTS = 'insights',
-  NEWS = 'news',
-}
+export const CRYPTO_NEWS_SLUG = 'crypto-news';
 
 export const debouncedFetchSideBar = debounce(
-  async (payload: { position?: SideBarPosition; tab?: SideBarTab; width?: number }) => {
+  async (payload: {
+    position?: SideBarPosition;
+    tab?: SideBarTab;
+    width?: number;
+    feedTabs?: string[];
+  }) => {
     try {
       return await fetch('/api/side-bar', {
         method: 'POST',

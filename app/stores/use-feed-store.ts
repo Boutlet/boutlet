@@ -8,12 +8,21 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
+import { debouncedFetchSideBar } from './use-side-bar-store';
+
 export const FEED = 'feed';
 
 type ScrollByTab = Partial<Record<string, number>>;
 
 // * Feed Store
 interface FeedStore {
+  // 피드 탭
+  feedTabs: string[];
+  setFeedTabs: (value: string[], fetch?: boolean) => void;
+  addFeedTab: (value: string, fetch?: boolean) => void;
+  removeFeedTab: (value: string, fetch?: boolean) => void;
+
+  // 선택된 피드 탭
   feedTab: string;
   setFeedTab: (value: string) => void;
   replayKey: number;
@@ -94,6 +103,30 @@ interface FeedStore {
 }
 
 export const useFeedStore = create<FeedStore>((set, get) => ({
+  // 피드 탭
+  feedTabs: [],
+  setFeedTabs: (value, fetch = true) =>
+    set(() => {
+      const uniqueTabs = Array.from(new Set(value));
+      if (fetch) debouncedFetchSideBar({ feedTabs: uniqueTabs });
+      return { feedTabs: uniqueTabs };
+    }),
+  addFeedTab: (value, fetch = true) =>
+    set((state) => {
+      const updatedTabs = state.feedTabs.includes(value)
+        ? state.feedTabs
+        : [...state.feedTabs, value];
+      if (fetch) debouncedFetchSideBar({ feedTabs: updatedTabs });
+      return { feedTabs: updatedTabs };
+    }),
+  removeFeedTab: (value, fetch = true) =>
+    set((state) => {
+      const updatedTabs = state.feedTabs.filter((tab) => tab !== value);
+      if (fetch) debouncedFetchSideBar({ feedTabs: updatedTabs });
+      return { feedTabs: updatedTabs };
+    }),
+
+  // 선택된 피드 탭
   feedTab: FEED,
   setFeedTab: (value) => set({ feedTab: value }),
   replayKey: 0,

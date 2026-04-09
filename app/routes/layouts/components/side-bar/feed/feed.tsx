@@ -3,13 +3,16 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { cn } from '~/lib/utils';
+import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
 import { useFeedStore } from '~/stores/use-feed-store';
 
+import FeedNewsPage from './feed-news-page';
 import FeedPostPage from './feed-post-page';
 import FeedTabPage from './feed-tab-page';
 
 export default memo(function Feed() {
   const { feedTab, replayKey, replay, post, setScrollRef } = useFeedStore();
+  const { newsDetails } = useCryptoNewsStore();
 
   // * 스크롤
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -34,7 +37,7 @@ export default memo(function Feed() {
   useLayoutEffect(() => {
     replay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post, feedTab]);
+  }, [feedTab, post, newsDetails]);
 
   return (
     <div
@@ -63,6 +66,8 @@ export default memo(function Feed() {
           {post ? (
             // * 포스트 상세
             <FeedPostPage scrollRef={scrollRef} scrolled={scrolled} />
+          ) : newsDetails ? (
+            <FeedNewsPage scrollRef={scrollRef} scrolled={scrolled} />
           ) : (
             // * 탭형 피드, 채널
             <FeedTabPage scrollRef={scrollRef} scrolled={scrolled} />
