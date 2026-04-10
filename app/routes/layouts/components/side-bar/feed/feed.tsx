@@ -11,7 +11,7 @@ import FeedPostPage from './feed-post-page';
 import FeedTabPage from './feed-tab-page';
 
 export default memo(function Feed() {
-  const { feedTab, replayKey, replay, post, setScrollRef } = useFeedStore();
+  const { replayKey, replay, post, setScrollRef } = useFeedStore();
   const { newsDetails } = useCryptoNewsStore();
 
   // * 스크롤
@@ -37,7 +37,7 @@ export default memo(function Feed() {
   useLayoutEffect(() => {
     replay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feedTab, post, newsDetails]);
+  }, [post, newsDetails]);
 
   return (
     <div

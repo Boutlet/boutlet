@@ -1,5 +1,6 @@
 import { FiPlus } from 'react-icons/fi';
 
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import PenPost from '~/components/svg/pen-post.svg?react';
 import { Button } from '~/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -79,12 +80,14 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
       </FeedHeader>
 
       {/* 탭 내용 */}
-      <TabsContent value={FEED}>
-        <FeedPosts scrollRef={scrollRef} />
-      </TabsContent>
-      <TabsContent value={CRYPTO_NEWS_SLUG}>
-        <FeedNews scrollRef={scrollRef} />
-      </TabsContent>
+      <SmoothFadeIn replayKey={feedTab}>
+        <TabsContent value={FEED}>
+          <FeedPosts scrollRef={scrollRef} />
+        </TabsContent>
+        <TabsContent value={CRYPTO_NEWS_SLUG}>
+          <FeedNews scrollRef={scrollRef} />
+        </TabsContent>
+      </SmoothFadeIn>
     </Tabs>
   );
 }
