@@ -34,7 +34,6 @@ model UserFile {
   deletedAt         DateTime?             @db.Timestamptz(6)
   extra             Json?
   avatars           Avatar[]
-  channelAvatars    Channel[]             @relation("ChannelAvatarFile")
   channelCovers     Channel[]             @relation("ChannelCoverFile")
   paywallThumbnails PostPaywall[]         @relation("PostPaywallThumbnailFile")
   postThumbnails    Post[]                @relation("PostThumbnailFile")

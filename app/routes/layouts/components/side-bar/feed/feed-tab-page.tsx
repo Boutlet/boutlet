@@ -1,5 +1,3 @@
-import { FiPlus } from 'react-icons/fi';
-
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import PenPost from '~/components/svg/pen-post.svg?react';
 import { Button } from '~/components/ui/button';
@@ -8,6 +6,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
 import { CRYPTO_NEWS_SLUG, useSideBarStore } from '~/stores/use-side-bar-store';
 
+import FeedChannelSheet from './components/feed-channel-sheet/feed-channel-sheet';
 import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news/feed-news';
 import FeedPosts from './components/feed-posts/feed-posts';
@@ -19,13 +18,8 @@ interface Props {
 
 export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   const { t, user } = useRootLoaderData();
-  const { feedTabs, addFeedTab, feedTab, setFeedTab } = useFeedStore();
+  const { feedTabs, feedTab, setFeedTab } = useFeedStore();
   const { setLoginOpen, setWritePostOpen } = useSideBarStore();
-
-  // * 피드 탭 추가
-  const handleAddFeedTab = () => {
-    addFeedTab('crypto-news');
-  };
 
   // * 피드 작성 다이얼로그
   const handleNoteDialogOpen = () => {
@@ -53,14 +47,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
           ))}
 
           {/* 피드 탭 추가 버튼 */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleAddFeedTab}
-            className="rounded-full text-muted-foreground"
-          >
-            <FiPlus className="size-4.25" />
-          </Button>
+          <FeedChannelSheet />
         </TabsList>
 
         {/* 우측 기능 버튼 */}

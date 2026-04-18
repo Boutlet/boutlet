@@ -60,7 +60,7 @@ const TradingViewWidget = ({ exchange, exchangeType, pair, theme = 'light' }: Pr
   }, []);
 
   return (
-    <div className="relative h-[540px] w-full rounded md:h-full">
+    <div className="relative h-135 w-full rounded md:h-full">
       <div
         className="tradingview-widget-container"
         ref={container}
@@ -82,7 +82,7 @@ const TradingViewWidget = ({ exchange, exchangeType, pair, theme = 'light' }: Pr
       </div>
       <button
         onClick={() => fullscreen(container.current)}
-        className="absolute top-[6px] right-[40px] z-100 hidden h-[28px] w-[28px] rounded-sm p-[2px] hover:bg-muted-foreground/10 md:block"
+        className="absolute top-1.5 right-10 z-100 hidden h-7 w-7 rounded-sm p-0.5 hover:bg-muted-foreground/10 md:block"
       >
         <Maximize />
       </button>

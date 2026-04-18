@@ -7,6 +7,7 @@ import {
   agentsDiscoverPageLoaderSchema,
 } from '~/.server/schemas/agents';
 import { OrderBy } from '~/common/constants';
+import { withRetry } from '~/lib/fetch';
 import {
   fetchErc8004Agent,
   fetchErc8004AgentsList,
@@ -32,15 +33,20 @@ export const AgentsDiscoverPageLoader = async ({ request }: LoaderFunctionArgs) 
   if (details && !itemDetails) {
     return redirect('/agents/discover?orderBy=platform-score');
   }
+
   return {
     t,
-    erc8004Agents: fetchErc8004AgentsList({
-      orderBy: orderByValue,
-      network: networks,
-      group,
-      keyword,
-      limit: 60,
-    }),
+    erc8004Agents: withRetry(
+      () =>
+        fetchErc8004AgentsList({
+          orderBy: orderByValue,
+          network: networks,
+          group,
+          keyword,
+          limit: 60,
+        }),
+      { retries: 5 },
+    ),
     details: itemDetails,
   };
 };

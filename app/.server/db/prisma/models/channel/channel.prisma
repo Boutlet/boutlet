@@ -14,7 +14,6 @@ model Channel {
   categories           String[]             @db.VarChar(50)
   tags                 String[]             @db.VarChar(50)
   primaryOwnerId       String?              @db.VarChar(32)
-  avatarFileId         String?              @db.VarChar(32)
   coverFileId          String?              @db.VarChar(32)
   isVerified           Boolean              @default(false)
   isOfficial           Boolean              @default(false)
@@ -34,12 +33,15 @@ model Channel {
   deletedAt            DateTime?            @db.Timestamptz(6)
   deletedBy            String?              @db.VarChar(32)
   extra                Json?
+  linkOnly             Boolean              @default(false)
+  currentAvatarId      String?              @unique @db.VarChar(32)
+  avatars              Avatar[]             @relation("ChannelAvatars")
   events               ChannelEvent[]
   followers            ChannelFollow[]
   members              ChannelMember[]
   requests             ChannelRequest[]
-  avatarFile           UserFile?            @relation("ChannelAvatarFile", fields: [avatarFileId], references: [id])
   coverFile            UserFile?            @relation("ChannelCoverFile", fields: [coverFileId], references: [id])
+  currentAvatar        Avatar?              @relation("ChannelCurrentAvatar", fields: [currentAvatarId], references: [id])
   primaryOwner         User?                @relation("ChannelPrimaryOwner", fields: [primaryOwnerId], references: [id])
   posts                Post[]
 
@@ -69,6 +71,7 @@ enum ChannelVisibility {
   PUBLIC
   UNLISTED
   PRIVATE
+  SYSTEM
 }
 
 enum ChannelJoinPolicy {

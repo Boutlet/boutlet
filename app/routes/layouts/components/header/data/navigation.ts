@@ -9,7 +9,7 @@ interface NavigationMenuItem {
 
 export const NAVIGATION_MENU: NavigationMenuItem[] = [
   {
-    name: 'agents',
+    name: 'warehouse',
     children: [
       {
         name: 'aiAgents',
@@ -19,19 +19,6 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         },
         desc: 'aiAgentsDesc',
       },
-      // {
-      //   name: 'bazaar',
-      //   to: '/store/bazaar',
-      //   // query: {
-      //   //   orderBy: 'volume',
-      //   // },
-      //   desc: 'bazaarDesc',
-      // },
-    ],
-  },
-  {
-    name: 'markets',
-    children: [
       {
         name: 'crypto',
         to: '/markets/crypto',
@@ -40,14 +27,6 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         },
         desc: 'cryptoDesc',
       },
-      // {
-      //   name: 'collectibles',
-      //   to: '/collectibles/nfts',
-      //   query: {
-      //     orderBy: 'trending',
-      //   },
-      //   desc: 'discoverDesc',
-      // },
       {
         name: 'collections',
         to: '/collectibles/collections',

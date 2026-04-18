@@ -123,3 +123,30 @@ export function withTimeoutSignal(timeoutMs: number, signal?: AbortSignal) {
 
   return { signal: controller.signal, cancel };
 }
+
+// * 재시도 로직 유틸리티
+type RetryOptions = {
+  retries?: number; // 최대 재시도 횟수
+};
+
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  options?: RetryOptions & {
+    shouldRetry?: (err: unknown) => boolean;
+  },
+): Promise<T> {
+  const maxRetries = options?.retries ?? 10;
+  const shouldRetry = options?.shouldRetry ?? (() => true);
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (!shouldRetry(err) || attempt === maxRetries - 1) {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
+}

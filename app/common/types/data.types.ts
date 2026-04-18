@@ -8,6 +8,8 @@ import type {
   UserKind,
 } from '@prisma/client';
 
+import type { RenderFileCache } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+
 import type { PaywallOption } from './post-blocks-v1.types';
 import type { AvatarRenderCache } from './render-cache.types';
 import type { ToSafeJson } from './serialize.types';
@@ -97,4 +99,34 @@ export type PaywallPurchasePreview = {
   payTo: string;
   txHash: string | null;
   createdAt: string;
+};
+
+// * Channel
+export type ChannelPreview = {
+  id: string;
+  slug: string;
+  name: string;
+  shortDescription: string | null;
+  description: string | null;
+  kind: string;
+  visibility: string;
+  joinPolicy: string;
+  postingPolicy: string;
+  topic: string;
+  categories: string[];
+  tags: string[];
+  currentAvatar: {
+    renderCache: AvatarRenderCache | null;
+  } | null;
+  coverFile: {
+    renderCache: RenderFileCache | null;
+  } | null;
+  memberCount: number;
+  postCount: number;
+  trendingScore: number | null;
+  trendingCalculatedAt: string | null;
+  trendingVersion: number | null;
+  lastPostedAt: string | null;
+  createdAt: string;
+  recentPostCount: number;
 };

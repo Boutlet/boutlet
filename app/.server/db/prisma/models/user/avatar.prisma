@@ -1,25 +1,28 @@
 model Avatar {
-  id             String       @id @default(cuid()) @db.VarChar(32)
-  userId         String       @db.VarChar(32)
-  fileId         String       @db.VarChar(32)
-  kind           AvatarKind   @default(UPLOADED)
-  status         AvatarStatus @default(PENDING)
-  label          String?      @db.VarChar(100)
-  cropX          Int?
-  cropY          Int?
-  cropWidth      Int?
-  cropHeight     Int?
-  isDefault      Boolean      @default(false)
-  isPublic       Boolean      @default(true)
-  readyAt        DateTime?    @db.Timestamptz(6)
-  renderCache    Json?
-  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
-  deletedAt      DateTime?    @db.Timestamptz(6)
-  extra          Json?
-  file           UserFile     @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  user           User         @relation("UserAvatars", fields: [userId], references: [id], onDelete: Cascade)
-  currentForUser User?        @relation("UserCurrentAvatar")
+  id                String       @id @default(cuid()) @db.VarChar(32)
+  userId            String?      @db.VarChar(32)
+  fileId            String       @db.VarChar(32)
+  kind              AvatarKind   @default(UPLOADED)
+  status            AvatarStatus @default(PENDING)
+  label             String?      @db.VarChar(100)
+  cropX             Int?
+  cropY             Int?
+  cropWidth         Int?
+  cropHeight        Int?
+  isDefault         Boolean      @default(false)
+  isPublic          Boolean      @default(true)
+  readyAt           DateTime?    @db.Timestamptz(6)
+  renderCache       Json?
+  createdAt         DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(6)
+  deletedAt         DateTime?    @db.Timestamptz(6)
+  extra             Json?
+  channelId         String?      @db.VarChar(32)
+  channel           Channel?     @relation("ChannelAvatars", fields: [channelId], references: [id], onDelete: Cascade)
+  file              UserFile     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  user              User?        @relation("UserAvatars", fields: [userId], references: [id], onDelete: Cascade)
+  currentForChannel Channel?     @relation("ChannelCurrentAvatar")
+  currentForUser    User?        @relation("UserCurrentAvatar")
 
   @@index([userId, createdAt])
   @@index([fileId])
