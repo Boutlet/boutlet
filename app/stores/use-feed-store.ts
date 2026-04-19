@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { SafePost } from '~/common/types/data.types';
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
@@ -8,19 +8,17 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
-import { debouncedFetchSideBar } from './use-side-bar-store';
-
 export const FEED = 'feed';
 
 type ScrollByTab = Partial<Record<string, number>>;
 
 // * Feed Store
 interface FeedStore {
-  // 피드 탭
-  feedTabs: string[];
-  setFeedTabs: (value: string[], fetch?: boolean) => void;
-  addFeedTab: (value: string, fetch?: boolean) => void;
-  removeFeedTab: (value: string, fetch?: boolean) => void;
+  // 피드 탭 채널 리스트
+  feedChannels: ChannelPreview[];
+  setFeedChannels: (value: ChannelPreview[]) => void;
+  addFeedChannel: (value: ChannelPreview) => void;
+  removeFeedChannel: (value: string) => void;
 
   // 선택된 피드 탭
   feedTab: string;
@@ -103,28 +101,17 @@ interface FeedStore {
 }
 
 export const useFeedStore = create<FeedStore>((set, get) => ({
-  // 피드 탭
-  feedTabs: [],
-  setFeedTabs: (value, fetch = true) =>
-    set(() => {
-      const uniqueTabs = Array.from(new Set(value));
-      if (fetch) debouncedFetchSideBar({ feedTabs: uniqueTabs });
-      return { feedTabs: uniqueTabs };
-    }),
-  addFeedTab: (value, fetch = true) =>
-    set((state) => {
-      const updatedTabs = state.feedTabs.includes(value)
-        ? state.feedTabs
-        : [...state.feedTabs, value];
-      if (fetch) debouncedFetchSideBar({ feedTabs: updatedTabs });
-      return { feedTabs: updatedTabs };
-    }),
-  removeFeedTab: (value, fetch = true) =>
-    set((state) => {
-      const updatedTabs = state.feedTabs.filter((tab) => tab !== value);
-      if (fetch) debouncedFetchSideBar({ feedTabs: updatedTabs });
-      return { feedTabs: updatedTabs };
-    }),
+  // 피드 탭 채널 리스트
+  feedChannels: [],
+  setFeedChannels: (value) => set({ feedChannels: value }),
+  addFeedChannel: (value) =>
+    set((state) => ({
+      feedChannels: [...state.feedChannels, value],
+    })),
+  removeFeedChannel: (value) =>
+    set((state) => ({
+      feedChannels: state.feedChannels.filter((channel) => channel.id !== value),
+    })),
 
   // 선택된 피드 탭
   feedTab: FEED,

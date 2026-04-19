@@ -4,9 +4,10 @@ import type { ChannelPreview } from '~/common/types/data.types';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
-// import useRootLoaderData from '~/hooks/use-root-loader-data';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import { CHANNEL_GROUPS } from '../data/channel-groups';
 import ChannelGroupItem from './channel-group-item';
@@ -20,11 +21,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-export default function ChannelSheetContent({
-  open,
-  onOpenChange: _onOpenChange,
-}: Props) {
-  // const { t } = useRootLoaderData();
+export default function ChannelSheetContent({ open, onOpenChange }: Props) {
+  const { t } = useRootLoaderData();
   const [text, setText] = useState('');
   //   const debounced = useDebounce(text, 300);
 
@@ -50,6 +48,13 @@ export default function ChannelSheetContent({
       .finally(() => {
         setIsLoading(false);
       });
+  };
+
+  const { addFeedChannel, setFeedTab } = useFeedStore();
+  const handleClickChannel = (channel: ChannelPreview) => {
+    addFeedChannel(channel);
+    setFeedTab(channel.id);
+    onOpenChange(false);
   };
 
   // * 오픈시 로드
@@ -82,9 +87,9 @@ export default function ChannelSheetContent({
   return (
     <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-140!">
       <div>
-        <SheetTitle>채널 추가</SheetTitle>
+        <SheetTitle>{t.sideBar.feed.tabSheet.title}</SheetTitle>
         <SheetDescription className="hidden t:block">
-          피드 탭에 추가할 채널을 선택하세요.
+          {t.sideBar.feed.tabSheet.description}
         </SheetDescription>
       </div>
       <div className="flex gap-2">
@@ -126,7 +131,11 @@ export default function ChannelSheetContent({
       >
         <div className="flex flex-col gap-3">
           {channels.map((channel) => (
-            <ChannelItem key={channel.id} channel={channel} onClick={() => {}} />
+            <ChannelItem
+              key={channel.id}
+              channel={channel}
+              onClick={handleClickChannel}
+            />
           ))}
           {/* {(isFetching || isMoreFetching) && (
             <div className="flex gap-3 bg-muted/80">

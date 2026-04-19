@@ -17,6 +17,9 @@ model Comment {
   createdAt       DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
   extra           Json?
+  contentI18n     Json?
+  lang            PostLang          @default(UNKNOWN)
+  langDetails     Json?
   flags           CommentFlag[]
   mentions        CommentMention[]
   reactions       CommentReaction[]

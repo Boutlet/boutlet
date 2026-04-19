@@ -1,6 +1,6 @@
 import { Button } from '~/components/ui/button';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-// import useDiscoverLoaderData from '~/routes/pages/collectibles/discover/hooks/use-discover-loader-data';
 
 interface Props {
   group: string;
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function ChannelGroupItem({ group, selected, onClick }: Props) {
-  // const { t } = useDiscoverLoaderData();
+  const { t } = useRootLoaderData();
 
   return (
     <Button
@@ -19,7 +19,9 @@ export default function ChannelGroupItem({ group, selected, onClick }: Props) {
       })}
       onClick={onClick}
     >
-      <p className="truncate overflow-hidden whitespace-nowrap">{group}</p>
+      <p className="truncate overflow-hidden whitespace-nowrap">
+        {t.sideBar.feed.tabSheet.categories[group]}
+      </p>
     </Button>
   );
 }

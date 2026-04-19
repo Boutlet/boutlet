@@ -1,7 +1,14 @@
+import { XIcon } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
+import FeedThin from '~/components/svg/feed-thin.svg?react';
 import PenPost from '~/components/svg/pen-post.svg?react';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
+import { DragScroll } from '~/components/ui/drag-scroll';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
 import { CRYPTO_NEWS_SLUG, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -18,8 +25,9 @@ interface Props {
 
 export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   const { t, user } = useRootLoaderData();
-  const { feedTabs, feedTab, setFeedTab } = useFeedStore();
+  const { feedChannels, removeFeedChannel, feedTab, setFeedTab } = useFeedStore();
   const { setLoginOpen, setWritePostOpen } = useSideBarStore();
+  const [language] = useLanguage();
 
   // * 피드 작성 다이얼로그
   const handleNoteDialogOpen = () => {
@@ -27,28 +35,105 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
     setWritePostOpen(true);
   };
 
-  return (
-    <Tabs value={feedTab} onValueChange={setFeedTab} variant="underline">
-      <FeedHeader scrolled={scrolled} className="bg-input">
-        {/* 탭 리스트 */}
-        <TabsList
-          className="h-12"
-          indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
-        >
-          {/* 기본 피드 탭 */}
-          <TabsTrigger value="feed" className="h-12 px-4">
-            {t.sideBar.feed.tabs.feed}
-          </TabsTrigger>
-          {feedTabs.map((tab) => (
-            <TabsTrigger key={tab} value={tab} className="h-12 px-4">
-              {/* {tab} */}
-              Crypto News
-            </TabsTrigger>
-          ))}
+  // * 탭 채널 제거
+  const handleRemoveChannel = (channelId: string) => {
+    removeFeedChannel(channelId);
+    if (feedTab === channelId) {
+      setFeedTab(FEED);
+    }
+  };
 
-          {/* 피드 탭 추가 버튼 */}
-          <FeedChannelSheet />
-        </TabsList>
+  // * 탭 스크롤 위치 조정
+  const tabScrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const container = tabScrollRef.current;
+    if (!container) return;
+    const activeTab = container.querySelector<HTMLElement>(
+      '[role="tab"][aria-selected="true"]',
+    );
+    if (!activeTab) return;
+    activeTab.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }, [feedTab]);
+
+  return (
+    <Tabs
+      value={feedTab}
+      onValueChange={setFeedTab}
+      variant="underline"
+      className="w-full"
+    >
+      <FeedHeader scrolled={scrolled} className="justify-start overflow-hidden bg-input">
+        {/* 탭 리스트 */}
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <DragScroll
+            ref={tabScrollRef}
+            showScrollbar={false}
+            showEdgeFade
+            className="h-12 w-full"
+            containerClassName="min-w-max items-center gap-1"
+          >
+            <TabsList
+              className="h-12 w-max min-w-max shrink-0 flex-nowrap p-0"
+              indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+            >
+              <TabsTrigger value={FEED} className="h-12 shrink-0 px-2">
+                <div className="flex items-center gap-1.5">
+                  <FeedThin className="size-5" />
+                  {t.sideBar.feed.tabs.feed}
+                </div>
+              </TabsTrigger>
+
+              {feedChannels.map((channel) => (
+                <TabsTrigger
+                  key={channel.id}
+                  value={channel.id}
+                  className="h-12 shrink-0 px-2"
+                >
+                  <div className="flex max-w-40 min-w-30 items-center gap-0.5">
+                    {channel.currentAvatar?.renderCache && (
+                      <Avatar
+                        src={
+                          channel.currentAvatar?.renderCache?.derivatives?.sm?.url ||
+                          channel.currentAvatar?.renderCache?.original?.url
+                        }
+                        fallback={
+                          channel.currentAvatar?.renderCache?.original?.blurhash ? (
+                            <AvatarBlurhash
+                              hash={channel.currentAvatar.renderCache.original.blurhash}
+                            />
+                          ) : (
+                            channel.name.substring(0, 2)
+                          )
+                        }
+                        className="mr-1.5 size-5 rounded-md"
+                      />
+                    )}
+                    <span className="grow truncate text-left">
+                      {channel.nameI18n[language] || channel.name}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs-fit"
+                      className="text-muted-foreground"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemoveChannel(channel.id);
+                      }}
+                    >
+                      <XIcon className="size-3.5" />
+                    </Button>
+                  </div>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+
+            <FeedChannelSheet />
+          </DragScroll>
+        </div>
 
         {/* 우측 기능 버튼 */}
         <div className="ml-auto flex items-center gap-2">

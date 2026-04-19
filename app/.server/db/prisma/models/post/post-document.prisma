@@ -9,6 +9,7 @@ model PostDocument {
   createdAt         DateTime @default(now()) @db.Timestamptz(6)
   updatedAt         DateTime @updatedAt @db.Timestamptz(6)
   extra             Json?
+  i18nByBlockId     Json?
   post              Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@map("post_documents")

@@ -32,6 +32,11 @@ export type UserPreview = {
   currentAvatar: AvatarOnlyCache | null;
 };
 
+// * 다국어 객체 타입
+export type I18n = {
+  [languageCode: string]: string;
+};
+
 // * Post
 export type SafePost = ToSafeJson<
   Post & {
@@ -106,8 +111,11 @@ export type ChannelPreview = {
   id: string;
   slug: string;
   name: string;
+  nameI18n: I18n | null;
   shortDescription: string | null;
+  shortDescriptionI18n: I18n | null;
   description: string | null;
+  descriptionI18n: I18n | null;
   kind: string;
   visibility: string;
   joinPolicy: string;

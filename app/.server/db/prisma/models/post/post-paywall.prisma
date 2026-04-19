@@ -20,6 +20,7 @@ model PostPaywall {
   createdAt          DateTime              @default(now()) @db.Timestamptz(6)
   updatedAt          DateTime              @updatedAt @db.Timestamptz(6)
   extra              Json?
+  i18nByBlockId      Json?
   accesses           PostPaywallAccess[]
   options            PostPaywallOption[]
   purchases          PostPaywallPurchase[]
