@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
 
 import type { ChannelPreview } from '~/common/types/data.types';
+import { DragScroll } from '~/components/ui/drag-scroll';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
@@ -79,6 +80,20 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     }
   }, [open]);
 
+  // * 탭 스크롤 위치 조정
+  const tabScrollRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const container = tabScrollRef.current;
+    if (!container) return;
+    const activeTab = container.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!activeTab) return;
+    activeTab.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }, [selectedGroup]);
+
   // ? Debug
   useEffect(() => {
     console.log('channels', channels);
@@ -99,8 +114,13 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
           placeholder="채널 검색"
         />
       </div>
-      <ScrollArea orientation="horizontal" className="h-13 w-full pb-1">
-        <div className="flex gap-2">
+      <div className="h-13 min-w-0 overflow-hidden">
+        <DragScroll
+          ref={tabScrollRef}
+          showScrollbar={false}
+          showEdgeFade
+          containerClassName="min-w-max items-center gap-1"
+        >
           <ChannelGroupItem
             group={ALL}
             selected={selectedGroup === ALL}
@@ -119,8 +139,8 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
               onClick={() => setSelectedGroup(group)}
             />
           ))}
-        </div>
-      </ScrollArea>
+        </DragScroll>
+      </div>
 
       <ScrollArea
         ref={scrollRef}

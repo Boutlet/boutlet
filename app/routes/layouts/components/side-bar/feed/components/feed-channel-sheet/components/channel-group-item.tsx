@@ -18,6 +18,7 @@ export default function ChannelGroupItem({ group, selected, onClick }: Props) {
         'outline-1! -outline-offset-1!': selected,
       })}
       onClick={onClick}
+      aria-selected={selected}
     >
       <p className="truncate overflow-hidden whitespace-nowrap">
         {t.sideBar.feed.tabSheet.categories[group]}
