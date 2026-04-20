@@ -36,9 +36,10 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   const [categories, setCategories] = useState<string[]>([]);
   const [channels, setChannels] = useState<ChannelPreview[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
 
   // 채널 리스트 패칭
+  const [isLoading, setIsLoading] = useState(false);
+  const isInitialFetching = useRef(true);
   const fetchChannelsList = ({
     isJoined = false,
     categories,
@@ -65,6 +66,16 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
           return console.error(data.error?.message || 'Channel list fetch failed');
         }
         if (!data.items) return;
+        if (isInitialFetching.current) {
+          isInitialFetching.current = false;
+          if (cursor) {
+            setChannels((prev) => [...prev, ...data.items]);
+          } else {
+            setChannels(data.items);
+          }
+          setCursor(data.cursor || null);
+          return;
+        }
         document.startViewTransition(() => {
           if (cursor) {
             setChannels((prev) => [...prev, ...data.items]);
