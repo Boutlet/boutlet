@@ -103,7 +103,8 @@ interface SideBarCookieValue {
   tab: SideBarTab | null;
   width: number;
   position: SideBarPosition;
-  feedTabs: string[];
+  feedChannels: string[];
+  selectedFeedChannel: string | null;
 }
 
 export const sideBarCookie = async (request: Request) => {
@@ -120,7 +121,8 @@ export const sideBarCookie = async (request: Request) => {
     tab: SideBarTab.FEED, // 피드 기본 탭
     width: DEFAULT_SIDE_PANEL_WIDTH,
     position: SideBarPosition.RIGHT,
-    feedTabs: [],
+    feedChannels: [],
+    selectedFeedChannel: null,
   };
   return {
     sideBar: value,
@@ -128,7 +130,8 @@ export const sideBarCookie = async (request: Request) => {
       tab?: SideBarTab | null;
       width?: number;
       position?: SideBarPosition;
-      feedTabs?: string[];
+      feedChannels?: string[];
+      selectedFeedChannel?: string | null;
     }) => {
       return sideBarCookie.serialize({
         ...value,

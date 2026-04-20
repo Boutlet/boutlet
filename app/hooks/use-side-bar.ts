@@ -2,17 +2,18 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useRouteLoaderData } from 'react-router';
 
+import type { ChannelPreview } from '~/common/types/data.types';
 import type { loader } from '~/root';
-// import { useFeedStore } from '~/stores/use-feed-store';
-// import { useFeedStore } from '~/stores/use-feed-store';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { useDesktopQuery } from './use-media-query';
 
 export default function useSideBar() {
-  const { sideBar } = useRouteLoaderData<typeof loader>('root');
+  const { sideBar, feedChannels, selectedFeedChannel } =
+    useRouteLoaderData<typeof loader>('root');
   const store = useSideBarStore();
-  // const { setFeedTabs } = useFeedStore();
+  const { setFeedChannels, setFeedTab } = useFeedStore();
   const initialized = useRef(false); // useEffect 반복 실행 방지
   const isDesktop = useDesktopQuery();
 
@@ -23,7 +24,12 @@ export default function useSideBar() {
     store.handleTabChange(isDesktop ? sideBar.tab : null, false);
     store.handleWidthChange(sideBar.width, false);
     store.handlePositionChange(sideBar.position, false);
-    // setFeedTabs(sideBar.feedTabs, false);
+    if (feedChannels && feedChannels.length > 0) {
+      setFeedChannels(feedChannels as any as ChannelPreview[], false);
+    }
+    if (selectedFeedChannel) {
+      setFeedTab(selectedFeedChannel, false);
+    }
   }, []);
 
   const tab = useMemo(() => {

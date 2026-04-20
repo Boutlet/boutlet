@@ -62,7 +62,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   return (
     <Tabs
       value={feedTab}
-      onValueChange={setFeedTab}
+      onValueChange={(value) => setFeedTab(value, true)}
       variant="underline"
       className="w-full"
     >
@@ -80,20 +80,23 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
               className="h-12 w-max min-w-max shrink-0 flex-nowrap p-0"
               indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
             >
-              <TabsTrigger value={FEED} className="h-12 shrink-0 px-2">
+              <TabsTrigger
+                value={FEED}
+                className="h-12 shrink-0 px-2 data-active:text-primary dark:data-active:text-primary/80"
+              >
                 <div className="flex items-center gap-1.5">
                   <FeedThin className="size-5" />
                   {t.sideBar.feed.tabs.feed}
                 </div>
               </TabsTrigger>
 
-              {feedChannels.map((channel) => (
+              {feedChannels?.map((channel) => (
                 <TabsTrigger
                   key={channel.id}
-                  value={channel.id}
-                  className="h-12 shrink-0 px-2"
+                  value={channel.slug}
+                  className="h-12 shrink-0 px-2 data-active:text-primary dark:data-active:text-primary/80"
                 >
-                  <div className="flex max-w-40 min-w-30 items-center gap-0.5">
+                  <div className="flex max-w-40 min-w-30 items-center">
                     {channel.currentAvatar?.renderCache && (
                       <Avatar
                         src={
@@ -109,7 +112,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
                             channel.name.substring(0, 2)
                           )
                         }
-                        className="mr-1.5 size-5 rounded-md"
+                        className="mr-2 size-5 rounded-md"
                       />
                     )}
                     <span className="grow truncate text-left">
@@ -118,13 +121,13 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
                     <Button
                       variant="ghost"
                       size="icon-xs-fit"
-                      className="text-muted-foreground"
+                      className="ml-1.5 text-muted-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleRemoveChannel(channel.id);
                       }}
                     >
-                      <XIcon className="size-3.5" />
+                      <XIcon className="size-3.25" />
                     </Button>
                   </div>
                 </TabsTrigger>

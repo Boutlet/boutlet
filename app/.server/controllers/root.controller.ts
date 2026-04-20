@@ -6,11 +6,11 @@ import {
   cryptoTickerCookie,
   currencyCookie,
   languageCookie,
-  sideBarCookie,
   themeCookie,
 } from '../services/cookies/cookie.service';
 import { getAllExchangeRates } from '../services/exchanges/tickers.service';
 import { getGlobalInitData } from '../services/global/global-init.service';
+import { loadSidebar } from '../services/sidebar/load-side-bar.service';
 import { getUserPreview } from '../services/users/user.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
@@ -22,8 +22,8 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     { language },
     { theme },
     { currency },
-    { sideBar },
     { cryptoTicker },
+    { sideBar, feedChannels, selectedFeedChannel },
     user,
     rates,
   ] = await Promise.all([
@@ -31,8 +31,8 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     languageCookie(request),
     themeCookie(request),
     currencyCookie(request),
-    sideBarCookie(request),
     cryptoTickerCookie(request),
+    loadSidebar(request),
     getUserPreview(request),
     getAllExchangeRates(),
   ]);
@@ -48,8 +48,10 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     lang: language,
     ssrTheme: theme,
     currency,
-    sideBar,
     cryptoTicker,
+    sideBar,
+    feedChannels,
+    selectedFeedChannel,
     user,
     rates,
     awsCfDomainUrl,

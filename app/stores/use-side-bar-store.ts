@@ -23,7 +23,8 @@ export const debouncedFetchSideBar = debounce(
     position?: SideBarPosition;
     tab?: SideBarTab;
     width?: number;
-    feedTabs?: string[];
+    feedChannels?: string[];
+    selectedFeedChannel?: string | null;
   }) => {
     try {
       return await fetch('/api/side-bar', {

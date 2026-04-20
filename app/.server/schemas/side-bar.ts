@@ -18,10 +18,14 @@ export const updateSideBarSchema = {
       enum: Object.values(SideBarPosition),
       description: '변경하려는 사이드바 위치',
     },
-    feedTabs: {
+    feedChannels: {
       type: 'array',
       items: { type: 'string' },
-      description: '변경하려는 피드 탭 슬러그 목록',
+      description: '변경하려는 피드 채널 슬러그 목록',
+    },
+    selectedFeedChannel: {
+      type: ['string', 'null'],
+      description: '변경하려는 선택된 피드 채널 슬러그',
     },
   },
   required: [],

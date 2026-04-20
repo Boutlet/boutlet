@@ -110,7 +110,7 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
         <div ref={observerTarget} className="relative bottom-200" />
       )} */}
       {newsList?.length === 0 && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
+        <p className="py-15 text-center text-sm text-muted-foreground">
           {t.sideBar.feed.noNews}
         </p>
       )}

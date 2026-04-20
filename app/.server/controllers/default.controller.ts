@@ -2,8 +2,6 @@ import { type LoaderFunctionArgs } from 'react-router';
 
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
-// import { NOTIFICATIONS_PAGE_SIZE } from '~/common/config';
-// import { OrderBy, SocialType } from '~/common/constants';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 import { CRYPTO_NEWS_SLUG } from '~/stores/use-side-bar-store';
@@ -15,16 +13,6 @@ import { userIdFromSession } from '../services/cookies/user-session.service';
 import { findPostDetails } from '../services/posts/post-details.service';
 import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
-// import {
-//   findSocialById,
-//   findSocialDraft,
-//   searchNews,
-//   searchSocials,
-// } from '../services/socials/socials.service';
-// import {
-//   countUnreadNotifications,
-//   findNotifications,
-// } from '../services/users/notifications.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   const { post, agent, news } = parseSearchParams<{
@@ -38,26 +26,6 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     sideBarCookie(request),
   ]);
 
-  // const posts = searchSocials({
-  //   types: [SocialType.POST],
-  //   lang: language,
-  //   orderBy: OrderBy.DESC,
-  //   limit: 20,
-  //   withPaywallContents: true,
-  //   userId,
-  // });
-  // const insights = searchNews({
-  //   types: [SocialType.RESEARCH],
-  //   lang: language,
-  //   orderBy: OrderBy.DESC,
-  //   limit: 20,
-  // });
-  // const news = searchNews({
-  //   types: [SocialType.NEWS],
-  //   lang: language,
-  //   orderBy: OrderBy.DESC,
-  //   limit: 20,
-  // });
   // const notifications = userId
   //   ? findNotifications({
   //       recipientId: userId,
@@ -76,9 +44,6 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   ] as const;
   const [fetchedAgent, postDetails, newsDetails] = await Promise.all(promises);
 
-  // const news = await fetchNewsList({});
-  // console.log('news', news);
-
   return {
     agent: fetchedAgent || null,
     postDetails: postDetails || null,
@@ -93,16 +58,11 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     }).then((data) => toSafeJson(data)),
 
     newsDetails: newsDetails || null,
-    newsList: sideBar?.feedTabs?.includes(CRYPTO_NEWS_SLUG)
+    newsList: sideBar?.feedChannels?.includes(CRYPTO_NEWS_SLUG)
       ? fetchNewsList({
           orderBy: OrderBy.DESC,
           limit: 40,
         }).then((data) => toSafeJson(data))
       : null,
-
-    // insights,
-    // news,
-    // notifications,
-    // unreadNotificationsCount,
   };
 };

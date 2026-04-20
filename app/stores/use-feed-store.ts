@@ -8,6 +8,8 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
+import { debouncedFetchSideBar } from './use-side-bar-store';
+
 export const FEED = 'feed';
 
 type ScrollByTab = Partial<Record<string, number>>;
@@ -16,13 +18,13 @@ type ScrollByTab = Partial<Record<string, number>>;
 interface FeedStore {
   // 피드 탭 채널 리스트
   feedChannels: ChannelPreview[];
-  setFeedChannels: (value: ChannelPreview[]) => void;
-  addFeedChannel: (value: ChannelPreview) => void;
-  removeFeedChannel: (value: string) => void;
+  setFeedChannels: (value: ChannelPreview[], fetch?: boolean) => void;
+  addFeedChannel: (value: ChannelPreview, select?: boolean, fetch?: boolean) => void;
+  removeFeedChannel: (value: string, fetch?: boolean) => void;
 
   // 선택된 피드 탭
   feedTab: string;
-  setFeedTab: (value: string) => void;
+  setFeedTab: (value: string, fetch?: boolean) => void;
   replayKey: number;
   replay: () => void;
 
@@ -103,19 +105,49 @@ interface FeedStore {
 export const useFeedStore = create<FeedStore>((set, get) => ({
   // 피드 탭 채널 리스트
   feedChannels: [],
-  setFeedChannels: (value) => set({ feedChannels: value }),
-  addFeedChannel: (value) =>
+  setFeedChannels: (value, fetch = false) => {
+    set({ feedChannels: value });
+    if (fetch) {
+      debouncedFetchSideBar({ feedChannels: value.map((channel) => channel.slug) });
+    }
+  },
+  addFeedChannel: (value, select = true, fetch = true) => {
     set((state) => ({
       feedChannels: [...state.feedChannels, value],
-    })),
-  removeFeedChannel: (value) =>
+    }));
+    if (fetch) {
+      debouncedFetchSideBar({
+        feedChannels: [...get().feedChannels.map((channel) => channel.slug), value.slug],
+        ...(select && { selectedFeedChannel: value.slug }),
+      });
+    }
+  },
+  removeFeedChannel: (value, fetch = true) => {
     set((state) => ({
       feedChannels: state.feedChannels.filter((channel) => channel.id !== value),
-    })),
+    }));
+    if (fetch) {
+      const nextChannels = get().feedChannels.filter((channel) => channel.id !== value);
+      const selectedFeedChannel = get().feedTab;
+      debouncedFetchSideBar({
+        feedChannels: nextChannels.map((channel) => channel.slug),
+        ...(selectedFeedChannel === value && { selectedFeedChannel: null }),
+      });
+    }
+  },
 
   // 선택된 피드 탭
   feedTab: FEED,
-  setFeedTab: (value) => set({ feedTab: value }),
+  setFeedTab: (value, fetch = true) => {
+    set({ feedTab: value });
+    if (fetch) {
+      if (!value || value === FEED) {
+        debouncedFetchSideBar({ selectedFeedChannel: null });
+      } else {
+        debouncedFetchSideBar({ selectedFeedChannel: value });
+      }
+    }
+  },
   replayKey: 0,
   replay: () => set((state) => ({ replayKey: state.replayKey + 1 })),
 

@@ -141,7 +141,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   const { addFeedChannel, setFeedTab } = useFeedStore();
   const handleClickChannel = (channel: ChannelPreview) => {
     addFeedChannel(channel);
-    setFeedTab(channel.id);
+    setFeedTab(channel.id, false);
     onOpenChange(false);
   };
 
