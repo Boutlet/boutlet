@@ -77,8 +77,8 @@ export default function useFeed() {
 
   // * 크립토 뉴스 상세 초기값 설정
   useEffect(() => {
-    if (newsDetails && cryptoNewsStore.newsDetails?.id !== newsDetails.id) {
-      cryptoNewsStore.setNewsDetails(newsDetails);
+    if (newsDetails && cryptoNewsStore.newsDetails?.id !== newsDetails.social.id) {
+      cryptoNewsStore.setNewsDetails(newsDetails.social);
     }
   }, [newsDetails]);
 

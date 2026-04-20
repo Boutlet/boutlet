@@ -2,7 +2,7 @@ import type { OrderBy } from '~/common/constants';
 
 import { safeFetch } from '../fetch';
 import { formatQuery } from '../utils';
-import type { News } from './types/news/news.types';
+import type { News, NewsDetails } from './types/news/news.types';
 import type { WarehouseError, WarehouseItemsData } from './types/warehouse.types';
 import {
   handleWarehouseError,
@@ -66,10 +66,13 @@ export const fetchNewsList = async ({
 
 export const fetchNews = async (newsId: string) => {
   const path = `/v1/socials/news/${newsId}`;
-  const result = await safeFetch<News, WarehouseError>(`${WAREHOUSE_API_URL}${path}`, {
-    method: 'GET',
-    headers: WAREHOUSE_HEADERS,
-  });
+  const result = await safeFetch<NewsDetails, WarehouseError>(
+    `${WAREHOUSE_API_URL}${path}`,
+    {
+      method: 'GET',
+      headers: WAREHOUSE_HEADERS,
+    },
+  );
   if (result.ok === false) {
     throw handleWarehouseError(result);
   }

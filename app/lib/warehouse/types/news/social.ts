@@ -102,3 +102,15 @@ export const resSocialJsonSchema = {
   ],
   additionalProperties: false,
 } as const;
+
+export const resSocialDetailsJsonSchema = {
+  type: 'object',
+  properties: {
+    social: resSocialJsonSchema,
+    assetStatsBySymbol: {
+      type: 'object',
+    },
+  },
+  required: ['social', 'provider'],
+  additionalProperties: false,
+} as const;
