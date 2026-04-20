@@ -145,7 +145,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     onOpenChange(false);
   };
 
-  // * 오픈시 로드
+  // * 채널 시트 열 때마다 초기화
   useEffect(() => {
     if (open) {
       requestAnimationFrame(() => {
@@ -157,6 +157,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
         setSelectedGroup(ALL);
         setChannels([]);
         setCursor(null);
+        isInitialFetching.current = true;
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
