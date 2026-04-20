@@ -1,10 +1,12 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
 
+import { CHANNEL_TOPIC_CATEGORY_MAP } from '~/common/channel';
 import type { ChannelPreview } from '~/common/types/data.types';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
+import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { cn } from '~/lib/utils';
@@ -13,6 +15,7 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { CHANNEL_GROUPS } from '../data/channel-groups';
 import ChannelGroupItem from './channel-group-item';
 import ChannelItem from './channel-item';
+import ChannelSkeleton from './channel-skeleton';
 
 const ALL = 'ALL';
 const JOINED = 'JOINED';
@@ -28,21 +31,31 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   //   const debounced = useDebounce(text, 300);
 
   const [selectedGroup, setSelectedGroup] = useState<string>(ALL);
-
+  const [categories, setCategories] = useState<string[]>([]);
   const [channels, setChannels] = useState<ChannelPreview[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const fetchChannelsList = () => {
+  const fetchChannelsList = ({
+    categories,
+    cursor,
+  }: {
+    categories?: string[];
+    cursor?: string | null;
+  } = {}) => {
     if (isLoading) return;
     setIsLoading(true);
-    channelsList({ orderBy: 'latest-post', limit: 40, ...(cursor && { cursor }) })
+    channelsList({ orderBy: 'latest-post', limit: 40, categories, cursor })
       .then(({ ok, data }) => {
         if (ok === false) {
           return console.error(data.error?.message || 'Channel list fetch failed');
         }
         if (!data.items) return;
-        setChannels((prev) => [...prev, ...data.items]);
+        if (cursor) {
+          setChannels((prev) => [...prev, ...data.items]);
+        } else {
+          setChannels(data.items);
+        }
         setCursor(data.cursor || null);
       })
       .catch((error) => console.error(error))
@@ -50,6 +63,29 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
         setIsLoading(false);
       });
   };
+  // 무한스크롤
+  const moreChannels = () => {
+    fetchChannelsList({ categories, cursor });
+  };
+  const { observerTarget } = useObserver(channels, moreChannels, {
+    threshold: 1,
+    rootMargin: '50px',
+  });
+
+  // 그룹 변경시
+  useEffect(() => {
+    let newCategories: string[] = [];
+    if (selectedGroup === ALL || selectedGroup === JOINED) {
+      newCategories = [];
+    } else {
+      newCategories = CHANNEL_TOPIC_CATEGORY_MAP[selectedGroup] || [];
+    }
+    setChannels([]);
+    setCursor(null);
+    setCategories(newCategories);
+    fetchChannelsList({ categories: newCategories });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGroup]);
 
   const { addFeedChannel, setFeedTab } = useFeedStore();
   const handleClickChannel = (channel: ChannelPreview) => {
@@ -64,13 +100,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
       requestAnimationFrame(() => {
         fetchChannelsList();
       });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  // * 닫기 시 초기화
-  useEffect(() => {
-    if (!open) {
+    } else {
       startTransition(() => {
         setText('');
         setSelectedGroup(ALL);
@@ -78,6 +108,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
         setCursor(null);
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // * 탭 스크롤 위치 조정
@@ -157,17 +188,13 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
               onClick={handleClickChannel}
             />
           ))}
-          {/* {(isFetching || isMoreFetching) && (
-            <div className="flex gap-3 bg-muted/80">
-              <Skeleton className="size-6 rounded-full" />
+          {isLoading && <ChannelSkeleton />}
+          {!isLoading && channels.length === 0 && (
+            <div className="py-10 text-center text-sm text-muted-foreground">
+              {t.sideBar.feed.tabSheet.noChannels}
             </div>
           )}
-          {!isFetching && cryptos.length === 0 && (
-            <div className="py-4 text-center text-sm text-foreground/70">
-              {t.sideBar.feed.filterNoResults}
-            </div>
-          )} */}
-          {/* {cursor && !isMoreFetching && <div ref={observerTarget} />} */}
+          {cursor && !isLoading && <div ref={observerTarget} />}
         </div>
       </ScrollArea>
     </SheetContent>
