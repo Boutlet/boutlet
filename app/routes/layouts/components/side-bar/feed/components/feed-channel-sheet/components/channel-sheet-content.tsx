@@ -6,6 +6,7 @@ import { DragScroll } from '~/components/ui/drag-scroll';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
+import { useDebounce } from '~/hooks/use-debounce';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { channelsList } from '~/lib/api/channels/channels-list.api';
@@ -26,46 +27,68 @@ interface Props {
 }
 
 export default function ChannelSheetContent({ open, onOpenChange }: Props) {
-  const { t } = useRootLoaderData();
-  const [text, setText] = useState('');
-  //   const debounced = useDebounce(text, 300);
+  const { t, user } = useRootLoaderData();
+  const scrollRef = useRef<HTMLDivElement>(null);
 
+  const [text, setText] = useState('');
+  const debounced = useDebounce(text, 300);
   const [selectedGroup, setSelectedGroup] = useState<string>(ALL);
   const [categories, setCategories] = useState<string[]>([]);
   const [channels, setChannels] = useState<ChannelPreview[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // 채널 리스트 패칭
   const fetchChannelsList = ({
+    isJoined = false,
     categories,
+    keyword,
     cursor,
   }: {
+    isJoined?: boolean;
     categories?: string[];
+    keyword?: string;
     cursor?: string | null;
   } = {}) => {
     if (isLoading) return;
     setIsLoading(true);
-    channelsList({ orderBy: 'latest-post', limit: 40, categories, cursor })
+    channelsList({
+      orderBy: 'latest-post',
+      limit: 40,
+      categories,
+      ...(isJoined && user && { memberId: user.id }),
+      ...(keyword && { keyword }),
+      ...(cursor && { cursor }),
+    })
       .then(({ ok, data }) => {
         if (ok === false) {
           return console.error(data.error?.message || 'Channel list fetch failed');
         }
         if (!data.items) return;
-        if (cursor) {
-          setChannels((prev) => [...prev, ...data.items]);
-        } else {
-          setChannels(data.items);
-        }
-        setCursor(data.cursor || null);
+        document.startViewTransition(() => {
+          if (cursor) {
+            setChannels((prev) => [...prev, ...data.items]);
+          } else {
+            setChannels(data.items);
+          }
+          setCursor(data.cursor || null);
+        });
       })
       .catch((error) => console.error(error))
       .finally(() => {
         setIsLoading(false);
       });
   };
+
   // 무한스크롤
   const moreChannels = () => {
-    fetchChannelsList({ categories, cursor });
+    if (!cursor) return;
+    fetchChannelsList({
+      categories,
+      isJoined: selectedGroup === JOINED && !!user,
+      keyword: debounced,
+      cursor,
+    });
   };
   const { observerTarget } = useObserver(channels, moreChannels, {
     threshold: 1,
@@ -83,9 +106,26 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     setChannels([]);
     setCursor(null);
     setCategories(newCategories);
-    fetchChannelsList({ categories: newCategories });
+    fetchChannelsList({
+      categories: newCategories,
+      isJoined: selectedGroup === JOINED && !!user,
+      keyword: debounced,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedGroup]);
+
+  // 검색어 변경시
+  useEffect(() => {
+    setChannels([]);
+    setCursor(null);
+    fetchChannelsList({
+      categories,
+      isJoined: selectedGroup === JOINED && !!user,
+      keyword: debounced,
+      cursor: null,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
 
   const { addFeedChannel, setFeedTab } = useFeedStore();
   const handleClickChannel = (channel: ChannelPreview) => {
@@ -127,7 +167,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
 
   // ? Debug
   useEffect(() => {
-    console.log('channels', channels);
+    // console.log('channels', channels);
   }, [channels]);
 
   return (
@@ -157,11 +197,13 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
             selected={selectedGroup === ALL}
             onClick={() => setSelectedGroup(ALL)}
           />
-          <ChannelGroupItem
-            group={JOINED}
-            selected={selectedGroup === JOINED}
-            onClick={() => setSelectedGroup(JOINED)}
-          />
+          {user && (
+            <ChannelGroupItem
+              group={JOINED}
+              selected={selectedGroup === JOINED}
+              onClick={() => setSelectedGroup(JOINED)}
+            />
+          )}
           {CHANNEL_GROUPS.map((group) => (
             <ChannelGroupItem
               key={group}
