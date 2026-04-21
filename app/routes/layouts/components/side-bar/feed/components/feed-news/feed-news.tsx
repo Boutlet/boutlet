@@ -223,7 +223,7 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
                   className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5"
                   {...props}
                 >
-                  <Ai className="mt-1 size-3 text-foreground/60 d:mt-0" />
+                  <Ai className="mt-1 size-3 text-primary d:mt-0 dark:text-primary/70" />
                   <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-4 font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:text-[13px] d:leading-3.25">
                     {summary}
                   </p>
@@ -231,9 +231,11 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
               )}
             />
             <PreviewCardContent className="w-80 bg-background p-5">
-              <h6 className="mb-2 flex items-center gap-1.25 text-xs font-normal text-muted-foreground">
-                <Ai className="size-3 text-foreground/60" />
-                <span className="pt-px">{t.assistant.aiSummary}</span>
+              <h6 className="mb-2 flex items-center gap-1.25 text-xs font-normal">
+                <Ai className="size-3 text-primary dark:text-primary/80" />
+                <span className="pt-px text-primary dark:text-primary/80">
+                  {t.assistant.aiSummary}
+                </span>
               </h6>
               <p className="text-accent-foreground">{summary}</p>
             </PreviewCardContent>

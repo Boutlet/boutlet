@@ -187,8 +187,10 @@ export default memo(function FeedNewsDetails({ ref, className }: Props) {
 
       <section className="mt-10 space-y-3.5 rounded-xl border bg-accent/80 px-4 py-5 t:mt-14 dark:bg-accent/60">
         <h6 className="mb-2.5 flex items-center gap-1.5 text-[13px] font-medium tracking-tight text-muted-foreground/80">
-          <Ai className="size-3 text-foreground/60" />
-          <span className="pt-px">{t.assistant.aiSummary}</span>
+          <Ai className="size-3 text-primary dark:text-primary/80" />
+          <span className="pt-px text-primary dark:text-primary/80">
+            {t.assistant.aiSummary}
+          </span>
         </h6>
         {summary.split(language === 'ja' ? '。' : '. ').map((t, i) => (
           <p key={i}>
