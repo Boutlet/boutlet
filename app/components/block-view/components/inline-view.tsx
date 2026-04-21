@@ -3,7 +3,7 @@
 import { Fragment } from 'react/jsx-runtime';
 import { flushSync } from 'react-dom';
 
-import TickerWidget from '~/components/widgets/ticker-widget';
+import TickerWidget from '~/components/widgets/ticker-widget/ticker-widget';
 import useQueries from '~/hooks/use-queries';
 import type { InlineNode } from '~/lib/social-note/types/social-block';
 import { cn, parseQuery } from '~/lib/utils';

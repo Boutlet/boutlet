@@ -5,7 +5,7 @@ import { useScrollY } from '~/hooks/use-scroll';
 import { cn } from '~/lib/utils';
 
 import GlobalNavigation from './components/global-navigation';
-import GlobalSearch from './components/global-search/global-search';
+// import GlobalSearch from './components/global-search/global-search';
 import MenuDrawer from './components/menu-drawer';
 import Profile from './components/profile';
 
@@ -48,7 +48,7 @@ export default function Header() {
           <Logo className="h-6 w-auto text-brand t:h-6.5" />
         </Link>
         <div className="flex gap-2">
-          <GlobalSearch />
+          {/* <GlobalSearch /> */}
           <MenuDrawer />
         </div>
       </div>
