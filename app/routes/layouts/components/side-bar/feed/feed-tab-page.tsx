@@ -36,12 +36,16 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   };
 
   // * 탭 채널 제거
-  const handleRemoveChannel = (channelId: string) => {
+  const handleRemoveChannel = (channelId: string, channelSlug: string) => {
     removeFeedChannel(channelId);
-    if (feedTab === channelId) {
+    if (feedTab === channelSlug) {
       setFeedTab(FEED);
     }
   };
+  useEffect(() => {
+    if (!feedTab) setFeedTab(FEED);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedTab]);
 
   // * 탭 스크롤 위치 조정
   const tabScrollRef = useRef<HTMLDivElement | null>(null);
@@ -124,7 +128,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
                       className="ml-1.5 text-muted-foreground"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleRemoveChannel(channel.id);
+                        handleRemoveChannel(channel.id, channel.slug);
                       }}
                     >
                       <XIcon className="size-3.25" />

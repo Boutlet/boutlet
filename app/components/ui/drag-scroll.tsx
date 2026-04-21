@@ -11,6 +11,8 @@ type Props = {
   showEdgeFade?: boolean;
 };
 
+type DragAxis = 'x' | 'y' | null;
+
 export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragScroll(
   { showScrollbar = true, className, containerClassName, children, showEdgeFade = true },
   forwardedRef,
@@ -22,6 +24,18 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
+  const dragState = useRef({
+    startX: 0,
+    startY: 0,
+    scrollLeft: 0,
+    lastX: 0,
+    velocity: 0,
+    axis: null as DragAxis,
+  });
+
+  const hasDragged = useRef(false);
+  const momentumId = useRef<number | null>(null);
+
   const setRefs = (node: HTMLDivElement | null) => {
     containerRef.current = node;
 
@@ -32,16 +46,6 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
       forwardedRef.current = node;
     }
   };
-
-  const dragState = useRef({
-    startX: 0,
-    scrollLeft: 0,
-    lastX: 0,
-    velocity: 0,
-  });
-
-  const hasDragged = useRef(false);
-  const momentumId = useRef<number | null>(null);
 
   const updateScrollState = () => {
     const el = containerRef.current;
@@ -62,8 +66,9 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
     }
   };
 
-  const beginDrag = (clientX: number) => {
-    if (!containerRef.current) return;
+  const beginDrag = (clientX: number, clientY: number) => {
+    const el = containerRef.current;
+    if (!el) return;
 
     setIsDragging(true);
     stopMomentum();
@@ -71,50 +76,83 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
 
     dragState.current = {
       startX: clientX,
-      scrollLeft: containerRef.current.scrollLeft,
+      startY: clientY,
+      scrollLeft: el.scrollLeft,
       lastX: clientX,
       velocity: 0,
+      axis: null,
     };
   };
 
-  const updateDrag = (clientX: number) => {
-    if (!containerRef.current) return;
+  const updateDrag = (
+    clientX: number,
+    clientY: number,
+    e?: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>,
+  ) => {
+    const el = containerRef.current;
+    if (!el) return;
 
-    const { startX, scrollLeft: initialScrollLeft, lastX } = dragState.current;
-    const dx = clientX - startX;
+    const state = dragState.current;
+    const dx = clientX - state.startX;
+    const dy = clientY - state.startY;
+
+    if (state.axis === null) {
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+
+      if (absX < 4 && absY < 4) return;
+
+      state.axis = absX > absY ? 'x' : 'y';
+    }
+
+    if (state.axis === 'y') {
+      return;
+    }
 
     if (Math.abs(dx) > 3) {
       hasDragged.current = true;
     }
 
-    containerRef.current.scrollLeft = initialScrollLeft - dx;
-    dragState.current.velocity = clientX - lastX;
-    dragState.current.lastX = clientX;
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    el.scrollLeft = state.scrollLeft - dx;
+    state.velocity = clientX - state.lastX;
+    state.lastX = clientX;
 
     updateScrollState();
   };
 
   const endDrag = () => {
-    if (!isDragging || !containerRef.current) return;
+    const el = containerRef.current;
+    if (!isDragging || !el) return;
 
+    const { axis } = dragState.current;
     setIsDragging(false);
 
-    if (!hasDragged.current) return;
+    if (!hasDragged.current || axis !== 'x') {
+      dragState.current.axis = null;
+      return;
+    }
 
     let v = dragState.current.velocity;
     const decay = 0.95;
 
     const step = () => {
-      if (!containerRef.current) return;
+      const target = containerRef.current;
+      if (!target) return;
 
       v *= decay;
       if (Math.abs(v) < 0.5) {
         momentumId.current = null;
+        dragState.current.axis = null;
         updateScrollState();
         return;
       }
 
-      containerRef.current.scrollLeft -= v;
+      target.scrollLeft -= v;
       updateScrollState();
       momentumId.current = requestAnimationFrame(step);
     };
@@ -124,50 +162,29 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    beginDrag(e.clientX);
+    beginDrag(e.clientX, e.clientY);
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isDragging) return;
-    e.preventDefault();
-    updateDrag(e.clientX);
+    updateDrag(e.clientX, e.clientY, e);
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     const touch = e.touches[0];
     if (!touch) return;
-    beginDrag(touch.clientX);
+    beginDrag(touch.clientX, touch.clientY);
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
     if (!isDragging) return;
     const touch = e.touches[0];
     if (!touch) return;
-    updateDrag(touch.clientX);
+    updateDrag(touch.clientX, touch.clientY, e);
   };
 
   const handleTouchEnd = () => {
     endDrag();
-  };
-
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const canScrollX = el.scrollWidth > el.clientWidth;
-    if (!canScrollX) return;
-
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
-      updateScrollState();
-      return;
-    }
-
-    if (Math.abs(e.deltaX) > 0) {
-      el.scrollLeft += e.deltaX;
-      updateScrollState();
-    }
   };
 
   useEffect(() => {
@@ -186,10 +203,52 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
       updateScrollState();
     };
 
+    const handleNativeWheel = (e: WheelEvent) => {
+      const target = containerRef.current;
+      if (!target) return;
+
+      const maxScrollLeft = target.scrollWidth - target.clientWidth;
+      const canScrollX = maxScrollLeft > 1;
+
+      if (!canScrollX) return;
+
+      const absX = Math.abs(e.deltaX);
+      const absY = Math.abs(e.deltaY);
+
+      // 일반 마우스 휠: 세로 입력을 가로 이동으로 변환
+      if (absY > absX) {
+        const prev = target.scrollLeft;
+        target.scrollLeft += e.deltaY;
+
+        if (target.scrollLeft !== prev) {
+          e.preventDefault();
+          e.stopPropagation();
+          updateScrollState();
+        }
+        return;
+      }
+
+      // 트랙패드 가로 입력
+      if (absX > 0) {
+        const prev = target.scrollLeft;
+        target.scrollLeft += e.deltaX;
+
+        if (target.scrollLeft !== prev) {
+          e.preventDefault();
+          e.stopPropagation();
+          updateScrollState();
+        }
+      }
+    };
+
     updateScrollState();
 
     el.addEventListener('click', clickCapture, true);
     el.addEventListener('scroll', handleScroll, { passive: true });
+    el.addEventListener('wheel', handleNativeWheel, {
+      passive: false,
+      capture: true,
+    });
 
     const resizeObserver = new ResizeObserver(() => {
       updateScrollState();
@@ -205,6 +264,7 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
     return () => {
       el.removeEventListener('click', clickCapture, true);
       el.removeEventListener('scroll', handleScroll);
+      el.removeEventListener('wheel', handleNativeWheel, true);
       resizeObserver.disconnect();
       stopMomentum();
     };
@@ -226,7 +286,7 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
       <div
         ref={setRefs}
         className={cn(
-          'scroll-none w-full touch-pan-y overflow-x-auto overflow-y-hidden select-none',
+          'scroll-none w-full overflow-x-auto overflow-y-hidden overscroll-x-contain overscroll-y-none select-none',
           {
             'cursor-grab': !isDragging,
             'cursor-grabbing': isDragging,
@@ -243,7 +303,6 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
-        onWheel={handleWheel}
         onDragStart={(e) => e.preventDefault()}
       >
         <div className={cn('flex w-max', containerClassName)}>{children}</div>
