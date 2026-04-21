@@ -1,8 +1,7 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
-import type { ClientSocial } from '~/common/types/client-data.types';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -15,11 +14,12 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
+import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { newsList as newsListApi } from '~/lib/api/posts/news-list.api';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 import type { News } from '~/lib/warehouse/types/news/news.types';
 import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
 
@@ -34,7 +34,8 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
     news?: string;
   }>();
 
-  const { newsList } = useCryptoNewsStore();
+  const { newsList, addNewsList, newsListCursor, setNewsListCursor } =
+    useCryptoNewsStore();
 
   // 뉴스 클릭
   // const { feedTab, news, addNews, newsCursor, setNewsCursor, setListScroll, feedAssets } =
@@ -52,47 +53,49 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
     });
   };
 
-  // 뉴스 무한스크롤
-  // const [isLoading, setIsLoading] = useState(false);
-  // const { fetcher, isLoading: isFetching } = useEasyFetcher<typeof socialListLoader>(
-  //   (data) => {
-  //     if ('error' in data) {
-  //       console.error(data.error.message);
-  //       setIsLoading(false);
-  //       return;
-  //     }
-  //     if (data.items?.length > 0) {
-  //       addNews(data.items as ClientSocial[]);
-  //       setNewsCursor(data.cursor || null);
-  //     } else {
-  //       setNewsCursor(null);
-  //     }
-  //     setIsLoading(false);
-  //   },
-  // );
-  // const { observerTarget } = useObserver(
-  //   news ?? [],
-  //   () => {
-  //     if (isLoading) return;
-  //     setIsLoading(true);
-  //     const query = formatQuery({
-  //       orderBy: OrderBy.DESC,
-  //       types: [SocialType.NEWS],
-  //       lang: language,
-  //       limit: 20,
-  //       cursor: newsCursor,
-  //       ...(feedAssets &&
-  //         feedAssets.length > 0 && {
-  //           symbols: feedAssets.map((fa) => fa.asset.symbol),
-  //         }),
-  //     });
-  //     fetcher.load(`/api/socials/news?${query}`);
-  //   },
-  //   {
-  //     threshold: 1,
-  //     rootMargin: '50px',
-  //   },
-  // );
+  // 뉴스 무한 스크롤
+  const [isLoading, setIsLoading] = useState(false);
+  const fetchNews = ({
+    symbols,
+    cursor,
+  }: {
+    symbols?: string[];
+    cursor?: string | null;
+  } = {}) => {
+    if (isLoading) return;
+    setIsLoading(true);
+    newsListApi({
+      orderBy: 'desc',
+      limit: 40,
+      ...(symbols && { symbols }),
+      ...(cursor && { cursor }),
+    })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          return console.error(data.error?.message || 'News list fetch failed');
+        }
+        if (!data.items) return;
+        addNewsList(data.items);
+        setNewsListCursor(data.cursor || null);
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        setIsLoading(false);
+      });
+  };
+
+  // 무한스크롤
+  const moreChannels = () => {
+    if (!newsListCursor) return;
+    fetchNews({
+      // symbols,
+      cursor: newsListCursor,
+    });
+  };
+  const { observerTarget } = useObserver(newsList, moreChannels, {
+    threshold: 1,
+    rootMargin: '50px',
+  });
 
   return (
     <div className="grid grid-cols-1 gap-4 px-4 py-4">
@@ -105,10 +108,13 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
           className="cursor-pointer"
         />
       ))}
-      {/* {(isLoading || !news) && <FeedNewsSkeleton />} */}
-      {/* {!isFetching && !isLoading && newsCursor && (
-        <div ref={observerTarget} className="relative bottom-200" />
-      )} */}
+      {(isLoading || !newsList) && <FeedNewsSkeleton />}
+      {newsListCursor && (
+        <div
+          ref={observerTarget}
+          className="relative bottom-100 h-px w-full bg-transparent"
+        />
+      )}
       {newsList?.length === 0 && (
         <p className="py-15 text-center text-sm text-muted-foreground">
           {t.sideBar.feed.noNews}
@@ -119,23 +125,15 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
 });
 
 interface FeedNewsItemProps {
-  item: ClientSocial;
+  item: News;
   language: Language;
-  onClick: (social: ClientSocial) => void;
+  onClick: (news: News) => void;
   className?: string;
 }
 
 const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps) => {
   const { t } = useRootLoaderData();
-  // const relatedAssetStats = useMemo(() => {
-  //   const map = new Map<string, CryptoAsset>();
-  //   item.ref?.assetStats?.forEach((ras) => {
-  //     if (!map.has(ras.asset.symbol)) {
-  //       map.set(ras.asset.symbol, ras as CryptoAsset);
-  //     }
-  //   });
-  //   return Array.from(map.values());
-  // }, [item.ref?.assetStats]);
+  const cryptoList = item.ref?.crypto || [];
   const title = useMemo(() => {
     if ((language as string) === (item.lang as string)) return item.title;
     if (language === 'en') return item.titleEn || item.title;
@@ -180,17 +178,16 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
             </PreviewCardContent>
           </PreviewCard>
         </div>
-      ) : // ) : relatedAssetStats.length > 0 ? (
-      //   <div
-      //     className={cn(
-      //       'flex shrink-0 items-center justify-center overflow-hidden',
-      //       'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
-      //     )}
-      //   >
-      //     <FeedAvatars cryptos={relatedAssetStats as CryptoAsset[]} />
-      //   </div>
-      // ) : null}
-      null}
+      ) : cryptoList.length > 0 ? (
+        <div
+          className={cn(
+            'flex shrink-0 items-center justify-center overflow-hidden',
+            'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
+          )}
+        >
+          <FeedAvatars cryptoList={cryptoList} />
+        </div>
+      ) : null}
       <div
         className={cn(
           'flex shrink grow flex-col justify-center overflow-hidden pl-1',
@@ -248,49 +245,56 @@ const FeedNewsItem = ({ item, language, onClick, className }: FeedNewsItemProps)
 };
 
 interface Props {
-  cryptos: CryptoAsset[];
+  cryptoList: News['ref']['crypto'];
 }
 
-const _FeedAvatars = ({ cryptos }: Props) => {
+const FeedAvatars = ({ cryptoList }: Props) => {
   return (
     <div className="isolate inline-flex -space-x-2.75 t:-space-x-[9.5px]">
-      {cryptos.slice(0, 4).map((crypto, i) => (
+      {cryptoList.slice(0, 4).map((crypto, i) => (
         <div
           key={i}
           className={cn('relative rounded-full object-contain')}
           style={{ zIndex: 4 - i }}
         >
-          {crypto.asset.avatarSvg ? (
+          {crypto.logoSvg ? (
             <SvgRenderer
-              svg={crypto.asset.avatarSvg}
+              svg={crypto.logoSvg}
               className={cn(
                 'overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!',
                 {
-                  'size-9 @sm:size-10 @xl:size-10.5 @2xl:size-11.5': cryptos.length === 1,
+                  'size-9 @sm:size-10 @xl:size-10.5 @2xl:size-11.5':
+                    cryptoList.length === 1,
                 },
-                { 'size-6 @sm:size-7 @xl:size-8 @2xl:size-8.5': cryptos.length === 2 },
-                { 'size-5 @sm:size-5.5 @xl:size-6 @2xl:size-6.5': cryptos.length === 3 },
-                { 'size-4 @sm:size-4.5 @xl:size-5 @2xl:size-5.5': cryptos.length >= 4 },
+                { 'size-6 @sm:size-7 @xl:size-8 @2xl:size-8.5': cryptoList.length === 2 },
+                {
+                  'size-5 @sm:size-5.5 @xl:size-6 @2xl:size-6.5': cryptoList.length === 3,
+                },
+                {
+                  'size-4 @sm:size-4.5 @xl:size-5 @2xl:size-5.5': cryptoList.length >= 4,
+                },
               )}
             />
           ) : (
             <Avatar
-              src={crypto.asset.avatar.medium}
-              fallback={crypto.asset.symbol.substring(0, 2)}
+              src={crypto.logo?.medium as string}
+              fallback={crypto.symbol.substring(0, 2)}
               className={cn(
                 {
                   'size-9! @sm:size-10! @xl:size-10.5! @2xl:size-11.5!':
-                    cryptos.length === 1,
+                    cryptoList.length === 1,
                 },
                 {
-                  'size-6! @sm:size-7! @xl:size-8! @2xl:size-8.5!': cryptos.length === 2,
+                  'size-6! @sm:size-7! @xl:size-8! @2xl:size-8.5!':
+                    cryptoList.length === 2,
                 },
                 {
                   'size-5! @sm:size-5.5! @xl:size-6! @2xl:size-6.5!':
-                    cryptos.length === 3,
+                    cryptoList.length === 3,
                 },
                 {
-                  'size-4! @sm:size-4.5! @xl:size-5! @2xl:size-5.5!': cryptos.length >= 4,
+                  'size-4! @sm:size-4.5! @xl:size-5! @2xl:size-5.5!':
+                    cryptoList.length >= 4,
                 },
               )}
             />
@@ -301,7 +305,7 @@ const _FeedAvatars = ({ cryptos }: Props) => {
   );
 };
 
-const _FeedNewsSkeleton = ({ className }: { className?: string }) => {
+const FeedNewsSkeleton = ({ className }: { className?: string }) => {
   return (
     <article
       className={cn(

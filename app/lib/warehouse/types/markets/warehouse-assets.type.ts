@@ -1,3 +1,4 @@
+// ? deprecated
 export interface CryptoAsset {
   asset: Asset;
   priceScale: number;
