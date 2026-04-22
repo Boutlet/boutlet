@@ -3,7 +3,7 @@ import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
-import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-erc8004-loader-data';
 
 import CopyAddress, { CopyDataUri } from './agent-copy-address';
 import ExternalLink from './agent-external-link';

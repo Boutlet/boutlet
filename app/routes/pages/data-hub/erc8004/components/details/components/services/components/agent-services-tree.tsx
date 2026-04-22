@@ -10,7 +10,7 @@ import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import { ERC_8004_SERVICES_DICTIONARY } from '~/routes/pages/data-hub/erc8004/data/erc8004-services-dictionary';
-import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-erc8004-loader-data';
 import type { DepthNode } from '~/routes/pages/data-hub/erc8004/utils/agent-services-parser/parser.types';
 
 import { useAgentDetailsStore } from '../../../stores/use-agent-details-store';

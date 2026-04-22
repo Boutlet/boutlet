@@ -14,7 +14,7 @@ import NetworkIcon from '~/components/ui/network-icon';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 
 import { NETWORKS_OPTIONS } from '../../../data/erc8004-networks';
-import useErc8004LoaderData from '../../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../../hooks/use-erc8004-loader-data';
 import { useMobileAgentsFilterStore } from '../stores/mobile-agents-filter-store';
 
 interface Props {

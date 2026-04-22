@@ -5,7 +5,7 @@ import SearchInput from '~/components/ui/search-input';
 import { useDebounce } from '~/hooks/use-debounce';
 import useQueries from '~/hooks/use-queries';
 
-import useErc8004LoaderData from '../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../hooks/use-erc8004-loader-data';
 
 interface Props {
   className?: string;

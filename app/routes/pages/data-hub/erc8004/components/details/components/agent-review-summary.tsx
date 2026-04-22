@@ -7,7 +7,7 @@ import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 // import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 
-import useErc8004LoaderData from '../../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../../hooks/use-erc8004-loader-data';
 import AgentReviewTopicMeter from './agent-review-topic-meter';
 
 interface Props {

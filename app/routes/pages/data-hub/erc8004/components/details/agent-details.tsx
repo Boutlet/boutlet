@@ -10,7 +10,7 @@ import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agent
 import type { loader } from '~/routes/apis/agents/erc8004-feedbacks-list';
 import { CryptoDialog } from '~/routes/pages/data-hub/crypto/components/details/components/crypto-dialog';
 
-import useErc8004LoaderData from '../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../hooks/use-erc8004-loader-data';
 import { parseAgentServices } from '../../utils/agent-services-parser/agent-services-parser';
 import AgentDesc from './components/agent-desc';
 import AgentIdentity from './components/agent-identity';

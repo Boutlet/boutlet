@@ -4,7 +4,7 @@ import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggl
 import useQueries from '~/hooks/use-queries';
 
 import { ERC8004_GROUP_OPTIONS } from '../../data/erc8004-groups';
-import useErc8004LoaderData from '../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../hooks/use-erc8004-loader-data';
 
 interface Props {
   className?: string;

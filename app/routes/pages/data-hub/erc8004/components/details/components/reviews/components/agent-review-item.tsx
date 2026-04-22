@@ -14,7 +14,7 @@ import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { getTimeAgo } from '~/lib/date';
 import { cn, normalizeScoreToFive, truncateString } from '~/lib/utils';
 import type { Erc8004Feedback } from '~/lib/warehouse/types/erc8004/warehouse-feedback';
-import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-erc8004-loader-data';
 import { formatTagKeyLabel } from '~/routes/pages/data-hub/erc8004/utils/tags/tag-key-format';
 
 interface AgentReviewItemProps {

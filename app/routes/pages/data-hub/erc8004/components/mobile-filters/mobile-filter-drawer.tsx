@@ -14,7 +14,7 @@ import {
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useQueries from '~/hooks/use-queries';
 
-import useErc8004LoaderData from '../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../hooks/use-erc8004-loader-data';
 import MobileAgentGroups from './components/mobile-agent-groups';
 import MobileAgentsNetworks from './components/mobile-agents-networks';
 import MobileAgentsOrder from './components/mobile-agents-order';

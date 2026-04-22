@@ -17,7 +17,7 @@ import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import { TMP_AGENT_TOOLS } from '~/routes/layouts/components/side-bar/agent/data/tmp-agents';
 
-import useErc8004LoaderData from '../../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../../hooks/use-erc8004-loader-data';
 
 interface Props {
   agent: Erc8004Agent;

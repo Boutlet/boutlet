@@ -12,7 +12,7 @@ import {
 import { useDesktopQuery } from '~/hooks/use-media-query';
 
 import { ERC8004_ORDER_OPTIONS } from '../../../data/erc8004-order';
-import useErc8004LoaderData from '../../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../../hooks/use-erc8004-loader-data';
 import { useMobileAgentsFilterStore } from '../stores/mobile-agents-filter-store';
 
 interface Props {

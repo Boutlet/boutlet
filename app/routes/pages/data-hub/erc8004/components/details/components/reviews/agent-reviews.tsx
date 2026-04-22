@@ -7,7 +7,7 @@ import { formatQuery, interpolate, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import type { loader } from '~/routes/apis/agents/erc8004-feedbacks-list';
 
-import useErc8004LoaderData from '../../../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../../../hooks/use-erc8004-loader-data';
 import { useAgentDetailsStore } from '../../stores/use-agent-details-store';
 import AgentReviewItem, { ReviewSkeleton } from './components/agent-review-item';
 import AgentReviewsOrder from './components/agent-reviews-order';

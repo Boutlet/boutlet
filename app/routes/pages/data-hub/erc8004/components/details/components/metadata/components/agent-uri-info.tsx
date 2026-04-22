@@ -5,7 +5,7 @@ import { Badge } from '~/components/ui/badge';
 import { Skeleton } from '~/components/ui/skeleton';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
-import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '~/routes/pages/data-hub/erc8004/hooks/use-erc8004-loader-data';
 import { formatTagKeyLabel } from '~/routes/pages/data-hub/erc8004/utils/tags/tag-key-format';
 
 import { useAgentDetailsStore } from '../../../stores/use-agent-details-store';

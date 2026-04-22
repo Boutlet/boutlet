@@ -3,7 +3,7 @@ import { FiSearch } from 'react-icons/fi';
 import { Input } from '~/components/ui/input';
 import { cn } from '~/lib/utils';
 
-import useErc8004LoaderData from '../../../hooks/use-agents-discover-loader-data';
+import useErc8004LoaderData from '../../../hooks/use-erc8004-loader-data';
 import { useMobileAgentsFilterStore } from '../stores/mobile-agents-filter-store';
 
 interface Props {
