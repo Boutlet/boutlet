@@ -27,7 +27,7 @@ export default function CollectibleDetailsHeader({ collectible }: Props) {
         <Link
           className="shrink"
           to={{
-            pathname: '/collectibles/collections',
+            pathname: '/data-hub/collections',
             search:
               '?' +
               formatQuery({
