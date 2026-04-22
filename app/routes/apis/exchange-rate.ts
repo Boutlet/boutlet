@@ -1,3 +1,3 @@
-import { ExchangeRateLoader } from '~/.server/controllers/markets/exchange-rate.controller';
+import { exchangeRateLoader } from '~/.server/controllers/data-hub/exchanges.controller';
 
-export const loader = ExchangeRateLoader;
+export const loader = exchangeRateLoader;

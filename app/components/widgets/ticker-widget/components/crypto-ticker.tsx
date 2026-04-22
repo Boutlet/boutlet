@@ -36,7 +36,7 @@ export default function CryptoTicker({
   return (
     <Link
       to={{
-        pathname: '/markets/crypto',
+        pathname: '/data-hub/crypto',
         search:
           '?' +
           formatQuery({

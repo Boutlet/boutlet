@@ -9,19 +9,19 @@ interface NavigationMenuItem {
 
 export const NAVIGATION_MENU: NavigationMenuItem[] = [
   {
-    name: 'warehouse',
+    name: 'data-hub',
     children: [
       {
-        name: 'aiAgents',
-        to: '/agents/discover',
+        name: 'erc8004',
+        to: '/data-hub/erc8004',
         query: {
           orderBy: 'platform-score',
         },
-        desc: 'aiAgentsDesc',
+        desc: 'erc8004Desc',
       },
       {
         name: 'crypto',
-        to: '/markets/crypto',
+        to: '/data-hub/crypto',
         query: {
           orderBy: 'volume',
         },
@@ -29,7 +29,7 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
       },
       {
         name: 'collections',
-        to: '/collectibles/collections',
+        to: '/data-hub/collections',
         desc: 'collectionsDesc',
       },
     ],

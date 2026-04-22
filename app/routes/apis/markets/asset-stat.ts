@@ -1,3 +1,3 @@
-import { assetStatLoader } from '~/.server/controllers/markets/markets.controller';
+import { assetStatLoader } from '~/.server/controllers/data-hub/crypto.controller';
 
 export const loader = assetStatLoader;

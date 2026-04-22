@@ -1,3 +1,3 @@
-import { collectionLoader } from '~/.server/controllers/collectibles/collections.controller';
+import { collectionLoader } from '~/.server/controllers/data-hub/collections.controller';
 
 export const loader = collectionLoader;

@@ -1,3 +1,3 @@
-import { candleListLoader } from '~/.server/controllers/markets/exchanges.controller';
+import { candleListLoader } from '~/.server/controllers/data-hub/exchanges.controller';
 
 export const loader = candleListLoader;
