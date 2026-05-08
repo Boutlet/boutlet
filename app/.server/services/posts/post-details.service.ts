@@ -1,4 +1,7 @@
+import { ChannelStatus, ChannelVisibility } from '@prisma/client';
+
 import { prisma } from '~/.server/db/prisma/prisma';
+import { ForbiddenException } from '~/.server/lib/exceptions';
 
 import {
   buildMergedCodeHtmlsByDocuments,
@@ -35,6 +38,21 @@ export const findPostDetails = async ({
           handle: true,
           currentAvatar: {
             select: { renderCache: true },
+          },
+        },
+      },
+      channel: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          nameI18n: true,
+          status: true,
+          visibility: true,
+          currentAvatar: {
+            select: {
+              renderCache: true,
+            },
           },
         },
       },
@@ -144,6 +162,14 @@ export const findPostDetails = async ({
       filesById: {},
       paywallsByKey: {},
     };
+  }
+
+  // 채널 검증
+  if (post?.channel && post.channel.status !== ChannelStatus.ACTIVE) {
+    throw new ForbiddenException('Inactive channel cannot be used');
+  }
+  if (post?.channel && post.channel.visibility === ChannelVisibility.PRIVATE) {
+    throw new ForbiddenException('Private channel posts are not accessible');
   }
 
   const filteredPost = filterAccessiblePaywallsForPost(post as any, userId);

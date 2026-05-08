@@ -1,7 +1,8 @@
-import { PostStatus } from '@prisma/client';
+import { ChannelStatus, ChannelVisibility, PostStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
+import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 
 import {
   buildMergedCodeHtmlsByDocuments,
@@ -17,6 +18,8 @@ import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 
 interface SearchPostsListArgs {
   userId?: string;
+  channelId?: string;
+  channelSlug?: string;
   authorId?: string;
   theme?: 'light' | 'dark';
   orderBy?: 'desc' | 'asc';
@@ -26,6 +29,8 @@ interface SearchPostsListArgs {
 
 export const searchPostsList = async ({
   userId,
+  channelId,
+  channelSlug,
   authorId,
   theme = 'dark',
   orderBy = 'desc',
@@ -42,11 +47,31 @@ export const searchPostsList = async ({
       ];
   }
 
+  // 채널 검증
+  let resolvedChannelId: string | undefined = channelId;
+  if (channelId || channelSlug) {
+    const channel = await prisma.channel.findUnique({
+      where: channelId ? { id: channelId } : { slug: channelSlug! },
+      select: { id: true, status: true, visibility: true },
+    });
+    if (!channel) {
+      throw new NotFoundException('Channel not found');
+    }
+    if (channel.status !== ChannelStatus.ACTIVE) {
+      throw new ForbiddenException('Inactive channel cannot be used');
+    }
+    if (channel.visibility === ChannelVisibility.PRIVATE) {
+      throw new ForbiddenException('Private channel posts are not accessible');
+    }
+    resolvedChannelId = channel.id;
+  }
+
   const result = await searchPrisma(prisma.post, {
     where: {
       status: PostStatus.PUBLISHED,
       publishedAt: { not: null },
       ...(authorId && { authorId }),
+      ...(resolvedChannelId && { channelId: resolvedChannelId }),
     },
     include: {
       author: {
@@ -58,6 +83,21 @@ export const searchPostsList = async ({
           handle: true,
           currentAvatar: {
             select: { renderCache: true },
+          },
+        },
+      },
+      channel: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          nameI18n: true,
+          status: true,
+          visibility: true,
+          currentAvatar: {
+            select: {
+              renderCache: true,
+            },
           },
         },
       },

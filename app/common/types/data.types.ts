@@ -1,5 +1,7 @@
 import type {
   Avatar,
+  ChannelStatus,
+  ChannelVisibility,
   Comment,
   Post,
   PostDocument,
@@ -41,6 +43,7 @@ export type I18n = {
 export type SafePost = ToSafeJson<
   Post & {
     author: UserPreview;
+    channel: ChannelPreview | null;
     document: PostDocument;
     reactions: PostReactionOnlyKind[];
     bookmarks?: PostBookmarkOnlyUserId[];
@@ -112,6 +115,18 @@ export type ChannelPreview = {
   slug: string;
   name: string;
   nameI18n: I18n | null;
+  status: ChannelStatus;
+  visibility: ChannelVisibility;
+  currentAvatar: {
+    renderCache: AvatarOnlyCache | null;
+  };
+};
+
+export type ChannelData = {
+  id: string;
+  slug: string;
+  name: string;
+  nameI18n: I18n | null;
   shortDescription: string | null;
   shortDescriptionI18n: I18n | null;
   description: string | null;
@@ -124,7 +139,7 @@ export type ChannelPreview = {
   categories: string[];
   tags: string[];
   currentAvatar: {
-    renderCache: AvatarRenderCache | null;
+    renderCache: AvatarOnlyCache | null;
   } | null;
   coverFile: {
     renderCache: RenderFileCache | null;

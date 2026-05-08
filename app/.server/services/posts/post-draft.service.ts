@@ -41,6 +41,21 @@ export const findLatestPostDraft = async (
     },
     select: {
       id: true,
+      channel: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          nameI18n: true,
+          status: true,
+          visibility: true,
+          currentAvatar: {
+            select: {
+              renderCache: true,
+            },
+          },
+        },
+      },
       title: true,
       updatedAt: true,
       contentText: true,

@@ -1,6 +1,6 @@
 import type { UserFileAttachmentRole } from '@prisma/client';
 
-import type { SafePost } from '~/common/types/data.types';
+import type { ChannelPreview, SafePost, UserPreview } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { RenderCodeHtmlsById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
@@ -85,7 +85,7 @@ export type DraftBundlePaywall = {
   createdAt: string;
   updatedAt: string;
   options: DraftBundlePaywallOption[];
-  accesses: BundlePaywallAccess[];
+  accesses?: BundlePaywallAccess[];
 };
 
 export type PostPaywallPreviewItem =
@@ -169,6 +169,8 @@ export type LockedPaywall = {
 export type DraftBundleDraft = {
   id: string;
   title: string | null;
+  author: UserPreview | null;
+  channel: ChannelPreview | null;
   updatedAt: string;
   document: {
     structure: PostDocumentV1 | null;
