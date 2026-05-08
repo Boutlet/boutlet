@@ -97,6 +97,7 @@ export default function CryptoPage() {
     if (promiseTickers instanceof Promise && !tickersInitialized) {
       promiseTickers
         .then((data) => {
+          console.log('crypto page tickers fetch success', data);
           setInitialTickers(data.items);
           setTickersInitialized(true);
         })
