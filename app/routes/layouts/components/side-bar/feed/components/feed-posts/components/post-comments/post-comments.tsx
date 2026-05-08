@@ -73,8 +73,10 @@ export default function PostComments({
     return () => {
       setPostId(null);
     };
+    // 같은 상세 페이지 내에서 post 객체가 갱신돼도(리액션/카운트 등)
+    // 댓글 목록 초기화를 다시 하지 않도록 post.id 기준으로만 초기화한다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post]);
+  }, [post.id, noInitialize]);
 
   // * 댓글 무한 스크롤
   const [isLoadingMore, setIsLoadingMore] = useState(false);

@@ -14,7 +14,15 @@ interface CommentsStore {
 
   appendComment: (postId: string, comment: SafeComment) => void;
   patchComment: (postId: string, commentId: string, patch: Partial<SafeComment>) => void;
+  patchReply: (postId: string, replyId: string, patch: Partial<SafeReplyComment>) => void;
+  syncRepliesForParent: (
+    postId: string,
+    parentCommentId: string,
+    replies: SafeReplyComment[],
+  ) => void;
   removeCommentById: (postId: string, commentId: string) => void;
+  removedReplyId: string | null;
+  setRemovedReplyId: (replyId: string | null) => void;
 
   // reply 관련
   addedReply: SafeReplyComment | null;
@@ -66,9 +74,58 @@ export const useCommentsStore = create<CommentsStore>((set) => ({
       };
     }),
 
+  patchReply: (postId, replyId, patch) =>
+    set((state) => {
+      if (state.postId !== postId || !state.comments) return {};
+      let nextEditedReply: SafeReplyComment | null = null;
+      return {
+        comments: state.comments.map((c) => {
+          if (!c.replies?.length) return c;
+          let changed = false;
+          const nextReplies = c.replies.map((r) => {
+            if (r.id !== replyId) return r;
+            changed = true;
+            const merged = { ...r, ...patch } as SafeReplyComment;
+            nextEditedReply = merged;
+            return merged;
+          });
+          return changed ? { ...c, replies: nextReplies } : c;
+        }),
+        ...(nextEditedReply ? { editedReply: nextEditedReply } : {}),
+      };
+    }),
+
+  syncRepliesForParent: (postId, parentCommentId, replies) =>
+    set((state) => {
+      if (state.postId !== postId || !state.comments) return {};
+      return {
+        comments: state.comments.map((c) => {
+          if (c.id !== parentCommentId) return c;
+          const prevReplies = c.replies || [];
+          if (
+            prevReplies.length === replies.length &&
+            prevReplies.every(
+              (reply, index) =>
+                reply.id === replies[index]?.id &&
+                reply.updatedAt === replies[index]?.updatedAt &&
+                reply.reactionCount === replies[index]?.reactionCount &&
+                reply.likeCount === replies[index]?.likeCount &&
+                reply.content === replies[index]?.content,
+            )
+          ) {
+            return c;
+          }
+          return { ...c, replies };
+        }),
+      };
+    }),
+
   removeCommentById: (postId, commentId) =>
     set((state) => {
       if (state.postId !== postId || !state.comments) return {};
+      const isReplyRemoval = state.comments.some((c) =>
+        c.replies?.some((r) => r.id === commentId),
+      );
       return {
         comments: state.comments
           .filter((c) => c.id !== commentId)
@@ -79,8 +136,11 @@ export const useCommentsStore = create<CommentsStore>((set) => ({
               replies: c.replies.filter((r) => r.id !== commentId),
             };
           }),
+        ...(isReplyRemoval ? { removedReplyId: commentId } : {}),
       };
     }),
+  removedReplyId: null,
+  setRemovedReplyId: (replyId) => set({ removedReplyId: replyId }),
 
   // reply 관련
   addedReply: null,

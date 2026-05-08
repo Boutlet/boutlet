@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
@@ -34,10 +34,16 @@ export default memo(function Feed() {
   }, []);
 
   // * SmoothFadeIn 리플레이 관리
+  const replayTargetKey = useMemo(() => {
+    if (post) return `post:${post.id}`;
+    if (newsDetails) return `news:${newsDetails.id}`;
+    return 'feed:list';
+  }, [post, newsDetails]);
+
   useLayoutEffect(() => {
     replay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post, newsDetails]);
+  }, [replayTargetKey]);
 
   return (
     <div

@@ -2,11 +2,16 @@ import { useCallback } from 'react';
 
 import { StreamTopic } from '~/common/stream-topics';
 import type { SseHubData } from '~/common/types';
-import type { PostReactionOnlyKind, SafeComment } from '~/common/types/data.types';
+import type {
+  PostReactionOnlyKind,
+  SafeComment,
+  SafeReplyComment,
+} from '~/common/types/data.types';
 import type { StreamQueuePayloadData } from '~/common/types/stream-payload.types';
 import { useSSE } from '~/hooks/use-sse';
 import { findPost } from '~/lib/api/posts/post.api';
 import { commentsList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/comments-api';
+import { repliesList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/replies-api';
 import { useCommentsStore } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/stores/use-comments-store';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useStreamStore } from '~/stores/use-stream-store';
@@ -118,6 +123,20 @@ export default function useStream() {
             useFeedStore.getState().incrementPostCommentCount(op.postId, 1);
             const cs = useCommentsStore.getState();
             if (cs.postId !== op.postId) continue;
+
+            if (op.comment.parentCommentId) {
+              const replyRes = await repliesList({
+                postId: op.postId,
+                parentCommentId: op.comment.parentCommentId,
+                orderBy: 'desc',
+                limit: 1,
+              });
+              if (replyRes.ok && replyRes.data.items?.[0]?.id === op.commentId) {
+                useCommentsStore.getState().setAddedReply(replyRes.data.items[0]);
+              }
+              continue;
+            }
+
             const listRes = await commentsList({
               postId: op.postId,
               orderBy: 'desc',
@@ -144,14 +163,50 @@ export default function useStream() {
           for (const op of payload.ops) {
             if (op.op !== 'upsert') continue;
             const { comment } = op;
-            useCommentsStore.getState().patchComment(op.postId, op.commentId, {
+            const patch = {
               content: comment.content,
               replyCount: comment.replyCount,
               reactionCount: comment.reactionCount,
               likeCount: comment.likeCount,
               updatedAt: comment.updatedAt,
               status: comment.status as SafeComment['status'],
-            });
+            };
+            useCommentsStore.getState().patchComment(op.postId, op.commentId, patch);
+            if (comment.parentCommentId) {
+              const commentsStore = useCommentsStore.getState();
+              const parentBefore = commentsStore.comments?.find(
+                (c) => c.id === comment.parentCommentId,
+              );
+              const hasReplyBefore = !!parentBefore?.replies?.some(
+                (r) => r.id === op.commentId,
+              );
+              commentsStore.patchReply(
+                op.postId,
+                op.commentId,
+                patch as Partial<SafeReplyComment>,
+              );
+              if (!hasReplyBefore) {
+                const replyRes = await repliesList({
+                  postId: op.postId,
+                  parentCommentId: comment.parentCommentId,
+                  orderBy: 'desc',
+                  limit: 1,
+                });
+                if (replyRes.ok && replyRes.data.items?.[0]?.id === op.commentId) {
+                  commentsStore.setAddedReply(replyRes.data.items[0]);
+                }
+              }
+              const parent = commentsStore.comments?.find((c) =>
+                c.replies?.some((r) => r.id === op.commentId),
+              );
+              const targetReply = parent?.replies.find((r) => r.id === op.commentId);
+              if (targetReply) {
+                commentsStore.setEditedReply({
+                  ...targetReply,
+                  ...(patch as Partial<SafeReplyComment>),
+                });
+              }
+            }
           }
           break;
         }
@@ -166,13 +221,35 @@ export default function useStream() {
             } else if (op.targetType === 'comment') {
               const postId = bucket.postId;
               if (!postId) continue;
-              useCommentsStore.getState().patchComment(postId, op.targetId, {
+              const patch = {
                 reactionCount: op.summary.reactionCount,
                 likeCount: op.summary.likeCount,
                 reactions: summaryToReactions(
                   op.summary.byKind,
                 ) as SafeComment['reactions'],
-              });
+              };
+              const commentsStore = useCommentsStore.getState();
+              commentsStore.patchComment(postId, op.targetId, patch);
+              const isTopLevel = commentsStore.comments?.some(
+                (c) => c.id === op.targetId,
+              );
+              if (!isTopLevel) {
+                commentsStore.patchReply(
+                  postId,
+                  op.targetId,
+                  patch as Partial<SafeReplyComment>,
+                );
+                const parent = commentsStore.comments?.find((c) =>
+                  c.replies?.some((r) => r.id === op.targetId),
+                );
+                const targetReply = parent?.replies.find((r) => r.id === op.targetId);
+                if (targetReply) {
+                  commentsStore.setEditedReply({
+                    ...targetReply,
+                    ...(patch as Partial<SafeReplyComment>),
+                  });
+                }
+              }
             }
           }
           break;
