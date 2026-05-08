@@ -164,7 +164,12 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
       </FeedHeader>
 
       {/* 탭 내용 */}
-      <SmoothFadeIn replayKey={feedTab}>
+      <SmoothFadeIn
+        replayKey={feedTab}
+        offsetX={0}
+        filterDuration={0.2}
+        opacityDuration={0.14}
+      >
         {feedTab === CRYPTO_NEWS_SLUG ? (
           <FeedNews scrollRef={scrollRef} />
         ) : (

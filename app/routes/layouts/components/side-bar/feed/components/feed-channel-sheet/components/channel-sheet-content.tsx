@@ -138,10 +138,14 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
-  const { addFeedChannel, setFeedTab } = useFeedStore();
+  const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
   const handleClickChannel = (channel: ChannelPreview) => {
-    addFeedChannel(channel);
-    setFeedTab(channel.slug, false);
+    if (!feedChannels.some((c) => c.slug === channel.slug)) {
+      addFeedChannel(channel);
+    }
+    if (feedTab !== channel.slug) {
+      setFeedTab(channel.slug, false);
+    }
     onOpenChange(false);
   };
 
