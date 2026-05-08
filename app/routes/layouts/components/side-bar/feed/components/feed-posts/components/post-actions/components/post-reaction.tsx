@@ -25,23 +25,43 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
+const toReactionCountMap = (source: PostReactionOnlyKind[]) => {
+  const counts: Record<string, number> = {};
+  source.forEach((reaction) => {
+    if (REACTION_KINDS[reaction.kind] === undefined) return;
+    counts[reaction.kind] = counts[reaction.kind] ? counts[reaction.kind] + 1 : 1;
+  });
+  return counts;
+};
+
+const toInitialReactionCountMap = (source: PostReactionOnlyKind[]) =>
+  Object.fromEntries(
+    Object.entries(toReactionCountMap(source)).sort((a, b) => b[1] - a[1]),
+  ) as Record<string, number>;
+
+const mergeReactionCountsKeepOrder = (
+  prev: Record<string, number>,
+  next: Record<string, number>,
+) => {
+  const merged: Record<string, number> = {};
+  for (const key of Object.keys(prev)) {
+    if (next[key] === undefined) continue;
+    merged[key] = next[key];
+  }
+  for (const [key, value] of Object.entries(next)) {
+    if (merged[key] !== undefined) continue;
+    merged[key] = value;
+  }
+  return merged;
+};
+
 export default function PostReaction({ post, size = 'sm' }: Props) {
   const { user } = useRootLoaderData();
 
   // * 반응
-  const [reactions, setReactions] = useState<Record<string, number>>(() => {
-    const initialReactions: Record<string, number> = {} as Record<string, number>;
-    (post.reactions as PostReactionOnlyKind[]).forEach((reaction) => {
-      if (REACTION_KINDS[reaction.kind] === undefined) return;
-      initialReactions[reaction.kind] = initialReactions[reaction.kind]
-        ? initialReactions[reaction.kind] + 1
-        : 1;
-    });
-    const sortedReactions = Object.fromEntries(
-      Object.entries(initialReactions).sort((a, b) => b[1] - a[1]),
-    ) as Record<string, number>;
-    return sortedReactions;
-  });
+  const [reactions, setReactions] = useState<Record<string, number>>(() =>
+    toInitialReactionCountMap(post.reactions as PostReactionOnlyKind[]),
+  );
   const [myReactionKinds, setMyReactionKinds] = useState<Set<string>>(() => {
     if (!user) return new Set<string>();
     return new Set(
@@ -50,6 +70,31 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
         .map((r) => r.kind),
     );
   });
+  const prevReactionKindsRef = useRef<Set<string>>(new Set());
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [animateMountKinds, setAnimateMountKinds] = useState<Set<string>>(new Set());
+
+  // 다른 사용자의 반응 kind 변화는 즉시 반영, 내 반응 여부는 낙관적 상태 유지
+  useEffect(() => {
+    const next = toReactionCountMap(post.reactions as PostReactionOnlyKind[]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setReactions((prev) => mergeReactionCountsKeepOrder(prev, next));
+  }, [post.reactions]);
+
+  // 초기 마운트 이후에 새로 생긴 kind를 식별하기 위한 이전 키 스냅샷
+  useEffect(() => {
+    const currentKinds = Object.keys(reactions);
+    const prevKinds = prevReactionKindsRef.current;
+    if (!isHydrated) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsHydrated(true);
+      setAnimateMountKinds(new Set());
+    } else {
+      const createdKinds = currentKinds.filter((kind) => !prevKinds.has(kind));
+      setAnimateMountKinds(new Set(createdKinds));
+    }
+    prevReactionKindsRef.current = new Set(currentKinds);
+  }, [reactions, isHydrated]);
 
   // * 반응 추가/삭제
   const [isFetching, setIsFetching] = useState(false);
@@ -117,50 +162,12 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
     addReaction(reactionKind);
   };
 
-  // * 스트림 업데이트 반영
-  // const streamStore = useStreamStore();
-  // useEffect(() => {
-  //   if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
-  //   requestAnimationFrame(() => {
-  //     const updatedSocial = streamStore.updatedSocials[social.id];
-  //     // 업데이트된 소셜의 리액션으로 상태 갱신, 기존 정렬 순서 유지하고 변경된 값은 후순위
-  //     const updatedReactions: Record<string, number> = {} as Record<string, number>;
-  //     updatedSocial.reactions.forEach((reaction) => {
-  //       if (REACTION_KINDS[reaction.kind] === undefined) return;
-  //       updatedReactions[reaction.kind] = updatedReactions[reaction.kind]
-  //         ? updatedReactions[reaction.kind] + 1
-  //         : 1;
-  //     });
-  //     const newReactions: Record<string, number> = {} as Record<string, number>;
-  //     // 기존 리액션 순서대로 값 복사
-  //     Object.keys(reactions).forEach((kind) => {
-  //       if (updatedReactions[kind] !== undefined) {
-  //         newReactions[kind] = updatedReactions[kind];
-  //         delete updatedReactions[kind];
-  //       }
-  //     });
-  //     // 남은 리액션들은 후순위로 추가
-  //     Object.keys(updatedReactions).forEach((kind) => {
-  //       newReactions[kind] = updatedReactions[kind];
-  //     });
-  //     setReactions(newReactions);
-  //     // 내 리액션 갱신
-  //     setMyReactionKinds(
-  //       new Set(
-  //         updatedSocial.reactions
-  //           .filter((r) => r.user.id === user?.id)
-  //           .map((r) => r.kind),
-  //       ),
-  //     );
-  //   });
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [streamStore.updatedSocials]);
-
   return (
     <div className="flex shrink grow-8">
       <div className="flex flex-wrap gap-1 rounded-lg px-1">
         {Object.entries(reactions).map(([kind, count]) => {
           const isMine = myReactionKinds.has(kind);
+          const animateOnMount = isHydrated && animateMountKinds.has(kind);
           return (
             <ReactionButton
               key={kind}
@@ -168,6 +175,7 @@ export default function PostReaction({ post, size = 'sm' }: Props) {
               emoji={REACTION_KINDS[kind]}
               count={count}
               isMine={isMine}
+              animateOnMount={animateOnMount}
               size={size}
               onClick={() => handleReaction(kind)}
             />
@@ -190,6 +198,7 @@ export function ReactionButton({
   emoji,
   count,
   isMine,
+  animateOnMount = false,
   size,
   onClick,
   className,
@@ -198,20 +207,39 @@ export function ReactionButton({
   emoji: string;
   count: number;
   isMine: boolean;
+  animateOnMount?: boolean;
   size: 'sm' | 'md';
   onClick: () => void;
   className?: string;
 }) {
   const controls = useAnimation();
   const isFirstRender = useRef(true);
+  const prevCountRef = useRef(count);
+  const prevIsMineRef = useRef(isMine);
 
   useEffect(() => {
-    // 초기 렌더링 시에 애니메이션 패스
+    // 초기 렌더링 시에는 보통 스킵하되, 새 kind로 mount된 경우엔 재생
     if (isFirstRender.current) {
       isFirstRender.current = false;
+      if (animateOnMount) {
+        controls.start({
+          scale: [0.68, 1.28, 1],
+          opacity: [0.7, 1, 1],
+          transition: {
+            type: 'spring',
+            stiffness: 340,
+            damping: 14,
+            duration: 0.4,
+          },
+        });
+      }
+      prevCountRef.current = count;
+      prevIsMineRef.current = isMine;
       return;
     }
-    if (isMine) {
+    const countChanged = prevCountRef.current !== count;
+    const mineBecameTrue = isMine && !prevIsMineRef.current;
+    if (countChanged || mineBecameTrue || animateOnMount) {
       controls.start({
         scale: [0.68, 1.28, 1], // 작았다가 -> 커졌다가 -> 원래 크기로
         opacity: [0.7, 1, 1],
@@ -223,7 +251,9 @@ export function ReactionButton({
         },
       });
     }
-  }, [isMine, controls]);
+    prevCountRef.current = count;
+    prevIsMineRef.current = isMine;
+  }, [count, isMine, animateOnMount, controls]);
 
   return (
     <Button

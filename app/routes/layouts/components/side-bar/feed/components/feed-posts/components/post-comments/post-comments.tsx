@@ -38,13 +38,17 @@ export default function PostComments({
   const { t, user } = useRootLoaderData();
 
   // * 댓글 목록
-  const { comments, setComments, addComments } = useCommentsStore();
+  const { comments, setComments, addComments, setPostId } = useCommentsStore();
   const [isLoading, setIsLoading] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
 
   // * 초기화
   useEffect(() => {
-    if (noInitialize) return;
+    if (noInitialize) {
+      setPostId(null);
+      return;
+    }
+    setPostId(post.id);
     if (post && post.commentCount > 0) {
       setComments(null);
       setCursor(null);
@@ -66,6 +70,9 @@ export default function PostComments({
       setComments([]);
       setCursor(null);
     }
+    return () => {
+      setPostId(null);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post]);
 

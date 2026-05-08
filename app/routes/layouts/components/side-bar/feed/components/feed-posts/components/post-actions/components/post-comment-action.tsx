@@ -16,16 +16,6 @@ interface Props {
 export default function PostCommentAction({ post, onClick, size = 'sm' }: Props) {
   const { t } = useRootLoaderData();
 
-  // * 스트림 업데이트 반영
-  // const streamStore = useStreamStore();
-  // useEffect(() => {
-  //   if (!streamStore.updatedSocials || !streamStore.updatedSocials[social.id]) return;
-  //   requestAnimationFrame(() => {
-  //     const updatedSocial = streamStore.updatedSocials[social.id];
-  //     setCommentCount(updatedSocial.commentCount);
-  //   });
-  // }, [streamStore.updatedSocials]);
-
   return (
     <div className="shrink-0 grow">
       <Tooltip>

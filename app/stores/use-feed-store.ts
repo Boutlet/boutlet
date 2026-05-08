@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 
-import type { ChannelPreview, SafePost } from '~/common/types/data.types';
+import type {
+  ChannelPreview,
+  PostReactionOnlyKind,
+  SafePost,
+} from '~/common/types/data.types';
+import type {
+  StreamPostSnapshot,
+  StreamReactionSummary,
+} from '~/common/types/stream-payload.types';
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
@@ -47,6 +55,32 @@ const mergePostsByMap = (
   return Array.from(map.values());
 };
 
+const streamSnapshotToPostPatch = (snapshot: StreamPostSnapshot): Partial<SafePost> => ({
+  title: snapshot.title,
+  previewText: snapshot.previewText,
+  status: snapshot.status as SafePost['status'],
+  visibility: snapshot.visibility as SafePost['visibility'],
+  publishedAt: snapshot.publishedAt,
+  updatedAt: snapshot.updatedAt,
+  commentCount: snapshot.commentCount,
+  reactionCount: snapshot.reactionCount,
+  likeCount: snapshot.likeCount,
+});
+
+const mergePostWithPatch = (post: SafePost, patch: Partial<SafePost>): SafePost => ({
+  ...post,
+  ...patch,
+});
+
+const toReactionEntries = (summary: StreamReactionSummary): PostReactionOnlyKind[] =>
+  Object.entries(summary.byKind).flatMap(([kind, count]) => {
+    const safeCount = Math.max(0, Number(count) || 0);
+    return Array.from({ length: safeCount }, (_, index) => ({
+      userId: `stream:${kind}:${index}`,
+      kind: kind as PostReactionOnlyKind['kind'],
+    }));
+  });
+
 // * Feed Store
 interface FeedStore {
   // 피드 탭 채널 리스트
@@ -89,6 +123,9 @@ interface FeedStore {
   removePostEverywhere: (postId: string) => void;
   prependPostEverywhere: (post: SafePost) => void;
   findPostById: (postId: string) => SafePost | undefined;
+  applyPostPatch: (postId: string, snapshot: StreamPostSnapshot) => void;
+  incrementPostCommentCount: (postId: string, delta: number) => void;
+  applyReactionSummaryToPost: (postId: string, summary: StreamReactionSummary) => void;
 
   // 포스트 파일
   filesById: RenderFilesById;
@@ -386,6 +423,161 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }
     return undefined;
   },
+
+  applyPostPatch: (postId, snapshot) =>
+    set((state) => {
+      const patch = streamSnapshotToPostPatch(snapshot);
+      const baseIdx = state.posts.findIndex((p) => p.id === postId);
+      const detailMatch = state.post?.id === postId;
+
+      let nextPosts = state.posts;
+      if (baseIdx >= 0) {
+        nextPosts = state.posts.map((p) =>
+          p.id === postId ? mergePostWithPatch(p, patch) : p,
+        );
+      }
+
+      let channelsChanged = false;
+      const nextChannelFeeds: Record<string, ChannelFeedState> = {};
+      for (const [slug, feed] of Object.entries(state.channelFeeds)) {
+        const idx = feed.posts.findIndex((p) => p.id === postId);
+        if (idx < 0) {
+          nextChannelFeeds[slug] = feed;
+          continue;
+        }
+        channelsChanged = true;
+        nextChannelFeeds[slug] = {
+          ...feed,
+          posts: feed.posts.map((p) =>
+            p.id === postId ? mergePostWithPatch(p, patch) : p,
+          ),
+        };
+      }
+
+      let nextPost = state.post;
+      if (detailMatch && state.post) {
+        nextPost = mergePostWithPatch(state.post, patch);
+      }
+
+      const storePatch: Partial<FeedStore> = {};
+      if (nextPosts !== state.posts) storePatch.posts = nextPosts;
+      if (channelsChanged) storePatch.channelFeeds = nextChannelFeeds;
+      if (nextPost !== state.post) storePatch.post = nextPost;
+
+      if (
+        baseIdx < 0 &&
+        !channelsChanged &&
+        !detailMatch &&
+        Object.keys(storePatch).length === 0
+      ) {
+        return {};
+      }
+      return storePatch;
+    }),
+
+  incrementPostCommentCount: (postId, delta) =>
+    set((state) => {
+      const bump = (p: SafePost) =>
+        p.id === postId
+          ? {
+              ...p,
+              commentCount: Math.max(0, p.commentCount + delta),
+            }
+          : p;
+
+      const baseIdx = state.posts.findIndex((p) => p.id === postId);
+      let nextPosts = state.posts;
+      if (baseIdx >= 0) {
+        nextPosts = state.posts.map(bump);
+      }
+
+      let channelsChanged = false;
+      const nextChannelFeeds: Record<string, ChannelFeedState> = {};
+      for (const [slug, feed] of Object.entries(state.channelFeeds)) {
+        if (!feed.posts.some((p) => p.id === postId)) {
+          nextChannelFeeds[slug] = feed;
+          continue;
+        }
+        channelsChanged = true;
+        nextChannelFeeds[slug] = {
+          ...feed,
+          posts: feed.posts.map(bump),
+        };
+      }
+
+      let nextPost = state.post;
+      if (state.post?.id === postId) {
+        nextPost = bump(state.post);
+      }
+
+      const patch: Partial<FeedStore> = {};
+      if (nextPosts !== state.posts) patch.posts = nextPosts;
+      if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
+      if (nextPost !== state.post) patch.post = nextPost;
+
+      if (
+        baseIdx < 0 &&
+        !channelsChanged &&
+        state.post?.id !== postId &&
+        Object.keys(patch).length === 0
+      ) {
+        return {};
+      }
+      return patch;
+    }),
+
+  applyReactionSummaryToPost: (postId, summary) =>
+    set((state) => {
+      const bump = (p: SafePost) =>
+        p.id === postId
+          ? {
+              ...p,
+              reactionCount: summary.reactionCount,
+              likeCount: summary.likeCount,
+              reactions: toReactionEntries(summary),
+            }
+          : p;
+
+      const baseIdx = state.posts.findIndex((p) => p.id === postId);
+      let nextPosts = state.posts;
+      if (baseIdx >= 0) {
+        nextPosts = state.posts.map(bump);
+      }
+
+      let channelsChanged = false;
+      const nextChannelFeeds: Record<string, ChannelFeedState> = {};
+      for (const [slug, feed] of Object.entries(state.channelFeeds)) {
+        if (!feed.posts.some((p) => p.id === postId)) {
+          nextChannelFeeds[slug] = feed;
+          continue;
+        }
+        channelsChanged = true;
+        nextChannelFeeds[slug] = {
+          ...feed,
+          posts: feed.posts.map(bump),
+        };
+      }
+
+      let nextPost = state.post;
+      if (state.post?.id === postId) {
+        nextPost = bump(state.post);
+      }
+
+      const patch: Partial<FeedStore> = {};
+      if (nextPosts !== state.posts) patch.posts = nextPosts;
+      if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
+      if (nextPost !== state.post) patch.post = nextPost;
+
+      if (
+        baseIdx < 0 &&
+        !channelsChanged &&
+        state.post?.id !== postId &&
+        Object.keys(patch).length === 0
+      ) {
+        return {};
+      }
+      return patch;
+    }),
 
   // 포스트 파일
   filesById: {},

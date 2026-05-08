@@ -1,0 +1,18 @@
+model UserExternalAgent {
+  id        String   @id @default(cuid()) @db.VarChar(32)
+  userId    String   @db.VarChar(32)
+  domain    String   @db.VarChar(200)
+  agentId   String   @db.VarChar(100)
+  type      String?  @db.VarChar(50)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  extra     Json?
+  patterns  String[] @default([])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([domain, agentId])
+  @@index([userId, domain])
+  @@index([agentId])
+  @@map("user_external_agents")
+}
