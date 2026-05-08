@@ -4,6 +4,7 @@ import { CgProfile } from 'react-icons/cg';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
@@ -78,9 +79,13 @@ export default function FeedPostItem({
           />
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <h4 className="shrink-0 text-[15px] font-semibold tracking-tight t:text-sm @md:tracking-normal">
-                {post.author.displayName}
-              </h4>
+              <DisplayNameWithIcon
+                displayName={post.author.displayName}
+                kind={post.author.kind}
+                containerClassName="shrink-0"
+                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                iconClassName="size-2.5"
+              />
               {post.author.handle && (
                 <time
                   className={cn(

@@ -26,14 +26,6 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
     sideBarCookie(request),
   ]);
 
-  // const notifications = userId
-  //   ? findNotifications({
-  //       recipientId: userId,
-  //       limit: NOTIFICATIONS_PAGE_SIZE,
-  //     })
-  //   : null;
-  // const unreadNotificationsCount = userId ? countUnreadNotifications(userId) : null;
-
   // 동기로 가져올 Promise들
   const promises = [
     agent ? fetchErc8004Agent(agent) : (null as ReturnType<typeof fetchErc8004Agent>),
@@ -56,6 +48,16 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
       orderBy: OrderBy.DESC,
       limit: 40,
     }).then((data) => toSafeJson(data)),
+
+    selectedChannelPosts: sideBar.selectedFeedChannel
+      ? searchPostsList({
+          userId,
+          channelSlug: sideBar.selectedFeedChannel,
+          theme,
+          orderBy: OrderBy.DESC,
+          limit: 40,
+        }).then((data) => toSafeJson(data))
+      : null,
 
     newsDetails: newsDetails || null,
     newsList: sideBar?.feedChannels?.includes(CRYPTO_NEWS_SLUG)

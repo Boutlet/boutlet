@@ -43,7 +43,7 @@ export default function CommentRemoveAlert({
     deleteComment: deleteCommentFromStore,
     updateComment,
   } = useCommentsStore();
-  const { posts, updatePosts } = useFeedStore();
+  const { findPostById, updatePostsEverywhere } = useFeedStore();
   const deleteCommentAndUpdatePost = () => {
     if (!comment) return;
     if (comment.parentCommentId) {
@@ -58,10 +58,10 @@ export default function CommentRemoveAlert({
     } else {
       deleteCommentFromStore(comment.id);
     }
-    const post = posts.find((p) => p.id === comment.postId);
+    const post = findPostById(comment.postId);
     const decrement = 1 + (comment.replyCount || 0);
     if (!post) return;
-    updatePosts([
+    updatePostsEverywhere([
       {
         ...post,
         commentCount: Math.max(0, post.commentCount - decrement),

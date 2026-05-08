@@ -276,7 +276,7 @@ export default function PostEditor({
       }
       // 낙관적 업데이트
       if (response.data.post) {
-        feedStore.prependPosts([response.data.post]);
+        feedStore.prependPostEverywhere(response.data.post);
         if (response.data.filesById) {
           feedStore.addFilesById(response.data.filesById);
         }
@@ -330,7 +330,7 @@ export default function PostEditor({
       setLastSavedAt(response.data.post.updatedAt);
       // 낙관적 업데이트
       if (response.data.post) {
-        feedStore.updatePosts([response.data.post]);
+        feedStore.updatePostsEverywhere([response.data.post]);
         if (response.data.filesById) {
           feedStore.addFilesById(response.data.filesById);
         }

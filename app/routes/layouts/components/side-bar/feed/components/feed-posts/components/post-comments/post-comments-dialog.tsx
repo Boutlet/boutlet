@@ -5,6 +5,7 @@ import { FaArrowUpLong } from 'react-icons/fa6';
 
 import type { SafeComment, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
@@ -193,7 +194,7 @@ export default function PostCommentsDialog({
   }, [open, initialEditTo, initialReplyTo]);
 
   // * 폼 제출 핸들러
-  const { posts, updatePosts } = useFeedStore();
+  const { findPostById, updatePostsEverywhere } = useFeedStore();
   const { addComments, updateComment, setAddedReply, setEditedReply } =
     useCommentsStore();
   const toast = useToast();
@@ -292,13 +293,15 @@ export default function PostCommentsDialog({
           });
           setAddedReply(data);
         }
-        const post = posts.find((p) => p.id === data.postId);
-        updatePosts([
-          {
-            ...post!,
-            commentCount: post!.commentCount + 1,
-          },
-        ]);
+        const post = findPostById(data.postId);
+        if (post) {
+          updatePostsEverywhere([
+            {
+              ...post,
+              commentCount: post.commentCount + 1,
+            },
+          ]);
+        }
         toast.add({
           title: !replyTo
             ? t.sideBar.feed.comments.createdComment
@@ -392,9 +395,13 @@ export default function PostCommentsDialog({
                 />
                 <div className="flex flex-col gap-1">
                   <div className="flex items-baseline gap-1.5">
-                    <h4 className="text-sm font-semibold text-foreground/90">
-                      {post.author?.displayName}
-                    </h4>
+                    <DisplayNameWithIcon
+                      displayName={post.author.displayName}
+                      kind={post.author.kind}
+                      containerClassName="shrink-0"
+                      className="text-sm"
+                      iconClassName="size-2.5"
+                    />
                     {post.author?.handle && (
                       <p className="text-xs text-muted-foreground">
                         @{post.author.handle}

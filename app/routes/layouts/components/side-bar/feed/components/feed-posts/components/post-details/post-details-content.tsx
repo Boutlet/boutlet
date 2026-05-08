@@ -3,6 +3,7 @@ import { CgProfile } from 'react-icons/cg';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
+import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -80,9 +81,13 @@ export default function PostDetailsContent({ padding, className }: Props) {
           />
           <div className="flex shrink flex-col gap-1">
             <div className="flex items-baseline gap-1.5">
-              <h4 className="shrink-0 text-[15px] font-semibold tracking-tight t:text-sm @md:tracking-normal">
-                {post.author.displayName}
-              </h4>
+              <DisplayNameWithIcon
+                displayName={post.author.displayName}
+                kind={post.author.kind}
+                containerClassName="shrink-0"
+                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                iconClassName="size-2.5"
+              />
               {post.author.handle && (
                 <p
                   className={cn(

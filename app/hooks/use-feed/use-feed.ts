@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
   RenderFilesById,
   RenderLockedPaywallsByKey,
@@ -19,10 +20,12 @@ export default function useFeed() {
 
   const {
     posts: initialPosts,
+    selectedChannelPosts: initialChannelPosts,
     postDetails,
     newsList: initialNews,
     newsDetails,
   } = useDefaultLoaderData();
+  const { selectedFeedChannel } = useRootLoaderData();
 
   // * 포스트 리스트 초기값 설정
   const postsInitialized = useRef(false);
@@ -34,9 +37,9 @@ export default function useFeed() {
           store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
           store.addFilesById(data.filesById || {});
-          store.setCodeHtmlsByPostId(data.codeHtmlsByPostId || {});
-          store.setPaywallsByPostId(data.paywallsByPostId || {});
-          store.setLockedPaywallsByPostId(data.lockedPaywallsByPostId || {});
+          store.addCodeHtmlsByPostId(data.codeHtmlsByPostId || {});
+          store.addPaywallsByPostId(data.paywallsByPostId || {});
+          store.addLockedPaywallsByPostId(data.lockedPaywallsByPostId || {});
         })
         .catch((error) => console.error(error))
         .finally(() => {
@@ -44,6 +47,36 @@ export default function useFeed() {
         });
     }
   }, [initialPosts]);
+
+  // * 선택된 채널 포스트 초기값 설정
+  const channelPostsInitialized = useRef(false);
+  useEffect(() => {
+    if (
+      !selectedFeedChannel ||
+      !initialChannelPosts ||
+      !(initialChannelPosts instanceof Promise)
+    ) {
+      return;
+    }
+    initialChannelPosts
+      .then((data) => {
+        if (channelPostsInitialized.current || !data.items) return;
+        store.setChannelFeed(selectedFeedChannel, {
+          posts: data.items as any as SafePost[],
+          cursor: data.cursor ?? null,
+          newPostsCount: null,
+          loaded: true,
+        });
+        store.addFilesById(data.filesById || {});
+        store.addCodeHtmlsByPostId(data.codeHtmlsByPostId || {});
+        store.addPaywallsByPostId(data.paywallsByPostId || {});
+        store.addLockedPaywallsByPostId(data.lockedPaywallsByPostId || {});
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        channelPostsInitialized.current = true;
+      });
+  }, [initialChannelPosts]);
 
   // * 포스트 상세 초기값 설정
   useEffect(() => {
@@ -65,7 +98,7 @@ export default function useFeed() {
       initialNews
         .then((data) => {
           if (newsInitialized.current || !data.items) return;
-          cryptoNewsStore.setNewsList(data.items);
+          cryptoNewsStore.setNewsList(data.items as any);
           cryptoNewsStore.setNewsListCursor(data.cursor ?? null);
         })
         .catch((error) => console.error(error))

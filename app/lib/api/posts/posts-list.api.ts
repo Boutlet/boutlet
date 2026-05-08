@@ -12,6 +12,8 @@ import type {
 
 interface PostsListArgs {
   authorId?: string;
+  channelId?: string;
+  channelSlug?: string;
   orderBy?: 'desc' | 'asc';
   limit?: number;
   cursor?: string | null;

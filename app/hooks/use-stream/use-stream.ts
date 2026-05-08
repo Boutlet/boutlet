@@ -27,7 +27,7 @@ export default function useStream() {
       case StreamTopic.POSTS_UPDATED: {
         if (data?.data?.posts?.items && data.data.posts.items.length > 0) {
           store.handleSetUpdatedSocials(data.data.posts.items);
-          feedStore.updatePosts(data.data.posts.items);
+          feedStore.updatePostsEverywhere(data.data.posts.items);
         }
         break;
       }

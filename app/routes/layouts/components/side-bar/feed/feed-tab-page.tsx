@@ -7,7 +7,7 @@ import PenPost from '~/components/svg/pen-post.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
@@ -104,13 +104,18 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
                     {channel.currentAvatar?.renderCache && (
                       <Avatar
                         src={
-                          channel.currentAvatar?.renderCache?.derivatives?.sm?.url ||
-                          channel.currentAvatar?.renderCache?.original?.url
+                          (channel.currentAvatar?.renderCache as any)?.derivatives?.sm
+                            ?.url ||
+                          (channel.currentAvatar?.renderCache as any)?.original?.url
                         }
                         fallback={
-                          channel.currentAvatar?.renderCache?.original?.blurhash ? (
+                          (channel.currentAvatar?.renderCache as any)?.original
+                            ?.blurhash ? (
                             <AvatarBlurhash
-                              hash={channel.currentAvatar.renderCache.original.blurhash}
+                              hash={
+                                (channel.currentAvatar.renderCache as any).original
+                                  .blurhash
+                              }
                             />
                           ) : (
                             channel.name.substring(0, 2)
@@ -160,12 +165,11 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
 
       {/* 탭 내용 */}
       <SmoothFadeIn replayKey={feedTab}>
-        <TabsContent value={FEED}>
-          <FeedPosts scrollRef={scrollRef} />
-        </TabsContent>
-        <TabsContent value={CRYPTO_NEWS_SLUG}>
+        {feedTab === CRYPTO_NEWS_SLUG ? (
           <FeedNews scrollRef={scrollRef} />
-        </TabsContent>
+        ) : (
+          <FeedPosts scrollRef={scrollRef} />
+        )}
       </SmoothFadeIn>
     </Tabs>
   );

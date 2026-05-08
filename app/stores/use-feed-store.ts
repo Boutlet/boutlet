@@ -14,6 +14,39 @@ export const FEED = 'feed';
 
 type ScrollByTab = Partial<Record<string, number>>;
 
+// 채널별 피드 상태
+export interface ChannelFeedState {
+  posts: SafePost[];
+  cursor: string | null;
+  newPostsCount: number | null;
+  loaded: boolean;
+}
+
+const createEmptyChannelFeed = (): ChannelFeedState => ({
+  posts: [],
+  cursor: null,
+  newPostsCount: null,
+  loaded: false,
+});
+
+const mergePostsByMap = (
+  base: SafePost[],
+  incoming: SafePost[],
+  prepend = false,
+): SafePost[] => {
+  const map = new Map<string, SafePost>();
+  if (prepend) {
+    incoming.forEach((post) => map.set(post.id, post));
+    base.forEach((post) => {
+      if (!map.has(post.id)) map.set(post.id, post);
+    });
+  } else {
+    base.forEach((post) => map.set(post.id, post));
+    incoming.forEach((post) => map.set(post.id, post));
+  }
+  return Array.from(map.values());
+};
+
 // * Feed Store
 interface FeedStore {
   // 피드 탭 채널 리스트
@@ -28,8 +61,8 @@ interface FeedStore {
   replayKey: number;
   replay: () => void;
 
-  // 포스트
-  posts: SafePost[]; // 초기 로드된 포스트
+  // 포스트 (기본 피드)
+  posts: SafePost[];
   setPosts: (value: SafePost[]) => void;
   addPosts: (value: SafePost[]) => void;
   prependPosts: (value: SafePost[]) => void;
@@ -40,6 +73,22 @@ interface FeedStore {
   newPostsCount: number | null;
   setNewPostsCount: (value: number | null) => void;
   addNewPostsCount: (value: number) => void;
+
+  // 채널별 피드
+  channelFeeds: Record<string, ChannelFeedState>;
+  setChannelFeed: (slug: string, value: Partial<ChannelFeedState>) => void;
+  addChannelPosts: (slug: string, value: SafePost[]) => void;
+  prependChannelPosts: (slug: string, value: SafePost[]) => void;
+  setChannelCursor: (slug: string, cursor: string | null) => void;
+  setChannelNewPostsCount: (slug: string, value: number | null) => void;
+  addChannelNewPostsCount: (slug: string, value: number) => void;
+  clearChannelFeed: (slug: string) => void;
+
+  // 크로스컷 헬퍼 (기본 + 모든 채널 캐시 일괄 반영)
+  updatePostsEverywhere: (value: SafePost[]) => void;
+  removePostEverywhere: (postId: string) => void;
+  prependPostEverywhere: (post: SafePost) => void;
+  findPostById: (postId: string) => SafePost | undefined;
 
   // 포스트 파일
   filesById: RenderFilesById;
@@ -123,15 +172,21 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }
   },
   removeFeedChannel: (value, fetch = true) => {
-    set((state) => ({
-      feedChannels: state.feedChannels.filter((channel) => channel.id !== value),
-    }));
+    const removedSlug = get().feedChannels.find((channel) => channel.id === value)?.slug;
+    set((state) => {
+      const next = { ...state.channelFeeds };
+      if (removedSlug) delete next[removedSlug];
+      return {
+        feedChannels: state.feedChannels.filter((channel) => channel.id !== value),
+        channelFeeds: next,
+      };
+    });
     if (fetch) {
       const nextChannels = get().feedChannels.filter((channel) => channel.id !== value);
       const selectedFeedChannel = get().feedTab;
       debouncedFetchSideBar({
         feedChannels: nextChannels.map((channel) => channel.slug),
-        ...(selectedFeedChannel === value && { selectedFeedChannel: null }),
+        ...(selectedFeedChannel === removedSlug && { selectedFeedChannel: null }),
       });
     }
   },
@@ -151,21 +206,18 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   replayKey: 0,
   replay: () => set((state) => ({ replayKey: state.replayKey + 1 })),
 
-  // 포스트
+  // 포스트 (기본 피드)
   posts: [],
   setPosts: (value) => set({ posts: value }),
-  addPosts: (value) => set((state) => ({ posts: [...state.posts, ...value] })),
-  prependPosts: (value) => set((state) => ({ posts: [...value, ...state.posts] })),
+  addPosts: (value) => set((state) => ({ posts: mergePostsByMap(state.posts, value) })),
+  prependPosts: (value) =>
+    set((state) => ({ posts: mergePostsByMap(state.posts, value, true) })),
   updatePosts: (value) =>
     set((state) => {
-      const postsMap = new Map<string, SafePost>();
-      state.posts.forEach((post) => {
-        postsMap.set(post.id, post);
-      });
-      value.forEach((post) => {
-        postsMap.set(post.id, post);
-      });
-      return { posts: Array.from(postsMap.values()) };
+      const ids = new Set(state.posts.map((post) => post.id));
+      const updates = value.filter((post) => ids.has(post.id));
+      if (updates.length === 0) return {};
+      return { posts: mergePostsByMap(state.posts, updates) };
     }),
   removePost: (postId) =>
     set((state) => ({
@@ -179,6 +231,161 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     set((state) => ({
       newPostsCount: (state.newPostsCount || 0) + value,
     })),
+
+  // 채널별 피드
+  channelFeeds: {},
+  setChannelFeed: (slug, value) =>
+    set((state) => {
+      const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
+      return {
+        channelFeeds: {
+          ...state.channelFeeds,
+          [slug]: { ...prev, ...value },
+        },
+      };
+    }),
+  addChannelPosts: (slug, value) =>
+    set((state) => {
+      const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
+      return {
+        channelFeeds: {
+          ...state.channelFeeds,
+          [slug]: { ...prev, posts: mergePostsByMap(prev.posts, value) },
+        },
+      };
+    }),
+  prependChannelPosts: (slug, value) =>
+    set((state) => {
+      const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
+      return {
+        channelFeeds: {
+          ...state.channelFeeds,
+          [slug]: { ...prev, posts: mergePostsByMap(prev.posts, value, true) },
+        },
+      };
+    }),
+  setChannelCursor: (slug, cursor) =>
+    set((state) => {
+      const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
+      return {
+        channelFeeds: {
+          ...state.channelFeeds,
+          [slug]: { ...prev, cursor },
+        },
+      };
+    }),
+  setChannelNewPostsCount: (slug, value) =>
+    set((state) => {
+      const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
+      return {
+        channelFeeds: {
+          ...state.channelFeeds,
+          [slug]: { ...prev, newPostsCount: value },
+        },
+      };
+    }),
+  addChannelNewPostsCount: (slug, value) =>
+    set((state) => {
+      const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
+      return {
+        channelFeeds: {
+          ...state.channelFeeds,
+          [slug]: {
+            ...prev,
+            newPostsCount: (prev.newPostsCount || 0) + value,
+          },
+        },
+      };
+    }),
+  clearChannelFeed: (slug) =>
+    set((state) => {
+      if (!(slug in state.channelFeeds)) return {};
+      const next = { ...state.channelFeeds };
+      delete next[slug];
+      return { channelFeeds: next };
+    }),
+
+  // 크로스컷 헬퍼
+  updatePostsEverywhere: (value) =>
+    set((state) => {
+      // 기본 피드에 존재하는 항목만 갱신
+      const baseIds = new Set(state.posts.map((post) => post.id));
+      const baseUpdates = value.filter((post) => baseIds.has(post.id));
+      const nextPosts =
+        baseUpdates.length > 0 ? mergePostsByMap(state.posts, baseUpdates) : state.posts;
+
+      // 각 채널 피드에 존재하는 항목만 갱신
+      let channelsChanged = false;
+      const nextChannelFeeds: Record<string, ChannelFeedState> = {};
+      for (const [slug, feed] of Object.entries(state.channelFeeds)) {
+        const ids = new Set(feed.posts.map((post) => post.id));
+        const updates = value.filter((post) => ids.has(post.id));
+        if (updates.length === 0) {
+          nextChannelFeeds[slug] = feed;
+          continue;
+        }
+        channelsChanged = true;
+        nextChannelFeeds[slug] = {
+          ...feed,
+          posts: mergePostsByMap(feed.posts, updates),
+        };
+      }
+
+      const patch: Partial<FeedStore> = {};
+      if (nextPosts !== state.posts) patch.posts = nextPosts;
+      if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
+      return patch;
+    }),
+  removePostEverywhere: (postId) =>
+    set((state) => {
+      const baseChanged = state.posts.some((post) => post.id === postId);
+      const nextPosts = baseChanged
+        ? state.posts.filter((post) => post.id !== postId)
+        : state.posts;
+
+      let channelsChanged = false;
+      const nextChannelFeeds: Record<string, ChannelFeedState> = {};
+      for (const [slug, feed] of Object.entries(state.channelFeeds)) {
+        if (!feed.posts.some((post) => post.id === postId)) {
+          nextChannelFeeds[slug] = feed;
+          continue;
+        }
+        channelsChanged = true;
+        nextChannelFeeds[slug] = {
+          ...feed,
+          posts: feed.posts.filter((post) => post.id !== postId),
+        };
+      }
+
+      const patch: Partial<FeedStore> = {};
+      if (baseChanged) patch.posts = nextPosts;
+      if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
+      return patch;
+    }),
+  prependPostEverywhere: (post) =>
+    set((state) => {
+      const nextPosts = mergePostsByMap(state.posts, [post], true);
+      const slug = post.channel?.slug;
+      const patch: Partial<FeedStore> = { posts: nextPosts };
+      if (slug && state.channelFeeds[slug]) {
+        const feed = state.channelFeeds[slug];
+        patch.channelFeeds = {
+          ...state.channelFeeds,
+          [slug]: { ...feed, posts: mergePostsByMap(feed.posts, [post], true) },
+        };
+      }
+      return patch;
+    }),
+  findPostById: (postId) => {
+    const state = get();
+    const fromDefault = state.posts.find((post) => post.id === postId);
+    if (fromDefault) return fromDefault;
+    for (const feed of Object.values(state.channelFeeds)) {
+      const found = feed.posts.find((post) => post.id === postId);
+      if (found) return found;
+    }
+    return undefined;
+  },
 
   // 포스트 파일
   filesById: {},

@@ -173,7 +173,7 @@ export default function PostCommentsDrawer({
   }, [open, initialEditTo, initialReplyTo]);
 
   // * 폼 제출 핸들러
-  const { posts, updatePosts } = useFeedStore();
+  const { findPostById, updatePostsEverywhere } = useFeedStore();
   const { addComments, updateComment, setAddedReply, setEditedReply } =
     useCommentsStore();
   const toast = useToast();
@@ -275,13 +275,15 @@ export default function PostCommentsDrawer({
           });
           setAddedReply(data);
         }
-        const post = posts.find((p) => p.id === data.postId);
-        updatePosts([
-          {
-            ...post!,
-            commentCount: post!.commentCount + 1,
-          },
-        ]);
+        const post = findPostById(data.postId);
+        if (post) {
+          updatePostsEverywhere([
+            {
+              ...post,
+              commentCount: post.commentCount + 1,
+            },
+          ]);
+        }
         toast.add({
           title: !replyTo
             ? t.sideBar.feed.comments.createdComment
