@@ -100,7 +100,9 @@ export default function CryptoPage() {
           setInitialTickers(data.items);
           setTickersInitialized(true);
         })
-        .catch((error) => console.error(error));
+        .catch((error) => {
+          console.error('crypto page tickers fetch failed', error);
+        });
     }
   }, [promiseTickers, tickersInitialized]);
 
