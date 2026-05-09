@@ -126,7 +126,7 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
     <div
       className={cn(
         '@container flex h-full w-full flex-col items-start bg-background',
-        'min-h-[calc(100dvh-var(--header-m-h)-49px)] t:min-h-[calc(100vh-var(--header-t-h)-49px)] d:min-h-[calc(100vh-var(--header-d-h)-49px)]',
+        'min-h-[calc(100dvh-var(--header-m-h)-49px)] t:min-h-[calc(100vh-var(--header-t-h)-49px)] d:min-h-[calc(100vh-var(--header-d-h)-49px)] @4xl:mx-auto @4xl:w-[800px]',
         className,
       )}
     >
