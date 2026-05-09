@@ -344,7 +344,7 @@ export default function PostCommentsDrawer({
       direction={isDesktop ? 'right' : 'bottom'}
     >
       <DrawerContent
-        className={cn('max-h-[80dvh]! min-h-100', {
+        className={cn('@container max-h-[80dvh]! min-h-100', {
           'min-h-0': !showComments,
         })}
       >
@@ -356,7 +356,7 @@ export default function PostCommentsDrawer({
               onReply={handleReplyTo}
               noInitialize={noInitialize}
               size="md"
-              className="bg-transparent! px-3"
+              className="bg-transparent! px-3 @4xl:mx-auto @4xl:w-[780px]"
             />
           </div>
         )}
