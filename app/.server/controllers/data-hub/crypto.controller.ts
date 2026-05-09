@@ -9,13 +9,13 @@ import {
   type CryptoLoader,
   cryptoLoaderSchema,
 } from '~/.server/schemas/markets';
-import { findTickers } from '~/.server/services/exchanges/tickers.service';
 import { assetWithBookmarks } from '~/.server/services/markets/asset-with-bookmarks.service';
 import { Exchange } from '~/common/constants';
 import {
   fetchCryptoAsset,
   fetchCryptoAssetsList,
 } from '~/lib/warehouse/warehouse-markets';
+import { fetchTickersList } from '~/lib/warehouse/warehouse-tickers';
 
 const DEFAULT_LIMIT = 40;
 const EXCHANGES = [
@@ -43,10 +43,10 @@ export const cryptoPageLoader = async ({ request }: LoaderFunctionArgs) => {
     networks,
     group,
   });
-  const tickers = findTickers({
+  const tickers = fetchTickersList({
     exchanges: EXCHANGES,
+    type: 'spot',
     quotes: ['USD', 'KRW', 'JPY', 'USDT', 'USDC'],
-    lastPriceMin: 0.0000001,
   });
   const itemDetails = symbol ? await fetchCryptoAsset(symbol) : null;
   if (symbol && !itemDetails) {
