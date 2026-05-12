@@ -1,5 +1,5 @@
 // ? deprecated
-export interface CryptoAsset {
+export interface CryptoAsset_ {
   asset: Asset;
   priceScale: number;
   lastPrice: number;

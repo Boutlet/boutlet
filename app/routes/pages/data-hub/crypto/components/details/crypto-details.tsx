@@ -14,7 +14,10 @@ import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import { useTheme } from '~/hooks/use-theme';
-import type { Ticker, TickerDataStore } from '~/hooks/use-tickers/types/types';
+import type {
+  Ticker,
+  TickerDataStore,
+} from '~/hooks/use-tickers/types/crypto-tickers.types';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { getPriceScale } from '~/lib/price-scale';
 import { cn, fetchJson, formatQuery } from '~/lib/utils';

@@ -9,12 +9,9 @@ import {
   type CryptoLoader,
   cryptoLoaderSchema,
 } from '~/.server/schemas/markets';
-import { assetWithBookmarks } from '~/.server/services/markets/asset-with-bookmarks.service';
+import { cryptoWithBookmarks } from '~/.server/services/markets/asset-with-bookmarks.service';
 import { Exchange } from '~/common/constants';
-import {
-  fetchCryptoAsset,
-  fetchCryptoAssetsList,
-} from '~/lib/warehouse/warehouse-markets';
+import { fetchCrypto, fetchCryptoList } from '~/lib/warehouse/warehouse-crypto';
 import { fetchTickersList } from '~/lib/warehouse/warehouse-tickers';
 
 const DEFAULT_LIMIT = 40;
@@ -35,7 +32,7 @@ export const cryptoPageLoader = async ({ request }: LoaderFunctionArgs) => {
   if (!orderBy) {
     return redirect('/data-hub/crypto?orderBy=volume');
   }
-  const crypto = assetWithBookmarks({
+  const crypto = cryptoWithBookmarks({
     request,
     orderBy,
     limit: 60,
@@ -48,18 +45,18 @@ export const cryptoPageLoader = async ({ request }: LoaderFunctionArgs) => {
     type: 'spot',
     quotes: ['USD', 'KRW', 'JPY', 'USDT', 'USDC'],
   });
-  const itemDetails = symbol ? await fetchCryptoAsset(symbol) : null;
-  if (symbol && !itemDetails) {
+  const cryptoDetails = symbol ? await fetchCrypto(symbol) : null;
+  if (symbol && !cryptoDetails) {
     return redirect('/data-hub/crypto?orderBy=volume');
   }
-  return { t, crypto, tickers, details: itemDetails };
+  return { t, crypto, tickers, details: cryptoDetails };
 };
 
 export const assetStatsLoader = async ({ request }: LoaderFunctionArgs) => {
   try {
     const { cursor, orderBy, limit, keyword, symbols, networks, group } =
       validateSearchParams<AssetStatsLoader>(request, assetStatsLoaderSchema);
-    return fetchCryptoAssetsList({
+    return fetchCryptoList({
       cursor,
       orderBy,
       limit: limit || DEFAULT_LIMIT,
@@ -77,7 +74,7 @@ export const assetStatLoader = async ({ params }: LoaderFunctionArgs) => {
   try {
     const { symbol } = params;
     if (!symbol) throw new InvalidException('Crypto asset symbol is required');
-    const result = await fetchCryptoAsset(symbol);
+    const result = await fetchCrypto(symbol);
     if (!result) throw new NotFoundException('Crypto asset not found');
     return result;
   } catch (error) {

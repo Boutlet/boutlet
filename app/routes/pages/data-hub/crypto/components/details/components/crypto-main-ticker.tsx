@@ -1,27 +1,26 @@
 import { memo, useEffect, useRef, useState } from 'react';
 
 import { Currency } from '~/common/config';
-import { AssetType } from '~/common/constants';
-import ChangePercent from '~/components/ui/change-percent';
-import ChangeQuantity from '~/components/ui/change-quantity';
-import { ExchangeIconExternal } from '~/components/ui/exchange-icon';
+import { CryptoAssetType } from '~/common/constants';
+import ChangePercent from '~/components/elements/markets/change-percent';
+import ChangeQuantity from '~/components/elements/markets/change-quantity';
+import { ExchangeIconExternal } from '~/components/elements/markets/exchange-icon';
+import QuoteAutoDecimalsValue from '~/components/elements/markets/quote-auto-decimals-value';
 import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
-import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useCurrency } from '~/hooks/use-currency';
-import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
   crypto: CryptoAsset;
-  ticker: Ticker;
-  priceScale: number;
+  ticker: CryptoTicker;
 }
 
-export default memo(function CryptoMainTicker({ crypto, ticker, priceScale }: Props) {
+export default memo(function CryptoMainTicker({ crypto, ticker }: Props) {
   const { t } = useCryptoLoaderData();
   const [currency] = useCurrency();
   const [color, setColor] = useState('');
@@ -45,7 +44,7 @@ export default memo(function CryptoMainTicker({ crypto, ticker, priceScale }: Pr
     isMounted.current = true;
   }, [diff]);
 
-  const isStableCoin = crypto.asset.types.includes(AssetType.STABLE);
+  const isStableCoin = crypto.types.includes(CryptoAssetType.STABLE);
 
   return (
     <div className="flex items-center justify-between">
@@ -79,7 +78,6 @@ export default memo(function CryptoMainTicker({ crypto, ticker, priceScale }: Pr
             })}
             value={ticker.lastPrice}
             quote={ticker.quote}
-            priceScale={priceScale}
           />
           {isStableCoin ? (
             <ChangeQuantity
@@ -114,7 +112,7 @@ export default memo(function CryptoMainTicker({ crypto, ticker, priceScale }: Pr
           symbolClassName="text-xl @lg:text-2xl"
           value={ticker.lastPrice}
           quote={ticker.quote}
-          priceScale={priceScale}
+          decimals={crypto.stats?.extra?.display?.selectedPriceDecimals}
         />
       </div>
     </div>

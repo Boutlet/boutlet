@@ -4,12 +4,12 @@ import { Currency, Language } from '~/common/config';
 import useCalcFiat from '~/hooks/use-calc-fiat';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
-import { cn, decimalPlaces, toComma } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 interface Props {
   value: number;
   quote?: string;
-  priceScale?: number;
+  decimals?: number;
   className?: string;
   valueClassName?: string;
   symbolClassName?: string;
@@ -22,7 +22,7 @@ interface Props {
 export default memo(function FiatValueWithDiff({
   value,
   quote,
-  priceScale = 100,
+  decimals = 2,
   className,
   valueClassName,
   symbolClassName,
@@ -35,19 +35,6 @@ export default memo(function FiatValueWithDiff({
   const [language] = useLanguage();
   const calcFiat = useCalcFiat();
   const price = calcFiat(value, currency, quote);
-  const minMax = decimalPlaces(
-    currency === Currency.KRW
-      ? priceScale < 100
-        ? 1
-        : priceScale / 100
-      : currency === Currency.JPY
-        ? price > 100_000
-          ? 1
-          : priceScale < 10
-            ? 1
-            : priceScale / 10
-        : priceScale,
-  );
   const basePrice = calcFiat(baseValue, currency, baseQuote);
   const diff = price - basePrice;
   const diffPercent = basePrice ? (diff / basePrice) * 100 : 0;
@@ -65,7 +52,7 @@ export default memo(function FiatValueWithDiff({
           <span className={cn('pr-0.5 text-sm', symbolClassName)}>¥</span>
         )}
         <span className={cn('tabular-nums', valueClassName)}>
-          {toComma(price, minMax, minMax)}
+          {toComma(price, decimals, decimals)}
         </span>
         {currency === Currency.KRW && language === Language.KO && (
           <span className={cn('pl-0.5 text-sm', symbolClassName)}>원</span>

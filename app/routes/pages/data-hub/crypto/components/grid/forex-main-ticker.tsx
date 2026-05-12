@@ -1,24 +1,21 @@
 import { memo, useEffect, useRef, useState } from 'react';
 
-import { Currency } from '~/common/config';
-import ChangeQuantity from '~/components/ui/change-quantity';
-import FiatValue from '~/components/ui/fiat-value';
-import QuoteValue from '~/components/ui/quote-value';
-import { cn, decimalPlaces } from '~/lib/utils';
+import ChangeQuantity from '~/components/elements/markets/change-quantity';
+import FiatValue from '~/components/elements/markets/fiat-value';
+import QuoteValue from '~/components/elements/markets/quote-value';
+import { cn } from '~/lib/utils';
 
 interface Props {
-  currency: Currency;
   quote: string;
-  priceScale?: number;
+  decimals?: number;
   diff: number;
   lastPrice: number;
   lastPriceChange: number;
 }
 
 export default memo(function ForexMainTicker({
-  currency,
   quote,
-  priceScale = 10000,
+  decimals = 2,
   diff,
   lastPrice,
   lastPriceChange,
@@ -43,10 +40,6 @@ export default memo(function ForexMainTicker({
     isMounted.current = true;
   }, [diff]);
 
-  const minMax = decimalPlaces(
-    currency === Currency.KRW ? (priceScale < 100 ? 1 : priceScale / 100) : priceScale,
-  );
-
   return (
     <div className="flex flex-col items-end">
       <FiatValue
@@ -58,7 +51,7 @@ export default memo(function ForexMainTicker({
         symbolClassName="text-[13.5px] leading-[13.5px]"
         value={lastPrice}
         quote={quote}
-        priceScale={priceScale}
+        decimals={decimals}
       />
       <div className="flex items-center gap-1">
         <QuoteValue
@@ -70,8 +63,8 @@ export default memo(function ForexMainTicker({
       </div>
       <ChangeQuantity
         lastPriceChange={lastPriceChange}
-        maxDecimals={minMax}
-        minDecimals={minMax}
+        maxDecimals={decimals}
+        minDecimals={decimals}
       />
     </div>
   );

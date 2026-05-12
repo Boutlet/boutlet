@@ -25,4 +25,4 @@ export const cryptoTickerSchema = {
   additionalProperties: false,
 } as const;
 
-export type CryptoTicker = FromSchema<typeof cryptoTickerSchema>;
+export type CryptoTickerSchema = FromSchema<typeof cryptoTickerSchema>;

@@ -3,21 +3,21 @@ import { LuInfo } from 'react-icons/lu';
 
 import { Currency } from '~/common/config';
 import { AssetTag, MIN } from '~/common/constants';
+import QuoteAutoDecimalsValue from '~/components/elements/markets/quote-auto-decimals-value';
 import DiffValue from '~/components/ui/diff-value';
 import ForexAvatar from '~/components/ui/forex-avatar';
-import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useCurrency } from '~/hooks/use-currency';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
-import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import useForexTickers from '~/hooks/use-tickers/use-forex-tickers';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
   crypto: CryptoAsset;
-  baseTicker: Ticker;
+  baseTicker: CryptoTicker;
 }
 
 export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
@@ -28,19 +28,19 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
   const forexTicker = useMemo(() => {
     switch (currency) {
       case Currency.KRW: {
-        if (crypto.asset.tags.includes(AssetTag.EUR_STABLE)) {
+        if (crypto.tags.includes(AssetTag.EUR_STABLE)) {
           return tickers['EUR-KRW'];
         }
         return tickers['USD-KRW'];
       }
       case Currency.JPY: {
-        if (crypto.asset.tags.includes(AssetTag.EUR_STABLE)) {
+        if (crypto.tags.includes(AssetTag.EUR_STABLE)) {
           return tickers['EUR-JPY'];
         }
         return tickers['USD-JPY'];
       }
       case Currency.USD: {
-        if (crypto.asset.tags.includes(AssetTag.EUR_STABLE)) {
+        if (crypto.tags.includes(AssetTag.EUR_STABLE)) {
           return tickers['EUR-USD'];
         }
         return null;
@@ -92,7 +92,7 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
             symbolClassName="text-[12px] leading-[12px]"
             value={forexTicker.lastPrice}
             quote={forexTicker.quote}
-            priceScale={10000}
+            decimals={4}
           />
           {currency === Currency.KRW && (
             <DiffValue

@@ -15,7 +15,7 @@ import Uniswap from '~/components/svg/exchanges/uniswap.svg?react';
 import Upbit from '~/components/svg/exchanges/upbit.svg?react';
 import { cn } from '~/lib/utils';
 
-import { Button } from './button';
+import { Button } from '../../ui/button';
 
 interface ExchangeIconProps {
   exchange: string;

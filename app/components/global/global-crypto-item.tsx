@@ -2,13 +2,14 @@ import { Language } from '~/common/config';
 import { OrderBy } from '~/common/constants';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
-import ChangePercent from '~/components/ui/change-percent';
-import FiatValue from '~/components/ui/fiat-value';
 import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
 import { cn, formatQuery } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
+
+import ChangePercent from '../elements/markets/change-percent';
+import FiatValue from '../elements/markets/fiat-value';
 
 interface Props {
   orderBy: OrderBy;
@@ -21,20 +22,20 @@ export default function GlobalCryptoItem({ orderBy, crypto, onClick, className }
   const [language] = useLanguage();
   const name =
     language === 'en'
-      ? crypto.asset.name || 'Unknown'
+      ? crypto.name || 'Unknown'
       : language === 'ko'
-        ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
-        : crypto.asset.nameJa || crypto.asset.name || 'Unknown';
+        ? crypto.nameI18n?.ko || crypto.name || 'Unknown'
+        : crypto.nameI18n?.ja || crypto.name || 'Unknown';
 
   return (
     <Link
       to={{
-        pathname: '/markets/crypto',
+        pathname: '/data-hub/crypto',
         search:
           '?' +
           formatQuery({
             orderBy,
-            symbol: crypto.asset.symbol,
+            symbol: crypto.symbol,
           }),
       }}
     >
@@ -47,15 +48,15 @@ export default function GlobalCryptoItem({ orderBy, crypto, onClick, className }
         )}
       >
         <div className="flex max-w-3/4 items-center gap-2.5 overflow-hidden">
-          {crypto.asset.avatarSvg ? (
+          {crypto.logoSvg ? (
             <SvgRenderer
-              svg={crypto.asset.avatarSvg}
+              svg={crypto.logoSvg}
               className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
             />
           ) : (
             <Avatar
-              src={crypto.asset.avatar.small}
-              fallback={crypto.asset.symbol.substring(0, 2)}
+              src={crypto.logo.medium}
+              fallback={crypto.symbol.substring(0, 2)}
               className="size-8.5! shrink-0"
             />
           )}
@@ -72,7 +73,7 @@ export default function GlobalCryptoItem({ orderBy, crypto, onClick, className }
             >
               {name}
             </h3>
-            <p className="text-xs text-muted-foreground">{crypto.asset.symbol}</p>
+            <p className="text-xs text-muted-foreground">{crypto.symbol}</p>
           </div>
         </div>
         <div>
@@ -80,13 +81,13 @@ export default function GlobalCryptoItem({ orderBy, crypto, onClick, className }
             <FiatValue
               className="block truncate text-sm leading-5 font-medium text-foreground"
               symbolClassName="text-xs"
-              value={crypto.lastPrice ?? 0}
-              priceScale={crypto.priceScale || 100}
+              value={crypto.stats?.price ?? 0}
+              decimals={crypto.stats?.extra?.display?.selectedPriceDecimals}
               quote="USD"
             />
             <ChangePercent
               className="mt-0.5"
-              lastPriceChangePercent={crypto.lastPriceChangePercent ?? 0}
+              lastPriceChangePercent={crypto.stats?.priceChangePct24h ?? 0}
             />
           </div>
         </div>

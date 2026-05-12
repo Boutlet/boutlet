@@ -1,5 +1,5 @@
 import type { Exchange } from '~/common/constants';
-import { ExchangeIcon } from '~/components/ui/exchange-icon';
+import { ExchangeIcon } from '~/components/elements/markets/exchange-icon';
 import { cn } from '~/lib/utils';
 
 interface Props {

@@ -18,7 +18,7 @@ import {
 import useChart from '~/hooks/use-chart/use-chart';
 import { useContainerBreakpoints } from '~/hooks/use-container-breakpoint';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
-import type { TickerData } from '~/hooks/use-tickers/types/types';
+import type { TickerData } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { binanceUnits } from '~/lib/fetchers/binance/binance-util';
 import { bitbankUnits } from '~/lib/fetchers/bitbank/bitbank-util';
 import { bithumbUnits } from '~/lib/fetchers/bithumb/bithumb-util';

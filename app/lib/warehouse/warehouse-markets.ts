@@ -2,7 +2,7 @@ import type { OrderBy } from '~/common/constants';
 
 import { safeFetch } from '../fetch';
 import { formatQuery } from '../utils';
-import type { CryptoAsset } from './types/markets/warehouse-assets.type';
+import type { CryptoAsset_ } from './types/markets/warehouse-assets.type';
 import type { WarehouseError, WarehouseItemsData } from './types/warehouse.types';
 import {
   handleWarehouseError,
@@ -45,7 +45,7 @@ export const fetchCryptoAssetsList = async ({
     keyword,
     networks,
   });
-  const result = await safeFetch<WarehouseItemsData<CryptoAsset>, WarehouseError>(
+  const result = await safeFetch<WarehouseItemsData<CryptoAsset_>, WarehouseError>(
     `${WAREHOUSE_API_URL}${path}?${query}`,
     {
       method: 'GET',
@@ -60,7 +60,7 @@ export const fetchCryptoAssetsList = async ({
 
 export const fetchCryptoAsset = async (symbol: string) => {
   const path = `/v1/markets/assets/${symbol}`;
-  const result = await safeFetch<CryptoAsset, WarehouseError>(
+  const result = await safeFetch<CryptoAsset_, WarehouseError>(
     `${WAREHOUSE_API_URL}${path}`,
     {
       method: 'GET',

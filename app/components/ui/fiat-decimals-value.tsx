@@ -4,12 +4,12 @@ import { Currency, Language } from '~/common/config';
 import useCalcFiat from '~/hooks/use-calc-fiat';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
-import { cn, decimalPlaces, toComma } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 interface Props {
   value: number;
   quote?: string;
-  priceScale?: number;
+  decimals?: number;
   maxDecimals?: number;
   className?: string;
   valueClassName?: string;
@@ -20,7 +20,7 @@ interface Props {
 export default memo(function FiatDecimalsValue({
   value,
   quote,
-  priceScale = 100,
+  decimals,
   maxDecimals,
   className,
   valueClassName,
@@ -31,20 +31,7 @@ export default memo(function FiatDecimalsValue({
   const [language] = useLanguage();
   const calcFiat = useCalcFiat();
   const price = calcFiat(value, currency, quote);
-  const minMax = decimalPlaces(
-    currency === Currency.KRW
-      ? priceScale < 100
-        ? 1
-        : priceScale / 100
-      : currency === Currency.JPY
-        ? price > 100_000
-          ? 1
-          : priceScale < 10
-            ? 1
-            : priceScale / 10
-        : priceScale,
-  );
-  const priceComma = toComma(price, maxDecimals ?? minMax, minMax);
+  const priceComma = toComma(price, maxDecimals ?? decimals, decimals);
   const [integerPart, decimalPart] = priceComma.split('.');
 
   return (

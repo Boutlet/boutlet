@@ -1,7 +1,7 @@
+import FiatValue from '~/components/elements/markets/fiat-value';
+import QuoteValue from '~/components/elements/markets/quote-value';
 import AccountAddress from '~/components/ui/account-address';
 import { Badge } from '~/components/ui/badge';
-import FiatValue from '~/components/ui/fiat-value';
-import QuoteValue from '~/components/ui/quote-value';
 import { Skeleton } from '~/components/ui/skeleton';
 import {
   Table,

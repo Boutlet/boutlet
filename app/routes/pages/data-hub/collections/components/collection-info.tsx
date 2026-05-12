@@ -1,6 +1,6 @@
-import FiatValue from '~/components/ui/fiat-value';
+import FiatValue from '~/components/elements/markets/fiat-value';
+import QuoteValue from '~/components/elements/markets/quote-value';
 import MarkDown from '~/components/ui/mark-down';
-import QuoteValue from '~/components/ui/quote-value';
 import {
   Tooltip,
   TooltipContent,

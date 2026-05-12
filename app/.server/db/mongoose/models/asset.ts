@@ -1,7 +1,6 @@
 import type { Document } from 'mongoose';
 import { Schema } from 'mongoose';
 
-import { AssetType } from '~/common/constants';
 import { Network } from '~/common/network';
 
 import { generateModel, MongoDB } from '../mongoose';
@@ -19,7 +18,7 @@ export interface Asset extends Document<Schema.Types.ObjectId> {
   name: string; // en
   nameKo?: string;
   nameJa?: string;
-  types: AssetType[];
+  types: string[];
   networks: Network[];
   contracts: Contract[];
   categories: string[];
@@ -51,7 +50,7 @@ export interface SearchableAsset {
   name?: string;
   nameKo?: string;
   nameJa?: string;
-  types?: AssetType[];
+  types?: string[];
   networks?: Network[];
   contracts?: string[]; // contract addresses
   categories?: string[];
@@ -87,7 +86,7 @@ const assetSchema = new Schema<Asset>({
   name: { type: String, required: true },
   nameKo: { type: String },
   nameJa: { type: String },
-  types: { type: [String], enum: Object.values(AssetType), required: true },
+  types: { type: [String], required: true },
   networks: { type: [String], enum: Object.values(Network), default: [] },
   contracts: { type: [contractSchema], default: [] },
   categories: { type: [String], default: [] },

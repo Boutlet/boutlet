@@ -2,7 +2,7 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useEffect, useState } from 'react';
 
-import { cryptoDetails } from '~/lib/api/data-hub/crypto/crypto.api';
+import { cryptoBySymbolApi } from '~/lib/api/data-hub/crypto/crypto.api';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import CryptoTicker from './components/crypto-ticker';
@@ -18,7 +18,7 @@ export default function TickerWidget({ crypto: initialCrypto, symbol, onClick }:
   const [crypto, setCrypto] = useState<CryptoAsset | null>(initialCrypto || null);
   useEffect(() => {
     if (symbol && !crypto) {
-      cryptoDetails(symbol)
+      cryptoBySymbolApi(symbol)
         .then(({ ok, data }) => {
           if (ok === false) {
             console.error(data.error?.message || 'Crypto details fetch failed');

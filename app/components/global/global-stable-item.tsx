@@ -1,20 +1,21 @@
 import { Language } from '~/common/config';
 import { OrderBy } from '~/common/constants';
-import type { ClientTicker } from '~/common/types/client-data.types';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
-import ChangeQuantity from '~/components/ui/change-quantity';
-import FiatValue from '~/components/ui/fiat-value';
 import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn, formatQuery } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
+
+import ChangeQuantity from '../elements/markets/change-quantity';
+import FiatValue from '../elements/markets/fiat-value';
 
 interface Props {
   orderBy: OrderBy;
   crypto: CryptoAsset;
-  ticker?: ClientTicker;
+  ticker?: CryptoTicker;
   onClick?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }
@@ -29,20 +30,20 @@ export default function GlobalStableItem({
   const [language] = useLanguage();
   const name =
     language === 'en'
-      ? crypto.asset.name || 'Unknown'
+      ? crypto.name || 'Unknown'
       : language === 'ko'
-        ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
-        : crypto.asset.nameJa || crypto.asset.name || 'Unknown';
+        ? crypto.nameI18n?.ko || crypto.name || 'Unknown'
+        : crypto.nameI18n?.ja || crypto.name || 'Unknown';
 
   return (
     <Link
       to={{
-        pathname: '/markets/crypto',
+        pathname: '/data-hub/crypto',
         search:
           '?' +
           formatQuery({
             orderBy,
-            symbol: crypto.asset.symbol,
+            symbol: crypto.symbol,
           }),
       }}
     >
@@ -55,15 +56,15 @@ export default function GlobalStableItem({
         )}
       >
         <div className="flex max-w-3/4 items-center gap-2.5 overflow-hidden">
-          {crypto.asset.avatarSvg ? (
+          {crypto.logoSvg ? (
             <SvgRenderer
-              svg={crypto.asset.avatarSvg}
+              svg={crypto.logoSvg}
               className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
             />
           ) : (
             <Avatar
-              src={crypto.asset.avatar.small}
-              fallback={crypto.asset.symbol.substring(0, 2)}
+              src={crypto.logo.small}
+              fallback={crypto.symbol.substring(0, 2)}
               className="size-8.5! shrink-0"
             />
           )}
@@ -80,7 +81,7 @@ export default function GlobalStableItem({
             >
               {name}
             </h3>
-            <p className="text-xs text-muted-foreground">{crypto.asset.symbol}</p>
+            <p className="text-xs text-muted-foreground">{crypto.symbol}</p>
           </div>
         </div>
         <div>
@@ -88,13 +89,15 @@ export default function GlobalStableItem({
             <FiatValue
               className="block truncate text-sm leading-5 font-medium text-foreground"
               symbolClassName="text-xs"
-              value={ticker?.lastPrice ?? crypto.lastPrice}
+              value={ticker?.lastPrice ?? crypto.stats?.price ?? 0}
               quote={ticker?.quote || 'USD'}
-              priceScale={crypto.priceScale || 100}
+              decimals={crypto.stats?.extra?.display?.selectedPriceDecimals}
             />
             <ChangeQuantity
               className="mt-0.5"
-              lastPriceChange={ticker?.lastPriceChange ?? crypto.lastPriceChange}
+              lastPriceChange={
+                ticker?.lastPriceChange ?? crypto.stats?.priceChange24h ?? 0
+              }
               maxDecimals={5}
             />
           </div>

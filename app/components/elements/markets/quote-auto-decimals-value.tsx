@@ -1,12 +1,12 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Currency } from '~/common/config';
-import { cn, decimalPlaces, toComma } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 interface Props {
   value: number;
   quote: string;
-  priceScale?: number;
+  decimals?: number;
   className?: string;
   symbolClassName?: string;
 }
@@ -14,20 +14,12 @@ interface Props {
 export default memo(function QuoteAutoDecimalsValue({
   value,
   quote,
-  priceScale = 100,
+  decimals,
   className,
   symbolClassName,
 }: Props) {
   const prevQuote = useRef(quote);
-  const [minMax, setMinMax] = useState(
-    decimalPlaces(
-      quote === Currency.KRW || quote === Currency.JPY
-        ? priceScale < 100
-          ? 1
-          : priceScale / 100
-        : priceScale,
-    ),
-  );
+  const [minMax, setMinMax] = useState(decimals);
   const commaValue = useMemo(() => {
     const comma = toComma(value, 8, 0);
     const [_, decimalPart] = comma.split('.');
@@ -39,15 +31,7 @@ export default memo(function QuoteAutoDecimalsValue({
 
   useEffect(() => {
     if (prevQuote.current !== quote) {
-      setMinMax(
-        decimalPlaces(
-          quote === Currency.KRW || quote === Currency.JPY
-            ? priceScale < 100
-              ? 1
-              : priceScale / 100
-            : priceScale,
-        ),
-      );
+      setMinMax(decimals);
       prevQuote.current = quote;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

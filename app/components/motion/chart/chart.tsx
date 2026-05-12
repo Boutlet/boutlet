@@ -4,13 +4,12 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
-import type { ClientSocial } from '~/common/types/client-data.types';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
 import { cn, toComma } from '~/lib/utils';
 
-import { ExchangeIcon } from '../../ui/exchange-icon';
+import { ExchangeIcon } from '../../elements/markets/exchange-icon';
 import LoadingDotsJumping from '../loading-dots-jumping';
 import ChartFeedMarkers from './components/chart-feed-makers';
 import { SvgBadgeText } from './components/svg-badge-text';
@@ -20,14 +19,14 @@ export type ChartMode = 'line' | 'candle';
 
 // 게시물 → 가장 가까운 캔들 인덱스(i) → x좌표(cx) 매핑
 export type SocialMarker = {
-  social: ClientSocial;
+  social: any;
   cx: number;
   ts: number;
 };
 
 export type SocialCluster = {
   cx: number;
-  socials: ClientSocial[];
+  socials: any[];
   startTs: number;
   endTs: number;
 };
@@ -49,7 +48,7 @@ interface Props {
   minCandleWidth?: number;
   /** 각 캔들의 최대 너비(px) – 너무 적은 캔들일 때 과하게 커지는 것 방지 */
   maxCandleWidth?: number;
-  socials?: ClientSocial[];
+  socials?: any[];
   avatarSize?: number;
 }
 

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
+import FiatValue from '~/components/elements/markets/fiat-value';
 import { Button } from '~/components/ui/button';
-import FiatValue from '~/components/ui/fiat-value';
 import LazyImage from '~/components/ui/lazy-image';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useMobileQuery } from '~/hooks/use-media-query';

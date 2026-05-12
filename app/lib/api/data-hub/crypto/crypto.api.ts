@@ -17,7 +17,7 @@ interface CryptoListArgs {
   withMiniChart24h?: boolean;
 }
 
-export async function cryptoList(args: CryptoListArgs) {
+export async function cryptoListApi(args: CryptoListArgs) {
   const query = formatQuery(args);
   const response = await safeFetch<ItemsData<CryptoAsset>, HandledError>(
     `/api/data-hub/crypto?${query}`,
@@ -29,7 +29,7 @@ export async function cryptoList(args: CryptoListArgs) {
   return response;
 }
 
-export async function cryptoDetails(symbol: string) {
+export async function cryptoBySymbolApi(symbol: string) {
   const response = await safeFetch<CryptoAsset, HandledError>(
     `/api/data-hub/crypto/${symbol}`,
     {

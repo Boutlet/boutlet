@@ -6,12 +6,12 @@ export interface CryptoAsset {
   networks: string[];
   categories: string[];
   tags: string[];
-  stats: Stats;
-  nameI18n: I18N;
+  stats?: Stats;
+  nameI18n?: I18N;
   description: string;
-  descriptionI18n: I18N;
-  logo: Logo;
-  logoSvg: string;
+  descriptionI18n?: I18N;
+  logo?: Logo;
+  logoSvg?: string;
   links: Link[];
   miniChart24h: MiniChart24H[];
 }

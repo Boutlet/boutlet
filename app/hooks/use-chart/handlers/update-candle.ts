@@ -2,7 +2,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 dayjs.extend(utc);
 
-import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 
@@ -66,7 +66,7 @@ const UNIT_MS: Record<string, Ms> = {
 const floorToUnit = (ts: number, unitMs: Ms) => Math.floor(ts / unitMs) * unitMs;
 
 export const throttleUpdateCandles = (
-  ticker: Ticker,
+  ticker: CryptoTicker,
   unit: CommonCandleUnit,
   lastCandle: CommonCandle | null,
   setCandles: (value: React.SetStateAction<CommonCandle[]>) => void,

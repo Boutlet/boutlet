@@ -14,9 +14,9 @@ import {
 } from '@dnd-kit/sortable';
 import { useMemo, useState } from 'react';
 
+import { ExchangeIcon } from '~/components/elements/markets/exchange-icon';
 import LogoIcon from '~/components/svg/logo-icon.svg?react';
 import { Button } from '~/components/ui/button';
-import { ExchangeIcon } from '~/components/ui/exchange-icon';
 import { cn } from '~/lib/utils';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';

@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 
 import { Currency, Language } from '~/common/config';
 import type { Exchange } from '~/common/constants';
-import { ExchangeIcon } from '~/components/ui/exchange-icon';
+import { ExchangeIcon } from '~/components/elements/markets/exchange-icon';
 import useCalcFiat from '~/hooks/use-calc-fiat';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';

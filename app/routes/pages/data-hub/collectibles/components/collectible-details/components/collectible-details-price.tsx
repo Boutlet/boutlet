@@ -1,7 +1,7 @@
 import type { Network } from '~/common/network';
-import FiatValue from '~/components/ui/fiat-value';
+import FiatValue from '~/components/elements/markets/fiat-value';
+import QuoteValue from '~/components/elements/markets/quote-value';
 import { LinkIconCollectible } from '~/components/ui/link-icon';
-import QuoteValue from '~/components/ui/quote-value';
 import { Separator } from '~/components/ui/separator';
 import { Skeleton } from '~/components/ui/skeleton';
 import {

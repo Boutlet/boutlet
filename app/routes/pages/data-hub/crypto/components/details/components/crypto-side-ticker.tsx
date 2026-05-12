@@ -1,30 +1,29 @@
 import { memo, useEffect, useRef, useState } from 'react';
 
 import { Currency, Language } from '~/common/config';
+import { ExchangeIconExternal } from '~/components/elements/markets/exchange-icon';
+import QuoteAutoDecimalsValue from '~/components/elements/markets/quote-auto-decimals-value';
 import DiffValue from '~/components/ui/diff-value';
-// import { AssetType } from '~/common/constants';
-import { ExchangeIconExternal } from '~/components/ui/exchange-icon';
 import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
-import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
-import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn } from '~/lib/utils';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
-  baseTicker: Ticker;
-  ticker: Ticker;
-  priceScale: number;
+  baseTicker: CryptoTicker;
+  ticker: CryptoTicker;
+  decimals?: number;
   className?: string;
 }
 
 export default memo(function CryptoSideTicker({
   baseTicker,
   ticker,
-  priceScale,
+  decimals,
   className,
 }: Props) {
   const { t } = useCryptoLoaderData();
@@ -102,7 +101,7 @@ export default memo(function CryptoSideTicker({
           )}
           value={ticker.lastPrice}
           quote={ticker.quote}
-          priceScale={priceScale}
+          decimals={decimals}
         />
         <QuoteAutoDecimalsValue
           className={cn(
@@ -117,7 +116,7 @@ export default memo(function CryptoSideTicker({
           })}
           value={ticker.lastPrice}
           quote={ticker.quote}
-          priceScale={priceScale}
+          decimals={decimals}
         />
         <DiffValue
           className="text-[9px] leading-2.25 text-foreground/60 @lg:text-[11px] @lg:leading-2.75"

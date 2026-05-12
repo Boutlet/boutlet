@@ -1,4 +1,4 @@
-import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { Ticker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 

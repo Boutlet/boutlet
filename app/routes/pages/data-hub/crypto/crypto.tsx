@@ -10,16 +10,14 @@ import {
 import { cryptoPageLoader } from '~/.server/controllers/data-hub/crypto.controller';
 import { MIN, OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
-import type { ClientTicker } from '~/common/types/client-data.types';
-import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
-import useProxyTickers from '~/hooks/use-tickers/use-proxy-tickers';
+import useCryptoTickers from '~/hooks/use-tickers/use-crypto-tickers';
+import { cryptoListApi } from '~/lib/api/data-hub/crypto/crypto.api';
 import { mergeMeta } from '~/lib/meta';
-import { formatQuery } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
-import type { loader as assetStatsLoader } from '~/routes/apis/markets/asset-stat-list';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
+import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
 
 import CryptoHeader from './components/crypto-header';
@@ -66,10 +64,10 @@ export default function CryptoPage() {
   } = useLoaderData<typeof loader>();
   const [cryptoInitialized, setCryptoInitialized] = useState(false);
   const [tickersInitialized, setTickersInitialized] = useState(false);
-  const [initialTickers, setInitialTickers] = useState<ClientTicker[]>([]);
+  const [initialTickers, setInitialTickers] = useState<WarehouseTicker[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [bookmarkCrypto, setBookmarkCrypto] = useState<CryptoAsset[]>([]);
-  const [cryptoAssets, setCryptoAssets] = useState<CryptoAsset[]>([]);
+  const [bookmarkCryptoList, setBookmarkCryptoList] = useState<CryptoAsset[]>([]);
+  const [cryptoList, setCryptoList] = useState<CryptoAsset[]>([]);
   const [queries, setQueries] = useQueries<{
     orderBy?: OrderBy;
     keyword?: string;
@@ -82,11 +80,11 @@ export default function CryptoPage() {
   useEffect(() => {
     if (promiseCrypto instanceof Promise && !cryptoInitialized) {
       promiseCrypto
-        .then(({ bookmarkAssetStats, assetStats }) => {
+        .then(({ bookmarkCryptoList, cryptoList }) => {
           document.startViewTransition(() => {
-            setBookmarkCrypto(bookmarkAssetStats.items);
-            setCryptoAssets(assetStats.items);
-            setCursor(assetStats.cursor);
+            setBookmarkCryptoList(bookmarkCryptoList.items);
+            setCryptoList(cryptoList.items);
+            setCursor(cryptoList.cursor);
             setCryptoInitialized(true);
           });
         })
@@ -104,25 +102,9 @@ export default function CryptoPage() {
     }
   }, [promiseTickers, tickersInitialized]);
 
-  // ? NOTE: 레거시 코드
-  // const {
-  //   initialize,
-  //   exchanges,
-  //   changeExchanges,
-  //   setMiddleware,
-  //   bookmarks,
-  //   toggleBookmark,
-  //   getTickers,
-  // } = useDirectTickers();
-  // useEffect(() => {
-  //   if (tickersInitialized && initialTickers.length > 0) {
-  //     initialize(initialTickers);
-  //   }
-  // }, [tickersInitialized, initialTickers, initialize]);
-
   // * useDirectTickers 대신 프록시 형태 티커 사용
   const { tickerStore, exchanges, changeExchanges, bookmarks, toggleBookmark } =
-    useProxyTickers(initialTickers);
+    useCryptoTickers(initialTickers);
 
   // * Exchange Rate Crank
   const { crank } = useExchangeRate();
@@ -141,8 +123,8 @@ export default function CryptoPage() {
   // * 쿼리 파라미터가 바뀌면 데이터 초기화
   const reset = () => {
     flushSync(() => {
-      setBookmarkCrypto([]);
-      setCryptoAssets([]);
+      setBookmarkCryptoList([]);
+      setCryptoList([]);
       setInitialTickers([]);
       setCursor(null);
       setCryptoInitialized(false);
@@ -157,47 +139,34 @@ export default function CryptoPage() {
   }, [queries.orderBy, queries.keyword, queries.networks, queries.group]);
 
   // * 무한 스크롤
-  const { fetcher, isLoading } = useEasyFetcher<typeof assetStatsLoader>((data) => {
-    if ('error' in data) return console.error(data.error.message);
-    if (data.items?.length > 0) {
-      if (
-        bookmarkCrypto[bookmarkCrypto.length - 1]?.asset.slug ===
-          data.items[data.items.length - 1]?.asset.slug ||
-        cryptoAssets[cryptoAssets.length - 1]?.asset.slug ===
-          data.items[data.items.length - 1]?.asset.slug
-      ) {
-        return;
-      }
-      setCryptoAssets((prev) => {
-        const newStats = [...prev, ...data.items].filter(
-          (item, index, self) =>
-            index === self.findIndex((t) => t.asset.symbol === item.asset.symbol),
-        );
-        return newStats;
-      });
-      setCursor(data.cursor || null);
-    } else {
-      setCursor(null);
-    }
+  const [isLoading, setIsLoading] = useState(false);
+  const fetchMoreCrypto = useCallback(() => {
+    setIsLoading(true);
+    cryptoListApi({
+      cursor,
+      orderBy: queries.orderBy,
+      keyword: queries.keyword,
+      networks: queries.networks,
+      group: queries.group,
+      limit: 40,
+    })
+      .then(({ ok, data }) => {
+        if (ok === false)
+          return console.error(data.error?.message || 'Crypto list fetch failed');
+        if (data.items?.length > 0) {
+          setCryptoList((prev) => [...prev, ...data.items]);
+          setCursor(data.cursor || null);
+        } else {
+          setCursor(null);
+        }
+      })
+      .catch((error) => console.error(error))
+      .finally(() => setIsLoading(false));
+  }, [queries, cursor, setCryptoList, setCursor, setIsLoading]);
+  const { observerTarget } = useObserver(cryptoList, fetchMoreCrypto, {
+    threshold: 1,
+    rootMargin: '50px',
   });
-  const { observerTarget } = useObserver(
-    cryptoAssets,
-    () => {
-      const query = formatQuery({
-        cursor,
-        orderBy: queries.orderBy,
-        keyword: queries.keyword,
-        networks: queries.networks,
-        group: queries.group,
-        limit: 40,
-      });
-      fetcher.load(`/api/markets/asset-stats?${query}`);
-    },
-    {
-      threshold: 1,
-      rootMargin: '50px',
-    },
-  );
 
   // * 거래소 설정
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -211,43 +180,41 @@ export default function CryptoPage() {
     );
     if (newBookmark) {
       document.startViewTransition(() =>
-        setCryptoAssets((prev) => {
-          const assetStatIndex = prev.findIndex(
-            (stat) => stat.asset.symbol === newBookmark,
-          );
-          if (assetStatIndex === -1) return prev;
-          setBookmarkCrypto((prevBookmark) => {
+        setCryptoList((prev) => {
+          const cryptoIndex = prev.findIndex((crypto) => crypto.symbol === newBookmark);
+          if (cryptoIndex === -1) return prev;
+          setBookmarkCryptoList((prevBookmark) => {
             const isAlreadyBookmarked = prevBookmark.find(
-              (stat) => stat.asset.symbol === newBookmark,
+              (crypto) => crypto.symbol === newBookmark,
             );
             if (isAlreadyBookmarked) return prevBookmark;
-            const newBookmarkStats = [...prevBookmark, { ...prev[assetStatIndex] }];
-            return sortAssetStats(newBookmarkStats, queries.orderBy);
+            const newBookmarkList = [...prevBookmark, { ...prev[cryptoIndex] }];
+            return sortAssetStats(newBookmarkList, queries.orderBy);
           });
-          const newStats = [...prev];
-          newStats.splice(assetStatIndex, 1);
-          return sortAssetStats(newStats, queries.orderBy);
+          const newList = [...prev];
+          newList.splice(cryptoIndex, 1);
+          return sortAssetStats(newList, queries.orderBy);
         }),
       );
     }
     if (removedBookmark) {
       document.startViewTransition(() =>
-        setBookmarkCrypto((prev) => {
-          const assetStatIndex = prev.findIndex(
-            (stat) => stat.asset.symbol === removedBookmark,
+        setBookmarkCryptoList((prev) => {
+          const cryptoIndex = prev.findIndex(
+            (crypto) => crypto.symbol === removedBookmark,
           );
-          if (assetStatIndex === -1) return prev;
-          setCryptoAssets((prevStats) => {
-            const isAlreadyInStats = prevStats.find(
-              (stat) => stat.asset.symbol === removedBookmark,
+          if (cryptoIndex === -1) return prev;
+          setBookmarkCryptoList((prevBookmark) => {
+            const isAlreadyBookmarked = prevBookmark.find(
+              (crypto) => crypto.symbol === removedBookmark,
             );
-            if (isAlreadyInStats) return prevStats;
-            const newStats = [{ ...prev[assetStatIndex] }, ...prevStats];
-            return sortAssetStats(newStats, queries.orderBy);
+            if (isAlreadyBookmarked) return prevBookmark;
+            const newBookmarkList = [...prevBookmark, { ...prev[cryptoIndex] }];
+            return sortAssetStats(newBookmarkList, queries.orderBy);
           });
-          const newBookmarks = [...prev];
-          newBookmarks.splice(assetStatIndex, 1);
-          return sortAssetStats(newBookmarks, queries.orderBy);
+          const newList = [...prev];
+          newList.splice(cryptoIndex, 1);
+          return sortAssetStats(newList, queries.orderBy);
         }),
       );
     }
@@ -268,7 +235,7 @@ export default function CryptoPage() {
       requestAnimationFrame(() => {
         setQueries(() => {
           const params = new URLSearchParams(window.location.search);
-          params.set('symbol', cryptoAsset.asset.symbol);
+          params.set('symbol', cryptoAsset.symbol);
           return params;
         });
       });
@@ -325,6 +292,12 @@ export default function CryptoPage() {
     };
   }, [handleClose]);
 
+  // ? 디버그
+  useEffect(() => {
+    // console.log('bookmarkCryptoList', bookmarkCryptoList);
+    // console.log('cryptoList', cryptoList);
+  }, [bookmarkCryptoList, cryptoList]);
+
   return (
     <div className="relative pb-8">
       <CryptoDetails
@@ -334,7 +307,7 @@ export default function CryptoPage() {
         exchanges={exchanges}
         setSettingsOpen={setSettingsOpen}
         tickerStore={tickerStore}
-        isBookmarked={crypto ? bookmarks.includes(crypto.asset.symbol) : false}
+        isBookmarked={crypto ? bookmarks.includes(crypto.symbol) : false}
         toggleBookmark={toggleBookmark}
       />
       <CryptoHeader>
@@ -377,9 +350,9 @@ export default function CryptoPage() {
         <Freeze freeze={paused}>
           <CryptoGrid>
             {queries.group === 'stablecoin' && <ForexItem />}
-            {bookmarkCrypto.map((cryptoAsset) => (
+            {bookmarkCryptoList.map((cryptoAsset) => (
               <CryptoItem
-                key={cryptoAsset.asset.symbol}
+                key={cryptoAsset.symbol}
                 crypto={cryptoAsset}
                 exchanges={exchanges}
                 tickerStore={tickerStore}
@@ -388,9 +361,9 @@ export default function CryptoPage() {
                 onClick={handleDetailsOpen}
               />
             ))}
-            {cryptoAssets.map((cryptoAsset) => (
+            {cryptoList.map((cryptoAsset) => (
               <CryptoItem
-                key={cryptoAsset.asset.symbol}
+                key={cryptoAsset.symbol}
                 crypto={cryptoAsset}
                 exchanges={exchanges}
                 tickerStore={tickerStore}
@@ -405,7 +378,7 @@ export default function CryptoPage() {
         </Freeze>
         {paused && (
           <CryptoGrid>
-            {Array.from({ length: bookmarkCrypto.length + cryptoAssets.length }).map(
+            {Array.from({ length: bookmarkCryptoList.length + cryptoList.length }).map(
               (_, i) => (
                 <CryptoSkeleton key={i} />
               ),

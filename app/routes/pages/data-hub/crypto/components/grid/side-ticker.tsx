@@ -1,8 +1,8 @@
 import { memo } from 'react';
 
 import { Currency, Language } from '~/common/config';
-import { ExchangeIcon } from '~/components/ui/exchange-icon';
-import FiatValueWithDiff from '~/components/ui/fiat-value-with-diff';
+import { ExchangeIcon } from '~/components/elements/markets/exchange-icon';
+import FiatValueWithDiff from '~/components/elements/markets/fiat-value-with-diff';
 import { cn } from '~/lib/utils';
 
 interface Props {
@@ -11,7 +11,7 @@ interface Props {
   exchange: string;
   base: string;
   quote: string;
-  priceScale: number;
+  decimals?: number;
   lastPrice: number;
   basePrice: number;
   baseQuote: string;
@@ -23,7 +23,7 @@ export default memo(function SideTicker({
   exchange,
   base,
   quote,
-  priceScale,
+  decimals,
   lastPrice,
   basePrice,
   baseQuote,
@@ -45,7 +45,7 @@ export default memo(function SideTicker({
         diffSymbolClassName="text-[8px]"
         value={lastPrice}
         quote={quote}
-        priceScale={priceScale}
+        decimals={decimals}
         baseValue={basePrice}
         baseQuote={baseQuote}
       />

@@ -1,11 +1,14 @@
 import type { Currency } from '~/common/config';
 import { Exchange } from '~/common/constants';
-import type { TickerData, TickerDataStore } from '~/hooks/use-tickers/types/types';
+import type {
+  CryptoTicker,
+  CryptoTickerByMarket,
+} from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { toMarket } from '~/lib/exchange';
 
 export const selectTicker = (
   exchange: Exchange,
-  store: TickerDataStore,
+  store: CryptoTickerByMarket,
   symbol: string,
   currency: Currency,
 ) => {
@@ -116,12 +119,12 @@ export const selectTicker = (
 
 export const getTickers = (
   exchanges: Exchange[],
-  store: TickerDataStore,
+  store: CryptoTickerByMarket,
   symbol: string,
   currency: Currency,
   canSelectAdditional?: boolean,
 ) => {
-  const tickers: TickerData[] = [];
+  const tickers: CryptoTicker[] = [];
   for (const ex of exchanges) {
     const ticker = selectTicker(ex, store, symbol, currency);
     if (ticker) {

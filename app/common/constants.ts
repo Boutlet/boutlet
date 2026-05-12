@@ -55,10 +55,10 @@ export enum Asset {
 }
 
 // * 자산 타입
-export enum AssetType {
-  NATIVE = 'native', // 네이티브 자산
-  TOKEN = 'token', // 스마트계약 기반 토큰 자산
-  STABLE = 'stable', // 스테이블코인
+export enum CryptoAssetType {
+  NATIVE = 'NATIVE', // 네이티브 자산
+  TOKEN = 'TOKEN', // 스마트계약 기반 토큰 자산
+  STABLE = 'STABLE', // 스테이블코인
 }
 
 // * 자산 카테고리

@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 
 import { OrderBy } from '~/common/constants';
 import { Button } from '~/components/ui/button';
-import FiatValue from '~/components/ui/fiat-value';
 import LazyImage from '~/components/ui/lazy-image';
 import Link from '~/components/ui/link';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
 import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';
+
+import FiatValue from '../elements/markets/fiat-value';
 
 interface Props {
   orderBy: OrderBy;

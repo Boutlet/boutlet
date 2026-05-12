@@ -3,16 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { IoIosSwap } from 'react-icons/io';
 
 import { Currency, Language } from '~/common/config';
+import QuoteAutoDecimalsValue from '~/components/elements/markets/quote-auto-decimals-value';
 import DiffValue from '~/components/ui/diff-value';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 import NetworkIcon from '~/components/ui/network-icon';
-import QuoteAutoDecimalsValue from '~/components/ui/quote-auto-decimals-value';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useCurrency } from '~/hooks/use-currency';
 import useDexScreener from '~/hooks/use-dex/use-dex-screener';
 import { useLanguage } from '~/hooks/use-language';
-import type { Ticker } from '~/hooks/use-tickers/types/types';
+import type { Ticker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import type { DexScreenerPair } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
 import { cn, interpolate, toComma } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';

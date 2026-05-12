@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { AssetType } from '~/common/constants';
+import { CryptoAssetType } from '~/common/constants';
 import { fetchDexTokenPairs } from '~/lib/fetchers/dex-screener/dex-screener-search';
 import type { DexScreenerSearchResult } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import { dexQuoteTokenInfo, dexTokenInfo } from './dex-token-address';
 
@@ -23,19 +23,11 @@ export default function useDexScreener(crypto?: CryptoAsset) {
   const isFetching = useRef(false);
   const fetchData = useCallback(async (cryptoAsset: CryptoAsset) => {
     const promises: Promise<DexScreenerSearchResult['pairs']>[] = [];
-    const tokenInfo = dexTokenInfo[cryptoAsset.asset.symbol];
+    const tokenInfo = dexTokenInfo[cryptoAsset.symbol];
     if (tokenInfo) {
       promises.push(
         ...tokenInfo.map(({ chainId, address }) => fetchDexTokenPairs(chainId, address)),
       );
-    }
-    if (cryptoAsset.asset.contracts) {
-      for (const contract of cryptoAsset.asset.contracts) {
-        const network = contract.network.toLowerCase();
-        if (chainIds.includes(network)) {
-          promises.push(fetchDexTokenPairs(network, contract.address));
-        }
-      }
     }
     const results = await Promise.all(promises);
     return results.flat();
@@ -70,7 +62,7 @@ export default function useDexScreener(crypto?: CryptoAsset) {
         ) {
           return false;
         }
-        if (crypto?.asset.types?.includes(AssetType.STABLE)) {
+        if (crypto?.types?.includes(CryptoAssetType.STABLE)) {
           return (
             stableCoins.includes(pair.baseToken.symbol) &&
             stableCoins.includes(pair.quoteToken.symbol)

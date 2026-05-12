@@ -6,7 +6,7 @@ import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { fetchJson, formatQuery } from '~/lib/utils';
 
-import type { Ticker } from '../use-tickers/types/types';
+import type { CryptoTicker } from '../use-tickers/types/crypto-tickers.types';
 import { throttleUpdateCandles } from './handlers/update-candle';
 
 interface UseCandlesArgs {
@@ -85,7 +85,7 @@ export default function useCandles({
     unitRef.current = unit;
   }, [unit]);
 
-  const updateCandles = (ticker: Ticker) => {
+  const updateCandles = (ticker: CryptoTicker) => {
     if (isFetchingRef.current) return;
     throttleUpdateCandles(
       ticker,

@@ -1,19 +1,19 @@
 import { memo, useEffect, useRef, useState } from 'react';
 
-import { AssetType } from '~/common/constants';
-import ChangePercent from '~/components/ui/change-percent';
-import ChangeQuantity from '~/components/ui/change-quantity';
-import { ExchangeIcon } from '~/components/ui/exchange-icon';
-import FiatValue from '~/components/ui/fiat-value';
-import QuoteValue from '~/components/ui/quote-value';
+import { CryptoAssetType } from '~/common/constants';
+import ChangePercent from '~/components/elements/markets/change-percent';
+import ChangeQuantity from '~/components/elements/markets/change-quantity';
+import { ExchangeIcon } from '~/components/elements/markets/exchange-icon';
+import FiatValue from '~/components/elements/markets/fiat-value';
+import QuoteValue from '~/components/elements/markets/quote-value';
 import { cn } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 interface Props {
   crypto: CryptoAsset;
   exchange?: string;
   quote: string;
-  priceScale: number;
+  decimals: number;
   diff: number;
   lastPrice: number;
   lastPriceChange: number;
@@ -24,7 +24,7 @@ export default memo(function MainTicker({
   crypto,
   exchange,
   quote,
-  priceScale,
+  decimals,
   diff,
   lastPrice,
   lastPriceChange,
@@ -50,7 +50,7 @@ export default memo(function MainTicker({
     isMounted.current = true;
   }, [diff]);
 
-  const isStableCoin = crypto?.asset.types.includes(AssetType.STABLE);
+  const isStableCoin = crypto?.types?.includes(CryptoAssetType.STABLE);
 
   return (
     <div className="inline-flex items-center gap-1.5">
@@ -64,7 +64,7 @@ export default memo(function MainTicker({
           symbolClassName="text-[13.5px] leading-[13.5px]"
           value={lastPrice}
           quote={quote}
-          priceScale={priceScale}
+          decimals={decimals}
         />
         <div className="flex items-center gap-1">
           {exchange && (

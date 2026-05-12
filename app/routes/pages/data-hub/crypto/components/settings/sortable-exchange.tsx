@@ -4,8 +4,8 @@ import { XIcon } from 'lucide-react';
 import { RxDragHandleDots2 } from 'react-icons/rx';
 
 import type { Exchange } from '~/common/constants';
+import { ExchangeIcon } from '~/components/elements/markets/exchange-icon';
 import { Button } from '~/components/ui/button';
-import { ExchangeIcon } from '~/components/ui/exchange-icon';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 

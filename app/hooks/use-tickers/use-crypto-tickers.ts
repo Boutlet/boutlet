@@ -1,23 +1,26 @@
 import Big from 'big.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { Exchange } from '~/common/constants';
+import type { Exchange, ExchangeType } from '~/common/constants';
 import type { SseHubData } from '~/common/types';
 import { useSSE } from '~/hooks/use-sse';
 import { debounce } from '~/lib/utils';
-import type { ClientTicker } from '~/routes/pages/markets/types/exchanges';
+import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 
 import useRootLoaderData from '../use-root-loader-data';
 import { useTickerSettings } from '../use-ticker-settings';
 import { useToast } from '../use-toast';
-import type { ExchangeSlotStore, TickerData } from './types/types';
+import type {
+  CryptoTickerByMarket,
+  ExchangeSlotStore,
+} from './types/crypto-tickers.types';
 
-export default function useProxyTickers(initialTickers?: ClientTicker[]) {
+export default function useCryptoTickers(initialTickers?: WarehouseTicker[]) {
   // * 데이터 및 초기화
-  const [tickerStore, setTickerStore] = useState<{ [market: string]: TickerData }>({});
+  const [tickerStore, setTickerStore] = useState<CryptoTickerByMarket>({});
   useEffect(() => {
     if (initialTickers && initialTickers.length > 0) {
-      const initialStore: { [market: string]: TickerData } = {};
+      const initialStore: CryptoTickerByMarket = {};
       for (const ticker of initialTickers) {
         if (tickerStore[ticker.market]) {
           initialStore[ticker.market] = tickerStore[ticker.market];
@@ -28,8 +31,8 @@ export default function useProxyTickers(initialTickers?: ClientTicker[]) {
           ticker.volumeQuote24h ?? Big(ticker.volume24h).times(openPrice).toNumber();
         initialStore[ticker.market] = {
           market: ticker.market,
-          exchange: ticker.exchange,
-          type: ticker.type,
+          exchange: ticker.exchange as Exchange,
+          type: ticker.type as ExchangeType,
           pair: ticker.pair,
           base: ticker.base,
           quote: ticker.quote,
@@ -49,7 +52,7 @@ export default function useProxyTickers(initialTickers?: ClientTicker[]) {
 
   // * SSE 연결
   const sseCallback = useCallback(
-    ({ data }: { data: SseHubData<{ [market: string]: TickerData }> }) => {
+    ({ data }: { data: SseHubData<CryptoTickerByMarket> }) => {
       switch (data.topic) {
         case 'tickers':
           setTickerStore((prevStore) => {
@@ -74,7 +77,7 @@ export default function useProxyTickers(initialTickers?: ClientTicker[]) {
     },
     [],
   );
-  useSSE<SseHubData<{ [market: string]: TickerData }>>('/market/tickers', sseCallback);
+  useSSE<SseHubData<CryptoTickerByMarket>>('/stream/crypto/tickers', sseCallback);
 
   // * 티커 설정 및 북마크
   const [tickerSettings, setTickerSettings] = useTickerSettings();
