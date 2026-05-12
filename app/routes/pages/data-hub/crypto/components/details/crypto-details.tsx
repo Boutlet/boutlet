@@ -259,13 +259,18 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   );
   const [cryptoPosts, setCryptoPosts] = useState<SafePost[] | null>(null);
   useEffect(() => {
-    if (unit === '1d' || unit === '4h') {
+    if (unit === '1d') {
       setCryptoPosts(null);
       return;
     }
     let limit = 100;
     switch (unit) {
+      case '4h':
+        limit = 600;
+        break;
       case '1h':
+        limit = 300;
+        break;
       case '30m':
       case '10m':
         limit = 200;
