@@ -13,14 +13,14 @@ export const CRYPTO_ORDER_OPTIONS = [
   //   label: OrderBy.PERFORMANCE,
   //   value: OrderBy.PERFORMANCE,
   // },
-  // {
-  //   label: OrderBy.GAINERS,
-  //   value: OrderBy.GAINERS,
-  // },
-  // {
-  //   label: OrderBy.LOSERS,
-  //   value: OrderBy.LOSERS,
-  // },
+  {
+    label: OrderBy.GAINERS,
+    value: OrderBy.GAINERS,
+  },
+  {
+    label: OrderBy.LOSERS,
+    value: OrderBy.LOSERS,
+  },
   // {
   //   label: OrderBy.TVL,
   //   value: OrderBy.TVL,

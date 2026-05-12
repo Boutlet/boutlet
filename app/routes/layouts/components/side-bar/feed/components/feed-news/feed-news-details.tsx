@@ -159,7 +159,7 @@ export default memo(function FeedNewsDetails({ ref, className }: Props) {
         {newsDetails.content}
       </section>
 
-      {newsDetails.provider && (
+      {newsDetails.provider && newsDetails.externalPost?.link && (
         <div className="mt-4 text-center">
           <a
             href={newsDetails.externalPost.link}

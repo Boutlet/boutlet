@@ -34,6 +34,7 @@ import CryptoDesc from './components/crypto-desc';
 import CryptoDexInfo from './components/crypto-dex-info';
 import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
+import CryptoNews from './components/crypto-news';
 import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
 
@@ -207,7 +208,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
   // * 뉴스
   const [isInitializedNews, setIsInitializedNews] = useState(false);
-  const [_cryptoNews, setCryptoNews] = useState<News[]>([]);
+  const [cryptoNews, setCryptoNews] = useState<News[]>([]);
   const fetchNews = useCallback(() => {
     newsList({
       symbols: [crypto.symbol],
@@ -435,7 +436,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           {isInitializedNews && (
             <BlurFadeInContent>
               <div className="@container pt-1.5 pb-8">
-                {/* <CryptoNews crypto={crypto} news={cryptoNews} /> */}
+                <CryptoNews news={cryptoNews} />
               </div>
             </BlurFadeInContent>
           )}
