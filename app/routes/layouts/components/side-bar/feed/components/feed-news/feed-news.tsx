@@ -312,7 +312,7 @@ const FeedAvatars = ({ cryptoList }: Props) => {
   );
 };
 
-const FeedNewsSkeleton = ({ className }: { className?: string }) => {
+export const FeedNewsSkeleton = ({ className }: { className?: string }) => {
   return (
     <article
       className={cn(

@@ -14,6 +14,7 @@ interface PostsListArgs {
   authorId?: string;
   channelId?: string;
   channelSlug?: string;
+  relatedAssets?: string[];
   orderBy?: 'desc' | 'asc';
   limit?: number;
   cursor?: string | null;

@@ -2,7 +2,9 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { motion } from 'motion/react';
 import { useState } from 'react';
+import { CgProfile } from 'react-icons/cg';
 
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 
@@ -12,11 +14,11 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from '../../../ui/preview-card';
-import type { SocialCluster } from '../chart';
+import type { PostCluster } from '../chart';
 import PostAvatarPreview from './post-avatar-preview';
 
 type PostAvatarMarkersProps = {
-  clusters: SocialCluster[];
+  clusters: PostCluster[];
   volumeBottom: number;
   avatarSize?: number;
 };
@@ -40,15 +42,15 @@ export default function PostAvatarMarkers({
 }
 
 interface PostItemProps {
-  cluster: SocialCluster;
+  cluster: PostCluster;
   baseTop: number;
   avatarSize?: number;
 }
 
 const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
   const [open, setOpen] = useState(false);
-  const visible = cluster.socials.slice(0, 3);
-  const extra = cluster.socials.length - visible.length;
+  const visible = cluster.posts.slice(0, 3);
+  const extra = cluster.posts.length - visible.length;
   // 클러스터 전체를 감싸는 컨테이너 (겹침 offset 계산)
   const totalWidth = avatarSize + (visible.length - 1) * 8;
   const isMobileOrTablet = useMobileOrTabletQuery();
@@ -94,7 +96,28 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
                     height: avatarSize,
                   }}
                 >
-                  <LazyImage src={post.author.currentAvatar?.largeUrl} />
+                  <LazyImage
+                    src={
+                      post.author.currentAvatar?.renderCache?.derivatives?.lg?.url ||
+                      post.author.currentAvatar?.renderCache?.original?.url
+                    }
+                  />
+                  <Avatar
+                    src={
+                      post.author.currentAvatar?.renderCache?.derivatives?.md?.url ||
+                      post.author.currentAvatar?.renderCache?.original?.url
+                    }
+                    fallback={
+                      post.author.currentAvatar?.renderCache?.original?.blurhash ? (
+                        <AvatarBlurhash
+                          hash={post.author.currentAvatar?.renderCache.original.blurhash}
+                        />
+                      ) : (
+                        <CgProfile className="text-muted-foreground/90" />
+                      )
+                    }
+                    className="size-10 rounded-xl t:size-9"
+                  />
                 </div>
               ))}
 

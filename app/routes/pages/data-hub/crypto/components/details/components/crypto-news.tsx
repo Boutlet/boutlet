@@ -4,12 +4,15 @@ import { flushSync } from 'react-dom';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import type { News } from '~/lib/warehouse/types/news/news.types';
-import { FeedNewsItem } from '~/routes/layouts/components/side-bar/feed/components/feed-news/feed-news';
+import {
+  FeedNewsItem,
+  FeedNewsSkeleton,
+} from '~/routes/layouts/components/side-bar/feed/components/feed-news/feed-news';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoNewsProps {
-  news: News[];
+  news: News[] | null;
 }
 
 export default memo(function CryptoNews({ news }: CryptoNewsProps) {
@@ -35,7 +38,7 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
         {t.relatedNews}
       </h4>
       <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @6xl:grid-cols-3">
-        {news.slice(0, 12).map((item) => (
+        {news?.map((item) => (
           <div key={item.id} className="@container">
             <FeedNewsItem
               item={item}
@@ -45,10 +48,15 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
             />
           </div>
         ))}
-        {news.length === 0 && (
+        {news && news.length === 0 && (
           <p className="col-span-2 py-10 text-center text-sm text-muted-foreground">
             {t.details.noArticles}
           </p>
+        )}
+        {news === null && (
+          <div className="@container">
+            <FeedNewsSkeleton />
+          </div>
         )}
       </div>
     </div>

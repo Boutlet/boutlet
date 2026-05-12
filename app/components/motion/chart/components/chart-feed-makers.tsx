@@ -11,11 +11,11 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from '../../../ui/preview-card';
-import type { SocialCluster } from '../chart';
+import type { PostCluster } from '../chart';
 import PostAvatarPreview from './post-avatar-preview';
 
 type SocialBarInfoProps = {
-  clusters: SocialCluster[];
+  clusters: PostCluster[];
   volumeBottom: number;
   avatarSize?: number;
 };
@@ -39,14 +39,14 @@ export default function ChartFeedMarkers({
 }
 
 interface SocialItemProps {
-  cluster: SocialCluster;
+  cluster: PostCluster;
   baseTop: number;
   avatarSize?: number;
 }
 
 const SocialItem = ({ cluster, baseTop, avatarSize = 24 }: SocialItemProps) => {
   const [open, setOpen] = useState(false);
-  const visible = cluster.socials.slice(0, 3);
+  const visible = cluster.posts.slice(0, 3);
   // 클러스터 전체를 감싸는 컨테이너 (겹침 offset 계산)
   const totalWidth = avatarSize + (visible.length - 1) * 8;
 
@@ -79,7 +79,7 @@ const SocialItem = ({ cluster, baseTop, avatarSize = 24 }: SocialItemProps) => {
             >
               <Feed className="size-4.5 text-foreground/75" />
               <p className="text-sm font-medium text-foreground/90">
-                {cluster.socials.length}
+                {cluster.posts.length}
               </p>
             </div>
           )}

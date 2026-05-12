@@ -3,9 +3,11 @@ import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 
 import { Currency } from '~/common/config';
-import { Exchange, ExchangeType } from '~/common/constants';
+import { Exchange, ExchangeType, OrderBy } from '~/common/constants';
 import { Network } from '~/common/network';
+import type { SafePost } from '~/common/types/data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
@@ -20,10 +22,12 @@ import type {
   CryptoTickerByMarket,
 } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { newsList } from '~/lib/api/posts/news-list.api';
+import { postsList } from '~/lib/api/posts/posts-list.api';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { cn } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { News } from '~/lib/warehouse/types/news/news.types';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
@@ -207,8 +211,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, [chartExchanges, crypto]);
 
   // * 뉴스
-  const [isInitializedNews, setIsInitializedNews] = useState(false);
-  const [cryptoNews, setCryptoNews] = useState<News[]>([]);
+  const [cryptoNews, setCryptoNews] = useState<News[] | null>(null);
   const fetchNews = useCallback(() => {
     newsList({
       symbols: [crypto.symbol],
@@ -218,8 +221,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         if (ok === false)
           return console.error(data.error?.message || 'News list fetch failed');
         if (!data.items) return;
-        setCryptoNews(data.items as unknown as News[]);
-        setIsInitializedNews(true);
+        setCryptoNews(data.items);
       })
       .catch(console.error);
   }, [crypto.symbol]);
@@ -234,53 +236,62 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, []);
 
   // * 관련 포스트
-  // const [_, setIsInitializedPosts] = useState(false);
-  // const [cryptoPosts, setCryptoPosts] = useState<ClientSocial[]>([]);
-  // const isPostsFetching = useRef(false);
-  // // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
-  // const fetchInitialPosts = useCallback(async (query: string) => {
-  //   const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials?${query}`);
-  //   return data;
-  // }, []);
-  // useEffect(() => {
-  //   if (unit === '1d' || unit === '4h') {
-  //     setCryptoPosts([]);
-  //     return;
-  //   }
-  //   if (isPostsFetching.current) return;
-  //   setIsInitializedPosts(false);
-  //   let limit = 100;
-  //   switch (unit) {
-  //     case '1h':
-  //     case '30m':
-  //     case '10m':
-  //       limit = 200;
-  //       break;
-  //     case '1m':
-  //     case '5m':
-  //     default:
-  //       limit = 100;
-  //       break;
-  //   }
-  //   isPostsFetching.current = true;
-  //   const query = formatQuery({
-  //     orderBy: OrderBy.DESC,
-  //     types: [SocialType.POST],
-  //     symbols: [crypto.asset.symbol],
-  //     lang: language,
-  //     limit,
-  //   });
-  //   fetchInitialPosts(query)
-  //     .then((data) => {
-  //       if (data.items) {
-  //         setCryptoPosts(data.items as unknown as ClientSocial[]);
-  //       }
-  //       setIsInitializedPosts(true);
-  //       isPostsFetching.current = false;
-  //     })
-  //     .catch(console.error);
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [crypto, unit]);
+  const {
+    addFilesById,
+    addCodeHtmlsByPostId,
+    addPaywallsByPostId,
+    addLockedPaywallsByPostId,
+  } = useFeedStore();
+  const mergeGlobalMaps = useCallback(
+    (data: {
+      filesById?: any;
+      codeHtmlsByPostId?: any;
+      paywallsByPostId?: any;
+      lockedPaywallsByPostId?: any;
+    }) => {
+      if (data.filesById) addFilesById(data.filesById);
+      if (data.codeHtmlsByPostId) addCodeHtmlsByPostId(data.codeHtmlsByPostId);
+      if (data.paywallsByPostId) addPaywallsByPostId(data.paywallsByPostId);
+      if (data.lockedPaywallsByPostId)
+        addLockedPaywallsByPostId(data.lockedPaywallsByPostId);
+    },
+    [addFilesById, addCodeHtmlsByPostId, addPaywallsByPostId, addLockedPaywallsByPostId],
+  );
+  const [cryptoPosts, setCryptoPosts] = useState<SafePost[] | null>(null);
+  useEffect(() => {
+    if (unit === '1d' || unit === '4h') {
+      setCryptoPosts(null);
+      return;
+    }
+    let limit = 100;
+    switch (unit) {
+      case '1h':
+      case '30m':
+      case '10m':
+        limit = 200;
+        break;
+      case '1m':
+      case '5m':
+      default:
+        limit = 100;
+        break;
+    }
+    postsList({
+      orderBy: OrderBy.DESC,
+      relatedAssets: [crypto.symbol],
+      limit,
+    })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          return console.error(data.error?.message || 'Post list fetch failed');
+        }
+        if (data.items) {
+          setCryptoPosts(data.items);
+          mergeGlobalMaps(data);
+        }
+      })
+      .catch(console.error);
+  }, [crypto, unit, mergeGlobalMaps]);
 
   // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -390,6 +401,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                       initialUnit={unit}
                       onUnitChange={handleUnitChange}
                       ticker={chartTicker}
+                      posts={cryptoPosts}
                       className="relative"
                     />
                   </BlurFadeInContent>
@@ -433,13 +445,11 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* 하단 관련 뉴스 */}
         <div ref={contentRef} className="min-w-0">
-          {isInitializedNews && (
-            <BlurFadeInContent>
-              <div className="@container pt-1.5 pb-8">
-                <CryptoNews news={cryptoNews} />
-              </div>
-            </BlurFadeInContent>
-          )}
+          <SmoothFadeIn offsetX={0} replayKey={cryptoNews?.length}>
+            <div className="@container pt-1.5 pb-8">
+              <CryptoNews news={cryptoNews} />
+            </div>
+          </SmoothFadeIn>
         </div>
 
         {/* @4xl미만 코인추가정보 디스플레이 */}

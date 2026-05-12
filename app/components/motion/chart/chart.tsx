@@ -4,6 +4,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
+import type { SafePost } from '~/common/types/data.types';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
@@ -18,15 +19,15 @@ import { SvgBadgeText } from './components/svg-badge-text';
 export type ChartMode = 'line' | 'candle';
 
 // 게시물 → 가장 가까운 캔들 인덱스(i) → x좌표(cx) 매핑
-export type SocialMarker = {
-  social: any;
+export type PostMarker = {
+  post: SafePost;
   cx: number;
   ts: number;
 };
 
-export type SocialCluster = {
+export type PostCluster = {
   cx: number;
-  socials: any[];
+  posts: SafePost[];
   startTs: number;
   endTs: number;
 };
@@ -48,7 +49,7 @@ interface Props {
   minCandleWidth?: number;
   /** 각 캔들의 최대 너비(px) – 너무 적은 캔들일 때 과하게 커지는 것 방지 */
   maxCandleWidth?: number;
-  socials?: any[];
+  posts?: SafePost[];
   avatarSize?: number;
 }
 
@@ -66,7 +67,7 @@ export default memo(function MotionCandleChart({
   labelClassName,
   minCandleWidth = 2,
   maxCandleWidth = 16,
-  socials,
+  posts,
   avatarSize = 24,
 }: Props) {
   const { t } = useRootLoaderData();
@@ -380,26 +381,21 @@ export default memo(function MotionCandleChart({
 
   // 포스트 클러스터
   const isMobileOrTablet = useMobileOrTabletQuery();
-  const socialClusters = useMemo<SocialCluster[]>(() => {
-    if (
-      !socials?.length ||
-      !candles.length ||
-      candleMinTs == null ||
-      candleMaxTs == null
-    ) {
+  const socialClusters = useMemo<PostCluster[]>(() => {
+    if (!posts?.length || !candles.length || candleMinTs == null || candleMaxTs == null) {
       return [];
     }
 
     // 🔹 먼저 캔들 범위에 속하는 포스트만 남긴다
-    const inRangeSocials = socials.filter((social) => {
-      const ts = +new Date(social.publishedAt);
+    const inRangeSocials = posts.filter((post) => {
+      const ts = +new Date(post.publishedAt);
       return ts >= candleMinTs && ts <= candleMaxTs;
     });
 
     if (!inRangeSocials.length) return [];
 
-    const items: SocialMarker[] = inRangeSocials.map((social) => {
-      const ts = +new Date(social.publishedAt);
+    const items: PostMarker[] = inRangeSocials.map((post) => {
+      const ts = +new Date(post.publishedAt);
 
       // 여기서부터는 "캔들 범위 안에 있는 포스트들"만 들어온다
       let bestIdx = 0;
@@ -413,7 +409,7 @@ export default memo(function MotionCandleChart({
         }
       }
 
-      return { social, cx: x(bestIdx), ts };
+      return { post, cx: x(bestIdx), ts };
     });
 
     items.sort((a, b) => a.cx - b.cx);
@@ -423,17 +419,17 @@ export default memo(function MotionCandleChart({
       effectivePerCandle * 0.8,
     );
 
-    const clusters: SocialCluster[] = [];
+    const clusters: PostCluster[] = [];
     for (const item of items) {
       const last = clusters[clusters.length - 1];
       if (last && Math.abs(last.cx - item.cx) <= overlapThreshold) {
-        last.socials.push(item.social);
+        last.posts.push(item.post);
         last.startTs = Math.min(last.startTs, item.ts);
         last.endTs = Math.max(last.endTs, item.ts);
       } else {
         clusters.push({
           cx: item.cx,
-          socials: [item.social],
+          posts: [item.post],
           startTs: item.ts,
           endTs: item.ts,
         });
@@ -441,22 +437,14 @@ export default memo(function MotionCandleChart({
     }
 
     clusters.forEach((cluster) => {
-      cluster.socials.sort((a, b) => {
+      cluster.posts.sort((a, b) => {
         return +new Date(b.publishedAt) - +new Date(a.publishedAt);
       });
     });
 
     return clusters;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    socials,
-    candles,
-    x,
-    effectivePerCandle,
-    candleMinTs,
-    candleMaxTs,
-    isMobileOrTablet,
-  ]);
+  }, [posts, candles, x, effectivePerCandle, candleMinTs, candleMaxTs, isMobileOrTablet]);
 
   return (
     <div
