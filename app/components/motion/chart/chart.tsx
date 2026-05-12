@@ -37,7 +37,7 @@ interface Props {
   candles: CommonCandle[];
   exchange?: Exchange;
   pair?: string;
-  minMax?: number;
+  decimals?: number;
   mode?: ChartMode;
   padding?: { top?: number; right?: number; bottom?: number; left?: number };
   axisR?: number; // 오른쪽 축 여백, default: 56
@@ -57,7 +57,7 @@ export default memo(function MotionCandleChart({
   candles,
   exchange,
   pair,
-  minMax = 2,
+  decimals = 2,
   mode = 'candle',
   padding = { top: 8, right: 8, bottom: 8, left: 8 },
   axisR = 56,
@@ -77,9 +77,9 @@ export default memo(function MotionCandleChart({
   const formatNum = useCallback(
     (n: number) => {
       if (!isFinite(n)) return '-';
-      return toComma(n, minMax, minMax);
+      return toComma(n, decimals, decimals);
     },
-    [minMax],
+    [decimals],
   );
   const Kv = useCallback(
     ({ k, v }: { k: string; v: number }) => (

@@ -18,9 +18,10 @@ import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 interface Props {
   crypto: CryptoAsset;
   ticker: CryptoTicker;
+  decimals: number;
 }
 
-export default memo(function CryptoMainTicker({ crypto, ticker }: Props) {
+export default memo(function CryptoMainTicker({ crypto, ticker, decimals }: Props) {
   const { t } = useCryptoLoaderData();
   const [currency] = useCurrency();
   const [color, setColor] = useState('');
@@ -78,6 +79,7 @@ export default memo(function CryptoMainTicker({ crypto, ticker }: Props) {
             })}
             value={ticker.lastPrice}
             quote={ticker.quote}
+            decimals={decimals}
           />
           {isStableCoin ? (
             <ChangeQuantity
@@ -112,7 +114,7 @@ export default memo(function CryptoMainTicker({ crypto, ticker }: Props) {
           symbolClassName="text-xl @lg:text-2xl"
           value={ticker.lastPrice}
           quote={ticker.quote}
-          decimals={crypto.stats?.extra?.display?.selectedPriceDecimals}
+          decimals={decimals}
         />
       </div>
     </div>

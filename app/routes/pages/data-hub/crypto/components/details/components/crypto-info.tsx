@@ -14,7 +14,7 @@ import {
 } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
@@ -37,34 +37,34 @@ export default memo(function CryptoInfo({
   const [language] = useLanguage();
   const name =
     language === 'en'
-      ? crypto.asset.name || 'Unknown'
+      ? crypto.name || 'Unknown'
       : language === 'ko'
-        ? crypto.asset.nameKo || crypto.asset.name || 'Unknown'
-        : crypto.asset.nameJa || crypto.asset.name || 'Unknown';
+        ? crypto.nameI18n?.ko || crypto.name || 'Unknown'
+        : crypto.nameI18n?.ja || crypto.name || 'Unknown';
   const [isFilled, setIsFilled] = useState(isBookmarked);
   const toggleIsFilled = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     setIsFilled((prev) => !prev);
-    toggleBookmark(crypto.asset.symbol, setIsFilled);
+    toggleBookmark(crypto.symbol, setIsFilled);
   };
   const links = useMemo(() => {
-    if (language === 'en') return crypto.asset.links;
-    return crypto.asset.links.filter((link) => link.name !== 'reddit');
-  }, [crypto.asset.links, language]);
+    if (language === 'en') return crypto.links;
+    return crypto.links.filter((link) => link.name !== 'reddit');
+  }, [crypto.links, language]);
 
   return (
     <div>
       {/* 상단 로고, 이름, 심볼, 북마크, 링크 */}
       <div className="flex items-center gap-3 @2xl:gap-4">
-        {crypto.asset.avatarSvg ? (
+        {crypto.logoSvg ? (
           <SvgRenderer
-            svg={crypto.asset.avatarSvg}
+            svg={crypto.logoSvg}
             className="size-12 shrink-0 overflow-hidden rounded-full @2xl:size-15 [&>svg]:h-full! [&>svg]:w-full!"
           />
         ) : (
           <Avatar
-            src={crypto.asset.avatar.large}
-            fallback={crypto.asset.symbol.substring(0, 2)}
+            src={crypto.logo.large}
+            fallback={crypto.symbol.substring(0, 2)}
             className="size-12! shrink-0 @2xl:size-15!"
           />
         )}
@@ -84,7 +84,7 @@ export default memo(function CryptoInfo({
               {name}
             </h3>
             <p className="text-base font-medium text-muted-foreground/80">
-              {crypto.asset.symbol}
+              {crypto.symbol}
             </p>
             <Tooltip>
               <TooltipTrigger>

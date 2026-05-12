@@ -14,7 +14,7 @@ interface Props {
 export default memo(function QuoteAutoDecimalsValue({
   value,
   quote,
-  decimals,
+  decimals = 0,
   className,
   symbolClassName,
 }: Props) {

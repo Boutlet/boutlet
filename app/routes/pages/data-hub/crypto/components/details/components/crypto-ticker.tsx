@@ -13,17 +13,17 @@ import CryptoSideTicker from './crypto-side-ticker';
 
 interface Props {
   crypto: CryptoAsset;
+  decimals: number;
   tickers: CryptoTicker[];
 }
 
-export default memo(function CryptoTicker({ crypto, tickers }: Props) {
+export default memo(function CryptoTicker({ crypto, decimals, tickers }: Props) {
   const isStableCoin = useMemo(() => {
     return crypto.types.includes(CryptoAssetType.STABLE);
   }, [crypto.types]);
   const [currency] = useCurrency();
   const calcFiat = useCalcFiat();
   const price = calcFiat(tickers[0].lastPrice, currency, tickers[0].quote);
-  const decimals = crypto.stats?.extra?.display?.selectedPriceDecimals;
   const priceMinMax = price.toFixed(decimals);
   const maxLength = Math.max(
     priceMinMax.length,
@@ -34,7 +34,7 @@ export default memo(function CryptoTicker({ crypto, tickers }: Props) {
     <div className="space-y-5 rounded-xl border pt-2 pr-3 pb-4 pl-1.5 @lg:pt-3 @lg:pr-4 @lg:pb-4 @lg:pl-2.5">
       {/* 메인 티커 */}
       <div>
-        <CryptoMainTicker ticker={tickers[0]} crypto={crypto} />
+        <CryptoMainTicker ticker={tickers[0]} crypto={crypto} decimals={decimals} />
       </div>
       {tickers.length > 1 && (
         <div

@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { IoIosSwap } from 'react-icons/io';
 
 import { Currency, Language } from '~/common/config';
@@ -12,16 +12,17 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useCurrency } from '~/hooks/use-currency';
 import useDexScreener from '~/hooks/use-dex/use-dex-screener';
 import { useLanguage } from '~/hooks/use-language';
-import type { Ticker } from '~/hooks/use-tickers/types/crypto-tickers.types';
+import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import type { DexScreenerPair } from '~/lib/fetchers/dex-screener/types/dex-screener-search';
 import { cn, interpolate, toComma } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface Props {
   crypto: CryptoAsset;
-  ticker: Ticker;
+  ticker: CryptoTicker;
 }
 
 export default function CryptoDexInfo({ crypto, ticker }: Props) {
@@ -68,7 +69,7 @@ export default function CryptoDexInfo({ crypto, ticker }: Props) {
           <h3 className="mb-1.5 text-sm text-muted-foreground/90">
             {interpolate(t.details.dexCount, { n: toComma(pairs.length) })}
           </h3>
-          <DragScroll showScrollbar={false} className="">
+          <DragScroll showScrollbar={false} containerClassName="gap-1.5">
             {pairs.map((pair) => (
               <DexItem
                 key={pair.pairAddress}
@@ -95,7 +96,7 @@ interface DexItemProps {
   currency: string;
   language: string;
   pair: DexScreenerPair;
-  ticker: Ticker;
+  ticker: CryptoTicker;
   onClick?: () => void;
 }
 
@@ -126,6 +127,18 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
     }
     isMounted.current = true;
   }, [diff]);
+
+  const symbolDecimals = useCryptoTickersStore(
+    (s) => s.decimalsMap[pair.baseToken.symbol],
+  );
+  const decimals = useMemo(() => {
+    if (symbolDecimals) {
+      if (currency === Currency.USD) return symbolDecimals.USD;
+      if (currency === Currency.KRW) return symbolDecimals.KRW;
+      return symbolDecimals.JPY;
+    }
+    return currency === Currency.USD ? 4 : 2;
+  }, [symbolDecimals, currency]);
 
   return (
     <div
@@ -169,7 +182,7 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
           )}
           value={parseFloat(pair.priceNative)}
           quote={pair.quoteToken.symbol === 'WETH' ? 'ETH' : pair.quoteToken.symbol}
-          priceScale={100}
+          decimals={decimals}
         />
         <QuoteAutoDecimalsValue
           className={cn(
@@ -178,7 +191,7 @@ const DexItem = ({ currency, language, pair, ticker, onClick }: DexItemProps) =>
           symbolClassName={cn('pr-0.5 text-[9px] @lg:text-[10px]')}
           value={parseFloat(pair.priceNative)}
           quote={pair.quoteToken.symbol}
-          priceScale={100}
+          decimals={decimals}
         />
         <DiffValue
           className="text-[9px] leading-2.25 text-foreground/60 @lg:text-[11px] @lg:leading-2.75"

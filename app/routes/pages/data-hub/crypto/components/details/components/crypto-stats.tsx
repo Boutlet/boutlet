@@ -1,17 +1,17 @@
-import type { Ticker } from '~/hooks/use-tickers/types/crypto-tickers.types';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 import CryptoCountStat from './crypto-count-stat';
 import CryptoNetworks from './crypto-networks';
 import CryptoPriceStat from './crypto-price-stat';
-import CryptoVolumeAll from './crypto-volume-all';
+// import CryptoVolumeAll from './crypto-volume-all';
 import CryptoVolumeTicker from './crypto-volume-ticker';
 
 interface Props {
   crypto: CryptoAsset;
-  tickers: Ticker[];
+  tickers: CryptoTicker[];
 }
 
 export default function CryptoStats({ crypto, tickers }: Props) {
@@ -20,10 +20,10 @@ export default function CryptoStats({ crypto, tickers }: Props) {
   return (
     <div className="space-y-5 rounded-xl border px-4 py-5">
       {/* 24h 거래금액 */}
-      <div className="space-y-1">
+      <div className="space-y-1.25">
         <div className="flex justify-between">
           <p className="text-sm text-muted-foreground/90">{t.details.tradingVolume24h}</p>
-          <CryptoVolumeAll volumeUsd24h={crypto.volumeUsd24h} />
+          {/* <CryptoVolumeAll volumeUsd24h={crypto.stats?.volume24h ?? 0} /> */}
         </div>
         <div className="grid grid-cols-4 gap-x-8 gap-y-2">
           {tickers.map((ticker, i) => (
@@ -44,13 +44,13 @@ export default function CryptoStats({ crypto, tickers }: Props) {
           <p className="text-[13px] leading-3.25 text-muted-foreground/90">
             {t.details.marketCap}
           </p>
-          <CryptoPriceStat value={crypto.marketCapUsd} />
+          <CryptoPriceStat value={crypto.stats?.marketCap ?? 0} />
         </div>
         <div className="flex flex-col items-end gap-2">
           <p className="text-[13px] leading-3.25 text-muted-foreground/90">
             {t.details.circulatingSupply}
           </p>
-          <CryptoCountStat value={crypto.circulatingSupply} />
+          <CryptoCountStat value={crypto.stats?.circulatingSupply ?? 0} />
         </div>
         <div className="flex flex-col items-end gap-2">
           <p className="text-[13px] leading-3.25 text-muted-foreground/90">

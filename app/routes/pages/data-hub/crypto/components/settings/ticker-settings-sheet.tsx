@@ -19,7 +19,7 @@ import ExchangesSortGrid from './exchanges-sort-grid';
 import TickerExchanges from './ticker-exchanges';
 
 // TODO: 거래소 선택 옵션
-export const EXCHANGES = [
+export const CRYPTO_EXCHANGES = [
   Exchange.COINBASE,
   Exchange.BINANCE,
   Exchange.UPBIT,
@@ -68,7 +68,7 @@ export default function TickerSettingsSheet({
   };
   const add = (exchange: Exchange) => {
     if (exItems.find((it) => it.exchange === exchange)) return;
-    if (exItems.length >= EXCHANGES.length) return;
+    if (exItems.length >= CRYPTO_EXCHANGES.length) return;
     const newItem = TICKER_EXCHANGES.find((it) => it.exchange === exchange);
     setExItems((prev) => [...prev, { ...newItem }]);
     setAdditionalItems((prev) => prev.filter((it) => it.exchange !== exchange));

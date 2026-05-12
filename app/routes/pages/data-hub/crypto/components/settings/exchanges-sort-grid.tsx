@@ -17,7 +17,7 @@ import { cn } from '~/lib/utils';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import SortableExchange from './sortable-exchange';
-import { EXCHANGES, type ExItem } from './ticker-settings-sheet';
+import { CRYPTO_EXCHANGES, type ExItem } from './ticker-settings-sheet';
 
 interface Props {
   exItems: ExItem[];
@@ -84,14 +84,16 @@ export default function ExchangesSortGrid({
                   blockHover={blockHover}
                 />
               ))}
-              {Array.from({ length: EXCHANGES.length - exItems.length }).map((_, i) => (
-                <li
-                  key={i}
-                  className="grid aspect-square place-items-center rounded-xl border border-dashed"
-                >
-                  <LogoIcon className="size-6 text-muted-foreground/10" />
-                </li>
-              ))}
+              {Array.from({ length: CRYPTO_EXCHANGES.length - exItems.length }).map(
+                (_, i) => (
+                  <li
+                    key={i}
+                    className="grid aspect-square place-items-center rounded-xl border border-dashed"
+                  >
+                    <LogoIcon className="size-6 text-muted-foreground/10" />
+                  </li>
+                ),
+              )}
             </ul>
           </SortableContext>
           {exItems.length === 0 && (
@@ -107,7 +109,7 @@ export default function ExchangesSortGrid({
             key={i}
             variant="outline"
             onClick={() => add(item.exchange)}
-            disabled={exItems.length >= EXCHANGES.length}
+            disabled={exItems.length >= CRYPTO_EXCHANGES.length}
           >
             <ExchangeIcon exchange={item.exchange} className="size-6" />
             {t.exchanges[item.exchange]}

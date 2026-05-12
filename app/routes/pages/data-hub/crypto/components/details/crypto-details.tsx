@@ -2,9 +2,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 
-import { Exchange, ExchangeType, OrderBy, SocialType } from '~/common/constants';
-import type { ItemsData } from '~/common/types';
-import type { ClientSocial } from '~/common/types/client-data.types';
+import { Currency } from '~/common/config';
+import { Exchange, ExchangeType } from '~/common/constants';
+import { Network } from '~/common/network';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import Settings from '~/components/svg/settings.svg?react';
 import { Button } from '~/components/ui/button';
@@ -13,20 +13,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
-import { useLanguage } from '~/hooks/use-language';
 import { useTheme } from '~/hooks/use-theme';
 import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
 import type {
   CryptoTicker as LiveCryptoTicker,
   CryptoTickerByMarket,
 } from '~/hooks/use-tickers/types/crypto-tickers.types';
+import { newsList } from '~/lib/api/posts/news-list.api';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
-import { getPriceScale } from '~/lib/price-scale';
-import { cn, fetchJson, formatQuery } from '~/lib/utils';
-import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
+import { cn } from '~/lib/utils';
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
+import type { News } from '~/lib/warehouse/types/news/news.types';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
+import { CRYPTO_EXCHANGES } from '../settings/ticker-settings-sheet';
 import CryptoChart from './components/crypto-chart';
 import CryptoChartExchange from './components/crypto-chart-exchange';
 import CryptoDesc from './components/crypto-desc';
@@ -97,12 +98,11 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 }: CryptoDetailsContentProps) {
   const { t } = useCryptoLoaderData();
   const [theme] = useTheme();
-  const [language] = useLanguage();
   const [currency] = useCurrency();
 
   const marketKeys = useMemo(
-    () => collectMarketKeysForSymbolRow(exchanges, crypto.asset.symbol, false),
-    [exchanges, crypto.asset.symbol],
+    () => collectMarketKeysForSymbolRow(exchanges, crypto.symbol, false),
+    [exchanges, crypto.symbol],
   );
 
   const rowTickerSelector = useCallback(
@@ -122,41 +122,37 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, [marketKeys, rowTickerSlots]);
 
   // * 1 ~ 4번째 티커
-  const tickers = getTickers(
-    exchanges,
-    tickerStoreSlice,
-    crypto.asset.symbol,
-    currency,
-    false,
-  );
+  const tickers = getTickers(exchanges, tickerStoreSlice, crypto.symbol, currency, false);
   const fst = useMemo(() => {
     return (
       tickers[0] ??
       ({
-        market: `trading-view:spot:${crypto.asset.symbol}-USD`,
+        market: `trading-view:spot:${crypto.symbol}-USD`,
         exchange: 'trading-view',
         type: ExchangeType.SPOT,
-        pair: `${crypto.asset.symbol}-USD`,
-        base: crypto.asset.symbol,
+        pair: `${crypto.symbol}-USD`,
+        base: crypto.symbol,
         quote: 'USD',
-        openPrice: crypto.lastPrice,
-        prevPrice: crypto.lastPrice,
-        lastPrice: crypto.lastPrice,
-        lastPriceChange: crypto.lastPriceChange,
-        lastPriceChangePercent: crypto.lastPriceChangePercent,
+        openPrice: crypto.stats?.price ?? 0,
+        prevPrice: crypto.stats?.price ?? 0,
+        lastPrice: crypto.stats?.price ?? 0,
+        lastPriceChange: crypto.stats?.priceChange24h ?? 0,
+        lastPriceChangePercent: crypto.stats?.priceChangePct24h ?? 0,
         volume24h: 0,
         volumeQuote24h: 0,
       } as unknown as LiveCryptoTicker)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickers]);
-  const priceScale = useMemo(() => {
-    if (fst?.base && fst?.quote) {
-      return getPriceScale(fst.base, fst.quote, crypto.priceScale ?? 100);
-    } else {
-      return crypto.priceScale ?? 100;
+  const symbolDecimals = useCryptoTickersStore((s) => s.decimalsMap[crypto.symbol]);
+  const decimals = useMemo(() => {
+    if (symbolDecimals) {
+      if (currency === Currency.USD) return symbolDecimals.USD;
+      if (currency === Currency.KRW) return symbolDecimals.KRW;
+      return symbolDecimals.JPY;
     }
-  }, [fst, crypto]);
+    return currency === Currency.USD ? 4 : 2;
+  }, [symbolDecimals, currency]);
   const [chartPairs, setChartPairs] = useState<{ [key in Exchange]?: string }>({});
   const chartExchanges = useMemo(() => {
     if (tickers.length > 0) {
@@ -194,9 +190,9 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, [chartExchange, tickers]);
   const [chartBase, chartQuote] = useMemo(() => {
     if (chartTicker) {
-      return [chartTicker?.base ?? crypto.asset.symbol, chartTicker?.quote ?? 'USD'];
+      return [chartTicker?.base ?? crypto.symbol, chartTicker?.quote ?? 'USD'];
     } else {
-      return [crypto.asset.symbol, 'USD'];
+      return [crypto.symbol, 'USD'];
     }
   }, [chartTicker, crypto]);
 
@@ -211,38 +207,24 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
   // * 뉴스
   const [isInitializedNews, setIsInitializedNews] = useState(false);
-  const [_cryptoNews, setCryptoNews] = useState<ClientSocial[]>([]);
-  const isNewsFetching = useRef(false);
-  // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
-  const fetchInitialNews = useCallback(async (query: string) => {
-    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials/news?${query}`);
-    return data;
-  }, []);
-  useEffect(() => {
-    if (isNewsFetching.current) return;
-    isNewsFetching.current = true;
-    const urgencyMin =
-      crypto.asset.symbol === 'BTC' ? 6 : crypto.asset.symbol === 'ETH' ? 5 : 3;
-    const query = formatQuery({
-      orderBy: OrderBy.DESC,
-      types: [SocialType.NEWS],
-      symbols: [crypto.asset.symbol],
-      lang: language,
+  const [_cryptoNews, setCryptoNews] = useState<News[]>([]);
+  const fetchNews = useCallback(() => {
+    newsList({
+      symbols: [crypto.symbol],
       limit: 20,
-      categories: ['goodNews', 'badNews', 'events', 'announcement'],
-      urgency: urgencyMin,
-    });
-    fetchInitialNews(query)
-      .then((data) => {
-        if (data.items) {
-          setCryptoNews(data.items as unknown as ClientSocial[]);
-        }
+    })
+      .then(({ ok, data }) => {
+        if (ok === false)
+          return console.error(data.error?.message || 'News list fetch failed');
+        if (!data.items) return;
+        setCryptoNews(data.items as unknown as News[]);
         setIsInitializedNews(true);
-        isNewsFetching.current = false;
       })
       .catch(console.error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crypto]);
+  }, [crypto.symbol]);
+  useEffect(() => {
+    fetchNews();
+  }, [fetchNews]);
 
   // * 차트 유닛
   const [unit, setUnit] = useState<CommonCandleUnit>('30m');
@@ -251,53 +233,53 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, []);
 
   // * 관련 포스트
-  const [_, setIsInitializedPosts] = useState(false);
-  const [cryptoPosts, setCryptoPosts] = useState<ClientSocial[]>([]);
-  const isPostsFetching = useRef(false);
-  // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
-  const fetchInitialPosts = useCallback(async (query: string) => {
-    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials?${query}`);
-    return data;
-  }, []);
-  useEffect(() => {
-    if (unit === '1d' || unit === '4h') {
-      setCryptoPosts([]);
-      return;
-    }
-    if (isPostsFetching.current) return;
-    setIsInitializedPosts(false);
-    let limit = 100;
-    switch (unit) {
-      case '1h':
-      case '30m':
-      case '10m':
-        limit = 200;
-        break;
-      case '1m':
-      case '5m':
-      default:
-        limit = 100;
-        break;
-    }
-    isPostsFetching.current = true;
-    const query = formatQuery({
-      orderBy: OrderBy.DESC,
-      types: [SocialType.POST],
-      symbols: [crypto.asset.symbol],
-      lang: language,
-      limit,
-    });
-    fetchInitialPosts(query)
-      .then((data) => {
-        if (data.items) {
-          setCryptoPosts(data.items as unknown as ClientSocial[]);
-        }
-        setIsInitializedPosts(true);
-        isPostsFetching.current = false;
-      })
-      .catch(console.error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crypto, unit]);
+  // const [_, setIsInitializedPosts] = useState(false);
+  // const [cryptoPosts, setCryptoPosts] = useState<ClientSocial[]>([]);
+  // const isPostsFetching = useRef(false);
+  // // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
+  // const fetchInitialPosts = useCallback(async (query: string) => {
+  //   const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials?${query}`);
+  //   return data;
+  // }, []);
+  // useEffect(() => {
+  //   if (unit === '1d' || unit === '4h') {
+  //     setCryptoPosts([]);
+  //     return;
+  //   }
+  //   if (isPostsFetching.current) return;
+  //   setIsInitializedPosts(false);
+  //   let limit = 100;
+  //   switch (unit) {
+  //     case '1h':
+  //     case '30m':
+  //     case '10m':
+  //       limit = 200;
+  //       break;
+  //     case '1m':
+  //     case '5m':
+  //     default:
+  //       limit = 100;
+  //       break;
+  //   }
+  //   isPostsFetching.current = true;
+  //   const query = formatQuery({
+  //     orderBy: OrderBy.DESC,
+  //     types: [SocialType.POST],
+  //     symbols: [crypto.asset.symbol],
+  //     lang: language,
+  //     limit,
+  //   });
+  //   fetchInitialPosts(query)
+  //     .then((data) => {
+  //       if (data.items) {
+  //         setCryptoPosts(data.items as unknown as ClientSocial[]);
+  //       }
+  //       setIsInitializedPosts(true);
+  //       isPostsFetching.current = false;
+  //     })
+  //     .catch(console.error);
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [crypto, unit]);
 
   // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -313,61 +295,22 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, []);
 
   // * DEX 여부
-  const isDex = useMemo(() => {
-    if (['BTC', 'ETH', 'SOL'].includes(crypto.asset.symbol)) {
+  const isDexSupported = useMemo(() => {
+    if (['BTC', 'ETH', 'SOL'].includes(crypto.symbol)) {
       return true;
     }
     return (
-      crypto.asset.contracts?.some((contract) =>
-        ['ethereum', 'base', 'arbitrum', 'polygon', 'solana'].includes(contract.network),
+      crypto.networks?.some((network) =>
+        [
+          Network.ETHEREUM,
+          Network.BASE,
+          Network.ARBITRUM,
+          Network.POLYGON,
+          Network.SOLANA,
+        ].includes(network as Network),
       ) ?? false
     );
-  }, [crypto]);
-
-  // * 크립토 리서치
-  const isCheckedResearch = useRef(false);
-  // const checkCryptoResearch = useCallback(async (query: string) => {
-  //   const data = await fetchJson<ItemsData<ClientSocial>>(`/ai/research/crypto?${query}`);
-  //   return data;
-  // }, []);
-  useEffect(() => {
-    if (isCheckedResearch.current) return;
-    isCheckedResearch.current = true;
-    // TODO: scraper 쪽 리서치 이전 확인
-    // const query = formatQuery({
-    //   symbol: crypto.asset.symbol,
-    // });
-    // checkCryptoResearch(query).catch(console.error);
-  }, [crypto]);
-  const [_isInitializedResearches, setIsInitializedResearches] = useState(false);
-  const [_cryptoResearches, setCryptoResearches] = useState<ClientSocial[]>([]);
-  const isResearchesFetching = useRef(false);
-  // NOTE: not found 에러 때문에 fetch 함수로 데이터 로드
-  const fetchInitialResearches = useCallback(async (query: string) => {
-    const data = await fetchJson<ItemsData<ClientSocial>>(`/api/socials/news?${query}`);
-    return data;
-  }, []);
-  useEffect(() => {
-    if (!crypto || isResearchesFetching.current) return;
-    isResearchesFetching.current = true;
-    const query = formatQuery({
-      orderBy: OrderBy.DESC,
-      types: [SocialType.RESEARCH],
-      symbols: [crypto.asset.symbol],
-      lang: language,
-      limit: 4,
-    });
-    fetchInitialResearches(query)
-      .then((data) => {
-        if (data.items) {
-          setCryptoResearches(data.items as unknown as ClientSocial[]);
-        }
-        setIsInitializedResearches(true);
-        isResearchesFetching.current = false;
-      })
-      .catch(console.error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crypto]);
+  }, [crypto.symbol, crypto.networks]);
 
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
@@ -379,8 +322,8 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           isBookmarked={isBookmarked}
           toggleBookmark={toggleBookmark}
         />
-        <CryptoTicker crypto={crypto} priceScale={priceScale} tickers={tickers} />
-        {isDex && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
+        <CryptoTicker crypto={crypto} decimals={decimals} tickers={tickers} />
+        {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
         <CryptoStats crypto={crypto} tickers={tickers} />
 
         <CryptoDesc crypto={crypto} />
@@ -399,7 +342,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
             isBookmarked={isBookmarked}
             toggleBookmark={toggleBookmark}
           />
-          <CryptoTicker crypto={crypto} priceScale={priceScale} tickers={tickers} />
+          <CryptoTicker crypto={crypto} decimals={decimals} tickers={tickers} />
         </div>
 
         {/* 차트 및 트레이딩뷰 */}
@@ -407,7 +350,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           <Tabs defaultValue="chart" value={chartTab} onValueChange={setChartTab}>
             <div className="flex w-full flex-col justify-between gap-4 @2xl:flex-row @2xl:items-center @4xl:items-end">
               <TabsList className="z-10">
-                {fst && fst.exchange !== 'trading-view' && (
+                {fst && CRYPTO_EXCHANGES.includes(fst.exchange as any) && (
                   <TabsTrigger value="chart">{t.exchanges.chart}</TabsTrigger>
                 )}
                 <TabsTrigger value="trading-view">{t.exchanges.tradingView}</TabsTrigger>
@@ -436,7 +379,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
             </div>
 
             <BlurFadeIn>
-              {fst && fst.exchange !== 'trading-view' && (
+              {fst && CRYPTO_EXCHANGES.includes(fst.exchange as any) && (
                 <TabsContent value="chart" className="pb-8" key="chart">
                   <BlurFadeInContent opacityDuration={0.7} filterDuration={0.75}>
                     <CryptoChart
@@ -445,9 +388,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                       quote={chartQuote}
                       initialUnit={unit}
                       onUnitChange={handleUnitChange}
-                      priceScale={priceScale}
                       ticker={chartTicker}
-                      posts={cryptoPosts}
                       className="relative"
                     />
                   </BlurFadeInContent>
@@ -484,7 +425,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* @4xl미만 코인스탯 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
-          {isDex && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
+          {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
           <CryptoStats crypto={crypto} tickers={tickers} />
           <CryptoDesc crypto={crypto} />
         </div>

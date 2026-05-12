@@ -92,7 +92,6 @@ export default memo(function CryptoForexTicker({ crypto, baseTicker }: Props) {
             symbolClassName="text-[12px] leading-[12px]"
             value={forexTicker.lastPrice}
             quote={forexTicker.quote}
-            decimals={4}
           />
           {currency === Currency.KRW && (
             <DiffValue

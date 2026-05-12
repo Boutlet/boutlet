@@ -3,9 +3,9 @@ import { flushSync } from 'react-dom';
 
 import { Currency } from '~/common/config';
 import { Exchange } from '~/common/constants';
-import type { ClientSocial } from '~/common/types/client-data.types';
+import type { SafePost } from '~/common/types/data.types';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
-import MotionCandleChart from '~/components/motion/chart/chart';
+import MotionCandleChart, { type ChartMode } from '~/components/motion/chart/chart';
 import CandleChart from '~/components/svg/links/candle-chart.svg?react';
 import LineChart from '~/components/svg/links/line-chart.svg?react';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -17,8 +17,10 @@ import {
 } from '~/components/ui/tooltip';
 import useChart from '~/hooks/use-chart/use-chart';
 import { useContainerBreakpoints } from '~/hooks/use-container-breakpoint';
+import { useCurrency } from '~/hooks/use-currency';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
-import type { TickerData } from '~/hooks/use-tickers/types/crypto-tickers.types';
+import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
+import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { binanceUnits } from '~/lib/fetchers/binance/binance-util';
 import { bitbankUnits } from '~/lib/fetchers/bitbank/bitbank-util';
 import { bithumbUnits } from '~/lib/fetchers/bithumb/bithumb-util';
@@ -27,7 +29,7 @@ import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { krakenUnits } from '~/lib/fetchers/kraken/kraken-util';
 import { okxUnits } from '~/lib/fetchers/okx/okx-util';
 import { upbitUnits } from '~/lib/fetchers/upbit/upbit-utils';
-import { cn, decimalPlaces, toComma } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
@@ -37,9 +39,8 @@ interface Props {
   quote: string;
   initialUnit: CommonCandleUnit;
   onUnitChange: (unit: CommonCandleUnit) => void;
-  priceScale: number;
-  ticker: TickerData;
-  posts?: ClientSocial[];
+  ticker: CryptoTicker;
+  posts?: SafePost[];
   className?: string;
 }
 
@@ -49,7 +50,6 @@ export default memo(function CryptoChart({
   quote,
   initialUnit,
   onUnitChange,
-  priceScale,
   ticker,
   posts,
   className,
@@ -86,45 +86,36 @@ export default memo(function CryptoChart({
     unit: initialUnit,
   });
 
-  const prevQuote = useRef(quote);
-  const [minMax, setMinMax] = useState(
-    decimalPlaces(
-      quote === Currency.KRW || quote === Currency.JPY
-        ? priceScale < 100
-          ? 1
-          : priceScale / 100
-        : priceScale,
-    ),
-  );
-  const commaValue = useMemo(() => {
-    const comma = toComma(ticker.lastPrice, 8, 0);
+  const [currency] = useCurrency();
+  const symbolDecimals = useCryptoTickersStore((s) => s.decimalsMap[base]);
+  const baseDecimals = useMemo(() => {
+    if (symbolDecimals) {
+      if (currency === Currency.USD) return symbolDecimals.USD;
+      if (currency === Currency.KRW) return symbolDecimals.KRW;
+      return symbolDecimals.JPY;
+    }
+    return currency === Currency.USD ? 4 : 2;
+  }, [symbolDecimals, currency]);
+  const prevExchange = useRef<Exchange>(exchange as Exchange);
+  const maxDecimals = useRef<number | null>(null);
+  const decimals = useMemo(() => {
+    if (prevExchange.current !== exchange) {
+      prevExchange.current = exchange as Exchange;
+      maxDecimals.current = null;
+    }
+    const comma = toComma(ticker.lastPrice);
     const [_, decimalPart] = comma.split('.');
     if (decimalPart) {
-      setMinMax((prev) => Math.max(prev, decimalPart.length));
+      if (!maxDecimals.current) maxDecimals.current = decimalPart.length;
+      maxDecimals.current = Math.max(maxDecimals.current, decimalPart.length);
     }
-    return toComma(ticker.lastPrice, minMax, minMax);
-  }, [ticker.lastPrice, minMax]);
-
-  useEffect(() => {
-    if (prevQuote.current !== quote) {
-      setMinMax(
-        decimalPlaces(
-          quote === Currency.KRW || quote === Currency.JPY
-            ? priceScale < 100
-              ? 1
-              : priceScale / 100
-            : priceScale,
-        ),
-      );
-      prevQuote.current = quote;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quote]);
+    return maxDecimals.current ?? baseDecimals ?? 2;
+  }, [ticker.lastPrice, baseDecimals, exchange]);
 
   const [axisR, setAxisR] = useState<null | number>(null);
   const [labelClassName] = useState<string>('text-[9px] leading-[9px]');
   useMemo(() => {
-    const maxLength = commaValue.length;
+    const maxLength = toComma(ticker.lastPrice).length;
     setAxisR(() => {
       if (maxLength >= 10) {
         return maxLength * 6 - 2;
@@ -141,7 +132,7 @@ export default memo(function CryptoChart({
       return maxLength * 8 + 5;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [commaValue, exchange]);
+  }, [ticker.lastPrice, exchange]);
 
   useEffect(() => {
     updateCandles(ticker);
@@ -187,8 +178,8 @@ export default memo(function CryptoChart({
             defaultValue={['5m']}
             onValueChange={(value) =>
               flushSync(() => {
-                onUnitChange(value[0]);
-                handleUnitChange(value[0]);
+                onUnitChange(value[0] as CommonCandleUnit);
+                handleUnitChange(value[0] as CommonCandleUnit);
               })
             }
             className={className}
@@ -218,7 +209,7 @@ export default memo(function CryptoChart({
           <ToggleGroup
             value={[mode]}
             defaultValue={['candle']}
-            onValueChange={(value) => handleModeChange(value[0])}
+            onValueChange={(value) => handleModeChange(value[0] as ChartMode)}
             className={className}
             activeClassName="bg-secondary/80"
           >
@@ -272,7 +263,7 @@ export default memo(function CryptoChart({
           exchange={exchange as Exchange}
           pair={`${base}/${quote}`}
           mode={mode}
-          minMax={minMax}
+          decimals={decimals}
           aspectRatio={aspectRatio}
           padding={
             aspectRatio === 1
