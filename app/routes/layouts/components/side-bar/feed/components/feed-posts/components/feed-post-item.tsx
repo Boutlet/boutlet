@@ -87,7 +87,7 @@ export default function FeedPostItem({
                 iconClassName="size-2.5"
               />
               {post.author.handle && (
-                <time
+                <p
                   className={cn(
                     'shrink truncate text-sm tracking-tight text-muted-foreground t:text-xs @md:tracking-normal',
                     {
@@ -97,17 +97,17 @@ export default function FeedPostItem({
                   )}
                 >
                   @{post.author.handle}
-                </time>
+                </p>
               )}
             </div>
-            <p
+            <time
               className={cn(
                 'text-muted-foreground',
                 'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
               )}
             >
               {getTimeAgo(post.publishedAt, language)}
-            </p>
+            </time>
           </div>
         </div>
         {/* 추가 메뉴 */}

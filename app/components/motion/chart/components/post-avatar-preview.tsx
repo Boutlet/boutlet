@@ -7,6 +7,7 @@ import { CgProfile } from 'react-icons/cg';
 import type { Language } from '~/common/config';
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
@@ -50,7 +51,7 @@ export default function PostAvatarPreview({ cluster, close, className }: Props) 
         {cluster.posts.map((post, i) => (
           <PostItem
             key={i}
-            item={post}
+            post={post}
             language={language}
             onClick={handleClick}
             className="mb-4 last:mb-0"
@@ -62,16 +63,16 @@ export default function PostAvatarPreview({ cluster, close, className }: Props) 
 }
 
 interface FeedPostItemProps {
-  item: SafePost;
+  post: SafePost;
   language: Language;
   onClick: (post: SafePost) => void;
   className?: string;
 }
 
-const PostItem = ({ item, language, onClick, className }: FeedPostItemProps) => {
+const PostItem = ({ post, language, onClick, className }: FeedPostItemProps) => {
   const { filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } = useFeedStore();
 
-  const avatarRenderCache = item.author?.currentAvatar?.renderCache as
+  const avatarRenderCache = post.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
     | undefined;
 
@@ -79,13 +80,13 @@ const PostItem = ({ item, language, onClick, className }: FeedPostItemProps) => 
     <article
       className={cn(
         'flex h-full w-full cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs hover:bg-background/50 dark:bg-background/85 dark:shadow-none dark:hover:bg-background/50',
-        'gap-2 px-3 py-3.5 t:px-3.5 t:py-4',
+        'gap-2 px-3 py-3.5 t:px-3.5 t:py-4.25',
         className,
       )}
-      onClick={() => onClick(item)}
+      onClick={() => onClick(post)}
     >
-      <div className="flex w-full items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      <div className={cn('flex w-full items-start justify-between gap-4')}>
+        <div className="flex min-w-0 items-center gap-2.5">
           <Avatar
             src={
               avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
@@ -97,56 +98,76 @@ const PostItem = ({ item, language, onClick, className }: FeedPostItemProps) => 
                 <CgProfile className="text-muted-foreground/90" />
               )
             }
-            className="size-10 rounded-xl t:size-9"
+            className="size-6 rounded-md"
           />
-          <h4 className="text-sm font-semibold">{item.author.displayName}</h4>
-          <time className="text-xs text-muted-foreground">
-            {getTimeAgo(item.publishedAt, language)}
-          </time>
-        </div>
-        <time className="text-xs text-muted-foreground">
-          {new Date(item.publishedAt).toLocaleString(language)}
-        </time>
-      </div>
-      <div
-        className={cn(
-          'flex shrink grow flex-col justify-center overflow-hidden pl-1',
-          'h-auto gap-1',
-        )}
-      >
-        <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
-          <div
-            className={cn(
-              'flex w-full shrink grow flex-col justify-center overflow-hidden',
-              'h-auto gap-2',
-            )}
-          >
-            <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
-              <PostDocumentRenderer
-                key={item.id}
-                document={item.document.structure}
-                filesById={filesById}
-                codeHtmlsById={codeHtmlsById}
-                paywallsByKey={paywallsByKey}
-                lockedPaywallsByKey={lockedPaywallsByKey}
-                imageMaxHeight={520}
-                // onImageFullscreen={onImageClick}
-                // onRefreshFile={onRefreshFile}
-                clampEnabled
-                clampTextLines={5}
-                clampBlockLineWeights={{
-                  image: 3,
-                  paywall: 3,
-                  video: 4,
-                  embed: 3,
-                }}
-                clampTableMaxHeight={200}
-                clampCodeMaxHeight={240}
-                paidPreviewClassName="hidden"
+          <div className="flex shrink flex-col gap-1 overflow-hidden">
+            <div className="flex items-baseline gap-1.5">
+              <DisplayNameWithIcon
+                displayName={post.author.displayName}
+                kind={post.author.kind}
+                containerClassName="shrink-0"
+                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                iconClassName="size-2.5"
               />
+              {post.author.handle && (
+                <p
+                  className={cn(
+                    'shrink truncate text-sm tracking-tight text-muted-foreground t:text-xs @md:tracking-normal',
+                    {
+                      'hidden @md:block':
+                        post.author.displayName.length + post.author.handle.length > 20,
+                    },
+                  )}
+                >
+                  @{post.author.handle}
+                </p>
+              )}
+              <time
+                className={cn(
+                  'text-muted-foreground',
+                  'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
+                )}
+              >
+                {getTimeAgo(post.publishedAt, language)}
+              </time>
             </div>
           </div>
         </div>
+      </div>
+      <div
+        className={cn(
+          'flex w-full shrink grow flex-col justify-center overflow-hidden',
+          'h-auto gap-2',
+        )}
+      >
+        {post.title && (
+          <h2 className="line-clamp-2 text-base font-semibold">{post.title}</h2>
+        )}
+        {!post.title && (
+          <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
+            <PostDocumentRenderer
+              key={post.id}
+              document={post.document.structure}
+              filesById={filesById}
+              codeHtmlsById={codeHtmlsById}
+              paywallsByKey={paywallsByKey}
+              lockedPaywallsByKey={lockedPaywallsByKey}
+              imageMaxHeight={300}
+              clampEnabled
+              clampTextLines={3}
+              clampBlockLineWeights={{
+                image: 3,
+                paywall: 3,
+                video: 4,
+                embed: 3,
+              }}
+              clampTableMaxHeight={100}
+              clampCodeMaxHeight={150}
+              showExpand={false}
+              paidPreviewClassName="hidden"
+            />
+          </div>
+        )}
       </div>
     </article>
   );

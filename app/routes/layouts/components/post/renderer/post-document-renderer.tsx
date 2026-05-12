@@ -46,6 +46,7 @@ export default function PostDocumentRenderer({
   clampBlockLineWeights,
   clampTableMaxHeight,
   clampCodeMaxHeight = DEFAULT_CODE_CLAMP_MAX_HEIGHT,
+  showExpand = true,
   className,
   paidPreviewClassName,
 }: PostDocumentRendererProps) {
@@ -276,7 +277,7 @@ export default function PostDocumentRenderer({
         })}
       </div>
 
-      {clampEnabled && ready && clampResult.hasHidden && !expanded ? (
+      {showExpand && clampEnabled && ready && clampResult.hasHidden && !expanded ? (
         <div>
           <Button
             variant="link"
