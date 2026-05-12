@@ -1,22 +1,23 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { memo, useCallback, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import { Currency, Language } from '~/common/config';
 import { Exchange } from '~/common/constants';
-import { getDecimals } from '~/common/market-decimals';
 import FillStar from '~/components/motion/icons/fill-star';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
+import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
 import type { CryptoTickerByMarket } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
-import { getTickers } from '../../utils/select-ticker';
+import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
 import MainTicker from './main-ticker';
 import SideTicker from './side-ticker';
 
@@ -25,7 +26,6 @@ interface CryptoItemProps {
   onClick?: (crypto: CryptoAsset) => void;
   className?: string;
   exchanges: Exchange[];
-  tickerStore: CryptoTickerByMarket;
   isBookmarked?: boolean;
   toggleBookmark: (
     base: string,
@@ -38,16 +38,43 @@ export default function CryptoItem({
   onClick,
   className,
   exchanges,
-  tickerStore,
   isBookmarked = false,
   toggleBookmark,
 }: CryptoItemProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
   const [currency] = useCurrency();
+  const symbolDecimals = useCryptoTickersStore((s) => s.decimalsMap[crypto.symbol]);
   const decimals = useMemo(() => {
-    return getDecimals(crypto.symbol, currency);
-  }, [crypto.symbol, currency]);
+    if (symbolDecimals) {
+      if (currency === Currency.USD) return symbolDecimals.USD;
+      if (currency === Currency.KRW) return symbolDecimals.KRW;
+      return symbolDecimals.JPY;
+    }
+    return currency === Currency.USD ? 4 : 2;
+  }, [symbolDecimals, currency]);
+
+  const marketKeys = useMemo(
+    () => collectMarketKeysForSymbolRow(exchanges, crypto.symbol, true),
+    [exchanges, crypto.symbol],
+  );
+
+  const rowTickerSelector = useCallback(
+    (s: { tickersByMarket: CryptoTickerByMarket }) =>
+      marketKeys.map((k) => s.tickersByMarket[k]),
+    [marketKeys],
+  );
+  const rowTickerSlots = useCryptoTickersStore(useShallow(rowTickerSelector));
+
+  const tickerStore = useMemo(() => {
+    const m: CryptoTickerByMarket = {};
+    marketKeys.forEach((k, i) => {
+      const tk = rowTickerSlots[i];
+      if (tk) m[k] = tk;
+    });
+    return m;
+  }, [marketKeys, rowTickerSlots]);
+
   const [fst, snd, thd, frt] = getTickers(
     exchanges,
     tickerStore,

@@ -6,6 +6,29 @@ import type {
 } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { toMarket } from '~/lib/exchange';
 
+const ROW_QUOTE_CANDIDATES = ['USD', 'USDC', 'USDT', 'KRW', 'JPY', 'DAI'] as const;
+
+/** 그리드/상세에서 `selectTicker`가 참조할 수 있는 market 키 상한(구독 범위 축소용). */
+export function collectMarketKeysForSymbolRow(
+  exchanges: Exchange[],
+  symbol: string,
+  includeAdditionalExchanges: boolean,
+): string[] {
+  const keys = new Set<string>();
+  const list = [...exchanges];
+  if (includeAdditionalExchanges) {
+    for (const ex of Object.values(Exchange)) {
+      if (!list.includes(ex)) list.push(ex);
+    }
+  }
+  for (const ex of list) {
+    for (const q of ROW_QUOTE_CANDIDATES) {
+      keys.add(toMarket(ex, symbol, q).market);
+    }
+  }
+  return Array.from(keys).sort();
+}
+
 export const selectTicker = (
   exchange: Exchange,
   store: CryptoTickerByMarket,

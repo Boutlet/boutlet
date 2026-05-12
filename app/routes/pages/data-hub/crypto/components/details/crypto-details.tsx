@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useShallow } from 'zustand/react/shallow';
 
 import { Exchange, ExchangeType, OrderBy, SocialType } from '~/common/constants';
 import type { ItemsData } from '~/common/types';
@@ -14,9 +15,10 @@ import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import { useTheme } from '~/hooks/use-theme';
+import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
 import type {
-  Ticker,
-  TickerDataStore,
+  CryptoTicker as LiveCryptoTicker,
+  CryptoTickerByMarket,
 } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { getPriceScale } from '~/lib/price-scale';
@@ -24,7 +26,7 @@ import { cn, fetchJson, formatQuery } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-assets.type';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
-import { getTickers } from '../../utils/select-ticker';
+import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
 import CryptoChart from './components/crypto-chart';
 import CryptoChartExchange from './components/crypto-chart-exchange';
 import CryptoDesc from './components/crypto-desc';
@@ -41,7 +43,6 @@ interface Props {
   className?: string;
   exchanges: Exchange[];
   setSettingsOpen: (open: boolean) => void;
-  tickerStore: TickerDataStore;
   isBookmarked?: boolean;
   toggleBookmark: (
     base: string,
@@ -56,7 +57,6 @@ export default function CryptoDetails({
   className,
   exchanges,
   setSettingsOpen,
-  tickerStore,
   isBookmarked,
   toggleBookmark,
 }: Props) {
@@ -68,7 +68,6 @@ export default function CryptoDetails({
             crypto={crypto}
             exchanges={exchanges}
             setSettingsOpen={setSettingsOpen}
-            tickerStore={tickerStore}
             isBookmarked={isBookmarked}
             toggleBookmark={toggleBookmark}
           />
@@ -82,7 +81,6 @@ interface CryptoDetailsContentProps {
   crypto: CryptoAsset;
   exchanges: Exchange[];
   setSettingsOpen: (open: boolean) => void;
-  tickerStore: TickerDataStore;
   isBookmarked?: boolean;
   toggleBookmark: (
     base: string,
@@ -94,7 +92,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   crypto,
   exchanges,
   setSettingsOpen,
-  tickerStore,
   isBookmarked,
   toggleBookmark,
 }: CryptoDetailsContentProps) {
@@ -103,10 +100,31 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const [language] = useLanguage();
   const [currency] = useCurrency();
 
+  const marketKeys = useMemo(
+    () => collectMarketKeysForSymbolRow(exchanges, crypto.asset.symbol, false),
+    [exchanges, crypto.asset.symbol],
+  );
+
+  const rowTickerSelector = useCallback(
+    (s: { tickersByMarket: CryptoTickerByMarket }) =>
+      marketKeys.map((k) => s.tickersByMarket[k]),
+    [marketKeys],
+  );
+  const rowTickerSlots = useCryptoTickersStore(useShallow(rowTickerSelector));
+
+  const tickerStoreSlice = useMemo(() => {
+    const m: CryptoTickerByMarket = {};
+    marketKeys.forEach((k, i) => {
+      const tk = rowTickerSlots[i];
+      if (tk) m[k] = tk;
+    });
+    return m;
+  }, [marketKeys, rowTickerSlots]);
+
   // * 1 ~ 4번째 티커
   const tickers = getTickers(
     exchanges,
-    tickerStore,
+    tickerStoreSlice,
     crypto.asset.symbol,
     currency,
     false,
@@ -121,12 +139,14 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         pair: `${crypto.asset.symbol}-USD`,
         base: crypto.asset.symbol,
         quote: 'USD',
+        openPrice: crypto.lastPrice,
         prevPrice: crypto.lastPrice,
         lastPrice: crypto.lastPrice,
         lastPriceChange: crypto.lastPriceChange,
         lastPriceChangePercent: crypto.lastPriceChangePercent,
         volume24h: 0,
-      } as Ticker)
+        volumeQuote24h: 0,
+      } as unknown as LiveCryptoTicker)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickers]);

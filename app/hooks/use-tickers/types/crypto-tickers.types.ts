@@ -31,3 +31,12 @@ export interface CryptoTicker {
 export interface CryptoTickerByMarket {
   [market: string]: CryptoTicker;
 }
+
+/** 통화 버킷별 표시 소수 자릿수 (없는 KRW/JPY 마켓은 0) */
+export interface SymbolQuoteDecimals {
+  USD: number;
+  KRW: number;
+  JPY: number;
+}
+
+export type CryptoTickerDecimalsMap = Record<string, SymbolQuoteDecimals>;

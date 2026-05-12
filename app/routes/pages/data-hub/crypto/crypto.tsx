@@ -13,6 +13,7 @@ import type { Network } from '~/common/network';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
+import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
 import useCryptoTickers from '~/hooks/use-tickers/use-crypto-tickers';
 import { cryptoListApi } from '~/lib/api/data-hub/crypto/crypto.api';
 import { mergeMeta } from '~/lib/meta';
@@ -103,8 +104,14 @@ export default function CryptoPage() {
   }, [promiseTickers, tickersInitialized]);
 
   // * useDirectTickers 대신 프록시 형태 티커 사용
-  const { tickerStore, exchanges, changeExchanges, bookmarks, toggleBookmark } =
+  const { exchanges, changeExchanges, bookmarks, toggleBookmark } =
     useCryptoTickers(initialTickers);
+
+  useEffect(() => {
+    return () => {
+      useCryptoTickersStore.getState().resetCryptoTickers();
+    };
+  }, []);
 
   // * Exchange Rate Crank
   const { crank } = useExchangeRate();
@@ -123,6 +130,7 @@ export default function CryptoPage() {
   // * 쿼리 파라미터가 바뀌면 데이터 초기화
   const reset = () => {
     flushSync(() => {
+      useCryptoTickersStore.getState().resetCryptoTickers();
       setBookmarkCryptoList([]);
       setCryptoList([]);
       setInitialTickers([]);
@@ -306,7 +314,6 @@ export default function CryptoPage() {
         crypto={crypto}
         exchanges={exchanges}
         setSettingsOpen={setSettingsOpen}
-        tickerStore={tickerStore}
         isBookmarked={crypto ? bookmarks.includes(crypto.symbol) : false}
         toggleBookmark={toggleBookmark}
       />
@@ -355,7 +362,6 @@ export default function CryptoPage() {
                 key={cryptoAsset.symbol}
                 crypto={cryptoAsset}
                 exchanges={exchanges}
-                tickerStore={tickerStore}
                 isBookmarked={true}
                 toggleBookmark={toggleBookmark}
                 onClick={handleDetailsOpen}
@@ -366,7 +372,6 @@ export default function CryptoPage() {
                 key={cryptoAsset.symbol}
                 crypto={cryptoAsset}
                 exchanges={exchanges}
-                tickerStore={tickerStore}
                 toggleBookmark={toggleBookmark}
                 onClick={handleDetailsOpen}
               />

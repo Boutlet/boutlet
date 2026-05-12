@@ -10,20 +10,24 @@ import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-ti
 import useRootLoaderData from '../use-root-loader-data';
 import { useTickerSettings } from '../use-ticker-settings';
 import { useToast } from '../use-toast';
+import { useCryptoTickersStore } from './stores/use-crypto-tickers-store';
 import type {
   CryptoTickerByMarket,
   ExchangeSlotStore,
 } from './types/crypto-tickers.types';
 
 export default function useCryptoTickers(initialTickers?: WarehouseTicker[]) {
-  // * 데이터 및 초기화
-  const [tickerStore, setTickerStore] = useState<CryptoTickerByMarket>({});
+  const tickerStore = useCryptoTickersStore((s) => s.tickersByMarket);
+  const decimalsMap = useCryptoTickersStore((s) => s.decimalsMap);
+  const setTickersByMarket = useCryptoTickersStore((s) => s.setTickersByMarket);
+
   useEffect(() => {
     if (initialTickers && initialTickers.length > 0) {
+      const prev = useCryptoTickersStore.getState().tickersByMarket;
       const initialStore: CryptoTickerByMarket = {};
       for (const ticker of initialTickers) {
-        if (tickerStore[ticker.market]) {
-          initialStore[ticker.market] = tickerStore[ticker.market];
+        if (prev[ticker.market]) {
+          initialStore[ticker.market] = prev[ticker.market];
           continue;
         }
         const openPrice = Big(ticker.lastPrice).minus(ticker.lastPriceChange).toNumber();
@@ -45,7 +49,7 @@ export default function useCryptoTickers(initialTickers?: WarehouseTicker[]) {
           volumeQuote24h,
         };
       }
-      setTickerStore(initialStore);
+      setTickersByMarket(initialStore);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialTickers]);
@@ -55,7 +59,7 @@ export default function useCryptoTickers(initialTickers?: WarehouseTicker[]) {
     ({ data }: { data: SseHubData<CryptoTickerByMarket> }) => {
       switch (data.topic) {
         case 'tickers':
-          setTickerStore((prevStore) => {
+          setTickersByMarket((prevStore) => {
             const updatedData = Object.fromEntries(
               Object.entries(data.data).map(([market, ticker]) => [
                 market,
@@ -75,7 +79,7 @@ export default function useCryptoTickers(initialTickers?: WarehouseTicker[]) {
           break;
       }
     },
-    [],
+    [setTickersByMarket],
   );
   useSSE<SseHubData<CryptoTickerByMarket>>('/stream/crypto/tickers', sseCallback);
 
@@ -141,6 +145,7 @@ export default function useCryptoTickers(initialTickers?: WarehouseTicker[]) {
 
   return {
     tickerStore,
+    decimalsMap,
     exchanges,
     changeExchanges,
     bookmarks,
