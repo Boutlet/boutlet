@@ -46,7 +46,8 @@ export const findPostDetails = async ({
           id: true,
           slug: true,
           name: true,
-          nameI18n: true,
+          lang: true,
+          i18n: true,
           status: true,
           visibility: true,
           currentAvatar: {

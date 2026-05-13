@@ -126,7 +126,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
                       />
                     )}
                     <span className="grow truncate text-left">
-                      {channel.nameI18n[language] || channel.name}
+                      {channel.i18n?.name?.[language] || channel.name}
                     </span>
                     <Button
                       variant="ghost"

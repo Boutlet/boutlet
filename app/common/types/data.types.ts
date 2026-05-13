@@ -10,8 +10,6 @@ import type {
   UserKind,
 } from '@prisma/client';
 
-import type { RenderFileCache } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
-
 import type { PaywallOption } from './post-blocks-v1.types';
 import type { AvatarRenderCache } from './render-cache.types';
 import type { ToSafeJson } from './serialize.types';
@@ -114,11 +112,12 @@ export type ChannelPreview = {
   id: string;
   slug: string;
   name: string;
-  nameI18n: I18n | null;
+  lang: string;
+  i18n: any;
   status: ChannelStatus;
   visibility: ChannelVisibility;
   currentAvatar: {
-    renderCache: AvatarOnlyCache | null;
+    renderCache: any;
   };
 };
 
@@ -126,11 +125,8 @@ export type ChannelData = {
   id: string;
   slug: string;
   name: string;
-  nameI18n: I18n | null;
   shortDescription: string | null;
-  shortDescriptionI18n: I18n | null;
   description: string | null;
-  descriptionI18n: I18n | null;
   kind: string;
   visibility: string;
   joinPolicy: string;
@@ -138,11 +134,13 @@ export type ChannelData = {
   topic: string;
   categories: string[];
   tags: string[];
+  lang: string;
+  i18n: any;
   currentAvatar: {
-    renderCache: AvatarOnlyCache | null;
+    renderCache: any;
   } | null;
   coverFile: {
-    renderCache: RenderFileCache | null;
+    renderCache: any;
   } | null;
   memberCount: number;
   postCount: number;

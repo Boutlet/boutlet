@@ -1,6 +1,6 @@
 import { CgProfile } from 'react-icons/cg';
 
-import type { ChannelPreview } from '~/common/types/data.types';
+import type { ChannelData } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
@@ -8,16 +8,16 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, interpolate, toComma } from '~/lib/utils';
 
 interface Props {
-  channel: ChannelPreview;
-  onClick: (channel: ChannelPreview) => void;
+  channel: ChannelData;
+  onClick: (channel: ChannelData) => void;
 }
 
 export default function ChannelItem({ channel, onClick }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
 
-  const name = channel.nameI18n?.[language] || channel.name;
-  const description = channel.descriptionI18n?.[language] || channel.description;
+  const name = channel.i18n?.name?.[language] || channel.name;
+  const description = channel.i18n?.description?.[language] || channel.description;
   const avatarRenderCache = channel.currentAvatar?.renderCache;
   const isNews = channel.categories.includes('NEWS');
 

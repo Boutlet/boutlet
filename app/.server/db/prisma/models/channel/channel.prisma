@@ -37,9 +37,7 @@ model Channel {
   currentAvatarId      String?              @unique @db.VarChar(32)
   lang                 PostLang             @default(UNKNOWN)
   langDetails          Json?
-  descriptionI18n      Json?
-  nameI18n             Json?
-  shortDescriptionI18n Json?
+  i18n                 Json?
   avatars              Avatar[]             @relation("ChannelAvatars")
   events               ChannelEvent[]
   followers            ChannelFollow[]
