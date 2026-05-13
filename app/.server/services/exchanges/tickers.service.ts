@@ -1,5 +1,5 @@
 import TickerModel, { type Ticker } from '~/.server/db/mongoose/models/ticker';
-import { getRedisJson, RedisDB } from '~/.server/lib/redis';
+import { getRedisJson, RedisDB } from '~/.server/db/redis/redis';
 import { Exchange, type ExchangeType } from '~/common/constants';
 import type { Lean } from '~/common/types';
 

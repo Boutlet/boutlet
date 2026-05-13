@@ -1,5 +1,4 @@
-// import { getRedisJson, RedisDB } from '~/.server/lib/redis';
-import { getRedisJson, RedisDB, setRedisJson } from '~/.server/lib/redis';
+import { getRedisJson, RedisDB, setRedisJson } from '~/.server/db/redis/redis';
 import { type Exchange, ExchangeType } from '~/common/constants';
 import {
   type CommonCandle,
@@ -37,6 +36,6 @@ export const getCandles = async ({
     unit,
     limit,
   });
-  await setRedisJson(cacheKey, data.items, { db: RedisDB.CACHE, expire: 5 });
+  await setRedisJson(cacheKey, data.items, { db: RedisDB.CACHE, expireTime: 5 });
   return data;
 };

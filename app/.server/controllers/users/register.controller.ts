@@ -1,7 +1,7 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
+import { getRedisJson, RedisDB } from '~/.server/db/redis/redis';
 import { localize } from '~/.server/lib/localization';
-import { getRedisJson, RedisDB } from '~/.server/lib/redis';
 import { visitorSession } from '~/.server/services/cookies/visitor-session.service';
 import privacyEn from '~/docs/privacy.en.md?raw';
 import privacyJa from '~/docs/privacy.ja.md?raw';

@@ -1,3 +1,6 @@
+export const CRYPTO_NEWS_SLUG = 'crypto-news';
+export const CRYPTO_RESEARCH_SLUG = 'crypto-research';
+
 export enum ChannelTopic {
   FINANCE = 'FINANCE', // 금융: 암호화폐, 주식, 경제 등
   TECHNOLOGY = 'TECHNOLOGY', // 기술: IT, AI, 로봇 공학 등

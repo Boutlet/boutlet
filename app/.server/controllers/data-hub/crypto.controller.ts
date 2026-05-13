@@ -1,20 +1,14 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
-import { InvalidException, NotFoundException } from '~/.server/lib/exceptions';
 import { localize } from '~/.server/lib/localization';
-import { handleServerError, validateSearchParams } from '~/.server/lib/utils';
-import {
-  type AssetStatsLoader,
-  assetStatsLoaderSchema,
-  type CryptoLoader,
-  cryptoLoaderSchema,
-} from '~/.server/schemas/markets';
+import { validateSearchParams } from '~/.server/lib/utils';
+import { type CryptoLoader, cryptoLoaderSchema } from '~/.server/schemas/markets';
 import { cryptoWithBookmarks } from '~/.server/services/markets/asset-with-bookmarks.service';
+import { availableCryptoResearchAssets } from '~/.server/services/markets/crypto-research.service';
 import { Exchange } from '~/common/constants';
-import { fetchCrypto, fetchCryptoList } from '~/lib/warehouse/warehouse-crypto';
+import { fetchCrypto } from '~/lib/warehouse/warehouse-crypto';
 import { fetchTickersList } from '~/lib/warehouse/warehouse-tickers';
 
-const DEFAULT_LIMIT = 40;
 const EXCHANGES = [
   Exchange.COINBASE,
   Exchange.BINANCE,
@@ -45,39 +39,12 @@ export const cryptoPageLoader = async ({ request }: LoaderFunctionArgs) => {
     type: 'spot',
     quotes: ['USD', 'KRW', 'JPY', 'USDT', 'USDC'],
   });
-  const cryptoDetails = symbol ? await fetchCrypto(symbol) : null;
+  const [cryptoDetails, availableResearchAssets] = await Promise.all([
+    symbol ? fetchCrypto(symbol) : null,
+    availableCryptoResearchAssets(),
+  ]);
   if (symbol && !cryptoDetails) {
     return redirect('/data-hub/crypto?orderBy=volume');
   }
-  return { t, crypto, tickers, details: cryptoDetails };
-};
-
-export const assetStatsLoader = async ({ request }: LoaderFunctionArgs) => {
-  try {
-    const { cursor, orderBy, limit, keyword, symbols, networks, group } =
-      validateSearchParams<AssetStatsLoader>(request, assetStatsLoaderSchema);
-    return fetchCryptoList({
-      cursor,
-      orderBy,
-      limit: limit || DEFAULT_LIMIT,
-      keyword,
-      symbols,
-      networks,
-      group,
-    });
-  } catch (error) {
-    return handleServerError(error);
-  }
-};
-
-export const assetStatLoader = async ({ params }: LoaderFunctionArgs) => {
-  try {
-    const { symbol } = params;
-    if (!symbol) throw new InvalidException('Crypto asset symbol is required');
-    const result = await fetchCrypto(symbol);
-    if (!result) throw new NotFoundException('Crypto asset not found');
-    return result;
-  } catch (error) {
-    return handleServerError(error);
-  }
+  return { t, crypto, tickers, details: cryptoDetails, availableResearchAssets };
 };

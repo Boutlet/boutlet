@@ -1,6 +1,6 @@
 import { generateJwt } from '@coinbase/cdp-sdk/auth';
 
-import { getRedisJson, RedisDB, setRedisJson } from '~/.server/lib/redis';
+import { getRedisJson, RedisDB, setRedisJson } from '~/.server/db/redis/redis';
 import { env } from '~/.server/lib/utils';
 
 export const coinbaseJwt = async (path: string, method: string = 'GET') => {
@@ -16,6 +16,6 @@ export const coinbaseJwt = async (path: string, method: string = 'GET') => {
     requestPath: path,
     expiresIn: 120,
   });
-  await setRedisJson(`coinbase:jwt:${path}`, jwt, { db: RedisDB.DATA, expire: 90 });
+  await setRedisJson(`coinbase:jwt:${path}`, jwt, { db: RedisDB.DATA, expireTime: 90 });
   return jwt;
 };

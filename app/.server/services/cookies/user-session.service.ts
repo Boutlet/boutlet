@@ -1,4 +1,4 @@
-import { getRedisJson, RedisDB } from '~/.server/lib/redis';
+import { getRedisJson, RedisDB } from '~/.server/db/redis/redis';
 
 import { userSessionCookie } from './cookie.service';
 

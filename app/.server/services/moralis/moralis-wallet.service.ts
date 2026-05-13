@@ -1,5 +1,5 @@
+import { getRedisJson, RedisDB, setRedisJson } from '~/.server/db/redis/redis';
 import { fetchMoralis } from '~/.server/lib/moralis';
-import { getRedisJson, RedisDB, setRedisJson } from '~/.server/lib/redis';
 import type { Network } from '~/common/network';
 import { formatQuery } from '~/lib/utils';
 
@@ -36,8 +36,8 @@ export const moralisWalletHistory = async ({
   });
   const endpoint = `/wallets/${address}/history?${query}`;
   const data = await fetchMoralis<MoralisWalletHistoryResponse>(endpoint);
-  await setRedisJson(redisKey, data, { db: RedisDB.CACHE, expire: 10 });
-  return data;
+  await setRedisJson(redisKey, data, { db: RedisDB.CACHE, expireTime: 10 });
+  return data as any;
 };
 
 interface MoralisWalletStatsArgs {
@@ -57,6 +57,6 @@ export const moralisWalletStats = async ({
   });
   const endpoint = `/wallets/${address}/stats?${query}`;
   const data = await fetchMoralis<MoralisWalletStats>(endpoint);
-  await setRedisJson(redisKey, data, { db: RedisDB.CACHE, expire: 10 });
+  await setRedisJson(redisKey, data, { db: RedisDB.CACHE, expireTime: 10 });
   return data;
 };

@@ -1,9 +1,9 @@
 import type { Block } from 'ethers';
 
-import { getRedisJson, RedisDB, setRedisJson } from '~/.server/lib/redis';
+import { getRedisJson, RedisDB, setRedisJson } from '~/.server/db/redis/redis';
 import { jsonify } from '~/.server/lib/utils';
 import { Network } from '~/common/network';
-import type { ToJson } from '~/common/types';
+import type { ToJson } from '~/common/types/serialize.types';
 import { serverEvmProvider } from '~/lib/nodes/ethers/ethers.server';
 import { evmLatestBlockNumber, evmLatestBlocks } from '~/lib/nodes/ethers/ethers-blocks';
 
@@ -13,21 +13,21 @@ export const getEvmMempoolStatus = async (network: Network) => {
   if (cached) return cached;
   const provider = serverEvmProvider(network);
   const status = await provider.send('txpool_status', []);
-  await setRedisJson(cacheKey, status, { db: RedisDB.CACHE, expire: 5 });
+  await setRedisJson(cacheKey, status, { db: RedisDB.CACHE, expireTime: 5 });
   return status;
 };
 
 export const getEvmLatestBlocks = async (
   network: Network,
 ): Promise<{ items: ToJson<Block>[]; ts: number }> => {
-  let expire: number;
+  let expireTime: number;
   switch (network) {
     case Network.BASE:
-      expire = 20;
+      expireTime = 20;
       break;
     case Network.ETHEREUM:
     default:
-      expire = 150;
+      expireTime = 150;
       break;
   }
   const latestBlocksCacheKey = `${network}:latest-blocks`;
@@ -48,11 +48,11 @@ export const getEvmLatestBlocks = async (
     await Promise.all([
       setRedisJson(latestBlockNumberCacheKey, blocks.items[0].number, {
         db: RedisDB.CACHE,
-        expire,
+        expireTime,
       }),
       setRedisJson(latestBlocksCacheKey, blocks, { db: RedisDB.CACHE }),
     ]);
-    return jsonify(blocks);
+    return jsonify(blocks) as any;
   }
 
   // 캐시 블록 있는 경우 최신 블록 넘버 가져오기
@@ -65,7 +65,7 @@ export const getEvmLatestBlocks = async (
     const blockNumber = await evmLatestBlockNumber(provider);
     await setRedisJson(latestBlockNumberCacheKey, blockNumber, {
       db: RedisDB.CACHE,
-      expire,
+      expireTime,
     });
     latestBlockNumber = blockNumber;
     let diff = latestBlockNumber - blocks.items[0].number;
@@ -78,12 +78,12 @@ export const getEvmLatestBlocks = async (
     await Promise.all([
       setRedisJson(latestBlockNumberCacheKey, blocks.items[0].number, {
         db: RedisDB.CACHE,
-        expire,
+        expireTime,
       }),
       setRedisJson(latestBlocksCacheKey, blocks, { db: RedisDB.CACHE }),
     ]);
-    return jsonify(blocks);
+    return jsonify(blocks) as any;
   }
 
-  return jsonify(blocks);
+  return jsonify(blocks) as any;
 };

@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 
+import { CRYPTO_RESEARCH_SLUG } from '~/common/channel';
 import { Currency } from '~/common/config';
 import { Exchange, ExchangeType, OrderBy } from '~/common/constants';
 import type { SafePost } from '~/common/types/data.types';
@@ -27,7 +28,6 @@ import { cn } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { News } from '~/lib/warehouse/types/news/news.types';
 import { useFeedStore } from '~/stores/use-feed-store';
-import { CRYPTO_RESEARCH_SLUG } from '~/stores/use-side-bar-store';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
@@ -102,7 +102,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   isBookmarked,
   toggleBookmark,
 }: CryptoDetailsContentProps) {
-  const { t } = useCryptoLoaderData();
+  const { t, availableResearchAssets } = useCryptoLoaderData();
   const [theme] = useTheme();
   const [currency] = useCurrency();
 
@@ -302,21 +302,8 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
   // * 크립토 리서치
   const isShowCryptoResearches = useMemo(() => {
-    return [
-      'BTC',
-      'ETH',
-      'SOL',
-      'XRP',
-      'USDC',
-      'USDT',
-      'BNB',
-      'TRON',
-      'TON',
-      'POLYGON',
-      'ARBITRUM',
-      'AVALANCHE',
-    ].includes(crypto.symbol);
-  }, [crypto.symbol]);
+    return availableResearchAssets.includes(crypto.symbol);
+  }, [availableResearchAssets, crypto.symbol]);
   const [cryptoResearches, setCryptoResearches] = useState<SafePost[] | null>(null);
   useEffect(() => {
     if (!isShowCryptoResearches) return;
@@ -373,7 +360,12 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
       {/* @4xl이상: 좌측 코인기본정보 */}
-      <div className="mt-6 hidden flex-col gap-4 pl-4 @4xl:flex @4xl:w-100 @6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24">
+      <div
+        className={cn(
+          'mt-6 hidden flex-col gap-5 pl-4 @4xl:flex @4xl:w-100 @6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24',
+          { 'gap-4': isDexSupported },
+        )}
+      >
         <CryptoInfo
           t={t}
           crypto={crypto}

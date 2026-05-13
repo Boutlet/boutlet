@@ -3,9 +3,9 @@ import type { FeesRecommended } from '@mempool/mempool.js/lib/interfaces/bitcoin
 import type { Mempool } from '@mempool/mempool.js/lib/interfaces/bitcoin/mempool';
 import Big from 'big.js';
 
-import { getRedisJson, RedisDB, setRedisJson } from '~/.server/lib/redis';
+import { getRedisJson, RedisDB, setRedisJson } from '~/.server/db/redis/redis';
 import { jsonify } from '~/.server/lib/utils';
-import type { ToJson } from '~/common/types';
+import type { ToJson } from '~/common/types/serialize.types';
 import {
   bitcoinDifficulty,
   bitcoinDifficultyAdjustment,
@@ -28,7 +28,7 @@ export const getBitcoinMempool = async () => {
   const cached = await getRedisJson<Mempool>(mempoolCacheKey, RedisDB.CACHE);
   if (cached) return cached;
   const data = await bitcoinMempool();
-  await setRedisJson(mempoolCacheKey, data, { db: RedisDB.CACHE, expire: 10 });
+  await setRedisJson(mempoolCacheKey, data, { db: RedisDB.CACHE, expireTime: 10 });
   return data;
 };
 
@@ -39,7 +39,7 @@ export const getBitcoinRecommendedFee = async () => {
   );
   if (cached) return cached;
   const data = await bitcoinRecommendedFee();
-  await setRedisJson(recommendedFeeCacheKey, data, { db: RedisDB.CACHE, expire: 10 });
+  await setRedisJson(recommendedFeeCacheKey, data, { db: RedisDB.CACHE, expireTime: 10 });
   return data;
 };
 
@@ -67,7 +67,7 @@ export const getBitcoinHashrate = async () => {
     hashratePerZhChange24h: hashratePerZhChange24h.toNumber(),
     hashratePerZhChangePercent24h: hashratePerZhChangePercent24h.toNumber(),
   };
-  await setRedisJson(hashRateCacheKey, result, { db: RedisDB.CACHE, expire: 600 });
+  await setRedisJson(hashRateCacheKey, result, { db: RedisDB.CACHE, expireTime: 600 });
   return result;
 };
 
@@ -99,7 +99,7 @@ export const getBitcoinDifficulty = async () => {
     nextEstimatedDate: adjustment.estimatedRetargetDate,
     nextEstimatedChangePercent: adjustment.difficultyChange,
   };
-  await setRedisJson(difficultyCacheKey, result, { db: RedisDB.CACHE, expire: 600 });
+  await setRedisJson(difficultyCacheKey, result, { db: RedisDB.CACHE, expireTime: 600 });
   return result;
 };
 
@@ -121,7 +121,7 @@ export const getBitcoinLatestBlocks = async (): Promise<{
     await Promise.all([
       setRedisJson(latestBlockHeightCacheKey, blocks.items[0].height, {
         db: RedisDB.CACHE,
-        expire: 5,
+        expireTime: 5,
       }),
       setRedisJson(latestBlocksCacheKey, blocks, { db: RedisDB.CACHE }),
     ]);
@@ -137,7 +137,7 @@ export const getBitcoinLatestBlocks = async (): Promise<{
     const height = await bitcoinLatestBlockHeight();
     await setRedisJson(latestBlockHeightCacheKey, height, {
       db: RedisDB.CACHE,
-      expire: 5,
+      expireTime: 5,
     });
     latestBlockHeight = height;
   }
@@ -154,7 +154,7 @@ export const getBitcoinLatestBlocks = async (): Promise<{
   await Promise.all([
     setRedisJson(latestBlockHeightCacheKey, blocks.items[0].height, {
       db: RedisDB.CACHE,
-      expire: 5,
+      expireTime: 5,
     }),
     setRedisJson(latestBlocksCacheKey, blocks, { db: RedisDB.CACHE }),
   ]);

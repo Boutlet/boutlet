@@ -16,9 +16,6 @@ export enum SideBarTab {
   PROFILE = 'profile',
 }
 
-export const CRYPTO_NEWS_SLUG = 'crypto-news';
-export const CRYPTO_RESEARCH_SLUG = 'crypto-research';
-
 export const debouncedFetchSideBar = debounce(
   async (payload: {
     position?: SideBarPosition;

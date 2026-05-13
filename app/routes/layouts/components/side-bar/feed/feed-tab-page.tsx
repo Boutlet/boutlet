@@ -1,6 +1,7 @@
 import { XIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import FeedThin from '~/components/svg/feed-thin.svg?react';
 import PenPost from '~/components/svg/pen-post.svg?react';
@@ -11,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
-import { CRYPTO_NEWS_SLUG, useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedChannelSheet from './components/feed-channel-sheet/feed-channel-sheet';
 import FeedHeader from './components/feed-header';

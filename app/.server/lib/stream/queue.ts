@@ -1,7 +1,7 @@
 import type { ConnectionOptions } from 'bullmq';
 import { Queue } from 'bullmq';
 
-import { Redis, RedisDB } from '~/.server/lib/redis';
+import { RedisClientOf, RedisDB } from '~/.server/db/redis/redis';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -11,7 +11,7 @@ export interface StreamPayload {
 }
 
 const QUEUE_NAME = 'stream';
-const redis = Redis(RedisDB.SERVER_BULL);
+const redis = RedisClientOf(RedisDB.SERVER_BULL);
 const queue = new Queue(QUEUE_NAME, { connection: redis as ConnectionOptions });
 
 export const addQueue = async (payload: StreamPayload) => {
