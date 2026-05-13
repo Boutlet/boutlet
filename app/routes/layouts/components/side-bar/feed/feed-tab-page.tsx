@@ -27,8 +27,16 @@ interface Props {
 
 export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   const { t, user } = useRootLoaderData();
-  const { feedChannels, removeFeedChannel, feedTab, setFeedTab, newPostsCount } =
-    useFeedStore();
+  const {
+    feedChannels,
+    removeFeedChannel,
+    feedTab,
+    setFeedTab,
+    newPostsCount,
+    channelFeeds,
+    setNewPostsCount,
+    setChannelNewPostsCount,
+  } = useFeedStore();
   const { setLoginOpen, setWritePostOpen } = useSideBarStore();
   const [language] = useLanguage();
 
@@ -49,6 +57,19 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
     if (!feedTab) setFeedTab(FEED);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedTab]);
+
+  const displayNewPostsCount =
+    !feedTab || feedTab === FEED
+      ? newPostsCount
+      : (channelFeeds[feedTab]?.newPostsCount ?? null);
+
+  const clearNewPostsBanner = () => {
+    if (!feedTab || feedTab === FEED) {
+      setNewPostsCount(null);
+    } else {
+      setChannelNewPostsCount(feedTab, null);
+    }
+  };
 
   // * 탭 스크롤 위치 조정
   const tabScrollRef = useRef<HTMLDivElement | null>(null);
@@ -71,9 +92,13 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
       value={feedTab}
       onValueChange={(value) => setFeedTab(value, true)}
       variant="underline"
-      className="w-full"
+      className="relative w-full"
     >
-      <FeedHeader scrolled={scrolled} className="justify-start overflow-hidden bg-input">
+      <FeedHeader
+        scrolled={scrolled}
+        className="justify-start bg-input"
+        data-feed-header="true"
+      >
         {/* 탭 리스트 */}
         <div className="min-w-0 flex-1 overflow-hidden">
           <DragScroll
@@ -161,7 +186,13 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
             {t.sideBar.feed.post.postButton}
           </Button>
         </div>
-        {newPostsCount && <NewPosts count={newPostsCount} scrollRef={scrollRef} />}
+        {displayNewPostsCount && (
+          <NewPosts
+            count={displayNewPostsCount}
+            scrollRef={scrollRef}
+            onAfterScrollToTop={clearNewPostsBanner}
+          />
+        )}
       </FeedHeader>
 
       {/* 탭 내용 */}

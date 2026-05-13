@@ -1,10 +1,12 @@
 import { useCallback } from 'react';
 
+import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { StreamTopic } from '~/common/stream-topics';
 import type { SseHubData } from '~/common/types';
 import type {
   PostReactionOnlyKind,
   SafeComment,
+  SafePost,
   SafeReplyComment,
 } from '~/common/types/data.types';
 import type { StreamQueuePayloadData } from '~/common/types/stream-payload.types';
@@ -13,7 +15,7 @@ import { findPost } from '~/lib/api/posts/post.api';
 import { commentsList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/comments-api';
 import { repliesList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/replies-api';
 import { useCommentsStore } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/stores/use-comments-store';
-import { useFeedStore } from '~/stores/use-feed-store';
+import { type ChannelFeedState, FEED, useFeedStore } from '~/stores/use-feed-store';
 import { useStreamStore } from '~/stores/use-stream-store';
 
 const TOPIC_PAYLOAD_KIND: Record<StreamTopic, StreamQueuePayloadData['kind']> = {
@@ -36,6 +38,17 @@ function isStreamHubMessage(value: unknown): value is SseHubData<StreamQueuePayl
   if (!isRecord(value.data)) return false;
   if (typeof value.data.kind !== 'string') return false;
   return true;
+}
+
+function shouldPreserveScrollForStreamPrepend(
+  post: SafePost,
+  feedTab: string,
+  channelFeeds: Record<string, ChannelFeedState>,
+): boolean {
+  if (feedTab === CRYPTO_NEWS_SLUG) return false;
+  if (!feedTab || feedTab === FEED) return true;
+  const slug = post.channel?.slug;
+  return slug === feedTab && Boolean(channelFeeds[feedTab]);
 }
 
 function summaryToReactions(
@@ -72,7 +85,29 @@ export default function useStream() {
             const res = await findPost(op.postId);
             if (res.ok === false || !res.data.post) continue;
             const next = useFeedStore.getState();
-            next.prependPostEverywhere(res.data.post);
+            const created = res.data.post;
+            if (
+              shouldPreserveScrollForStreamPrepend(
+                created,
+                next.feedTab,
+                next.channelFeeds,
+              )
+            ) {
+              const el = next.scrollRef.current;
+              if (el) {
+                next.setPendingAdjust({
+                  prevScrollHeight: el.scrollHeight,
+                  prevScrollTop: el.scrollTop,
+                  shouldAdjust: true,
+                });
+              }
+              if (!next.feedTab || next.feedTab === FEED) {
+                next.addNewPostsCount(1);
+              } else {
+                next.addChannelNewPostsCount(next.feedTab, 1);
+              }
+            }
+            next.prependPostEverywhere(created);
             if (res.data.filesById && Object.keys(res.data.filesById).length > 0) {
               next.addFilesById(res.data.filesById);
             }
