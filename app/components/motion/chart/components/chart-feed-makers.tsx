@@ -3,7 +3,7 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
 
-import Feed from '~/components/svg/feed.svg?react';
+import FeedThin from '~/components/svg/feed-thin.svg?react';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 
 import {
@@ -77,7 +77,7 @@ const SocialItem = ({ cluster, baseTop, avatarSize = 24 }: SocialItemProps) => {
               className="flex items-center gap-1"
               onClick={() => setOpen((prev) => !prev)}
             >
-              <Feed className="size-4.5 text-foreground/75" />
+              <FeedThin className="size-4.5 text-foreground/75" />
               <p className="text-sm font-medium text-foreground/90">
                 {cluster.posts.length}
               </p>

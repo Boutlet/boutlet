@@ -33,7 +33,7 @@ export default memo(function Feed() {
     return () => ro.disconnect();
   }, []);
 
-  const detailsKind = useMemo(() => {
+  const contentsKind = useMemo(() => {
     if (post) return 'post';
     if (newsDetails) return 'news';
     return 'feed';
@@ -75,10 +75,10 @@ export default memo(function Feed() {
           replayKey={replayKey}
           className="h-auto"
         >
-          {detailsKind === 'post' ? (
+          {contentsKind === 'post' ? (
             // * 포스트 상세
             <FeedPostPage scrollRef={scrollRef} scrolled={scrolled} />
-          ) : detailsKind === 'news' ? (
+          ) : contentsKind === 'news' ? (
             // * 뉴스 상세
             <FeedNewsPage scrollRef={scrollRef} scrolled={scrolled} />
           ) : (
