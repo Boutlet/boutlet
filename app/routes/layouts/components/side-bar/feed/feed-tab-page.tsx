@@ -18,6 +18,7 @@ import FeedChannelSheet from './components/feed-channel-sheet/feed-channel-sheet
 import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news/feed-news';
 import FeedPosts from './components/feed-posts/feed-posts';
+import NewPosts from './components/new-posts';
 
 interface Props {
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -26,7 +27,8 @@ interface Props {
 
 export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   const { t, user } = useRootLoaderData();
-  const { feedChannels, removeFeedChannel, feedTab, setFeedTab } = useFeedStore();
+  const { feedChannels, removeFeedChannel, feedTab, setFeedTab, newPostsCount } =
+    useFeedStore();
   const { setLoginOpen, setWritePostOpen } = useSideBarStore();
   const [language] = useLanguage();
 
@@ -159,9 +161,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
             {t.sideBar.feed.post.postButton}
           </Button>
         </div>
-        {/* {feedTab === FeedTab.POSTS && newPostsCount && (
-          <NewPosts count={newPostsCount} scrollRef={scrollRef} />
-        )} */}
+        {newPostsCount && <NewPosts count={newPostsCount} scrollRef={scrollRef} />}
       </FeedHeader>
 
       {/* 탭 내용 */}
