@@ -1,10 +1,10 @@
 import { type LoaderFunctionArgs } from 'react-router';
 
+import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
 import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
-import { CRYPTO_NEWS_SLUG } from '~/stores/use-side-bar-store';
 
 import { parseSearchParams } from '../lib/utils';
 import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
