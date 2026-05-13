@@ -71,7 +71,7 @@ export default memo(function CryptoInfo({
         <div className="overflow-hidden">
           {/* 이름, 심볼, 북마크 */}
           <div className="mb-1 flex shrink items-center gap-2 truncate">
-            <h3
+            <h1
               className={cn('truncate text-lg font-semibold @2xl:text-xl', {
                 'tracking-tight':
                   language === Language.KO
@@ -82,7 +82,7 @@ export default memo(function CryptoInfo({
               })}
             >
               {name}
-            </h3>
+            </h1>
             <p className="text-base font-medium text-muted-foreground/80">
               {crypto.symbol}
             </p>

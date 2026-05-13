@@ -21,9 +21,9 @@ export default function FeedPostPage({ scrollRef, scrolled, className }: Props) 
   const { post, setPost } = useFeedStore();
   const [, setQueries] = useQueries<{ post?: string }>();
   const handleBack = () => {
-    setQueries(() => {
-      const params = new URLSearchParams(window.location.search);
+    setQueries((params) => {
       params.delete('post');
+      params.delete('news');
       return params;
     });
     setPost(null);

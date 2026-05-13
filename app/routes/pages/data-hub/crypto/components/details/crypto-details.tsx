@@ -4,7 +4,6 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { Currency } from '~/common/config';
 import { Exchange, ExchangeType, OrderBy } from '~/common/constants';
-import { Network } from '~/common/network';
 import type { SafePost } from '~/common/types/data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
@@ -28,6 +27,7 @@ import { cn } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { News } from '~/lib/warehouse/types/news/news.types';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { CRYPTO_RESEARCH_SLUG } from '~/stores/use-side-bar-store';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
@@ -39,6 +39,7 @@ import CryptoDexInfo from './components/crypto-dex-info';
 import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
 import CryptoNews from './components/crypto-news';
+import CryptoResearches from './components/crypto-researches';
 import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
 
@@ -215,7 +216,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   const fetchNews = useCallback(() => {
     newsList({
       symbols: [crypto.symbol],
-      limit: 20,
+      limit: 14,
     })
       .then(({ ok, data }) => {
         if (ok === false)
@@ -299,6 +300,44 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       .catch(console.error);
   }, [crypto, unit, mergeGlobalMaps]);
 
+  // * 크립토 리서치
+  const isShowCryptoResearches = useMemo(() => {
+    return [
+      'BTC',
+      'ETH',
+      'SOL',
+      'XRP',
+      'USDC',
+      'USDT',
+      'BNB',
+      'TRON',
+      'TON',
+      'POLYGON',
+      'ARBITRUM',
+      'AVALANCHE',
+    ].includes(crypto.symbol);
+  }, [crypto.symbol]);
+  const [cryptoResearches, setCryptoResearches] = useState<SafePost[] | null>(null);
+  useEffect(() => {
+    if (!isShowCryptoResearches) return;
+    postsList({
+      orderBy: OrderBy.DESC,
+      channelSlug: CRYPTO_RESEARCH_SLUG,
+      relatedAssets: [crypto.symbol],
+      limit: 10,
+    })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          return console.error(data.error?.message || 'Post list fetch failed');
+        }
+        if (data.items) {
+          setCryptoResearches(data.items);
+          mergeGlobalMaps(data);
+        }
+      })
+      .catch(console.error);
+  }, [isShowCryptoResearches, crypto, mergeGlobalMaps]);
+
   // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -317,18 +356,19 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     if (['BTC', 'ETH', 'SOL'].includes(crypto.symbol)) {
       return true;
     }
-    return (
-      crypto.networks?.some((network) =>
-        [
-          Network.ETHEREUM,
-          Network.BASE,
-          Network.ARBITRUM,
-          Network.POLYGON,
-          Network.SOLANA,
-        ].includes(network as Network),
-      ) ?? false
-    );
-  }, [crypto.symbol, crypto.networks]);
+    return false;
+    // return (
+    //   crypto.networks?.some((network) =>
+    //     [
+    //       Network.ETHEREUM,
+    //       Network.BASE,
+    //       Network.ARBITRUM,
+    //       Network.POLYGON,
+    //       Network.SOLANA,
+    //     ].includes(network as Network),
+    //   ) ?? false
+    // );
+  }, [crypto.symbol]);
 
   return (
     <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
@@ -365,7 +405,12 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* 차트 및 트레이딩뷰 */}
         <div className="min-w-0 @4xl:mt-1">
-          <Tabs defaultValue="chart" value={chartTab} onValueChange={setChartTab}>
+          <Tabs
+            variant="capsule"
+            defaultValue="chart"
+            value={chartTab}
+            onValueChange={setChartTab}
+          >
             <div className="flex w-full flex-col justify-between gap-4 @2xl:flex-row @2xl:items-center @4xl:items-end">
               <TabsList className="z-10">
                 {fst && CRYPTO_EXCHANGES.includes(fst.exchange as any) && (
@@ -430,17 +475,15 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         </div>
 
         {/* 리서치 리포트 */}
-        <div ref={contentRef} className="min-w-0">
-          <BlurFadeInContent>
-            <div className="@container pt-1.5 pb-8">
-              {/* <CryptoResearches
-                crypto={crypto}
-                isInitialized={isInitializedResearches}
-                researches={cryptoResearches}
-              /> */}
-            </div>
-          </BlurFadeInContent>
-        </div>
+        {isShowCryptoResearches && (
+          <div ref={contentRef} className="min-w-0">
+            <SmoothFadeIn offsetX={0} replayKey={cryptoResearches?.length}>
+              <div className="@container pt-px pb-7.5">
+                <CryptoResearches posts={cryptoResearches} />
+              </div>
+            </SmoothFadeIn>
+          </div>
+        )}
 
         {/* @4xl미만 코인스탯 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">

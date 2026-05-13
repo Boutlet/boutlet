@@ -33,6 +33,12 @@ export default memo(function Feed() {
     return () => ro.disconnect();
   }, []);
 
+  const detailsKind = useMemo(() => {
+    if (post) return 'post';
+    if (newsDetails) return 'news';
+    return 'feed';
+  }, [post, newsDetails]);
+
   // * SmoothFadeIn 리플레이 관리
   const replayTargetKey = useMemo(() => {
     if (post) return `post:${post.id}`;
@@ -69,10 +75,11 @@ export default memo(function Feed() {
           replayKey={replayKey}
           className="h-auto"
         >
-          {post ? (
+          {detailsKind === 'post' ? (
             // * 포스트 상세
             <FeedPostPage scrollRef={scrollRef} scrolled={scrolled} />
-          ) : newsDetails ? (
+          ) : detailsKind === 'news' ? (
+            // * 뉴스 상세
             <FeedNewsPage scrollRef={scrollRef} scrolled={scrolled} />
           ) : (
             // * 탭형 피드, 채널

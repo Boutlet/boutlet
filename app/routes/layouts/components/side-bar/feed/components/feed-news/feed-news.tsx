@@ -22,6 +22,7 @@ import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import type { News } from '~/lib/warehouse/types/news/news.types';
 import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 interface FeedNewsProps {
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -33,20 +34,18 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
   const [, setQueries] = useQueries<{
     news?: string;
   }>();
-
+  const { feedTab, scrollRef, setListScroll } = useFeedStore();
   const { newsList, addNewsList, newsListCursor, setNewsListCursor } =
     useCryptoNewsStore();
 
   // 뉴스 클릭
-  // const { feedTab, news, addNews, newsCursor, setNewsCursor, setListScroll, feedAssets } =
-  //   feed;
   const handleClick = (news: News) => {
     flushSync(() => {
-      // if (scrollRef.current) {
-      //   setListScroll(feedTab, scrollRef.current.scrollTop);
-      // }
-      setQueries(() => {
-        const params = new URLSearchParams(window.location.search);
+      if (scrollRef.current) {
+        setListScroll(feedTab, scrollRef.current.scrollTop);
+      }
+      setQueries((params) => {
+        params.delete('post');
         params.set('news', news.id);
         return params;
       });
@@ -200,14 +199,14 @@ export const FeedNewsItem = ({
         )}
       >
         <div className="flex items-center justify-between gap-1 @2xl:gap-2">
-          <p
+          <h4
             className={cn(
               'truncate overflow-hidden font-medium whitespace-nowrap',
               'text-[16px] leading-5 d:leading-4 @sm:text-[17px] @sm:leading-4.25 @2xl:text-[18px] @2xl:leading-4.5 @3xl:text-[19px] @3xl:leading-4.75',
             )}
           >
             {title}
-          </p>
+          </h4>
           <p
             className={cn(
               'text-muted-foreground',
@@ -228,8 +227,8 @@ export const FeedNewsItem = ({
                   className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5"
                   {...props}
                 >
-                  <Ai className="mt-1 size-3 text-primary d:mt-0 dark:text-primary/70" />
-                  <p className="line-clamp-2 flex-1 truncate pt-0.5 text-[11px] leading-4 font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:leading-3.25 @sm:text-[12px] @md:text-[13px]">
+                  <Ai className="mt-1 size-3 text-primary d:mt-0 dark:text-primary/65" />
+                  <p className="line-clamp-2 flex-1 truncate pt-0.25 text-[12px] leading-none font-normal whitespace-normal text-foreground/80 d:line-clamp-1 @sm:text-[13px] @md:text-[14px]">
                     {summary}
                   </p>
                 </div>

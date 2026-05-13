@@ -79,8 +79,10 @@ export default function useFeed() {
   }, [initialChannelPosts]);
 
   // * 포스트 상세 초기값 설정
+  const prevPostId = useRef<string | null>(null);
   useEffect(() => {
-    if (postDetails && store.post?.id !== postDetails.post?.id) {
+    if (postDetails && prevPostId.current !== postDetails.post?.id) {
+      prevPostId.current = postDetails.post?.id;
       store.setPost(postDetails.post as any as SafePost);
       store.addFilesById((postDetails.filesById as RenderFilesById) || {});
       store.setCodeHtmlsById(postDetails.codeHtmlsById || {});
@@ -88,6 +90,8 @@ export default function useFeed() {
       store.setLockedPaywallsByKey(
         (postDetails.lockedPaywallsByKey as RenderLockedPaywallsByKey) || {},
       );
+      prevNewsId.current = null;
+      cryptoNewsStore.setNewsDetails(null);
     }
   }, [postDetails]);
 
@@ -109,18 +113,24 @@ export default function useFeed() {
   }, [initialNews]);
 
   // * 크립토 뉴스 상세 초기값 설정
+  const prevNewsId = useRef<string | null>(null);
   useEffect(() => {
-    if (newsDetails && cryptoNewsStore.newsDetails?.id !== newsDetails.id) {
+    if (newsDetails && prevNewsId.current !== newsDetails.id) {
+      prevNewsId.current = newsDetails.id;
       cryptoNewsStore.setNewsDetails(newsDetails);
+      prevPostId.current = null;
+      store.setPost(null);
     }
   }, [newsDetails]);
 
-  // 포스트 상세 변경된 경우 피드 열기
+  // 포스트/뉴스 상세 변경된 경우 피드 열기
   useEffect(() => {
     if (store.post && sideBarStore.tab !== SideBarTab.FEED) {
       sideBarStore.handleTabChange(SideBarTab.FEED, false);
+    } else if (newsDetails && sideBarStore.tab !== SideBarTab.FEED) {
+      sideBarStore.handleTabChange(SideBarTab.FEED, false);
     }
-  }, [store.post]);
+  }, [store.post, newsDetails]);
 
   return store;
 }

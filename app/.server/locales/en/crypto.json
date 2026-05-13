@@ -47,8 +47,8 @@
     "bitcoin-forked": "Bitcoin Forked",
     "ethereum-forked": "Ethereum Forked"
   },
-  "aiReport": "AI Insights",
-  "noReports": "No reports available.",
+  "aiReport": "AI Researches",
+  "noReports": "No AI researches available.",
   "relatedNews": "Related News",
   "seeMoreInsights": "See more {{name}} insights",
   "seeMoreRelatedNews": "See more {{name}} related news"
