@@ -36,8 +36,8 @@ export default function PostAvatarPreview({ cluster, close, className }: Props) 
       if (store.scrollRef.current) {
         store.setListScroll(store.feedTab, store.scrollRef.current.scrollTop);
       }
-      setQueries(() => {
-        const params = new URLSearchParams(window.location.search);
+      setQueries((params) => {
+        params.delete('news');
         params.set('post', post.id);
         return params;
       });
