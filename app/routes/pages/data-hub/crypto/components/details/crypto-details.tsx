@@ -1,3 +1,4 @@
+import { XIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -15,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import { useTheme } from '~/hooks/use-theme';
 import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
 import type {
@@ -67,12 +69,15 @@ export default function CryptoDetails({
   isBookmarked,
   toggleBookmark,
 }: Props) {
+  const isMobile = useMobileQuery();
+
   return (
-    <CryptoDialog open={open} onClose={onClose}>
+    <CryptoDialog open={open} onClose={onClose} showCloseButton={!isMobile}>
       <div className={cn('@container relative h-full w-full', className)}>
         {crypto && (
           <CryptoDetailsContent
             crypto={crypto}
+            onClose={onClose}
             exchanges={exchanges}
             setSettingsOpen={setSettingsOpen}
             isBookmarked={isBookmarked}
@@ -86,6 +91,7 @@ export default function CryptoDetails({
 
 interface CryptoDetailsContentProps {
   crypto: CryptoAsset;
+  onClose?: () => void;
   exchanges: Exchange[];
   setSettingsOpen: (open: boolean) => void;
   isBookmarked?: boolean;
@@ -97,6 +103,7 @@ interface CryptoDetailsContentProps {
 
 const CryptoDetailsContent = memo(function CryptoDetailsContent({
   crypto,
+  onClose,
   exchanges,
   setSettingsOpen,
   isBookmarked,
@@ -386,12 +393,23 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       >
         {/* @4xl미만 코인기본정보 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
-          <CryptoInfo
-            t={t}
-            crypto={crypto}
-            isBookmarked={isBookmarked}
-            toggleBookmark={toggleBookmark}
-          />
+          <div>
+            <CryptoInfo
+              t={t}
+              crypto={crypto}
+              isBookmarked={isBookmarked}
+              toggleBookmark={toggleBookmark}
+            />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="absolute top-2 right-2 z-10 text-muted-foreground"
+              onClick={onClose}
+            >
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </Button>
+          </div>
           <CryptoTicker crypto={crypto} decimals={decimals} tickers={tickers} />
         </div>
 
