@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
 
 import { Button } from '~/components/ui/button';
-import { useMobileQuery } from '~/hooks/use-media-query';
 import { restoreWithRaf } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -102,8 +101,6 @@ export const CryptoDialog = ({
         mass: 0.8,
       };
 
-  const isMobile = useMobileQuery();
-
   return (
     <AnimatePresence>
       {open && (
@@ -124,11 +121,11 @@ export const CryptoDialog = ({
               onClick={(e) => e.stopPropagation()}
             >
               {children}
-              {!isMobile && showCloseButton && (
+              {showCloseButton && (
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="absolute top-3 right-3 z-10 border bg-background text-foreground/80 opacity-80 hover:bg-transparent hover:text-foreground/80 hover:opacity-100 t:top-1 t:right-1 d:border-none d:bg-transparent d:text-muted-foreground"
+                  className="absolute top-2 right-2 z-10 border bg-background text-foreground/80 opacity-80 hover:bg-transparent hover:text-foreground/80 hover:opacity-100 t:top-1 t:right-1 d:border-none d:bg-transparent d:text-muted-foreground"
                   onClick={handleClose}
                 >
                   <XIcon />
