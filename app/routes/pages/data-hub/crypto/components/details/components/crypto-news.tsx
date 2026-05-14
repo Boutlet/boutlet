@@ -48,14 +48,14 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
         <NewsIcon className="size-4" />
         {t.relatedNews}
       </h4>
-      <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
+      <div className="mx-2 grid grid-cols-1 gap-4 @sm:mx-4 @md:mx-0 @3xl:grid-cols-2 @6xl:grid-cols-3">
         {news?.slice(0, isMobile ? 6 : undefined).map((item) => (
           <div key={item.id} className="@container">
             <FeedNewsItem
               item={item}
               language={language}
               onClick={handleClick}
-              className="cursor-pointer rounded-none border-0 border-t border-b @md:rounded-xl @md:border!"
+              className="cursor-pointer"
             />
           </div>
         ))}
