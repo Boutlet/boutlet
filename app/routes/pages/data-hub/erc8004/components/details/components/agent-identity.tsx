@@ -2,7 +2,6 @@ import { memo, useMemo } from 'react';
 
 import { Language } from '~/common/config';
 import { LinkName } from '~/common/constants';
-import VerifiedFill from '~/components/svg/verified-fill.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { LinkIconProject } from '~/components/ui/link-icon';
 import NetworkIcon from '~/components/ui/network-icon';
@@ -15,7 +14,6 @@ import {
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
-import { TMP_AGENT_TOOLS } from '~/routes/layouts/components/side-bar/agent/data/tmp-agents';
 
 import useErc8004LoaderData from '../../../hooks/use-erc8004-loader-data';
 
@@ -93,12 +91,12 @@ export default memo(function AgentIdentity({ agent }: Props) {
               {agent.name}
             </h3>
             {/* TODO: 인증 데이터 연동 */}
-            {TMP_AGENT_TOOLS[agent.id] && (
+            {/* {TMP_AGENT_TOOLS[agent.id] && (
               <VerifiedFill className="size-5.5 text-brand" />
-            )}
+            )} */}
           </div>
 
-          <div className="mt-0.5 flex w-full items-center justify-between gap-1">
+          <div className="mt-0.5 flex w-full items-center justify-start gap-2 t:justify-between">
             {/* 네트워크, 에이전트 ID */}
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-0.75 font-medium text-foreground/60">

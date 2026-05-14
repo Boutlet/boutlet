@@ -1,9 +1,12 @@
+import { XIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
+import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import { scrollToInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
@@ -129,8 +132,10 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
     // console.log('agent', agent);
   }, [agent]);
 
+  const isMobile = useMobileQuery();
+
   return (
-    <CryptoDialog open={open} onClose={onClose}>
+    <CryptoDialog open={open} onClose={onClose} showCloseButton={!isMobile}>
       <div className={cn('@container relative h-full w-full', className)}>
         {agent && (
           <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
@@ -160,6 +165,17 @@ export default function AgentDetails({ open, onClose, agent, className }: Props)
                 className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden"
               >
                 <AgentIdentity agent={agent} />
+                {isMobile && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="absolute top-2 right-0 z-10 -mr-2 text-muted-foreground"
+                    onClick={onClose}
+                  >
+                    <XIcon />
+                    <span className="sr-only">Close</span>
+                  </Button>
+                )}
                 <AgentScore agent={agent} />
                 <AgentReviewSummary agent={agent} />
               </div>
