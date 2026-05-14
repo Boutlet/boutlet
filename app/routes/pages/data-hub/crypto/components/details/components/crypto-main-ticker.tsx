@@ -70,12 +70,13 @@ export default memo(function CryptoMainTicker({ crypto, ticker, decimals }: Prop
             className={cn(
               'mb-px block truncate text-[14px] leading-3.5 font-medium text-foreground/80 @lg:text-[16px] @lg:leading-4',
               {
-                'mb-0.75 text-[12px] leading-3 tracking-tight @lg:text-[14px] @lg:leading-3.5':
+                'mb-0.75 text-[13px] leading-3 tracking-tight @sm:text-[14px] @lg:text-[15px] @lg:leading-3.5':
                   ticker.base === 'BTC',
               },
             )}
             symbolClassName={cn('text-xs @lg:text-sm', {
-              'text-[11px] tracking-tighter @lg:text-[12px]': ticker.base === 'BTC',
+              'text-[11px] tracking-tighter @sm:text-[12px] @lg:text-[13px]':
+                ticker.base === 'BTC',
             })}
             value={ticker.lastPrice}
             quote={ticker.quote}

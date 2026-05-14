@@ -53,7 +53,7 @@ export default memo(function CryptoInfo({
   }, [crypto.links, language]);
 
   return (
-    <div>
+    <div className="px-4 @md:px-0">
       {/* 상단 로고, 이름, 심볼, 북마크, 링크 */}
       <div className="flex items-center gap-3 @2xl:gap-4">
         {crypto.logoSvg ? (

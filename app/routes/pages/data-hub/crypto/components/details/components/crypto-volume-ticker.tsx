@@ -31,7 +31,7 @@ export default memo(function CryptoVolumeTicker({
   return (
     <div
       className={cn(
-        'flex items-center gap-1 text-[11px] leading-2.75 @2xl:text-[14px] @2xl:leading-3.5',
+        'flex items-center gap-1 text-[11px] leading-2.75 @sm:text-[13px] @2xl:text-[14px] @2xl:leading-3.5',
         className,
       )}
     >
@@ -47,7 +47,7 @@ export default memo(function CryptoVolumeTicker({
           </span>
         ) : (
           <span className="tabular-nums">
-            <span className="pr-0.5 text-[11px]">{symbol}</span>
+            <span className="pr-0.5 text-[11px] @sm:text-[12px]">{symbol}</span>
             {numbro(volumeFiat ?? 0)
               .format({ average: true, mantissa: 2 })
               .toUpperCase()}

@@ -97,14 +97,14 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
   });
 
   return (
-    <div className="grid grid-cols-1 gap-4 px-4 py-4">
+    <div className="grid grid-cols-1 gap-4 px-0 py-4 t:px-3 t:@sm:px-4 t:@md:gap-4.5 t:@md:px-5 t:@2xl:px-6 t:@3xl:px-7">
       {newsList?.map((item) => (
         <FeedNewsItem
           key={item.id}
           item={item}
           language={language}
           onClick={handleClick}
-          className="cursor-pointer"
+          className="cursor-pointer rounded-none border-0 border-t border-b t:rounded-xl t:border!"
         />
       ))}
       {(isLoading || !newsList) && <FeedNewsSkeleton />}
@@ -159,7 +159,7 @@ export const FeedNewsItem = ({
       onClick={() => onClick(item)}
       className={cn(
         'flex h-full w-full flex-row items-center gap-3 rounded-xl bg-background hover:bg-accent/70',
-        'gap-1.5 py-4 pr-3.5 pl-2.5 @sm:gap-2 @sm:py-5 @sm:pr-4 @sm:pl-3 @lg:gap-3 @2xl:py-5.5 @2xl:pr-7 @2xl:pl-6 @3xl:gap-3.5 @3xl:py-6.5 @3xl:pr-8 @3xl:pl-7',
+        'gap-1.75 py-4 pr-3.5 pl-2.5 @sm:gap-2.25 @sm:py-5 @sm:pr-4 @sm:pl-3 @lg:gap-3 @2xl:py-5.5 @2xl:pr-7 @2xl:pl-6 @3xl:gap-3.5 @3xl:py-6.5 @3xl:pr-8 @3xl:pl-7',
         className,
       )}
     >
@@ -167,7 +167,7 @@ export const FeedNewsItem = ({
         <div
           className={cn(
             'shrink-0 overflow-hidden rounded-md',
-            'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
+            'h-14 w-12 @sm:h-15 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
           )}
         >
           <PreviewCard>
@@ -228,7 +228,7 @@ export const FeedNewsItem = ({
                   {...props}
                 >
                   <Ai className="mt-1 size-3 text-primary d:mt-0 dark:text-primary/65" />
-                  <p className="line-clamp-2 flex-1 truncate pt-0.25 text-[12px] leading-none font-normal whitespace-normal text-foreground/80 d:line-clamp-1 @sm:text-[13px] @md:text-[14px]">
+                  <p className="line-clamp-2 flex-1 truncate pt-0.25 text-[12px] leading-4.5 font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:leading-none @sm:text-[13px] @md:text-[14px]">
                     {summary}
                   </p>
                 </div>

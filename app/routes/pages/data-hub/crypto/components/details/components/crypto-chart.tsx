@@ -42,6 +42,7 @@ interface Props {
   ticker: CryptoTicker;
   posts?: SafePost[];
   className?: string;
+  toolsClassName?: string;
 }
 
 export default memo(function CryptoChart({
@@ -53,6 +54,7 @@ export default memo(function CryptoChart({
   ticker,
   posts,
   className,
+  toolsClassName,
 }: Props) {
   const { t } = useCryptoLoaderData();
   const { ref, width } = useContainerBreakpoints();
@@ -171,7 +173,7 @@ export default memo(function CryptoChart({
 
   return (
     <div ref={ref} className={cn('@container w-full', className)}>
-      <div className="mb-4 flex items-center justify-between gap-2">
+      <div className={cn('mb-4 flex items-center justify-between gap-2', toolsClassName)}>
         <div>
           <ToggleGroup
             value={[unit]}

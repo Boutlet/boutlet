@@ -382,7 +382,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}
       <ScrollArea
         ref={viewportRef}
-        className="h-[calc(100dvh-3rem-1px)] px-4 pt-0 pb-12 t:h-[calc(100vh-var(--header-t-h)-6rem)] t:pb-0 d:h-[calc(100vh-var(--header-d-h)-3rem)] @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
+        className="h-[calc(100dvh-3rem-1px)] px-0 pt-0 pb-12 t:h-[calc(100vh-var(--header-t-h)-6rem)] t:pb-0 d:h-[calc(100vh-var(--header-d-h)-3rem)] @md:px-4 @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
       >
         {/* @4xl미만 코인기본정보 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
@@ -403,7 +403,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
             value={chartTab}
             onValueChange={setChartTab}
           >
-            <div className="flex w-full flex-col justify-between gap-4 @2xl:flex-row @2xl:items-center @4xl:items-end">
+            <div className="flex w-full flex-col justify-between gap-4 px-2 @sm:px-4 @md:px-0 @2xl:flex-row @2xl:items-center @4xl:items-end">
               <TabsList className="z-10">
                 {fst && CRYPTO_EXCHANGES.includes(fst.exchange as any) && (
                   <TabsTrigger value="chart">{t.exchanges.chart}</TabsTrigger>
@@ -446,13 +446,14 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                       ticker={chartTicker}
                       posts={cryptoPosts}
                       className="relative"
+                      toolsClassName="px-2 @sm:px-4 @md:px-0"
                     />
                   </BlurFadeInContent>
                 </TabsContent>
               )}
               <TabsContent value="trading-view" className="pb-8" key="trading-view">
                 <BlurFadeInContent opacityDuration={1} filterDuration={1.05}>
-                  <div className="h-100">
+                  <div className="h-133 @md:h-100">
                     <TradingViewWidget
                       exchange={chartExchange}
                       exchangeType={ExchangeType.SPOT}
@@ -478,11 +479,11 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         )}
 
         {/* @4xl미만 코인스탯 디스플레이 */}
-        <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
+        {/* <div className="mx-2 mb-8 flex flex-col gap-4 pt-4 @sm:mx-4 @md:mx-0 @2xl:pt-0 @4xl:hidden">
           {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
           <CryptoStats crypto={crypto} tickers={tickers} />
-          <CryptoDesc crypto={crypto} />
-        </div>
+          <CryptoDesc crypto={crypto} className="px-2 @sm:px-0" />
+        </div> */}
 
         {/* 하단 관련 뉴스 */}
         <div ref={contentRef} className="min-w-0">
@@ -491,11 +492,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
               <CryptoNews news={cryptoNews} />
             </div>
           </SmoothFadeIn>
-        </div>
-
-        {/* @4xl미만 코인추가정보 디스플레이 */}
-        <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
-          {/*  */}
         </div>
       </ScrollArea>
     </div>

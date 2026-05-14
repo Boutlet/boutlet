@@ -42,8 +42,8 @@ export default memo(function CryptoResearches({ posts }: CryptoResearchesProps) 
   };
 
   return (
-    <div>
-      <h4 className="mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80">
+    <div className="">
+      <h4 className="mx-2 mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80 @sm:mx-4 @md:mx-0">
         <AiSparkle className="size-4 text-primary dark:text-primary/75" />
         {t.aiReport}
       </h4>
@@ -57,7 +57,10 @@ export default memo(function CryptoResearches({ posts }: CryptoResearchesProps) 
               item={item}
               language={language}
               onClick={handleClick}
-              className="cursor-pointer"
+              className={cn('cursor-pointer', {
+                'ml-2 @sm:ml-4 @md:ml-0': i === 0,
+                'mr-2 @sm:mr-4 @md:mr-0': i === posts.length - 1,
+              })}
             />
           ))}
       </DragScroll>

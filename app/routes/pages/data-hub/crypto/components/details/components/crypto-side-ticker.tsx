@@ -74,11 +74,9 @@ export default memo(function CryptoSideTicker({
       <div className="flex flex-col items-end gap-0.5 @lg:gap-0.75">
         <FiatDecimalsValue
           className={cn(
-            'mb-0.5 block truncate text-[12px] leading-3 text-foreground/90 @lg:text-[14px] @lg:leading-3.5',
+            'mb-0.5 block truncate text-[12px] leading-3 text-foreground/90 @lg:text-[15px] @lg:leading-3.5',
             {
-              'text-[11px] leading-3 tracking-tight @lg:text-[13px] @lg:leading-3.5':
-                currency === Currency.KRW && ticker.base === 'ETH',
-              'text-[10px] leading-3 tracking-tighter @lg:text-[13px] @lg:leading-3.5':
+              'text-[11px] leading-3 tracking-tighter @sm:text-[12px] @lg:text-[14px] @lg:leading-3.5':
                 currency === Currency.KRW && ticker.base === 'BTC',
             },
           )}
@@ -107,12 +105,13 @@ export default memo(function CryptoSideTicker({
           className={cn(
             'block truncate text-[10px] leading-2.5 font-medium text-foreground/60 @lg:text-[12px] @lg:leading-3',
             {
-              'text-[9px] leading-2.25 tracking-tight @lg:text-[11px] @lg:leading-2.75':
+              'text-[9px] leading-2.25 tracking-tight @sm:text-[10px] @lg:text-[11px] @lg:leading-2.75':
                 ticker.base === 'BTC',
             },
           )}
           symbolClassName={cn('pl-px text-[9px] @lg:text-[11px]', {
-            'text-[8px] tracking-tighter @lg:text-[10px]': ticker.base === 'BTC',
+            'text-[8px] tracking-tighter @sm:text-[9px] @lg:text-[10px]':
+              ticker.base === 'BTC',
           })}
           value={ticker.lastPrice}
           quote={ticker.quote}

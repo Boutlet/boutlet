@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 import NewsIcon from '~/components/svg/news.svg?react';
 import { useLanguage } from '~/hooks/use-language';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import useQueries from '~/hooks/use-queries';
 import type { News } from '~/lib/warehouse/types/news/news.types';
 import {
@@ -39,20 +40,22 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
     });
   };
 
+  const isMobile = useMobileQuery();
+
   return (
     <div>
-      <h4 className="mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80">
+      <h4 className="mx-2 mb-2 flex items-center gap-1.5 pl-1 text-lg font-medium text-foreground/80 @sm:mx-4 @md:mx-0">
         <NewsIcon className="size-4" />
         {t.relatedNews}
       </h4>
       <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @6xl:grid-cols-3">
-        {news?.map((item) => (
+        {news?.slice(0, isMobile ? 6 : undefined).map((item) => (
           <div key={item.id} className="@container">
             <FeedNewsItem
               item={item}
               language={language}
               onClick={handleClick}
-              className="cursor-pointer"
+              className="cursor-pointer rounded-none border-0 border-t border-b @md:rounded-xl @md:border!"
             />
           </div>
         ))}

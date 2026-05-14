@@ -31,7 +31,7 @@ export default memo(function CryptoTicker({ crypto, decimals, tickers }: Props) 
   );
 
   return (
-    <div className="space-y-5 rounded-xl border pt-2 pr-3 pb-4 pl-1.5 @lg:pt-3 @lg:pr-4 @lg:pb-4 @lg:pl-2.5">
+    <div className="mx-2 space-y-5 rounded-xl border pt-2 pr-3 pb-4 pl-1.5 @sm:mx-4 @md:mx-0 @lg:pt-3 @lg:pr-4 @lg:pb-4 @lg:pl-2.5">
       {/* 메인 티커 */}
       <div>
         <CryptoMainTicker ticker={tickers[0]} crypto={crypto} decimals={decimals} />
