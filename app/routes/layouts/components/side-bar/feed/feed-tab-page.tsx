@@ -22,11 +22,13 @@ import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useLanguage } from '~/hooks/use-language';
+import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedChannelSheet from './components/feed-channel-sheet/feed-channel-sheet';
+import FeedChannelTab from './components/feed-channel-tab';
 import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news/feed-news';
 import FeedPosts from './components/feed-posts/feed-posts';
@@ -53,6 +55,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   } = useFeedStore();
   const { setLoginOpen, setWritePostOpen } = useSideBarStore();
   const [language] = useLanguage();
+  const isMobileOrTablet = useMobileOrTabletQuery();
 
   // * 피드 작성 다이얼로그
   const handleNoteDialogOpen = () => {
@@ -163,6 +166,46 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
     unlockFeedScroll();
   };
 
+  const channelTabs = isMobileOrTablet ? (
+    feedChannels.map((channel) => (
+      <FeedChannelTab
+        key={channel.id}
+        channel={channel}
+        language={language}
+        onRemove={handleRemoveChannel}
+      />
+    ))
+  ) : channelSortableIds.length > 0 ? (
+    <SortableContext items={channelSortableIds} strategy={horizontalListSortingStrategy}>
+      {feedChannels.map((channel) => (
+        <SortableFeedChannelTab
+          key={channel.id}
+          channel={channel}
+          language={language}
+          onRemove={handleRemoveChannel}
+        />
+      ))}
+    </SortableContext>
+  ) : null;
+
+  const tabsList = (
+    <TabsList
+      className="h-12 w-max min-w-max shrink-0 flex-nowrap p-0"
+      indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+    >
+      <TabsTrigger
+        value={FEED}
+        className="h-12 shrink-0 px-2 data-active:text-primary dark:data-active:text-primary/80"
+      >
+        <div className="flex items-center gap-1.5">
+          <FeedThin className="size-5" />
+          {t.sideBar.feed.tabs.feed}
+        </div>
+      </TabsTrigger>
+      {channelTabs}
+    </TabsList>
+  );
+
   return (
     <Tabs
       value={feedTab}
@@ -184,47 +227,22 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
             className="h-12 w-full"
             containerClassName="min-w-max items-center gap-1"
           >
-            <DndContext
-              sensors={reorderSensors}
-              collisionDetection={closestCenter}
-              autoScroll={false}
-              onDragStart={handleChannelDragStart}
-              onDragMove={handleChannelDragMove}
-              onDragEnd={handleChannelDragEnd}
-              onDragCancel={handleChannelDragCancel}
-              modifiers={[restrictToHorizontalAxis]}
-            >
-              <TabsList
-                className="h-12 w-max min-w-max shrink-0 flex-nowrap p-0"
-                indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+            {isMobileOrTablet ? (
+              tabsList
+            ) : (
+              <DndContext
+                sensors={reorderSensors}
+                collisionDetection={closestCenter}
+                autoScroll={false}
+                onDragStart={handleChannelDragStart}
+                onDragMove={handleChannelDragMove}
+                onDragEnd={handleChannelDragEnd}
+                onDragCancel={handleChannelDragCancel}
+                modifiers={[restrictToHorizontalAxis]}
               >
-                <TabsTrigger
-                  value={FEED}
-                  className="h-12 shrink-0 px-2 data-active:text-primary dark:data-active:text-primary/80"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <FeedThin className="size-5" />
-                    {t.sideBar.feed.tabs.feed}
-                  </div>
-                </TabsTrigger>
-
-                {channelSortableIds.length > 0 && (
-                  <SortableContext
-                    items={channelSortableIds}
-                    strategy={horizontalListSortingStrategy}
-                  >
-                    {feedChannels.map((channel) => (
-                      <SortableFeedChannelTab
-                        key={channel.id}
-                        channel={channel}
-                        language={language}
-                        onRemove={handleRemoveChannel}
-                      />
-                    ))}
-                  </SortableContext>
-                )}
-              </TabsList>
-            </DndContext>
+                {tabsList}
+              </DndContext>
+            )}
 
             <FeedChannelSheet />
           </DragScroll>
