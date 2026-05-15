@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useRouteLoaderData } from 'react-router';
 
-import type { ChannelPreview } from '~/common/types/data.types';
+import type { ChannelData } from '~/common/types/data.types';
 import type { loader } from '~/root';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -25,7 +25,7 @@ export default function useSideBar() {
     store.handleWidthChange(sideBar.width, false);
     store.handlePositionChange(sideBar.position, false);
     if (feedChannels && feedChannels.length > 0) {
-      setFeedChannels(feedChannels as any as ChannelPreview[], false);
+      setFeedChannels(feedChannels as any as ChannelData[], false);
     }
     if (selectedFeedChannel) {
       setFeedTab(selectedFeedChannel, false);
