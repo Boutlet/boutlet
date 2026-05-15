@@ -11,6 +11,7 @@ import { PostQuoteBlock } from './components/post-quote-block';
 import { PostTableBlock } from './components/post-table-block';
 import { PostVideoBlock } from './components/post-video-block';
 import type { PostBlockRendererProps } from './types/post-renderer.types';
+import { readBlockI18nText } from './utils/post-document-i18n';
 
 export function PostBlockRenderer({
   block,
@@ -26,16 +27,41 @@ export function PostBlockRenderer({
   onRefreshFile,
   className,
   paidPreviewClassName,
+  i18nByBlockId,
+  i18nLocale,
 }: PostBlockRendererProps) {
+  const resolvePlain = (key: string) =>
+    i18nLocale && i18nByBlockId
+      ? readBlockI18nText(i18nByBlockId, block.id, key, i18nLocale)
+      : undefined;
+
   switch (block.type) {
     case 'paragraph':
-      return <PostParagraphBlock block={block} className={className} />;
+      return (
+        <PostParagraphBlock
+          block={block}
+          className={className}
+          plainText={resolvePlain('content')}
+        />
+      );
 
     case 'heading':
-      return <PostHeadingBlock block={block} className={className} />;
+      return (
+        <PostHeadingBlock
+          block={block}
+          className={className}
+          plainText={resolvePlain('content')}
+        />
+      );
 
     case 'quote':
-      return <PostQuoteBlock block={block} className={className} />;
+      return (
+        <PostQuoteBlock
+          block={block}
+          className={className}
+          plainText={resolvePlain('content')}
+        />
+      );
 
     case 'code':
       return (
@@ -52,7 +78,14 @@ export function PostBlockRenderer({
       return <PostDividerBlock className={className} />;
 
     case 'list':
-      return <PostListBlock block={block} className={className} />;
+      return (
+        <PostListBlock
+          block={block}
+          className={className}
+          i18nByBlockId={i18nByBlockId}
+          i18nLocale={i18nLocale}
+        />
+      );
 
     case 'table':
       return (
@@ -61,6 +94,8 @@ export function PostBlockRenderer({
           className={className}
           clampEnabled={clampEnabled}
           clampMaxHeight={clampTableMaxHeight}
+          i18nByBlockId={i18nByBlockId}
+          i18nLocale={i18nLocale}
         />
       );
 
@@ -80,11 +115,19 @@ export function PostBlockRenderer({
           onImageFullscreen={onImageFullscreen}
           onRefreshFile={onRefreshFile}
           className={className}
+          captionPlainText={resolvePlain('caption')}
         />
       );
 
     case 'video':
-      return <PostVideoBlock block={block} filesById={filesById} className={className} />;
+      return (
+        <PostVideoBlock
+          block={block}
+          filesById={filesById}
+          className={className}
+          captionPlainText={resolvePlain('caption')}
+        />
+      );
 
     case 'paywall':
       return (

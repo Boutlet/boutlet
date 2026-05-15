@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
+import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce } from '~/lib/utils';
 
@@ -15,6 +16,7 @@ import {
   type MeasuredBlockMeta,
   mergeBlockWeights,
 } from './utils/post-document-clamp';
+import { normalizePostI18nLocale } from './utils/post-document-i18n';
 import { removeTrailingEmptyParagraph } from './utils/post-remove-trailing-empty';
 import { buildRenderUnits, flattenBlocksForClamp } from './utils/post-render-units';
 
@@ -33,6 +35,7 @@ function isClampMeasureTarget(block: any) {
 
 export default function PostDocumentRenderer({
   document,
+  i18nByBlockId,
   filesById,
   codeHtmlsById,
   paywallsByKey,
@@ -51,6 +54,8 @@ export default function PostDocumentRenderer({
   paidPreviewClassName,
 }: PostDocumentRendererProps) {
   const { t } = useRootLoaderData();
+  const [lang] = useLanguage();
+  const i18nLocale = useMemo(() => normalizePostI18nLocale(lang), [lang]);
 
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -148,6 +153,8 @@ export default function PostDocumentRenderer({
     codeHtmlsById,
     paywallsByKey,
     imageMaxHeight,
+    i18nByBlockId,
+    i18nLocale,
   ]);
 
   const clampResult = useMemo(() => {
@@ -220,6 +227,8 @@ export default function PostDocumentRenderer({
             onRefreshFile={onRefreshFile}
             className={className}
             paidPreviewClassName={paidPreviewClassName}
+            i18nByBlockId={i18nByBlockId}
+            i18nLocale={i18nLocale}
           />
         </div>
       );
@@ -241,6 +250,8 @@ export default function PostDocumentRenderer({
         onRefreshFile={onRefreshFile}
         className={className}
         paidPreviewClassName={paidPreviewClassName}
+        i18nByBlockId={i18nByBlockId}
+        i18nLocale={i18nLocale}
       />
     );
   };
@@ -323,6 +334,8 @@ export default function PostDocumentRenderer({
                       onRefreshFile={onRefreshFile}
                       className={className}
                       paidPreviewClassName={paidPreviewClassName}
+                      i18nByBlockId={i18nByBlockId}
+                      i18nLocale={i18nLocale}
                     />
                   </div>
                 );
@@ -366,6 +379,8 @@ export default function PostDocumentRenderer({
                           onRefreshFile={onRefreshFile}
                           className={className}
                           paidPreviewClassName={paidPreviewClassName}
+                          i18nByBlockId={i18nByBlockId}
+                          i18nLocale={i18nLocale}
                         />
                       </div>
                     ))}

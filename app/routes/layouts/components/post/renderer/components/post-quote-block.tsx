@@ -6,15 +6,17 @@ import { PostInlineRenderer } from './post-inline-renderer';
 export function PostQuoteBlock({
   block,
   className,
+  plainText,
 }: {
   block: QuoteBlock;
   className?: string;
+  plainText?: string | null;
 }) {
   return (
     <blockquote
       className={cn('border-l-4 border-border pl-4 text-foreground/70', className)}
     >
-      <PostInlineRenderer nodes={block.content} />
+      <PostInlineRenderer nodes={block.content} plainText={plainText} />
       {block.cite && (
         <cite className="mt-2 block text-sm opacity-70">— {block.cite}</cite>
       )}

@@ -11,6 +11,7 @@ import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
+import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 interface Props {
@@ -129,6 +130,9 @@ export default function PostDetailsContent({ padding, className }: Props) {
           <PostDocumentRenderer
             key={post.id}
             document={post.document.structure}
+            i18nByBlockId={
+              post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
+            }
             filesById={filesById}
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}

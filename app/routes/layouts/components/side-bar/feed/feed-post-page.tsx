@@ -2,8 +2,10 @@ import { IoArrowBackOutline } from 'react-icons/io5';
 
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
+import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import FeedHeader from './components/feed-header';
@@ -18,6 +20,7 @@ interface Props {
 
 export default function FeedPostPage({ scrollRef, scrolled, className }: Props) {
   const { t } = useRootLoaderData();
+  const [language] = useLanguage();
   const { post, setPost } = useFeedStore();
   const [, setQueries] = useQueries<{ post?: string }>();
   const handleBack = () => {
@@ -28,6 +31,14 @@ export default function FeedPostPage({ scrollRef, scrolled, className }: Props) 
     });
     setPost(null);
   };
+
+  const headerTitle = post
+    ? resolveLocalizedPostTitle({
+        i18n: post.i18n,
+        fallbackTitle: post.title,
+        lang: language,
+      })
+    : null;
 
   return (
     <div className={className}>
@@ -48,15 +59,15 @@ export default function FeedPostPage({ scrollRef, scrolled, className }: Props) 
           </Tooltip>
         </div>
         {/* 가운데 */}
-        {post.title && (
+        {headerTitle ? (
           <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 overflow-hidden text-start">
             <div className="min-w-0">
               <h1 className="max-h-8.5 max-w-55 truncate text-xs tracking-tight text-muted-foreground @md:max-w-60 @lg:max-w-72 @xl:max-w-88 @2xl:max-w-md @3xl:max-w-lg">
-                {post.title}
+                {headerTitle}
               </h1>
             </div>
           </div>
-        )}
+        ) : null}
         {/* 우측 */}
         <PostMore post={post} variant="header" iconClassName="size-4.5" />
       </FeedHeader>

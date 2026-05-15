@@ -87,11 +87,11 @@ const CryptoResearchItem = ({
   className,
 }: CryptoResearchItemProps) => {
   const title = useMemo(() => {
-    // if (language === 'en') return item.titleEn || item.title;
-    // if (language === 'ko') return item.titleKo || item.title;
-    // if (language === 'ja') return item.titleJa || item.title;
+    if (language === 'en') return item.i18n?.title?.en || item.title;
+    if (language === 'ko') return item.i18n?.title?.ko || item.title;
+    if (language === 'ja') return item.i18n?.title?.ja || item.title;
     return item.title;
-  }, [item]);
+  }, [item, language]);
 
   return (
     <Button
@@ -103,8 +103,8 @@ const CryptoResearchItem = ({
       )}
     >
       <div className="w-full">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] leading-3 text-muted-foreground">
+        <div className="flex w-full items-center justify-between gap-2">
+          <p className="shrink-0 text-[12px] leading-3 text-muted-foreground">
             {getTimeAgo(item.publishedAt, language)}
           </p>
         </div>

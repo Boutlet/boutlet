@@ -7,9 +7,11 @@ import { PostInlineRenderer } from './post-inline-renderer';
 export function PostParagraphBlock({
   block,
   className,
+  plainText,
 }: {
   block: ParagraphBlock;
   className?: string;
+  plainText?: string | null;
 }) {
   return (
     <p
@@ -19,7 +21,7 @@ export function PostParagraphBlock({
         className,
       )}
     >
-      <PostInlineRenderer nodes={block.content} />
+      <PostInlineRenderer nodes={block.content} plainText={plainText} />
     </p>
   );
 }

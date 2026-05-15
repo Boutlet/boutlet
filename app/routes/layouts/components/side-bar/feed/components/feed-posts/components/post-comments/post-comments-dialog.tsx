@@ -19,6 +19,7 @@ import { getTimeAgo } from '~/lib/date';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type {
+  PostDocumentI18nByBlockId,
   RenderCodeHtmlsById,
   RenderFilesById,
   RenderLockedPaywallsByKey,
@@ -428,6 +429,9 @@ export default function PostCommentsDialog({
                   <PostDocumentRenderer
                     key={post.id}
                     document={post.document.structure}
+                    i18nByBlockId={
+                      post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
+                    }
                     filesById={filesById}
                     codeHtmlsById={codeHtmlsById}
                     paywallsByKey={paywallsByKey}

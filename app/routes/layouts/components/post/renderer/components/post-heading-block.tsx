@@ -9,9 +9,11 @@ import { PostInlineRenderer } from './post-inline-renderer';
 export function PostHeadingBlock({
   block,
   className,
+  plainText,
 }: {
   block: HeadingBlock;
   className?: string;
+  plainText?: string | null;
 }) {
   const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
 
@@ -29,7 +31,7 @@ export function PostHeadingBlock({
       id={block.anchorId || block.id}
       className={cn(sizeClassMap[block.level], getTextAlignClass(block.props), className)}
     >
-      <PostInlineRenderer nodes={block.content} />
+      <PostInlineRenderer nodes={block.content} plainText={plainText} />
     </Tag>
   );
 }

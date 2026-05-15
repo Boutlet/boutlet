@@ -113,6 +113,7 @@ export function PostImageBlock({
   maxHeight,
   fitWithinMaxHeight = false,
   className,
+  captionPlainText,
 }: {
   block: ImageBlock;
   filesById?: RenderFilesById;
@@ -121,6 +122,7 @@ export function PostImageBlock({
   maxHeight?: number;
   fitWithinMaxHeight?: boolean;
   className?: string;
+  captionPlainText?: string | null;
 }) {
   const { t } = useRootLoaderData();
   const file = filesById?.[block.fileId];
@@ -272,9 +274,9 @@ export function PostImageBlock({
         </div>
 
         {/* 이미지 캡션 */}
-        {block.caption?.length ? (
+        {block.caption?.length || captionPlainText?.trim() ? (
           <figcaption className="mt-1.5 text-center text-[13px] text-muted-foreground">
-            <PostInlineRenderer nodes={block.caption} />
+            <PostInlineRenderer nodes={block.caption} plainText={captionPlainText} />
           </figcaption>
         ) : null}
       </div>

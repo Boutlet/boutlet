@@ -39,7 +39,7 @@ function textStyleToClassName(node: Extract<InlineNode, { type: 'text' }>): stri
   });
 }
 
-function renderTextWithLineBreaks(text: string): ReactNode {
+export function renderInlinePlainTextWithLineBreaks(text: string): ReactNode {
   const parts = text.split('\n');
   return parts.map((part, index) => (
     <span key={index}>
@@ -52,7 +52,7 @@ function renderTextWithLineBreaks(text: string): ReactNode {
 function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
   switch (node.type) {
     case 'text': {
-      let content: ReactNode = renderTextWithLineBreaks(node.text);
+      let content: ReactNode = renderInlinePlainTextWithLineBreaks(node.text);
 
       if (node.marks?.code) {
         content = (
@@ -107,11 +107,22 @@ function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
 
 export function PostInlineRenderer({
   nodes,
+  plainText,
   className,
 }: {
   nodes?: InlineNode[];
+  plainText?: string | null;
   className?: string;
 }) {
+  const trimmed = typeof plainText === 'string' ? plainText.trim() : '';
+  if (trimmed.length > 0) {
+    return (
+      <span className={cn(className)}>
+        {renderInlinePlainTextWithLineBreaks(trimmed)}
+      </span>
+    );
+  }
+
   if (!nodes?.length) return null;
 
   return (

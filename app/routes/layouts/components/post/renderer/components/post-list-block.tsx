@@ -1,15 +1,26 @@
 import type { ListBlock, ListItem } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 
+import type {
+  PostDocumentI18nByBlockId,
+  PostI18nLocale,
+} from '../types/post-renderer.types';
+import { readBlockI18nText } from '../utils/post-document-i18n';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 function ListItems({
   items,
   kind,
+  blockId,
+  i18nByBlockId,
+  i18nLocale,
   depth = 0,
 }: {
   items: ListItem[];
   kind: ListBlock['kind'];
+  blockId: string;
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  i18nLocale?: PostI18nLocale | null;
   depth?: number;
 }) {
   const Wrapper = kind === 'ordered' ? 'ol' : 'ul';
@@ -26,28 +37,47 @@ function ListItems({
             : 'list-none',
       )}
     >
-      {items.map((item) => (
-        <li key={item.id} className="leading-7">
-          {kind === 'check' ? (
-            <label className="flex items-start gap-2">
-              <input type="checkbox" checked={!!item.checked} readOnly className="mt-1" />
-              <span className={cn(item.checked && 'line-through opacity-70')}>
-                <PostInlineRenderer nodes={item.content} />
-              </span>
-            </label>
-          ) : (
-            <span>
-              <PostInlineRenderer nodes={item.content} />
-            </span>
-          )}
+      {items.map((item) => {
+        const itemPlain =
+          i18nLocale && i18nByBlockId
+            ? readBlockI18nText(i18nByBlockId, blockId, `item:${item.id}`, i18nLocale)
+            : undefined;
 
-          {item.children?.length ? (
-            <div className="mt-1">
-              <ListItems items={item.children} kind={kind} depth={depth + 1} />
-            </div>
-          ) : null}
-        </li>
-      ))}
+        return (
+          <li key={item.id} className="leading-7">
+            {kind === 'check' ? (
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={!!item.checked}
+                  readOnly
+                  className="mt-1"
+                />
+                <span className={cn(item.checked && 'line-through opacity-70')}>
+                  <PostInlineRenderer nodes={item.content} plainText={itemPlain} />
+                </span>
+              </label>
+            ) : (
+              <span>
+                <PostInlineRenderer nodes={item.content} plainText={itemPlain} />
+              </span>
+            )}
+
+            {item.children?.length ? (
+              <div className="mt-1">
+                <ListItems
+                  items={item.children}
+                  kind={kind}
+                  blockId={blockId}
+                  i18nByBlockId={i18nByBlockId}
+                  i18nLocale={i18nLocale}
+                  depth={depth + 1}
+                />
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
     </Wrapper>
   );
 }
@@ -55,13 +85,23 @@ function ListItems({
 export function PostListBlock({
   block,
   className,
+  i18nByBlockId,
+  i18nLocale,
 }: {
   block: ListBlock;
   className?: string;
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  i18nLocale?: PostI18nLocale | null;
 }) {
   return (
     <div className={cn('my-2', className)}>
-      <ListItems items={block.items} kind={block.kind} />
+      <ListItems
+        items={block.items}
+        kind={block.kind}
+        blockId={block.id}
+        i18nByBlockId={i18nByBlockId}
+        i18nLocale={i18nLocale}
+      />
     </div>
   );
 }

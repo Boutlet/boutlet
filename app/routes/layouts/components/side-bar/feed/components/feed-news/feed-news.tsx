@@ -104,7 +104,7 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
           item={item}
           language={language}
           onClick={handleClick}
-          className="cursor-pointer rounded-none border-0 border-t border-b t:rounded-xl t:border!"
+          className="cursor-pointer rounded-none border-0 py-6 t:rounded-xl t:border!"
         />
       ))}
       {(isLoading || !newsList) && <FeedNewsSkeleton />}
@@ -167,7 +167,7 @@ export const FeedNewsItem = ({
         <div
           className={cn(
             'shrink-0 overflow-hidden rounded-md',
-            'h-14 w-12 @sm:h-15 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
+            'h-12 w-12 @sm:h-13 @sm:w-13 @xl:h-14 @xl:w-14 @2xl:h-15 @2xl:w-15',
           )}
         >
           <PreviewCard>

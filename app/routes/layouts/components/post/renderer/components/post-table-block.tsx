@@ -3,6 +3,11 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { TableBlock, TableCell } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 
+import type {
+  PostDocumentI18nByBlockId,
+  PostI18nLocale,
+} from '../types/post-renderer.types';
+import { readBlockI18nText } from '../utils/post-document-i18n';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 const MIN_COLUMN_WIDTH = 80;
@@ -86,11 +91,15 @@ export function PostTableBlock({
   className,
   clampEnabled = false,
   clampMaxHeight = DEFAULT_CLAMP_MAX_HEIGHT,
+  i18nByBlockId,
+  i18nLocale,
 }: {
   block: TableBlock;
   className?: string;
   clampEnabled?: boolean;
   clampMaxHeight?: number;
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  i18nLocale?: PostI18nLocale | null;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
@@ -125,7 +134,7 @@ export function PostTableBlock({
     return () => {
       resizeObserver.disconnect();
     };
-  }, [clampEnabled, clampMaxHeight, block]);
+  }, [clampEnabled, clampMaxHeight, block, i18nByBlockId, i18nLocale]);
 
   // Clamp이 적용되어야 하는 상황은 clampEnabled가 true이면서 실제로 overflow가 발생하는 경우
   const shouldClamp = clampEnabled && isOverflowing;
@@ -199,22 +208,30 @@ export function PostTableBlock({
           <tbody>
             {block.rows.map((row, rowIndex) => (
               <tr key={rowIndex}>
-                {row.cells.map((cell, cellIndex) => (
-                  <td
-                    key={cellIndex}
-                    colSpan={cell.props?.colspan ?? 1}
-                    rowSpan={cell.props?.rowspan ?? 1}
-                    style={{ minWidth: `${getColumnMinWidth(block, cellIndex)}px` }}
-                    className={cn(
-                      'border border-border px-2 py-2 align-top wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
-                      getCellTextAlignClass(cell),
-                      getCellTextColorClass(cell),
-                      getCellBackgroundColorClass(cell),
-                    )}
-                  >
-                    <PostInlineRenderer nodes={cell.content} />
-                  </td>
-                ))}
+                {row.cells.map((cell, cellIndex) => {
+                  const cellKey = `row:${rowIndex}:cell:${cellIndex}`;
+                  const cellPlain =
+                    i18nLocale && i18nByBlockId
+                      ? readBlockI18nText(i18nByBlockId, block.id, cellKey, i18nLocale)
+                      : undefined;
+
+                  return (
+                    <td
+                      key={cellIndex}
+                      colSpan={cell.props?.colspan ?? 1}
+                      rowSpan={cell.props?.rowspan ?? 1}
+                      style={{ minWidth: `${getColumnMinWidth(block, cellIndex)}px` }}
+                      className={cn(
+                        'border border-border px-2 py-2 align-top wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
+                        getCellTextAlignClass(cell),
+                        getCellTextColorClass(cell),
+                        getCellBackgroundColorClass(cell),
+                      )}
+                    >
+                      <PostInlineRenderer nodes={cell.content} plainText={cellPlain} />
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>

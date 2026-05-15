@@ -38,6 +38,8 @@ model Channel {
   lang                 PostLang             @default(UNKNOWN)
   langDetails          Json?
   i18n                 Json?
+  lastEditedAt         DateTime?            @db.Timestamptz(6)
+  lastLocalizedAt      DateTime?            @db.Timestamptz(6)
   avatars              Avatar[]             @relation("ChannelAvatars")
   events               ChannelEvent[]
   followers            ChannelFollow[]

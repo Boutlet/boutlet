@@ -1,10 +1,10 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 
 /* eslint-disable jsx-a11y/click-events-have-key-events */
+import { useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import { CgProfile } from 'react-icons/cg';
 
-import type { Language } from '~/common/config';
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
@@ -14,6 +14,8 @@ import useQueries from '~/hooks/use-queries';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
+import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import type { PostCluster } from '../chart';
@@ -64,13 +66,23 @@ export default function PostAvatarPreview({ cluster, close, className }: Props) 
 
 interface FeedPostItemProps {
   post: SafePost;
-  language: Language;
+  language: string;
   onClick: (post: SafePost) => void;
   className?: string;
 }
 
 const PostItem = ({ post, language, onClick, className }: FeedPostItemProps) => {
   const { filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } = useFeedStore();
+
+  const title = useMemo(
+    () =>
+      resolveLocalizedPostTitle({
+        i18n: post.i18n,
+        fallbackTitle: post.title,
+        lang: language,
+      }),
+    [post.i18n, post.title, language],
+  );
 
   const avatarRenderCache = post.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
@@ -140,14 +152,15 @@ const PostItem = ({ post, language, onClick, className }: FeedPostItemProps) => 
           'h-auto gap-2',
         )}
       >
-        {post.title && (
-          <h2 className="line-clamp-2 text-base font-semibold">{post.title}</h2>
-        )}
-        {!post.title && (
+        {title && <h2 className="line-clamp-2 text-base font-semibold">{title}</h2>}
+        {!title && (
           <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
             <PostDocumentRenderer
               key={post.id}
               document={post.document.structure}
+              i18nByBlockId={
+                post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
+              }
               filesById={filesById}
               codeHtmlsById={codeHtmlsById}
               paywallsByKey={paywallsByKey}

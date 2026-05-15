@@ -7,6 +7,12 @@ import type {
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 
 import type { ClampBlockWeights } from '../utils/post-document-clamp';
+import type {
+  PostDocumentI18nByBlockId,
+  PostI18nLocale,
+} from '../utils/post-document-i18n';
+
+export type { PostDocumentI18nByBlockId, PostI18nLocale };
 
 export interface RenderFileVariant {
   key?: string | null;
@@ -88,10 +94,13 @@ export interface PostBlockRendererProps {
   onRefreshFile?: (fileId: string) => Promise<void> | void;
   className?: string;
   paidPreviewClassName?: string;
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  i18nLocale?: PostI18nLocale | null;
 }
 
 export interface PostDocumentRendererProps {
   document: PostDocumentV1;
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
   filesById?: RenderFilesById;
   codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;
