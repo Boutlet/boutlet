@@ -1,11 +1,23 @@
-import { XIcon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
+import {
+  arrayMove,
+  horizontalListSortingStrategy,
+  SortableContext,
+} from '@dnd-kit/sortable';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import FeedThin from '~/components/svg/feed-thin.svg?react';
 import PenPost from '~/components/svg/pen-post.svg?react';
-import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -19,6 +31,7 @@ import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news/feed-news';
 import FeedPosts from './components/feed-posts/feed-posts';
 import NewPosts from './components/new-posts';
+import SortableFeedChannelTab from './components/sortable-feed-channel-tab';
 
 interface Props {
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -29,6 +42,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
   const { t, user } = useRootLoaderData();
   const {
     feedChannels,
+    setFeedChannels,
     removeFeedChannel,
     feedTab,
     setFeedTab,
@@ -87,6 +101,68 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
     });
   }, [feedTab]);
 
+  const channelSortableIds = useMemo(
+    () => feedChannels.map((channel) => channel.id),
+    [feedChannels],
+  );
+
+  const lockedFeedScrollTopRef = useRef<number | null>(null);
+
+  const lockFeedScroll = () => {
+    const viewport = scrollRef.current;
+    if (!viewport) return;
+    lockedFeedScrollTopRef.current = viewport.scrollTop;
+    viewport.style.overflowY = 'hidden';
+  };
+
+  const unlockFeedScroll = () => {
+    const viewport = scrollRef.current;
+    if (viewport) viewport.style.overflowY = '';
+    lockedFeedScrollTopRef.current = null;
+  };
+
+  const enforceFeedScrollLock = () => {
+    const viewport = scrollRef.current;
+    const lockedTop = lockedFeedScrollTopRef.current;
+    if (!viewport || lockedTop === null) return;
+    if (viewport.scrollTop !== lockedTop) {
+      viewport.scrollTop = lockedTop;
+    }
+  };
+
+  const reorderSensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 6 },
+    }),
+  );
+
+  const handleChannelDragStart = () => {
+    lockFeedScroll();
+  };
+
+  const handleChannelDragMove = () => {
+    enforceFeedScrollLock();
+  };
+
+  const handleChannelDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    enforceFeedScrollLock();
+    unlockFeedScroll();
+
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = channelSortableIds.indexOf(String(active.id));
+    const newIndex = channelSortableIds.indexOf(String(over.id));
+    if (oldIndex < 0 || newIndex < 0) return;
+
+    setFeedChannels(arrayMove(feedChannels, oldIndex, newIndex), true);
+  };
+
+  const handleChannelDragCancel = () => {
+    enforceFeedScrollLock();
+    unlockFeedScroll();
+  };
+
   return (
     <Tabs
       value={feedTab}
@@ -108,68 +184,47 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
             className="h-12 w-full"
             containerClassName="min-w-max items-center gap-1"
           >
-            <TabsList
-              className="h-12 w-max min-w-max shrink-0 flex-nowrap p-0"
-              indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+            <DndContext
+              sensors={reorderSensors}
+              collisionDetection={closestCenter}
+              autoScroll={false}
+              onDragStart={handleChannelDragStart}
+              onDragMove={handleChannelDragMove}
+              onDragEnd={handleChannelDragEnd}
+              onDragCancel={handleChannelDragCancel}
+              modifiers={[restrictToHorizontalAxis]}
             >
-              <TabsTrigger
-                value={FEED}
-                className="h-12 shrink-0 px-2 data-active:text-primary dark:data-active:text-primary/80"
+              <TabsList
+                className="h-12 w-max min-w-max shrink-0 flex-nowrap p-0"
+                indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
               >
-                <div className="flex items-center gap-1.5">
-                  <FeedThin className="size-5" />
-                  {t.sideBar.feed.tabs.feed}
-                </div>
-              </TabsTrigger>
-
-              {feedChannels?.map((channel) => (
                 <TabsTrigger
-                  key={channel.id}
-                  value={channel.slug}
+                  value={FEED}
                   className="h-12 shrink-0 px-2 data-active:text-primary dark:data-active:text-primary/80"
                 >
-                  <div className="flex max-w-40 min-w-30 items-center">
-                    {channel.currentAvatar?.renderCache && (
-                      <Avatar
-                        src={
-                          (channel.currentAvatar?.renderCache as any)?.derivatives?.sm
-                            ?.url ||
-                          (channel.currentAvatar?.renderCache as any)?.original?.url
-                        }
-                        fallback={
-                          (channel.currentAvatar?.renderCache as any)?.original
-                            ?.blurhash ? (
-                            <AvatarBlurhash
-                              hash={
-                                (channel.currentAvatar.renderCache as any).original
-                                  .blurhash
-                              }
-                            />
-                          ) : (
-                            channel.name.substring(0, 2)
-                          )
-                        }
-                        className="mr-2 size-5 rounded-md"
-                      />
-                    )}
-                    <span className="grow truncate text-left">
-                      {channel.i18n?.name?.[language] || channel.name}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon-xs-fit"
-                      className="ml-1.5 text-muted-foreground"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemoveChannel(channel.id, channel.slug);
-                      }}
-                    >
-                      <XIcon className="size-3.25" />
-                    </Button>
+                  <div className="flex items-center gap-1.5">
+                    <FeedThin className="size-5" />
+                    {t.sideBar.feed.tabs.feed}
                   </div>
                 </TabsTrigger>
-              ))}
-            </TabsList>
+
+                {channelSortableIds.length > 0 && (
+                  <SortableContext
+                    items={channelSortableIds}
+                    strategy={horizontalListSortingStrategy}
+                  >
+                    {feedChannels.map((channel) => (
+                      <SortableFeedChannelTab
+                        key={channel.id}
+                        channel={channel}
+                        language={language}
+                        onRemove={handleRemoveChannel}
+                      />
+                    ))}
+                  </SortableContext>
+                )}
+              </TabsList>
+            </DndContext>
 
             <FeedChannelSheet />
           </DragScroll>

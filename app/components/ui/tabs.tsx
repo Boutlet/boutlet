@@ -65,9 +65,13 @@ function TabsList({
   );
 }
 
-function TabsTrigger({ className, ...props }: React.ComponentProps<typeof BaseTabs.Tab>) {
+const TabsTrigger = React.forwardRef<
+  React.ComponentRef<typeof BaseTabs.Tab>,
+  React.ComponentPropsWithoutRef<typeof BaseTabs.Tab>
+>(function TabsTrigger({ className, ...props }, ref) {
   return (
     <BaseTabs.Tab
+      ref={ref}
       data-slot="tabs-trigger"
       className={cn(
         "[&_svg:not([class*='size-'])] z-1 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-sm text-nowrap whitespace-nowrap text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -76,7 +80,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof BaseTa
       {...props}
     />
   );
-}
+});
 
 function TabIndicator({
   className,

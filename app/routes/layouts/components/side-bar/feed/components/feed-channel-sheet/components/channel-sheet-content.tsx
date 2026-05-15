@@ -1,7 +1,7 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
 
 import { CHANNEL_TOPIC_CATEGORY_MAP } from '~/common/channel';
-import type { ChannelPreview } from '~/common/types/data.types';
+import type { ChannelData } from '~/common/types/data.types';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
@@ -34,7 +34,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   const debounced = useDebounce(text, 300);
   const [selectedGroup, setSelectedGroup] = useState<string>(ALL);
   const [categories, setCategories] = useState<string[]>([]);
-  const [channels, setChannels] = useState<ChannelPreview[]>([]);
+  const [channels, setChannels] = useState<ChannelData[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
 
   // 채널 리스트 패칭
@@ -139,7 +139,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   }, [debounced]);
 
   const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
-  const handleClickChannel = (channel: ChannelPreview) => {
+  const handleClickChannel = (channel: ChannelData) => {
     if (!feedChannels.some((c) => c.slug === channel.slug)) {
       addFeedChannel(channel);
     }
