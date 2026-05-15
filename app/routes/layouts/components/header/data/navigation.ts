@@ -12,20 +12,20 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
     name: 'data-hub',
     children: [
       {
-        name: 'erc8004',
-        to: '/data-hub/erc8004',
-        query: {
-          orderBy: 'platform-score',
-        },
-        desc: 'erc8004Desc',
-      },
-      {
         name: 'crypto',
         to: '/data-hub/crypto',
         query: {
           orderBy: 'volume',
         },
         desc: 'cryptoDesc',
+      },
+      {
+        name: 'erc8004',
+        to: '/data-hub/erc8004',
+        query: {
+          orderBy: 'platform-score',
+        },
+        desc: 'erc8004Desc',
       },
       {
         name: 'collections',

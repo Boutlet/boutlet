@@ -2,14 +2,14 @@ import { type ActionFunctionArgs } from 'react-router';
 
 import { MethodNotAllowedException } from '~/.server/lib/exceptions';
 import { handleServerError, toJson, validateJsonData } from '~/.server/lib/utils';
-import { type CryptoTicker, cryptoTickerSchema } from '~/.server/schemas/cookie';
+import { type CryptoTickerSchema, cryptoTickerSchema } from '~/.server/schemas/cookie';
 import { cryptoTickerCookie } from '~/.server/services/cookies/cookie.service';
 
 export const cryptoTickerAction = async ({ request }: ActionFunctionArgs) => {
   try {
     switch (request.method) {
       case 'POST': {
-        const { exchanges, bookmarks } = await validateJsonData<CryptoTicker>(
+        const { exchanges, bookmarks } = await validateJsonData<CryptoTickerSchema>(
           request,
           cryptoTickerSchema,
         );

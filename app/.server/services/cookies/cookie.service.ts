@@ -151,7 +151,7 @@ interface CryptoTickerCookieValue {
 
 export const cryptoTickerCookie = async (request: Request) => {
   const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.cryptoTickerV1_1;
+  const signedValue = cookies.cryptoTicker;
   let value: CryptoTickerCookieValue | null = null;
   if (signedValue) {
     value = JSON.parse(verifySignedCookie(signedValue, env('SESSION_SECRET')));
