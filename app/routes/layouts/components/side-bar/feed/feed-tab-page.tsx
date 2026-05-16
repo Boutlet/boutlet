@@ -2,13 +2,10 @@ import { useCallback, useEffect } from 'react';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
-import PenPost from '~/components/svg/pen-post.svg?react';
-import { Button } from '~/components/ui/button';
 import { Tabs } from '~/components/ui/tabs';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
 
+import FeedChannelSheet from './components/feed-channel-sheet/feed-channel-sheet';
 import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news/feed-news';
 import FeedPosts from './components/feed-posts/feed-posts';
@@ -21,7 +18,6 @@ interface Props {
 }
 
 export default function FeedTabPage({ scrollRef, scrolled }: Props) {
-  const { t, user } = useRootLoaderData();
   const {
     removeFeedChannel,
     feedChannels,
@@ -32,13 +28,6 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
     setNewPostsCount,
     setChannelNewPostsCount,
   } = useFeedStore();
-  const { setLoginOpen, setWritePostOpen } = useSideBarStore();
-
-  // * 피드 작성 다이얼로그
-  const handleNoteDialogOpen = () => {
-    if (!user) return setLoginOpen(true);
-    setWritePostOpen(true);
-  };
 
   // * 탭 채널 제거
   const handleRemoveChannel = useCallback(
@@ -103,21 +92,14 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
         data-feed-header="true"
       >
         {/* 탭 리스트 */}
-        <div className="min-w-0 flex-1 overflow-hidden">
+        <div className="min-w-0 overflow-hidden">
           <FeedTabList scrollRef={scrollRef} onRemoveChannel={handleRemoveChannel} />
         </div>
 
-        {/* 우측 기능 버튼 */}
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            variant="ghost"
-            onClick={handleNoteDialogOpen}
-            className="gap-1.75 px-3 text-sm tracking-tight text-foreground/90 hover:bg-primary/5 hover:text-primary"
-          >
-            <PenPost />
-            {t.sideBar.feed.post.postButton}
-          </Button>
-        </div>
+        {/* 채널 추가 버튼 */}
+        <FeedChannelSheet />
+
+        {/* 새 포스트 알림 */}
         {displayNewPostsCount && (
           <NewPosts
             count={displayNewPostsCount}

@@ -8,9 +8,9 @@ import { safeFetch } from '~/lib/fetch';
 import { cn, formatQuery } from '~/lib/utils';
 import { useAgentStore } from '~/stores/use-agent-store';
 
-import FadeInMarkDown from '../../../ai/components/fade-in-mark-down';
 import AgentPromptHeader from '../agent-prompt-header';
 import ChatPrompt from './components/chat-prompt';
+import FadeInMarkDown from './components/fade-in-markdown';
 
 export default function AgentChat() {
   const store = useAgentStore();

@@ -214,7 +214,11 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
           </div>
           {/* 아바타 */}
           <div className="shrink-0">
-            <DragScroll showScrollbar={false} className="py-1">
+            <DragScroll
+              showScrollbar={false}
+              className="py-1"
+              containerClassName="gap-3.5"
+            >
               {/* 프로필 아바타 추가 */}
               <Tooltip>
                 <TooltipTrigger
@@ -406,6 +410,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                 type="button"
                 size="lg"
                 variant="outline"
+                className="text-sm!"
                 onClick={() => onOpenChange(false)}
               >
                 {t.words.cancel}
@@ -414,6 +419,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                 type="submit"
                 size="lg"
                 variant="primary"
+                className="text-sm!"
                 disabled={isUploading || isCompleting || isSubmitting}
               >
                 {isSubmitting && <Loader className="animate-spin" />}

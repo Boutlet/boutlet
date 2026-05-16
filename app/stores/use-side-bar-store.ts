@@ -58,6 +58,10 @@ interface SideBarStore {
   setEditPostOpen: (value: boolean) => void;
   editPostData: PostEditDataResponse | null;
   setEditPostData: (editData: PostEditDataResponse | null) => void;
+
+  // 채널 다이얼로그
+  channelOpen: boolean;
+  setChannelOpen: (value: boolean) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -97,4 +101,8 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
   setEditPostOpen: (value) => set({ editPostOpen: value }),
   editPostData: null,
   setEditPostData: (editData) => set({ editPostData: editData }),
+
+  // 채널 다이얼로그
+  channelOpen: false,
+  setChannelOpen: (value) => set({ channelOpen: value }),
 }));

@@ -51,9 +51,7 @@ export default function ChannelItem({ channel, onClick }: Props) {
             </p>
             <p className="text-xs leading-none text-muted-foreground/80">
               {isNews
-                ? interpolate(t.sideBar.feed.tabSheet.newNews, {
-                    count: toComma(channel.recentPostCount),
-                  })
+                ? t.sideBar.feed.tabSheet.newsChannel
                 : interpolate(t.sideBar.feed.tabSheet.newPosts, {
                     count: toComma(channel.recentPostCount),
                   })}

@@ -23,7 +23,6 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
 
-import FeedChannelSheet from '../feed-channel-sheet/feed-channel-sheet';
 import FeedChannelTab from './feed-channel-tab';
 import SortableFeedChannelTab from './sortable-feed-channel-tab';
 
@@ -194,8 +193,6 @@ export default function FeedTabList({
           {tabsList}
         </DndContext>
       )}
-
-      <FeedChannelSheet />
     </DragScroll>
   );
 }

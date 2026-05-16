@@ -2,14 +2,18 @@ import { AnimatePresence, motion } from 'motion/react';
 import { memo } from 'react';
 import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
 
-import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
-import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
+// import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
+// import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
+import AddSquare from '~/components/svg/add-square.svg?react';
 import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
 import Message from '~/components/svg/feed.svg?react';
 import MessageFill from '~/components/svg/feed-fill.svg?react';
+// import LazyImage from '~/components/ui/lazy-image';
+import PenPost from '~/components/svg/pen-post.svg?react';
+import { Button } from '~/components/ui/button';
 import { Kbd } from '~/components/ui/kbd';
-import LazyImage from '~/components/ui/lazy-image';
+import { Separator } from '~/components/ui/separator';
 import {
   SideTab,
   SideTabIndicator,
@@ -29,10 +33,14 @@ import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { useAgentStore } from '~/stores/use-agent-store';
-import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
+// import { useAgentStore } from '~/stores/use-agent-store';
+import {
+  SideBarPosition,
+  SideBarTab,
+  useSideBarStore,
+} from '~/stores/use-side-bar-store';
 
-import Agent from './agent/agent';
+// import Agent from './agent/agent';
 import Alerts from './alerts/alerts';
 import Feed from './feed/feed';
 
@@ -57,8 +65,19 @@ export default memo(function SideBar({
   onResize,
   alerts,
 }: Props) {
-  const { t } = useRootLoaderData();
-  const agentStore = useAgentStore();
+  const { t, user } = useRootLoaderData();
+  // const agentStore = useAgentStore();
+
+  const { setLoginOpen, setWritePostOpen, setChannelOpen } = useSideBarStore();
+
+  const handleNoteDialogOpen = () => {
+    if (!user) return setLoginOpen(true);
+    setWritePostOpen(true);
+  };
+  const handleChannelDialogOpen = () => {
+    if (!user) return setLoginOpen(true);
+    setChannelOpen(true);
+  };
 
   return (
     <section
@@ -92,9 +111,9 @@ export default memo(function SideBar({
                 <SideTabPanel value={SideBarTab.FEED} className="p-0">
                   <Feed />
                 </SideTabPanel>
-                <SideTabPanel value={SideBarTab.AI} className="p-0">
+                {/* <SideTabPanel value={SideBarTab.AI} className="p-0">
                   <Agent />
-                </SideTabPanel>
+                </SideTabPanel> */}
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
                   <Alerts alerts={alerts} />
                 </SideTabPanel>
@@ -106,7 +125,6 @@ export default memo(function SideBar({
           )}
         </div>
 
-        {/* 탭 리스트 */}
         <div
           className={cn(
             'z-60 flex h-full flex-col items-center justify-between bg-background',
@@ -116,30 +134,34 @@ export default memo(function SideBar({
             },
           )}
         >
-          <SideTabList className="mx-2 my-4">
-            <TooltipProvider delay={200}>
-              <Tooltip>
-                <TooltipTrigger
-                  onClick={() => onTabChange(SideBarTab.FEED)}
-                  render={(props) => (
-                    <SideTab value={SideBarTab.FEED} {...props}>
-                      {tab === SideBarTab.FEED ? (
-                        <MessageFill className="h-6 w-6 p-px pb-0 text-foreground" />
-                      ) : (
-                        <Message className="h-6 w-6 p-px pb-0" />
-                      )}
-                    </SideTab>
-                  )}
-                />
-                <TooltipContent
-                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
-                  className="flex items-center gap-2"
-                >
-                  <b className="text-base font-semibold">{t.sideBar.feed.tooltip}</b>
-                  <Kbd>F2</Kbd>
-                </TooltipContent>
-              </Tooltip>
-              <Tooltip>
+          <div className="flex flex-col items-center justify-center gap-2">
+            {/* 탭 리스트 */}
+            <SideTabList className="mx-2 my-4">
+              <TooltipProvider delay={200}>
+                {/* 피드 탭 */}
+                <Tooltip>
+                  <TooltipTrigger
+                    onClick={() => onTabChange(SideBarTab.FEED)}
+                    render={(props) => (
+                      <SideTab value={SideBarTab.FEED} {...props}>
+                        {tab === SideBarTab.FEED ? (
+                          <MessageFill className="h-6 w-6 p-px pb-0 text-foreground" />
+                        ) : (
+                          <Message className="h-6 w-6 p-px pb-0" />
+                        )}
+                      </SideTab>
+                    )}
+                  />
+                  <TooltipContent
+                    side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                    className="flex items-center gap-2"
+                  >
+                    <b className="text-base font-semibold">{t.sideBar.feed.tooltip}</b>
+                    <Kbd>F2</Kbd>
+                  </TooltipContent>
+                </Tooltip>
+
+                {/* <Tooltip>
                 <TooltipTrigger
                   onClick={() => onTabChange(SideBarTab.AI)}
                   render={(props) => (
@@ -169,22 +191,22 @@ export default memo(function SideBar({
                       ? agentStore.agent.name
                       : t.sideBar.ai.tooltip}
                   </b>
-                  {/* <Kbd>␣</Kbd> */}
                   <Kbd>F3</Kbd>
                 </TooltipContent>
-              </Tooltip>
+              </Tooltip> */}
 
-              <Tooltip>
-                <TooltipTrigger
-                  onClick={() => onTabChange(SideBarTab.ALERT)}
-                  render={(props) => (
-                    <SideTab value={SideBarTab.ALERT} className="relative" {...props}>
-                      {tab === SideBarTab.ALERT ? (
-                        <BellFill className="h-6 w-6 p-px text-foreground" />
-                      ) : (
-                        <Bell className="h-6 w-6 p-px" />
-                      )}
-                      {/* <div className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info p-0.5">
+                {/* 알림 탭 */}
+                <Tooltip>
+                  <TooltipTrigger
+                    onClick={() => onTabChange(SideBarTab.ALERT)}
+                    render={(props) => (
+                      <SideTab value={SideBarTab.ALERT} className="relative" {...props}>
+                        {tab === SideBarTab.ALERT ? (
+                          <BellFill className="h-6 w-6 p-px text-foreground" />
+                        ) : (
+                          <Bell className="h-6 w-6 p-px" />
+                        )}
+                        {/* <div className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info p-0.5">
                         {alerts.unreadNotificationsCount > 0 && (
                           <div className="text-center text-[10px] leading-2.5 tracking-tight text-info-foreground">
                             {alerts.unreadNotificationsCount > 100
@@ -193,25 +215,80 @@ export default memo(function SideBar({
                           </div>
                         )}
                       </div> */}
-                      <div className="absolute top-1.25 right-1.25">
-                        {alerts.unreadNotificationsCount > 0 && (
-                          <span className="flex size-1.75 rounded-full bg-brand" />
-                        )}
-                      </div>
-                    </SideTab>
-                  )}
-                />
-                <TooltipContent
-                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
-                  className="flex items-center gap-2"
-                >
-                  <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
-                  <Kbd>F4</Kbd>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <SideTabIndicator />
-          </SideTabList>
+                        <div className="absolute top-1.25 right-1.25">
+                          {alerts.unreadNotificationsCount > 0 && (
+                            <span className="flex size-1.75 rounded-full bg-brand" />
+                          )}
+                        </div>
+                      </SideTab>
+                    )}
+                  />
+                  <TooltipContent
+                    side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                    className="flex items-center gap-2"
+                  >
+                    <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
+                    <Kbd>F4</Kbd>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <SideTabIndicator />
+            </SideTabList>
+
+            <div className="mb-1 w-full px-3">
+              <Separator className="w-full" />
+            </div>
+
+            {/* 사이드바 도구 */}
+            <div className="flex flex-col items-center justify-center gap-2">
+              <TooltipProvider delay={200}>
+                {/* 포스트 작성 */}
+                <Tooltip>
+                  <TooltipTrigger
+                    render={(props) => (
+                      <Button
+                        {...props}
+                        variant="ghost"
+                        onClick={handleNoteDialogOpen}
+                        className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
+                      >
+                        <PenPost className="size-5.5" />
+                      </Button>
+                    )}
+                  />
+                  <TooltipContent
+                    side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                    className="text-sm font-medium"
+                  >
+                    {t.sideBar.tools.writePost}
+                  </TooltipContent>
+                </Tooltip>
+
+                {/* 채널 추가 */}
+                <Tooltip>
+                  <TooltipTrigger
+                    render={(props) => (
+                      <Button
+                        {...props}
+                        variant="ghost"
+                        onClick={handleChannelDialogOpen}
+                        className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
+                      >
+                        <AddSquare className="size-5" />
+                      </Button>
+                    )}
+                  />
+                  <TooltipContent
+                    side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                    className="text-sm font-medium"
+                  >
+                    {t.sideBar.tools.addNewChannel}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          </div>
+          <div />
 
           {/* 툴바 이동 */}
           <ToggleGroup className="mb-4" defaultValue={[position]} multiple={false}>

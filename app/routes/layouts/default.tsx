@@ -17,6 +17,7 @@ import useStream from '~/hooks/use-stream/use-stream';
 import { cn } from '~/lib/utils';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
+import ChannelDialog from './components/channel/channel-dialog';
 import Header from './components/header/header';
 import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
@@ -97,6 +98,8 @@ export default function DefaultLayout() {
     setEditPostOpen,
     editPostData,
     setEditPostData,
+    channelOpen,
+    setChannelOpen,
   } = sideBar;
   const { containerRef, isResizing, width, handleMouseDown } = useResizable(storedWidth, {
     min: MIN_PANEL_WIDTH,
@@ -313,6 +316,13 @@ export default function DefaultLayout() {
             }}
           />
         </PostEditorDialog>
+
+        {/* 채널 다이얼로그 */}
+        <ChannelDialog
+          open={channelOpen}
+          onOpenChange={setChannelOpen}
+          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+        />
       </div>
     </>
   );

@@ -1,0 +1,122 @@
+import { useMemo } from 'react';
+
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
+import { Button } from '~/components/ui/button';
+import { cn } from '~/lib/utils';
+import { ChannelCreateStep, useChannelStore } from '~/stores/use-channel-store';
+
+import ChannelCreateForm from './components/channel-create-form';
+import ChannelCreateMembers from './components/channel-create-members';
+import ChannelCreateStepProgress from './components/channel-create-step';
+import ChannelCreateTopic from './components/channel-create-topic';
+
+interface Props {
+  className?: string;
+}
+
+export default function ChannelCreate({ className }: Props) {
+  const { setDialogPage, createStep, setCreateStep } = useChannelStore();
+
+  const heading = useMemo(() => {
+    switch (createStep) {
+      case ChannelCreateStep.TOPIC:
+        return '어떤 주제의 채널을 만드시나요?';
+      case ChannelCreateStep.FORM:
+        return '채널 설정';
+      case ChannelCreateStep.MEMBERS:
+        return '채널 멤버 초대';
+    }
+  }, [createStep]);
+
+  const handleNextStep = () => {
+    if (createStep === ChannelCreateStep.MEMBERS) return;
+    switch (createStep) {
+      case ChannelCreateStep.TOPIC:
+        setCreateStep(ChannelCreateStep.FORM);
+        break;
+      case ChannelCreateStep.FORM:
+        setCreateStep(ChannelCreateStep.MEMBERS);
+        break;
+    }
+  };
+
+  const handlePreviousStep = () => {
+    if (createStep === ChannelCreateStep.TOPIC) return;
+    switch (createStep) {
+      case ChannelCreateStep.FORM:
+        setCreateStep(ChannelCreateStep.TOPIC);
+        break;
+      case ChannelCreateStep.MEMBERS:
+        setCreateStep(ChannelCreateStep.FORM);
+        break;
+    }
+  };
+
+  return (
+    <div className={cn('flex h-full flex-col gap-4', className)}>
+      <div className="flex flex-1 flex-col gap-8">
+        {/* Step Header */}
+        <div className="flex justify-between gap-4">
+          <SmoothFadeIn
+            replayKey={createStep}
+            offsetX={24}
+            skipInitialAnimation
+            className="pt-1"
+          >
+            <h1 className="text-xl font-medium">{heading}</h1>
+          </SmoothFadeIn>
+          <div className="flex w-fit flex-col gap-2.5 pt-1 pr-24">
+            <p className="text-xs text-muted-foreground/90">채널 생성</p>
+            <ChannelCreateStepProgress />
+          </div>
+        </div>
+
+        {/* Step Content */}
+        <SmoothFadeIn
+          replayKey={createStep}
+          offsetX={36}
+          skipInitialAnimation
+          className=""
+        >
+          {createStep === ChannelCreateStep.TOPIC && <ChannelCreateTopic />}
+          {createStep === ChannelCreateStep.FORM && <ChannelCreateForm />}
+          {createStep === ChannelCreateStep.MEMBERS && <ChannelCreateMembers />}
+        </SmoothFadeIn>
+      </div>
+
+      {/* Step Footer */}
+      <div className="flex justify-between">
+        <div>
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full text-sm!"
+            onClick={() => setDialogPage('search')}
+          >
+            취소
+          </Button>
+        </div>
+        <div className="flex gap-2.5">
+          {createStep !== ChannelCreateStep.TOPIC && (
+            <Button
+              variant="outline"
+              size="lg"
+              className="text-sm!"
+              onClick={handlePreviousStep}
+            >
+              이전
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            size="lg"
+            className="text-sm!"
+            onClick={handleNextStep}
+          >
+            다음
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

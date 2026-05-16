@@ -7,7 +7,7 @@ export enum AgentTool {
   GEN_CONTENT = 'gen-content',
 }
 
-// * Feed Store
+// * Agent Store
 export interface AgentStore {
   agent: Erc8004Agent | null;
   setAgent: (agent: Erc8004Agent | null) => void;
