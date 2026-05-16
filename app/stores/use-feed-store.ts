@@ -192,12 +192,19 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   // 피드 탭 채널 리스트
   feedChannels: [],
   setFeedChannels: (value, fetch = false) => {
-    set({ feedChannels: value });
+    const uniqueFeedChannels = value.filter(
+      (channel, index, self) => index === self.findIndex((t) => t.id === channel.id),
+    );
+    set({ feedChannels: uniqueFeedChannels });
     if (fetch) {
-      debouncedFetchSideBar({ feedChannels: value.map((channel) => channel.slug) });
+      debouncedFetchSideBar({
+        feedChannels: uniqueFeedChannels.map((channel) => channel.slug),
+      });
     }
   },
   addFeedChannel: (value, select = true, fetch = true) => {
+    const alreadyExists = get().feedChannels.some((channel) => channel.id === value.id);
+    if (alreadyExists) return;
     set((state) => ({
       feedChannels: [...state.feedChannels, value],
     }));

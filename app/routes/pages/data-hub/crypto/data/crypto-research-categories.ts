@@ -50,12 +50,12 @@ export const CryptoResearchPostCategoryLabels = {
   },
   [CryptoResearchPostCategory.POLICY_INSIGHT]: {
     en: 'Policy Insight',
-    ko: '정책 인사이트',
-    ja: 'ポリシーインサイト',
+    ko: '정책 분석',
+    ja: 'ポリシー分析',
   },
   [CryptoResearchPostCategory.SECURITY_INSIGHT]: {
     en: 'Security Insight',
-    ko: '보안 인사이트',
+    ko: '보안 이슈',
     ja: 'セキュリティインサイト',
   },
   [CryptoResearchPostCategory.ECOSYSTEM_SHIFT]: {
@@ -75,8 +75,8 @@ export const CryptoResearchPostCategoryLabels = {
   },
   [CryptoResearchPostCategory.ONCHAIN_INSIGHT]: {
     en: 'Onchain Insight',
-    ko: '온체인 분석',
-    ja: 'オンチェーン分析',
+    ko: '온체인 인사이트',
+    ja: 'オンチェーンインサイト',
   },
   [CryptoResearchPostCategory.SENTIMENT_CHECK]: {
     en: 'Sentiment Check',
