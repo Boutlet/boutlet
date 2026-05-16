@@ -14,6 +14,10 @@ import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
+import {
+  CryptoResearchPostCategoryDefaultLabel,
+  CryptoResearchPostCategoryLabels,
+} from '../../../data/crypto-research-categories';
 import useCryptoLoaderData from '../../../hooks/use-crypto-loader-data';
 
 interface CryptoResearchesProps {
@@ -104,6 +108,11 @@ const CryptoResearchItem = ({
     >
       <div className="w-full">
         <div className="flex w-full items-center justify-between gap-2">
+          <p className="shrink-0 text-[12px] leading-3 text-muted-foreground">
+            {item.categories[0]
+              ? CryptoResearchPostCategoryLabels[item.categories[0]]?.[language]
+              : CryptoResearchPostCategoryDefaultLabel[language]}
+          </p>
           <p className="shrink-0 text-[12px] leading-3 text-muted-foreground">
             {getTimeAgo(item.publishedAt, language)}
           </p>
