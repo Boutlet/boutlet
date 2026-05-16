@@ -2,9 +2,11 @@ import { useMemo } from 'react';
 
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Button } from '~/components/ui/button';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { ChannelCreateStep, useChannelStore } from '~/stores/use-channel-store';
 
+import ChannelCreateCategory from './components/channel-create-category';
 import ChannelCreateForm from './components/channel-create-form';
 import ChannelCreateMembers from './components/channel-create-members';
 import ChannelCreateStepProgress from './components/channel-create-step';
@@ -15,12 +17,16 @@ interface Props {
 }
 
 export default function ChannelCreate({ className }: Props) {
-  const { setDialogPage, createStep, setCreateStep } = useChannelStore();
+  const { t } = useRootLoaderData();
+  const { setDialogPage, createStep, setCreateStep, selectedTopic, selectedCategories } =
+    useChannelStore();
 
   const heading = useMemo(() => {
     switch (createStep) {
       case ChannelCreateStep.TOPIC:
         return '어떤 주제의 채널을 만드시나요?';
+      case ChannelCreateStep.CATEGORY:
+        return '세부 카테고리를 선택하세요';
       case ChannelCreateStep.FORM:
         return '채널 설정';
       case ChannelCreateStep.MEMBERS:
@@ -32,6 +38,9 @@ export default function ChannelCreate({ className }: Props) {
     if (createStep === ChannelCreateStep.MEMBERS) return;
     switch (createStep) {
       case ChannelCreateStep.TOPIC:
+        setCreateStep(ChannelCreateStep.CATEGORY);
+        break;
+      case ChannelCreateStep.CATEGORY:
         setCreateStep(ChannelCreateStep.FORM);
         break;
       case ChannelCreateStep.FORM:
@@ -43,14 +52,26 @@ export default function ChannelCreate({ className }: Props) {
   const handlePreviousStep = () => {
     if (createStep === ChannelCreateStep.TOPIC) return;
     switch (createStep) {
-      case ChannelCreateStep.FORM:
+      case ChannelCreateStep.CATEGORY:
         setCreateStep(ChannelCreateStep.TOPIC);
+        break;
+      case ChannelCreateStep.FORM:
+        setCreateStep(ChannelCreateStep.CATEGORY);
         break;
       case ChannelCreateStep.MEMBERS:
         setCreateStep(ChannelCreateStep.FORM);
         break;
     }
   };
+
+  const disabledNext = useMemo(() => {
+    switch (createStep) {
+      case ChannelCreateStep.TOPIC:
+        return !selectedTopic;
+      case ChannelCreateStep.CATEGORY:
+        return selectedCategories.length === 0;
+    }
+  }, [createStep, selectedTopic, selectedCategories]);
 
   return (
     <div className={cn('flex h-full flex-col gap-4', className)}>
@@ -79,6 +100,7 @@ export default function ChannelCreate({ className }: Props) {
           className=""
         >
           {createStep === ChannelCreateStep.TOPIC && <ChannelCreateTopic />}
+          {createStep === ChannelCreateStep.CATEGORY && <ChannelCreateCategory />}
           {createStep === ChannelCreateStep.FORM && <ChannelCreateForm />}
           {createStep === ChannelCreateStep.MEMBERS && <ChannelCreateMembers />}
         </SmoothFadeIn>
@@ -104,7 +126,7 @@ export default function ChannelCreate({ className }: Props) {
               className="text-sm!"
               onClick={handlePreviousStep}
             >
-              이전
+              {t.words.previous}
             </Button>
           )}
           <Button
@@ -112,8 +134,9 @@ export default function ChannelCreate({ className }: Props) {
             size="lg"
             className="text-sm!"
             onClick={handleNextStep}
+            disabled={disabledNext}
           >
-            다음
+            {t.words.next}
           </Button>
         </div>
       </div>

@@ -1,7 +1,50 @@
+import { ChannelTopic } from '~/common/channel';
+import { Button } from '~/components/ui/button';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { cn } from '~/lib/utils';
+import { useChannelStore } from '~/stores/use-channel-store';
+
+import { CHANNEL_TOPIC_EMOJI_MAP } from '../data/channel-topic-emoji';
+
 export default function ChannelCreateTopic() {
   return (
-    <div>
-      <h1>Channel Create Topic</h1>
-    </div>
+    <section className="mt-4">
+      <h2 className="text-[15px] text-foreground/60">주제와 관련된 토픽을 선택하세요.</h2>
+      <div className="mt-3 flex flex-wrap gap-3">
+        {Object.values(ChannelTopic).map((topic) => (
+          <ChannelCreateTopicItem key={topic} topic={topic} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ChannelCreateTopicItem({ topic }: { topic: ChannelTopic }) {
+  const { t } = useRootLoaderData();
+  const { selectedTopic, setSelectedTopic, setSelectedCategories } = useChannelStore();
+  const handleClick = () => {
+    if (selectedTopic === topic) return;
+    setSelectedTopic(topic);
+    setSelectedCategories([]);
+  };
+
+  return (
+    <Button
+      key={topic}
+      variant="outline"
+      size="md"
+      className={cn(
+        'h-16 flex-col items-start justify-center gap-1! hover:bg-primary/5',
+        {
+          'bg-primary/5 ring-2 ring-primary/50': selectedTopic === topic,
+        },
+      )}
+      onClick={handleClick}
+    >
+      <h3 className="text-sm font-medium">{`${CHANNEL_TOPIC_EMOJI_MAP[topic]} ${t.channel.topics[topic]}`}</h3>
+      <p className="text-xs font-normal text-foreground/60">
+        {t.channel.topicDescriptions[topic]}
+      </p>
+    </Button>
   );
 }

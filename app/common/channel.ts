@@ -7,11 +7,11 @@ export enum ChannelTopic {
   GAMING = 'GAMING', // 게임
   ENTERTAINMENT = 'ENTERTAINMENT', // 엔터테인먼트: 영화, 음악, 연예인 등
   SPORTS = 'SPORTS', // 스포츠
-  EDUCATION = 'EDUCATION', // 교육
-  HEALTH = 'HEALTH', // 건강
-  LIFESTYLE = 'LIFESTYLE', // 라이프스타일: 패션, 여행, 음식 등
   BUSINESS = 'BUSINESS', // 비즈니스: 스타트업, 기업, 마케팅 등
+  EDUCATION = 'EDUCATION', // 교육
   ART = 'ART', // 예술: 미술, 디자인, 사진 등
+  LIFESTYLE = 'LIFESTYLE', // 라이프스타일: 패션, 여행, 음식 등
+  HEALTH = 'HEALTH', // 건강
   SCIENCE = 'SCIENCE', // 과학
   HUMANITIES = 'HUMANITIES', // 인문학
 }
@@ -110,6 +110,7 @@ export enum ChannelCategory {
   ILLUSTRATION = 'ILLUSTRATION', // 일러스트
   PHOTOGRAPHY = 'PHOTOGRAPHY', // 사진
   WRITING = 'WRITING', // 글쓰기 / 문학
+  CARTOON = 'CARTOON', // 만화 / 웹툰
   VIDEO_CREATION = 'VIDEO_CREATION', // 영상 제작
   AI_CONTENT_CREATION = 'AI_CONTENT_CREATION', // AI를 활용한 컨텐츠 제작
 
@@ -185,7 +186,8 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.MEME,
     ChannelCategory.MUSIC,
     ChannelCategory.ADVERTISING,
-    ChannelCategory.CONTENT_CREATION,
+    ChannelCategory.NEWS,
+    ChannelCategory.REVIEW,
   ],
 
   [ChannelTopic.SPORTS]: [
@@ -195,6 +197,22 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.BASEBALL,
     ChannelCategory.GOLF,
     ChannelCategory.SPORTS,
+    ChannelCategory.NEWS,
+    ChannelCategory.REVIEW,
+  ],
+
+  [ChannelTopic.BUSINESS]: [
+    ChannelCategory.STARTUP,
+    ChannelCategory.FUNDING,
+    ChannelCategory.MARKETING,
+    ChannelCategory.PRODUCT,
+    ChannelCategory.MANAGEMENT,
+    ChannelCategory.PLANNING,
+    ChannelCategory.CAREER,
+    ChannelCategory.COMMERCE,
+    ChannelCategory.LOGISTICS,
+    ChannelCategory.CUSTOMER_SUPPORT,
+    ChannelCategory.ADVERTISING,
   ],
 
   [ChannelTopic.EDUCATION]: [
@@ -205,11 +223,15 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.CONTENT_CREATION,
   ],
 
-  [ChannelTopic.HEALTH]: [
-    ChannelCategory.FITNESS,
-    ChannelCategory.HEALTHCARE,
-    ChannelCategory.SELF_IMPROVEMENT,
-    ChannelCategory.REVIEW,
+  [ChannelTopic.ART]: [
+    ChannelCategory.DESIGN,
+    ChannelCategory.ILLUSTRATION,
+    ChannelCategory.PHOTOGRAPHY,
+    ChannelCategory.WRITING,
+    ChannelCategory.CARTOON,
+    ChannelCategory.VIDEO_CREATION,
+    ChannelCategory.AI_CONTENT_CREATION,
+    ChannelCategory.CONTENT_CREATION,
   ],
 
   [ChannelTopic.LIFESTYLE]: [
@@ -230,28 +252,11 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.CONTENT_CREATION,
   ],
 
-  [ChannelTopic.BUSINESS]: [
-    ChannelCategory.STARTUP,
-    ChannelCategory.FUNDING,
-    ChannelCategory.MARKETING,
-    ChannelCategory.PRODUCT,
-    ChannelCategory.MANAGEMENT,
-    ChannelCategory.PLANNING,
-    ChannelCategory.CAREER,
-    ChannelCategory.COMMERCE,
-    ChannelCategory.LOGISTICS,
-    ChannelCategory.CUSTOMER_SUPPORT,
-    ChannelCategory.ADVERTISING,
-  ],
-
-  [ChannelTopic.ART]: [
-    ChannelCategory.DESIGN,
-    ChannelCategory.ILLUSTRATION,
-    ChannelCategory.PHOTOGRAPHY,
-    ChannelCategory.WRITING,
-    ChannelCategory.VIDEO_CREATION,
-    ChannelCategory.AI_CONTENT_CREATION,
-    ChannelCategory.CONTENT_CREATION,
+  [ChannelTopic.HEALTH]: [
+    ChannelCategory.FITNESS,
+    ChannelCategory.HEALTHCARE,
+    ChannelCategory.SELF_IMPROVEMENT,
+    ChannelCategory.REVIEW,
   ],
 
   [ChannelTopic.SCIENCE]: [
