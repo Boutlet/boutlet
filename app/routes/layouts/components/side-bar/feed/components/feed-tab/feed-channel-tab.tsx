@@ -5,6 +5,7 @@ import type { ChannelData } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { TabsTrigger } from '~/components/ui/tabs';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 
 interface Props {
@@ -30,6 +31,8 @@ export default function FeedChannelTab({
   dragHandleProps,
   isDragging,
 }: Props) {
+  const isDesktop = useDesktopQuery();
+
   const content = useMemo(
     () => (
       <>
@@ -54,7 +57,12 @@ export default function FeedChannelTab({
         <span className="grow truncate text-left">
           {channel.i18n?.name?.[language] || channel.name}
         </span>
-        <aside className="top-1/2 right-0 translate-y-[-50%]">
+        <aside
+          className={cn(
+            'right-0',
+            isDesktop ? 'top-1/2 translate-y-[-50%]' : 'ml-1 pr-1',
+          )}
+        >
           <Button
             variant="ghost"
             size="icon"
@@ -71,7 +79,7 @@ export default function FeedChannelTab({
         </aside>
       </>
     ),
-    [channel, language, onRemove],
+    [channel, language, onRemove, isDesktop],
   );
 
   return (
@@ -80,7 +88,8 @@ export default function FeedChannelTab({
       style={style}
       value={channel.slug}
       className={cn(
-        'hover-visible-aside relative h-12 shrink-0 pr-0 pl-1.25 data-active:text-primary @sm:pl-2.25 @md:pl-2.75 @lg:pl-3.25 dark:data-active:text-primary/80',
+        'relative h-12 shrink-0 pr-0 pl-1.25 data-active:text-primary @sm:pl-2.25 @md:pl-2.75 @lg:pl-3.25 dark:data-active:text-primary/80',
+        isDesktop && 'hover-visible-aside',
         isDragging && 'z-10 opacity-50',
         className,
       )}
