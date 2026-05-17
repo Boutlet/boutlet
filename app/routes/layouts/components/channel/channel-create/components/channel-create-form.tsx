@@ -160,8 +160,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
     return (
       <section className="">
         <h2 className="text-[15px] text-foreground/60">
-          채널의 대표 이미지를 등록하고 이름과 설명을 입력하세요. 나중에 수정할 수
-          있습니다.
+          {t.channel.create.descriptions.form}
         </h2>
         <form
           className="flex shrink-0 grow flex-col"
@@ -205,7 +204,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
                   </div>
                 )}
               />
-              <TooltipContent side="right">채널 아바타 등록</TooltipContent>
+              <TooltipContent side="right">{t.channel.create.form.avatar}</TooltipContent>
             </Tooltip>
           </div>
 
@@ -231,7 +230,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
                   dirty={isDirty}
                 >
                   <FieldLabel htmlFor={name} className="text-[15px]">
-                    채널 이름
+                    {t.channel.create.form.name}
                     <span className="ml-1.5 text-destructive">*</span>
                   </FieldLabel>
                   <FieldInput
@@ -308,7 +307,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
                   dirty={isDirty}
                 >
                   <FieldLabel htmlFor={name} className="text-[15px]">
-                    설명
+                    {t.channel.create.form.description}
                   </FieldLabel>
                   <FieldTextarea
                     id={name}

@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { CHANNEL_TOPIC_CATEGORY_MAP, ChannelCategory } from '~/common/channel';
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn } from '~/lib/utils';
+import { cn, interpolate } from '~/lib/utils';
 import { useChannelStore } from '~/stores/use-channel-store';
 
 import { CHANNEL_TOPIC_EMOJI_MAP } from '../data/channel-topic-emoji';
@@ -19,7 +19,9 @@ export default function ChannelCreateCategory() {
   return (
     <section className="mt-6">
       <h2 className="text-[15px] text-foreground/60">
-        {`${CHANNEL_TOPIC_EMOJI_MAP[selectedTopic]} ${t.channel.topics[selectedTopic]} 토픽과 관련된 카테고리를 선택하세요. 카테고리는 최대 3개까지 선택할 수 있습니다.`}
+        {interpolate(t.channel.create.descriptions.category, {
+          topic: `${CHANNEL_TOPIC_EMOJI_MAP[selectedTopic]} ${t.channel.topics[selectedTopic]}`,
+        })}
       </h2>
       <div className="mt-4 flex flex-wrap gap-3">
         {categories.map((category) => (

@@ -45,15 +45,15 @@ export default function ChannelCreate({ className }: Props) {
   const heading = useMemo(() => {
     switch (createStep) {
       case ChannelCreateStep.TOPIC:
-        return '어떤 주제의 채널을 만드시나요?';
+        return t.channel.create.headings.topic;
       case ChannelCreateStep.CATEGORY:
-        return '세부 카테고리를 선택하세요';
+        return t.channel.create.headings.category;
       case ChannelCreateStep.FORM:
-        return '채널 정보를 입력하세요';
+        return t.channel.create.headings.form;
       case ChannelCreateStep.POLICY:
-        return '공개 여부와 권한을 설정하세요';
+        return t.channel.create.headings.policy;
     }
-  }, [createStep]);
+  }, [createStep, t.channel.create.headings]);
 
   // * 채널 생성
   const toast = useToast();
@@ -159,7 +159,7 @@ export default function ChannelCreate({ className }: Props) {
             <h1 className="text-xl font-medium">{heading}</h1>
           </SmoothFadeIn>
           <div className="flex w-fit flex-col gap-2.5 pt-1 pr-24">
-            <p className="text-xs text-muted-foreground/90">채널 생성</p>
+            <p className="text-xs text-muted-foreground/90">{t.channel.create.title}</p>
             <ChannelCreateStepProgress />
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function ChannelCreate({ className }: Props) {
           <Button
             variant="outline"
             size="lg"
-            className="w-full text-sm!"
+            className="w-26 text-sm!"
             onClick={() => setDialogPage('search')}
           >
             {t.words.cancel}
@@ -195,7 +195,7 @@ export default function ChannelCreate({ className }: Props) {
             <Button
               variant="outline"
               size="lg"
-              className="text-sm!"
+              className="w-26 text-sm!"
               onClick={handlePreviousStep}
             >
               {t.words.previous}
@@ -204,7 +204,7 @@ export default function ChannelCreate({ className }: Props) {
           <Button
             variant="primary"
             size="lg"
-            className="text-sm!"
+            className="w-26 text-sm!"
             onClick={handleNextStep}
             disabled={disabledNext || isCreating}
           >

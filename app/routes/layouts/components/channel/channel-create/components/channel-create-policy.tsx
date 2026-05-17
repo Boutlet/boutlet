@@ -1,8 +1,10 @@
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useChannelStore } from '~/stores/use-channel-store';
 
 export default function ChannelCreatePolicy() {
+  const { t } = useRootLoaderData();
   const {
     channelVisibility,
     setChannelVisibility,
@@ -15,13 +17,15 @@ export default function ChannelCreatePolicy() {
   return (
     <section className="">
       <h2 className="text-[15px] text-foreground/60">
-        채널의 포스트 공개 여부와 권한을 설정하세요. 나중에 변경할 수 있습니다.
+        {t.channel.create.descriptions.policy}
       </h2>
 
       <div className="mt-6">
         {/* 포스트 공개 여부 */}
         <div>
-          <p className="text-[15px] font-medium text-foreground/90">공개 여부</p>
+          <p className="text-[15px] font-medium text-foreground/90">
+            {t.channel.create.policy.visibility.label}
+          </p>
           <RadioGroup
             aria-labelledby="radio-group-plan"
             className="mt-2 grid grid-cols-2 gap-4"
@@ -30,14 +34,14 @@ export default function ChannelCreatePolicy() {
           >
             <ChannelPolicyRadioItem
               value="PUBLIC"
-              label="공개"
-              description="누구나 채널 포스트를 볼 수 있습니다."
+              label={t.channel.create.policy.visibility.PUBLIC.label}
+              description={t.channel.create.policy.visibility.PUBLIC.description}
               isChecked={channelVisibility === 'PUBLIC'}
             />
             <ChannelPolicyRadioItem
               value="PRIVATE"
-              label="비공개"
-              description="가입된 멤버만 채널 포스트를 볼 수 있습니다."
+              label={t.channel.create.policy.visibility.PRIVATE.label}
+              description={t.channel.create.policy.visibility.PRIVATE.description}
               isChecked={channelVisibility === 'PRIVATE'}
             />
           </RadioGroup>
@@ -45,7 +49,9 @@ export default function ChannelCreatePolicy() {
 
         {/* 포스트 작성 권한 */}
         <div className="mt-8">
-          <p className="text-[15px] font-medium text-foreground/90">작성 권한</p>
+          <p className="text-[15px] font-medium text-foreground/90">
+            {t.channel.create.policy.posting.label}
+          </p>
           <RadioGroup
             aria-labelledby="radio-group-plan"
             className="mt-2 grid grid-cols-2 gap-4"
@@ -54,14 +60,14 @@ export default function ChannelCreatePolicy() {
           >
             <ChannelPolicyRadioItem
               value="MEMBERS_ONLY"
-              label="가입 멤버"
-              description="가입하면 채널 포스트를 작성할 수 있습니다."
+              label={t.channel.create.policy.posting.MEMBERS_ONLY.label}
+              description={t.channel.create.policy.posting.MEMBERS_ONLY.description}
               isChecked={channelPostingPolicy === 'MEMBERS_ONLY'}
             />
             <ChannelPolicyRadioItem
               value="MODERATORS_ONLY"
-              label="모더레이터"
-              description="권한 있는 멤버만 채널 포스트를 작성할 수 있습니다."
+              label={t.channel.create.policy.posting.MODERATORS_ONLY.label}
+              description={t.channel.create.policy.posting.MODERATORS_ONLY.description}
               isChecked={channelPostingPolicy === 'MODERATORS_ONLY'}
             />
           </RadioGroup>
@@ -69,7 +75,9 @@ export default function ChannelCreatePolicy() {
 
         {/* 채널 가입 방식 */}
         <div className="mt-8">
-          <p className="text-[15px] font-medium text-foreground/90">가입 방식</p>
+          <p className="text-[15px] font-medium text-foreground/90">
+            {t.channel.create.policy.join.label}
+          </p>
           <RadioGroup
             aria-labelledby="radio-group-plan"
             className="mt-2 grid grid-cols-2 gap-4"
@@ -78,14 +86,14 @@ export default function ChannelCreatePolicy() {
           >
             <ChannelPolicyRadioItem
               value="OPEN"
-              label="바로 가입"
-              description="누구나 즉시 가입할 수 있습니다."
+              label={t.channel.create.policy.join.OPEN.label}
+              description={t.channel.create.policy.join.OPEN.description}
               isChecked={channelJoinPolicy === 'OPEN'}
             />
             <ChannelPolicyRadioItem
               value="APPROVAL_REQUIRED"
-              label="승인 필요"
-              description="채널 관리자의 승인이 필요합니다."
+              label={t.channel.create.policy.join.APPROVAL_REQUIRED.label}
+              description={t.channel.create.policy.join.APPROVAL_REQUIRED.description}
               isChecked={channelJoinPolicy === 'APPROVAL_REQUIRED'}
             />
           </RadioGroup>
