@@ -3,6 +3,8 @@ import { Dialog, DialogContent } from '~/components/ui/dialog';
 import { cn } from '~/lib/utils';
 import { useChannelStore } from '~/stores/use-channel-store';
 
+import LoginForm from '../header/components/user-form/login-form';
+import UserFormDialog from '../header/components/user-form/user-form-dialog';
 import ChannelCreate from './channel-create/channel-create';
 import ChannelSearch from './channel-search/channel-search';
 
@@ -13,7 +15,7 @@ interface Props {
 }
 
 export default function ChannelDialog({ open, onOpenChange, className }: Props) {
-  const { dialogPage } = useChannelStore();
+  const { dialogPage, loginOpen, setLoginOpen } = useChannelStore();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -37,6 +39,11 @@ export default function ChannelDialog({ open, onOpenChange, className }: Props) 
           {dialogPage === 'create' && <ChannelCreate />}
         </SmoothFadeIn>
       </DialogContent>
+
+      {/* 채널 다이얼로그 전용 로그인 다이얼로그 */}
+      <UserFormDialog open={loginOpen} onOpenChange={setLoginOpen}>
+        <LoginForm />
+      </UserFormDialog>
     </Dialog>
   );
 }

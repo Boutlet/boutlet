@@ -1,12 +1,13 @@
 import { create } from 'zustand';
 
 import type { ChannelCategory, ChannelTopic } from '~/common/channel';
+import type { SafeAvatar } from '~/common/types/data.types';
 
 export enum ChannelCreateStep {
   TOPIC = 'topic',
   CATEGORY = 'category',
   FORM = 'form',
-  MEMBERS = 'members',
+  POLICY = 'policy',
 }
 
 // * Channel Store
@@ -24,6 +25,18 @@ export interface ChannelStore {
   setSelectedCategories: (categories: ChannelCategory[] | null) => void;
   addSelectedCategory: (category: ChannelCategory) => void;
   removeSelectedCategory: (category: ChannelCategory) => void;
+
+  channelName: string;
+  setChannelName: (name: string) => void;
+
+  channelDescription: string;
+  setChannelDescription: (description: string) => void;
+
+  channelAvatar: SafeAvatar | null;
+  setChannelAvatar: (avatar: SafeAvatar | null) => void;
+
+  loginOpen: boolean;
+  setLoginOpen: (open: boolean) => void;
 }
 
 export const useChannelStore = create<ChannelStore>((set, _get) => ({
@@ -44,4 +57,16 @@ export const useChannelStore = create<ChannelStore>((set, _get) => ({
     set((state) => ({
       selectedCategories: state.selectedCategories.filter((c) => c !== category),
     })),
+
+  channelName: '',
+  setChannelName: (name) => set({ channelName: name }),
+
+  channelDescription: '',
+  setChannelDescription: (description) => set({ channelDescription: description }),
+
+  channelAvatar: null,
+  setChannelAvatar: (avatar) => set({ channelAvatar: avatar }),
+
+  loginOpen: false,
+  setLoginOpen: (open) => set({ loginOpen: open }),
 }));

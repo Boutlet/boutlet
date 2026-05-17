@@ -18,7 +18,7 @@ export enum ChannelTopic {
 
 export enum ChannelCategory {
   // ===== 금융 / 경제 / 크립토 =====
-  CRYPTO = 'CRYPTO', // 암호화폐 / 온체인 / Web3
+  CRYPTO = 'CRYPTO', // 암호화폐 / 온체인
   DEFI = 'DEFI', // 디파이
   NFT = 'NFT', // NFT
   RWA = 'RWA', // 실물자산 토큰화
@@ -41,6 +41,7 @@ export enum ChannelCategory {
   INFRA = 'INFRA', // 클라우드 / 인프라
   DEVELOPMENT = 'DEVELOPMENT', // 개발 일반
   HARDWARE = 'HARDWARE', // 하드웨어 / IoT
+  ELECTRONICS = 'ELECTRONICS', // 전자 공학 / 전자기기
   ROBOTICS = 'ROBOTICS', // 로봇 공학
 
   // ===== 비즈니스 =====
@@ -54,6 +55,9 @@ export enum ChannelCategory {
   COMMERCE = 'COMMERCE', // 상거래 / 이커머스
   LOGISTICS = 'LOGISTICS', // 물류 / 공급망
   CUSTOMER_SUPPORT = 'CUSTOMER_SUPPORT', // 고객 지원
+  WEB3 = 'WEB3', // Web3
+  SAAS = 'SAAS', // SaaS
+  PLATFORM = 'PLATFORM', // 플랫폼
 
   // ===== 컨텐츠 성격 =====
   NEWS = 'NEWS', // 뉴스 / 시사
@@ -98,12 +102,14 @@ export enum ChannelCategory {
   COMICS = 'COMICS', // 만화 / 웹툰
   BOOKS = 'BOOKS', // 책 / 독서
   SELF_IMPROVEMENT = 'SELF_IMPROVEMENT', // 자기개발
+  FAITH = 'FAITH', // 종교 / 신앙
   LIFESTYLE = 'LIFESTYLE', // 라이프스타일 일반
 
   // ===== 교육 =====
   LANGUAGE = 'LANGUAGE', // 언어 학습
   MATH = 'MATH', // 수학
   EDUCATION = 'EDUCATION', // 교육 일반
+  COURSE = 'COURSE', // 강의
 
   // ===== 예술 =====
   DESIGN = 'DESIGN', // 디자인
@@ -161,11 +167,13 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.BACKEND,
     ChannelCategory.FULLSTACK,
     ChannelCategory.MOBILE,
+    ChannelCategory.GAME,
     ChannelCategory.DATA,
     ChannelCategory.SECURITY,
     ChannelCategory.INFRA,
     ChannelCategory.DEVELOPMENT,
     ChannelCategory.HARDWARE,
+    ChannelCategory.ELECTRONICS,
     ChannelCategory.ROBOTICS,
     ChannelCategory.DOCUMENTATION,
   ],
@@ -211,15 +219,21 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.CAREER,
     ChannelCategory.COMMERCE,
     ChannelCategory.LOGISTICS,
+    ChannelCategory.PLATFORM,
+    ChannelCategory.WEB3,
+    ChannelCategory.AGENT,
+    ChannelCategory.SAAS,
     ChannelCategory.CUSTOMER_SUPPORT,
     ChannelCategory.ADVERTISING,
   ],
 
   [ChannelTopic.EDUCATION]: [
+    ChannelCategory.COURSE,
     ChannelCategory.LANGUAGE,
     ChannelCategory.MATH,
     ChannelCategory.EDUCATION,
     ChannelCategory.TUTORIAL,
+    ChannelCategory.DOCUMENTATION,
     ChannelCategory.CONTENT_CREATION,
   ],
 
@@ -228,6 +242,7 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.ILLUSTRATION,
     ChannelCategory.PHOTOGRAPHY,
     ChannelCategory.WRITING,
+    ChannelCategory.MUSIC,
     ChannelCategory.CARTOON,
     ChannelCategory.VIDEO_CREATION,
     ChannelCategory.AI_CONTENT_CREATION,
@@ -246,7 +261,9 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.FAMILY,
     ChannelCategory.COOKING,
     ChannelCategory.GARDENING,
+    ChannelCategory.ELECTRONICS,
     ChannelCategory.SELF_IMPROVEMENT,
+    ChannelCategory.FAITH,
     ChannelCategory.LIFESTYLE,
     ChannelCategory.REVIEW,
     ChannelCategory.CONTENT_CREATION,

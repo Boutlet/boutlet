@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Button } from '~/components/ui/button';
@@ -7,8 +7,10 @@ import { cn } from '~/lib/utils';
 import { ChannelCreateStep, useChannelStore } from '~/stores/use-channel-store';
 
 import ChannelCreateCategory from './components/channel-create-category';
-import ChannelCreateForm from './components/channel-create-form';
-import ChannelCreateMembers from './components/channel-create-members';
+import ChannelCreateForm, {
+  type ChannelCreateFormHandle,
+} from './components/channel-create-form';
+import ChannelCreatePolicy from './components/channel-create-policy';
 import ChannelCreateStepProgress from './components/channel-create-step';
 import ChannelCreateTopic from './components/channel-create-topic';
 
@@ -17,9 +19,16 @@ interface Props {
 }
 
 export default function ChannelCreate({ className }: Props) {
-  const { t } = useRootLoaderData();
-  const { setDialogPage, createStep, setCreateStep, selectedTopic, selectedCategories } =
-    useChannelStore();
+  const formRef = useRef<ChannelCreateFormHandle>(null);
+  const { t, user } = useRootLoaderData();
+  const {
+    setDialogPage,
+    createStep,
+    setCreateStep,
+    selectedTopic,
+    selectedCategories,
+    setLoginOpen,
+  } = useChannelStore();
 
   const heading = useMemo(() => {
     switch (createStep) {
@@ -28,23 +37,30 @@ export default function ChannelCreate({ className }: Props) {
       case ChannelCreateStep.CATEGORY:
         return '세부 카테고리를 선택하세요';
       case ChannelCreateStep.FORM:
-        return '채널 설정';
-      case ChannelCreateStep.MEMBERS:
+        return '채널 정보를 입력하세요';
+      case ChannelCreateStep.POLICY:
         return '채널 멤버 초대';
     }
   }, [createStep]);
 
-  const handleNextStep = () => {
-    if (createStep === ChannelCreateStep.MEMBERS) return;
+  const handleNextStep = async () => {
+    if (createStep === ChannelCreateStep.POLICY) return;
     switch (createStep) {
       case ChannelCreateStep.TOPIC:
         setCreateStep(ChannelCreateStep.CATEGORY);
         break;
       case ChannelCreateStep.CATEGORY:
+        if (!user) {
+          return setLoginOpen(true);
+        }
         setCreateStep(ChannelCreateStep.FORM);
         break;
       case ChannelCreateStep.FORM:
-        setCreateStep(ChannelCreateStep.MEMBERS);
+        if (!user) {
+          return setLoginOpen(true);
+        }
+        if (!(await formRef.current?.validate())) return;
+        setCreateStep(ChannelCreateStep.POLICY);
         break;
     }
   };
@@ -58,7 +74,7 @@ export default function ChannelCreate({ className }: Props) {
       case ChannelCreateStep.FORM:
         setCreateStep(ChannelCreateStep.CATEGORY);
         break;
-      case ChannelCreateStep.MEMBERS:
+      case ChannelCreateStep.POLICY:
         setCreateStep(ChannelCreateStep.FORM);
         break;
     }
@@ -101,8 +117,8 @@ export default function ChannelCreate({ className }: Props) {
         >
           {createStep === ChannelCreateStep.TOPIC && <ChannelCreateTopic />}
           {createStep === ChannelCreateStep.CATEGORY && <ChannelCreateCategory />}
-          {createStep === ChannelCreateStep.FORM && <ChannelCreateForm />}
-          {createStep === ChannelCreateStep.MEMBERS && <ChannelCreateMembers />}
+          {createStep === ChannelCreateStep.FORM && <ChannelCreateForm ref={formRef} />}
+          {createStep === ChannelCreateStep.POLICY && <ChannelCreatePolicy />}
         </SmoothFadeIn>
       </div>
 

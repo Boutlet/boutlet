@@ -8,9 +8,9 @@ import { CHANNEL_TOPIC_EMOJI_MAP } from '../data/channel-topic-emoji';
 
 export default function ChannelCreateTopic() {
   return (
-    <section className="mt-4">
+    <section className="mt-6">
       <h2 className="text-[15px] text-foreground/60">주제와 관련된 토픽을 선택하세요.</h2>
-      <div className="mt-3 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-3">
         {Object.values(ChannelTopic).map((topic) => (
           <ChannelCreateTopicItem key={topic} topic={topic} />
         ))}

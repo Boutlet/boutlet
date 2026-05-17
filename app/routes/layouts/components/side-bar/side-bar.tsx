@@ -75,7 +75,6 @@ export default memo(function SideBar({
     setWritePostOpen(true);
   };
   const handleChannelDialogOpen = () => {
-    if (!user) return setLoginOpen(true);
     setChannelOpen(true);
   };
 

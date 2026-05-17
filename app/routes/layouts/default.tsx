@@ -321,7 +321,7 @@ export default function DefaultLayout() {
         <ChannelDialog
           open={channelOpen}
           onOpenChange={setChannelOpen}
-          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+          className="max-h-[calc(100dvh-2rem)] min-h-155 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
         />
       </div>
     </>

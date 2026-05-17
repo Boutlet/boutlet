@@ -17,9 +17,11 @@ export default function ChannelCreateCategory() {
   }, [selectedTopic]);
 
   return (
-    <section className="mt-4">
-      <h2 className="text-[15px] text-foreground/60">{`${CHANNEL_TOPIC_EMOJI_MAP[selectedTopic]} ${t.channel.topics[selectedTopic]} 토픽과 관련된 카테고리를 선택하세요. 카테고리는 최대 3개까지 선택할 수 있습니다.`}</h2>
-      <div className="mt-3 flex flex-wrap gap-3">
+    <section className="mt-6">
+      <h2 className="text-[15px] text-foreground/60">
+        {`${CHANNEL_TOPIC_EMOJI_MAP[selectedTopic]} ${t.channel.topics[selectedTopic]} 토픽과 관련된 카테고리를 선택하세요. 카테고리는 최대 3개까지 선택할 수 있습니다.`}
+      </h2>
+      <div className="mt-4 flex flex-wrap gap-3">
         {categories.map((category) => (
           <ChannelCreateCategoryItem key={category} category={category} />
         ))}
