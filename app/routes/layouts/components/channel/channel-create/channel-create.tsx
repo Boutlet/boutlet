@@ -39,7 +39,7 @@ export default function ChannelCreate({ className }: Props) {
       case ChannelCreateStep.FORM:
         return '채널 정보를 입력하세요';
       case ChannelCreateStep.POLICY:
-        return '채널 멤버 초대';
+        return '공개 여부와 권한을 설정하세요';
     }
   }, [createStep]);
 
@@ -131,7 +131,7 @@ export default function ChannelCreate({ className }: Props) {
             className="w-full text-sm!"
             onClick={() => setDialogPage('search')}
           >
-            취소
+            {t.words.cancel}
           </Button>
         </div>
         <div className="flex gap-2.5">
@@ -152,7 +152,7 @@ export default function ChannelCreate({ className }: Props) {
             onClick={handleNextStep}
             disabled={disabledNext}
           >
-            {t.words.next}
+            {createStep === ChannelCreateStep.POLICY ? t.words.create : t.words.next}
           </Button>
         </div>
       </div>

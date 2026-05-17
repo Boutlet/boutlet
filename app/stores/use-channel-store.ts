@@ -1,3 +1,8 @@
+import type {
+  ChannelJoinPolicy,
+  ChannelPostingPolicy,
+  ChannelVisibility,
+} from '@prisma/client';
 import { create } from 'zustand';
 
 import type { ChannelCategory, ChannelTopic } from '~/common/channel';
@@ -35,6 +40,15 @@ export interface ChannelStore {
   channelAvatar: SafeAvatar | null;
   setChannelAvatar: (avatar: SafeAvatar | null) => void;
 
+  channelVisibility: ChannelVisibility;
+  setChannelVisibility: (visibility: ChannelVisibility) => void;
+
+  channelPostingPolicy: ChannelPostingPolicy;
+  setChannelPostingPolicy: (policy: ChannelPostingPolicy) => void;
+
+  channelJoinPolicy: ChannelJoinPolicy;
+  setChannelJoinPolicy: (policy: ChannelJoinPolicy) => void;
+
   loginOpen: boolean;
   setLoginOpen: (open: boolean) => void;
 }
@@ -66,6 +80,15 @@ export const useChannelStore = create<ChannelStore>((set, _get) => ({
 
   channelAvatar: null,
   setChannelAvatar: (avatar) => set({ channelAvatar: avatar }),
+
+  channelVisibility: 'PUBLIC',
+  setChannelVisibility: (visibility) => set({ channelVisibility: visibility }),
+
+  channelPostingPolicy: 'MEMBERS_ONLY',
+  setChannelPostingPolicy: (policy) => set({ channelPostingPolicy: policy }),
+
+  channelJoinPolicy: 'OPEN',
+  setChannelJoinPolicy: (policy) => set({ channelJoinPolicy: policy }),
 
   loginOpen: false,
   setLoginOpen: (open) => set({ loginOpen: open }),
