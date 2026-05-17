@@ -40,7 +40,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
       setChannelAvatar,
     } = useChannelStore();
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const { control, watch, trigger } = useForm<{
+    const { control, watch, trigger, reset } = useForm<{
       channelName: string;
       channelDescription: string;
     }>({
@@ -51,6 +51,15 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
       mode: 'onTouched',
       reValidateMode: 'onChange',
     });
+
+    useEffect(() => {
+      if (channelName === '' && channelDescription === '') {
+        reset({
+          channelName,
+          channelDescription,
+        });
+      }
+    }, [channelName, channelDescription, reset]);
 
     useImperativeHandle(ref, () => ({
       validate: async () => {
@@ -158,7 +167,6 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
           className="flex shrink-0 grow flex-col"
           onSubmit={(e) => {
             e.preventDefault();
-            // handleSubmit();
           }}
         >
           {/* 채널 아바타 */}

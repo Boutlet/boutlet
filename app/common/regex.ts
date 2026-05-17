@@ -13,5 +13,11 @@ export const USER_NAME_REGEX = /^\p{L}[\p{L}\p{N}]{1,19}$/u;
 // 유저 핸들 정규식
 export const USER_HANDLE_REGEX = /^[a-z][a-z0-9_]{2,19}$/;
 
+// 댓글 멘션 정규식
+export const COMMENT_MENTION_REGEX = /(^|[^\w])@\{([a-zA-Z0-9_]{1,32})\}/g;
+
 // 채널 이름 정규식
-export const CHANNEL_NAME_REGEX = /^\p{L}[\p{L}\p{N}]{1,19}$/u;
+export const CHANNEL_NAME_REGEX = /^\p{L}(?:[\p{L}\p{N}]| (?=[\p{L}\p{N}])){1,19}$/u;
+
+// 채널 슬러그 정규식
+export const CHANNEL_SLUG_REGEX = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u;

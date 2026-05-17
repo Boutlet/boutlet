@@ -1,10 +1,14 @@
-import { useMemo, useRef } from 'react';
+import { Loader } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn } from '~/lib/utils';
+import { useToast } from '~/hooks/use-toast';
+import { channelCreate } from '~/lib/api/channels/channel.api';
+import { cn, debounce } from '~/lib/utils';
 import { ChannelCreateStep, useChannelStore } from '~/stores/use-channel-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import ChannelCreateCategory from './components/channel-create-category';
 import ChannelCreateForm, {
@@ -27,8 +31,16 @@ export default function ChannelCreate({ className }: Props) {
     setCreateStep,
     selectedTopic,
     selectedCategories,
+    channelAvatar,
+    channelName,
+    channelDescription,
+    channelVisibility,
+    channelPostingPolicy,
+    channelJoinPolicy,
+    clear,
     setLoginOpen,
   } = useChannelStore();
+  const { setChannelOpen } = useSideBarStore();
 
   const heading = useMemo(() => {
     switch (createStep) {
@@ -43,8 +55,47 @@ export default function ChannelCreate({ className }: Props) {
     }
   }, [createStep]);
 
+  // * 채널 생성
+  const toast = useToast();
+  const [isCreating, setIsCreating] = useState(false);
+  const handleCreateChannel = debounce(async () => {
+    if (isCreating) return;
+    setIsCreating(true);
+    try {
+      const result = await channelCreate({
+        name: channelName,
+        description: channelDescription,
+        visibility: channelVisibility,
+        postingPolicy: channelPostingPolicy,
+        joinPolicy: channelJoinPolicy,
+        topic: selectedTopic,
+        categories: selectedCategories,
+        avatarId: channelAvatar?.id,
+      });
+      if (result.ok === false) {
+        throw new Error(result.data?.error?.message || 'Failed to create channel');
+      }
+      clear();
+      toast.add({
+        title: 'Channel created',
+        description: 'Channel created successfully',
+        type: 'success',
+      });
+      setChannelOpen(false);
+    } catch (error) {
+      console.error(error);
+      toast.add({
+        title: 'Failed to create channel',
+        description: error?.message || 'Failed to create channel',
+        type: 'error',
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  }, 200);
+
+  // * 다음 스텝
   const handleNextStep = async () => {
-    if (createStep === ChannelCreateStep.POLICY) return;
     switch (createStep) {
       case ChannelCreateStep.TOPIC:
         setCreateStep(ChannelCreateStep.CATEGORY);
@@ -62,9 +113,13 @@ export default function ChannelCreate({ className }: Props) {
         if (!(await formRef.current?.validate())) return;
         setCreateStep(ChannelCreateStep.POLICY);
         break;
+      case ChannelCreateStep.POLICY:
+        await handleCreateChannel();
+        break;
     }
   };
 
+  // * 이전 스텝
   const handlePreviousStep = () => {
     if (createStep === ChannelCreateStep.TOPIC) return;
     switch (createStep) {
@@ -80,6 +135,7 @@ export default function ChannelCreate({ className }: Props) {
     }
   };
 
+  // 다음 스텝 비활성화 여부
   const disabledNext = useMemo(() => {
     switch (createStep) {
       case ChannelCreateStep.TOPIC:
@@ -150,8 +206,9 @@ export default function ChannelCreate({ className }: Props) {
             size="lg"
             className="text-sm!"
             onClick={handleNextStep}
-            disabled={disabledNext}
+            disabled={disabledNext || isCreating}
           >
+            {isCreating && <Loader className="animate-spin" />}
             {createStep === ChannelCreateStep.POLICY ? t.words.create : t.words.next}
           </Button>
         </div>

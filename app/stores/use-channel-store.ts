@@ -49,6 +49,8 @@ export interface ChannelStore {
   channelJoinPolicy: ChannelJoinPolicy;
   setChannelJoinPolicy: (policy: ChannelJoinPolicy) => void;
 
+  clear: () => void;
+
   loginOpen: boolean;
   setLoginOpen: (open: boolean) => void;
 }
@@ -89,6 +91,17 @@ export const useChannelStore = create<ChannelStore>((set, _get) => ({
 
   channelJoinPolicy: 'OPEN',
   setChannelJoinPolicy: (policy) => set({ channelJoinPolicy: policy }),
+
+  clear: () =>
+    set({
+      dialogPage: 'search',
+      createStep: ChannelCreateStep.TOPIC,
+      selectedTopic: null,
+      selectedCategories: [],
+      channelName: '',
+      channelDescription: '',
+      channelAvatar: null,
+    }),
 
   loginOpen: false,
   setLoginOpen: (open) => set({ loginOpen: open }),
