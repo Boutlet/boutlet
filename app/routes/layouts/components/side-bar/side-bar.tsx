@@ -65,13 +65,12 @@ export default memo(function SideBar({
   onResize,
   alerts,
 }: Props) {
-  const { t, user } = useRootLoaderData();
+  const { t } = useRootLoaderData();
   // const agentStore = useAgentStore();
 
-  const { setLoginOpen, setWritePostOpen, setChannelOpen } = useSideBarStore();
+  const { setWritePostOpen, setChannelOpen } = useSideBarStore();
 
   const handleNoteDialogOpen = () => {
-    if (!user) return setLoginOpen(true);
     setWritePostOpen(true);
   };
   const handleChannelDialogOpen = () => {

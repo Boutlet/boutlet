@@ -45,6 +45,8 @@ import type { UpsertPostContentResult } from '~/lib/api/posts/types/post.types';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
+import LoginForm from '../../header/components/user-form/login-form';
+import UserFormDialog from '../../header/components/user-form/user-form-dialog';
 import CancelEditPostAlert from './components/cancel-edit-post-alert';
 import { CodeBlockSpec } from './components/code/code-block';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
@@ -104,6 +106,7 @@ export default function PostEditor({
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
   const [theme] = useTheme();
+  const [loginOpen, setLoginOpen] = useState(false);
 
   const schema = BlockNoteSchema.create({
     blockSpecs: {
@@ -144,6 +147,10 @@ export default function PostEditor({
     initialContent: initialBlocks as any,
     schema,
     uploadFile: async (file) => {
+      if (!user) {
+        setLoginOpen(true);
+        return null;
+      }
       const result = await uploadFile(file);
       const fileName = file.name;
       // 업로드된 이미지 블록을 찾아 가운데 정렬 속성 추가
@@ -195,7 +202,7 @@ export default function PostEditor({
   // * 포스트 초안 저장
   const [isEdited, setIsEdited] = useState(false);
   const saveDraftInternal = useCallback(async () => {
-    if (!editorRef.current || isProcessingRef.current) return;
+    if (!editorRef.current || isProcessingRef.current || !user) return;
     setIsSaving(true);
     try {
       const response = await savePostDraft({
@@ -213,7 +220,7 @@ export default function PostEditor({
     } finally {
       setIsSaving(false);
     }
-  }, [initialValue?.postId, onSaved]);
+  }, [initialValue?.postId, onSaved, user]);
 
   // isProcessing이 true인 동안은 저장 요청을 보내지 않고, false로 바뀌는 시점에 한 번 저장하도록
   const uploadProcess = useRef(false);
@@ -247,6 +254,9 @@ export default function PostEditor({
   // 초안 삭제
   const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
   const resetEditor = () => {
+    if (!user) {
+      return setLoginOpen(true);
+    }
     editor.removeBlocks(editor.document.map((b) => b.id));
     setLastSavedAt(null);
     onDelete?.();
@@ -261,6 +271,9 @@ export default function PostEditor({
   // * 포스트 게시
   const [isFetching, setIsFetching] = useState(false);
   const publish = debounce(async () => {
+    if (!user) {
+      return setLoginOpen(true);
+    }
     if (isFetching || uploadProcess.current || isSaving) return;
     setIsFetching(true);
     try {
@@ -305,12 +318,16 @@ export default function PostEditor({
   }, 300);
   const handlePublish = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!user || !initialValue?.postId) return;
+    if (!user) return setLoginOpen(true);
+    if (!initialValue?.postId) return;
     publish();
   };
 
   // * 포스트 수정 저장
   const handleSave = debounce(async () => {
+    if (!user) {
+      return setLoginOpen(true);
+    }
     if (isFetching || uploadProcess.current || isSaving || !initialValue?.postId) return;
     setIsFetching(true);
     try {
@@ -386,7 +403,12 @@ export default function PostEditor({
       {/* 에디터 헤더 */}
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex items-center gap-2.5">
-          {!editMode && (
+          {!user && (
+            <span className="hidden text-sm text-muted-foreground t:inline">
+              {t.sideBar.feed.post.loginToSave}
+            </span>
+          )}
+          {user && !editMode && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               {isSaving ? (
                 <Loader className="size-3 animate-spin" />
@@ -402,7 +424,7 @@ export default function PostEditor({
               )}
             </div>
           )}
-          {editMode && (
+          {user && editMode && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <time className="hidden t:inline">
                 {interpolate(t.sideBar.feed.post.lastSaved, {
@@ -411,7 +433,7 @@ export default function PostEditor({
               </time>
             </div>
           )}
-          {autoSave && lastSavedAt && (
+          {user && autoSave && lastSavedAt && (
             <Button
               variant="ghost"
               size="sm"
@@ -524,6 +546,11 @@ export default function PostEditor({
           onClose?.();
         }}
       />
+
+      {/* 채널 다이얼로그 전용 로그인 다이얼로그 */}
+      <UserFormDialog open={loginOpen} onOpenChange={setLoginOpen}>
+        <LoginForm />
+      </UserFormDialog>
     </div>
   );
 }
