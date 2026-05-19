@@ -1,4 +1,5 @@
 import { Dialog as BaseDialog } from '@base-ui/react';
+import { cva, type VariantProps } from 'class-variance-authority';
 import { XIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -36,49 +37,53 @@ function DialogOverlay({
   );
 }
 
-interface DialogContentProps extends React.ComponentProps<typeof BaseDialog.Popup> {
+const dialogContentVariants = cva('nested-dialogs', {
+  variants: {
+    variant: {
+      default: cn(
+        'fixed z-50 grid w-full bg-popover text-popover-foreground sm:max-w-[calc(100%-2rem)]',
+        'gap-4 rounded-lg border p-6 shadow-lg outline-none sm:max-w-lg',
+        'bottom-0 w-full sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%]',
+        'duration-200',
+        'data-starting-style:translate-y-full data-starting-style:opacity-0',
+        'data-ending-style:translate-y-full data-ending-style:opacity-0',
+        'data-starting-style:sm:translate-y-[-50%] data-starting-style:sm:scale-95',
+        'data-ending-style:sm:translate-y-[-50%] data-ending-style:sm:scale-95',
+      ),
+      fullscreen: cn(
+        'fixed inset-0 z-50',
+        'h-dvh w-dvw max-w-none',
+        'bg-transparent text-popover-foreground',
+        'rounded-none border-none p-0 shadow-none outline-none',
+        'origin-center duration-200',
+        'data-starting-style:scale-98 data-starting-style:opacity-0',
+        'data-ending-style:scale-98 data-ending-style:opacity-0',
+      ),
+    },
+  },
+  defaultVariants: { variant: 'default' },
+});
+
+interface DialogContentProps
+  extends
+    VariantProps<typeof dialogContentVariants>,
+    React.ComponentProps<typeof BaseDialog.Popup> {
   showCloseButton?: boolean;
-  variant?: 'default' | 'fullscreen';
 }
 
 function DialogContent({
   className,
   children,
   showCloseButton = true,
-  variant = 'default',
+  variant,
   ...props
 }: DialogContentProps) {
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay onClick={(e) => e.stopPropagation()} />
-
       <BaseDialog.Popup
         data-slot="dialog-content"
-        className={cn(
-          variant === 'default' && [
-            'fixed z-50 grid w-full bg-popover text-popover-foreground sm:max-w-[calc(100%-2rem)]',
-            'gap-4 rounded-lg border p-6 shadow-lg outline-none sm:max-w-lg',
-            'bottom-0 w-full sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%]',
-            'duration-200',
-            'data-starting-style:translate-y-full data-starting-style:opacity-0',
-            'data-ending-style:translate-y-full data-ending-style:opacity-0',
-            'data-starting-style:sm:translate-y-[-50%] data-starting-style:sm:scale-95',
-            'data-ending-style:sm:translate-y-[-50%] data-ending-style:sm:scale-95',
-          ],
-
-          variant === 'fullscreen' && [
-            'fixed inset-0 z-50',
-            'h-dvh w-dvw max-w-none',
-            'bg-transparent text-popover-foreground',
-            'rounded-none border-none p-0 shadow-none outline-none',
-            'origin-center duration-200',
-            'data-starting-style:scale-98 data-starting-style:opacity-0',
-            'data-ending-style:scale-98 data-ending-style:opacity-0',
-          ],
-
-          'nested-dialogs',
-          className,
-        )}
+        className={cn(dialogContentVariants({ variant, className }))}
         {...props}
       >
         {children}

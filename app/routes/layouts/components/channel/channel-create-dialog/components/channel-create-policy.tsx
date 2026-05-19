@@ -1,7 +1,7 @@
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { useChannelStore } from '~/stores/use-channel-store';
+import { useChannelCreateStore } from '~/stores/use-channel-create-store';
 
 export default function ChannelCreatePolicy() {
   const { t } = useRootLoaderData();
@@ -12,10 +12,10 @@ export default function ChannelCreatePolicy() {
     setChannelPostingPolicy,
     channelJoinPolicy,
     setChannelJoinPolicy,
-  } = useChannelStore();
+  } = useChannelCreateStore();
 
   return (
-    <section className="">
+    <section className="mt-0 t:mt-3">
       <h2 className="text-[15px] text-foreground/60">
         {t.channel.create.descriptions.policy}
       </h2>
@@ -132,7 +132,7 @@ function ChannelPolicyRadioItem({
       <RadioGroupItem id={value} value={value} />
       <div className="min-w-0">
         <p className="truncate text-[15px] font-medium text-foreground/90">{label}</p>
-        <p className="mt-0.75 truncate text-xs tracking-tight text-muted-foreground/90">
+        <p className="mt-0.75 hidden truncate text-xs tracking-tight text-muted-foreground/90 t:block">
           {description}
         </p>
       </div>

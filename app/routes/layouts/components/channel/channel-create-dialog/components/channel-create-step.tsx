@@ -1,12 +1,15 @@
 import { cn } from '~/lib/utils';
-import { ChannelCreateStep, useChannelStore } from '~/stores/use-channel-store';
+import {
+  ChannelCreateStep,
+  useChannelCreateStore,
+} from '~/stores/use-channel-create-store';
 
 interface Props {
   className?: string;
 }
 
 export default function ChannelCreateStepProgress({ className }: Props) {
-  const { createStep } = useChannelStore();
+  const { createStep } = useChannelCreateStore();
 
   return (
     <div className={cn('flex gap-2.5', className)}>

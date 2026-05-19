@@ -4,26 +4,26 @@ import { CHANNEL_TOPIC_CATEGORY_MAP, ChannelCategory } from '~/common/channel';
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, interpolate } from '~/lib/utils';
-import { useChannelStore } from '~/stores/use-channel-store';
+import { useChannelCreateStore } from '~/stores/use-channel-create-store';
 
 import { CHANNEL_TOPIC_EMOJI_MAP } from '../data/channel-topic-emoji';
 
 export default function ChannelCreateCategory() {
   const { t } = useRootLoaderData();
-  const { selectedTopic } = useChannelStore();
+  const { selectedTopic } = useChannelCreateStore();
 
   const categories = useMemo(() => {
     return CHANNEL_TOPIC_CATEGORY_MAP[selectedTopic] ?? [];
   }, [selectedTopic]);
 
   return (
-    <section className="mt-6">
+    <section className="mt-0 t:mt-12">
       <h2 className="text-[15px] text-foreground/60">
         {interpolate(t.channel.create.descriptions.category, {
           topic: `${CHANNEL_TOPIC_EMOJI_MAP[selectedTopic]} ${t.channel.topics[selectedTopic]}`,
         })}
       </h2>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-4 flex flex-wrap gap-3 t:mt-6">
         {categories.map((category) => (
           <ChannelCreateCategoryItem key={category} category={category} />
         ))}
@@ -35,7 +35,7 @@ export default function ChannelCreateCategory() {
 function ChannelCreateCategoryItem({ category }: { category: ChannelCategory }) {
   const { t } = useRootLoaderData();
   const { selectedCategories, addSelectedCategory, removeSelectedCategory } =
-    useChannelStore();
+    useChannelCreateStore();
 
   const handleClick = () => {
     if (selectedCategories.includes(category)) {

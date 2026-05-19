@@ -19,7 +19,7 @@ import {
 } from '~/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useChannelStore } from '~/stores/use-channel-store';
+import { useChannelCreateStore } from '~/stores/use-channel-create-store';
 
 import EditAvatarDialog from '../../../header/components/user-form/edit-avatar-dialog';
 import { useChannelAvatarUpload } from '../../hooks/use-channel-avatar-upload';
@@ -38,7 +38,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
       setChannelName,
       setChannelDescription,
       setChannelAvatar,
-    } = useChannelStore();
+    } = useChannelCreateStore();
     const [showAllErrors, setShowAllErrors] = useState(false);
     const { control, watch, trigger, reset } = useForm<{
       channelName: string;
@@ -158,7 +158,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
     };
 
     return (
-      <section className="">
+      <section className="mt-0 t:mt-6">
         <h2 className="text-[15px] text-foreground/60">
           {t.channel.create.descriptions.form}
         </h2>
@@ -169,7 +169,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
           }}
         >
           {/* 채널 아바타 */}
-          <div className="mt-4 w-fit">
+          <div className="mt-4 w-fit t:mt-5">
             <Tooltip>
               <TooltipTrigger
                 delay={100}
@@ -209,7 +209,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
           </div>
 
           {/* 채널 이름 */}
-          <div className="mt-8">
+          <div className="mt-8 t:mt-10">
             <Controller
               name="channelName"
               control={control}
@@ -286,7 +286,7 @@ const ChannelCreateForm = forwardRef<ChannelCreateFormHandle>(
           </div>
 
           {/* 채널 설명 */}
-          <div className="mt-5.5 w-full">
+          <div className="mt-5.5 w-full t:mt-6">
             <Controller
               name="channelDescription"
               control={control}

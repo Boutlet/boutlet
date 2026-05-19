@@ -1,14 +1,17 @@
 import { Loader } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
-import CancelAlert from '~/components/dialogs/cancel-alert';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Button } from '~/components/ui/button';
+import { Dialog, DialogContent } from '~/components/ui/dialog';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { channelCreate } from '~/lib/api/channels/channel.api';
 import { cn, debounce } from '~/lib/utils';
-import { ChannelCreateStep, useChannelStore } from '~/stores/use-channel-store';
+import {
+  ChannelCreateStep,
+  useChannelCreateStore,
+} from '~/stores/use-channel-create-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import ChannelCreateCategory from './components/channel-create-category';
@@ -23,11 +26,12 @@ interface Props {
   className?: string;
 }
 
-export default function ChannelCreate({ className }: Props) {
+export default function ChannelCreateDialog({ className }: Props) {
   const formRef = useRef<ChannelCreateFormHandle>(null);
   const { t, user } = useRootLoaderData();
   const {
-    setDialogPage,
+    open,
+    setOpen,
     createStep,
     setCreateStep,
     selectedTopic,
@@ -40,7 +44,7 @@ export default function ChannelCreate({ className }: Props) {
     channelJoinPolicy,
     clear,
     setLoginOpen,
-  } = useChannelStore();
+  } = useChannelCreateStore();
   const { addJoinedChannel, setChannelOpen } = useSideBarStore();
 
   const heading = useMemo(() => {
@@ -90,6 +94,7 @@ export default function ChannelCreate({ className }: Props) {
         description: 'Channel created successfully',
         type: 'success',
       });
+      setOpen(false);
       setChannelOpen(false);
     } catch (error) {
       console.error(error);
@@ -144,19 +149,6 @@ export default function ChannelCreate({ className }: Props) {
     }
   };
 
-  // * 취소
-  const [cancelCreateOpen, setCancelCreateOpen] = useState(false);
-  const handleCancel = () => {
-    setDialogPage('search');
-    clear();
-  };
-  const handleCancelOpen = () => {
-    if (!user || !selectedTopic) {
-      return handleCancel();
-    }
-    setCancelCreateOpen(true);
-  };
-
   // 다음 스텝 비활성화 여부
   const disabledNext = useMemo(() => {
     switch (createStep) {
@@ -168,80 +160,91 @@ export default function ChannelCreate({ className }: Props) {
   }, [createStep, selectedTopic, selectedCategories]);
 
   return (
-    <div className={cn('flex h-full flex-col gap-4', className)}>
-      <div className="flex flex-1 flex-col gap-8">
-        {/* Step Header */}
-        <div className="flex justify-between gap-4">
-          <SmoothFadeIn
-            replayKey={createStep}
-            offsetX={24}
-            skipInitialAnimation
-            className="pt-1"
-          >
-            <h1 className="text-xl font-medium">{heading}</h1>
-          </SmoothFadeIn>
-          <div className="flex w-fit flex-col gap-2.5 pt-1 pr-24">
-            <p className="text-xs text-muted-foreground/90">{t.channel.create.title}</p>
-            <ChannelCreateStepProgress />
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        onClick={(e) => {
+          e.stopPropagation();
+        }}
+        className={cn(
+          'max-h-[calc(100dvh-2rem)] min-h-[calc(100dvh-2rem)] max-w-199.5! min-w-full px-4! py-6! t:max-h-[calc(100vh-3rem)]! t:min-h-175 t:min-w-200! t:px-8! t:py-8!',
+          className,
+        )}
+      >
+        <div className="flex h-full flex-col gap-4">
+          <div className="flex flex-1 flex-col gap-8">
+            {/* Step Header */}
+            <div className="flex justify-between gap-4">
+              <SmoothFadeIn
+                replayKey={createStep}
+                offsetX={24}
+                skipInitialAnimation
+                className="pt-1"
+              >
+                <h1 className="text-xl font-medium">{heading}</h1>
+              </SmoothFadeIn>
+              <div className="flex w-fit flex-col gap-2.5 pt-3 pr-4 t:pt-1 t:pr-24">
+                <p className="text-xs text-muted-foreground/90">
+                  {t.channel.create.title}
+                </p>
+                <ChannelCreateStepProgress />
+              </div>
+            </div>
+
+            {/* Step Content */}
+            <SmoothFadeIn
+              replayKey={createStep}
+              offsetX={42}
+              skipInitialAnimation
+              className=""
+            >
+              {createStep === ChannelCreateStep.TOPIC && <ChannelCreateTopic />}
+              {createStep === ChannelCreateStep.CATEGORY && <ChannelCreateCategory />}
+              {createStep === ChannelCreateStep.FORM && (
+                <ChannelCreateForm ref={formRef} />
+              )}
+              {createStep === ChannelCreateStep.POLICY && <ChannelCreatePolicy />}
+            </SmoothFadeIn>
+          </div>
+
+          {/* Step Footer */}
+          <div className="flex justify-between">
+            <div className="hidden t:block">
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-26 text-sm!"
+                onClick={() => setOpen(false)}
+              >
+                {t.words.closeWindow}
+              </Button>
+            </div>
+            <div className="flex w-full justify-between gap-2.5 t:w-fit t:justify-start">
+              <div>
+                {createStep !== ChannelCreateStep.TOPIC && (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-26 text-sm!"
+                    onClick={handlePreviousStep}
+                  >
+                    {t.words.previous}
+                  </Button>
+                )}
+              </div>
+              <Button
+                variant="primary"
+                size="lg"
+                className="align-end w-26 text-sm!"
+                onClick={handleNextStep}
+                disabled={disabledNext || isCreating}
+              >
+                {isCreating && <Loader className="animate-spin" />}
+                {createStep === ChannelCreateStep.POLICY ? t.words.create : t.words.next}
+              </Button>
+            </div>
           </div>
         </div>
-
-        {/* Step Content */}
-        <SmoothFadeIn
-          replayKey={createStep}
-          offsetX={36}
-          skipInitialAnimation
-          className=""
-        >
-          {createStep === ChannelCreateStep.TOPIC && <ChannelCreateTopic />}
-          {createStep === ChannelCreateStep.CATEGORY && <ChannelCreateCategory />}
-          {createStep === ChannelCreateStep.FORM && <ChannelCreateForm ref={formRef} />}
-          {createStep === ChannelCreateStep.POLICY && <ChannelCreatePolicy />}
-        </SmoothFadeIn>
-      </div>
-
-      {/* Step Footer */}
-      <div className="flex justify-between">
-        <div>
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-26 text-sm!"
-            onClick={handleCancelOpen}
-          >
-            {t.words.cancel}
-          </Button>
-        </div>
-        <div className="flex gap-2.5">
-          {createStep !== ChannelCreateStep.TOPIC && (
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-26 text-sm!"
-              onClick={handlePreviousStep}
-            >
-              {t.words.previous}
-            </Button>
-          )}
-          <Button
-            variant="primary"
-            size="lg"
-            className="w-26 text-sm!"
-            onClick={handleNextStep}
-            disabled={disabledNext || isCreating}
-          >
-            {isCreating && <Loader className="animate-spin" />}
-            {createStep === ChannelCreateStep.POLICY ? t.words.create : t.words.next}
-          </Button>
-        </div>
-      </div>
-
-      {/* 수정 취소 알럿 */}
-      <CancelAlert
-        open={cancelCreateOpen}
-        onOpenChange={setCancelCreateOpen}
-        onCancel={handleCancel}
-      />
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

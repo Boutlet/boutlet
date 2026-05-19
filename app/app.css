@@ -350,7 +350,7 @@ body {
         border-radius: inherit !important;
         background-color: color-mix(
           in oklab,
-          var(--color-black) 15%,
+          var(--color-black) 20%,
           transparent
         ) !important;
         z-index: 50;

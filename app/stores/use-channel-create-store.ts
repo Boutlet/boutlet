@@ -15,10 +15,10 @@ export enum ChannelCreateStep {
   POLICY = 'policy',
 }
 
-// * Channel Store
-export interface ChannelStore {
-  dialogPage: 'search' | 'create';
-  setDialogPage: (page: 'search' | 'create') => void;
+// * Channel Create Store
+export interface ChannelCreateStore {
+  open: boolean;
+  setOpen: (open: boolean) => void;
 
   createStep: ChannelCreateStep;
   setCreateStep: (step: ChannelCreateStep) => void;
@@ -55,9 +55,9 @@ export interface ChannelStore {
   setLoginOpen: (open: boolean) => void;
 }
 
-export const useChannelStore = create<ChannelStore>((set, _get) => ({
-  dialogPage: 'search',
-  setDialogPage: (page) => set({ dialogPage: page }),
+export const useChannelCreateStore = create<ChannelCreateStore>((set, _get) => ({
+  open: false,
+  setOpen: (open) => set({ open }),
 
   createStep: ChannelCreateStep.TOPIC,
   setCreateStep: (step) => set({ createStep: step }),
@@ -94,7 +94,6 @@ export const useChannelStore = create<ChannelStore>((set, _get) => ({
 
   clear: () =>
     set({
-      dialogPage: 'search',
       createStep: ChannelCreateStep.TOPIC,
       selectedTopic: null,
       selectedCategories: [],

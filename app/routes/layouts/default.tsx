@@ -318,11 +318,7 @@ export default function DefaultLayout() {
         </PostEditorDialog>
 
         {/* 채널 다이얼로그 */}
-        <ChannelDialog
-          open={channelOpen}
-          onOpenChange={setChannelOpen}
-          className="max-h-[calc(100dvh-2rem)] min-h-155 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
-        />
+        <ChannelDialog open={channelOpen} onOpenChange={setChannelOpen} />
       </div>
     </>
   );
