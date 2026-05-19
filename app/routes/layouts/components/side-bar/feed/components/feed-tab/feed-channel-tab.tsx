@@ -1,7 +1,7 @@
 import { XIcon } from 'lucide-react';
 import { useMemo } from 'react';
 
-import type { ChannelData } from '~/common/types/data.types';
+import type { ChannelPreview } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { TabsTrigger } from '~/components/ui/tabs';
@@ -9,7 +9,7 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 
 interface Props {
-  channel: ChannelData;
+  channel: ChannelPreview;
   language: string;
   onRemove: (channelId: string, channelSlug: string) => void;
   className?: string;

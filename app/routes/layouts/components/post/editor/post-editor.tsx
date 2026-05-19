@@ -460,6 +460,19 @@ export default function PostEditor({
             {!editMode ? t.words.closeWindow : t.words.cancel}
           </Button>
           <Button
+            variant="outline"
+            className="px-4 text-[15px]"
+            onClick={() => {
+              if (isEdited && editMode) {
+                setCancelEditOpen(true);
+              } else {
+                onClose?.();
+              }
+            }}
+          >
+            채널 설정
+          </Button>
+          <Button
             className="px-4 text-[15px]"
             onClick={!editMode ? handlePublish : handleSave}
             disabled={isFetching}

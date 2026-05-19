@@ -1,6 +1,19 @@
-import { ChannelStatus } from '@prisma/client';
+import { ChannelMemberStatus, ChannelStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+
+export const getChannelPreviewSelect = () => {
+  return {
+    id: true,
+    slug: true,
+    name: true,
+    lang: true,
+    i18n: true,
+    currentAvatar: {
+      select: { renderCache: true },
+    },
+  };
+};
 
 export const findChannelsBySlugs = async (slugs: string[]) => {
   const result = await prisma.channel.findMany({
@@ -10,36 +23,24 @@ export const findChannelsBySlugs = async (slugs: string[]) => {
       },
       status: ChannelStatus.ACTIVE,
     },
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      shortDescription: true,
-      description: true,
-      kind: true,
-      visibility: true,
-      joinPolicy: true,
-      postingPolicy: true,
-      topic: true,
-      categories: true,
-      tags: true,
-      lang: true,
-      i18n: true,
-      currentAvatar: {
-        select: { renderCache: true },
+    select: getChannelPreviewSelect(),
+  });
+
+  return result;
+};
+
+export const findChannelsByJoinedMember = async (userId: string) => {
+  const result = await prisma.channel.findMany({
+    where: {
+      members: {
+        some: {
+          userId,
+          status: ChannelMemberStatus.ACTIVE,
+        },
       },
-      coverFile: {
-        select: { renderCache: true },
-      },
-      memberCount: true,
-      postCount: true,
-      followerCount: true,
-      trendingScore: true,
-      trendingCalculatedAt: true,
-      trendingVersion: true,
-      lastPostedAt: true,
-      createdAt: true,
+      status: ChannelStatus.ACTIVE,
     },
+    select: getChannelPreviewSelect(),
   });
 
   return result;

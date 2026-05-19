@@ -1,17 +1,17 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useMemo, useRef } from 'react';
-import { useRouteLoaderData } from 'react-router';
 
 import type { ChannelData } from '~/common/types/data.types';
-import type { loader } from '~/root';
+import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { useDesktopQuery } from './use-media-query';
+import useRootLoaderData from './use-root-loader-data';
 
 export default function useSideBar() {
-  const { sideBar, feedChannels, selectedFeedChannel } =
-    useRouteLoaderData<typeof loader>('root');
+  const { sideBar, feedChannels, selectedFeedChannel } = useRootLoaderData();
+  const { joinedChannels: initialJoinedChannels } = useDefaultLoaderData();
   const store = useSideBarStore();
   const { setFeedChannels, setFeedTab } = useFeedStore();
   const initialized = useRef(false); // useEffect 반복 실행 방지
@@ -29,6 +29,9 @@ export default function useSideBar() {
     }
     if (selectedFeedChannel) {
       setFeedTab(selectedFeedChannel, false);
+    }
+    if (initialJoinedChannels) {
+      store.setJoinedChannels(initialJoinedChannels);
     }
   }, []);
 

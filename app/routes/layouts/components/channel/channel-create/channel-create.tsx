@@ -1,6 +1,7 @@
 import { Loader } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 
+import CancelAlert from '~/components/dialogs/cancel-alert';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -40,7 +41,7 @@ export default function ChannelCreate({ className }: Props) {
     clear,
     setLoginOpen,
   } = useChannelStore();
-  const { setChannelOpen } = useSideBarStore();
+  const { addJoinedChannel, setChannelOpen } = useSideBarStore();
 
   const heading = useMemo(() => {
     switch (createStep) {
@@ -76,6 +77,14 @@ export default function ChannelCreate({ className }: Props) {
         throw new Error(result.data?.error?.message || 'Failed to create channel');
       }
       clear();
+      addJoinedChannel({
+        id: result.data.id,
+        slug: result.data.slug,
+        name: result.data.name,
+        lang: result.data.lang,
+        i18n: result.data.i18n,
+        currentAvatar: result.data.currentAvatar,
+      });
       toast.add({
         title: 'Channel created',
         description: 'Channel created successfully',
@@ -135,6 +144,19 @@ export default function ChannelCreate({ className }: Props) {
     }
   };
 
+  // * 취소
+  const [cancelCreateOpen, setCancelCreateOpen] = useState(false);
+  const handleCancel = () => {
+    setDialogPage('search');
+    clear();
+  };
+  const handleCancelOpen = () => {
+    if (!user || !selectedTopic) {
+      return handleCancel();
+    }
+    setCancelCreateOpen(true);
+  };
+
   // 다음 스텝 비활성화 여부
   const disabledNext = useMemo(() => {
     switch (createStep) {
@@ -185,7 +207,7 @@ export default function ChannelCreate({ className }: Props) {
             variant="outline"
             size="lg"
             className="w-26 text-sm!"
-            onClick={() => setDialogPage('search')}
+            onClick={handleCancelOpen}
           >
             {t.words.cancel}
           </Button>
@@ -213,6 +235,13 @@ export default function ChannelCreate({ className }: Props) {
           </Button>
         </div>
       </div>
+
+      {/* 수정 취소 알럿 */}
+      <CancelAlert
+        open={cancelCreateOpen}
+        onOpenChange={setCancelCreateOpen}
+        onCancel={handleCancel}
+      />
     </div>
   );
 }

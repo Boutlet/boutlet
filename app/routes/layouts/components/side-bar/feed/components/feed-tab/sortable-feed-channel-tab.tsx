@@ -1,12 +1,12 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-import type { ChannelData } from '~/common/types/data.types';
+import type { ChannelPreview } from '~/common/types/data.types';
 
 import FeedChannelTab from './feed-channel-tab';
 
 interface Props {
-  channel: ChannelData;
+  channel: ChannelPreview;
   language: string;
   onRemove: (channelId: string, channelSlug: string) => void;
 }

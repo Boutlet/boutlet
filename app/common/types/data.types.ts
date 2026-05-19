@@ -1,7 +1,5 @@
 import type {
   Avatar,
-  ChannelStatus,
-  ChannelVisibility,
   Comment,
   Post,
   PostDocument,
@@ -114,8 +112,6 @@ export type ChannelPreview = {
   name: string;
   lang: string;
   i18n: any;
-  status: ChannelStatus;
-  visibility: ChannelVisibility;
   currentAvatar: {
     renderCache: any;
   };

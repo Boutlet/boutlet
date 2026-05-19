@@ -42,6 +42,7 @@ import {
 
 // import Agent from './agent/agent';
 import Alerts from './alerts/alerts';
+import JoinedChannels from './components/joined-channels';
 import Feed from './feed/feed';
 
 interface Props {
@@ -283,6 +284,8 @@ export default memo(function SideBar({
                     {t.sideBar.tools.addNewChannel}
                   </TooltipContent>
                 </Tooltip>
+
+                <JoinedChannels />
               </TooltipProvider>
             </div>
           </div>

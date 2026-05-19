@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type {
-  ChannelData,
+  ChannelPreview,
   PostReactionOnlyKind,
   SafePost,
 } from '~/common/types/data.types';
@@ -84,9 +84,9 @@ const toReactionEntries = (summary: StreamReactionSummary): PostReactionOnlyKind
 // * Feed Store
 interface FeedStore {
   // 피드 탭 채널 리스트
-  feedChannels: ChannelData[];
-  setFeedChannels: (value: ChannelData[], fetch?: boolean) => void;
-  addFeedChannel: (value: ChannelData, select?: boolean, fetch?: boolean) => void;
+  feedChannels: ChannelPreview[];
+  setFeedChannels: (value: ChannelPreview[], fetch?: boolean) => void;
+  addFeedChannel: (value: ChannelPreview, select?: boolean, fetch?: boolean) => void;
   removeFeedChannel: (value: string, fetch?: boolean) => void;
 
   // 선택된 피드 탭
@@ -207,6 +207,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     if (alreadyExists) return;
     set((state) => ({
       feedChannels: [...state.feedChannels, value],
+      ...(select && { feedTab: value.slug }),
     }));
     if (fetch) {
       debouncedFetchSideBar({

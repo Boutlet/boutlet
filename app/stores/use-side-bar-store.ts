@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import type { ChannelPreview } from '~/common/types/data.types';
 import { debounce } from '~/lib/utils';
 import type { PostEditDataResponse } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/apis/types/post-edit-data.types';
 
@@ -47,6 +48,12 @@ interface SideBarStore {
   handlePositionChange: (value: SideBarPosition, fetch?: boolean) => void;
   closeTab: (fetch?: boolean) => void;
 
+  // 채널 리스트
+  joinedChannels: ChannelPreview[] | null;
+  setJoinedChannels: (value: ChannelPreview[]) => void;
+  addJoinedChannel: (value: ChannelPreview) => void;
+  removeJoinedChannel: (value: ChannelPreview) => void;
+
   // 로그인 다이얼로그
   loginOpen: boolean;
   setLoginOpen: (value: boolean) => void;
@@ -88,6 +95,25 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
   closeTab: (fetch = true) => {
     set({ tab: null });
     if (fetch) debouncedFetchSideBar({ tab: null });
+  },
+
+  // 채널 리스트
+  joinedChannels: null,
+  setJoinedChannels: (value) => {
+    set({ joinedChannels: value });
+  },
+  addJoinedChannel: (value) => {
+    const alreadyExists = get().joinedChannels?.some(
+      (channel) => channel.id === value.id,
+    );
+    if (alreadyExists) return;
+    set((state) => ({ joinedChannels: [...(state.joinedChannels || []), value] }));
+  },
+  removeJoinedChannel: (value) => {
+    set((state) => ({
+      joinedChannels:
+        state.joinedChannels?.filter((channel) => channel.id !== value.id) || null,
+    }));
   },
 
   // 로그인 다이얼로그

@@ -3,10 +3,10 @@ import { type LoaderFunctionArgs } from 'react-router';
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
-import { fetchErc8004Agent } from '~/lib/warehouse/warehouse-agents';
 import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 
 import { parseSearchParams } from '../lib/utils';
+import { findChannelsByJoinedMember } from '../services/channels/channels.service';
 import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
 // import { languageCookie } from '../services/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
@@ -15,8 +15,7 @@ import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { post, agent, news } = parseSearchParams<{
-    agent?: string;
+  const { post, news } = parseSearchParams<{
     post?: string;
     news?: string;
   }>(request.url);
@@ -28,16 +27,17 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
 
   // 동기로 가져올 Promise들
   const promises = [
-    agent ? fetchErc8004Agent(agent) : (null as ReturnType<typeof fetchErc8004Agent>),
+    userId ? findChannelsByJoinedMember(userId) : null,
     post
       ? findPostDetails({ postId: post, userId, theme })
       : (null as ReturnType<typeof findPostDetails>),
     news ? fetchNews(news) : (null as ReturnType<typeof fetchNews>),
   ] as const;
-  const [fetchedAgent, postDetails, newsDetails] = await Promise.all(promises);
+  const [joinedChannels, postDetails, newsDetails] = await Promise.all(promises);
 
   return {
-    agent: fetchedAgent || null,
+    joinedChannels,
+
     postDetails: postDetails || null,
     postDraft: userId
       ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
