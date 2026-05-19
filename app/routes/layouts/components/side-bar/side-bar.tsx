@@ -308,6 +308,7 @@ export default memo(function SideBar({
                   </TooltipContent>
                 </Tooltip>
 
+                {/* 가입한 채널 리스트 */}
                 <JoinedChannels />
               </TooltipProvider>
             </div>

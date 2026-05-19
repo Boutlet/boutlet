@@ -5,21 +5,27 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useFeedStore } from '~/stores/use-feed-store';
-import { SideBarPosition, useSideBarStore } from '~/stores/use-side-bar-store';
+import {
+  SideBarPosition,
+  SideBarTab,
+  useSideBarStore,
+} from '~/stores/use-side-bar-store';
 
 export default function JoinedChannels() {
-  const { joinedChannels, position } = useSideBarStore();
+  const { tab, handleTabChange, joinedChannels, position } = useSideBarStore();
   const { addFeedChannel, setFeedTab } = useFeedStore();
   const handleChannelClick = useCallback(
     (channel: ChannelPreview) => {
-      if (channel.slug === useFeedStore.getState().feedTab) return;
       if (!useFeedStore.getState().feedChannels.some((c) => c.slug === channel.slug)) {
         addFeedChannel(channel, true, true);
-      } else {
+      } else if (channel.slug !== useFeedStore.getState().feedTab) {
         setFeedTab(channel.slug, true);
       }
+      if (tab !== SideBarTab.FEED) {
+        handleTabChange(SideBarTab.FEED, true);
+      }
     },
-    [addFeedChannel, setFeedTab],
+    [tab, handleTabChange, addFeedChannel, setFeedTab],
   );
 
   return (

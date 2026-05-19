@@ -15,7 +15,7 @@ import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { cn } from '~/lib/utils';
 import { useChannelCreateStore } from '~/stores/use-channel-create-store';
 import { useFeedStore } from '~/stores/use-feed-store';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import ChannelItem from './components/channel-item';
 import ChannelSkeleton from './components/channel-skeleton';
@@ -150,6 +150,7 @@ export default function ChannelSearch({ className }: Props) {
   }, [selectedTopic]);
 
   const toast = useToast();
+  const { tab, handleTabChange } = useSideBarStore();
   const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
   const handleItemClick = (channel: ChannelData) => {
     const isPrivate = channel.visibility === 'PRIVATE';
@@ -158,7 +159,7 @@ export default function ChannelSearch({ className }: Props) {
     if (isPrivate && member?.status !== 'ACTIVE') {
       return toast.add({
         title: '비공개 채널입니다.',
-        description: '채널을 가입하면 내용을 확인할 수 있습니다.',
+        description: '채널을 가입하면 확인할 수 있습니다.',
         type: 'warning',
       });
     }
@@ -168,6 +169,9 @@ export default function ChannelSearch({ className }: Props) {
     }
     if (feedTab !== channel.slug) {
       setFeedTab(channel.slug, false);
+    }
+    if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED, true);
     }
     setChannelOpen(false);
   };
