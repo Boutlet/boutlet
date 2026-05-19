@@ -3,12 +3,12 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 interface Props {
-  group: string;
+  topic: string;
   selected?: boolean;
   onClick?: () => void;
 }
 
-export default function ChannelGroupItem({ group, selected, onClick }: Props) {
+export default function ChannelGroupItem({ topic, selected, onClick }: Props) {
   const { t } = useRootLoaderData();
 
   return (
@@ -21,7 +21,7 @@ export default function ChannelGroupItem({ group, selected, onClick }: Props) {
       aria-selected={selected}
     >
       <p className="truncate overflow-hidden whitespace-nowrap">
-        {t.sideBar.feed.tabSheet.categories[group]}
+        {t.channel.topics[topic]}
       </p>
     </Button>
   );

@@ -1,6 +1,6 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
 
-import { CHANNEL_TOPIC_CATEGORY_MAP } from '~/common/channel';
+import { ChannelTopic } from '~/common/channel';
 import type { ChannelData } from '~/common/types/data.types';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { ScrollArea } from '~/components/ui/scroll-area';
@@ -13,13 +13,13 @@ import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 
-import { CHANNEL_GROUPS } from '../data/channel-groups';
 import ChannelGroupItem from './channel-group-item';
 import ChannelItem from './channel-item';
 import ChannelSkeleton from './channel-skeleton';
 
 const ALL = 'ALL';
 const JOINED = 'JOINED';
+type SelectedTopic = ChannelTopic | 'ALL' | 'JOINED';
 
 interface Props {
   open: boolean;
@@ -32,9 +32,8 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
 
   const [text, setText] = useState('');
   const debounced = useDebounce(text, 300);
-  const [selectedGroup, setSelectedGroup] = useState<string>(ALL);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [channels, setChannels] = useState<ChannelData[]>([]);
+  const [selectedTopic, setSelectedTopic] = useState<SelectedTopic>(ALL);
+  const [channels, setChannels] = useState<ChannelData[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
 
   // 채널 리스트 패칭
@@ -42,12 +41,12 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   const isInitialFetching = useRef(true);
   const fetchChannelsList = ({
     onlyJoined = false,
-    categories,
+    topic,
     keyword,
     cursor,
   }: {
     onlyJoined?: boolean;
-    categories?: string[];
+    topic?: ChannelTopic;
     keyword?: string;
     cursor?: string | null;
   } = {}) => {
@@ -56,7 +55,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     channelsList({
       orderBy: 'latest-post',
       limit: 40,
-      categories,
+      ...(topic && { topic }),
       ...(onlyJoined && user && { onlyJoined: true }),
       ...(keyword && { keyword }),
       ...(cursor && { cursor }),
@@ -94,49 +93,33 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   // 무한스크롤
   const moreChannels = () => {
     if (!cursor) return;
+
     fetchChannelsList({
-      categories,
-      onlyJoined: selectedGroup === JOINED && !!user,
+      topic:
+        selectedTopic !== ALL && selectedTopic !== JOINED ? selectedTopic : undefined,
+      onlyJoined: selectedTopic === JOINED && !!user,
       keyword: debounced,
       cursor,
     });
   };
-  const { observerTarget } = useObserver(channels, moreChannels, {
+  const { observerTarget } = useObserver(channels ?? [], moreChannels, {
     threshold: 1,
     rootMargin: '50px',
   });
 
-  // 그룹 변경시
+  // 토픽/검색어 변경시
   useEffect(() => {
-    let newCategories: string[] = [];
-    if (selectedGroup === ALL || selectedGroup === JOINED) {
-      newCategories = [];
-    } else {
-      newCategories = CHANNEL_TOPIC_CATEGORY_MAP[selectedGroup] || [];
-    }
-    setChannels([]);
-    setCursor(null);
-    setCategories(newCategories);
-    fetchChannelsList({
-      categories: newCategories,
-      onlyJoined: selectedGroup === JOINED && !!user,
-      keyword: debounced,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedGroup]);
-
-  // 검색어 변경시
-  useEffect(() => {
-    setChannels([]);
+    setChannels(null);
     setCursor(null);
     fetchChannelsList({
-      categories,
-      onlyJoined: selectedGroup === JOINED && !!user,
+      topic:
+        selectedTopic !== ALL && selectedTopic !== JOINED ? selectedTopic : undefined,
+      onlyJoined: selectedTopic === JOINED && !!user,
       keyword: debounced,
       cursor: null,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced]);
+  }, [debounced, selectedTopic]);
 
   const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
   const handleClickChannel = (channel: ChannelData) => {
@@ -158,8 +141,8 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     } else {
       startTransition(() => {
         setText('');
-        setSelectedGroup(ALL);
-        setChannels([]);
+        setSelectedTopic(ALL);
+        setChannels(null);
         setCursor(null);
         isInitialFetching.current = true;
       });
@@ -179,7 +162,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
       block: 'nearest',
       inline: 'nearest',
     });
-  }, [selectedGroup]);
+  }, [selectedTopic]);
 
   // ? Debug
   useEffect(() => {
@@ -209,23 +192,23 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
           containerClassName="min-w-max items-center gap-1"
         >
           <ChannelGroupItem
-            group={ALL}
-            selected={selectedGroup === ALL}
-            onClick={() => setSelectedGroup(ALL)}
+            topic={ALL}
+            selected={selectedTopic === ALL}
+            onClick={() => setSelectedTopic(ALL)}
           />
           {user && (
             <ChannelGroupItem
-              group={JOINED}
-              selected={selectedGroup === JOINED}
-              onClick={() => setSelectedGroup(JOINED)}
+              topic={JOINED}
+              selected={selectedTopic === JOINED}
+              onClick={() => setSelectedTopic(JOINED)}
             />
           )}
-          {CHANNEL_GROUPS.map((group) => (
+          {Object.values(ChannelTopic).map((topic) => (
             <ChannelGroupItem
-              key={group}
-              group={group}
-              selected={selectedGroup === group}
-              onClick={() => setSelectedGroup(group)}
+              key={topic}
+              topic={topic}
+              selected={selectedTopic === topic}
+              onClick={() => setSelectedTopic(topic)}
             />
           ))}
         </DragScroll>
@@ -239,7 +222,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
         )}
       >
         <div className="flex flex-col gap-3">
-          {channels.map((channel) => (
+          {channels?.map((channel) => (
             <ChannelItem
               key={channel.id}
               channel={channel}
@@ -247,7 +230,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
             />
           ))}
           {isLoading && <ChannelSkeleton />}
-          {!isLoading && channels.length === 0 && (
+          {!isLoading && channels?.length === 0 && (
             <div className="py-10 text-center text-sm text-muted-foreground">
               {t.sideBar.feed.tabSheet.noChannels}
             </div>
