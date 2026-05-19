@@ -1,5 +1,3 @@
-import { CgProfile } from 'react-icons/cg';
-
 import type { ChannelData } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -40,7 +38,7 @@ export default function ChannelItem({ channel, onClick }: Props) {
               avatarRenderCache?.original?.blurhash ? (
                 <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
               ) : (
-                <CgProfile className="text-muted-foreground/90" />
+                channel.name.substring(0, 2)
               )
             }
             className="size-10 rounded-xl"

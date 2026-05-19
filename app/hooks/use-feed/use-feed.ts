@@ -93,6 +93,10 @@ export default function useFeed() {
       prevNewsId.current = null;
       cryptoNewsStore.setNewsDetails(null);
     }
+    if (!postDetails) {
+      prevPostId.current = null;
+      store.setPost(null);
+    }
   }, [postDetails]);
 
   // * 크립토 뉴스 리스트 초기값 설정
@@ -120,6 +124,10 @@ export default function useFeed() {
       cryptoNewsStore.setNewsDetails(newsDetails);
       prevPostId.current = null;
       store.setPost(null);
+    }
+    if (!newsDetails) {
+      prevNewsId.current = null;
+      cryptoNewsStore.setNewsDetails(null);
     }
   }, [newsDetails]);
 

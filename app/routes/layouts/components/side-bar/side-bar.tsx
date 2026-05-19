@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { memo } from 'react';
 import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
 
+import FillBookmark from '~/components/motion/icons/fill-bookmark';
 // import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
 // import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import AddSquare from '~/components/svg/add-square.svg?react';
@@ -260,6 +261,28 @@ export default memo(function SideBar({
                     className="text-sm font-medium"
                   >
                     {t.sideBar.tools.writePost}
+                  </TooltipContent>
+                </Tooltip>
+
+                {/* 북마크 시트 열기 */}
+                <Tooltip>
+                  <TooltipTrigger
+                    render={(props) => (
+                      <Button
+                        {...props}
+                        variant="ghost"
+                        onClick={handleChannelDialogOpen}
+                        className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
+                      >
+                        <FillBookmark isFilled={false} className="size-5" />
+                      </Button>
+                    )}
+                  />
+                  <TooltipContent
+                    side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                    className="text-sm font-medium"
+                  >
+                    북마크 리스트
                   </TooltipContent>
                 </Tooltip>
 
