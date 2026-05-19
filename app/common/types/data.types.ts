@@ -146,4 +146,9 @@ export type ChannelData = {
   lastPostedAt: string | null;
   createdAt: string;
   recentPostCount: number;
+  members?: {
+    role: string;
+    status: string;
+    joinedAt: string | null;
+  }[];
 };

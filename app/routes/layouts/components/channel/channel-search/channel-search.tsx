@@ -39,12 +39,12 @@ export default function ChannelSearch({ className }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const isInitialFetching = useRef(true);
   const fetchChannelsList = ({
-    isJoined = false,
+    onlyJoined = false,
     topic,
     keyword,
     cursor,
   }: {
-    isJoined?: boolean;
+    onlyJoined?: boolean;
     topic?: ChannelTopic | null;
     keyword?: string;
     cursor?: string | null;
@@ -55,7 +55,7 @@ export default function ChannelSearch({ className }: Props) {
       orderBy: 'latest-post',
       limit: 40,
       ...(topic && { topic }),
-      ...(isJoined && user && { memberId: user.id }),
+      ...(onlyJoined && user && { onlyJoined: true }),
       ...(keyword && { keyword }),
       ...(cursor && { cursor }),
     })
@@ -149,7 +149,7 @@ export default function ChannelSearch({ className }: Props) {
 
   // ? Debug
   useEffect(() => {
-    // console.log('channels', channels);
+    console.log('channels', channels);
   }, [channels]);
 
   return (

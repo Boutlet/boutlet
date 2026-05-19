@@ -156,7 +156,6 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.MACRO,
     ChannelCategory.INVESTING,
     ChannelCategory.RESEARCH,
-    ChannelCategory.NEWS,
   ],
 
   [ChannelTopic.TECHNOLOGY]: [
@@ -194,7 +193,6 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.MEME,
     ChannelCategory.MUSIC,
     ChannelCategory.ADVERTISING,
-    ChannelCategory.NEWS,
     ChannelCategory.REVIEW,
   ],
 
@@ -205,7 +203,6 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
     ChannelCategory.BASEBALL,
     ChannelCategory.GOLF,
     ChannelCategory.SPORTS,
-    ChannelCategory.NEWS,
     ChannelCategory.REVIEW,
   ],
 

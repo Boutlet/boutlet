@@ -41,12 +41,12 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const isInitialFetching = useRef(true);
   const fetchChannelsList = ({
-    isJoined = false,
+    onlyJoined = false,
     categories,
     keyword,
     cursor,
   }: {
-    isJoined?: boolean;
+    onlyJoined?: boolean;
     categories?: string[];
     keyword?: string;
     cursor?: string | null;
@@ -57,7 +57,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
       orderBy: 'latest-post',
       limit: 40,
       categories,
-      ...(isJoined && user && { memberId: user.id }),
+      ...(onlyJoined && user && { onlyJoined: true }),
       ...(keyword && { keyword }),
       ...(cursor && { cursor }),
     })
@@ -96,7 +96,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     if (!cursor) return;
     fetchChannelsList({
       categories,
-      isJoined: selectedGroup === JOINED && !!user,
+      onlyJoined: selectedGroup === JOINED && !!user,
       keyword: debounced,
       cursor,
     });
@@ -119,7 +119,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     setCategories(newCategories);
     fetchChannelsList({
       categories: newCategories,
-      isJoined: selectedGroup === JOINED && !!user,
+      onlyJoined: selectedGroup === JOINED && !!user,
       keyword: debounced,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,7 +131,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     setCursor(null);
     fetchChannelsList({
       categories,
-      isJoined: selectedGroup === JOINED && !!user,
+      onlyJoined: selectedGroup === JOINED && !!user,
       keyword: debounced,
       cursor: null,
     });
