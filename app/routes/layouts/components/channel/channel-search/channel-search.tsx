@@ -12,9 +12,9 @@ import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { cn } from '~/lib/utils';
-import { useChannelCreateStore } from '~/stores/use-channel-create-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
+import { useChannelCreateStore } from '../stores/use-channel-create-store';
 import ChannelItem from './components/channel-item';
 import ChannelSkeleton from './components/channel-skeleton';
 import ChannelTopicItem from './components/channel-topic-item';
@@ -165,20 +165,23 @@ export default function ChannelSearch({ className }: Props) {
     >
       <div className="flex flex-col justify-between gap-4 t:flex-row">
         <div className="pt-1">
-          <h1 className="text-2xl font-medium">채널 찾기</h1>
+          <h1 className="text-2xl font-medium">{t.channel.search.findChannels}</h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            관심 있는 채널을 가입하거나 새로운 채널을 만들어보세요.
+            {t.channel.search.findChannelsDescription}
           </p>
         </div>
         <div className="flex w-fit flex-col gap-1 pt-1 pr-24">
-          <p className="text-xs text-muted-foreground/90">찾는 채널이 없나요?</p>
+          <p className="text-xs text-muted-foreground/90">
+            {t.channel.search.noChannelFound}
+          </p>
           <Button
             size="lg"
             variant="secondary"
             className="text-sm!"
             onClick={() => setOpen(true)}
           >
-            <AddSquare />새 채널 만들기
+            <AddSquare />
+            {t.channel.search.addNewChannel}
           </Button>
         </div>
       </div>
@@ -188,7 +191,7 @@ export default function ChannelSearch({ className }: Props) {
           <SearchInput
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="채널 검색"
+            placeholder={t.channel.search.searchPlaceholder}
           />
         </div>
         {/* 토픽 선택 */}

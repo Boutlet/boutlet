@@ -1,8 +1,9 @@
 import { cn } from '~/lib/utils';
+
 import {
   ChannelCreateStep,
   useChannelCreateStore,
-} from '~/stores/use-channel-create-store';
+} from '../../stores/use-channel-create-store';
 
 interface Props {
   className?: string;

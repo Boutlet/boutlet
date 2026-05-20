@@ -4,8 +4,8 @@ import { CHANNEL_TOPIC_CATEGORY_MAP, ChannelCategory } from '~/common/channel';
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, interpolate } from '~/lib/utils';
-import { useChannelCreateStore } from '~/stores/use-channel-create-store';
 
+import { useChannelCreateStore } from '../../stores/use-channel-create-store';
 import { CHANNEL_TOPIC_EMOJI_MAP } from '../data/channel-topic-emoji';
 
 export default function ChannelCreateCategory() {

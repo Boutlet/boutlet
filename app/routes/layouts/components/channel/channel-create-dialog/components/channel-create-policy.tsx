@@ -1,7 +1,8 @@
 import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { useChannelCreateStore } from '~/stores/use-channel-create-store';
+
+import { useChannelCreateStore } from '../../stores/use-channel-create-store';
 
 export default function ChannelCreatePolicy() {
   const { t } = useRootLoaderData();

@@ -8,12 +8,14 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { channelCreate } from '~/lib/api/channels/channel.api';
 import { cn, debounce } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
+
+import LoginForm from '../../header/components/user-form/login-form';
+import UserFormDialog from '../../header/components/user-form/user-form-dialog';
 import {
   ChannelCreateStep,
   useChannelCreateStore,
-} from '~/stores/use-channel-create-store';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
-
+} from '../stores/use-channel-create-store';
 import ChannelCreateCategory from './components/channel-create-category';
 import ChannelCreateForm, {
   type ChannelCreateFormHandle,
@@ -43,6 +45,7 @@ export default function ChannelCreateDialog({ className }: Props) {
     channelPostingPolicy,
     channelJoinPolicy,
     clear,
+    loginOpen,
     setLoginOpen,
   } = useChannelCreateStore();
   const { addJoinedChannel, setChannelOpen } = useSideBarStore();
@@ -90,8 +93,8 @@ export default function ChannelCreateDialog({ className }: Props) {
         currentAvatar: result.data.currentAvatar,
       });
       toast.add({
-        title: 'Channel created',
-        description: 'Channel created successfully',
+        title: t.channel.create.createToast.success.title,
+        description: t.channel.create.createToast.success.description,
         type: 'success',
       });
       setOpen(false);
@@ -99,8 +102,8 @@ export default function ChannelCreateDialog({ className }: Props) {
     } catch (error) {
       console.error(error);
       toast.add({
-        title: 'Failed to create channel',
-        description: error?.message || 'Failed to create channel',
+        title: t.channel.create.createToast.error.title,
+        description: error?.message || t.toastMessages.tryAgain,
         type: 'error',
       });
     } finally {
@@ -245,6 +248,11 @@ export default function ChannelCreateDialog({ className }: Props) {
           </div>
         </div>
       </DialogContent>
+
+      {/* 채널 다이얼로그 전용 로그인 다이얼로그 */}
+      <UserFormDialog open={loginOpen} onOpenChange={setLoginOpen}>
+        <LoginForm />
+      </UserFormDialog>
     </Dialog>
   );
 }

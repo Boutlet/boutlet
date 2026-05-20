@@ -19,10 +19,10 @@ import {
 } from '~/components/ui/field';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useChannelCreateStore } from '~/stores/use-channel-create-store';
 
 import EditAvatarDialog from '../../../header/components/user-form/edit-avatar-dialog';
 import { useChannelAvatarUpload } from '../../hooks/use-channel-avatar-upload';
+import { useChannelCreateStore } from '../../stores/use-channel-create-store';
 
 export type ChannelCreateFormHandle = {
   validate: () => Promise<boolean>;

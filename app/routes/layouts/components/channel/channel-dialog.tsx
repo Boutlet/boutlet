@@ -1,11 +1,11 @@
 import { Dialog, DialogContent } from '~/components/ui/dialog';
 import { cn } from '~/lib/utils';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import LoginForm from '../header/components/user-form/login-form';
 import UserFormDialog from '../header/components/user-form/user-form-dialog';
 import ChannelCreateDialog from './channel-create-dialog/channel-create-dialog';
 import ChannelSearch from './channel-search/channel-search';
+import { useChannelSearchStore } from './stores/use-channel-search-store';
 
 interface Props {
   open: boolean;
@@ -14,7 +14,7 @@ interface Props {
 }
 
 export default function ChannelDialog({ open, onOpenChange, className }: Props) {
-  const { loginOpen, setLoginOpen } = useSideBarStore();
+  const { loginOpen, setLoginOpen } = useChannelSearchStore();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
