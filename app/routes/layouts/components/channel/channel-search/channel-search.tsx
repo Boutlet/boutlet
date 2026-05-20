@@ -10,12 +10,10 @@ import SearchInput from '~/components/ui/search-input';
 import { useDebounce } from '~/hooks/use-debounce';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useToast } from '~/hooks/use-toast';
 import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { cn } from '~/lib/utils';
 import { useChannelCreateStore } from '~/stores/use-channel-create-store';
-import { useFeedStore } from '~/stores/use-feed-store';
-import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import ChannelItem from './components/channel-item';
 import ChannelSkeleton from './components/channel-skeleton';
@@ -149,30 +147,7 @@ export default function ChannelSearch({ className }: Props) {
     });
   }, [selectedTopic]);
 
-  const toast = useToast();
-  const { tab, handleTabChange } = useSideBarStore();
-  const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
-  const handleItemClick = (channel: ChannelData) => {
-    const isPrivate = channel.visibility === 'PRIVATE';
-    const member = channel.members?.[0];
-
-    if (isPrivate && member?.status !== 'ACTIVE') {
-      return toast.add({
-        title: '비공개 채널입니다.',
-        description: '채널을 가입하면 컨텐츠를 확인할 수 있습니다.',
-        type: 'warning',
-      });
-    }
-
-    if (!feedChannels.some((c) => c.slug === channel.slug)) {
-      addFeedChannel(channel);
-    }
-    if (feedTab !== channel.slug) {
-      setFeedTab(channel.slug, false);
-    }
-    if (tab !== SideBarTab.FEED) {
-      handleTabChange(SideBarTab.FEED, true);
-    }
+  const handleCloseChannelSheet = () => {
     setChannelOpen(false);
   };
 
@@ -250,7 +225,11 @@ export default function ChannelSearch({ className }: Props) {
       >
         <div className="flex flex-col gap-3 t:grid t:grid-cols-2">
           {channels?.map((channel) => (
-            <ChannelItem key={channel.id} channel={channel} onClick={handleItemClick} />
+            <ChannelItem
+              key={channel.id}
+              channel={channel}
+              closeChannelSheet={handleCloseChannelSheet}
+            />
           ))}
           {isLoading && <ChannelSkeleton />}
           {!isLoading && channels?.length === 0 && (

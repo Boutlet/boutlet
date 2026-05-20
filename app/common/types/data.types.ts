@@ -1,5 +1,7 @@
 import type {
   Avatar,
+  ChannelMemberRole,
+  ChannelMemberStatus,
   Comment,
   Post,
   PostDocument,
@@ -146,9 +148,21 @@ export type ChannelData = {
   lastPostedAt: string | null;
   createdAt: string;
   recentPostCount: number;
-  members?: {
-    role: string;
-    status: string;
-    joinedAt: string | null;
-  }[];
+  members?: ChannelMemberPreview[];
+};
+
+export type ChannelMemberPreview = {
+  role: string;
+  status: string;
+  joinedAt: string | null;
+};
+
+export type ChannelMemberData = {
+  id: string;
+  channelId: string;
+  userId: string;
+  role: ChannelMemberRole;
+  status: ChannelMemberStatus;
+  joinedAt?: string | null;
+  createdAt: string;
 };
