@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import type {
   ChannelPreview,
   PostReactionOnlyKind,
@@ -16,6 +17,7 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
+import { useCryptoNewsStore } from './use-crypto-news-store';
 import { debouncedFetchSideBar } from './use-side-bar-store';
 
 export const FEED = 'feed';
@@ -24,14 +26,14 @@ type ScrollByTab = Partial<Record<string, number>>;
 
 // 채널별 피드 상태
 export interface ChannelFeedState {
-  posts: SafePost[];
+  posts: SafePost[] | null;
   cursor: string | null;
   newPostsCount: number | null;
   loaded: boolean;
 }
 
 const createEmptyChannelFeed = (): ChannelFeedState => ({
-  posts: [],
+  posts: null,
   cursor: null,
   newPostsCount: null,
   loaded: false,
@@ -226,6 +228,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         channelFeeds: next,
       };
     });
+    if (removedSlug === CRYPTO_NEWS_SLUG) {
+      useCryptoNewsStore.getState().setNewsList([]);
+      useCryptoNewsStore.getState().setNewsListCursor(null);
+    }
     if (fetch) {
       const nextChannels = get().feedChannels.filter((channel) => channel.id !== value);
       const selectedFeedChannel = get().feedTab;

@@ -4,13 +4,13 @@ export const CRYPTO_RESEARCH_SLUG = 'crypto-research';
 export enum ChannelTopic {
   FINANCE = 'FINANCE', // 금융: 암호화폐, 주식, 경제 등
   TECHNOLOGY = 'TECHNOLOGY', // 기술: IT, AI, 로봇 공학 등
+  BUSINESS = 'BUSINESS', // 비즈니스: 스타트업, 기업, 마케팅 등
   GAMING = 'GAMING', // 게임
+  LIFESTYLE = 'LIFESTYLE', // 라이프스타일: 패션, 여행, 음식 등
+  ART = 'ART', // 예술: 미술, 디자인, 사진 등
   ENTERTAINMENT = 'ENTERTAINMENT', // 엔터테인먼트: 영화, 음악, 연예인 등
   SPORTS = 'SPORTS', // 스포츠
-  BUSINESS = 'BUSINESS', // 비즈니스: 스타트업, 기업, 마케팅 등
   EDUCATION = 'EDUCATION', // 교육
-  ART = 'ART', // 예술: 미술, 디자인, 사진 등
-  LIFESTYLE = 'LIFESTYLE', // 라이프스타일: 패션, 여행, 음식 등
   HEALTH = 'HEALTH', // 건강
   SCIENCE = 'SCIENCE', // 과학
   HUMANITIES = 'HUMANITIES', // 인문학
@@ -148,8 +148,8 @@ export const CHANNEL_TOPIC_CATEGORY_MAP: Record<ChannelTopic, ChannelCategory[]>
   [ChannelTopic.FINANCE]: [
     ChannelCategory.CRYPTO,
     ChannelCategory.DEFI,
-    ChannelCategory.NFT,
     ChannelCategory.RWA,
+    ChannelCategory.NFT,
     ChannelCategory.TRADING,
     ChannelCategory.STOCK,
     ChannelCategory.REAL_ESTATE,

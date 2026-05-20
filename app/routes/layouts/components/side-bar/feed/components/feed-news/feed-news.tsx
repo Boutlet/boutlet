@@ -1,6 +1,7 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
+import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import type { Language } from '~/common/config';
 import Ai from '~/components/svg/ai-sparkle.svg?react';
 import { Avatar } from '~/components/ui/avatar';
@@ -29,14 +30,39 @@ interface FeedNewsProps {
 }
 
 export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) {
-  const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const [, setQueries] = useQueries<{
     news?: string;
   }>();
-  const { feedTab, scrollRef, setListScroll } = useFeedStore();
-  const { newsList, addNewsList, newsListCursor, setNewsListCursor } =
+  const { feedTab, feedChannels, scrollRef, setListScroll } = useFeedStore();
+  const { newsList, setNewsList, addNewsList, newsListCursor, setNewsListCursor } =
     useCryptoNewsStore();
+
+  const hasNewsTab = feedChannels.some((channel) => channel.slug === CRYPTO_NEWS_SLUG);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // SSR 미적용·탭 재추가 등 목록이 비어 있을 때 최초 로드
+  useEffect(() => {
+    if (!hasNewsTab || newsList.length > 0) return;
+
+    let cancelled = false;
+    setIsLoading(true);
+    newsListApi({ orderBy: 'desc', limit: 40 })
+      .then(({ ok, data }) => {
+        if (cancelled || ok === false || !data.items) return;
+        setNewsList(data.items);
+        setNewsListCursor(data.cursor ?? null);
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasNewsTab, newsList.length]);
 
   // 뉴스 클릭
   const handleClick = (news: News) => {
@@ -53,7 +79,6 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
   };
 
   // 뉴스 무한 스크롤
-  const [isLoading, setIsLoading] = useState(false);
   const fetchNews = ({
     symbols,
     cursor,
@@ -114,11 +139,11 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
           className="relative bottom-100 h-px w-full bg-transparent"
         />
       )}
-      {newsList?.length === 0 && (
+      {/* {newsList?.length === 0 && (
         <p className="py-15 text-center text-sm text-muted-foreground">
           {t.sideBar.feed.noNews}
         </p>
-      )}
+      )} */}
     </div>
   );
 });

@@ -7,7 +7,7 @@ model Channel {
   rules                String?
   kind                 ChannelKind          @default(USER)
   status               ChannelStatus        @default(ACTIVE)
-  visibility           ChannelVisibility    @default(UNLISTED)
+  visibility           ChannelVisibility    @default(PUBLIC)
   joinPolicy           ChannelJoinPolicy    @default(OPEN)
   postingPolicy        ChannelPostingPolicy @default(MEMBERS_ONLY)
   topic                String               @db.VarChar(100)
@@ -74,7 +74,6 @@ enum ChannelStatus {
 
 enum ChannelVisibility {
   PUBLIC
-  UNLISTED
   PRIVATE
   SYSTEM
 }

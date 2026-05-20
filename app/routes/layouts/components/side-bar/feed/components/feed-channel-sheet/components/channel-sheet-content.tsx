@@ -55,6 +55,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     channelsList({
       orderBy: 'latest-post',
       limit: 40,
+      isVisible: true,
       ...(topic && { topic }),
       ...(onlyJoined && user && { onlyJoined: true }),
       ...(keyword && { keyword }),

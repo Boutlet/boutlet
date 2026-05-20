@@ -159,7 +159,7 @@ export default function ChannelSearch({ className }: Props) {
     if (isPrivate && member?.status !== 'ACTIVE') {
       return toast.add({
         title: '비공개 채널입니다.',
-        description: '채널을 가입하면 확인할 수 있습니다.',
+        description: '채널을 가입하면 컨텐츠를 확인할 수 있습니다.',
         type: 'warning',
       });
     }
