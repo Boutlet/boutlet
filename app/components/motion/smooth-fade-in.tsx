@@ -1,5 +1,5 @@
 import { motion, useAnimationControls } from 'motion/react';
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { cn } from '~/lib/utils';
 
@@ -60,7 +60,7 @@ export function SmoothFadeIn({
     });
   }, [controls, blur, offsetX, offsetY, opacityDuration, filterDuration, moveDuration]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!active) return;
 
     if (firstRef.current) {
