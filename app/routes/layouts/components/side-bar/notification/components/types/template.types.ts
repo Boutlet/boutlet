@@ -32,6 +32,11 @@ export type CommentRepliedTemplateData = PostCommentedTemplateData & {
 
 export type CommentMentionTemplateData = PostCommentedTemplateData;
 
+export type PostMentionTemplateData = {
+  post: CommentNotificationPost;
+  actor: CommentNotificationActor;
+};
+
 export type InAppNotificationCreateData = {
   kind: NotificationKind;
   recipientId: string;

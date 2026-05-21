@@ -9,6 +9,7 @@ import ChannelCreatedTemplate from './templates/channel-created-template';
 import CommentMentionedTemplate from './templates/comment-mentioned-template';
 import CommentRepliedTemplate from './templates/comment-replied-template';
 import PostCommentedTemplate from './templates/post-commented-template';
+import PostMentionedTemplate from './templates/post-mentioned-template';
 
 interface Props {
   notification: SafeNotification;
@@ -43,12 +44,15 @@ const NotificationTemplate = memo(function NotificationTemplate({
   switch (notification.templateKey) {
     case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_CREATED:
       return <ChannelCreatedTemplate notification={notification} language={language} />;
+    case NOTIFICATION_TEMPLATE_KEYS.POST_MENTION:
+      return <PostMentionedTemplate notification={notification} language={language} />;
     case NOTIFICATION_TEMPLATE_KEYS.POST_COMMENTED:
       return <PostCommentedTemplate notification={notification} language={language} />;
     case NOTIFICATION_TEMPLATE_KEYS.COMMENT_MENTION:
       return <CommentMentionedTemplate notification={notification} language={language} />;
     case NOTIFICATION_TEMPLATE_KEYS.COMMENT_REPLIED:
       return <CommentRepliedTemplate notification={notification} language={language} />;
+
     default:
       return null;
   }
