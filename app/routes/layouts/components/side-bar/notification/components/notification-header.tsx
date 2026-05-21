@@ -26,7 +26,7 @@ export default function NotificationHeader({ scrolled, className }: Props) {
     >
       <div>
         <h2 className="text-sm font-normal text-muted-foreground">
-          {t.sideBar.alerts.alertMessages}
+          {t.sideBar.notifications.notifications}
         </h2>
       </div>
       {/* 메세지 전체 삭제 */}

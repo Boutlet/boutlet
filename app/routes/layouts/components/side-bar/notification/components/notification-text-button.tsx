@@ -13,7 +13,7 @@ export default function NotificationTextButton({ text, onClick, className }: Pro
   return (
     <span
       className={cn(
-        'cursor-pointer font-semibold text-foreground/90 underline-offset-2 hover:underline',
+        'cursor-pointer font-semibold text-foreground underline-offset-2 hover:underline',
         className,
       )}
       onClick={onClick}

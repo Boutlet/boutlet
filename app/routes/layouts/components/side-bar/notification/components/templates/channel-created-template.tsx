@@ -8,14 +8,7 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import { NotificationChannelAvatar } from '../notification-avatars';
 import NotificationTextButton from '../notification-text-button';
 import NotificationTimeAgo from '../notification-time-ago';
-
-type ChannelCreatedTemplateData = {
-  channel: {
-    id: string;
-    name: string;
-    slug: string;
-  };
-};
+import type { ChannelCreatedTemplateData } from '../types/template.types';
 
 interface Props {
   notification: SafeNotification;
@@ -41,7 +34,7 @@ export default function ChannelCreatedTemplate({ notification, language }: Props
     <div className="flex items-start gap-3 @md:gap-3.5 @lg:gap-4">
       <NotificationChannelAvatar channel={notification.channel} onClick={handleClick} />
       <div className="flex flex-1 justify-between gap-2 @md:gap-3 @lg:gap-4">
-        <h4 className="line-clamp-3 space-x-1 text-[15px]">
+        <p className="line-clamp-3 space-x-1 text-[15px]">
           {useMemo(() => {
             switch (language) {
               case 'en':
@@ -54,7 +47,7 @@ export default function ChannelCreatedTemplate({ notification, language }: Props
                       text={templateData.channel.name}
                       onClick={handleClick}
                     />
-                    <span className="text-foreground/60">
+                    <span className="text-foreground/80">
                       {t.sideBar.notifications.templates.channelCreated}
                     </span>
                   </>
@@ -62,7 +55,7 @@ export default function ChannelCreatedTemplate({ notification, language }: Props
             }
             // eslint-disable-next-line react-hooks/exhaustive-deps
           }, [notification, language])}
-        </h4>
+        </p>
         <NotificationTimeAgo date={notification.createdAt} language={language} />
       </div>
     </div>
