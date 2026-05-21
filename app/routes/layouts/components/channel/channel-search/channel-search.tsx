@@ -7,6 +7,7 @@ import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
+import { TooltipProvider } from '~/components/ui/tooltip';
 import { useDebounce } from '~/hooks/use-debounce';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -202,19 +203,21 @@ export default function ChannelSearch({ className }: Props) {
             showEdgeFade
             containerClassName="min-w-max items-center gap-1.5"
           >
-            <ChannelTopicItem
-              topic="ALL"
-              selected={selectedTopic === null}
-              onClick={() => setSelectedTopic(null)}
-            />
-            {Object.values(ChannelTopic).map((topic) => (
+            <TooltipProvider delay={300}>
               <ChannelTopicItem
-                key={topic}
-                topic={topic}
-                selected={selectedTopic === topic}
-                onClick={() => setSelectedTopic(topic)}
+                topic="ALL"
+                selected={selectedTopic === null}
+                onClick={() => setSelectedTopic(null)}
               />
-            ))}
+              {Object.values(ChannelTopic).map((topic) => (
+                <ChannelTopicItem
+                  key={topic}
+                  topic={topic}
+                  selected={selectedTopic === topic}
+                  onClick={() => setSelectedTopic(topic)}
+                />
+              ))}
+            </TooltipProvider>
           </DragScroll>
         </div>
       </div>

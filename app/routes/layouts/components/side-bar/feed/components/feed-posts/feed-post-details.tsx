@@ -150,7 +150,7 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
           onEdit={handleEditTo}
           onReply={handleReplyTo}
           size="md"
-          className="bg-transparent pt-0 dark:bg-transparent"
+          className="bg-transparent px-0 pt-0 @sm:px-1 @md:px-2 @lg:px-3 @xl:px-4 @2xl:px-5 dark:bg-transparent"
         />
       </div>
 
