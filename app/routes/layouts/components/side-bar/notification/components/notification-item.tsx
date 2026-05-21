@@ -1,0 +1,46 @@
+import { memo } from 'react';
+
+import { NOTIFICATION_TEMPLATE_KEYS } from '~/common/notification-template-keys';
+import type { SafeNotification } from '~/common/types/data.types';
+import { useLanguage } from '~/hooks/use-language';
+import { cn } from '~/lib/utils';
+
+import ChannelCreatedTemplate from './templates/channel-created-template';
+
+interface Props {
+  notification: SafeNotification;
+}
+
+export default function NotificationItem({ notification }: Props) {
+  const [language] = useLanguage();
+  const isNew = notification.status === 'UNREAD';
+
+  return (
+    <div
+      className={cn(
+        'px-3 py-4.5 @md:px-4 @md:py-5 @lg:px-4.5 @lg:py-5.25 @xl:px-5.25 @xl:py-6 @2xl:px-6.5 @2xl:py-7.5',
+        { 'bg-brand/7': isNew },
+        { 'hover:bg-accent/90 dark:hover:bg-accent/40': !isNew },
+      )}
+    >
+      <NotificationTemplate notification={notification} language={language} />
+    </div>
+  );
+}
+
+interface NotificationTemplateProps {
+  notification: SafeNotification;
+  language: string;
+}
+
+const NotificationTemplate = memo(function NotificationTemplate({
+  notification,
+  language,
+}: NotificationTemplateProps) {
+  switch (notification.templateKey) {
+    case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_CREATED:
+      return <ChannelCreatedTemplate notification={notification} language={language} />;
+    default:
+      return null;
+  }
+});

@@ -18,6 +18,7 @@ model ChannelRequest {
   channel         Channel              @relation(fields: [channelId], references: [id], onDelete: Cascade)
   requester       User                 @relation("ChannelRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   reviewedBy      User?                @relation("ChannelRequestReviewedBy", fields: [reviewedById], references: [id])
+  notifications   Notification[]
 
   @@index([channelId, status, createdAt])
   @@index([requesterId, status, createdAt])

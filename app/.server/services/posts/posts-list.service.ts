@@ -4,6 +4,8 @@ import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
 import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 
+import { channelPreviewSelect } from '../channels/channels.service';
+import { userPreviewSelect } from '../users/user.service';
 import {
   buildMergedCodeHtmlsByDocuments,
   parsePostDocumentStructure,
@@ -15,6 +17,29 @@ import {
   filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
+
+export const postPreviewSelect = {
+  id: true,
+  author: {
+    select: userPreviewSelect,
+  },
+  channel: {
+    select: channelPreviewSelect,
+  },
+  title: true,
+  previewText: true,
+  thumbnailFile: {
+    select: {
+      renderCache: true,
+    },
+  },
+  categories: true,
+  tags: true,
+  relatedAssets: true,
+  commentCount: true,
+  reactionCount: true,
+  publishedAt: true,
+} as const;
 
 interface SearchPostsListArgs {
   userId?: string;

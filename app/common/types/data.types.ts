@@ -1,8 +1,14 @@
 import type {
   Avatar,
+  ChannelEventType,
   ChannelMemberRole,
   ChannelMemberStatus,
+  ChannelRequestStatus,
+  ChannelRequestType,
   Comment,
+  CommentStatus,
+  NotificationKind,
+  NotificationStatus,
   Post,
   PostDocument,
   PostPaywall,
@@ -10,15 +16,20 @@ import type {
   UserKind,
 } from '@prisma/client';
 
+import type { NotificationTemplateKey } from '../notification-template-keys';
 import type { PaywallOption } from './post-blocks-v1.types';
-import type { AvatarRenderCache } from './render-cache.types';
+import type { AvatarRenderCache, FileRenderCache } from './render-cache.types';
 import type { ToSafeJson } from './serialize.types';
 
 // * Avatar
 export type SafeAvatar = ToSafeJson<Avatar>;
 export type AvatarOnlyCache = {
-  id: string;
   renderCache: AvatarRenderCache;
+};
+
+// * File
+export type FileOnlyCache = {
+  renderCache: FileRenderCache;
 };
 
 // * User
@@ -58,6 +69,21 @@ export type PostBookmarkOnlyUserId = {
   userId: string;
 };
 
+export type PostPreview = {
+  id: string;
+  author: UserPreview | null;
+  channel: ChannelPreview | null;
+  title: string | null;
+  previewText: string | null;
+  thumbnailFile: FileOnlyCache | null;
+  categories: string[];
+  tags: string[];
+  relatedAssets: string[];
+  commentCount: number;
+  reactionCount: number;
+  publishedAt: string | null;
+};
+
 // * Comment
 // 댓글의 replies는 Post 기준 대댓글까지만 포함 (2depth)
 export type SafeComment = ToSafeJson<
@@ -75,6 +101,17 @@ export type ReplyComment = Comment & {
 
 export type SafeReplyComment = ToSafeJson<ReplyComment>;
 
+export type CommentPreview = {
+  id: string;
+  author: UserPreview | null;
+  content: string;
+  contentI18n: any;
+  status: CommentStatus;
+  reactionCount: number;
+  replyCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
 // * Paywall
 export type SafePaywall = ToSafeJson<
   PostPaywall & {
@@ -114,9 +151,7 @@ export type ChannelPreview = {
   name: string;
   lang: string;
   i18n: any;
-  currentAvatar: {
-    renderCache: any;
-  };
+  currentAvatar: AvatarOnlyCache | null;
 };
 
 export type ChannelData = {
@@ -166,3 +201,56 @@ export type ChannelMemberData = {
   joinedAt?: string | null;
   createdAt: string;
 };
+
+export type ChannelEventPreview = {
+  id: string;
+  channel: ChannelPreview;
+  type: ChannelEventType;
+  actorUser: UserPreview | null;
+  request: ChannelRequestPreview | null;
+  createdAt: string;
+};
+
+export type ChannelRequestPreview = {
+  id: string;
+  channel: ChannelPreview;
+  requester: UserPreview;
+  type: ChannelRequestType;
+  status: ChannelRequestStatus;
+  reviewedBy: UserPreview | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// * Notification
+export type NotificationData = {
+  id: string;
+  recipient: UserPreview;
+  actorUser: UserPreview | null;
+  kind: NotificationKind;
+  status: NotificationStatus;
+  title: string | null;
+  preview: string | null;
+  content: string | null;
+  structure: any | null;
+  templateKey: NotificationTemplateKey | null;
+  templateData: any | null;
+  i18n: any | null;
+  imageUrl: string | null;
+  url: string | null;
+  comment: CommentPreview | null;
+  post: PostPreview | null;
+  channelEvent: ChannelEventPreview | null;
+  channel: ChannelPreview | null;
+  channelRequest: ChannelRequestPreview | null;
+  bundleKey: string | null;
+  bundleCount: number;
+  lastBundledAt: string | null;
+  readAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SafeNotification = ToSafeJson<NotificationData>;

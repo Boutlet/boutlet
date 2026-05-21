@@ -10,6 +10,10 @@ import { findChannelsByJoinedMember } from '../services/channels/channels.servic
 import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
 // import { languageCookie } from '../services/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
+import {
+  countUnreadNotifications,
+  searchNotificationsList,
+} from '../services/notifications/notifications-list.service';
 import { findPostDetails } from '../services/posts/post-details.service';
 import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
@@ -66,5 +70,14 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
           limit: 40,
         }).then((data) => toSafeJson(data))
       : null,
+
+    notifications: userId
+      ? searchNotificationsList({
+          recipientId: userId,
+          orderBy: OrderBy.DESC,
+          limit: 40,
+        }).then((data) => toSafeJson(data))
+      : null,
+    unreadNotificationsCount: userId ? countUnreadNotifications(userId) : null,
   };
 };

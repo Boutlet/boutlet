@@ -1,17 +1,18 @@
 model ChannelEvent {
-  id          String           @id @default(cuid()) @db.VarChar(32)
-  channelId   String           @db.VarChar(32)
-  type        ChannelEventType
-  actorUserId String?          @db.VarChar(32)
-  requestId   String?          @db.VarChar(32)
-  message     String?
-  before      Json?
-  after       Json?
-  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
-  extra       Json?
-  actorUser   User?            @relation("ChannelEventActor", fields: [actorUserId], references: [id])
-  channel     Channel          @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  request     ChannelRequest?  @relation(fields: [requestId], references: [id])
+  id            String           @id @default(cuid()) @db.VarChar(32)
+  channelId     String           @db.VarChar(32)
+  type          ChannelEventType
+  actorUserId   String?          @db.VarChar(32)
+  requestId     String?          @db.VarChar(32)
+  message       String?
+  before        Json?
+  after         Json?
+  createdAt     DateTime         @default(now()) @db.Timestamptz(6)
+  extra         Json?
+  actorUser     User?            @relation("ChannelEventActor", fields: [actorUserId], references: [id])
+  channel       Channel          @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  request       ChannelRequest?  @relation(fields: [requestId], references: [id])
+  notifications Notification[]
 
   @@index([channelId, createdAt])
   @@index([type, createdAt])

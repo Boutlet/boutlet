@@ -1,0 +1,67 @@
+model Notification {
+  id               String                 @id @default(cuid()) @db.VarChar(32)
+  recipientId      String                 @db.VarChar(32)
+  actorUserId      String?                @db.VarChar(32)
+  kind             NotificationKind
+  status           NotificationStatus     @default(UNREAD)
+  title            String?                @db.VarChar(160)
+  preview          String?
+  content          String?
+  structure        Json?
+  templateKey      String?                @db.VarChar(160)
+  templateData     Json?
+  i18n             Json?
+  imageUrl         String?
+  url              String?
+  postId           String?                @db.VarChar(32)
+  commentId        String?                @db.VarChar(32)
+  channelId        String?                @db.VarChar(32)
+  channelEventId   String?                @db.VarChar(32)
+  channelRequestId String?                @db.VarChar(32)
+  bundleKey        String?                @db.VarChar(160)
+  bundleCount      Int                    @default(1)
+  lastBundledAt    DateTime?              @db.Timestamptz(6)
+  dedupeKey        String?                @db.VarChar(160)
+  readAt           DateTime?              @db.Timestamptz(6)
+  archivedAt       DateTime?              @db.Timestamptz(6)
+  createdAt        DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime               @updatedAt @db.Timestamptz(6)
+  extra            Json?
+  deliveries       NotificationDelivery[]
+  actorUser        User?                  @relation("NotificationActor", fields: [actorUserId], references: [id])
+  channelEvent     ChannelEvent?          @relation(fields: [channelEventId], references: [id])
+  channel          Channel?               @relation(fields: [channelId], references: [id])
+  channelRequest   ChannelRequest?        @relation(fields: [channelRequestId], references: [id])
+  comment          Comment?               @relation(fields: [commentId], references: [id])
+  post             Post?                  @relation(fields: [postId], references: [id])
+  recipient        User                   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientId, dedupeKey])
+  @@index([recipientId, status, createdAt])
+  @@index([recipientId, kind, createdAt])
+  @@index([recipientId, bundleKey, status])
+  @@index([postId, createdAt])
+  @@index([commentId, createdAt])
+  @@index([channelId, createdAt])
+  @@map("notifications")
+}
+
+enum NotificationKind {
+  POST_MENTION
+  COMMENT_MENTION
+  POST_COMMENTED
+  COMMENT_REPLIED
+  POST_REACTION
+  COMMENT_REACTION
+  CHANNEL_CREATED
+  CHANNEL_MEMBER_JOINED
+  CHANNEL_MEMBER_APPROVED
+  CHANNEL_REQUEST_APPROVED
+  CHANNEL_EVENT
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+  ARCHIVED
+}

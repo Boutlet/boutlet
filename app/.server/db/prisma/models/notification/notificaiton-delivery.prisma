@@ -1,0 +1,61 @@
+model NotificationDelivery {
+  id                String                     @id @default(cuid()) @db.VarChar(32)
+  notificationId    String                     @db.VarChar(32)
+  channel           NotificationChannel
+  status            NotificationDeliveryStatus @default(PENDING)
+  deviceId          String?                    @db.VarChar(32)
+  endpointId        String?                    @db.VarChar(32)
+  endpointUrl       String?
+  method            String?                    @db.VarChar(10)
+  requestHeaders    Json?
+  requestBody       Json?
+  responseStatus    Int?
+  responseBody      Json?
+  payload           Json?
+  provider          String?                    @db.VarChar(100)
+  providerMessageId String?                    @db.VarChar(160)
+  attemptCount      Int                        @default(0)
+  maxAttempts       Int                        @default(3)
+  nextRetryAt       DateTime?                  @db.Timestamptz(6)
+  lastErrorCode     String?                    @db.VarChar(100)
+  lastErrorMessage  String?                    @db.VarChar(1000)
+  lastErrorAt       DateTime?                  @db.Timestamptz(6)
+  scheduledAt       DateTime?                  @db.Timestamptz(6)
+  processingAt      DateTime?                  @db.Timestamptz(6)
+  sentAt            DateTime?                  @db.Timestamptz(6)
+  failedAt          DateTime?                  @db.Timestamptz(6)
+  canceledAt        DateTime?                  @db.Timestamptz(6)
+  createdAt         DateTime                   @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime                   @updatedAt @db.Timestamptz(6)
+  extra             Json?
+  device            NotificationDevice?        @relation(fields: [deviceId], references: [id])
+  endpoint          NotificationEndpoint?      @relation(fields: [endpointId], references: [id])
+  notification      Notification               @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([notificationId, channel])
+  @@index([channel, status, scheduledAt])
+  @@index([channel, status, nextRetryAt])
+  @@index([status, scheduledAt])
+  @@index([status, nextRetryAt])
+  @@index([deviceId, createdAt])
+  @@index([endpointId, createdAt])
+  @@map("notification_deliveries")
+}
+
+enum NotificationChannel {
+  WEB_PUSH
+  MOBILE_PUSH
+  EMAIL
+  WEBHOOK
+  API_CALLBACK
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  PROCESSING
+  RETRYING
+  SENT
+  FAILED
+  SKIPPED
+  CANCELED
+}

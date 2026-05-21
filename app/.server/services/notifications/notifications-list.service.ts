@@ -1,0 +1,102 @@
+import { NotificationStatus } from '@prisma/client';
+
+import { prisma } from '~/.server/db/prisma/prisma';
+import { searchPrisma } from '~/.server/db/prisma/search/search';
+
+import { channelEventPreviewSelect } from '../channels/channel-events.service';
+import { channelRequestPreviewSelect } from '../channels/channel-requests.service';
+import { channelPreviewSelect } from '../channels/channels.service';
+import { commentPreviewSelect } from '../comments/comments-list.service';
+import { postPreviewSelect } from '../posts/posts-list.service';
+import { userPreviewSelect } from '../users/user.service';
+
+export const notificationDataSelect = {
+  id: true,
+  recipient: {
+    select: userPreviewSelect,
+  },
+  actorUser: {
+    select: userPreviewSelect,
+  },
+  kind: true,
+  status: true,
+  title: true,
+  preview: true,
+  content: true,
+  structure: true,
+  templateKey: true,
+  templateData: true,
+  i18n: true,
+  imageUrl: true,
+  url: true,
+  comment: {
+    select: commentPreviewSelect,
+  },
+  post: {
+    select: postPreviewSelect,
+  },
+  channelEvent: {
+    select: channelEventPreviewSelect,
+  },
+  channel: {
+    select: channelPreviewSelect,
+  },
+  channelRequest: {
+    select: channelRequestPreviewSelect,
+  },
+  bundleKey: true,
+  bundleCount: true,
+  lastBundledAt: true,
+  readAt: true,
+  archivedAt: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+interface SearchNotificationsListArgs {
+  recipientId?: string;
+  actorUserId?: string;
+  orderBy?: 'desc' | 'asc';
+  limit?: number;
+  cursor?: string | null;
+}
+
+export const searchNotificationsList = async ({
+  recipientId,
+  actorUserId,
+  orderBy = 'desc',
+  limit = 40,
+  cursor,
+}: SearchNotificationsListArgs) => {
+  let orderByValue: any;
+  switch (orderBy) {
+    default:
+      orderByValue = [{ createdAt: orderBy as 'asc' | 'desc' }, { id: 'asc' }];
+  }
+
+  const result = await searchPrisma(prisma.notification, {
+    where: {
+      ...(recipientId && { recipientId }),
+      ...(actorUserId && { actorUserId }),
+      status: {
+        not: NotificationStatus.ARCHIVED,
+      },
+    },
+    select: notificationDataSelect,
+    orderBy: orderByValue as any,
+    limit,
+    cursor,
+  });
+
+  return result;
+};
+
+export const countUnreadNotifications = async (recipientId: string) => {
+  const result = await prisma.notification.count({
+    where: {
+      recipientId,
+      status: NotificationStatus.UNREAD,
+    },
+  });
+  return result;
+};

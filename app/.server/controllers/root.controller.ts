@@ -9,13 +9,12 @@ import {
   themeCookie,
 } from '../services/cookies/cookie.service';
 import { getAllExchangeRates } from '../services/exchanges/tickers.service';
-import { getGlobalInitData } from '../services/global/global-init.service';
 import { loadSidebar } from '../services/sidebar/load-side-bar.service';
 import { getUserPreview } from '../services/users/user.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   // async 데이터
-  const globalInit = getGlobalInitData();
+  // const globalInit = getGlobalInitData();
   // sync 데이터
   const [
     t,
@@ -57,6 +56,6 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     awsCfDomainUrl,
     cookie: request.headers.get('cookie') ?? '',
     // async 데이터
-    globalInit,
+    globalInit: null,
   });
 };

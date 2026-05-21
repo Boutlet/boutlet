@@ -3,14 +3,11 @@ import { memo } from 'react';
 import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
 
 import FillBookmark from '~/components/motion/icons/fill-bookmark';
-// import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
-// import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import AddSquare from '~/components/svg/add-square.svg?react';
 import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
 import Message from '~/components/svg/feed.svg?react';
 import MessageFill from '~/components/svg/feed-fill.svg?react';
-// import LazyImage from '~/components/ui/lazy-image';
 import PenPost from '~/components/svg/pen-post.svg?react';
 import { Button } from '~/components/ui/button';
 import { Kbd } from '~/components/ui/kbd';
@@ -30,21 +27,19 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
-import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-// import { useAgentStore } from '~/stores/use-agent-store';
+import { useNotificationStore } from '~/stores/use-notification-store';
 import {
   SideBarPosition,
   SideBarTab,
   useSideBarStore,
 } from '~/stores/use-side-bar-store';
 
-// import Agent from './agent/agent';
-import Alerts from './alerts/alerts';
 import JoinedChannels from './components/joined-channels';
 import Feed from './feed/feed';
+import Notification from './notification/notification';
 
 interface Props {
   tab: SideBarTab | null;
@@ -54,7 +49,6 @@ interface Props {
   panelWidth: number;
   isResizing: boolean;
   onResize: (e: MouseEvent) => void;
-  alerts: AlertsType;
 }
 
 export default memo(function SideBar({
@@ -65,10 +59,9 @@ export default memo(function SideBar({
   panelWidth,
   isResizing,
   onResize,
-  alerts,
 }: Props) {
   const { t } = useRootLoaderData();
-  // const agentStore = useAgentStore();
+  const { unreadNotificationsCount } = useNotificationStore();
 
   const { setWritePostOpen, setChannelOpen } = useSideBarStore();
 
@@ -115,7 +108,7 @@ export default memo(function SideBar({
                   <Agent />
                 </SideTabPanel> */}
                 <SideTabPanel value={SideBarTab.ALERT} className="p-0">
-                  <Alerts alerts={alerts} />
+                  <Notification />
                 </SideTabPanel>
               </motion.div>
             </AnimatePresence>
@@ -207,16 +200,16 @@ export default memo(function SideBar({
                           <Bell className="h-6 w-6 p-px" />
                         )}
                         {/* <div className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info p-0.5">
-                        {alerts.unreadNotificationsCount > 0 && (
-                          <div className="text-center text-[10px] leading-2.5 tracking-tight text-info-foreground">
-                            {alerts.unreadNotificationsCount > 100
-                              ? '100+'
-                              : alerts.unreadNotificationsCount}
-                          </div>
-                        )}
-                      </div> */}
+                          {unreadNotificationsCount > 0 && (
+                            <div className="text-center text-[10px] leading-2.5 tracking-tight text-info-foreground">
+                              {unreadNotificationsCount > 100
+                                ? '100+'
+                                : unreadNotificationsCount}
+                            </div>
+                          )}
+                        </div> */}
                         <div className="absolute top-1.25 right-1.25">
-                          {alerts.unreadNotificationsCount > 0 && (
+                          {unreadNotificationsCount > 0 && (
                             <span className="flex size-1.75 rounded-full bg-brand" />
                           )}
                         </div>
@@ -227,7 +220,9 @@ export default memo(function SideBar({
                     side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
                     className="flex items-center gap-2"
                   >
-                    <b className="text-base font-semibold">{t.sideBar.alerts.tooltip}</b>
+                    <b className="text-base font-semibold">
+                      {t.sideBar.notifications.tooltip}
+                    </b>
                     <Kbd>F4</Kbd>
                   </TooltipContent>
                 </Tooltip>

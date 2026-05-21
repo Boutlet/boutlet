@@ -48,6 +48,7 @@ model Channel {
   coverFile            UserFile?            @relation("ChannelCoverFile", fields: [coverFileId], references: [id])
   currentAvatar        Avatar?              @relation("ChannelCurrentAvatar", fields: [currentAvatarId], references: [id])
   primaryOwner         User?                @relation("ChannelPrimaryOwner", fields: [primaryOwnerId], references: [id])
+  notifications        Notification[]
   posts                Post[]
 
   @@index([kind, status, visibility])

@@ -2,8 +2,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { memo } from 'react';
 
 import { Language } from '~/common/config';
-// import AiSparkle from '~/components/svg/ai-sparkle.svg?react';
-// import AiSparkleFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
 import Message from '~/components/svg/feed.svg?react';
@@ -12,19 +10,16 @@ import Home from '~/components/svg/home.svg?react';
 import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
-// import LazyImage from '~/components/ui/lazy-image';
-import type { AlertsType } from '~/hooks/use-alerts/types/alerts';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-// import { useAgentStore } from '~/stores/use-agent-store';
 import { SideBarTab } from '~/stores/use-side-bar-store';
 
 import Agent from './agent/agent';
-import MobileAlerts from './alerts/mobile-alerts';
 import MobileBarTab from './components/motion/mobile-bar-button';
 import MobileBarLayout from './components/motion/mobile-bar-layout';
 import Feed from './feed/feed';
+import MobileNotification from './notification/mobile-notification';
 import MobileProfile from './profile/mobile-profile';
 
 const HOME_WIDTH = {
@@ -58,13 +53,11 @@ const HOME_WIDTH = {
 interface Props {
   tab: SideBarTab | null;
   onTabChange: (tab: SideBarTab | null) => void;
-  alerts: AlertsType;
 }
 
-export default memo(function MobileBar({ tab, onTabChange, alerts }: Props) {
+export default memo(function MobileBar({ tab, onTabChange }: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
-  // const agentStore = useAgentStore();
 
   return (
     <section
@@ -94,7 +87,7 @@ export default memo(function MobileBar({ tab, onTabChange, alerts }: Props) {
           >
             {tab === SideBarTab.FEED && <Feed />}
             {tab === SideBarTab.AI && <Agent />}
-            {tab === SideBarTab.ALERT && <MobileAlerts alerts={alerts} />}
+            {tab === SideBarTab.ALERT && <MobileNotification />}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
           </motion.div>
         </AnimatePresence>
@@ -153,7 +146,7 @@ export default memo(function MobileBar({ tab, onTabChange, alerts }: Props) {
         <MobileBarTab
           active={tab === SideBarTab.ALERT}
           activeWidth={language === 'en' ? 86 : language === 'ko' ? 78 : 86}
-          name={t.sideBar.alerts.tooltip}
+          name={t.sideBar.notifications.tooltip}
           onClick={() => onTabChange(SideBarTab.ALERT)}
           className="relative"
         >
@@ -163,9 +156,9 @@ export default memo(function MobileBar({ tab, onTabChange, alerts }: Props) {
             <Bell className="h-6 w-6 p-px" />
           )}
           <div className="absolute top-1.25 right-1.25">
-            {alerts.unreadNotificationsCount > 0 && (
+            {/* {alerts.unreadNotificationsCount > 0 && (
               <span className="flex size-1.75 rounded-full bg-brand" />
-            )}
+            )} */}
           </div>
         </MobileBarTab>
         <MobileBarTab

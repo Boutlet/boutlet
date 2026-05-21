@@ -2,18 +2,14 @@ import { ChannelMemberStatus, ChannelStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 
-export const getChannelPreviewSelect = () => {
-  return {
-    id: true,
-    slug: true,
-    name: true,
-    lang: true,
-    i18n: true,
-    currentAvatar: {
-      select: { renderCache: true },
-    },
-  };
-};
+export const channelPreviewSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  lang: true,
+  i18n: true,
+  currentAvatar: { select: { renderCache: true } },
+} as const;
 
 export const findChannelsBySlugs = async (slugs: string[]) => {
   const result = await prisma.channel.findMany({
@@ -23,7 +19,7 @@ export const findChannelsBySlugs = async (slugs: string[]) => {
       },
       status: ChannelStatus.ACTIVE,
     },
-    select: getChannelPreviewSelect(),
+    select: channelPreviewSelect,
   });
 
   return result;
@@ -40,7 +36,7 @@ export const findChannelsByJoinedMember = async (userId: string) => {
       },
       status: ChannelStatus.ACTIVE,
     },
-    select: getChannelPreviewSelect(),
+    select: channelPreviewSelect,
   });
 
   return result;
