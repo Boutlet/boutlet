@@ -19,6 +19,7 @@ import type {
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 import PostActions from './post-actions/post-actions';
+import PostChannel from './post-actions/post-channel';
 import PostMore from './post-actions/post-more';
 
 interface Props {
@@ -31,6 +32,7 @@ interface Props {
   onCommentClick: (post: SafePost) => void;
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile: (fileId: string) => Promise<void> | void;
+  showChannel?: boolean;
   className?: string;
 }
 
@@ -44,6 +46,7 @@ export default function FeedPostItem({
   onCommentClick,
   onImageClick,
   onRefreshFile,
+  showChannel = false,
   className,
 }: Props) {
   const [language] = useLanguage();
@@ -112,7 +115,12 @@ export default function FeedPostItem({
           </div>
         </div>
         {/* 추가 메뉴 */}
-        <PostMore post={post} className="shrink-0" />
+        <div className="flex items-center gap-1">
+          {showChannel && post.channel && (
+            <PostChannel post={post} className="shrink-0" />
+          )}
+          <PostMore post={post} className="shrink-0" />
+        </div>
       </div>
       <div
         className={cn(
