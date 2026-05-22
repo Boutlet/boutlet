@@ -44,7 +44,9 @@ export const useNotificationStore = create<NotificationStore>((set, _get) => ({
   notifications: null,
   setNotifications: (notifications) => set({ notifications }),
   prependNotifications: (notifications) =>
-    set((state) => ({ notifications: [...notifications, ...state.notifications] })),
+    set((state) => ({
+      notifications: [...notifications, ...(state.notifications ?? [])],
+    })),
   addNotifications: (notifications) =>
     set((state) => ({ notifications: [...state.notifications, ...notifications] })),
   readNotifications: (readIds, fetch = true) => {

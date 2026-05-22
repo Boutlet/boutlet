@@ -18,7 +18,7 @@ export default function NotificationHeader({ scrolled, className }: Props) {
     <div
       className={cn(
         'sticky top-0 z-20',
-        'box-content flex h-12 max-w-full items-center justify-between gap-1 text-foreground',
+        'box-content flex h-12 max-w-full items-center justify-between gap-1 bg-input text-foreground',
         'border-b border-transparent px-4 transition-[border-bottom] duration-75 @xl:px-5 @2xl:px-6',
         { 'border-border': scrolled },
         className,

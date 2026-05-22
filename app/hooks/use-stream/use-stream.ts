@@ -9,14 +9,17 @@ import type {
   SafePost,
   SafeReplyComment,
 } from '~/common/types/data.types';
-import type { StreamQueuePayloadData } from '~/common/types/stream-payload.types';
+import type { StreamQueuePayload } from '~/common/types/stream-payload.types';
 import { useSSE } from '~/hooks/use-sse';
 import { findPost } from '~/lib/api/posts/post.api';
 import { commentsList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/comments-api';
 import { repliesList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/replies-api';
 import { useCommentsStore } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/stores/use-comments-store';
 import { type ChannelFeedState, FEED, useFeedStore } from '~/stores/use-feed-store';
+import { useNotificationStore } from '~/stores/use-notification-store';
 import { useStreamStore } from '~/stores/use-stream-store';
+
+type StreamQueuePayloadData = StreamQueuePayload['data'];
 
 const TOPIC_PAYLOAD_KIND: Record<StreamTopic, StreamQueuePayloadData['kind']> = {
   [StreamTopic.POSTS_CREATED]: 'post',
@@ -26,6 +29,7 @@ const TOPIC_PAYLOAD_KIND: Record<StreamTopic, StreamQueuePayloadData['kind']> = 
   [StreamTopic.COMMENTS_UPDATED]: 'comment',
   [StreamTopic.REACTIONS_ADDED]: 'reaction',
   [StreamTopic.REACTIONS_REMOVED]: 'reaction',
+  [StreamTopic.NOTIFICATIONS]: 'notification',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -77,6 +81,7 @@ export default function useStream() {
 
     void (async () => {
       switch (topic) {
+        // * 포스트, 코멘트
         case StreamTopic.POSTS_CREATED: {
           if (payload.kind !== 'post') break;
           for (const op of payload.ops) {
@@ -132,6 +137,7 @@ export default function useStream() {
           }
           break;
         }
+
         case StreamTopic.POSTS_UPDATED: {
           if (payload.kind !== 'post') break;
           for (const op of payload.ops) {
@@ -171,7 +177,6 @@ export default function useStream() {
               }
               continue;
             }
-
             const listRes = await commentsList({
               postId: op.postId,
               orderBy: 'desc',
@@ -184,6 +189,7 @@ export default function useStream() {
           }
           break;
         }
+
         case StreamTopic.COMMENTS_REMOVED: {
           if (payload.kind !== 'comment') break;
           for (const op of payload.ops) {
@@ -193,6 +199,7 @@ export default function useStream() {
           }
           break;
         }
+
         case StreamTopic.COMMENTS_UPDATED: {
           if (payload.kind !== 'comment') break;
           for (const op of payload.ops) {
@@ -245,6 +252,7 @@ export default function useStream() {
           }
           break;
         }
+
         case StreamTopic.REACTIONS_ADDED:
         case StreamTopic.REACTIONS_REMOVED: {
           if (payload.kind !== 'reaction') break;
@@ -289,6 +297,28 @@ export default function useStream() {
           }
           break;
         }
+
+        // * 알림
+        case StreamTopic.NOTIFICATIONS: {
+          if (payload.kind !== 'notification') break;
+          const incoming = payload.ops
+            .filter((op) => op.op === 'push')
+            .map((op) => op.notification);
+          if (incoming.length === 0) break;
+          const sorted = [...incoming].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+          );
+          const notificationStore = useNotificationStore.getState();
+          notificationStore.prependNotifications(sorted);
+          const unreadAdded = sorted.filter((n) => n.status === 'UNREAD').length;
+          if (unreadAdded > 0) {
+            notificationStore.setUnreadNotificationsCount(
+              notificationStore.unreadNotificationsCount + unreadAdded,
+            );
+          }
+          break;
+        }
+
         default:
           break;
       }
