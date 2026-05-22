@@ -18,15 +18,14 @@ interface Props {
 export default function ChannelCreatedTemplate({ notification, language }: Props) {
   const { t } = useRootLoaderData();
   const templateData = notification.templateData as ChannelCreatedTemplateData;
-  const channel = notification.channel;
 
   const { handleTabChange } = useSideBarStore();
   const { feedChannels, addFeedChannel, setFeedTab } = useFeedStore();
   const handleClick = () => {
     if (!feedChannels.some((channel) => channel.id === channel.id)) {
-      addFeedChannel(channel, true, true);
+      addFeedChannel(templateData.channel as any, true, true);
     }
-    setFeedTab(channel.slug, true);
+    setFeedTab(templateData.channel.slug, true);
     handleTabChange(SideBarTab.FEED, true);
   };
 

@@ -18,7 +18,6 @@ interface Props {
 export default function PostMentionedTemplate({ notification, language }: Props) {
   const { t } = useRootLoaderData();
   const templateData = notification.templateData as PostMentionTemplateData;
-  const post = notification.post;
 
   const [queries, setQueries] = useQueries<{ post?: string }>();
   const { handleTabChange } = useSideBarStore();
@@ -53,9 +52,9 @@ export default function PostMentionedTemplate({ notification, language }: Props)
                       <span>{t.sideBar.notifications.templates.postMentioned}</span>
                     </span>
                     <p>
-                      {post?.previewText && (
+                      {templateData.post?.previewText && (
                         <NotificationMentionedText
-                          text={post.previewText}
+                          text={templateData.post.previewText}
                           onClick={handleClick}
                         />
                       )}

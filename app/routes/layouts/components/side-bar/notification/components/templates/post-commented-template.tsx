@@ -18,7 +18,6 @@ interface Props {
 export default function PostCommentedTemplate({ notification, language }: Props) {
   const { t } = useRootLoaderData();
   const templateData = notification.templateData as PostCommentedTemplateData;
-  const comment = notification.comment;
 
   const [queries, setQueries] = useQueries<{ post?: string }>();
   const { handleTabChange } = useSideBarStore();
@@ -53,9 +52,9 @@ export default function PostCommentedTemplate({ notification, language }: Props)
                       <span>{t.sideBar.notifications.templates.postCommented}</span>
                     </span>
                     <p>
-                      {comment?.content && (
+                      {templateData.comment?.content && (
                         <NotificationMentionedText
-                          text={comment.content}
+                          text={templateData.comment.content}
                           onClick={handleClick}
                         />
                       )}

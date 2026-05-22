@@ -1,6 +1,13 @@
 import type { ReactionKind } from '@prisma/client';
 
+import type { StreamTopic } from '~/common/stream-topics';
 import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
+import type {
+  NotificationChannelCreatedPreview,
+  NotificationCommentPreview,
+  NotificationPostPreview,
+  NotificationUserPreview,
+} from '~/routes/layouts/components/side-bar/notification/components/types/template.types';
 
 export type StreamWindow = {
   startedAt: number;
@@ -76,12 +83,49 @@ export type StreamReactionOp = {
   summary: StreamReactionSummary;
 };
 
-/** Inner `data` field of SSE hub messages for stream topics */
-export type StreamQueuePayloadData =
-  | { kind: 'post'; bucket: { channelId?: string; postId?: string }; ops: StreamPostOp[] }
-  | { kind: 'comment'; bucket: { postId: string }; ops: StreamCommentOp[] }
-  | {
-      kind: 'reaction';
-      bucket: { postId?: string; commentId?: string };
-      ops: StreamReactionOp[];
-    };
+export type StreamNotificationSnapshot = {
+  id: string;
+  recipientId: string;
+  actorUserId: string | null;
+  kind: string;
+  status: string;
+  templateKey: string | null;
+  templateData: unknown;
+  postId: string | null;
+  commentId: string | null;
+  channelId: string | null;
+  createdAt: string;
+  readAt: string | null;
+  actorUser: NotificationUserPreview | null;
+  post: NotificationPostPreview | null;
+  comment: NotificationCommentPreview | null;
+  channel: NotificationChannelCreatedPreview | null;
+};
+
+export type StreamNotificationOp = {
+  op: 'push';
+  notificationId: string;
+  notification: StreamNotificationSnapshot;
+};
+
+export type StreamQueuePayload = {
+  topic: StreamTopic;
+  data:
+    | {
+        kind: 'post';
+        bucket: { channelId?: string; postId?: string };
+        ops: StreamPostOp[];
+      }
+    | { kind: 'comment'; bucket: { postId: string }; ops: StreamCommentOp[] }
+    | {
+        kind: 'reaction';
+        bucket: { postId?: string; commentId?: string };
+        ops: StreamReactionOp[];
+      }
+    | {
+        kind: 'notification';
+        bucket: { recipientId: string };
+        ops: StreamNotificationOp[];
+      };
+  window?: StreamWindow;
+};

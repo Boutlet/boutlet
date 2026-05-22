@@ -1,29 +1,65 @@
-import type { NotificationKind, Prisma } from '@prisma/client';
+import type { CommentStatus, NotificationKind, Prisma, UserKind } from '@prisma/client';
+
+export type NotificationAvatarCache = {
+  renderCache: Prisma.JsonValue;
+};
+
+export type NotificationChannelCreatedPreview = {
+  id: string;
+  slug: string;
+  name: string;
+  lang: string;
+  i18n: Prisma.JsonValue | null;
+  currentAvatar: NotificationAvatarCache | null;
+};
 
 export type ChannelCreatedTemplateData = {
-  channel: {
-    id: string;
-    name: string;
-    slug: string;
-  };
+  channel: NotificationChannelCreatedPreview;
 };
 
-export type CommentNotificationActor = {
+export type NotificationFileCache = {
+  renderCache: Prisma.JsonValue;
+};
+
+export type NotificationUserPreview = {
   id: string;
+  kind: UserKind;
+  email: string;
   displayName: string;
   handle: string;
+  bio: string | null;
+  currentAvatar: NotificationAvatarCache | null;
 };
 
-export type CommentNotificationPost = {
+export type NotificationChannelPreview = {
+  id: string;
+  slug: string;
+  name: string;
+  lang: string;
+  currentAvatar: NotificationAvatarCache | null;
+};
+
+export type NotificationPostPreview = {
   id: string;
   title: string | null;
+  previewText: string | null;
   channelId: string | null;
+  channel: NotificationChannelPreview | null;
+  thumbnailFile: NotificationFileCache | null;
+};
+
+export type NotificationCommentPreview = {
+  id: string;
+  content: string;
+  status: CommentStatus;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type PostCommentedTemplateData = {
-  post: CommentNotificationPost;
-  comment: { id: string };
-  actor: CommentNotificationActor;
+  post: NotificationPostPreview;
+  comment: NotificationCommentPreview;
+  actor: NotificationUserPreview;
 };
 
 export type CommentRepliedTemplateData = PostCommentedTemplateData & {
@@ -33,8 +69,19 @@ export type CommentRepliedTemplateData = PostCommentedTemplateData & {
 export type CommentMentionTemplateData = PostCommentedTemplateData;
 
 export type PostMentionTemplateData = {
-  post: CommentNotificationPost;
-  actor: CommentNotificationActor;
+  post: NotificationPostPreview;
+  actor: NotificationUserPreview;
+};
+
+export type NotificationCommentContext = {
+  post: NotificationPostPreview;
+  comment: NotificationCommentPreview;
+  actor: NotificationUserPreview;
+};
+
+export type NotificationPostMentionContext = {
+  post: NotificationPostPreview;
+  actor: NotificationUserPreview;
 };
 
 export type InAppNotificationCreateData = {
