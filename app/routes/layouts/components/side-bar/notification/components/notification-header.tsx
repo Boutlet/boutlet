@@ -10,7 +10,7 @@ interface Props {
 
 export default function NotificationHeader({ scrolled, className }: Props) {
   const { t } = useRootLoaderData();
-  const { notifications, markAllAsRead } = useNotificationStore();
+  const { notifications, markAllAsRead, highlightedIds } = useNotificationStore();
 
   const debouncedMarkAllAsRead = debounce(markAllAsRead, 200);
 
@@ -31,7 +31,7 @@ export default function NotificationHeader({ scrolled, className }: Props) {
       </div>
       {/* 메세지 전체 삭제 */}
       <div className="min-h-8">
-        {notifications && notifications.length > 0 && (
+        {notifications && highlightedIds.size > 0 && (
           <Button
             variant="ghost"
             size="sm"

@@ -75,7 +75,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
       ? searchNotificationsList({
           recipientId: userId,
           orderBy: OrderBy.DESC,
-          limit: 40,
+          limit: 20,
         }).then((data) => toSafeJson(data))
       : null,
     unreadNotificationsCount: userId ? countUnreadNotifications(userId) : null,

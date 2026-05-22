@@ -4,6 +4,7 @@ import { NOTIFICATION_TEMPLATE_KEYS } from '~/common/notification-template-keys'
 import type { SafeNotification } from '~/common/types/data.types';
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
+import { useNotificationStore } from '~/stores/use-notification-store';
 
 import ChannelCreatedTemplate from './templates/channel-created-template';
 import CommentMentionedTemplate from './templates/comment-mentioned-template';
@@ -13,14 +14,16 @@ import PostMentionedTemplate from './templates/post-mentioned-template';
 
 interface Props {
   notification: SafeNotification;
+  observeRef?: React.Ref<HTMLDivElement>;
 }
 
-export default function NotificationItem({ notification }: Props) {
+export default function NotificationItem({ notification, observeRef }: Props) {
   const [language] = useLanguage();
-  const isNew = notification.status === 'UNREAD';
+  const isNew = useNotificationStore((s) => s.highlightedIds.has(notification.id));
 
   return (
     <div
+      ref={observeRef}
       className={cn(
         'px-3 py-4.5 @md:px-4 @md:py-5 @lg:px-4.5 @lg:py-5.25 @xl:px-5.25 @xl:py-6 @2xl:px-6.5 @2xl:py-7.5',
         { 'bg-brand/7': isNew },
