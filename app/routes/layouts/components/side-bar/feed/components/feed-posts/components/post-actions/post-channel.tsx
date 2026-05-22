@@ -49,7 +49,7 @@ export default function PostChannel({
             variant="ghost"
             className={cn(
               {
-                'rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary [&_span]:opacity-75 hover:[&_span]:opacity-100':
+                'rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary [&_span]:opacity-85 hover:[&_span]:opacity-100':
                   variant === 'default',
                 'text-foreground/40': variant === 'header',
               },
