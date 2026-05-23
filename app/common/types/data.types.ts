@@ -198,8 +198,24 @@ export type ChannelMemberData = {
   userId: string;
   role: ChannelMemberRole;
   status: ChannelMemberStatus;
-  joinedAt?: string | null;
+  joinedAt: string | null;
   createdAt: string;
+};
+
+export type ChannelMemberDetails = {
+  id: string;
+  channel: ChannelPreview;
+  user: UserPreview;
+  role: ChannelMemberRole;
+  status: ChannelMemberStatus;
+  invitedBy: UserPreview | null;
+  reviewedBy: UserPreview | null;
+  joinedAt: string | null;
+  reviewedAt: string | null;
+  leftAt: string | null;
+  bannedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type ChannelEventPreview = {

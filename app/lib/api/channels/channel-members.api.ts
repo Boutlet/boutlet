@@ -1,0 +1,40 @@
+import type { ChannelMemberRole, ChannelMemberStatus } from '@prisma/client';
+
+import type { SearchResult } from '~/.server/db/prisma/search/search';
+import type { HandledError } from '~/common/types/common.types';
+import type { ChannelMemberData, ChannelMemberDetails } from '~/common/types/data.types';
+import { safeFetch } from '~/lib/fetch';
+import { formatQuery } from '~/lib/utils';
+
+export async function channelMemberJoin(channelId: string) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
+
+interface ChannelMembersListArgs {
+  channelId?: string;
+  memberId?: string;
+  roles?: ChannelMemberRole[];
+  status?: ChannelMemberStatus;
+  orderBy?: string;
+  limit?: number;
+  cursor?: string | null;
+}
+
+export async function channelMembersList(args: ChannelMembersListArgs) {
+  const query = formatQuery(args);
+  const response = await safeFetch<SearchResult<ChannelMemberDetails>, HandledError>(
+    `/api/channels/${args.channelId}/members?${query}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
