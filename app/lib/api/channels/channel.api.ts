@@ -43,3 +43,14 @@ export async function channelMemberJoin(channelId: string) {
   );
   return response;
 }
+
+export async function channelById(channelId: string) {
+  const response = await safeFetch<ChannelData, HandledError>(
+    `/api/channels/${channelId}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
