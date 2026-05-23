@@ -91,4 +91,5 @@ enum ChannelPostingPolicy {
   MODERATORS_ONLY
   MEMBERS_ONLY
   EVERYONE
+  CREATORS_ONLY
 }

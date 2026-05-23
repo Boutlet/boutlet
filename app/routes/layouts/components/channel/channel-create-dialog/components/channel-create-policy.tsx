@@ -66,10 +66,10 @@ export default function ChannelCreatePolicy() {
               isChecked={channelPostingPolicy === 'MEMBERS_ONLY'}
             />
             <ChannelPolicyRadioItem
-              value="MODERATORS_ONLY"
-              label={t.channel.create.policy.posting.MODERATORS_ONLY.label}
-              description={t.channel.create.policy.posting.MODERATORS_ONLY.description}
-              isChecked={channelPostingPolicy === 'MODERATORS_ONLY'}
+              value="CREATORS_ONLY"
+              label={t.channel.create.policy.posting.CREATORS_ONLY.label}
+              description={t.channel.create.policy.posting.CREATORS_ONLY.description}
+              isChecked={channelPostingPolicy === 'CREATORS_ONLY'}
             />
           </RadioGroup>
         </div>
