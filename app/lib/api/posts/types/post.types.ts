@@ -187,7 +187,7 @@ export type DraftBundleResult = {
 };
 
 export type UpsertPostContentResult = {
-  post: any;
+  post: SafePost;
   draft: DraftBundleDraft | null;
   filesById: Record<string, DraftBundleFile>;
   codeHtmlsById: RenderCodeHtmlsById;

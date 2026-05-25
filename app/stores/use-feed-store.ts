@@ -129,6 +129,7 @@ interface FeedStore {
   setChannelFeed: (slug: string, value: Partial<ChannelFeedState>) => void;
   addChannelPosts: (slug: string, value: SafePost[]) => void;
   prependChannelPosts: (slug: string, value: SafePost[]) => void;
+  upsertChannelFeedPost: (post: SafePost, prepend?: boolean) => void;
   setChannelCursor: (slug: string, cursor: string | null) => void;
   setChannelNewPostsCount: (slug: string, value: number | null) => void;
   addChannelNewPostsCount: (slug: string, value: number) => void;
@@ -339,6 +340,22 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         channelFeeds: {
           ...state.channelFeeds,
           [slug]: { ...prev, posts: mergePostsByMap(prev.posts ?? [], value, true) },
+        },
+      };
+    }),
+  upsertChannelFeedPost: (post, prepend = false) =>
+    set((state) => {
+      const slug = post.channel?.slug;
+      if (!slug) return {};
+
+      const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
+      return {
+        channelFeeds: {
+          ...state.channelFeeds,
+          [slug]: {
+            ...prev,
+            posts: mergePostsByMap(prev.posts ?? [], [post], prepend),
+          },
         },
       };
     }),
@@ -621,8 +638,8 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       const nextPosts = mergePostsByMap(state.posts, [post], true);
       const slug = post.channel?.slug;
       const patch: Partial<FeedStore> = { posts: nextPosts };
-      if (slug && state.channelFeeds[slug]) {
-        const feed = state.channelFeeds[slug];
+      if (slug) {
+        const feed = state.channelFeeds[slug] ?? createEmptyChannelFeed();
         patch.channelFeeds = {
           ...state.channelFeeds,
           [slug]: { ...feed, posts: mergePostsByMap(feed.posts ?? [], [post], true) },

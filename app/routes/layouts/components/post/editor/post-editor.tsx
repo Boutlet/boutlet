@@ -361,6 +361,7 @@ export default function PostEditor({
       // 낙관적 업데이트
       if (response.data.post) {
         feedStore.updatePostsEverywhere([response.data.post]);
+        feedStore.upsertChannelFeedPost(response.data.post);
         if (response.data.filesById) {
           feedStore.addFilesById(response.data.filesById);
         }

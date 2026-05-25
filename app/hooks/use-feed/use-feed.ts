@@ -61,8 +61,15 @@ export default function useFeed() {
     initialChannelPosts
       .then((data) => {
         if (channelPostsInitialized.current || !data.items) return;
+        const fetchedPosts = data.items as any as SafePost[];
+        const existingPosts =
+          useFeedStore.getState().channelFeeds[selectedFeedChannel]?.posts ?? [];
+        const fetchedIds = new Set(fetchedPosts.map((post) => post.id));
+        const optimisticOnlyPosts = existingPosts.filter(
+          (post) => !fetchedIds.has(post.id),
+        );
         store.setChannelFeed(selectedFeedChannel, {
-          posts: data.items as any as SafePost[],
+          posts: [...optimisticOnlyPosts, ...fetchedPosts],
           cursor: data.cursor ?? null,
           newPostsCount: null,
           loaded: true,
