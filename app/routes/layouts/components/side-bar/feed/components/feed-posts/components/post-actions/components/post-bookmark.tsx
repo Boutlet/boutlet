@@ -18,34 +18,34 @@ interface Props {
 
 export default function PostBookmark({ post, size = 'sm' }: Props) {
   const { t, user } = useRootLoaderData();
-  const [bookmarked, setBookmarked] = useState(
-    post.bookmarks && post.bookmarks.length > 0,
-  );
-  const { findPostById, updatePostsEverywhere, removePostFromBookmarkFeeds } =
-    useFeedStore();
+  const bookmarked = Boolean(post.bookmarks?.length);
+  const {
+    findPostById,
+    updatePostsEverywhere,
+    prependBookmarkFeedPost,
+    removePostFromBookmarkFeeds,
+    invalidateFilteredBookmarkFeeds,
+  } = useFeedStore();
 
   // * 반응 추가/삭제
   const [isFetching, setIsFetching] = useState(false);
   // 반응 추가
   const addBookmark = debounce(() => {
-    if (isFetching) return;
+    if (isFetching || !user) return;
     setIsFetching(true);
     addPostBookmark({ postId: post.id })
       .then(({ ok, data }) => {
         if (ok === false) {
           return console.error(data.error?.message || 'Bookmark creation failed');
         }
-        // 낙관적 UI 업데이트
-        setBookmarked(true);
-        const cachedPost = findPostById(post.id);
-        if (cachedPost && user) {
-          updatePostsEverywhere([
-            {
-              ...cachedPost,
-              bookmarks: [{ userId: user.id }],
-            },
-          ]);
-        }
+        const cachedPost = findPostById(post.id) ?? post;
+        const optimisticPost = {
+          ...cachedPost,
+          bookmarks: [{ userId: user.id }],
+        };
+        updatePostsEverywhere([optimisticPost]);
+        prependBookmarkFeedPost(optimisticPost);
+        invalidateFilteredBookmarkFeeds();
       })
       .catch((error) => console.error(error))
       .finally(() => {
@@ -61,18 +61,14 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
         if (ok === false) {
           return console.error(data.error?.message || 'Bookmark deletion failed');
         }
-        // 낙관적 UI 업데이트
-        setBookmarked(false);
+        const cachedPost = findPostById(post.id) ?? post;
+        const optimisticPost = {
+          ...cachedPost,
+          bookmarks: [],
+        };
+        updatePostsEverywhere([optimisticPost]);
         removePostFromBookmarkFeeds(post.id);
-        const cachedPost = findPostById(post.id);
-        if (cachedPost) {
-          updatePostsEverywhere([
-            {
-              ...cachedPost,
-              bookmarks: [],
-            },
-          ]);
-        }
+        invalidateFilteredBookmarkFeeds();
       })
       .catch((error) => console.error(error))
       .finally(() => {

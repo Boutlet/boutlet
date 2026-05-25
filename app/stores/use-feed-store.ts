@@ -36,6 +36,7 @@ export interface BookmarkFeedState {
   posts: SafePost[] | null;
   cursor: string | null;
   loaded: boolean;
+  stale: boolean;
 }
 
 const createEmptyChannelFeed = (): ChannelFeedState => ({
@@ -49,6 +50,7 @@ const createEmptyBookmarkFeed = (): BookmarkFeedState => ({
   posts: null,
   cursor: null,
   loaded: false,
+  stale: false,
 });
 
 const mergePostsByMap = (
@@ -139,8 +141,11 @@ interface FeedStore {
   setBookmarkFeed: (keyword: string, value: Partial<BookmarkFeedState>) => void;
   replaceBookmarkPosts: (keyword: string, value: SafePost[]) => void;
   addBookmarkPosts: (keyword: string, value: SafePost[]) => void;
+  prependBookmarkFeedPost: (post: SafePost) => void;
   setBookmarkCursor: (keyword: string, cursor: string | null) => void;
   removePostFromBookmarkFeeds: (postId: string) => void;
+  invalidateBookmarkFeed: (keyword?: string) => void;
+  invalidateFilteredBookmarkFeeds: () => void;
 
   // 크로스컷 헬퍼 (기본 + 모든 채널 캐시 일괄 반영)
   updatePostsEverywhere: (value: SafePost[]) => void;
@@ -402,6 +407,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
             ...prev,
             posts: value,
             loaded: true,
+            stale: false,
           },
         },
       };
@@ -416,6 +422,23 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
             ...prev,
             posts: mergePostsByMap(prev.posts ?? [], value),
             loaded: true,
+            stale: false,
+          },
+        },
+      };
+    }),
+  prependBookmarkFeedPost: (post) =>
+    set((state) => {
+      const keyword = '';
+      const prev = state.bookmarkFeedsByKeyword[keyword];
+      if (!prev?.loaded) return {};
+      return {
+        bookmarkFeedsByKeyword: {
+          ...state.bookmarkFeedsByKeyword,
+          [keyword]: {
+            ...prev,
+            posts: mergePostsByMap(prev.posts ?? [], [post], true),
+            stale: false,
           },
         },
       };
@@ -444,6 +467,56 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         nextBookmarkFeeds[keyword] = {
           ...feed,
           posts: feedPosts.filter((post) => post.id !== postId),
+        };
+      }
+      if (!changed) return {};
+      return { bookmarkFeedsByKeyword: nextBookmarkFeeds };
+    }),
+  invalidateBookmarkFeed: (keyword) =>
+    set((state) => {
+      if (keyword !== undefined) {
+        const prev = state.bookmarkFeedsByKeyword[keyword];
+        if (!prev || prev.stale) return {};
+        return {
+          bookmarkFeedsByKeyword: {
+            ...state.bookmarkFeedsByKeyword,
+            [keyword]: {
+              ...prev,
+              stale: true,
+            },
+          },
+        };
+      }
+
+      let changed = false;
+      const nextBookmarkFeeds: Record<string, BookmarkFeedState> = {};
+      for (const [feedKeyword, feed] of Object.entries(state.bookmarkFeedsByKeyword)) {
+        if (feed.stale) {
+          nextBookmarkFeeds[feedKeyword] = feed;
+          continue;
+        }
+        changed = true;
+        nextBookmarkFeeds[feedKeyword] = {
+          ...feed,
+          stale: true,
+        };
+      }
+      if (!changed) return {};
+      return { bookmarkFeedsByKeyword: nextBookmarkFeeds };
+    }),
+  invalidateFilteredBookmarkFeeds: () =>
+    set((state) => {
+      let changed = false;
+      const nextBookmarkFeeds: Record<string, BookmarkFeedState> = {};
+      for (const [keyword, feed] of Object.entries(state.bookmarkFeedsByKeyword)) {
+        if (keyword === '' || feed.stale) {
+          nextBookmarkFeeds[keyword] = feed;
+          continue;
+        }
+        changed = true;
+        nextBookmarkFeeds[keyword] = {
+          ...feed,
+          stale: true,
         };
       }
       if (!changed) return {};

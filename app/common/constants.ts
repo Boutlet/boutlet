@@ -285,6 +285,14 @@ export enum OrderBy {
   DESC = 'desc', // 내림차순
   ASC = 'asc', // 오름차순
   TRENDING = 'trending', // 트렌딩
+  TOP = 'top', // 상위
+  POSTS = 'posts', // 포스트 수
+  VIEWS = 'views', // 조회수
+  MEMBERS = 'members', // 멤버 수
+  LATEST_POST = 'latest-post', // 최신 포스트
+  LATEST_BOOKMARK = 'latest-bookmark', // 최신 북마크
+  FOLLOWERS = 'followers', // 팔로워 수
+  LIKES = 'likes', // 좋아요 수
   VOLUME = 'volume', // 거래량순
   MARKET_CAP = 'market-cap', // 시가총액
   PERFORMANCE = 'performance', // 퍼포먼스
@@ -299,11 +307,6 @@ export enum OrderBy {
   HIGHEST_PRICE = 'highest-price', // 최고가순
   FLOOR_PRICE = 'floor-price', // 바닥가순
   SALES = 'sales', // 판매량순
-  PLATFORM_SCORE = 'platform-score', // 플랫폼 점수순
-  LIFETIME_AVG_SCORE = 'lifetime-avg-score', // 평점순
-  FEEDBACK_COUNT = 'feedback-count', // 피드백 수순
-  HIGHEST_SCORE = 'highest-score', // 점수 높은 순
-  LOWEST_SCORE = 'lowest-score', // 점수 낮은 순
 }
 
 // * Validity Status

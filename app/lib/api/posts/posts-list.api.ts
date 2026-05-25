@@ -17,7 +17,7 @@ interface PostsListArgs {
   keyword?: string;
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
-  orderBy?: 'desc' | 'asc';
+  orderBy?: 'desc' | 'asc' | 'latest-bookmark';
   limit?: number;
   cursor?: string | null;
 }

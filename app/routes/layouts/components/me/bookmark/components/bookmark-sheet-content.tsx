@@ -63,6 +63,8 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
   const activeFeed = bookmarkFeedsByKeyword[bookmarkKeyword];
   const activePosts = activeFeed?.posts ?? null;
   const activeCursor = activeFeed?.cursor ?? null;
+  const activeFeedLoaded = activeFeed?.loaded ?? false;
+  const activeFeedStale = activeFeed?.stale ?? false;
   const selectedFeedPost = useMemo(
     () => (commentPost ? (findPostById(commentPost.id) ?? commentPost) : null),
     [commentPost, findPostById],
@@ -100,7 +102,7 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
     try {
       const { ok, data } = await postsList({
         onlyBookmarked: true,
-        orderBy: 'desc',
+        orderBy: 'latest-bookmark',
         limit: 40,
         ...(keyword && { keyword }),
         ...(cursor && { cursor }),
@@ -178,47 +180,42 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
     rootMargin: '50px',
   });
 
-  // 검색어 변경 시 활성 쿼리 전환 및 필요 시 첫 페이지 요청
+  // 검색어 변경 시 활성 쿼리 전환
   useEffect(() => {
     if (!open) return;
 
-    setBookmarkKeyword(debounced);
-    const cachedFeed = useFeedStore.getState().bookmarkFeedsByKeyword[debounced];
-    if (!cachedFeed?.loaded) {
-      void fetchBookmarkPosts({ keyword: debounced });
+    if (bookmarkKeyword !== debounced) {
+      setBookmarkKeyword(debounced);
+      requestAnimationFrame(() => {
+        scrollRef.current?.scrollTo({ top: 0 });
+      });
     }
+  }, [bookmarkKeyword, debounced, open, setBookmarkKeyword]);
 
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({ top: 0 });
-    });
+  // 활성 캐시가 없거나 stale이면 첫 페이지 재조회
+  useEffect(() => {
+    if (!open || !user) return;
+    if (activeFeedLoaded && !activeFeedStale) return;
+    void fetchBookmarkPosts({ keyword: bookmarkKeyword });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced, open]);
+  }, [open, user, bookmarkKeyword, activeFeedLoaded, activeFeedStale]);
 
   // 시트를 닫으면 검색어만 초기화하고 빈 키워드 캐시는 유지
   useEffect(() => {
-    if (open) {
-      requestAnimationFrame(() => {
-        const currentKeyword = useFeedStore.getState().bookmarkKeyword;
-        const cachedFeed = useFeedStore.getState().bookmarkFeedsByKeyword[currentKeyword];
-        if (!cachedFeed?.loaded) {
-          void fetchBookmarkPosts({ keyword: currentKeyword });
-        }
-      });
-    } else {
+    if (!open) {
       startTransition(() => {
         setText('');
         setBookmarkKeyword('');
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, setBookmarkKeyword]);
 
   const emptyMessage = t.sideBar.feed.noFeed;
 
   return (
     <SheetContent
       className={cn(
-        'flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-140!',
+        'flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 bg-input p-6 t:max-w-140!',
         className,
       )}
     >

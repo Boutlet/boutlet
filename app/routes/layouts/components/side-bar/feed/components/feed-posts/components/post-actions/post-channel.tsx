@@ -1,4 +1,4 @@
-import type { SafePost } from '~/common/types/data.types';
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
@@ -12,17 +12,18 @@ interface Props {
   size?: 'sm' | 'md';
   variant?: 'default' | 'header';
   className?: string;
-  iconClassName?: string;
+  onClick?: (channel: ChannelPreview) => void;
 }
 
 export default function PostChannel({
   post,
   size = 'sm',
   variant = 'default',
+  onClick,
   className,
 }: Props) {
   const [language] = useLanguage();
-  const { tab, handleTabChange } = useSideBarStore();
+  const { tab, handleTabChange, bookmarkOpen, setBookmarkOpen } = useSideBarStore();
   const { addFeedChannel, setFeedTab } = useFeedStore();
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -35,6 +36,12 @@ export default function PostChannel({
     }
     if (tab !== SideBarTab.FEED) {
       handleTabChange(SideBarTab.FEED, true);
+    }
+    if (bookmarkOpen) {
+      setBookmarkOpen(false);
+    }
+    if (onClick) {
+      onClick(post.channel);
     }
   };
 
