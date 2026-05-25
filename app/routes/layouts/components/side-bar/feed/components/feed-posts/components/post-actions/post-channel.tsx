@@ -80,7 +80,7 @@ export default function PostChannel({
                   post.channel.name.substring(0, 2)
                 )
               }
-              className="size-5 rounded-md"
+              className="size-5.5 rounded-md text-[10px] tracking-tight"
             />
           </Button>
         )}

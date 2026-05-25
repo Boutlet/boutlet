@@ -7,6 +7,7 @@ import { formatQuery } from '~/lib/utils';
 interface ChannelsListArgs {
   ownerId?: string;
   onlyJoined?: boolean;
+  onlyWritable?: boolean;
   isVisible?: boolean;
   topic?: string;
   categories?: string[];

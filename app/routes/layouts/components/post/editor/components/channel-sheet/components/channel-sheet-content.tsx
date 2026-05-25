@@ -26,7 +26,7 @@ interface Props {
 }
 
 export default function ChannelSheetContent({ open, onOpenChange }: Props) {
-  const { t, user } = useRootLoaderData();
+  const { t } = useRootLoaderData();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const [text, setText] = useState('');
@@ -39,12 +39,10 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
   const [isLoading, setIsLoading] = useState(false);
   const isInitialFetching = useRef(true);
   const fetchChannelsList = ({
-    onlyJoined = false,
     topic,
     keyword,
     cursor,
   }: {
-    onlyJoined?: boolean;
     topic?: ChannelTopic;
     keyword?: string;
     cursor?: string | null;
@@ -55,8 +53,9 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
       orderBy: 'latest-post',
       limit: 40,
       isVisible: true,
+      onlyJoined: true,
+      onlyWritable: true,
       ...(topic && { topic }),
-      ...(onlyJoined && user && { onlyJoined: true }),
       ...(keyword && { keyword }),
       ...(cursor && { cursor }),
     })
@@ -96,7 +95,6 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
 
     fetchChannelsList({
       topic: selectedTopic !== JOINED ? selectedTopic : undefined,
-      onlyJoined: selectedTopic === JOINED && !!user,
       keyword: debounced,
       cursor,
     });
@@ -112,7 +110,6 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     setCursor(null);
     fetchChannelsList({
       topic: selectedTopic !== JOINED ? selectedTopic : undefined,
-      onlyJoined: selectedTopic === JOINED && !!user,
       keyword: debounced,
       cursor: null,
     });

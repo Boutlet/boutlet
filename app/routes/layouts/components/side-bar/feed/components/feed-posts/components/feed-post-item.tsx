@@ -115,7 +115,7 @@ export default function FeedPostItem({
           </div>
         </div>
         {/* 추가 메뉴 */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           {showChannel && post.channel && (
             <PostChannel post={post} className="shrink-0" />
           )}

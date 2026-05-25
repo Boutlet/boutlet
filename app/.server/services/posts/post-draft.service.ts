@@ -2,6 +2,7 @@ import { PostStatus, UserFileAttachmentTargetType } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { collectFileIdsFromStructure } from '~/.server/services/posts/utils/collect-file-ids';
+import type { ChannelPreview } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   DraftBundleAttachment,
@@ -10,8 +11,11 @@ import type {
   PostPaywallPreview,
 } from '~/lib/api/posts/types/post.types';
 
+import { channelPreviewSelect } from '../channels/channels.service';
+
 type LatestDraftBundleDraft = {
   id: string;
+  channel: ChannelPreview | null;
   title: string | null;
   updatedAt: Date;
   document: {
@@ -42,20 +46,7 @@ export const findLatestPostDraft = async (
     select: {
       id: true,
       channel: {
-        select: {
-          id: true,
-          slug: true,
-          name: true,
-          lang: true,
-          i18n: true,
-          status: true,
-          visibility: true,
-          currentAvatar: {
-            select: {
-              renderCache: true,
-            },
-          },
-        },
+        select: channelPreviewSelect,
       },
       title: true,
       updatedAt: true,
@@ -252,7 +243,7 @@ export const findLatestPostDraft = async (
   );
 
   return {
-    draft,
+    draft: draft as any,
     filesById,
     paywallsByKey,
     attachments: attachments.map((attachment) => ({

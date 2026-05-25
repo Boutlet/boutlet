@@ -202,6 +202,10 @@ export default function PostEditor({
     isProcessingRef.current = isProcessing;
   }, [isProcessing]);
 
+  // * 채널 선택
+  const [channelOpen, setChannelOpen] = useState(false);
+  const { channel, setChannel } = usePostDraftStore();
+
   // * 포스트 초안 저장
   const [isEdited, setIsEdited] = useState(false);
   const saveDraftInternal = useCallback(async () => {
@@ -209,6 +213,7 @@ export default function PostEditor({
     setIsSaving(true);
     try {
       const response = await savePostDraft({
+        channelId: channel?.id ?? undefined,
         postId: initialValue?.postId ?? undefined,
         editorDocument: editorRef.current.document,
       });
@@ -223,7 +228,7 @@ export default function PostEditor({
     } finally {
       setIsSaving(false);
     }
-  }, [initialValue?.postId, onSaved, user]);
+  }, [initialValue?.postId, onSaved, user, channel]);
 
   // isProcessing이 true인 동안은 저장 요청을 보내지 않고, false로 바뀌는 시점에 한 번 저장하도록
   const uploadProcess = useRef(false);
@@ -253,6 +258,11 @@ export default function PostEditor({
     if (!autoSave) return;
     debouncedSave();
   }, editor);
+  // 채널 변경 시 초안 저장
+  useEffect(() => {
+    saveDraftInternal();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channel]);
 
   // 초안 삭제
   const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
@@ -396,10 +406,6 @@ export default function PostEditor({
     );
   }
 
-  // * 채널 선택
-  const [channelOpen, setChannelOpen] = useState(false);
-  const { channel, setChannel } = usePostDraftStore();
-
   // ? Debug
   useEffect(() => {
     // console.log('initialValue', initialValue);
@@ -468,7 +474,7 @@ export default function PostEditor({
           </Button>
 
           {/* 채널 선택 버튼 */}
-          {!editMode && !channel && (
+          {user && !editMode && !channel && (
             <Button
               variant="outline"
               className="px-3.5 text-[15px]"
@@ -479,7 +485,7 @@ export default function PostEditor({
               {t.sideBar.feed.post.channelSheet.title}
             </Button>
           )}
-          {!editMode && channel && (
+          {user && !editMode && channel && (
             <Button
               variant="outline"
               className="gap-0 truncate pr-1.5 pl-2.5 text-[14px]"

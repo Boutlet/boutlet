@@ -19,6 +19,9 @@ export const usePostDraft = () => {
           store.setFilesById(data.filesById);
           store.setPaywallsByKey(data.paywallsByKey);
           store.setAttachments(data.attachments);
+          if (data.draft.channel) {
+            store.setChannel(data.draft.channel);
+          }
         })
         .catch((error) => console.error(error))
         .finally(() => {

@@ -9,6 +9,7 @@ import type {
 } from './types/post.types';
 
 interface SavePostDraftInput {
+  channelId?: string;
   postId?: string;
   title?: string;
   editorDocument: any;
