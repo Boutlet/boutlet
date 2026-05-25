@@ -55,6 +55,7 @@ import { CodeBlockSpec } from './components/code/code-block';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
+import NoChannelAlert from './components/no-channel-alert';
 import { PaywallBlockSpec } from './components/paywall/paywall-block';
 import { insertPaywallItem } from './components/paywall/paywall-item';
 import UploadFilePanel from './components/upload-file-panel';
@@ -279,6 +280,9 @@ export default function PostEditor({
   // 수정모드 취소
   const [cancelEditOpen, setCancelEditOpen] = useState(false);
 
+  // 채널 없이 게시시 알림
+  const [noChannelOpen, setNoChannelOpen] = useState(false);
+
   const toast = useToast();
   const feedStore = useFeedStore();
 
@@ -319,11 +323,15 @@ export default function PostEditor({
           });
         }
       }
+      setChannel(null);
       onPublish?.(response.data.post?.id);
       toast.add({
         title: t.sideBar.feed.post.postPublished,
         type: 'success',
       });
+      if (!noChannelOpen) {
+        setChannelOpen(false);
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -334,6 +342,10 @@ export default function PostEditor({
     e.stopPropagation();
     if (!user) return setLoginOpen(true);
     if (!initialValue?.postId) return;
+    if (!channel) {
+      setNoChannelOpen(true);
+      return;
+    }
     publish();
   };
 
@@ -514,7 +526,7 @@ export default function PostEditor({
                   className="mr-1 size-5 rounded-md text-[9px] t:mr-1.5 t:size-5.5 t:text-[12px]"
                 />
               )}
-              <p className="max-w-[50px] truncate overflow-hidden tracking-tighter whitespace-nowrap t:max-w-[120px] t:tracking-tight">
+              <p className="max-w-[50px] truncate overflow-hidden tracking-tighter whitespace-nowrap t:max-w-[130px] t:tracking-tight">
                 {channel.i18n?.name?.[language] || channel.name}
               </p>
               <Button
@@ -617,6 +629,16 @@ export default function PostEditor({
           resetEditor();
           setCancelEditOpen(false);
           onClose?.();
+        }}
+      />
+
+      {/* 채널 없음 알럿 */}
+      <NoChannelAlert
+        open={noChannelOpen}
+        onOpenChange={setNoChannelOpen}
+        isFetching={isFetching}
+        onPublish={() => {
+          publish();
         }}
       />
 
