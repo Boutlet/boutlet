@@ -450,7 +450,7 @@ export default function PostEditor({
             <Button
               variant="ghost"
               size="sm"
-              className="text-[13px]"
+              className="text-[12px] t:text-[13px]"
               onClick={() => setDeleteDraftOpen(true)}
             >
               {t.words.delete}
@@ -461,7 +461,7 @@ export default function PostEditor({
         <div className="flex items-center gap-2.5">
           <Button
             variant="outline"
-            className="px-3 text-[15px]"
+            className="px-2.5 text-[13px] t:px-3 t:text-[15px]"
             onClick={() => {
               if (isEdited && editMode) {
                 setCancelEditOpen(true);
@@ -477,7 +477,7 @@ export default function PostEditor({
           {user && !editMode && !channel && (
             <Button
               variant="outline"
-              className="px-3.5 text-[15px]"
+              className="px-2.5 text-[13px] t:px-3.5 t:text-[15px]"
               onClick={() => {
                 setChannelOpen(true);
               }}
@@ -488,7 +488,7 @@ export default function PostEditor({
           {user && !editMode && channel && (
             <Button
               variant="outline"
-              className="gap-0 truncate pr-1.5 pl-2.5 text-[14px]"
+              className="gap-0 truncate pr-0.5 pl-1.5 text-[12px] t:pr-1.5 t:pl-2.5 t:text-[14px]"
               onClick={() => {
                 setChannelOpen(true);
               }}
@@ -502,16 +502,16 @@ export default function PostEditor({
                   fallback={
                     channel.currentAvatar?.renderCache?.original?.blurhash ? (
                       <AvatarBlurhash
-                        hash={channel.currentAvatar?.renderCache.original.blurhash}
+                        hash={channel.currentAvatar.renderCache.original.blurhash}
                       />
                     ) : (
                       channel.name.substring(0, 2)
                     )
                   }
-                  className="mr-1.5 size-5.5 rounded-md"
+                  className="mr-1 size-5 rounded-md text-[9px] t:mr-1.5 t:size-5.5 t:text-[12px]"
                 />
               )}
-              <p className="max-w-[120px] truncate overflow-hidden tracking-tight whitespace-nowrap">
+              <p className="max-w-[50px] truncate overflow-hidden tracking-tighter whitespace-nowrap t:max-w-[120px] t:tracking-tight">
                 {channel.i18n?.name?.[language] || channel.name}
               </p>
               <Button
@@ -521,7 +521,7 @@ export default function PostEditor({
                   e.stopPropagation();
                   setChannel(null);
                 }}
-                className="ml-1 text-muted-foreground hover:text-foreground"
+                className="ml-0.5 text-muted-foreground hover:text-foreground t:ml-1"
               >
                 <XIcon className="size-3.25" />
               </Button>
@@ -530,7 +530,7 @@ export default function PostEditor({
 
           {/* 게시/저장 버튼 */}
           <Button
-            className="px-3.5 text-[15px]"
+            className="px-2.5 text-[13px] t:px-3.5 t:text-[15px]"
             onClick={!editMode ? handlePublish : handleSave}
             disabled={isFetching}
           >
