@@ -1,7 +1,7 @@
 import { PiTrophyBold } from 'react-icons/pi';
 
 import { OrderBy } from '~/common/constants';
-import VerifiedFill from '~/components/svg/verified-fill.svg?react';
+// import VerifiedFill from '~/components/svg/verified-fill.svg?react';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import NetworkIcon from '~/components/ui/network-icon';
@@ -10,8 +10,8 @@ import { useLanguage } from '~/hooks/use-language';
 import { useCachedTranslate } from '~/hooks/use-translate/use-cached-translate';
 import { cn, normalizeScoreToFive, toComma } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
-import { TMP_AGENT_TOOLS } from '~/routes/layouts/components/side-bar/agent/data/tmp-agents';
 
+// import { TMP_AGENT_TOOLS } from '~/routes/layouts/components/side-bar/agent/data/tmp-agents';
 import useErc8004LoaderData from '../hooks/use-erc8004-loader-data';
 
 interface Props {
@@ -58,9 +58,9 @@ export default function Erc8004AgentItem({ agent, orderBy, onClick, className }:
               >
                 <span className="mr-1">{agent.name || 'No Name'}</span>
                 {/* TODO: 에이전트 검증 연동 */}
-                {TMP_AGENT_TOOLS[agent.id] && (
+                {/* {TMP_AGENT_TOOLS[agent.id] && (
                   <VerifiedFill className="mb-px inline-block size-3.5 align-text-bottom text-brand" />
-                )}
+                )} */}
               </h3>
             </div>
           </div>
