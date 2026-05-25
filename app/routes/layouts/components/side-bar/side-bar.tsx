@@ -63,13 +63,16 @@ export default memo(function SideBar({
   const { t } = useRootLoaderData();
   const { unreadNotificationsCount } = useNotificationStore();
 
-  const { setWritePostOpen, setChannelOpen } = useSideBarStore();
+  const { setWritePostOpen, setChannelOpen, setBookmarkOpen } = useSideBarStore();
 
   const handleNoteDialogOpen = () => {
     setWritePostOpen(true);
   };
   const handleChannelDialogOpen = () => {
     setChannelOpen(true);
+  };
+  const handleBookmarkSheetOpen = () => {
+    setBookmarkOpen(true);
   };
 
   return (
@@ -266,7 +269,7 @@ export default memo(function SideBar({
                       <Button
                         {...props}
                         variant="ghost"
-                        onClick={handleChannelDialogOpen}
+                        onClick={handleBookmarkSheetOpen}
                         className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
                       >
                         <FillBookmark isFilled={false} className="size-5" />

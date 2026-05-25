@@ -31,7 +31,7 @@ export default function useSideBar() {
       setFeedTab(selectedFeedChannel, false);
     }
     if (initialJoinedChannels) {
-      store.setJoinedChannels(initialJoinedChannels);
+      store.setJoinedChannels(initialJoinedChannels as any);
     }
   }, []);
 

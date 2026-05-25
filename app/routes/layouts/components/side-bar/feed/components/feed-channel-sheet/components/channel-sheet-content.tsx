@@ -182,7 +182,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
         <SearchInput
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="채널 검색"
+          placeholder={t.sideBar.feed.tabSheet.searchPlaceholder}
         />
       </div>
       <div className="h-13 min-w-0 overflow-hidden">

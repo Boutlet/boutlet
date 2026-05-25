@@ -69,6 +69,10 @@ interface SideBarStore {
   // 채널 다이얼로그
   channelOpen: boolean;
   setChannelOpen: (value: boolean) => void;
+
+  // 북마크 시트
+  bookmarkOpen: boolean;
+  setBookmarkOpen: (value: boolean) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -131,4 +135,8 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
   // 채널 다이얼로그
   channelOpen: false,
   setChannelOpen: (value) => set({ channelOpen: value }),
+
+  // 북마크 시트
+  bookmarkOpen: false,
+  setBookmarkOpen: (value) => set({ bookmarkOpen: value }),
 }));

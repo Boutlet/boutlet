@@ -6,6 +6,7 @@ import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { addPostBookmark, removePostBookmark } from '../apis/post-bookmark-api';
@@ -20,6 +21,8 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
   const [bookmarked, setBookmarked] = useState(
     post.bookmarks && post.bookmarks.length > 0,
   );
+  const { findPostById, updatePostsEverywhere, removePostFromBookmarkFeeds } =
+    useFeedStore();
 
   // * 반응 추가/삭제
   const [isFetching, setIsFetching] = useState(false);
@@ -34,6 +37,15 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
         }
         // 낙관적 UI 업데이트
         setBookmarked(true);
+        const cachedPost = findPostById(post.id);
+        if (cachedPost && user) {
+          updatePostsEverywhere([
+            {
+              ...cachedPost,
+              bookmarks: [{ userId: user.id }],
+            },
+          ]);
+        }
       })
       .catch((error) => console.error(error))
       .finally(() => {
@@ -51,6 +63,16 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
         }
         // 낙관적 UI 업데이트
         setBookmarked(false);
+        removePostFromBookmarkFeeds(post.id);
+        const cachedPost = findPostById(post.id);
+        if (cachedPost) {
+          updatePostsEverywhere([
+            {
+              ...cachedPost,
+              bookmarks: [],
+            },
+          ]);
+        }
       })
       .catch((error) => console.error(error))
       .finally(() => {

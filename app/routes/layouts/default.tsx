@@ -19,6 +19,7 @@ import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
 import Header from './components/header/header';
+import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
 import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import MobileBar from './components/side-bar/mobile-bar';
@@ -100,6 +101,8 @@ export default function DefaultLayout() {
     setEditPostData,
     channelOpen,
     setChannelOpen,
+    bookmarkOpen,
+    setBookmarkOpen,
   } = sideBar;
   const { containerRef, isResizing, width, handleMouseDown } = useResizable(storedWidth, {
     min: MIN_PANEL_WIDTH,
@@ -288,6 +291,9 @@ export default function DefaultLayout() {
 
         {/* 채널 다이얼로그 */}
         <ChannelDialog open={channelOpen} onOpenChange={setChannelOpen} />
+
+        {/* 북마크 시트 */}
+        <BookmarkSheet open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
       </div>
     </>
   );
