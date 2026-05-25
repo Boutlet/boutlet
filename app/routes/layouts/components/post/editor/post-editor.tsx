@@ -30,11 +30,12 @@ import {
   useCreateBlockNote,
   useEditorChange,
 } from '@blocknote/react';
-import { Loader } from 'lucide-react';
+import { Loader, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LuRefreshCw } from 'react-icons/lu';
 
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -44,10 +45,12 @@ import { publishPost, savePost, savePostDraft } from '~/lib/api/posts/post.api';
 import type { UpsertPostContentResult } from '~/lib/api/posts/types/post.types';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { usePostDraftStore } from '~/stores/use-post-draft-store';
 
 import LoginForm from '../../header/components/user-form/login-form';
 import UserFormDialog from '../../header/components/user-form/user-form-dialog';
 import CancelEditPostAlert from './components/cancel-edit-post-alert';
+import ChannelSheet from './components/channel-sheet/channel-sheet';
 import { CodeBlockSpec } from './components/code/code-block';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
 import { Mention } from './components/mention';
@@ -393,6 +396,10 @@ export default function PostEditor({
     );
   }
 
+  // * 채널 선택
+  const [channelOpen, setChannelOpen] = useState(false);
+  const { channel, setChannel } = usePostDraftStore();
+
   // ? Debug
   useEffect(() => {
     // console.log('initialValue', initialValue);
@@ -448,7 +455,7 @@ export default function PostEditor({
         <div className="flex items-center gap-2.5">
           <Button
             variant="outline"
-            className="px-4 text-[15px]"
+            className="px-3 text-[15px]"
             onClick={() => {
               if (isEdited && editMode) {
                 setCancelEditOpen(true);
@@ -459,21 +466,65 @@ export default function PostEditor({
           >
             {!editMode ? t.words.closeWindow : t.words.cancel}
           </Button>
+
+          {/* 채널 선택 버튼 */}
+          {!editMode && !channel && (
+            <Button
+              variant="outline"
+              className="px-3.5 text-[15px]"
+              onClick={() => {
+                setChannelOpen(true);
+              }}
+            >
+              {t.sideBar.feed.post.channelSheet.title}
+            </Button>
+          )}
+          {!editMode && channel && (
+            <Button
+              variant="outline"
+              className="gap-0 truncate pr-1.5 pl-2.5 text-[14px]"
+              onClick={() => {
+                setChannelOpen(true);
+              }}
+            >
+              {channel.currentAvatar?.renderCache && (
+                <Avatar
+                  src={
+                    channel.currentAvatar?.renderCache?.derivatives?.sm?.url ||
+                    channel.currentAvatar?.renderCache?.original?.url
+                  }
+                  fallback={
+                    channel.currentAvatar?.renderCache?.original?.blurhash ? (
+                      <AvatarBlurhash
+                        hash={channel.currentAvatar?.renderCache.original.blurhash}
+                      />
+                    ) : (
+                      channel.name.substring(0, 2)
+                    )
+                  }
+                  className="mr-1.5 size-5.5 rounded-md"
+                />
+              )}
+              <p className="max-w-[120px] truncate overflow-hidden tracking-tight whitespace-nowrap">
+                {channel.i18n?.name?.[language] || channel.name}
+              </p>
+              <Button
+                variant="ghost"
+                size="icon-xs-fit"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setChannel(null);
+                }}
+                className="ml-1 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="size-3.25" />
+              </Button>
+            </Button>
+          )}
+
+          {/* 게시/저장 버튼 */}
           <Button
-            variant="outline"
-            className="px-4 text-[15px]"
-            onClick={() => {
-              if (isEdited && editMode) {
-                setCancelEditOpen(true);
-              } else {
-                onClose?.();
-              }
-            }}
-          >
-            채널 설정
-          </Button>
-          <Button
-            className="px-4 text-[15px]"
+            className="px-3.5 text-[15px]"
             onClick={!editMode ? handlePublish : handleSave}
             disabled={isFetching}
           >
@@ -559,6 +610,9 @@ export default function PostEditor({
           onClose?.();
         }}
       />
+
+      {/* 채널 선택 다이얼로그 */}
+      <ChannelSheet open={channelOpen} onOpenChange={setChannelOpen} />
 
       {/* 채널 다이얼로그 전용 로그인 다이얼로그 */}
       <UserFormDialog open={loginOpen} onOpenChange={setLoginOpen}>

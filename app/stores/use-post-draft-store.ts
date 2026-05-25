@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import type { ChannelPreview } from '~/common/types/data.types';
 import type {
   DraftBundleAttachment,
   DraftBundleDraft,
@@ -17,6 +18,9 @@ export interface PostDraftStore {
   setPaywallsByKey: (paywallsByKey: PostDraftStore['paywallsByKey']) => void;
   attachments: DraftBundleAttachment[];
   setAttachments: (attachments: PostDraftStore['attachments']) => void;
+
+  channel: ChannelPreview | null;
+  setChannel: (channel: PostDraftStore['channel']) => void;
 }
 
 export const usePostDraftStore = create<PostDraftStore>((set, _get) => ({
@@ -28,4 +32,7 @@ export const usePostDraftStore = create<PostDraftStore>((set, _get) => ({
   setPaywallsByKey: (paywallsByKey) => set({ paywallsByKey }),
   attachments: [],
   setAttachments: (attachments) => set({ attachments }),
+
+  channel: null,
+  setChannel: (channel) => set({ channel }),
 }));
