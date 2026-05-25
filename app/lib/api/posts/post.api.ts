@@ -52,7 +52,12 @@ export async function publishPost(postId: string) {
   return response;
 }
 
-export async function savePost({ postId, title, editorDocument }: SavePostDraftInput) {
+export async function savePost({
+  postId,
+  channelId,
+  title,
+  editorDocument,
+}: SavePostDraftInput) {
   const response = await safeFetch<UpsertPostContentResult, HandledError>(
     `/api/posts/${postId}`,
     {
@@ -61,7 +66,7 @@ export async function savePost({ postId, title, editorDocument }: SavePostDraftI
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ title, editorDocument }),
+      body: JSON.stringify({ channelId, title, editorDocument }),
     },
   );
   return response;

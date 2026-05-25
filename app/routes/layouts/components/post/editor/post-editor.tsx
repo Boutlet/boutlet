@@ -260,9 +260,10 @@ export default function PostEditor({
   }, editor);
   // 채널 변경 시 초안 저장
   useEffect(() => {
+    if (editMode) return;
     saveDraftInternal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channel]);
+  }, [editMode, channel]);
 
   // 초안 삭제
   const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);
@@ -345,6 +346,7 @@ export default function PostEditor({
     setIsFetching(true);
     try {
       const response = await savePost({
+        channelId: channel?.id ?? undefined,
         postId: initialValue.postId,
         editorDocument: editorRef.current.document,
       });
