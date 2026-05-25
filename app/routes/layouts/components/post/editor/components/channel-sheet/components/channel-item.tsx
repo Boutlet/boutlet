@@ -32,7 +32,7 @@ export default function ChannelItem({ channel, onClick }: Props) {
         <div className="flex gap-3">
           <Avatar
             src={
-              avatarRenderCache?.derivatives?.sm?.url || avatarRenderCache?.original?.url
+              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
             }
             fallback={
               avatarRenderCache?.original?.blurhash ? (
