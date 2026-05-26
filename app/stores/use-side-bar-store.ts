@@ -69,7 +69,7 @@ interface SideBarStore {
   joinedChannels: JoinedChannelPreview[] | null;
   setJoinedChannels: (value: JoinedChannelPreview[]) => void;
   reorderJoinedChannels: (activeId: string, overId: string, fetch?: boolean) => void;
-  addJoinedChannel: (value: JoinedChannelPreview) => void;
+  addJoinedChannel: (value: JoinedChannelPreview, prepend?: boolean) => void;
   removeJoinedChannel: (value: JoinedChannelPreview) => void;
 
   // 로그인 다이얼로그
@@ -150,12 +150,16 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
     }
     debouncedChannelMembersOrder(channelMemberIds);
   },
-  addJoinedChannel: (value) => {
+  addJoinedChannel: (value, prepend = false) => {
     const alreadyExists = get().joinedChannels?.some(
       (channel) => channel.id === value.id,
     );
     if (alreadyExists) return;
-    set((state) => ({ joinedChannels: [...(state.joinedChannels || []), value] }));
+    set((state) => ({
+      joinedChannels: prepend
+        ? [value, ...(state.joinedChannels || [])]
+        : [...(state.joinedChannels || []), value],
+    }));
   },
   removeJoinedChannel: (value) => {
     set((state) => ({
