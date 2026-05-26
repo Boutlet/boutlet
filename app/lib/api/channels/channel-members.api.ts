@@ -44,6 +44,9 @@ export async function channelMembersOrder(channelMemberIds: string[]) {
     `/api/channels/members/order`,
     {
       method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
       credentials: 'include',
       body: JSON.stringify({ channelMemberIds }),
     },

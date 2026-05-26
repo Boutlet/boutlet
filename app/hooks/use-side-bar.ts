@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { useEffect, useMemo, useRef } from 'react';
 
-import type { ChannelData } from '~/common/types/data.types';
+import type { ChannelData, JoinedChannelPreview } from '~/common/types/data.types';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -31,7 +31,7 @@ export default function useSideBar() {
       setFeedTab(selectedFeedChannel, false);
     }
     if (initialJoinedChannels) {
-      store.setJoinedChannels(initialJoinedChannels as any);
+      store.setJoinedChannels(initialJoinedChannels as JoinedChannelPreview[]);
     }
   }, []);
 

@@ -1,6 +1,7 @@
 import { ChannelMemberStatus, ChannelStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import type { JoinedChannelPreview } from '~/common/types/data.types';
 
 export const channelPreviewSelect = {
   id: true,
@@ -26,18 +27,30 @@ export const findChannelsBySlugs = async (slugs: string[]) => {
 };
 
 export const findChannelsByJoinedMember = async (userId: string) => {
-  const result = await prisma.channel.findMany({
+  const result = await prisma.channelMember.findMany({
     where: {
-      members: {
-        some: {
-          userId,
-          status: ChannelMemberStatus.ACTIVE,
-        },
+      userId,
+      status: ChannelMemberStatus.ACTIVE,
+      channel: {
+        status: ChannelStatus.ACTIVE,
       },
-      status: ChannelStatus.ACTIVE,
     },
-    select: channelPreviewSelect,
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    select: {
+      id: true,
+      sortOrder: true,
+      channel: {
+        select: channelPreviewSelect,
+      },
+    },
   });
 
-  return result;
+  return result.map(
+    (member) =>
+      ({
+        ...member.channel,
+        channelMemberId: member.id,
+        sortOrder: member.sortOrder,
+      }) as unknown as JoinedChannelPreview,
+  );
 };

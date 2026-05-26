@@ -91,6 +91,8 @@ export default function ChannelCreateDialog({ className }: Props) {
         lang: result.data.lang,
         i18n: result.data.i18n,
         currentAvatar: result.data.currentAvatar,
+        channelMemberId: null,
+        sortOrder: null,
       });
       toast.add({
         title: t.channel.create.createToast.success.title,

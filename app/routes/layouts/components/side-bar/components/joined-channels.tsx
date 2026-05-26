@@ -75,7 +75,7 @@ export default function JoinedChannels() {
     const { active, over } = event;
 
     if (over && active.id !== over.id) {
-      reorderJoinedChannels(String(active.id), String(over.id));
+      reorderJoinedChannels(String(active.id), String(over.id), true);
     }
 
     clearSuppressedClick();

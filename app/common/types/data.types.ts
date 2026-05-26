@@ -154,6 +154,11 @@ export type ChannelPreview = {
   currentAvatar: AvatarOnlyCache | null;
 };
 
+export type JoinedChannelPreview = ChannelPreview & {
+  channelMemberId: string | null;
+  sortOrder: number | null;
+};
+
 export type ChannelData = {
   id: string;
   slug: string;
