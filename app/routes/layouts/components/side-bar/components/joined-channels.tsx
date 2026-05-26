@@ -1,22 +1,54 @@
-import { useCallback } from 'react';
+import {
+  closestCenter,
+  DndContext,
+  type DragCancelEvent,
+  type DragEndEvent,
+  type DragStartEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useCallback, useMemo, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import type { ChannelPreview } from '~/common/types/data.types';
-import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
-import { Button } from '~/components/ui/button';
 import { DragScrollY } from '~/components/ui/drag-scroll';
-import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useFeedStore } from '~/stores/use-feed-store';
-import {
-  SideBarPosition,
-  SideBarTab,
-  useSideBarStore,
-} from '~/stores/use-side-bar-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+
+import SortableJoinedChannel from './sortable-joined-channel';
 
 export default function JoinedChannels() {
-  const { tab, handleTabChange, joinedChannels, position } = useSideBarStore();
+  const { tab, handleTabChange, joinedChannels, position, reorderJoinedChannels } =
+    useSideBarStore(
+      useShallow((state) => ({
+        tab: state.tab,
+        handleTabChange: state.handleTabChange,
+        joinedChannels: state.joinedChannels,
+        position: state.position,
+        reorderJoinedChannels: state.reorderJoinedChannels,
+      })),
+    );
   const { addFeedChannel, setFeedTab } = useFeedStore();
+  const suppressClickRef = useRef(false);
+
+  const sortableIds = useMemo(
+    () => joinedChannels?.map((channel) => channel.id) ?? [],
+    [joinedChannels],
+  );
+
+  const reorderSensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 6 },
+    }),
+  );
+
   const handleChannelClick = useCallback(
     (channel: ChannelPreview) => {
+      if (suppressClickRef.current) return;
+
       if (!useFeedStore.getState().feedChannels.some((c) => c.slug === channel.slug)) {
         addFeedChannel(channel, true, true);
       } else if (channel.slug !== useFeedStore.getState().feedTab) {
@@ -29,6 +61,30 @@ export default function JoinedChannels() {
     [tab, handleTabChange, addFeedChannel, setFeedTab],
   );
 
+  const clearSuppressedClick = () => {
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 0);
+  };
+
+  const handleDragStart = (_event: DragStartEvent) => {
+    suppressClickRef.current = true;
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      reorderJoinedChannels(String(active.id), String(over.id));
+    }
+
+    clearSuppressedClick();
+  };
+
+  const handleDragCancel = (_event: DragCancelEvent) => {
+    clearSuppressedClick();
+  };
+
   return (
     <div className="min-h-0 flex-1 self-stretch">
       <DragScrollY
@@ -36,45 +92,26 @@ export default function JoinedChannels() {
         className="h-full"
         containerClassName="gap-2 items-center"
       >
-        {joinedChannels?.map((channel) => (
-          <Tooltip key={channel.id}>
-            <TooltipTrigger
-              render={(props) => (
-                <Button
-                  {...props}
-                  variant="ghost"
-                  className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
-                  onClick={() => handleChannelClick(channel)}
-                >
-                  <Avatar
-                    src={
-                      (channel.currentAvatar?.renderCache as any)?.derivatives?.sm?.url ||
-                      (channel.currentAvatar?.renderCache as any)?.original?.url
-                    }
-                    fallback={
-                      (channel.currentAvatar?.renderCache as any)?.original?.blurhash ? (
-                        <AvatarBlurhash
-                          hash={
-                            (channel.currentAvatar.renderCache as any).original.blurhash
-                          }
-                        />
-                      ) : (
-                        channel.name.substring(0, 2)
-                      )
-                    }
-                    className="size-6.5 rounded-md text-xs"
-                  />
-                </Button>
-              )}
-            />
-            <TooltipContent
-              side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
-              className="text-sm font-medium"
-            >
-              {channel.name}
-            </TooltipContent>
-          </Tooltip>
-        ))}
+        <DndContext
+          sensors={reorderSensors}
+          collisionDetection={closestCenter}
+          autoScroll={false}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+          modifiers={[restrictToVerticalAxis]}
+        >
+          <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
+            {joinedChannels?.map((channel) => (
+              <SortableJoinedChannel
+                key={channel.id}
+                channel={channel}
+                position={position}
+                onClick={handleChannelClick}
+              />
+            ))}
+          </SortableContext>
+        </DndContext>
       </DragScrollY>
     </div>
   );

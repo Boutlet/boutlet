@@ -51,6 +51,7 @@ interface SideBarStore {
   // 채널 리스트
   joinedChannels: ChannelPreview[] | null;
   setJoinedChannels: (value: ChannelPreview[]) => void;
+  reorderJoinedChannels: (activeId: string, overId: string) => void;
   addJoinedChannel: (value: ChannelPreview) => void;
   removeJoinedChannel: (value: ChannelPreview) => void;
 
@@ -105,6 +106,20 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
   joinedChannels: null,
   setJoinedChannels: (value) => {
     set({ joinedChannels: value });
+  },
+  reorderJoinedChannels: (activeId, overId) => {
+    if (activeId === overId) return;
+    set((state) => {
+      const joinedChannels = state.joinedChannels;
+      if (!joinedChannels) return state;
+      const oldIndex = joinedChannels.findIndex((channel) => channel.id === activeId);
+      const newIndex = joinedChannels.findIndex((channel) => channel.id === overId);
+      if (oldIndex < 0 || newIndex < 0) return state;
+      const nextJoinedChannels = [...joinedChannels];
+      const [movedChannel] = nextJoinedChannels.splice(oldIndex, 1);
+      nextJoinedChannels.splice(newIndex, 0, movedChannel);
+      return { joinedChannels: nextJoinedChannels };
+    });
   },
   addJoinedChannel: (value) => {
     const alreadyExists = get().joinedChannels?.some(

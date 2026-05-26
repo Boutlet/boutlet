@@ -12,6 +12,7 @@ type Props = {
 };
 
 type DragAxis = 'x' | 'y' | null;
+const DRAG_SCROLL_IGNORE_SELECTOR = '[data-drag-scroll-ignore="true"]';
 
 const setForwardedRef = <T,>(forwardedRef: React.ForwardedRef<T>, node: T | null) => {
   if (!forwardedRef) return;
@@ -21,6 +22,9 @@ const setForwardedRef = <T,>(forwardedRef: React.ForwardedRef<T>, node: T | null
     forwardedRef.current = node;
   }
 };
+
+const shouldIgnoreDragScrollStart = (target: EventTarget | null) =>
+  target instanceof Element && target.closest(DRAG_SCROLL_IGNORE_SELECTOR) !== null;
 
 export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragScroll(
   { showScrollbar = true, className, containerClassName, children, showEdgeFade = true },
@@ -457,6 +461,7 @@ export const DragScrollY = React.forwardRef<HTMLDivElement, Props>(function Drag
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    if (shouldIgnoreDragScrollStart(e.target)) return;
     beginDrag(e.clientX, e.clientY);
   };
 
@@ -466,6 +471,7 @@ export const DragScrollY = React.forwardRef<HTMLDivElement, Props>(function Drag
   };
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (shouldIgnoreDragScrollStart(e.target)) return;
     const touch = e.touches[0];
     if (!touch) return;
     beginDrag(touch.clientX, touch.clientY);
