@@ -14,6 +14,8 @@ model ChannelMember {
   extra        Json?
   createdAt    DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt    DateTime            @updatedAt @db.Timestamptz(6)
+  sortOrder    Int?
+  sortedAt     DateTime?           @db.Timestamptz(6)
   channel      Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
   invitedBy    User?               @relation("ChannelMemberInvitedBy", fields: [invitedById], references: [id])
   reviewedBy   User?               @relation("ChannelMemberReviewedBy", fields: [reviewedById], references: [id])
@@ -23,6 +25,7 @@ model ChannelMember {
   @@index([userId, status, createdAt])
   @@index([channelId, role, status])
   @@index([channelId, status, createdAt])
+  @@index([userId, status, sortOrder, createdAt])
   @@map("channel_members")
 }
 

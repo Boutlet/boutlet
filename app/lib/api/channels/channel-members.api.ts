@@ -38,3 +38,15 @@ export async function channelMembersList(args: ChannelMembersListArgs) {
   );
   return response;
 }
+
+export async function channelMembersOrder(channelMemberIds: string[]) {
+  const response = await safeFetch<{ updated: boolean }, HandledError>(
+    `/api/channels/members/order`,
+    {
+      method: 'PATCH',
+      credentials: 'include',
+      body: JSON.stringify({ channelMemberIds }),
+    },
+  );
+  return response;
+}
