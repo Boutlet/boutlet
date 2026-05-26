@@ -15,6 +15,7 @@ interface Props extends Omit<ComponentProps<typeof ReactMentionsInput>, 'childre
   mentionStyle?: ComponentProps<typeof Mention>['style'];
   displayTransform?: ComponentProps<typeof Mention>['displayTransform'];
   renderSuggestion?: ComponentProps<typeof Mention>['renderSuggestion'];
+  useBodySuggestionsPortal?: boolean;
 }
 
 export default function CommentMentionsInput({
@@ -27,8 +28,15 @@ export default function CommentMentionsInput({
   mentionStyle,
   displayTransform,
   renderSuggestion,
+  suggestionsPortalHost,
+  useBodySuggestionsPortal = false,
   ...props
 }: Props) {
+  const resolvedSuggestionsPortalHost =
+    useBodySuggestionsPortal && typeof document !== 'undefined'
+      ? document.body
+      : suggestionsPortalHost;
+
   useEffect(() => {
     const root = ref?.current;
     if (!root) return;
@@ -49,13 +57,13 @@ export default function CommentMentionsInput({
   }, [ref]);
 
   return (
-    <div ref={ref} className={cn('w-full overflow-hidden', containerClassName)}>
+    <div ref={ref} className={cn('w-full', containerClassName)}>
       <ReactMentionsInput
         className={cn('w-full outline-none', className)}
         style={{
           control: {
             minHeight: 36,
-            overflow: 'hidden',
+            overflow: 'visible',
             backgroundColor: 'transparent',
           },
           input: {
@@ -92,6 +100,7 @@ export default function CommentMentionsInput({
           },
           suggestions: {
             backgroundColor: 'transparent',
+            zIndex: resolvedSuggestionsPortalHost ? 60 : 10,
           },
           ...style,
         }}
@@ -101,6 +110,7 @@ export default function CommentMentionsInput({
             <MentionsSuggestionsMotionShell>{children}</MentionsSuggestionsMotionShell>
           ))
         }
+        suggestionsPortalHost={resolvedSuggestionsPortalHost}
         {...props}
       >
         <Mention
@@ -165,10 +175,11 @@ function MentionsSuggestionsMotionShell({ children }: { children: React.ReactNod
 
   return (
     <motion.div
+      data-mention-suggestions-root="true"
       initial={reduce ? { opacity: 1 } : { opacity: 0, scale: 0.95, y: 4 }}
       animate={reduce ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="min-w-40 overflow-hidden rounded-lg border bg-background shadow-lg"
+      className="pointer-events-auto min-w-40 overflow-hidden rounded-lg border bg-background shadow-lg"
       style={{ transformOrigin: 'top left' }}
     >
       {children}

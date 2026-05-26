@@ -1,13 +1,19 @@
-import { useEffect } from 'react';
+import { type RefObject, useEffect } from 'react';
+
+interface UseClickAwayOptions {
+  ignoreEvent?: (event: MouseEvent) => boolean;
+}
 
 export const useClickAway = <T extends HTMLElement>(
-  ref: React.RefObject<T>,
+  ref: RefObject<T>,
   onClickAway: () => void,
+  options?: UseClickAwayOptions,
 ) => {
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
     const handler = (event: MouseEvent) => {
+      if (options?.ignoreEvent?.(event)) return;
       if (ref.current && !ref.current.contains(event.target as Node)) {
         onClickAway();
       }
@@ -17,5 +23,5 @@ export const useClickAway = <T extends HTMLElement>(
     return () => {
       document.removeEventListener('pointerdown', handler);
     };
-  }, [ref, onClickAway]);
+  }, [options, ref, onClickAway]);
 };

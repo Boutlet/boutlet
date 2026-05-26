@@ -132,7 +132,7 @@ export default function PostCommentsDrawer({
       highlighter.style.overflow = 'hidden';
     }
     root.style.height = `${nextHeight}px`;
-    root.style.overflow = 'hidden';
+    root.style.overflow = 'visible';
   };
 
   const handleChange = (val: string) => {
@@ -320,15 +320,23 @@ export default function PostCommentsDrawer({
     textarea?.focus();
   };
 
-  useClickAway<HTMLFormElement>(formRef, () => {
-    if (isFocused) {
-      const textarea = mentionsRef.current?.querySelector(
-        'textarea',
-      ) as HTMLTextAreaElement | null;
-      textarea?.blur();
-      setIsFocused(false);
-    }
-  });
+  const isMentionsSuggestionClick = (event: MouseEvent) =>
+    event.target instanceof Element &&
+    Boolean(event.target.closest('[data-mention-suggestions-root="true"]'));
+
+  useClickAway<HTMLFormElement>(
+    formRef,
+    () => {
+      if (isFocused) {
+        const textarea = mentionsRef.current?.querySelector(
+          'textarea',
+        ) as HTMLTextAreaElement | null;
+        textarea?.blur();
+        setIsFocused(false);
+      }
+    },
+    { ignoreEvent: isMentionsSuggestionClick },
+  );
 
   const userRenderCache = user?.currentAvatar?.renderCache as
     | AvatarRenderCache
