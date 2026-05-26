@@ -122,15 +122,12 @@ export default memo(function SideBar({
         </div>
 
         <div
-          className={cn(
-            'z-60 flex h-full flex-col items-center justify-between bg-background',
-            {
-              'border-l': position === SideBarPosition.RIGHT,
-              'border-r': position === SideBarPosition.LEFT,
-            },
-          )}
+          className={cn('z-60 flex h-full min-h-0 flex-col items-center bg-background', {
+            'border-l': position === SideBarPosition.RIGHT,
+            'border-r': position === SideBarPosition.LEFT,
+          })}
         >
-          <div className="flex flex-col items-center justify-center gap-2">
+          <div className="flex min-h-0 flex-1 flex-col items-center gap-2">
             {/* 탭 리스트 */}
             <SideTabList className="mx-2 my-4">
               <TooltipProvider delay={200}>
@@ -238,7 +235,7 @@ export default memo(function SideBar({
             </div>
 
             {/* 사이드바 도구 */}
-            <div className="flex flex-col items-center justify-center gap-2">
+            <div className="flex min-h-0 flex-1 flex-col items-center gap-2 self-stretch">
               <TooltipProvider delay={200}>
                 {/* 포스트 작성 */}
                 <Tooltip>
@@ -311,10 +308,13 @@ export default memo(function SideBar({
               </TooltipProvider>
             </div>
           </div>
-          <div />
 
           {/* 툴바 이동 */}
-          <ToggleGroup className="mb-4" defaultValue={[position]} multiple={false}>
+          <ToggleGroup
+            className="mt-auto mb-4"
+            defaultValue={[position]}
+            multiple={false}
+          >
             <TooltipProvider delay={200}>
               <Tooltip>
                 <Toggle
