@@ -60,7 +60,13 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
           theme,
           orderBy: OrderBy.DESC,
           limit: 40,
-        }).then((data) => toSafeJson(data))
+        })
+          .then((data) => toSafeJson(data))
+          // TODO: 권한 없는 경우 에러 발생 시 처리
+          .catch((error) => {
+            console.error(error);
+            return null;
+          })
       : null,
 
     newsDetails: newsDetails || null,
