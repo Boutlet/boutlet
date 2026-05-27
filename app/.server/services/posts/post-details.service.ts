@@ -57,6 +57,11 @@ export const findPostDetails = async ({
           },
         },
       },
+      thumbnailFile: {
+        select: {
+          renderCache: true,
+        },
+      },
       document: true,
       paywalls: {
         where: {

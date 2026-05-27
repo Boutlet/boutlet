@@ -53,6 +53,9 @@ export type SafePost = ToSafeJson<
   Post & {
     author: UserPreview;
     channel: ChannelPreview | null;
+    thumbnailFile: {
+      renderCache: FileRenderCache | null;
+    } | null;
     document: PostDocument;
     reactions: PostReactionOnlyKind[];
     bookmarks?: PostBookmarkOnlyUserId[];
