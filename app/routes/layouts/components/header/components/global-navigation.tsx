@@ -9,7 +9,7 @@ import {
   NavigationMenuTrigger,
 } from '~/components/ui/navigation-menu';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { formatQuery } from '~/lib/utils';
+import { cn, formatQuery } from '~/lib/utils';
 
 import { NAVIGATION_MENU } from '../data/navigation';
 
@@ -25,40 +25,53 @@ export default function GlobalNavigation() {
     >
       <NavigationMenuList className="relative flex gap-0">
         <MotionHighlight hover className="rounded-md">
-          {NAVIGATION_MENU.map((menu) => (
-            <NavigationMenuItem className="px-3" key={menu.name}>
-              <NavigationMenuTrigger>{t.navigation[menu.name]}</NavigationMenuTrigger>
-              <NavigationMenuContent>
-                <ul className="grid grid-cols-1">
-                  {menu.children?.map((child) => (
-                    <li key={child.name}>
-                      <NavigationMenuLink
-                        className="p-4"
-                        render={(props) => (
-                          <Link
-                            to={{
-                              pathname: child.to,
-                              ...(child.query && {
-                                search: '?' + formatQuery(child.query),
-                              }),
-                            }}
-                            {...props}
-                          >
-                            <h3 className="m-0 mb-1 text-lg leading-5 font-medium">
-                              {t.navigation[child.name]}
-                            </h3>
-                            <p className="m-0 text-sm font-normal text-muted-foreground/80">
-                              {t.navigation[child.desc]}
-                            </p>
-                          </Link>
-                        )}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </NavigationMenuContent>
-            </NavigationMenuItem>
-          ))}
+          {NAVIGATION_MENU.map((menu) =>
+            menu.children ? (
+              <NavigationMenuItem className="px-3" key={menu.name}>
+                <NavigationMenuTrigger>{t.navigation[menu.name]}</NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <ul className="grid grid-cols-1">
+                    {menu.children?.map((child) => (
+                      <li key={child.name}>
+                        <NavigationMenuLink
+                          className="p-4"
+                          render={(props) => (
+                            <Link
+                              to={{
+                                pathname: child.to,
+                                ...(child.query && {
+                                  search: '?' + formatQuery(child.query),
+                                }),
+                              }}
+                              {...props}
+                            >
+                              <h3 className="m-0 mb-1 text-lg leading-5 font-medium">
+                                {t.navigation[child.name]}
+                              </h3>
+                              <p className="m-0 text-sm font-normal text-muted-foreground/80">
+                                {t.navigation[child.desc]}
+                              </p>
+                            </Link>
+                          )}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            ) : (
+              <NavigationMenuItem className="px-3" key={menu.name}>
+                <Link
+                  to={{ pathname: menu.to }}
+                  className={cn(
+                    "inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium no-underline transition-[color,box-shadow] outline-none select-none hover:text-accent-foreground focus:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-popup-open:text-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
+                  )}
+                >
+                  {t.navigation[menu.name]}
+                </Link>
+              </NavigationMenuItem>
+            ),
+          )}
         </MotionHighlight>
       </NavigationMenuList>
     </NavigationMenu>

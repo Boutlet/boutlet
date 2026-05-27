@@ -121,50 +121,8 @@ export default function DefaultLayout() {
   useAgent();
   useNotifications();
 
-  // 뒤로가기 컨트롤
-  // const [, setQueries] = useQueries();
-  // const { open, handleClose } = useDetailsDialogStore();
-  // const shouldBlock = useCallback<BlockerFunction>(({ historyAction }) => {
-  //   if (historyAction === 'POP') return true;
-  // }, []);
-  // const blocker = useBlocker(shouldBlock);
-  // useEffect(() => {
-  //   if (blocker.state === 'blocked') {
-  //     if (tab === SideBarTab.FEED && feed.social) {
-  //       requestAnimationFrame(() => {
-  //         setQueries((params) => {
-  //           params.delete('feed');
-  //           return params;
-  //         });
-  //         feed.handleSocialChange(null);
-  //       });
-  //       blocker.reset();
-  //     } else if (open) {
-  //       handleClose();
-  //       blocker.reset();
-  //     } else {
-  //       blocker.proceed();
-  //     }
-  //   }
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [blocker]);
-
   // * 바울렛 스트림
   useStream();
-
-  // 알림 한번이라도 확인한 경우 모든 알림 읽음 처리
-  // useEffect(() => {
-  //   if (
-  //     tab === SideBarTab.ALERT &&
-  //     alerts.notifications.length > 0 &&
-  //     alerts.notifications.some((n) => !n.readAt)
-  //   ) {
-  //     alerts.markAll();
-  //   } else {
-  //     alerts.clearNewIds();
-  //   }
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [tab]);
 
   const feedStore = useFeed();
   const postDraft = usePostDraft();

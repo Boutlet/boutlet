@@ -37,7 +37,7 @@ export default function MenuDrawer() {
         <ScrollArea className="h-full py-4">
           {/* 네비게이션 아코디언 */}
           <Accordion orientation="vertical" className="flex-1 px-6 pt-4">
-            {NAVIGATION_MENU.map((menu) => (
+            {NAVIGATION_MENU.filter((menu) => menu.children).map((menu) => (
               <AccordionItem key={menu.name}>
                 <AccordionTrigger>{t.navigation[menu.name]}</AccordionTrigger>
                 <AccordionPanel>

@@ -9,6 +9,10 @@ interface NavigationMenuItem {
 
 export const NAVIGATION_MENU: NavigationMenuItem[] = [
   {
+    name: 'feed',
+    to: '/',
+  },
+  {
     name: 'data-hub',
     children: [
       {
