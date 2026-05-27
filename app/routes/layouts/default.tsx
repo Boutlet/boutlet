@@ -3,7 +3,6 @@ import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
-import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import useAgent from '~/hooks/use-agent/use-agent';
 import useFeed from '~/hooks/use-feed/use-feed';
@@ -32,61 +31,60 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const { postDetails } = data;
-  const post = postDetails as any as SafePost;
-  return postDetails
-    ? [
-        {
-          property: 'og:title',
-          content: post.title || post.contentText?.substring(0, 60).trim() || '',
-        },
-        {
-          property: 'og:description',
-          content: post.contentText?.substring(0, 160).trim() || '',
-        },
-        {
-          property: 'og:image',
-          content:
-            (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
-              post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
-              post.thumbnailFile?.renderCache?.original?.url) ||
-            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        },
-        {
-          property: 'og:locale',
-          content: post.lang,
-        },
-        {
-          property: 'og:type',
-          content: 'website',
-        },
-        {
-          property: 'twitter:card',
-          content: post.thumbnailFile?.renderCache?.original?.url
-            ? 'summary_large_image'
-            : 'summary',
-        },
-        {
-          property: 'twitter:site',
-          content: '@boutlet',
-        },
-        {
-          property: 'twitter:title',
-          content: post.title || post.contentText?.substring(0, 60).trim() || '',
-        },
-        {
-          property: 'twitter:description',
-          content: post.contentText?.substring(0, 160).trim() || '',
-        },
-        {
-          property: 'twitter:image',
-          content:
-            (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
-              post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
-              post.thumbnailFile?.renderCache?.original?.url) ||
-            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        },
-      ]
-    : [];
+  if (!postDetails || !postDetails.post) return [];
+  const { post } = postDetails;
+  return [
+    {
+      property: 'og:title',
+      content: post.title || post.previewText?.substring(0, 60).trim() || '',
+    },
+    {
+      property: 'og:description',
+      content: post.previewText?.substring(0, 160).trim() || '',
+    },
+    {
+      property: 'og:image',
+      content:
+        (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
+          post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
+          post.thumbnailFile?.renderCache?.original?.url) ||
+        'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+    },
+    {
+      property: 'og:locale',
+      content: post.lang,
+    },
+    {
+      property: 'og:type',
+      content: 'website',
+    },
+    {
+      property: 'twitter:card',
+      content: post.thumbnailFile?.renderCache?.original?.url
+        ? 'summary_large_image'
+        : 'summary',
+    },
+    {
+      property: 'twitter:site',
+      content: '@boutlet',
+    },
+    {
+      property: 'twitter:title',
+      content: post.title || post.previewText?.substring(0, 60).trim() || '',
+    },
+    {
+      property: 'twitter:description',
+      content: post.previewText?.substring(0, 160).trim() || '',
+    },
+    {
+      property: 'twitter:image',
+      content:
+        (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
+          post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
+          post.thumbnailFile?.renderCache?.original?.url) ||
+        'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+    },
+  ];
 };
 
 export default function DefaultLayout() {

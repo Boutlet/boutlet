@@ -1,4 +1,4 @@
-import type { CommonJson } from '~/.server/locales/types';
+import type { CommonJson } from '~/.server/locales/locales.types';
 
 interface MergeMetaArgs {
   t: CommonJson;

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router';
 
-import { defaultLoader } from '~/.server/controllers/default.controller';
+import { feedLoader } from '~/.server/controllers/feed.controller';
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import useAgent from '~/hooks/use-agent/use-agent';
@@ -22,7 +22,7 @@ import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import { usePostDraft } from './hooks/use-post-draft';
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  return defaultLoader(args);
+  return feedLoader(args);
 };
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
@@ -32,18 +32,20 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
     ? [
         {
           property: 'og:title',
-          content: post.title || post.previewText?.substring(0, 60).trim() || '',
+          content: post.title || post.contentText?.substring(0, 60).trim() || '',
         },
         {
           property: 'og:description',
-          content: post.previewText?.substring(0, 160).trim() || '',
+          content: post.contentText?.substring(0, 160).trim() || '',
         },
-        // {
-        //   property: 'og:image',
-        //   content:
-        //     post.thumbnail?.mediumUrl ||
-        //     'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        // },
+        {
+          property: 'og:image',
+          content:
+            (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
+              post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
+              post.thumbnailFile?.renderCache?.original?.url) ||
+            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+        },
         {
           property: 'og:locale',
           content: post.lang,
@@ -52,33 +54,37 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
           property: 'og:type',
           content: 'website',
         },
-        // {
-        //   property: 'twitter:card',
-        //   content: post.thumbnail?.mediumUrl ? 'summary_large_image' : 'summary',
-        // },
+        {
+          property: 'twitter:card',
+          content: post.thumbnailFile?.renderCache?.original?.url
+            ? 'summary_large_image'
+            : 'summary',
+        },
         {
           property: 'twitter:site',
           content: '@boutlet',
         },
         {
           property: 'twitter:title',
-          content: post.title || post.previewText?.substring(0, 60).trim() || '',
+          content: post.title || post.contentText?.substring(0, 60).trim() || '',
         },
         {
           property: 'twitter:description',
-          content: post.previewText?.substring(0, 160).trim() || '',
+          content: post.contentText?.substring(0, 160).trim() || '',
         },
-        // {
-        //   property: 'twitter:image',
-        //   content:
-        //     post.thumbnail?.mediumUrl ||
-        //     'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        // },
+        {
+          property: 'twitter:image',
+          content:
+            (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
+              post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
+              post.thumbnailFile?.renderCache?.original?.url) ||
+            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+        },
       ]
     : [];
 };
 
-export default function DefaultLayout() {
+export default function FeedLayout() {
   const sideBar = useSideBar();
   const {
     tab,
