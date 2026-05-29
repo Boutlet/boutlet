@@ -108,7 +108,7 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
     }
   }, [isAVisible, isBVisible, isFocused]);
 
-  // A/B 앵커 또는 포커스 중 하나라도 보이면 댓글 입력창 노출
+  // B 앵커 또는 포커스 중 하나라도 보이면 댓글 입력창 노출
   const showWriteComment = useMemo(() => {
     return isForcedVisible || isBVisible || isFocused;
   }, [isForcedVisible, isBVisible, isFocused]);

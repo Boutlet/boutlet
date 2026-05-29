@@ -1,7 +1,7 @@
 import {
   startTransition,
   useEffect,
-  // useLayoutEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +15,7 @@ import PostComments from '~/routes/layouts/components/side-bar/feed/components/f
 import PostWriteComment from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-write-comment';
 import PostDetailsContent from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-details/post-details-content';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 export default function PostPage() {
   const { post, requestRestoreListScroll } = useFeedStore();
@@ -33,12 +34,11 @@ export default function PostPage() {
   const [isFocused, setIsFocused] = useState(false);
 
   // 상세 진입 시 스크롤 최상단으로 이동
-  // useLayoutEffect(() => {
-  //   const el = scrollRef.current;
-  //   if (!el) return;
-
-  //   el.scrollTop = 0;
-  // }, [scrollRef, post?.id]);
+  useLayoutEffect(() => {
+    const el = useRootScrollStore.getState().getRootEl();
+    if (!el || !post?.id) return;
+    el.scrollTop = 0;
+  }, [post?.id]);
 
   // 상세 페이지 벗어날 때 스크롤 복원하도록
   useEffect(() => {
@@ -91,7 +91,7 @@ export default function PostPage() {
     if (aEl) observer.observe(aEl);
     if (bEl) observer.observe(bEl);
     return () => observer.disconnect();
-  }, []);
+  }, [post?.id]);
 
   // A/B 둘 다 안 보이면 강제 노출 상태 해제
   useEffect(() => {
@@ -122,7 +122,7 @@ export default function PostPage() {
       <div
         className={cn(
           '@container flex w-full flex-col items-start bg-background t:w-150',
-          'min-h-[calc(100dvh-var(--header-m-h)-12px)] t:min-h-[calc(100vh-var(--header-t-h)-12px)] d:min-h-[calc(100vh-var(--header-d-h)-12px)] @4xl:mx-auto',
+          'min-h-[calc(100dvh-var(--header-m-h))] t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))] @4xl:mx-auto',
         )}
       >
         {/* 포스트 내용 */}
@@ -149,7 +149,7 @@ export default function PostPage() {
           />
         </div>
 
-        {/* 댓글 입력 창: 포커스, A, B 앵커에 따라 보임 */}
+        {/* 댓글 입력 창: 포커스, B 앵커에 따라 보임 */}
         <div
           className={cn(
             'sticky bottom-0! z-40 w-full transition-all duration-200',
