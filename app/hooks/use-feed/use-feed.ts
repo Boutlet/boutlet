@@ -8,23 +8,18 @@ import type {
   RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
-import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
-import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
+import useFeedLoaderData from '~/routes/layouts/hooks/use-feed-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 export default function useFeed() {
   const store = useFeedStore();
-  const sideBarStore = useSideBarStore();
-  const cryptoNewsStore = useCryptoNewsStore();
 
   const {
     posts: initialPosts,
     selectedChannelPosts: initialChannelPosts,
     postDetails,
-    newsList: initialNews,
-    newsDetails,
-  } = useDefaultLoaderData();
+  } = useFeedLoaderData();
   const { selectedFeedChannel } = useRootLoaderData();
 
   // * 포스트 리스트 초기값 설정
@@ -97,8 +92,6 @@ export default function useFeed() {
       store.setLockedPaywallsByKey(
         (postDetails.lockedPaywallsByKey as RenderLockedPaywallsByKey) || {},
       );
-      prevNewsId.current = null;
-      cryptoNewsStore.setNewsDetails(null);
     }
     if (!postDetails) {
       prevPostId.current = null;
@@ -106,46 +99,13 @@ export default function useFeed() {
     }
   }, [postDetails]);
 
-  // * 크립토 뉴스 리스트 초기값 설정
-  const newsInitialized = useRef(false);
-  useEffect(() => {
-    if (initialNews && initialNews instanceof Promise) {
-      initialNews
-        .then((data) => {
-          if (newsInitialized.current || !data.items) return;
-          cryptoNewsStore.setNewsList(data.items as any);
-          cryptoNewsStore.setNewsListCursor(data.cursor ?? null);
-        })
-        .catch((error) => console.error(error))
-        .finally(() => {
-          newsInitialized.current = true;
-        });
-    }
-  }, [initialNews]);
-
-  // * 크립토 뉴스 상세 초기값 설정
-  const prevNewsId = useRef<string | null>(null);
-  useEffect(() => {
-    if (newsDetails && prevNewsId.current !== newsDetails.id) {
-      prevNewsId.current = newsDetails.id;
-      cryptoNewsStore.setNewsDetails(newsDetails);
-      prevPostId.current = null;
-      store.setPost(null);
-    }
-    if (!newsDetails) {
-      prevNewsId.current = null;
-      cryptoNewsStore.setNewsDetails(null);
-    }
-  }, [newsDetails]);
-
   // 포스트/뉴스 상세 변경된 경우 피드 열기
+  const sideBarStore = useSideBarStore();
   useEffect(() => {
     if (store.post && sideBarStore.tab !== SideBarTab.FEED) {
       sideBarStore.handleTabChange(SideBarTab.FEED, false);
-    } else if (newsDetails && sideBarStore.tab !== SideBarTab.FEED) {
-      sideBarStore.handleTabChange(SideBarTab.FEED, false);
     }
-  }, [store.post, newsDetails]);
+  }, [store.post]);
 
   return store;
 }

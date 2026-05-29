@@ -41,3 +41,39 @@ export const scrollToInstant = (el: HTMLElement, top: number) => {
     });
   });
 };
+
+export const scrollToInstantNoRaf = (el: HTMLElement, top: number) => {
+  const prev = el.style.scrollBehavior;
+  el.style.scrollBehavior = 'auto';
+  el.scrollTop = top;
+  el.style.scrollBehavior = prev;
+};
+
+// * 스크롤 복원 시도
+export const restoreScrollWithRetry = (
+  el: HTMLElement,
+  top: number,
+  options?: {
+    maxAttempts?: number;
+    tolerance?: number;
+  },
+) => {
+  const maxAttempts = options?.maxAttempts ?? 12;
+  const tolerance = options?.tolerance ?? 2;
+  let attempt = 0;
+  let rafId = 0;
+  const restore = () => {
+    attempt += 1;
+    const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+    const targetTop = Math.min(top, maxTop);
+    scrollToInstantNoRaf(el, targetTop);
+    const restored = Math.abs(el.scrollTop - targetTop) <= tolerance;
+    const hasEnoughHeight = maxTop >= top - tolerance;
+    if ((restored && hasEnoughHeight) || attempt >= maxAttempts) {
+      return;
+    }
+    rafId = requestAnimationFrame(restore);
+  };
+  rafId = requestAnimationFrame(restore);
+  return () => cancelAnimationFrame(rafId);
+};

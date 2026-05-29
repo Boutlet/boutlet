@@ -1,11 +1,8 @@
 import { type LoaderFunctionArgs } from 'react-router';
 
-import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
-import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 
-import { parseSearchParams } from '../lib/utils';
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
 import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
 // import { languageCookie } from '../services/cookie.service';
@@ -18,11 +15,8 @@ import { findPostDetails } from '../services/posts/post-details.service';
 import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 
-export const feedLoader = async ({ request }: LoaderFunctionArgs) => {
-  const { post, news } = parseSearchParams<{
-    post?: string;
-    news?: string;
-  }>(request.url);
+export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const { postId } = params;
   const [userId, { theme }, { sideBar }] = await Promise.all([
     userIdFromSession(request),
     themeCookie(request),
@@ -32,12 +26,11 @@ export const feedLoader = async ({ request }: LoaderFunctionArgs) => {
   // 동기로 가져올 Promise들
   const promises = [
     userId ? findChannelsByJoinedMember(userId) : null,
-    post
-      ? findPostDetails({ postId: post, userId, theme })
+    postId
+      ? findPostDetails({ postId, userId, theme })
       : (null as ReturnType<typeof findPostDetails>),
-    news ? fetchNews(news) : (null as ReturnType<typeof fetchNews>),
   ] as const;
-  const [joinedChannels, postDetails, newsDetails] = await Promise.all(promises);
+  const [joinedChannels, postDetails] = await Promise.all(promises);
 
   return {
     joinedChannels,
@@ -67,14 +60,6 @@ export const feedLoader = async ({ request }: LoaderFunctionArgs) => {
             console.error(error);
             return null;
           })
-      : null,
-
-    newsDetails: newsDetails || null,
-    newsList: sideBar?.feedChannels?.includes(CRYPTO_NEWS_SLUG)
-      ? fetchNewsList({
-          orderBy: OrderBy.DESC,
-          limit: 40,
-        }).then((data) => toSafeJson(data))
       : null,
 
     notifications: userId

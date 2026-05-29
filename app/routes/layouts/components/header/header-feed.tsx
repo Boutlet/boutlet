@@ -1,0 +1,33 @@
+import Logo from '~/components/svg/logo.svg?react';
+import Link from '~/components/ui/link';
+import { cn } from '~/lib/utils';
+
+import GlobalNavigation from './components/global-navigation';
+import MenuDrawer from './components/menu-drawer';
+import Profile from './components/profile';
+
+export default function HeaderFeed() {
+  return (
+    <header
+      className={cn(
+        'sticky top-0 right-0 left-0 z-100 h-(--header-m-h) t:h-(--header-t-h) d:h-(--header-d-h)',
+        'flex max-w-[100vw] items-center bg-transparent px-4 t:px-5',
+      )}
+    >
+      <div className="flex grow items-center justify-between t:grow-0 t:gap-8">
+        <Link to={{ pathname: '/' }} className="py-1.5 pr-2" reloadDocument>
+          <Logo className="h-6 w-auto text-brand t:h-6.5" />
+        </Link>
+        <div className="flex gap-2">
+          <MenuDrawer />
+        </div>
+      </div>
+      <div className="hidden items-center gap-8 t:flex t:grow t:justify-end">
+        <GlobalNavigation />
+        <div className="hidden d:block">
+          <Profile />
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -4,21 +4,24 @@ import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router
 import { feedLoader } from '~/.server/controllers/feed.controller';
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import useAgent from '~/hooks/use-agent/use-agent';
+import ImageFullscreen from '~/components/dialogs/image-fullscreen';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useFeed from '~/hooks/use-feed/use-feed';
 import useNotifications from '~/hooks/use-notifications/use-notifications';
-import useQueries from '~/hooks/use-queries';
-import useShortcuts from '~/hooks/use-shortcuts';
-import useSideBar from '~/hooks/use-side-bar';
+import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
 import { cn } from '~/lib/utils';
-import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
+import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
-import Header from './components/header/header';
+import HeaderFeed from './components/header/header-feed';
 import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
 import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
+import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
+import PostCommentsDialog from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-dialog';
+import SideMenu from './components/side-menu/side-menu';
+import SidePanels from './components/side-panels/side-panels';
 import { usePostDraft } from './hooks/use-post-draft';
 
 export const loader = async (args: LoaderFunctionArgs) => {
@@ -85,10 +88,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 export default function FeedLayout() {
-  const sideBar = useSideBar();
   const {
-    tab,
-    position,
     writePostOpen,
     setWritePostOpen,
     editPostOpen,
@@ -99,47 +99,16 @@ export default function FeedLayout() {
     setChannelOpen,
     bookmarkOpen,
     setBookmarkOpen,
-  } = sideBar;
-  useShortcuts(sideBar);
+    commentDialogOpen,
+    setCommentDialogOpen,
+    selectedPost,
+  } = useSideMenu();
 
-  useFeed();
-  useAgent();
-  useNotifications();
-
-  // 뒤로가기 컨트롤
-  // const [, setQueries] = useQueries();
-  // const { open, handleClose } = useDetailsDialogStore();
-  // const shouldBlock = useCallback<BlockerFunction>(({ historyAction }) => {
-  //   if (historyAction === 'POP') return true;
-  // }, []);
-  // const blocker = useBlocker(shouldBlock);
-  // useEffect(() => {
-  //   if (blocker.state === 'blocked') {
-  //     if (tab === SideBarTab.FEED && feed.social) {
-  //       requestAnimationFrame(() => {
-  //         setQueries((params) => {
-  //           params.delete('feed');
-  //           return params;
-  //         });
-  //         feed.handleSocialChange(null);
-  //       });
-  //       blocker.reset();
-  //     } else if (open) {
-  //       handleClose();
-  //       blocker.reset();
-  //     } else {
-  //       blocker.proceed();
-  //     }
-  //   }
-  //   // eslint-disable-next-line react-hooks/exhaustive-deps
-  // }, [blocker]);
-
-  // * 바울렛 스트림
   useStream();
-
-  const feedStore = useFeed();
+  const { post, filesById, codeHtmlsByPostId, paywallsByPostId, lockedPaywallsByPostId } =
+    useFeed();
+  useNotifications();
   const postDraft = usePostDraft();
-  const [_, setQueries] = useQueries<{ post?: string }>();
 
   // 포스트 작성 에디터 초기값 초안으로 적용
   const writeEditorInitialValue = useMemo(() => {
@@ -171,18 +140,67 @@ export default function FeedLayout() {
     return null;
   }, [editPostData]);
 
+  // 파일 새로고침 훅
+  const {
+    fullscreen,
+    fullscreenSrc,
+    fullscreenFileId,
+    setFullscreen,
+    setFullscreenSrc,
+    handleImageClick,
+  } = useFullscreenStore();
+  const { fetchRefreshedFiles, refreshFile } = useRefreshSignedFiles();
+  const handleRefreshFullscreenUrl = async () => {
+    if (!fullscreenFileId) return;
+    const response = await fetchRefreshedFiles([fullscreenFileId]);
+    if (response.ok === false) return;
+    if (response.data.filesById) {
+      const refreshed = response.data.filesById[fullscreenFileId];
+      const nextUrl =
+        refreshed?.renderCache?.original?.url || refreshed?.publicUrl || fullscreenSrc;
+      if (nextUrl) {
+        setFullscreenSrc(nextUrl);
+      }
+    }
+  };
+
   return (
     <>
-      <Header />
+      <HeaderFeed />
       <div
         className={cn(
           'relative flex min-h-[calc(100dvh-var(--header-m-h))] w-full t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))]',
-          position === SideBarPosition.LEFT ? 'flex-row-reverse' : 'flex-row',
         )}
       >
+        <SideMenu />
+
         <main className="max-w-dvw grow pb-20 d:pb-0">
-          <Outlet />
+          <SmoothFadeIn
+            offsetX={0}
+            replayKey={post?.id || 'feed'}
+            opacityDuration={post?.id ? 0.05 : 0.15}
+            filterDuration={post?.id ? 0.07 : 0.22}
+            moveDuration={post?.id ? 0.07 : 0.22}
+            className="h-full w-full"
+          >
+            <Outlet />
+          </SmoothFadeIn>
         </main>
+
+        <SidePanels />
+
+        {/* 코멘트 다이얼로그 */}
+        <PostCommentsDialog
+          open={commentDialogOpen}
+          onOpenChange={setCommentDialogOpen}
+          post={selectedPost}
+          filesById={filesById}
+          codeHtmlsById={codeHtmlsByPostId[selectedPost?.id || ''] || {}}
+          paywallsByKey={paywallsByPostId[selectedPost?.id || ''] || {}}
+          lockedPaywallsByKey={lockedPaywallsByPostId[selectedPost?.id || ''] || {}}
+          onImageClick={handleImageClick}
+          onRefreshFile={refreshFile}
+        />
 
         {/* 포스트 !작성! 다이얼로그 */}
         <PostEditorDialog
@@ -206,19 +224,12 @@ export default function FeedLayout() {
               postDraft.setPaywallsByKey({});
               postDraft.setAttachments([]);
             }}
-            onPublish={(postId) => {
+            onPublish={() => {
               postDraft.setDraft(null);
               postDraft.setFilesById({});
               postDraft.setPaywallsByKey({});
               postDraft.setAttachments([]);
               setWritePostOpen(false);
-              if (tab !== SideBarTab.FEED || feedStore.post) {
-                setQueries(() => {
-                  const params = new URLSearchParams(window.location.search);
-                  params.set('post', postId);
-                  return params;
-                });
-              }
             }}
             onClose={() => setWritePostOpen(false)}
           />
@@ -250,6 +261,14 @@ export default function FeedLayout() {
 
         {/* 북마크 시트 */}
         <BookmarkSheet open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
+
+        {/* 이미지 풀스크린 */}
+        <ImageFullscreen
+          open={fullscreen}
+          onOpenChange={setFullscreen}
+          src={fullscreenSrc || ''}
+          refreshUrl={handleRefreshFullscreenUrl}
+        />
       </div>
     </>
   );

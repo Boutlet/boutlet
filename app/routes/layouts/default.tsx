@@ -4,8 +4,7 @@ import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import useAgent from '~/hooks/use-agent/use-agent';
-import useFeed from '~/hooks/use-feed/use-feed';
+import useFeedSideBar from '~/hooks/use-feed/use-feed-side-bar';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useNotifications from '~/hooks/use-notifications/use-notifications';
 import useQueries from '~/hooks/use-queries';
@@ -121,14 +120,9 @@ export default function DefaultLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isResizing]);
 
-  useFeed();
-  useAgent();
-  useNotifications();
-
-  // * 바울렛 스트림
   useStream();
-
-  const feedStore = useFeed();
+  useNotifications();
+  const feedStore = useFeedSideBar();
   const postDraft = usePostDraft();
   const [_, setQueries] = useQueries<{ post?: string }>();
   const isDesktop = useDesktopQuery();
