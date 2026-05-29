@@ -118,11 +118,11 @@ export default function PostPage() {
 
   if (!post) return null;
   return (
-    <div className="flex h-full w-full justify-center">
+    <div className="flex w-full justify-center">
       <div
         className={cn(
-          '@container flex h-full w-140 flex-col items-start bg-background',
-          'min-h-[calc(100dvh-var(--header-m-h)-49px)] t:min-h-[calc(100vh-var(--header-t-h)-49px)] d:min-h-[calc(100vh-var(--header-d-h)-49px)] @4xl:mx-auto @4xl:w-[800px]',
+          '@container flex w-full flex-col items-start bg-background t:w-150',
+          'min-h-[calc(100dvh-var(--header-m-h)-12px)] t:min-h-[calc(100vh-var(--header-t-h)-12px)] d:min-h-[calc(100vh-var(--header-d-h)-12px)] @4xl:mx-auto',
         )}
       >
         {/* 포스트 내용 */}

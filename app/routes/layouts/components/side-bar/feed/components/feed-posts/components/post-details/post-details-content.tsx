@@ -15,7 +15,7 @@ import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post
 import { useFeedStore } from '~/stores/use-feed-store';
 
 interface Props {
-  padding: {
+  padding?: {
     pl: string;
     pr: string;
   };
@@ -59,11 +59,11 @@ export default function PostDetailsContent({ padding, className }: Props) {
 
   if (!post) return null;
   return (
-    <article className={cn(`w-full`, padding.pr, className)}>
+    <article className={cn(`w-full`, padding?.pr, className)}>
       <div
         className={cn(
           'mt-2 flex w-full items-start justify-between gap-4 @md:mt-3',
-          padding.pl,
+          padding?.pl,
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -124,7 +124,7 @@ export default function PostDetailsContent({ padding, className }: Props) {
         <div
           className={cn(
             'flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5',
-            padding.pl,
+            padding?.pl,
           )}
         >
           <PostDocumentRenderer
@@ -148,7 +148,7 @@ export default function PostDetailsContent({ padding, className }: Props) {
       <div
         className={cn(
           'mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9',
-          padding.pl,
+          padding?.pl,
         )}
       >
         <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>

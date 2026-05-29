@@ -178,9 +178,9 @@ export default function FeedLayout() {
           <SmoothFadeIn
             offsetX={0}
             replayKey={post?.id || 'feed'}
-            opacityDuration={post?.id ? 0.05 : 0.15}
-            filterDuration={post?.id ? 0.07 : 0.22}
-            moveDuration={post?.id ? 0.07 : 0.22}
+            opacityDuration={post?.id ? 0.05 : 0.17}
+            filterDuration={post?.id ? 0.07 : 0.19}
+            moveDuration={post?.id ? 0.07 : 0.19}
             className="h-full w-full"
           >
             <Outlet />
