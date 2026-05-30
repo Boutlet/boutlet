@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router';
 
 import { feedLoader } from '~/.server/controllers/feed.controller';
-import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
@@ -30,7 +29,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const { postDetails } = data;
-  const post = postDetails as any as SafePost;
+  if (!postDetails || !postDetails.post) return [];
+  const { post } = postDetails;
   return postDetails
     ? [
         {

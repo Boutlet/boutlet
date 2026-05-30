@@ -1,10 +1,12 @@
 import { useLayoutEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
 
+import { homePageLoader } from '~/.server/controllers/home/home.controller';
 import type { SafePost } from '~/common/types/data.types';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
+import { mergeMeta } from '~/lib/meta';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
@@ -13,6 +15,14 @@ import { FEED, useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
+
+export const loader = async (args: LoaderFunctionArgs) => {
+  return homePageLoader(args);
+};
+
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return mergeMeta({ t: loaderData.t, matches });
+};
 
 export default function HomePage() {
   const { t } = useRootLoaderData();

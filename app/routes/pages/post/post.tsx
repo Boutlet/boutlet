@@ -7,8 +7,9 @@ import {
   useState,
 } from 'react';
 import { IoArrowBackOutline } from 'react-icons/io5';
-import { useNavigate } from 'react-router';
+import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
 
+import { homePageLoader } from '~/.server/controllers/home/home.controller';
 import type { SafeComment } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
@@ -20,6 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { mergeMeta } from '~/lib/meta';
 import { scrollToTopInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
@@ -30,6 +32,14 @@ import PostWriteComment from '~/routes/layouts/components/side-bar/feed/componen
 import PostDetailsContent from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-details/post-details-content';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
+
+export const loader = async (args: LoaderFunctionArgs) => {
+  return homePageLoader(args);
+};
+
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return mergeMeta({ t: loaderData.t, matches });
+};
 
 export default function PostPage() {
   const { t } = useRootLoaderData();
