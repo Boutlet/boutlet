@@ -145,7 +145,7 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
         {tab === 'payment' && (
           <PaywallPayment
             option={paymentOption}
-            className={existThumbnail ? 'h-72' : 'h-55'}
+            className={existThumbnail ? 'h-72' : 'h-60'}
           />
         )}
       </SmoothFadeIn>

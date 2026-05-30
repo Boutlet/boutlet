@@ -43,7 +43,7 @@ export default function SideMenuItem({
       {active && (
         <motion.div
           layoutId="indicator"
-          className="absolute inset-2 rounded-md bg-accent/80"
+          className="absolute inset-2 rounded-md bg-accent/75 dark:bg-accent/40"
           transition={indicatorTransition}
         />
       )}

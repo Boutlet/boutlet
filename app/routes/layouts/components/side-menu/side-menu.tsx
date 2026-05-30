@@ -27,7 +27,7 @@ export default memo(function SideMenu() {
       className={cn(
         'h-[calc(100vh-var(--header-m-h))] t:h-[calc(100vh-var(--header-t-h))] d:h-[calc(100vh-var(--header-d-h))]',
         'sticky top-(--header-m-h) right-0 z-50 t:top-(--header-t-h) d:top-(--header-d-h)',
-        'hidden shrink-0 bg-background pt-6 d:block',
+        'hidden shrink-0 pt-6 d:block',
       )}
     >
       {/* 사이드 메뉴 */}
@@ -75,6 +75,9 @@ export default memo(function SideMenu() {
       </nav>
       {/* 가입한 채널 */}
       <Separator className="mx-4 my-2" />
+      <div className="ml-8 py-1.25 text-left text-[13px] tracking-widest text-muted-foreground/70">
+        가입한 채널
+      </div>
     </section>
   );
 });

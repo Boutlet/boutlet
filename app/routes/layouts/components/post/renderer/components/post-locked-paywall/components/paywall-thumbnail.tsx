@@ -74,7 +74,7 @@ export default function PaywallThumbnail({
         />
       </div>
 
-      <div className="absolute bottom-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 text-xs text-foreground/60">
+      <div className="absolute bottom-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 text-xs text-foreground/60 @lg:px-4.5">
         <div className="z-1">
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
             {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}

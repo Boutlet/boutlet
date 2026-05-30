@@ -13,7 +13,7 @@ export default function PaywallConnecting({ className }: Props) {
   return (
     <div
       className={cn(
-        'flex h-55 items-center justify-center gap-2 bg-input/80 p-4 text-foreground/80',
+        'flex h-60 items-center justify-center gap-2 bg-input/80 p-4 text-foreground/80',
         className,
       )}
     >

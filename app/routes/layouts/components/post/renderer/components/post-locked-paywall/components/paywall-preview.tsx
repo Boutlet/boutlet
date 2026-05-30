@@ -31,7 +31,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
       item.type === 'image',
   );
   const targetW = mainImage?.width ? clamp(mainImage.width, 1, 720) : 720;
-  const maxH = 220;
+  const maxH = 240;
   const hasRatioMeta =
     typeof mainImage?.width === 'number' &&
     typeof mainImage?.height === 'number' &&
@@ -60,7 +60,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
   const isSafari = isSafariBrowser();
 
   return (
-    <div className={cn('relative h-55 bg-card select-none', className)}>
+    <div className={cn('relative h-60 bg-card select-none', className)}>
       {mainImage?.blurhash ? (
         <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
           <Blurhash hash={mainImage.blurhash} width="100%" height="100%" punch={1} />
@@ -72,9 +72,9 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
       {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
       {totalTextLength > 0 && (
         <div
-          className={cn('absolute inset-4 top-20', {
-            'space-y-2.25': totalTextLength <= 100,
-            'space-y-2.5': totalTextLength > 100,
+          className={cn('absolute inset-4 top-21', {
+            'space-y-2.5': totalTextLength <= 100,
+            'space-y-2.75': totalTextLength > 100,
           })}
         >
           {totalTextLength > 100 ? (
@@ -100,7 +100,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
         <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
       </div>
 
-      <div className="absolute top-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 text-xs text-foreground/60">
+      <div className="absolute top-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3.5 text-xs text-foreground/60 @lg:px-4.5">
         <div className="z-1">
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
             {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}

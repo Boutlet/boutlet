@@ -165,7 +165,7 @@ export default function FeedLayout() {
   };
 
   return (
-    <>
+    <div className="bg-input/65 dark:bg-background">
       <HeaderFeed />
       <div
         className={cn(
@@ -272,6 +272,6 @@ export default function FeedLayout() {
           refreshUrl={handleRefreshFullscreenUrl}
         />
       </div>
-    </>
+    </div>
   );
 }

@@ -164,7 +164,7 @@ export default function PostPage() {
     <div className="flex w-full justify-center">
       <div
         className={cn(
-          '@container flex w-full flex-col items-start bg-background t:w-155',
+          '@container flex w-full flex-col items-start t:w-155',
           'min-h-[calc(100dvh-var(--header-m-h))] t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))] @4xl:mx-auto',
         )}
       >
