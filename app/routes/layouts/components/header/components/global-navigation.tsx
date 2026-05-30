@@ -8,6 +8,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from '~/components/ui/navigation-menu';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
 
@@ -15,6 +16,7 @@ import { NAVIGATION_MENU } from '../data/navigation';
 
 export default function GlobalNavigation() {
   const { t } = useRootLoaderData();
+  const isDesktop = useDesktopQuery();
 
   return (
     <NavigationMenu
@@ -25,7 +27,9 @@ export default function GlobalNavigation() {
     >
       <NavigationMenuList className="relative flex gap-0">
         <MotionHighlight hover className="rounded-md">
-          {NAVIGATION_MENU.map((menu) =>
+          {NAVIGATION_MENU.filter((menu) =>
+            !isDesktop ? Boolean(menu.children) : true,
+          ).map((menu) =>
             menu.children ? (
               <NavigationMenuItem className="px-3" key={menu.name}>
                 <NavigationMenuTrigger>{t.navigation[menu.name]}</NavigationMenuTrigger>

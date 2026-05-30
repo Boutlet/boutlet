@@ -286,7 +286,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   replay: () => set((state) => ({ replayKey: state.replayKey + 1 })),
 
   // 포스트 (기본 피드)
-  posts: [],
+  posts: null,
   setPosts: (value) => set({ posts: value }),
   addPosts: (value) => set((state) => ({ posts: mergePostsByMap(state.posts, value) })),
   prependPosts: (value) =>

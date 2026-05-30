@@ -1,9 +1,13 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
+import useObserver from '~/hooks/use-observer';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { postsList } from '~/lib/api/posts/posts-list.api';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
 import PostItem from '~/routes/layouts/components/feed/post-item';
+import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
@@ -11,12 +15,20 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 export default function HomePage() {
+  const { t } = useRootLoaderData();
   const {
     posts,
+    addPosts,
+    postsCursor,
+    setPostsCursor,
     filesById,
+    addFilesById,
     codeHtmlsByPostId,
+    addCodeHtmlsByPostId,
     paywallsByPostId,
+    addPaywallsByPostId,
     lockedPaywallsByPostId,
+    addLockedPaywallsByPostId,
     shouldRestoreListScroll,
   } = useFeedStore();
   const { refreshFile } = useRefreshSignedFiles();
@@ -31,6 +43,49 @@ export default function HomePage() {
     useFeedStore.getState().requestRestoreListScroll();
     navigate(`/posts/${post.id}`);
   };
+
+  // 글로벌 맵 머지
+  const mergeGlobalMaps = (data: {
+    filesById?: any;
+    codeHtmlsByPostId?: any;
+    paywallsByPostId?: any;
+    lockedPaywallsByPostId?: any;
+  }) => {
+    if (data.filesById) addFilesById(data.filesById);
+    if (data.codeHtmlsByPostId) addCodeHtmlsByPostId(data.codeHtmlsByPostId);
+    if (data.paywallsByPostId) addPaywallsByPostId(data.paywallsByPostId);
+    if (data.lockedPaywallsByPostId)
+      addLockedPaywallsByPostId(data.lockedPaywallsByPostId);
+  };
+
+  // 무한스크롤
+  const [isLoading, setIsLoading] = useState(false);
+  const morePostsList = () => {
+    if (isLoading || !postsCursor) return;
+    setIsLoading(true);
+    postsList({
+      orderBy: 'desc',
+      limit: 40,
+      cursor: postsCursor,
+    })
+      .then(({ ok, data }) => {
+        if (ok === false) {
+          return console.error(data.error?.message || 'Post list fetch failed');
+        }
+        if (!data.items) return;
+        addPosts(data.items);
+        setPostsCursor(data.cursor || null);
+        mergeGlobalMaps(data);
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        setIsLoading(false);
+      });
+  };
+  const { observerTarget } = useObserver(posts ?? [], morePostsList, {
+    threshold: 1,
+    rootMargin: '50px',
+  });
 
   // 스크롤 복원
   useLayoutEffect(() => {
@@ -51,7 +106,7 @@ export default function HomePage() {
 
   return (
     <div className="flex h-full w-full justify-center">
-      <div className="@container flex h-full w-full max-w-140 flex-col gap-8">
+      <div className="@container flex h-full w-full max-w-140 flex-col gap-8 pt-4 t:pt-5 d:pt-6">
         {posts?.map((post) => (
           <PostItem
             key={post.id}
@@ -67,6 +122,15 @@ export default function HomePage() {
             showChannel={true}
           />
         ))}
+        {(!posts || isLoading) && <PostSkeleton />}
+        {posts?.length === 0 && (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            {t.sideBar.feed.noFeed}
+          </p>
+        )}
+        {observerTarget && (
+          <div ref={observerTarget} className="relative bottom-200 h-px w-px" />
+        )}
       </div>
     </div>
   );
