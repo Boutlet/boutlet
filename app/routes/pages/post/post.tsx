@@ -146,7 +146,7 @@ export default function PostPage() {
             onEdit={handleEditTo}
             onReply={handleReplyTo}
             size="md"
-            className="bg-transparent px-0 pt-0 @sm:px-1 @md:px-2 @lg:px-3 @xl:px-4 @2xl:px-5 dark:bg-transparent"
+            className="bg-transparent px-0 pt-0 @sm:px-0.5 @md:px-1.5 @lg:px-2 @xl:px-2.5 @2xl:px-3 dark:bg-transparent"
           />
         </div>
 

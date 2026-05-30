@@ -584,10 +584,17 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         };
       }
 
+      const detailUpdate = value.find((p) => p.id === state.post?.id);
+      let nextPost = state.post;
+      if (detailUpdate && state.post) {
+        nextPost = mergePostsByMap([state.post], [detailUpdate])[0];
+      }
+
       const patch: Partial<FeedStore> = {};
       if (nextPosts !== state.posts) patch.posts = nextPosts;
       if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
       if (bookmarksChanged) patch.bookmarkFeedsByKeyword = nextBookmarkFeeds;
+      if (nextPost !== state.post) patch.post = nextPost;
       return patch;
     }),
   removePostEverywhere: (postId) =>
@@ -659,6 +666,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       const found = (feed.posts ?? []).find((post) => post.id === postId);
       if (found) return found;
     }
+    if (state.post?.id === postId) return state.post;
     return undefined;
   },
 
