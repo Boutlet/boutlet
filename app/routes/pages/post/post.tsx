@@ -37,6 +37,7 @@ export default function PostPage() {
   // 상세 진입 시 스크롤 최상단으로 이동
   useLayoutEffect(() => {
     const el = useRootScrollStore.getState().getRootEl();
+    if (!el) return;
     scrollToTopInstant(el);
   }, [post?.id]);
 
