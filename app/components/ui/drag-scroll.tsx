@@ -9,6 +9,7 @@ type Props = {
   containerClassName?: string;
   children: React.ReactNode;
   showEdgeFade?: boolean;
+  onMouseLeave?: React.MouseEventHandler<HTMLDivElement>;
 };
 
 type DragAxis = 'x' | 'y' | null;
@@ -319,7 +320,14 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
 });
 
 export const DragScrollY = React.forwardRef<HTMLDivElement, Props>(function DragScrollY(
-  { showScrollbar = true, className, containerClassName, children, showEdgeFade = true },
+  {
+    showScrollbar = true,
+    className,
+    containerClassName,
+    children,
+    showEdgeFade = true,
+    onMouseLeave,
+  },
   forwardedRef,
 ) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -540,7 +548,7 @@ export const DragScrollY = React.forwardRef<HTMLDivElement, Props>(function Drag
             : '';
 
   return (
-    <div className="relative h-full min-h-0 min-w-0">
+    <div className="relative h-full min-h-0 min-w-0" onMouseLeave={onMouseLeave}>
       <div
         ref={setRefs}
         className={cn(

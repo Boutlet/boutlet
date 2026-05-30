@@ -9,17 +9,18 @@ import { Separator } from '~/components/ui/separator';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
+import SideMenuAccordion from './components/side-menu-accordion';
 import SideMenuItem from './components/side-menu-item';
 
 export default memo(function SideMenu() {
   const { t } = useRootLoaderData();
 
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [hoverMenu, setHoverMenu] = useState<string | null>(null);
   const handleHover = (id: string) => {
-    setActiveMenu(id);
+    setHoverMenu(id);
   };
   const handleLeave = () => {
-    setActiveMenu(null);
+    setHoverMenu(null);
   };
 
   return (
@@ -27,15 +28,16 @@ export default memo(function SideMenu() {
       className={cn(
         'h-[calc(100vh-var(--header-m-h))] t:h-[calc(100vh-var(--header-t-h))] d:h-[calc(100vh-var(--header-d-h))]',
         'sticky top-(--header-m-h) right-0 z-50 t:top-(--header-t-h) d:top-(--header-d-h)',
-        'hidden shrink-0 pt-6 d:block',
+        'hidden w-55 shrink-0 pt-6 d:block',
       )}
     >
       {/* 사이드 메뉴 */}
-      <nav className="flex w-50 flex-col" onMouseLeave={handleLeave}>
+      <nav className="flex w-full flex-col" onMouseLeave={handleLeave}>
         <SideMenuItem
           id="feed"
           label={t.sideMenu.feed}
-          active={activeMenu === 'feed'}
+          hovered={hoverMenu === 'feed'}
+          active={true}
           icon={<FeedThin className="size-4.5" />}
           onClick={() => handleHover('feed')}
           onHover={handleHover}
@@ -43,7 +45,8 @@ export default memo(function SideMenu() {
         <SideMenuItem
           id="notifications"
           label={t.sideMenu.notifications}
-          active={activeMenu === 'notifications'}
+          hovered={hoverMenu === 'notifications'}
+          active={false}
           icon={<Bell className="size-4.5" />}
           onClick={() => handleHover('notifications')}
           onHover={handleHover}
@@ -51,7 +54,8 @@ export default memo(function SideMenu() {
         <SideMenuItem
           id="bookmarks"
           label={t.sideMenu.bookmarks}
-          active={activeMenu === 'bookmarks'}
+          hovered={hoverMenu === 'bookmarks'}
+          active={false}
           icon={<FillBookmark isFilled={false} className="size-4.5" />}
           onClick={() => handleHover('bookmarks')}
           onHover={handleHover}
@@ -59,7 +63,8 @@ export default memo(function SideMenu() {
         <SideMenuItem
           id="write-post"
           label={t.sideMenu.writePost}
-          active={activeMenu === 'write-post'}
+          hovered={hoverMenu === 'write-post'}
+          active={false}
           icon={<PenPost className="size-4.5" />}
           onClick={() => handleHover('write-post')}
           onHover={handleHover}
@@ -67,7 +72,8 @@ export default memo(function SideMenu() {
         <SideMenuItem
           id="channels"
           label={t.sideMenu.channels}
-          active={activeMenu === 'channels'}
+          hovered={hoverMenu === 'channels'}
+          active={false}
           icon={<AddSquare className="size-4.5" />}
           onClick={() => handleHover('channels')}
           onHover={handleHover}
@@ -75,9 +81,7 @@ export default memo(function SideMenu() {
       </nav>
       {/* 가입한 채널 */}
       <Separator className="mx-4 my-2" />
-      <div className="ml-8 py-1.25 text-left text-[13px] tracking-widest text-muted-foreground/70">
-        가입한 채널
-      </div>
+      <SideMenuAccordion className="w-full px-8" />
     </section>
   );
 });

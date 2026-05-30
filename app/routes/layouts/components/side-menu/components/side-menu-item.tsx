@@ -12,6 +12,7 @@ const indicatorTransition: Transition = {
 interface Props {
   id: string;
   label: string;
+  hovered: boolean;
   active: boolean;
   icon: React.ReactNode;
   onClick: () => void;
@@ -21,6 +22,7 @@ interface Props {
 export default function SideMenuItem({
   id,
   label,
+  hovered,
   active,
   icon,
   onClick,
@@ -33,17 +35,18 @@ export default function SideMenuItem({
       onClick={onClick}
       onMouseEnter={() => onHover(id)}
       className={cn(
-        'relative h-16 grow cursor-pointer px-8 text-left text-foreground/55 transition-colors duration-200 select-none',
+        'relative h-14 w-full grow cursor-pointer px-8 text-left text-foreground/50 transition-colors duration-200 select-none',
         {
-          'text-foreground/95': active,
+          'text-foreground/90 dark:text-foreground/90': hovered,
+          'text-foreground dark:text-foreground': active,
           'tracking-wide': language === 'ko',
         },
       )}
     >
-      {active && (
+      {hovered && (
         <motion.div
           layoutId="indicator"
-          className="absolute inset-2 rounded-md bg-accent/75 dark:bg-accent/40"
+          className="absolute inset-1.5 rounded-md bg-accent/80 dark:bg-accent/40"
           transition={indicatorTransition}
         />
       )}
