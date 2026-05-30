@@ -33,7 +33,11 @@ export default function PostPage() {
 
   const navigate = useNavigate();
   const handleBack = () => {
-    navigate(-1);
+    if (window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
   };
 
   const headerTitle = post
@@ -163,7 +167,7 @@ export default function PostPage() {
                   <IoArrowBackOutline />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{t.sideBar.feed.goBack}</TooltipContent>
+              <TooltipContent>{t.words.back}</TooltipContent>
             </Tooltip>
           </div>
           {/* 가운데 */}

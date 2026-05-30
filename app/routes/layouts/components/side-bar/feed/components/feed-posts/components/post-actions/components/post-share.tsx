@@ -54,13 +54,8 @@ export default function PostShare({ post, size = 'sm' }: Props) {
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
-            // TODO: 포스트 전용 페이지로 링크 교체 필요
-            const queryExists = new URLSearchParams(window.location.search).has('post');
-            copy(
-              queryExists
-                ? `${window.location.href}`
-                : `${window.location.href}&post=${post.id}`,
-            );
+            const { protocol, host } = window.location;
+            copy(`${protocol}//${host}/posts/${post.id}`);
           }}
         >
           <FiPaperclip />
