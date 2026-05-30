@@ -6,12 +6,20 @@ import {
   useRef,
   useState,
 } from 'react';
+import { IoArrowBackOutline } from 'react-icons/io5';
+import { useNavigate } from 'react-router';
 
 import type { SafeComment } from '~/common/types/data.types';
+import { Button } from '~/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
+import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { scrollToTopInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
+import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import PostActions from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-actions';
+import PostMore from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-more';
 import PostComments from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-comments';
 import PostWriteComment from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-write-comment';
 import PostDetailsContent from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-details/post-details-content';
@@ -19,7 +27,22 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 export default function PostPage() {
+  const { t } = useRootLoaderData();
+  const [language] = useLanguage();
   const { post, requestRestoreListScroll } = useFeedStore();
+
+  const navigate = useNavigate();
+  const handleBack = () => {
+    navigate(-1);
+  };
+
+  const headerTitle = post
+    ? resolveLocalizedPostTitle({
+        i18n: post.i18n,
+        fallbackTitle: post.title,
+        lang: language,
+      })
+    : null;
 
   // 댓글
   const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
@@ -126,6 +149,37 @@ export default function PostPage() {
           'min-h-[calc(100dvh-var(--header-m-h))] t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))] @4xl:mx-auto',
         )}
       >
+        {/* 포스트 해더 */}
+        <div className="relative bottom-[40px] flex w-full items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Tooltip>
+              <TooltipTrigger>
+                <Button
+                  variant="ghost"
+                  size="icon-fit"
+                  onClick={handleBack}
+                  className="text-foreground/40"
+                >
+                  <IoArrowBackOutline />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t.sideBar.feed.goBack}</TooltipContent>
+            </Tooltip>
+          </div>
+          {/* 가운데 */}
+          {headerTitle ? (
+            <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 overflow-hidden text-start">
+              <div className="min-w-0">
+                <h1 className="max-h-8.5 max-w-55 truncate text-xs tracking-tight text-muted-foreground d:max-w-110 d:text-[13px]">
+                  {headerTitle}
+                </h1>
+              </div>
+            </div>
+          ) : null}
+          {/* 우측 */}
+          <PostMore post={post} variant="header" iconClassName="size-4.5" />
+        </div>
+
         {/* 포스트 내용 */}
         <PostDetailsContent padding={padding} />
 

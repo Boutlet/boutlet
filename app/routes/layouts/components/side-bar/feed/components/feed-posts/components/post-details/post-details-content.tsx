@@ -14,15 +14,22 @@ import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post
 import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
 
+import PostMore from '../post-actions/post-more';
+
 interface Props {
   padding?: {
     pl: string;
     pr: string;
   };
+  showMore?: boolean;
   className?: string;
 }
 
-export default function PostDetailsContent({ padding, className }: Props) {
+export default function PostDetailsContent({
+  padding,
+  showMore = false,
+  className,
+}: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
@@ -113,6 +120,13 @@ export default function PostDetailsContent({ padding, className }: Props) {
             </time>
           </div>
         </div>
+
+        {/* 추가 메뉴 */}
+        {showMore && (
+          <div className="flex items-center gap-0.5">
+            <PostMore post={post} size="md" className="shrink-0" />
+          </div>
+        )}
       </div>
 
       <div

@@ -10,7 +10,7 @@ export default function HeaderFeed() {
   return (
     <header
       className={cn(
-        'sticky top-0 right-0 left-0 z-100 h-(--header-m-h) t:h-(--header-t-h) d:h-(--header-d-h)',
+        'sticky top-0 right-0 left-0 z-100 h-(--header-m-h) t:h-(--header-t-h) d:z-1 d:h-(--header-d-h)',
         'flex max-w-[100vw] items-center bg-transparent px-4 t:px-5',
         'border-b border-border bg-background/80 d:border-none d:bg-transparent',
       )}

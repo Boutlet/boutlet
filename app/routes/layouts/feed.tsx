@@ -174,7 +174,7 @@ export default function FeedLayout() {
       >
         <SideMenu />
 
-        <main className="max-w-dvw grow pb-20 d:pb-0">
+        <main className="max-w-dvw grow pb-20 d:z-2 d:pb-0">
           <SmoothFadeIn
             offsetX={0}
             replayKey={post?.id || 'feed'}
