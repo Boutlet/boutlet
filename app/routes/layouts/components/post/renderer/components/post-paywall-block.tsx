@@ -175,6 +175,7 @@ export function PostPaywallBlock({
                         className="text-sm text-foreground/80 hover:underline"
                         to={{
                           pathname: `/blockchains/explorer/${mainAccess?.purchase?.network}/txs/${mainAccess?.purchase?.txHash}`,
+                          search: `?post=${paywall.postId}`,
                         }}
                         onClick={(e) => e.stopPropagation()}
                       >

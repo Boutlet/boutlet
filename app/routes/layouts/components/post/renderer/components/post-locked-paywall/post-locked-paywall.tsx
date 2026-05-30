@@ -108,7 +108,7 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
   return (
     <div
       className={cn(
-        '@xl @container my-4 min-h-55 max-w-lg overflow-hidden rounded-xl border shadow-sm dark:shadow-none',
+        '@container my-4 min-h-55 max-w-xl overflow-hidden rounded-xl border shadow-sm dark:shadow-none',
         className,
       )}
     >

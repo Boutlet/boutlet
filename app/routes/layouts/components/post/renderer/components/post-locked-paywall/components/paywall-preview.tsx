@@ -135,7 +135,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
         <div className="z-1">
           <Button
             variant="primary"
-            className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground!"
+            className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground! @lg:h-10 @lg:px-5.25 @lg:text-[14.5px]"
             onClick={(e) => {
               e.stopPropagation();
               onPayClick();

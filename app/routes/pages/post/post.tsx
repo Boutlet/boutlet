@@ -154,7 +154,7 @@ export default function PostPage() {
     <div className="flex w-full justify-center">
       <div
         className={cn(
-          '@container flex w-full flex-col items-start bg-background t:w-150',
+          '@container flex w-full flex-col items-start bg-background t:w-155',
           'min-h-[calc(100dvh-var(--header-m-h))] t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))] @4xl:mx-auto',
         )}
       >
@@ -188,7 +188,7 @@ export default function PostPage() {
                     </div>
                   )}
                 />
-                <PreviewCardContent className="w-115 p-5">
+                <PreviewCardContent className="w-full p-5 t:w-115">
                   <h1 className="text-sm font-semibold">{headerTitle}</h1>
                 </PreviewCardContent>
               </PreviewCard>
@@ -218,7 +218,7 @@ export default function PostPage() {
             onEdit={handleEditTo}
             onReply={handleReplyTo}
             size="md"
-            className="bg-transparent px-0 pt-0 @sm:px-0.5 @md:px-1.5 @lg:px-2 @xl:px-2.5 @2xl:px-3 dark:bg-transparent"
+            className="bg-transparent px-0 pt-0 @sm:px-0.5 @sm:pt-0.5 @md:px-1.5 @md:pt-1 dark:bg-transparent"
           />
         </div>
 

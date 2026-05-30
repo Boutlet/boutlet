@@ -34,7 +34,7 @@ export default function PaywallOptions({
   return (
     <div
       className={cn(
-        'relative flex h-55 flex-col gap-4 bg-input/80 p-4',
+        'relative flex h-55 flex-col gap-4 bg-input/80 p-4 @lg:px-5',
         { 'h-72 gap-8': existThumbnail },
         className,
       )}
@@ -60,7 +60,7 @@ export default function PaywallOptions({
           <Button
             key={option.id}
             variant="outline"
-            className={cn('w-full justify-between px-3 @sm:px-3.5 @lg:px-4 @xl:px-4.5', {
+            className={cn('w-full justify-between px-3 @sm:px-3.5 @lg:px-4.5 @xl:px-5', {
               'h-11': totalOptions === 1,
               'h-10': !existThumbnail && totalOptions === 2,
               'h-9': !existThumbnail && totalOptions > 2,
