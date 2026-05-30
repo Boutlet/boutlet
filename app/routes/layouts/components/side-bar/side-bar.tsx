@@ -277,7 +277,7 @@ export default memo(function SideBar({
                     side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
                     className="text-sm font-medium"
                   >
-                    북마크 리스트
+                    {t.sideBar.tools.bookmarks}
                   </TooltipContent>
                 </Tooltip>
 

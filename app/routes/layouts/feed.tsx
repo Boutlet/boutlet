@@ -169,9 +169,10 @@ export default function FeedLayout() {
       <HeaderFeed />
       <div
         className={cn(
-          'relative flex min-h-[calc(100dvh-var(--header-m-h))] w-full t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))]',
+          'relative mx-auto flex min-h-[calc(100dvh-var(--header-m-h))] w-full max-w-8xl t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))]',
         )}
       >
+        {/* 좌측 메뉴 */}
         <SideMenu />
 
         <main className="max-w-dvw grow pb-20 d:z-2 d:pb-0">
@@ -187,6 +188,7 @@ export default function FeedLayout() {
           </SmoothFadeIn>
         </main>
 
+        {/* 우측 패널 */}
         <SidePanels />
 
         {/* 코멘트 다이얼로그 */}

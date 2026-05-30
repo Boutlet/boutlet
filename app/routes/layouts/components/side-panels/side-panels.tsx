@@ -13,7 +13,7 @@ export default memo(function SidePanels() {
         'hidden shrink-0 bg-background d:block',
       )}
     >
-      <div className="w-100">1</div>
+      <div className="w-90">1</div>
     </section>
   );
 });
