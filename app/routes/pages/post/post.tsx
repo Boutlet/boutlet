@@ -11,6 +11,11 @@ import { useNavigate } from 'react-router';
 
 import type { SafeComment } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components/ui/preview-card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
@@ -173,11 +178,20 @@ export default function PostPage() {
           {/* 가운데 */}
           {headerTitle ? (
             <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 overflow-hidden text-start">
-              <div className="min-w-0">
-                <h1 className="max-h-8.5 max-w-55 truncate text-xs tracking-tight text-muted-foreground d:max-w-110 d:text-[13px]">
-                  {headerTitle}
-                </h1>
-              </div>
+              <PreviewCard>
+                <PreviewCardTrigger
+                  render={(props) => (
+                    <div {...props} className="min-w-0">
+                      <h1 className="max-h-8.5 max-w-55 truncate text-xs tracking-tight text-muted-foreground d:max-w-110 d:text-[13px]">
+                        {headerTitle}
+                      </h1>
+                    </div>
+                  )}
+                />
+                <PreviewCardContent className="w-115 p-5">
+                  <h1 className="text-sm font-semibold">{headerTitle}</h1>
+                </PreviewCardContent>
+              </PreviewCard>
             </div>
           ) : null}
           {/* 우측 */}
