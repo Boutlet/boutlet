@@ -153,13 +153,18 @@ export default function PostPage() {
         {/* 댓글 입력 창: 포커스, B 앵커에 따라 보임 */}
         <div
           className={cn(
-            'sticky bottom-0! z-40 w-full transition-all duration-200',
+            'sticky bottom-0! z-40 w-full bg-background transition-all duration-200',
             showWriteComment
               ? 'pointer-events-auto translate-y-0 opacity-100'
               : 'pointer-events-none translate-y-3 opacity-0',
           )}
         >
-          <div className={cn('w-full', !isMobile ? padding.px : null)}>
+          <div
+            className={cn(
+              'relative bottom-0 w-full t:bottom-4',
+              !isMobile ? padding.px : null,
+            )}
+          >
             <PostWriteComment
               post={post}
               focusKey={focusKey}
