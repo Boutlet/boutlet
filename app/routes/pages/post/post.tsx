@@ -9,6 +9,7 @@ import {
 
 import type { SafeComment } from '~/common/types/data.types';
 import { useMobileQuery } from '~/hooks/use-media-query';
+import { scrollToTopInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import PostActions from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-actions';
 import PostComments from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-comments';
@@ -36,8 +37,7 @@ export default function PostPage() {
   // 상세 진입 시 스크롤 최상단으로 이동
   useLayoutEffect(() => {
     const el = useRootScrollStore.getState().getRootEl();
-    if (!el || !post?.id) return;
-    el.scrollTop = 0;
+    scrollToTopInstant(el);
   }, [post?.id]);
 
   // 상세 페이지 벗어날 때 스크롤 복원하도록
