@@ -5,8 +5,8 @@ export default function FeedPostSkeleton({ className }: { className?: string }) 
   return (
     <article
       className={cn(
-        'flex h-full w-full flex-col items-start rounded-xl bg-background shadow-xs dark:shadow-none',
-        'gap-3.5 px-3.5 py-4 @sm:gap-4 @sm:px-4.5 @sm:py-5 @lg:gap-4.5 @2xl:px-5 @2xl:py-6 @3xl:gap-5 @3xl:px-7 @3xl:py-8',
+        'flex h-fit w-full cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
+        'gap-3.5 px-4 py-4.5 @md:px-5 @md:py-5.5 @lg:gap-4 @lg:px-5.5 @lg:py-6 @3xl:gap-5',
         className,
       )}
     >
@@ -22,9 +22,10 @@ export default function FeedPostSkeleton({ className }: { className?: string }) 
           <Skeleton className="h-3 w-16" />
         </div>
       </div>
-      <div className="mt-1 flex w-full flex-col gap-2">
+      <div className="mt-1 flex w-full flex-col gap-2 pb-4">
         <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="mb-2 h-4 w-2/3" />
+        <Skeleton className="mb-3 h-4 w-1/2" />
+        <Skeleton className="h-4 w-3/5" />
       </div>
     </article>
   );
