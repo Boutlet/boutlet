@@ -440,6 +440,26 @@ body {
     }
   }
 
+  .scroll-hover-reveal {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    &::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    &::-webkit-scrollbar-thumb {
+      background-color: transparent;
+      border-radius: 4px;
+      transition: background-color 200ms ease;
+    }
+    &:hover {
+      scrollbar-color: var(--border) transparent;
+      &::-webkit-scrollbar-thumb {
+        background-color: var(--border);
+      }
+    }
+  }
+
   /* react-mentions */
   [class$='__highlighter__substring'] {
     visibility: visible !important;

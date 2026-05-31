@@ -5,6 +5,8 @@ import { cn } from '~/lib/utils';
 
 type Props = {
   showScrollbar?: boolean;
+  /** When true, hides the scrollbar until hover (fade in/out). Takes precedence over showScrollbar. */
+  hoverShowScrollbar?: boolean;
   className?: string;
   containerClassName?: string;
   children: React.ReactNode;
@@ -28,7 +30,14 @@ const shouldIgnoreDragScrollStart = (target: EventTarget | null) =>
   target instanceof Element && target.closest(DRAG_SCROLL_IGNORE_SELECTOR) !== null;
 
 export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragScroll(
-  { showScrollbar = true, className, containerClassName, children, showEdgeFade = true },
+  {
+    showScrollbar = true,
+    hoverShowScrollbar = false,
+    className,
+    containerClassName,
+    children,
+    showEdgeFade = true,
+  },
   forwardedRef,
 ) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -298,7 +307,8 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
           {
             'cursor-grab': !isDragging,
             'cursor-grabbing': isDragging,
-            'scroll-hidden': !showScrollbar,
+            'scroll-hidden': !showScrollbar && !hoverShowScrollbar,
+            'scroll-hover-reveal': hoverShowScrollbar,
           },
           edgeMaskClass,
           className,
@@ -322,6 +332,7 @@ export const DragScroll = React.forwardRef<HTMLDivElement, Props>(function DragS
 export const DragScrollY = React.forwardRef<HTMLDivElement, Props>(function DragScrollY(
   {
     showScrollbar = true,
+    hoverShowScrollbar = false,
     className,
     containerClassName,
     children,
@@ -556,7 +567,8 @@ export const DragScrollY = React.forwardRef<HTMLDivElement, Props>(function Drag
           {
             'cursor-grab': !isDragging,
             'cursor-grabbing': isDragging,
-            'scroll-hidden': !showScrollbar,
+            'scroll-hidden': !showScrollbar && !hoverShowScrollbar,
+            'scroll-hover-reveal': hoverShowScrollbar,
           },
           edgeMaskClass,
           className,

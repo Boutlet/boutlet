@@ -19,7 +19,7 @@ export default memo(function SideMenu() {
   const { t } = useRootLoaderData();
   const navigate = useNavigate();
   const location = useLocation();
-  const isFeedPage = location.pathname === '/' || location.pathname.startsWith('/posts/');
+  const isFeedPage = location.pathname === '/';
   const isNotificationsPage = location.pathname === '/notifications';
   const isBookmarksPage = location.pathname === '/bookmarks';
 
