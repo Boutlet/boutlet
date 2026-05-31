@@ -10,6 +10,7 @@ import { notificationsList } from '~/lib/api/notifications/notifications-list.ap
 import { mergeMeta } from '~/lib/meta';
 import { scrollToTopInstant } from '~/lib/scroll';
 import NotificationSkeleton from '~/routes/layouts/components/side-bar/notification/components/notification-skeleton';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { useNotificationStore } from '~/stores/use-notification-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
@@ -42,6 +43,13 @@ export default function NotificationsPage() {
     const el = useRootScrollStore.getState().getRootEl();
     if (!el) return;
     scrollToTopInstant(el);
+  }, []);
+
+  // 피드로 돌아갈 때 스크롤 복원하도록
+  useEffect(() => {
+    return () => {
+      useFeedStore.getState().requestRestoreListScroll();
+    };
   }, []);
 
   // 읽음 처리

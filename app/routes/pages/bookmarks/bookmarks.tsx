@@ -107,6 +107,13 @@ export default function BookmarksPage() {
     requestAnimationFrame(() => el?.scrollTo({ top: 0 }));
   }, [queries.keyword]);
 
+  // 피드로 돌아갈 때 스크롤 복원하도록
+  useEffect(() => {
+    return () => {
+      useFeedStore.getState().requestRestoreListScroll();
+    };
+  }, []);
+
   const [isLoading, setIsLoading] = useState(false);
   const inflightKeysRef = useRef<Set<string>>(new Set());
 
@@ -115,7 +122,6 @@ export default function BookmarksPage() {
   const handleClick = (post: SafePost) => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
-    useFeedStore.getState().requestRestoreListScroll();
     navigate(`/posts/${post.id}`);
   };
 

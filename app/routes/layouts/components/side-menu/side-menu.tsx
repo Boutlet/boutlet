@@ -9,7 +9,9 @@ import PenPost from '~/components/svg/pen-post.svg?react';
 import { Separator } from '~/components/ui/separator';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { FEED, useFeedStore } from '~/stores/use-feed-store';
 import { useNotificationStore } from '~/stores/use-notification-store';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import SideMenuAccordion from './components/side-menu-accordion';
@@ -38,9 +40,17 @@ export default memo(function SideMenu() {
     navigate('/');
   };
   const handleClickNotifications = () => {
+    if (isFeedPage) {
+      const scrollTop = useRootScrollStore.getState().getScrollTop();
+      useFeedStore.getState().setListScroll(FEED, scrollTop);
+    }
     navigate('/notifications');
   };
   const handleClickBookmarks = () => {
+    if (isFeedPage) {
+      const scrollTop = useRootScrollStore.getState().getScrollTop();
+      useFeedStore.getState().setListScroll(FEED, scrollTop);
+    }
     navigate('/bookmarks');
   };
   const handleClickWritePost = () => {

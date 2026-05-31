@@ -50,7 +50,6 @@ export default function HomePage() {
   const handleClick = (post: SafePost) => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
-    useFeedStore.getState().requestRestoreListScroll();
     navigate(`/posts/${post.id}`);
   };
 
