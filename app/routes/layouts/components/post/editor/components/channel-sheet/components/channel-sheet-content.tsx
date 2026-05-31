@@ -179,7 +179,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
       <div className="h-13 min-w-0 overflow-hidden">
         <DragScroll
           ref={tabScrollRef}
-          showScrollbar={false}
+          hoverShowScrollbar
           showEdgeFade
           containerClassName="min-w-max items-center gap-1"
         >

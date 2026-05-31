@@ -160,7 +160,7 @@ export default function ChannelSearch({ className }: Props) {
   return (
     <div
       className={cn(
-        'flex h-full max-w-[calc(100vw-2rem)] flex-col gap-7 t:max-w-[calc(820px-4rem)]',
+        'flex h-full max-w-[calc(100vw-2rem)] flex-col gap-6 t:max-w-[calc(820px-4rem)]',
         className,
       )}
     >
@@ -199,7 +199,7 @@ export default function ChannelSearch({ className }: Props) {
         <div className="h-auto w-full min-w-0 overflow-hidden">
           <DragScroll
             ref={tabScrollRef}
-            showScrollbar={false}
+            hoverShowScrollbar
             showEdgeFade
             containerClassName="min-w-max items-center gap-1.5"
           >
