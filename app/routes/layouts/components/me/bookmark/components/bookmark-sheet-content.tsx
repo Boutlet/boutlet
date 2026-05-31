@@ -92,13 +92,10 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
     cursor?: string | null;
   }) => {
     if (!user) return;
-
     const requestKey = `${keyword}::${cursor ?? 'first'}`;
     if (inflightKeysRef.current.has(requestKey)) return;
-
     inflightKeysRef.current.add(requestKey);
     setIsLoading(true);
-
     try {
       const { ok, data } = await postsList({
         onlyBookmarked: true,
@@ -107,14 +104,11 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
         ...(keyword && { keyword }),
         ...(cursor && { cursor }),
       });
-
       if (ok === false) {
         console.error(data.error?.message || 'Bookmark post list fetch failed');
         return;
       }
-
       if (!data.items) return;
-
       if (cursor) {
         addBookmarkPosts(keyword, data.items);
       } else {
@@ -210,7 +204,7 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
     }
   }, [open, setBookmarkKeyword]);
 
-  const emptyMessage = t.sideBar.feed.noFeed;
+  const emptyMessage = t.bookmark.sheet.noBookmarks;
 
   return (
     <SheetContent

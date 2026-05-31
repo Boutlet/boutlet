@@ -15,6 +15,7 @@ interface Props {
   hovered: boolean;
   active: boolean;
   icon: React.ReactNode;
+  iconHighlighted?: boolean;
   onClick: () => void;
   onHover: (id: string) => void;
 }
@@ -25,6 +26,7 @@ export default function SideMenuItem({
   hovered,
   active,
   icon,
+  iconHighlighted = false,
   onClick,
   onHover,
 }: Props) {
@@ -56,7 +58,12 @@ export default function SideMenuItem({
           { 'gap-3': language === 'ko' },
         )}
       >
-        {icon}
+        <div className="relative">
+          {icon}
+          <div className="absolute -top-[3px] -right-[5px]">
+            {iconHighlighted && <span className="flex size-1.75 rounded-full bg-brand" />}
+          </div>
+        </div>
         {label}
       </span>
     </button>

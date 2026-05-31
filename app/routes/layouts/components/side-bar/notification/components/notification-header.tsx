@@ -29,7 +29,7 @@ export default function NotificationHeader({ scrolled, className }: Props) {
           {t.sideBar.notifications.notifications}
         </h2>
       </div>
-      {/* 메세지 전체 삭제 */}
+      {/* 모두 읽음 처리 */}
       <div className="min-h-8">
         {notifications && highlightedIds.size > 0 && (
           <Button

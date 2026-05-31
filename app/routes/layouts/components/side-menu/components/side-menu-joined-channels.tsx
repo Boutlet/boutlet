@@ -73,7 +73,7 @@ export default function SideMenuJoinedChannels() {
   return (
     <DragScrollY
       showScrollbar={false}
-      className="max-h-[calc(100vh-480px)]"
+      className="max-h-[calc(100vh-460px)]"
       containerClassName="gap-0 items-start pb-1"
       onMouseLeave={handleLeave}
     >

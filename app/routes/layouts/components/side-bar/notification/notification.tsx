@@ -123,8 +123,8 @@ export default function Notification() {
               </Button>
             </div>
           )}
-          {(!notifications || isLoading) && <NotificationSkeleton />}
-          {observerTarget && cursor !== null && !isLoading && (
+          {user && (!notifications || isLoading) && <NotificationSkeleton />}
+          {user && observerTarget && cursor !== null && !isLoading && (
             <div ref={observerTarget} />
           )}
         </div>

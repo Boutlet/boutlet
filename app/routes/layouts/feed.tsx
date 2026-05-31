@@ -1,5 +1,10 @@
 import { useMemo } from 'react';
-import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router';
+import {
+  type LoaderFunctionArgs,
+  type MetaFunction,
+  Outlet,
+  useLocation,
+} from 'react-router';
 
 import { feedLoader } from '~/.server/controllers/feed.controller';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
@@ -13,8 +18,9 @@ import { cn } from '~/lib/utils';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
+import LoginForm from './components/header/components/user-form/login-form';
+import UserFormDialog from './components/header/components/user-form/user-form-dialog';
 import HeaderFeed from './components/header/header-feed';
-import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
 import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
@@ -97,11 +103,11 @@ export default function FeedLayout() {
     setEditPostData,
     channelOpen,
     setChannelOpen,
-    bookmarkOpen,
-    setBookmarkOpen,
     commentDialogOpen,
     setCommentDialogOpen,
     selectedPost,
+    loginOpen,
+    setLoginOpen,
   } = useSideMenu();
 
   useStream();
@@ -164,8 +170,16 @@ export default function FeedLayout() {
     }
   };
 
+  const location = useLocation();
+  const replayKey = useMemo(() => {
+    if (post) return post.id;
+    if (location.pathname.startsWith('/notifications')) return 'notifications';
+    if (location.pathname.startsWith('/bookmarks')) return 'bookmarks';
+    return 'feed';
+  }, [post, location.pathname]);
+
   return (
-    <div className="bg-input/65 dark:bg-background">
+    <div className="bg-background-home">
       <HeaderFeed />
       <div
         className={cn(
@@ -178,7 +192,7 @@ export default function FeedLayout() {
         <main className="max-w-dvw grow pb-20 d:z-2 d:pb-0">
           <SmoothFadeIn
             offsetX={0}
-            replayKey={post?.id || 'feed'}
+            replayKey={replayKey}
             opacityDuration={post?.id ? 0.05 : 0.17}
             filterDuration={post?.id ? 0.07 : 0.19}
             moveDuration={post?.id ? 0.07 : 0.19}
@@ -261,9 +275,6 @@ export default function FeedLayout() {
         {/* 채널 다이얼로그 */}
         <ChannelDialog open={channelOpen} onOpenChange={setChannelOpen} />
 
-        {/* 북마크 시트 */}
-        <BookmarkSheet open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
-
         {/* 이미지 풀스크린 */}
         <ImageFullscreen
           open={fullscreen}
@@ -271,6 +282,11 @@ export default function FeedLayout() {
           src={fullscreenSrc || ''}
           refreshUrl={handleRefreshFullscreenUrl}
         />
+
+        {/* 로그인/회원가입 다이얼로그 */}
+        <UserFormDialog open={loginOpen} onOpenChange={setLoginOpen}>
+          <LoginForm />
+        </UserFormDialog>
       </div>
     </div>
   );

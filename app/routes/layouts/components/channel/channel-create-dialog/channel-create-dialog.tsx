@@ -9,6 +9,7 @@ import { useToast } from '~/hooks/use-toast';
 import { channelCreate } from '~/lib/api/channels/channel.api';
 import { cn, debounce } from '~/lib/utils';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import LoginForm from '../../header/components/user-form/login-form';
 import UserFormDialog from '../../header/components/user-form/user-form-dialog';
@@ -49,6 +50,7 @@ export default function ChannelCreateDialog({ className }: Props) {
     setLoginOpen,
   } = useChannelCreateStore();
   const { addJoinedChannel, setChannelOpen } = useSideBarStore();
+  const { addJoinedChannel: addJoinedChannelToSideMenu } = useSideMenuStore();
 
   const heading = useMemo(() => {
     switch (createStep) {
@@ -94,6 +96,19 @@ export default function ChannelCreateDialog({ className }: Props) {
         channelMemberId: null,
         sortOrder: null,
       });
+      addJoinedChannelToSideMenu(
+        {
+          id: result.data.id,
+          slug: result.data.slug,
+          name: result.data.name,
+          lang: result.data.lang,
+          i18n: result.data.i18n,
+          currentAvatar: result.data.currentAvatar,
+          channelMemberId: null,
+          sortOrder: null,
+        },
+        true,
+      );
       toast.add({
         title: t.channel.create.createToast.success.title,
         description: t.channel.create.createToast.success.description,

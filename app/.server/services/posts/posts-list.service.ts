@@ -1,8 +1,18 @@
-import { ChannelStatus, ChannelVisibility, PostStatus } from '@prisma/client';
+import {
+  ChannelMemberStatus,
+  ChannelStatus,
+  ChannelVisibility,
+  PostStatus,
+} from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
-import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
+import {
+  ForbiddenException,
+  InvalidException,
+  NotFoundException,
+} from '~/.server/lib/exceptions';
+import { OrderBy } from '~/common/constants';
 
 import { channelPreviewSelect } from '../channels/channels.service';
 import { userPreviewSelect } from '../users/user.service';
@@ -42,12 +52,15 @@ export const postPreviewSelect = {
 } as const;
 
 interface SearchPostsListArgs {
-  userId?: string;
+  userId?: string; // 조회하는 유저의 ID
   channelId?: string;
   channelSlug?: string;
   authorId?: string;
+  relatedAssets?: string[];
+  onlyBookmarked?: boolean;
+  keyword?: string;
   theme?: 'light' | 'dark';
-  orderBy?: 'desc' | 'asc';
+  orderBy?: 'desc' | 'asc' | 'latest-bookmark';
   limit?: number;
   cursor?: string | null;
 }
@@ -57,6 +70,9 @@ export const searchPostsList = async ({
   channelId,
   channelSlug,
   authorId,
+  relatedAssets,
+  onlyBookmarked,
+  keyword,
   theme = 'dark',
   orderBy = 'desc',
   limit,
@@ -64,12 +80,26 @@ export const searchPostsList = async ({
 }: SearchPostsListArgs) => {
   let orderByValue: any;
   switch (orderBy) {
+    case OrderBy.LATEST_BOOKMARK:
+      orderByValue = [{ createdAt: 'desc' }, { id: 'asc' }];
+      break;
     default:
       orderByValue = [
         { publishedAt: orderBy as 'asc' | 'desc' },
         { createdAt: 'asc' },
         { id: 'asc' },
       ];
+  }
+
+  const keywordTrimmed = keyword?.trim();
+
+  if (onlyBookmarked && !userId) {
+    throw new InvalidException('userId is required when onlyBookmarked is true');
+  }
+  if (orderBy === OrderBy.LATEST_BOOKMARK && !onlyBookmarked) {
+    throw new InvalidException(
+      'latest-bookmark orderBy is only allowed when onlyBookmarked is true',
+    );
   }
 
   // 채널 검증
@@ -86,154 +116,211 @@ export const searchPostsList = async ({
       throw new ForbiddenException('Inactive channel cannot be used');
     }
     if (channel.visibility === ChannelVisibility.PRIVATE) {
-      throw new ForbiddenException('Private channel posts are not accessible');
+      if (!userId) {
+        throw new ForbiddenException('Private channel posts are not accessible');
+      }
+      const membership = await prisma.channelMember.findUnique({
+        where: {
+          channelId_userId: {
+            channelId: channel.id,
+            userId,
+          },
+        },
+        select: { status: true },
+      });
+      if (!membership || membership.status !== ChannelMemberStatus.ACTIVE) {
+        throw new ForbiddenException('Private channel posts are not accessible');
+      }
     }
     resolvedChannelId = channel.id;
   }
 
-  const result = await searchPrisma(prisma.post, {
-    where: {
-      status: PostStatus.PUBLISHED,
-      publishedAt: { not: null },
-      ...(authorId && { authorId }),
-      ...(resolvedChannelId && { channelId: resolvedChannelId }),
+  const postWhere = {
+    status: PostStatus.PUBLISHED,
+    publishedAt: { not: null },
+    ...(authorId && { authorId }),
+    ...(resolvedChannelId && { channelId: resolvedChannelId }),
+    ...(relatedAssets && { relatedAssets: { hasSome: relatedAssets } }),
+    ...(keywordTrimmed && {
+      OR: [
+        { title: { contains: keywordTrimmed, mode: 'insensitive' } },
+        { contentText: { contains: keywordTrimmed, mode: 'insensitive' } },
+      ],
+    }),
+    ...(onlyBookmarked && {
+      bookmarks: {
+        some: {
+          userId,
+        },
+      },
+    }),
+  };
+
+  const postInclude = {
+    author: {
+      select: {
+        id: true,
+        kind: true,
+        email: true,
+        displayName: true,
+        handle: true,
+        currentAvatar: {
+          select: { renderCache: true },
+        },
+      },
     },
-    include: {
-      author: {
-        select: {
-          id: true,
-          kind: true,
-          email: true,
-          displayName: true,
-          handle: true,
-          currentAvatar: {
-            select: { renderCache: true },
+    channel: {
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        lang: true,
+        i18n: true,
+        status: true,
+        visibility: true,
+        currentAvatar: {
+          select: {
+            renderCache: true,
           },
         },
       },
-      channel: {
-        select: {
-          id: true,
-          slug: true,
-          name: true,
-          lang: true,
-          i18n: true,
-          status: true,
-          visibility: true,
-          currentAvatar: {
-            select: {
-              renderCache: true,
-            },
-          },
+    },
+    thumbnailFile: {
+      select: {
+        renderCache: true,
+      },
+    },
+    document: true,
+    paywalls: {
+      where: {
+        status: {
+          not: 'DELETED',
         },
       },
-      thumbnailFile: {
-        select: {
-          renderCache: true,
-        },
-      },
-      document: true,
-      paywalls: {
-        where: {
-          status: {
-            not: 'DELETED',
-          },
-        },
-        orderBy: [{ createdAt: 'asc' }],
-        select: {
-          id: true,
-          postId: true,
-          key: true,
-          title: true,
-          description: true,
-          preview: true,
-          thumbnailFileId: true,
-          structure: true,
-          markdown: true,
-          contentHash: true,
-          limitedSaleEnabled: true,
-          maxSupply: true,
-          saleEndsAt: true,
-          reserveSeconds: true,
-          status: true,
-          blockCount: true,
-          purchaseCount: true,
-          lastPurchasedAt: true,
-          createdAt: true,
-          updatedAt: true,
-          accesses: userId
-            ? {
-                where: {
-                  userId,
-                },
-                select: {
-                  userId: true,
-                  grantType: true,
-                  isActive: true,
-                  expiresAt: true,
-                  revokedAt: true,
-                  purchase: {
-                    select: {
-                      optionId: true,
-                      network: true,
-                      caip: true,
-                      chainId: true,
-                      tokenSymbol: true,
-                      tokenAddress: true,
-                      tokenDecimals: true,
-                      priceDisplay: true,
-                      priceAtomic: true,
-                      payTo: true,
-                      txHash: true,
-                      createdAt: true,
-                    },
+      orderBy: [{ createdAt: 'asc' }],
+      select: {
+        id: true,
+        postId: true,
+        key: true,
+        title: true,
+        description: true,
+        preview: true,
+        thumbnailFileId: true,
+        structure: true,
+        markdown: true,
+        contentHash: true,
+        limitedSaleEnabled: true,
+        maxSupply: true,
+        saleEndsAt: true,
+        reserveSeconds: true,
+        status: true,
+        blockCount: true,
+        purchaseCount: true,
+        lastPurchasedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        accesses: userId
+          ? {
+              where: {
+                userId,
+              },
+              select: {
+                userId: true,
+                grantType: true,
+                isActive: true,
+                expiresAt: true,
+                revokedAt: true,
+                purchase: {
+                  select: {
+                    optionId: true,
+                    network: true,
+                    caip: true,
+                    chainId: true,
+                    tokenSymbol: true,
+                    tokenAddress: true,
+                    tokenDecimals: true,
+                    priceDisplay: true,
+                    priceAtomic: true,
+                    payTo: true,
+                    txHash: true,
+                    createdAt: true,
                   },
                 },
-              }
-            : false,
-          options: {
-            orderBy: [{ createdAt: 'asc' }],
-            select: {
-              id: true,
-              paywallId: true,
-              label: true,
-              network: true,
-              caip: true,
-              chainId: true,
-              tokenSymbol: true,
-              tokenAddress: true,
-              tokenDecimals: true,
-              priceDisplay: true,
-              priceAtomic: true,
-              payTo: true,
-              settlementMethod: true,
-              isActive: true,
-              isDefault: true,
-            },
+              },
+            }
+          : false,
+        options: {
+          orderBy: [{ createdAt: 'asc' }],
+          select: {
+            id: true,
+            paywallId: true,
+            label: true,
+            network: true,
+            caip: true,
+            chainId: true,
+            tokenSymbol: true,
+            tokenAddress: true,
+            tokenDecimals: true,
+            priceDisplay: true,
+            priceAtomic: true,
+            payTo: true,
+            settlementMethod: true,
+            isActive: true,
+            isDefault: true,
           },
         },
       },
-      reactions: {
+    },
+    reactions: {
+      select: {
+        userId: true,
+        kind: true,
+      },
+    },
+    ...(userId && {
+      bookmarks: {
+        where: {
+          userId,
+        },
         select: {
           userId: true,
-          kind: true,
         },
       },
-      ...(userId && {
-        bookmarks: {
-          where: {
-            userId,
-          },
-          select: {
-            userId: true,
-          },
+    }),
+  };
+
+  let result: any;
+  if (orderBy === OrderBy.LATEST_BOOKMARK) {
+    const bookmarkResult = await searchPrisma(prisma.postBookmark, {
+      where: {
+        userId,
+        post: {
+          is: postWhere,
         },
-      }),
-    },
-    orderBy: orderByValue as any,
-    limit,
-    cursor,
-  });
+      } as any,
+      include: {
+        post: {
+          include: postInclude,
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      limit,
+      cursor,
+    });
+
+    result = {
+      ...bookmarkResult,
+      items: bookmarkResult.items.map((bookmark: any) => bookmark.post),
+    };
+  } else {
+    result = await searchPrisma(prisma.post, {
+      where: postWhere,
+      include: postInclude,
+      orderBy: orderByValue as any,
+      limit,
+      cursor,
+    });
+  }
 
   const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId);
   const fileIds = collectDisplayFileIdsFromPosts({

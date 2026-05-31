@@ -61,7 +61,7 @@ export default function PostItem({
       aria-label="View post details"
       onClick={() => onClick(post)}
       className={cn(
-        'flex h-full w-full cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
+        'flex h-fit w-full cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
         'gap-3.5 px-4 py-4.5 @md:px-5 @md:py-5.5 @lg:gap-4 @lg:px-5.5 @lg:py-6 @3xl:gap-5',
         className,
       )}

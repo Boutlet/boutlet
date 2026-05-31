@@ -6,3 +6,8 @@ export const homePageLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize(request, 'home');
   return { t };
 };
+
+export const notificationsPageLoader = async ({ request }: LoaderFunctionArgs) => {
+  const t = await localize(request, 'notifications');
+  return { t };
+};

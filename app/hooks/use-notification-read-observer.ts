@@ -5,6 +5,7 @@ interface UseNotificationReadObserverOptions {
   rootMargin?: string;
   delayMs?: number;
   rootRef?: React.RefObject<Element | null>;
+  rootEl?: Element | null;
 }
 
 interface UseNotificationReadObserverArgs {
@@ -27,6 +28,7 @@ export function useNotificationReadObserver({
     rootMargin = DEFAULT_ROOT_MARGIN,
     delayMs = DEFAULT_DELAY_MS,
     rootRef,
+    rootEl,
   } = options;
 
   const unreadIdSetRef = useRef(new Set<string>());
@@ -91,7 +93,7 @@ export function useNotificationReadObserver({
     const isSupported = typeof IntersectionObserver !== 'undefined';
     if (!isSupported) return;
 
-    const root = rootRef?.current ?? null;
+    const root = rootRef?.current ?? rootEl ?? null;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -121,13 +123,14 @@ export function useNotificationReadObserver({
     return () => {
       observer.disconnect();
       observerRef.current = null;
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       const pendingTimers = pendingTimersRef.current;
       for (const timer of pendingTimers.values()) {
         clearTimeout(timer);
       }
       pendingTimers.clear();
     };
-  }, [threshold, rootMargin, rootRef, scheduleRead, clearPendingTimer]);
+  }, [threshold, rootMargin, rootRef, rootEl, scheduleRead, clearPendingTimer]);
 
   // unreadIds에서 제거된 id는 unobserve
   useEffect(() => {
