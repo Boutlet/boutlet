@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
@@ -10,6 +11,7 @@ import { PostBlockRenderer } from './post-block-renderer';
 import type { PostDocumentRendererProps } from './types/post-renderer.types';
 import {
   buildClampPlan,
+  buildEstimatedBlockMeta,
   type ClampPlanItem,
   getLineClampStyle,
   isTextClampableBlock,
@@ -97,9 +99,9 @@ export default function PostDocumentRenderer({
 
   const shouldClamp = clampEnabled && !expanded;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!shouldClamp || clampBlocks.length === 0) {
-      requestAnimationFrame(() => {
+      flushSync(() => {
         setReady(false);
         setMeasuredBlockMeta(new Map());
       });
@@ -139,7 +141,7 @@ export default function PostDocumentRenderer({
         textLines: lines,
       });
     }
-    requestAnimationFrame(() => {
+    flushSync(() => {
       setMeasuredBlockMeta(next);
       setReady(true);
     });
@@ -173,13 +175,16 @@ export default function PostDocumentRenderer({
         hasHidden: false,
       };
     }
+    const metaForPlan = ready
+      ? measuredBlockMeta
+      : buildEstimatedBlockMeta(clampBlocks, mergedWeights);
     return buildClampPlan({
       blocks: clampBlocks,
-      measuredBlockMeta,
+      measuredBlockMeta: metaForPlan,
       textLineLimit: clampTextLines,
       blockLineWeights: mergedWeights,
     });
-  }, [clampBlocks, shouldClamp, measuredBlockMeta, clampTextLines, mergedWeights]);
+  }, [clampBlocks, shouldClamp, ready, measuredBlockMeta, clampTextLines, mergedWeights]);
 
   const planMap = useMemo(
     () =>
@@ -190,7 +195,7 @@ export default function PostDocumentRenderer({
   );
 
   const visibleUnits = useMemo(() => {
-    if (!shouldClamp || !ready) {
+    if (!shouldClamp) {
       return renderUnits;
     }
     return renderUnits.filter((unit) => {
@@ -199,18 +204,13 @@ export default function PostDocumentRenderer({
       }
       return unit.children.some((child) => planMap.has(child.id));
     });
-  }, [renderUnits, shouldClamp, ready, planMap]);
+  }, [renderUnits, shouldClamp, planMap]);
 
   if (renderUnits.length === 0) return null;
 
   const renderSingleBlock = (block: any) => {
     const planItem = planMap.get(block.id);
-    if (
-      shouldClamp &&
-      ready &&
-      planItem?.mode === 'partial' &&
-      isTextClampableBlock(block)
-    ) {
+    if (shouldClamp && planItem?.mode === 'partial' && isTextClampableBlock(block)) {
       return (
         <div key={block.id} style={getLineClampStyle(planItem.clampLines!)}>
           <PostBlockRenderer
@@ -263,10 +263,9 @@ export default function PostDocumentRenderer({
           if (unit.kind === 'block') {
             return renderSingleBlock(unit.block);
           }
-          const visibleChildren =
-            !shouldClamp || !ready
-              ? unit.children
-              : unit.children.filter((child) => planMap.has(child.id));
+          const visibleChildren = !shouldClamp
+            ? unit.children
+            : unit.children.filter((child) => planMap.has(child.id));
 
           if (visibleChildren.length === 0) return null;
           return (

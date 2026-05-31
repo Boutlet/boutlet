@@ -57,6 +57,33 @@ export function mergeBlockWeights(custom?: ClampBlockWeights): ClampBlockWeights
   };
 }
 
+/** DOM 측정 전 첫 paint용 보수적 block meta (layout shift 방지) */
+export function buildEstimatedBlockMeta(
+  blocks: PostBlock[],
+  blockLineWeights: ClampBlockWeights,
+): MeasuredBlockMetaMap {
+  const meta = new Map<string, MeasuredBlockMeta>();
+
+  for (const block of blocks) {
+    if (block.type === 'table') {
+      meta.set(block.id, { tableOverflowing: false, textLines: 1 });
+      continue;
+    }
+    if (block.type === 'code') {
+      meta.set(block.id, { codeOverflowing: false, textLines: 1 });
+      continue;
+    }
+    if (!isTextClampableBlock(block)) continue;
+
+    const weightedCost = blockLineWeights[block.type];
+    meta.set(block.id, {
+      textLines: typeof weightedCost === 'number' ? weightedCost : 1,
+    });
+  }
+
+  return meta;
+}
+
 export function buildClampPlan(params: {
   blocks: PostBlock[];
   measuredBlockMeta: MeasuredBlockMetaMap;
