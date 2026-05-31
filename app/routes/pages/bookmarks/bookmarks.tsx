@@ -8,6 +8,7 @@ import {
 
 import { bookmarksPageLoader } from '~/.server/controllers/home/bookmarks.controller';
 import type { SafePost } from '~/common/types/data.types';
+import { Button } from '~/components/ui/button';
 import SearchInput from '~/components/ui/search-input';
 import { useDebounce } from '~/hooks/use-debounce';
 import useObserver from '~/hooks/use-observer';
@@ -19,7 +20,7 @@ import { cn } from '~/lib/utils';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
-import { FEED, useFeedStore } from '~/stores/use-feed-store';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
@@ -72,7 +73,7 @@ export default function BookmarksPage() {
 
   const { refreshFile } = useRefreshSignedFiles();
   const { handleImageClick } = useFullscreenStore();
-  const { handleCommentOpen } = useSideMenuStore();
+  const { handleCommentOpen, setLoginOpen } = useSideMenuStore();
 
   // 검색어 쿼리
   const [queries, setQueries] = useQueries<{ keyword?: string }>();
@@ -120,8 +121,6 @@ export default function BookmarksPage() {
   // 포스트 클릭 (상세 페이지로)
   const navigate = useNavigate();
   const handleClick = (post: SafePost) => {
-    const scrollTop = useRootScrollStore.getState().getScrollTop();
-    useFeedStore.getState().setListScroll(FEED, scrollTop);
     navigate(`/posts/${post.id}`);
   };
 
@@ -226,40 +225,58 @@ export default function BookmarksPage() {
   return (
     <div className="flex h-full w-full justify-center">
       <div className="@container relative bottom-3 flex h-full w-full max-w-142 flex-col gap-8">
-        <div
-          className={cn(
-            'sticky top-0 z-10 rounded-md bg-background-home pt-3.5 transition-shadow duration-75',
-            {
-              'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
-                scrolled,
-            },
-          )}
-        >
-          <SearchInput
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={t.bookmark.sheet.searchPlaceholder}
-          />
-        </div>
+        {user && (
+          <div
+            className={cn(
+              'sticky top-0 z-10 rounded-md bg-background-home pt-3.5 transition-shadow duration-75',
+              {
+                'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
+                  scrolled,
+              },
+            )}
+          >
+            <SearchInput
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t.bookmark.sheet.searchPlaceholder}
+            />
+          </div>
+        )}
 
         <div className="flex h-full w-full flex-col gap-8 px-1">
-          {bookmarkPosts?.map((post) => (
-            <PostItem
-              key={post.id}
-              post={post}
-              filesById={filesById}
-              codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-              paywallsByKey={paywallsByPostId[post.id] || {}}
-              lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-              onClick={handleClick}
-              onCommentClick={handleCommentOpen}
-              onImageClick={handleImageClick}
-              onRefreshFile={refreshFile}
-              showChannel={true}
-            />
-          ))}
-          {(!bookmarkPosts || isLoading) && <PostSkeleton />}
-          {bookmarkPosts?.length === 0 && !isLoading && (
+          {user &&
+            bookmarkPosts?.map((post) => (
+              <PostItem
+                key={post.id}
+                post={post}
+                filesById={filesById}
+                codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+                paywallsByKey={paywallsByPostId[post.id] || {}}
+                lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                onClick={handleClick}
+                onCommentClick={handleCommentOpen}
+                onImageClick={handleImageClick}
+                onRefreshFile={refreshFile}
+                showChannel={true}
+              />
+            ))}
+          {!user && (
+            <div className="mt-12 flex flex-col items-center justify-center gap-4">
+              <p className="text-sm text-muted-foreground/90">
+                {t.bookmark.sheet.needLogin}
+              </p>
+              <Button
+                variant="secondary"
+                size="lg"
+                className="text-sm"
+                onClick={() => setLoginOpen(true)}
+              >
+                {t.header.login.login}
+              </Button>
+            </div>
+          )}
+          {user && (!bookmarkPosts || isLoading) && <PostSkeleton />}
+          {user && bookmarkPosts?.length === 0 && !isLoading && (
             <p className="py-10 text-center text-sm text-muted-foreground">
               {emptyMessage}
             </p>

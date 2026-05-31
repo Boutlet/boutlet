@@ -14,16 +14,20 @@ import { useNotificationStore } from '~/stores/use-notification-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
+import useFeedLoaderData from '../../hooks/use-feed-loader-data';
 import SideMenuAccordion from './components/side-menu-accordion';
 import SideMenuItem from './components/side-menu-item';
 
 export default memo(function SideMenu() {
   const { t } = useRootLoaderData();
+  const { channelSlug } = useFeedLoaderData();
+
   const navigate = useNavigate();
   const location = useLocation();
   const isFeedPage = location.pathname === '/';
   const isNotificationsPage = location.pathname === '/notifications';
   const isBookmarksPage = location.pathname === '/bookmarks';
+  const isChannelsPage = location.pathname.startsWith('/channels/');
 
   const [hoverMenu, setHoverMenu] = useState<string | null>(null);
   const handleHover = (id: string) => {
@@ -36,21 +40,24 @@ export default memo(function SideMenu() {
   const { setWritePostOpen, setChannelOpen } = useSideMenuStore();
   const { unreadNotificationsCount } = useNotificationStore();
 
+  const saveListScrollBeforeLeave = () => {
+    const scrollTop = useRootScrollStore.getState().getScrollTop();
+    if (isFeedPage) {
+      useFeedStore.getState().setListScroll(FEED, scrollTop);
+    } else if (isChannelsPage && channelSlug) {
+      useFeedStore.getState().setListScroll(channelSlug, scrollTop);
+    }
+  };
+
   const handleClickFeed = () => {
     navigate('/');
   };
   const handleClickNotifications = () => {
-    if (isFeedPage) {
-      const scrollTop = useRootScrollStore.getState().getScrollTop();
-      useFeedStore.getState().setListScroll(FEED, scrollTop);
-    }
+    saveListScrollBeforeLeave();
     navigate('/notifications');
   };
   const handleClickBookmarks = () => {
-    if (isFeedPage) {
-      const scrollTop = useRootScrollStore.getState().getScrollTop();
-      useFeedStore.getState().setListScroll(FEED, scrollTop);
-    }
+    saveListScrollBeforeLeave();
     navigate('/bookmarks');
   };
   const handleClickWritePost = () => {

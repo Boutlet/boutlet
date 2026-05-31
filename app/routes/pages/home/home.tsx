@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
@@ -112,6 +112,15 @@ export default function HomePage() {
       tolerance: 2,
     });
   }, [shouldRestoreListScroll]);
+
+  // 다른 페이지로 이동 시 스크롤 저장 및 복원 요청
+  useEffect(() => {
+    return () => {
+      const scrollTop = useRootScrollStore.getState().getScrollTop();
+      useFeedStore.getState().setListScroll(FEED, scrollTop);
+      useFeedStore.getState().requestRestoreListScroll();
+    };
+  }, []);
 
   return (
     <div className="flex h-full w-full justify-center">
