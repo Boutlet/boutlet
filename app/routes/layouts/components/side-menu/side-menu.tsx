@@ -50,6 +50,7 @@ export default memo(function SideMenu() {
   };
 
   const handleClickFeed = () => {
+    saveListScrollBeforeLeave();
     navigate('/');
   };
   const handleClickNotifications = () => {

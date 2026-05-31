@@ -45,13 +45,6 @@ export default function NotificationsPage() {
     scrollToTopInstant(el);
   }, []);
 
-  // 피드로 돌아갈 때 스크롤 복원하도록
-  useEffect(() => {
-    return () => {
-      useFeedStore.getState().requestRestoreListScroll();
-    };
-  }, []);
-
   // 읽음 처리
   const unreadIds = useMemo(
     () =>
@@ -99,6 +92,13 @@ export default function NotificationsPage() {
     threshold: 1,
     rootMargin: '50px',
   });
+
+  // 페이지 벗어날 때 스크롤 복원 요청
+  useEffect(() => {
+    return () => {
+      useFeedStore.getState().requestRestoreListScroll();
+    };
+  }, []);
 
   return (
     <div className="flex h-full w-full justify-center">

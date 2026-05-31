@@ -44,7 +44,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 export default function PostPage() {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const { post, requestRestoreListScroll } = useFeedStore();
+  const { post } = useFeedStore();
 
   const navigate = useNavigate();
   const handleBack = () => {
@@ -82,13 +82,6 @@ export default function PostPage() {
     if (!el) return;
     scrollToTopInstant(el);
   }, [post?.id]);
-
-  // 상세 페이지 벗어날 때 스크롤 복원하도록
-  useEffect(() => {
-    return () => {
-      requestRestoreListScroll();
-    };
-  }, [requestRestoreListScroll]);
 
   // 댓글 작성 클릭 핸들러
   const handleCommentClick = () => {
@@ -156,6 +149,13 @@ export default function PostPage() {
       pl: 'pl-4 t:pl-5 t:@sm:pl-5.5 t:@md:pl-6 @lg:pl-7 @xl:pl-8 @2xl:pl-9 @3xl:pl-10',
       pr: 'pr-4 t:pr-5 t:@sm:pr-5.5 t:@md:pr-6 @lg:pr-7 @xl:pr-8 @2xl:pr-9 @3xl:pr-10',
       px: 'px-4 t:px-5 t:@sm:px-5.5 t:@md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
+    };
+  }, []);
+
+  // 페이지 벗어날 때 스크롤 복원 요청
+  useEffect(() => {
+    return () => {
+      useFeedStore.getState().requestRestoreListScroll();
     };
   }, []);
 

@@ -108,13 +108,6 @@ export default function BookmarksPage() {
     requestAnimationFrame(() => el?.scrollTo({ top: 0 }));
   }, [queries.keyword]);
 
-  // 피드로 돌아갈 때 스크롤 복원하도록
-  useEffect(() => {
-    return () => {
-      useFeedStore.getState().requestRestoreListScroll();
-    };
-  }, []);
-
   const [isLoading, setIsLoading] = useState(false);
   const inflightKeysRef = useRef<Set<string>>(new Set());
 
@@ -221,6 +214,13 @@ export default function BookmarksPage() {
     if (bookmarkPosts?.length === 0) return t.bookmark.sheet.noBookmarks;
     return null;
   }, [isLoading, bookmarkPosts, t, queries.keyword]);
+
+  // 페이지 벗어날 때 스크롤 복원 요청
+  useEffect(() => {
+    return () => {
+      useFeedStore.getState().requestRestoreListScroll();
+    };
+  }, []);
 
   return (
     <div className="flex h-full w-full justify-center">
