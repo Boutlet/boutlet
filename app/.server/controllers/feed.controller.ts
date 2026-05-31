@@ -57,6 +57,14 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
           // TODO: 권한 없는 경우 에러 발생 시 처리
           .catch((error) => {
             console.error(error);
+            if (
+              error?.message.indexOf('Private channel posts are not accessible') !== -1
+            ) {
+              return {
+                items: [],
+                cursor: 'NOT_ACCESSIBLE',
+              };
+            }
             return null;
           })
       : null,
