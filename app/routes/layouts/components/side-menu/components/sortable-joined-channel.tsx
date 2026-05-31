@@ -1,9 +1,11 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { motion, type Transition } from 'motion/react';
+import { useMemo } from 'react';
 
 import type { ChannelPreview } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
 
 const indicatorTransition: Transition = {
@@ -36,6 +38,11 @@ export default function SortableJoinedChannel({
     transform: CSS.Transform.toString(transform),
     transition,
   };
+
+  const [language] = useLanguage();
+  const name = useMemo(() => {
+    return channel?.i18n?.name?.[language] || channel?.name || '';
+  }, [channel, language]);
 
   return (
     <div
@@ -80,7 +87,7 @@ export default function SortableJoinedChannel({
           }
           className="z-10 size-6.5 rounded-md text-xs"
         />
-        <span className="relative z-10 truncate text-sm font-normal">{channel.name}</span>
+        <span className="relative z-10 truncate text-sm font-normal">{name}</span>
       </button>
     </div>
   );
