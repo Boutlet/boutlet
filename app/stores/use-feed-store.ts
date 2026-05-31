@@ -216,11 +216,76 @@ interface FeedStore {
       shouldAdjust: boolean;
     } | null,
   ) => void;
+
+  hydrationKey: number;
+  reset: (options?: { preserveScrollRef?: boolean }) => void;
 }
 
-export const useFeedStore = create<FeedStore>((set, get) => ({
-  // 피드 탭 채널 리스트
+type FeedStoreData = Pick<
+  FeedStore,
+  | 'feedChannels'
+  | 'feedTab'
+  | 'replayKey'
+  | 'posts'
+  | 'postsCursor'
+  | 'newPostsCount'
+  | 'channelFeeds'
+  | 'bookmarkKeyword'
+  | 'bookmarkFeedsByKeyword'
+  | 'filesById'
+  | 'codeHtmlsById'
+  | 'codeHtmlsByPostId'
+  | 'paywallsByKey'
+  | 'paywallsByPostId'
+  | 'lockedPaywallsByKey'
+  | 'lockedPaywallsByPostId'
+  | 'post'
+  | 'fullscreen'
+  | 'scrollRef'
+  | 'listScrollByTab'
+  | 'shouldRestoreListScroll'
+  | 'pendingAdjust'
+  | 'hydrationKey'
+>;
+
+const createInitialFeedStoreData = (): FeedStoreData => ({
   feedChannels: [],
+  feedTab: FEED,
+  replayKey: 0,
+  posts: null,
+  postsCursor: null,
+  newPostsCount: null,
+  channelFeeds: {},
+  bookmarkKeyword: '',
+  bookmarkFeedsByKeyword: {},
+  filesById: {},
+  codeHtmlsById: {},
+  codeHtmlsByPostId: {},
+  paywallsByKey: {},
+  paywallsByPostId: {},
+  lockedPaywallsByKey: {},
+  lockedPaywallsByPostId: {},
+  post: null,
+  fullscreen: false,
+  scrollRef: { current: null },
+  listScrollByTab: {},
+  shouldRestoreListScroll: false,
+  pendingAdjust: null,
+  hydrationKey: 0,
+});
+
+export const useFeedStore = create<FeedStore>((set, get) => ({
+  ...createInitialFeedStoreData(),
+  reset: (options) => {
+    const preserveScrollRef = options?.preserveScrollRef ?? true;
+    set({
+      ...createInitialFeedStoreData(),
+      hydrationKey: get().hydrationKey + 1,
+      ...(preserveScrollRef && { scrollRef: get().scrollRef }),
+    });
+  },
+
+  // 피드 탭 채널 리스트
   setFeedChannels: (value, fetch = false) => {
     const uniqueFeedChannels = value.filter(
       (channel, index, self) => index === self.findIndex((t) => t.id === channel.id),
@@ -271,7 +336,6 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   },
 
   // 선택된 피드 탭
-  feedTab: FEED,
   setFeedTab: (value, fetch = true) => {
     set({ feedTab: value });
     if (fetch) {
@@ -282,11 +346,9 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       }
     }
   },
-  replayKey: 0,
   replay: () => set((state) => ({ replayKey: state.replayKey + 1 })),
 
   // 포스트 (기본 피드)
-  posts: null,
   setPosts: (value) => set({ posts: value }),
   addPosts: (value) => set((state) => ({ posts: mergePostsByMap(state.posts, value) })),
   prependPosts: (value) =>
@@ -302,9 +364,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     set((state) => ({
       posts: state.posts.filter((post) => post.id !== postId),
     })),
-  postsCursor: null,
   setPostsCursor: (value) => set({ postsCursor: value }),
-  newPostsCount: null,
   setNewPostsCount: (value) => set({ newPostsCount: value }),
   addNewPostsCount: (value) =>
     set((state) => ({
@@ -312,7 +372,6 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     })),
 
   // 채널별 피드
-  channelFeeds: {},
   setChannelFeed: (slug, value) =>
     set((state) => {
       const prev = state.channelFeeds[slug] ?? createEmptyChannelFeed();
@@ -401,9 +460,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
 
   // 북마크 검색 캐시
-  bookmarkKeyword: '',
   setBookmarkKeyword: (value) => set({ bookmarkKeyword: value }),
-  bookmarkFeedsByKeyword: {},
   setBookmarkFeed: (keyword, value) =>
     set((state) => {
       const prev = state.bookmarkFeedsByKeyword[keyword] ?? createEmptyBookmarkFeed();
@@ -883,7 +940,6 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
 
   // 포스트 파일
-  filesById: {},
   setFilesById: (value) => set({ filesById: value }),
   addFilesById: (value) =>
     set((state) => ({
@@ -891,13 +947,11 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     })),
 
   // 포스트 코드블록
-  codeHtmlsById: {},
   setCodeHtmlsById: (value) => set({ codeHtmlsById: value }),
   addCodeHtmlsById: (value) =>
     set((state) => ({
       codeHtmlsById: { ...state.codeHtmlsById, ...value },
     })),
-  codeHtmlsByPostId: {},
   setCodeHtmlsByPostId: (value) => set({ codeHtmlsByPostId: value }),
   addCodeHtmlsByPostId: (value) =>
     set((state) => ({
@@ -905,13 +959,11 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     })),
 
   // 포스트 페이월
-  paywallsByKey: {},
   setPaywallsByKey: (value) => set({ paywallsByKey: value }),
   addPaywallsByKey: (value) =>
     set((state) => ({
       paywallsByKey: { ...state.paywallsByKey, ...value },
     })),
-  paywallsByPostId: {},
   setPaywallsByPostId: (value) => set({ paywallsByPostId: value }),
   addPaywallsByPostId: (value) =>
     set((state) => ({
@@ -919,13 +971,11 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     })),
 
   // 포스트 페이월 잠긴 정보
-  lockedPaywallsByKey: {},
   setLockedPaywallsByKey: (value) => set({ lockedPaywallsByKey: value }),
   addLockedPaywallsByKey: (value) =>
     set((state) => ({
       lockedPaywallsByKey: { ...state.lockedPaywallsByKey, ...value },
     })),
-  lockedPaywallsByPostId: {},
   setLockedPaywallsByPostId: (value) => set({ lockedPaywallsByPostId: value }),
   addLockedPaywallsByPostId: (value) =>
     set((state) => ({
@@ -933,17 +983,13 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     })),
 
   // 포스트 상세
-  post: null,
   setPost: (value) => set({ post: value }),
 
   // 풀스크린
-  fullscreen: false,
   setFullscreen: (value) => set({ fullscreen: value }),
 
   // 스크롤 관리
-  scrollRef: { current: null },
   setScrollRef: (ref) => set({ scrollRef: ref }),
-  listScrollByTab: {},
   setListScroll: (tab, top) =>
     set((s) => ({
       listScrollByTab: { ...s.listScrollByTab, [tab]: top },
@@ -956,9 +1002,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       delete next[tab];
       return { listScrollByTab: next };
     }),
-  shouldRestoreListScroll: false,
   requestRestoreListScroll: () => set({ shouldRestoreListScroll: true }),
   consumeRestoreListScroll: () => set({ shouldRestoreListScroll: false }),
-  pendingAdjust: null,
   setPendingAdjust: (value) => set({ pendingAdjust: value }),
 }));

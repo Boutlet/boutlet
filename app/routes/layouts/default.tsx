@@ -13,6 +13,7 @@ import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useStream from '~/hooks/use-stream/use-stream';
 import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
@@ -156,6 +157,13 @@ export default function DefaultLayout() {
     }
     return null;
   }, [editPostData]);
+
+  // 언마운트시 Feed Store 초기화
+  useEffect(() => {
+    return () => {
+      useFeedStore.getState().reset();
+    };
+  }, []);
 
   return (
     <>

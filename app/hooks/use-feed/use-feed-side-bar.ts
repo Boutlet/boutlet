@@ -147,5 +147,14 @@ export default function useFeedSideBar() {
     }
   }, [store.post, newsDetails]);
 
+  // 초기화시 ref도 초기화
+  const hydrationKey = useFeedStore((s) => s.hydrationKey);
+  useEffect(() => {
+    channelPostsInitialized.current = false;
+    newsInitialized.current = false;
+    prevPostId.current = null;
+    prevNewsId.current = null;
+  }, [hydrationKey]);
+
   return store;
 }

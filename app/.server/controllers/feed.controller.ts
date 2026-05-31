@@ -16,6 +16,7 @@ import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { postId, channelSlug } = params;
+  const isRootPath = new URL(request.url).pathname === '/';
   const [userId, { theme }] = await Promise.all([
     userIdFromSession(request),
     themeCookie(request),
@@ -37,12 +38,14 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
     postDraft: userId
       ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
       : null,
-    posts: searchPostsList({
-      userId,
-      theme,
-      orderBy: OrderBy.DESC,
-      limit: 40,
-    }).then((data) => toSafeJson(data)),
+    posts: isRootPath
+      ? searchPostsList({
+          userId,
+          theme,
+          orderBy: OrderBy.DESC,
+          limit: 40,
+        }).then((data) => toSafeJson(data))
+      : null,
 
     channelSlug,
     channelPosts: channelSlug

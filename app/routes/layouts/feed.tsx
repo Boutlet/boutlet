@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
@@ -15,6 +15,7 @@ import useNotifications from '~/hooks/use-notifications/use-notifications';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
 import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
@@ -180,6 +181,13 @@ export default function FeedLayout() {
     if (location.pathname.startsWith('/channels') && channelSlug) return channelSlug;
     return 'feed';
   }, [post, location.pathname, channelSlug]);
+
+  // 언마운트시 Feed Store 초기화
+  useEffect(() => {
+    return () => {
+      useFeedStore.getState().reset();
+    };
+  }, []);
 
   return (
     <div className="bg-background-home">

@@ -9,7 +9,6 @@ import type {
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import useFeedLoaderData from '~/routes/layouts/hooks/use-feed-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
-import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 export default function useFeed() {
   const store = useFeedStore();
@@ -27,6 +26,7 @@ export default function useFeed() {
     if (initialPosts && initialPosts instanceof Promise) {
       initialPosts
         .then((data) => {
+          // TODO: 기존 포스트 존재하고 최신과 차이가 있는 경우 플래그 추가하여 페이지에서 동기화
           if (postsInitialized.current || !data.items || store.posts) return;
           store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
@@ -55,6 +55,7 @@ export default function useFeed() {
       .then((data) => {
         const fetchedPosts = data.items as any as SafePost[];
         const existingPosts = useFeedStore.getState().channelFeeds[channelSlug]?.posts;
+        // TODO: 기존 포스트 존재하고 최신과 차이가 있는 경우 플래그 추가하여 페이지에서 동기화
         if (existingPosts) return;
         store.setChannelFeed(channelSlug, {
           posts: fetchedPosts,
@@ -89,13 +90,12 @@ export default function useFeed() {
     }
   }, [postDetails]);
 
-  // 포스트/뉴스 상세 변경된 경우 피드 열기
-  const sideBarStore = useSideBarStore();
+  // 초기화시 ref도 초기화
+  const hydrationKey = useFeedStore((s) => s.hydrationKey);
   useEffect(() => {
-    if (store.post && sideBarStore.tab !== SideBarTab.FEED) {
-      sideBarStore.handleTabChange(SideBarTab.FEED, false);
-    }
-  }, [store.post]);
+    postsInitialized.current = false;
+    prevPostId.current = null;
+  }, [hydrationKey]);
 
   return store;
 }
