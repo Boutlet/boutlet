@@ -11,8 +11,10 @@ import {
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
+import type { JoinedChannelPreview } from '~/common/types/data.types';
 import { DragScrollY } from '~/components/ui/drag-scroll';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
@@ -70,6 +72,11 @@ export default function SideMenuJoinedChannels() {
     setHoverId(null);
   };
 
+  const navigate = useNavigate();
+  const handleClick = (channel: JoinedChannelPreview) => {
+    navigate(`/channels/${encodeURIComponent(channel.slug)}`);
+  };
+
   return (
     <DragScrollY
       hoverShowScrollbar
@@ -91,7 +98,7 @@ export default function SideMenuJoinedChannels() {
             <SortableJoinedChannel
               key={channel.id}
               channel={channel}
-              onClick={() => null}
+              onClick={handleClick}
               hovered={hoverId === channel.id}
               active={false}
               onHover={handleHover}

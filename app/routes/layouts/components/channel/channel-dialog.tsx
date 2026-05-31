@@ -7,13 +7,21 @@ import ChannelCreateDialog from './channel-create-dialog/channel-create-dialog';
 import ChannelSearch from './channel-search/channel-search';
 import { useChannelSearchStore } from './stores/use-channel-search-store';
 
+export type ChannelDialogType = 'side-menu' | 'side-bar';
+
 interface Props {
   open: boolean;
   onOpenChange?: (open: boolean) => void;
+  type?: ChannelDialogType;
   className?: string;
 }
 
-export default function ChannelDialog({ open, onOpenChange, className }: Props) {
+export default function ChannelDialog({
+  open,
+  onOpenChange,
+  type = 'side-bar',
+  className,
+}: Props) {
   const { loginOpen, setLoginOpen } = useChannelSearchStore();
 
   return (
@@ -27,7 +35,7 @@ export default function ChannelDialog({ open, onOpenChange, className }: Props) 
           className,
         )}
       >
-        <ChannelSearch />
+        <ChannelSearch type={type} />
       </DialogContent>
 
       {/* 채널 다이얼로그 전용 로그인 다이얼로그 */}

@@ -4,8 +4,7 @@ import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
 
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
-import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
-// import { languageCookie } from '../services/cookie.service';
+import { themeCookie } from '../services/cookies/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
 import {
   countUnreadNotifications,
@@ -16,11 +15,10 @@ import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
-  const { postId } = params;
-  const [userId, { theme }, { sideBar }] = await Promise.all([
+  const { postId, channelSlug } = params;
+  const [userId, { theme }] = await Promise.all([
     userIdFromSession(request),
     themeCookie(request),
-    sideBarCookie(request),
   ]);
 
   // 동기로 가져올 Promise들
@@ -46,10 +44,11 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
       limit: 40,
     }).then((data) => toSafeJson(data)),
 
-    selectedChannelPosts: sideBar.selectedFeedChannel
+    channelSlug,
+    channelPosts: channelSlug
       ? searchPostsList({
           userId,
-          channelSlug: sideBar.selectedFeedChannel,
+          channelSlug,
           theme,
           orderBy: OrderBy.DESC,
           limit: 40,

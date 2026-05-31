@@ -27,6 +27,7 @@ import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refr
 import PostCommentsDialog from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-dialog';
 import SideMenu from './components/side-menu/side-menu';
 import SidePanels from './components/side-panels/side-panels';
+import useFeedLoaderData from './hooks/use-feed-loader-data';
 import { usePostDraft } from './hooks/use-post-draft';
 
 export const loader = async (args: LoaderFunctionArgs) => {
@@ -94,6 +95,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 export default function FeedLayout() {
+  const { channelSlug } = useFeedLoaderData();
   const {
     writePostOpen,
     setWritePostOpen,
@@ -175,8 +177,9 @@ export default function FeedLayout() {
     if (post) return post.id;
     if (location.pathname.startsWith('/notifications')) return 'notifications';
     if (location.pathname.startsWith('/bookmarks')) return 'bookmarks';
+    if (location.pathname.startsWith('/channels') && channelSlug) return channelSlug;
     return 'feed';
-  }, [post, location.pathname]);
+  }, [post, location.pathname, channelSlug]);
 
   return (
     <div className="bg-background-home">
@@ -273,7 +276,11 @@ export default function FeedLayout() {
         </PostEditorDialog>
 
         {/* 채널 다이얼로그 */}
-        <ChannelDialog open={channelOpen} onOpenChange={setChannelOpen} />
+        <ChannelDialog
+          open={channelOpen}
+          onOpenChange={setChannelOpen}
+          type="side-menu"
+        />
 
         {/* 이미지 풀스크린 */}
         <ImageFullscreen

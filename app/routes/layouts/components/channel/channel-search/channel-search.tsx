@@ -14,20 +14,25 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { cn } from '~/lib/utils';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
+import type { ChannelDialogType } from '../channel-dialog';
 import { useChannelCreateStore } from '../stores/use-channel-create-store';
 import ChannelItem from './components/channel-item';
 import ChannelSkeleton from './components/channel-skeleton';
 import ChannelTopicItem from './components/channel-topic-item';
 
 interface Props {
+  type: ChannelDialogType;
   className?: string;
 }
 
-export default function ChannelSearch({ className }: Props) {
+export default function ChannelSearch({ type, className }: Props) {
   const { t, user } = useRootLoaderData();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { channelOpen, setChannelOpen } = useSideBarStore();
+  const { channelOpen: channelOpenSideMenu, setChannelOpen: setChannelOpenSideMenu } =
+    useSideMenuStore();
   const { setOpen } = useChannelCreateStore();
 
   const [text, setText] = useState('');
@@ -118,7 +123,7 @@ export default function ChannelSearch({ className }: Props) {
 
   // * 채널 시트 열 때마다 초기화
   useEffect(() => {
-    if (channelOpen) {
+    if (channelOpen || channelOpenSideMenu) {
       startTransition(() => {
         fetchChannelsList();
       });
@@ -132,7 +137,7 @@ export default function ChannelSearch({ className }: Props) {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channelOpen]);
+  }, [channelOpen, channelOpenSideMenu]);
 
   // * 탭 스크롤 위치 조정
   const tabScrollRef = useRef<HTMLDivElement | null>(null);
@@ -149,7 +154,11 @@ export default function ChannelSearch({ className }: Props) {
   }, [selectedTopic]);
 
   const handleCloseChannelSheet = () => {
-    setChannelOpen(false);
+    if (type === 'side-menu') {
+      setChannelOpenSideMenu(false);
+    } else {
+      setChannelOpen(false);
+    }
   };
 
   // ? Debug
@@ -234,6 +243,7 @@ export default function ChannelSearch({ className }: Props) {
             <ChannelItem
               key={channel.id}
               channel={channel}
+              type={type}
               closeChannelSheet={handleCloseChannelSheet}
             />
           ))}

@@ -13,3 +13,12 @@ export const bookmarksLoaderSchema = {
 } as const;
 
 export type BookmarksLoader = FromSchema<typeof bookmarksLoaderSchema>;
+
+export const channelPostsLoaderSchema = {
+  type: 'object',
+  properties: {},
+  required: [],
+  additionalProperties: true,
+} as const;
+
+export type ChannelPostsLoader = FromSchema<typeof channelPostsLoaderSchema>;

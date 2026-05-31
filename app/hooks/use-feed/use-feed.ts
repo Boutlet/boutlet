@@ -2,7 +2,6 @@
 import { useEffect, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
   RenderFilesById,
   RenderLockedPaywallsByKey,
@@ -17,10 +16,10 @@ export default function useFeed() {
 
   const {
     posts: initialPosts,
-    selectedChannelPosts: initialChannelPosts,
     postDetails,
+    channelSlug,
+    channelPosts: initialChannelPosts,
   } = useFeedLoaderData();
-  const { selectedFeedChannel } = useRootLoaderData();
 
   // * 포스트 리스트 초기값 설정
   const postsInitialized = useRef(false);
@@ -43,11 +42,10 @@ export default function useFeed() {
     }
   }, [initialPosts]);
 
-  // * 선택된 채널 포스트 초기값 설정
-  const channelPostsInitialized = useRef(false);
+  // * 채널 포스트 초기값 설정
   useEffect(() => {
     if (
-      !selectedFeedChannel ||
+      !channelSlug ||
       !initialChannelPosts ||
       !(initialChannelPosts instanceof Promise)
     ) {
@@ -55,15 +53,14 @@ export default function useFeed() {
     }
     initialChannelPosts
       .then((data) => {
-        if (channelPostsInitialized.current || !data.items) return;
         const fetchedPosts = data.items as any as SafePost[];
         const existingPosts =
-          useFeedStore.getState().channelFeeds[selectedFeedChannel]?.posts ?? [];
+          useFeedStore.getState().channelFeeds[channelSlug]?.posts ?? [];
         const fetchedIds = new Set(fetchedPosts.map((post) => post.id));
         const optimisticOnlyPosts = existingPosts.filter(
           (post) => !fetchedIds.has(post.id),
         );
-        store.setChannelFeed(selectedFeedChannel, {
+        store.setChannelFeed(channelSlug, {
           posts: [...optimisticOnlyPosts, ...fetchedPosts],
           cursor: data.cursor ?? null,
           newPostsCount: null,
@@ -74,10 +71,7 @@ export default function useFeed() {
         store.addPaywallsByPostId(data.paywallsByPostId || {});
         store.addLockedPaywallsByPostId(data.lockedPaywallsByPostId || {});
       })
-      .catch((error) => console.error(error))
-      .finally(() => {
-        channelPostsInitialized.current = true;
-      });
+      .catch((error) => console.error(error));
   }, [initialChannelPosts]);
 
   // * 포스트 상세 초기값 설정
