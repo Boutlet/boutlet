@@ -27,7 +27,7 @@ export default function useFeed() {
       initialPosts
         .then((data) => {
           // TODO: 기존 포스트 존재하고 최신과 차이가 있는 경우 플래그 추가하여 페이지에서 동기화
-          if (postsInitialized.current || !data.items || store.posts) return;
+          if (postsInitialized.current || !data.items) return;
           store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
           store.addFilesById(data.filesById || {});
