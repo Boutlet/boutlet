@@ -27,7 +27,7 @@ export default function useFeed() {
     if (initialPosts && initialPosts instanceof Promise) {
       initialPosts
         .then((data) => {
-          if (postsInitialized.current || !data.items) return;
+          if (postsInitialized.current || !data.items || store.posts) return;
           store.setPosts(data.items as any as SafePost[]);
           store.setPostsCursor(data.cursor ?? null);
           store.addFilesById(data.filesById || {});
@@ -54,14 +54,10 @@ export default function useFeed() {
     initialChannelPosts
       .then((data) => {
         const fetchedPosts = data.items as any as SafePost[];
-        const existingPosts =
-          useFeedStore.getState().channelFeeds[channelSlug]?.posts ?? [];
-        const fetchedIds = new Set(fetchedPosts.map((post) => post.id));
-        const optimisticOnlyPosts = existingPosts.filter(
-          (post) => !fetchedIds.has(post.id),
-        );
+        const existingPosts = useFeedStore.getState().channelFeeds[channelSlug]?.posts;
+        if (existingPosts) return;
         store.setChannelFeed(channelSlug, {
-          posts: [...optimisticOnlyPosts, ...fetchedPosts],
+          posts: fetchedPosts,
           cursor: data.cursor ?? null,
           newPostsCount: null,
           loaded: true,

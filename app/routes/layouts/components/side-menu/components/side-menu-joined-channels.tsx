@@ -16,6 +16,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import type { JoinedChannelPreview } from '~/common/types/data.types';
 import { DragScrollY } from '~/components/ui/drag-scroll';
+import { FEED, useFeedStore } from '~/stores/use-feed-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import SortableJoinedChannel from './sortable-joined-channel';
@@ -74,6 +75,8 @@ export default function SideMenuJoinedChannels() {
 
   const navigate = useNavigate();
   const handleClick = (channel: JoinedChannelPreview) => {
+    useFeedStore.getState().setListScroll(channel.slug, 0);
+    useFeedStore.getState().setListScroll(FEED, 0);
     navigate(`/channels/${encodeURIComponent(channel.slug)}`);
   };
 

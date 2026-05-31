@@ -112,7 +112,7 @@ interface FeedStore {
   replay: () => void;
 
   // 포스트 (기본 피드)
-  posts: SafePost[];
+  posts: SafePost[] | null;
   setPosts: (value: SafePost[]) => void;
   addPosts: (value: SafePost[]) => void;
   prependPosts: (value: SafePost[]) => void;
