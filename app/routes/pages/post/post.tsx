@@ -169,7 +169,7 @@ export default function PostPage() {
         )}
       >
         {/* 포스트 해더 */}
-        <div className="relative bottom-[40px] flex w-full items-center justify-between gap-2">
+        <div className="relative bottom-[44px] flex w-full items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Tooltip>
               <TooltipTrigger>
@@ -244,7 +244,7 @@ export default function PostPage() {
           <div
             className={cn(
               'relative bottom-0 w-full t:bottom-4',
-              !isMobile ? padding.px : null,
+              !isMobile ? 'px-4' : null,
             )}
           >
             <PostWriteComment

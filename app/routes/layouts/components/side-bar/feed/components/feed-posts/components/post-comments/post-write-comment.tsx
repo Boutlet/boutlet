@@ -339,10 +339,10 @@ export default function PostWriteComment({
       role="presentation"
       onSubmit={handleSubmit}
       className={cn(
-        'relative h-auto w-full rounded-md border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
+        'relative h-auto w-full rounded-md border border-border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none dark:border-ring/60',
         'flex flex-col gap-2',
         { 'border-ring ring-3 ring-ring/40': isFocused },
-        'shadow-[0_-3px_5px_var(--border)]',
+        'shadow-[0_-3px_5px_var(--border)] dark:shadow-[0_-12px_16px_6px_var(--background)]',
         className,
       )}
       onClick={handleClick}

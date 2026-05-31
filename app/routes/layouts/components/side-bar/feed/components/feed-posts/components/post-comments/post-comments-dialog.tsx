@@ -473,10 +473,10 @@ export default function PostCommentsDialog({
           role="presentation"
           onSubmit={handleSubmit}
           className={cn(
-            'relative mx-3 h-auto w-[calc(100%-2rem)] rounded-md border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none',
+            'relative mx-3 h-auto w-[calc(100%-2rem)] rounded-md border border-border bg-background p-3 shadow-xs transition-[color,box-shadow,outline] duration-100 outline-none dark:border-ring/60',
             'flex flex-col gap-2',
             { 'border-ring ring-3 ring-ring/40': isFocused },
-            'shadow-[0_-2px_3px_var(--border)]',
+            'shadow-[0_-2px_3px_var(--border)] dark:shadow-[0_-12px_16px_6px_var(--background)]',
           )}
           onClick={handleClick}
         >
