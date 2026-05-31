@@ -9,6 +9,7 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface Props {
   post: SafePost;
+  side?: 'left' | 'right' | 'bottom' | 'top';
   size?: 'sm' | 'md';
   variant?: 'default' | 'header';
   className?: string;
@@ -17,6 +18,7 @@ interface Props {
 
 export default function PostChannel({
   post,
+  side = 'left',
   size = 'sm',
   variant = 'default',
   onClick,
@@ -85,7 +87,7 @@ export default function PostChannel({
           </Button>
         )}
       />
-      <TooltipContent side="left">
+      <TooltipContent side={side}>
         {post.channel.i18n?.name?.[language] || post.channel.name}
       </TooltipContent>
     </Tooltip>

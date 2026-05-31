@@ -10,7 +10,7 @@ import { IoArrowBackOutline } from 'react-icons/io5';
 import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
-import type { SafeComment } from '~/common/types/data.types';
+import type { ChannelPreview, SafeComment } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
   PreviewCard,
@@ -26,6 +26,7 @@ import { scrollToTopInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import PostActions from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-actions';
+import PostChannel from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-channel';
 import PostMore from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-more';
 import PostComments from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-comments';
 import PostWriteComment from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-write-comment';
@@ -53,6 +54,9 @@ export default function PostPage() {
     } else {
       navigate('/');
     }
+  };
+  const handleChannelClick = (channel: ChannelPreview) => {
+    navigate(`/channels/${channel.slug}`);
   };
 
   const headerTitle = post
@@ -169,7 +173,7 @@ export default function PostPage() {
         )}
       >
         {/* 포스트 해더 */}
-        <div className="relative bottom-[44px] flex w-full items-center justify-between gap-2">
+        <div className="relative bottom-[40px] flex w-full items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Tooltip>
               <TooltipTrigger>
@@ -205,7 +209,18 @@ export default function PostPage() {
             </div>
           ) : null}
           {/* 우측 */}
-          <PostMore post={post} variant="header" iconClassName="size-4.5" />
+          <div className="flex items-center gap-0.5">
+            {post.channel && (
+              <PostChannel
+                post={post}
+                side="bottom"
+                variant="header"
+                className="shrink-0"
+                onClick={handleChannelClick}
+              />
+            )}
+            <PostMore post={post} variant="header" iconClassName="size-4.5" />
+          </div>
         </div>
 
         {/* 포스트 내용 */}

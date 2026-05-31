@@ -2,7 +2,7 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { CgProfile } from 'react-icons/cg';
 
-import type { SafePost } from '~/common/types/data.types';
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
@@ -28,6 +28,7 @@ interface Props {
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: RenderPaywallsByKey;
   lockedPaywallsByKey: RenderLockedPaywallsByKey;
+  onChannelClick?: (channel: ChannelPreview) => void;
   onClick: (post: SafePost) => void;
   onCommentClick: (post: SafePost) => void;
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
@@ -43,6 +44,7 @@ export default function PostItem({
   paywallsByKey,
   lockedPaywallsByKey,
   onClick,
+  onChannelClick,
   onCommentClick,
   onImageClick,
   onRefreshFile,
@@ -117,7 +119,7 @@ export default function PostItem({
         {/* 추가 메뉴 */}
         <div className="flex items-center gap-0.5">
           {showChannel && post.channel && (
-            <PostChannel post={post} className="shrink-0" />
+            <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
           )}
           <PostMore post={post} className="shrink-0" />
         </div>

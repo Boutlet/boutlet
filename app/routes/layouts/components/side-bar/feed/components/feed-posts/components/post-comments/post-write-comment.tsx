@@ -227,10 +227,16 @@ export default function PostWriteComment({
     })
       .then(({ ok, data }) => {
         if (ok === false) {
-          console.error(data.error?.message || 'Comment creation failed');
+          let type = 'error';
+          let errorMessage = data.error?.message || 'Comment creation failed';
+          console.error(errorMessage);
+          if (errorMessage.includes('You do not have permission')) {
+            type = 'warning';
+            errorMessage = t.sideBar.feed.comments.haveNoPermission;
+          }
           toast.add({
-            title: data.error?.message || 'Comment creation failed',
-            type: 'error',
+            type,
+            title: errorMessage,
           });
           return;
         }

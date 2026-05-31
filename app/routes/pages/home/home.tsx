@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
-import type { SafePost } from '~/common/types/data.types';
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
@@ -51,6 +51,11 @@ export default function HomePage() {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
     navigate(`/posts/${post.id}`);
+  };
+  const handleChannelClick = (channel: ChannelPreview) => {
+    const scrollTop = useRootScrollStore.getState().getScrollTop();
+    useFeedStore.getState().setListScroll(FEED, scrollTop);
+    navigate(`/channels/${channel.slug}`);
   };
 
   // 글로벌 맵 머지
@@ -132,6 +137,7 @@ export default function HomePage() {
             paywallsByKey={paywallsByPostId[post.id] || {}}
             lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
             onClick={handleClick}
+            onChannelClick={handleChannelClick}
             onCommentClick={handleCommentOpen}
             onImageClick={handleImageClick}
             onRefreshFile={refreshFile}
