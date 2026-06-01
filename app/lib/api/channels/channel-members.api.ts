@@ -17,6 +17,17 @@ export async function channelMemberJoin(channelId: string) {
   return response;
 }
 
+export async function channelMemberLeave(channelId: string) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
+
 interface ChannelMembersListArgs {
   channelId?: string;
   memberId?: string;

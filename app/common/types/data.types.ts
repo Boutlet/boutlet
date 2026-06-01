@@ -172,6 +172,7 @@ export type ChannelData = {
   visibility: string;
   joinPolicy: string;
   postingPolicy: string;
+  commentPolicy: string;
   topic: string;
   categories: string[];
   tags: string[];

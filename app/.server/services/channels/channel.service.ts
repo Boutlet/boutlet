@@ -17,6 +17,7 @@ export const getChannelSelect = (memberId?: string) => {
     visibility: true,
     joinPolicy: true,
     postingPolicy: true,
+    commentPolicy: true,
     topic: true,
     categories: true,
     tags: true,
