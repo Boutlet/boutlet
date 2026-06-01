@@ -1,4 +1,3 @@
-import { XIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,7 +15,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
 import { useCurrency } from '~/hooks/use-currency';
-import { useMobileQuery } from '~/hooks/use-media-query';
 import { useTheme } from '~/hooks/use-theme';
 import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
 import type {
@@ -69,15 +67,12 @@ export default function CryptoDetails({
   isBookmarked,
   toggleBookmark,
 }: Props) {
-  const isMobile = useMobileQuery();
-
   return (
-    <CryptoDialog open={open} onClose={onClose} showCloseButton={!isMobile}>
+    <CryptoDialog open={open} onClose={onClose} showCloseButton>
       <div className={cn('@container relative h-full w-full', className)}>
         {crypto && (
           <CryptoDetailsContent
             crypto={crypto}
-            onClose={onClose}
             exchanges={exchanges}
             setSettingsOpen={setSettingsOpen}
             isBookmarked={isBookmarked}
@@ -91,7 +86,6 @@ export default function CryptoDetails({
 
 interface CryptoDetailsContentProps {
   crypto: CryptoAsset;
-  onClose?: () => void;
   exchanges: Exchange[];
   setSettingsOpen: (open: boolean) => void;
   isBookmarked?: boolean;
@@ -103,7 +97,6 @@ interface CryptoDetailsContentProps {
 
 const CryptoDetailsContent = memo(function CryptoDetailsContent({
   crypto,
-  onClose,
   exchanges,
   setSettingsOpen,
   isBookmarked,
@@ -400,15 +393,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
               isBookmarked={isBookmarked}
               toggleBookmark={toggleBookmark}
             />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="absolute top-2 right-2 z-10 text-muted-foreground"
-              onClick={onClose}
-            >
-              <XIcon />
-              <span className="sr-only">Close</span>
-            </Button>
           </div>
           <CryptoTicker crypto={crypto} decimals={decimals} tickers={tickers} />
         </div>

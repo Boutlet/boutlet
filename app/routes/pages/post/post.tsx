@@ -19,7 +19,7 @@ import {
 } from '~/components/ui/preview-card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
-import { useMobileQuery } from '~/hooks/use-media-query';
+import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { mergeMeta } from '~/lib/meta';
 import { scrollToTopInstant } from '~/lib/scroll';
@@ -155,6 +155,13 @@ export default function PostPage() {
       px: 'px-4 t:px-5 t:@sm:px-5.5 t:@md:px-6 @lg:px-7 @xl:px-8 @2xl:px-9 @3xl:px-10',
     };
   }, []);
+
+  const isDesktop = useDesktopQuery();
+  useLayoutEffect(() => {
+    if (!isDesktop && post && window) {
+      window.location.href = '/data-hub/crypto?orderBy=volume&post=' + post.id;
+    }
+  }, [isDesktop, post]);
 
   // 페이지 벗어날 때 스크롤 복원 요청
   useEffect(() => {
