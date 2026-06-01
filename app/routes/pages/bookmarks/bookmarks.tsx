@@ -7,7 +7,7 @@ import {
 } from 'react-router';
 
 import { bookmarksPageLoader } from '~/.server/controllers/home/bookmarks.controller';
-import type { SafePost } from '~/common/types/data.types';
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import SearchInput from '~/components/ui/search-input';
 import { useDebounce } from '~/hooks/use-debounce';
@@ -100,6 +100,9 @@ export default function BookmarksPage() {
   const navigate = useNavigate();
   const handleClick = (post: SafePost) => {
     navigate(`/posts/${post.id}`);
+  };
+  const handleChannelClick = (channel: ChannelPreview) => {
+    navigate(`/channels/${channel.slug}`);
   };
 
   // 글로벌 맵 머지
@@ -264,6 +267,7 @@ export default function BookmarksPage() {
                 paywallsByKey={paywallsByPostId[post.id] || {}}
                 lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
                 onClick={handleClick}
+                onChannelClick={handleChannelClick}
                 onCommentClick={handleCommentOpen}
                 onImageClick={handleImageClick}
                 onRefreshFile={refreshFile}
