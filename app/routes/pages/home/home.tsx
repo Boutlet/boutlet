@@ -8,6 +8,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { mergeMeta } from '~/lib/meta';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
+import NewPostsButton from '~/routes/layouts/components/feed/new-posts-button';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
@@ -40,6 +41,8 @@ export default function HomePage() {
     lockedPaywallsByPostId,
     addLockedPaywallsByPostId,
     shouldRestoreListScroll,
+    newPostsCount,
+    setNewPostsCount,
   } = useFeedStore();
   const { refreshFile } = useRefreshSignedFiles();
   const { handleImageClick } = useFullscreenStore();
@@ -118,6 +121,11 @@ export default function HomePage() {
     });
   }, [shouldRestoreListScroll]);
 
+  // 새 포스트 알림
+  const clearNewPostsBanner = () => {
+    setNewPostsCount(null);
+  };
+
   // 페이지 벗어날 때 스크롤 복원 요청
   useEffect(() => {
     return () => {
@@ -127,32 +135,44 @@ export default function HomePage() {
 
   return (
     <div className="flex h-full w-full justify-center">
-      <div className="@container flex h-full w-full max-w-140 flex-col gap-8 pt-4 t:pt-5 d:pt-6">
-        {posts?.map((post) => (
-          <PostItem
-            key={post.id}
-            post={post}
-            filesById={filesById}
-            codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-            paywallsByKey={paywallsByPostId[post.id] || {}}
-            lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-            onClick={handleClick}
-            onChannelClick={handleChannelClick}
-            onCommentClick={handleCommentOpen}
-            onImageClick={handleImageClick}
-            onRefreshFile={refreshFile}
-            showChannel={true}
-          />
-        ))}
-        {(!posts || isLoading) && <PostSkeleton />}
-        {posts?.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">
-            {t.sideBar.feed.noFeed}
-          </p>
-        )}
-        {observerTarget && (
-          <div ref={observerTarget} className="relative bottom-200 h-px w-px" />
-        )}
+      <div className="@container relative bottom-8 flex h-full w-full max-w-142 flex-col gap-8">
+        <div className="sticky top-4 z-10 flex justify-center">
+          <div className="absolute">
+            {newPostsCount && (
+              <NewPostsButton
+                count={newPostsCount}
+                onAfterScrollToTop={clearNewPostsBanner}
+              />
+            )}
+          </div>
+        </div>
+        <div className="flex h-full w-full flex-col gap-8 px-1 pt-4 t:pt-5 d:pt-6">
+          {posts?.map((post) => (
+            <PostItem
+              key={post.id}
+              post={post}
+              filesById={filesById}
+              codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+              paywallsByKey={paywallsByPostId[post.id] || {}}
+              lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+              onClick={handleClick}
+              onChannelClick={handleChannelClick}
+              onCommentClick={handleCommentOpen}
+              onImageClick={handleImageClick}
+              onRefreshFile={refreshFile}
+              showChannel={true}
+            />
+          ))}
+          {(!posts || isLoading) && <PostSkeleton />}
+          {posts?.length === 0 && (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              {t.sideBar.feed.noFeed}
+            </p>
+          )}
+          {observerTarget && (
+            <div ref={observerTarget} className="relative bottom-200 h-px w-px" />
+          )}
+        </div>
       </div>
     </div>
   );
