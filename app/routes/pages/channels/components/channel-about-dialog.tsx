@@ -137,7 +137,9 @@ export default function ChannelAboutDialog({
                   {t.channel.about.memberRole}
                 </p>
                 <p className="mt-2 text-sm leading-none text-foreground/90">
-                  {t.channel.channelMemberRole[member.role]}
+                  {member.status === 'ACTIVE'
+                    ? t.channel.channelMemberRole[member.role]
+                    : t.words.pendingApproval}
                 </p>
               </div>
               <div>
@@ -145,7 +147,7 @@ export default function ChannelAboutDialog({
                   {t.channel.about.joinedAt}
                 </p>
                 <p className="mt-2 text-sm leading-none text-foreground/90">
-                  {new Date(member.joinedAt).toLocaleString()}
+                  {member.joinedAt ? new Date(member.joinedAt).toLocaleString() : null}
                 </p>
               </div>
             </div>
