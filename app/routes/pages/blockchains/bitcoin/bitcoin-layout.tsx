@@ -11,7 +11,7 @@ export const shouldRevalidate = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) => {
-  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['feed']);
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['post']);
 };
 
 export default function BitcoinLayout() {

@@ -99,10 +99,10 @@ export default function useFeedSideBar() {
       prevNewsId.current = null;
       cryptoNewsStore.setNewsDetails(null);
     }
-    if (!postDetails) {
-      prevPostId.current = null;
-      store.setPost(null);
-    }
+    // if (!postDetails) {
+    //   prevPostId.current = null;
+    //   store.setPost(null);
+    // }
   }, [postDetails]);
 
   // * 크립토 뉴스 리스트 초기값 설정

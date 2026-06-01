@@ -1,11 +1,16 @@
 import { useEffect } from 'react';
-import { type MetaFunction, useLoaderData } from 'react-router';
+import {
+  type MetaFunction,
+  type ShouldRevalidateFunctionArgs,
+  useLoaderData,
+} from 'react-router';
 
 import { explorerPageLoader } from '~/.server/controllers/blockchains/blockchains.controller';
 import { Network } from '~/common/network';
 import useQueries from '~/hooks/use-queries';
 import { useRecentSearches } from '~/hooks/use-recent-search';
 import { mergeMeta } from '~/lib/meta';
+import { shouldRevalidateBySearchParams } from '~/lib/utils';
 
 import BitcoinSection from './components/bitcoin-section';
 import EvmSection from './components/evm-section';
@@ -14,6 +19,13 @@ import SearchResults from './components/search-results';
 import { useExplorerBoard } from './hooks/use-explorer-board';
 
 export const loader = explorerPageLoader;
+
+export const shouldRevalidate = ({
+  currentUrl,
+  nextUrl,
+}: ShouldRevalidateFunctionArgs) => {
+  return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['post']);
+};
 
 export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
   return mergeMeta({ t: data.t, matches });
