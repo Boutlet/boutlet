@@ -118,8 +118,8 @@ export default function MobileProfile() {
           </div>
         </div>
       )}
-      <Separator className="mt-8" />
-      <div className="mt-8 flex h-12 items-center justify-between px-5">
+      <Separator className="mt-6" />
+      <div className="mt-6 flex h-12 items-center justify-between px-5">
         <p>{t.words.theme}</p>
         <ToggleGroup
           value={[theme]}
@@ -182,7 +182,7 @@ export default function MobileProfile() {
           value={[currency]}
           onValueChange={(value) => {
             if (!value[0]) return;
-            setCurrency(value[0]);
+            setCurrency(value[0] as any);
           }}
         >
           <ToggleGroupItem
@@ -211,9 +211,9 @@ export default function MobileProfile() {
 
       {user && (
         <>
-          <Separator className="mt-8" />
+          <Separator className="mt-6" />
           <div
-            className="mt-8 flex h-12 items-center justify-between px-5"
+            className="mt-6 flex h-12 items-center justify-between px-5"
             onClick={() => handleDialogOpenChange(true)}
           >
             {t.header.session.anotherAccount}

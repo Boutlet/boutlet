@@ -12,6 +12,7 @@ export const userPreviewSelect = {
   bio: true,
   currentAvatar: {
     select: {
+      id: true,
       renderCache: true,
     },
   },

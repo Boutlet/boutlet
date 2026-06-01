@@ -24,11 +24,13 @@ import type { ToSafeJson } from './serialize.types';
 // * Avatar
 export type SafeAvatar = ToSafeJson<Avatar>;
 export type AvatarOnlyCache = {
+  id?: string;
   renderCache: AvatarRenderCache;
 };
 
 // * File
 export type FileOnlyCache = {
+  id?: string;
   renderCache: FileRenderCache;
 };
 
