@@ -601,10 +601,11 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   updatePostsEverywhere: (value) =>
     set((state) => {
       // 기본 피드에 존재하는 항목만 갱신
-      const baseIds = new Set(state.posts.map((post) => post.id));
+      const basePosts = state.posts ?? [];
+      const baseIds = new Set(basePosts.map((post) => post.id));
       const baseUpdates = value.filter((post) => baseIds.has(post.id));
       const nextPosts =
-        baseUpdates.length > 0 ? mergePostsByMap(state.posts, baseUpdates) : state.posts;
+        baseUpdates.length > 0 ? mergePostsByMap(basePosts, baseUpdates) : state.posts;
 
       // 각 채널 피드에 존재하는 항목만 갱신
       let channelsChanged = false;
@@ -656,9 +657,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   removePostEverywhere: (postId) =>
     set((state) => {
-      const baseChanged = state.posts.some((post) => post.id === postId);
+      const basePosts = state.posts ?? [];
+      const baseChanged = basePosts.some((post) => post.id === postId);
       const nextPosts = baseChanged
-        ? state.posts.filter((post) => post.id !== postId)
+        ? basePosts.filter((post) => post.id !== postId)
         : state.posts;
 
       let channelsChanged = false;
@@ -699,7 +701,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   prependPostEverywhere: (post) =>
     set((state) => {
-      const nextPosts = mergePostsByMap(state.posts, [post], true);
+      const nextPosts = mergePostsByMap(state.posts ?? [], [post], true);
       const slug = post.channel?.slug;
       const patch: Partial<FeedStore> = { posts: nextPosts };
       if (slug) {
@@ -713,7 +715,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   findPostById: (postId) => {
     const state = get();
-    const fromDefault = state.posts.find((post) => post.id === postId);
+    const fromDefault = (state.posts ?? []).find((post) => post.id === postId);
     if (fromDefault) return fromDefault;
     for (const feed of Object.values(state.channelFeeds)) {
       const found = (feed.posts ?? []).find((post) => post.id === postId);
@@ -730,12 +732,13 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   applyPostPatch: (postId, snapshot) =>
     set((state) => {
       const patch = streamSnapshotToPostPatch(snapshot);
-      const baseIdx = state.posts.findIndex((p) => p.id === postId);
+      const basePosts = state.posts ?? [];
+      const baseIdx = basePosts.findIndex((p) => p.id === postId);
       const detailMatch = state.post?.id === postId;
 
       let nextPosts = state.posts;
       if (baseIdx >= 0) {
-        nextPosts = state.posts.map((p) =>
+        nextPosts = basePosts.map((p) =>
           p.id === postId ? mergePostWithPatch(p, patch) : p,
         );
       }
@@ -809,10 +812,11 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
             }
           : p;
 
-      const baseIdx = state.posts.findIndex((p) => p.id === postId);
+      const basePosts = state.posts ?? [];
+      const baseIdx = basePosts.findIndex((p) => p.id === postId);
       let nextPosts = state.posts;
       if (baseIdx >= 0) {
-        nextPosts = state.posts.map(bump);
+        nextPosts = basePosts.map(bump);
       }
 
       let channelsChanged = false;
@@ -880,10 +884,11 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
             }
           : p;
 
-      const baseIdx = state.posts.findIndex((p) => p.id === postId);
+      const basePosts = state.posts ?? [];
+      const baseIdx = basePosts.findIndex((p) => p.id === postId);
       let nextPosts = state.posts;
       if (baseIdx >= 0) {
-        nextPosts = state.posts.map(bump);
+        nextPosts = basePosts.map(bump);
       }
 
       let channelsChanged = false;

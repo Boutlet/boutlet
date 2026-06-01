@@ -36,10 +36,12 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 export default function BookmarksPage() {
   const { t, user } = useRootLoaderData();
   const { bookmarkPosts: initialBookmarkPosts } = useLoaderData<typeof loader>();
-  const [bookmarkPosts, setBookmarkPosts] = useState<SafePost[] | null>(null);
-  const [bookmarkCursor, setBookmarkCursor] = useState<string | null>(null);
 
   const {
+    bookmarkFeedsByKeyword,
+    replaceBookmarkPosts,
+    addBookmarkPosts,
+    setBookmarkCursor,
     filesById,
     addFilesById,
     codeHtmlsByPostId,
@@ -49,27 +51,6 @@ export default function BookmarksPage() {
     lockedPaywallsByPostId,
     addLockedPaywallsByPostId,
   } = useFeedStore();
-
-  const bookmarkPostsInitialized = useRef(false);
-  useEffect(() => {
-    if (initialBookmarkPosts && initialBookmarkPosts instanceof Promise) {
-      initialBookmarkPosts
-        .then((data) => {
-          if (bookmarkPostsInitialized.current || !data.items) return;
-          setBookmarkPosts(data.items);
-          setBookmarkCursor(data.cursor || null);
-          addFilesById(data.filesById || {});
-          addCodeHtmlsByPostId(data.codeHtmlsByPostId || {});
-          addPaywallsByPostId(data.paywallsByPostId || {});
-          addLockedPaywallsByPostId(data.lockedPaywallsByPostId || {});
-        })
-        .catch((error) => console.error(error))
-        .finally(() => {
-          bookmarkPostsInitialized.current = true;
-        });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialBookmarkPosts]);
 
   const { refreshFile } = useRefreshSignedFiles();
   const { handleImageClick } = useFullscreenStore();
@@ -99,11 +80,15 @@ export default function BookmarksPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
-  // 검색어 변경 시 활성 쿼리 전환
+  const bookmarkKeyword = queries.keyword ?? '';
+  const activeFeed = bookmarkFeedsByKeyword[bookmarkKeyword];
+  const bookmarkPosts = activeFeed?.posts ?? null;
+  const bookmarkCursor = activeFeed?.cursor ?? null;
+  const activeFeedLoaded = activeFeed?.loaded ?? false;
+  const activeFeedStale = activeFeed?.stale ?? false;
+
+  // 검색어 변경 시 스크롤 초기화
   useEffect(() => {
-    bookmarkPostsInitialized.current = false;
-    setBookmarkPosts(null);
-    setBookmarkCursor(null);
     const el = useRootScrollStore.getState().getRootEl();
     requestAnimationFrame(() => el?.scrollTo({ top: 0 }));
   }, [queries.keyword]);
@@ -132,6 +117,23 @@ export default function BookmarksPage() {
     }
   };
 
+  // loader 초기값을 store에 hydrate
+  useEffect(() => {
+    if (!initialBookmarkPosts || !(initialBookmarkPosts instanceof Promise)) return;
+    initialBookmarkPosts
+      .then((data) => {
+        if (!data.items) return;
+        const keyword = queries.keyword ?? '';
+        const existing = useFeedStore.getState().bookmarkFeedsByKeyword[keyword];
+        if (existing?.loaded && !existing.stale) return;
+        replaceBookmarkPosts(keyword, data.items);
+        setBookmarkCursor(keyword, data.cursor ?? null);
+        mergeGlobalMaps(data);
+      })
+      .catch((error) => console.error(error));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialBookmarkPosts, queries.keyword]);
+
   // 북마크 포스트 패치
   const fetchBookmarkPosts = async ({
     keyword,
@@ -159,11 +161,11 @@ export default function BookmarksPage() {
       }
       if (!data.items) return;
       if (cursor) {
-        setBookmarkPosts((prev) => (prev ? [...prev, ...data.items] : data.items));
+        addBookmarkPosts(keyword, data.items);
       } else {
-        setBookmarkPosts(data.items);
+        replaceBookmarkPosts(keyword, data.items);
       }
-      setBookmarkCursor(data.cursor || null);
+      setBookmarkCursor(keyword, data.cursor ?? null);
       mergeGlobalMaps(data);
     } catch (error) {
       console.error(error);
@@ -175,11 +177,19 @@ export default function BookmarksPage() {
     }
   };
 
+  // 활성 캐시가 없거나 stale이면 첫 페이지 재조회
+  useEffect(() => {
+    if (!user) return;
+    if (activeFeedLoaded && !activeFeedStale) return;
+    void fetchBookmarkPosts({ keyword: bookmarkKeyword });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, bookmarkKeyword, activeFeedLoaded, activeFeedStale]);
+
   // 무한스크롤
   const moreBookmarkPosts = () => {
     if (!bookmarkCursor) return;
     void fetchBookmarkPosts({
-      keyword: queries.keyword,
+      keyword: bookmarkKeyword,
       cursor: bookmarkCursor,
     });
   };
