@@ -16,6 +16,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { channelMemberLeave } from '~/lib/api/channels/channel-members.api';
 import { debounce, interpolate } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 interface Props {
@@ -34,6 +35,7 @@ export default function ChannelLeaveAlert({
   const { t, user } = useRootLoaderData();
   const toast = useToast();
   const { removeJoinedChannel } = useSideMenuStore();
+  const { removeJoinedChannel: removeJoinedChannelSideBar } = useSideBarStore();
 
   const [isFetching, setIsFetching] = useState(false);
   const leaveChannel = debounce(() => {
@@ -54,6 +56,16 @@ export default function ChannelLeaveAlert({
           joinedAt: data.joinedAt,
         });
         removeJoinedChannel({
+          id: channel.id,
+          slug: channel.slug,
+          name: channel.name,
+          lang: channel.lang,
+          i18n: channel.i18n,
+          currentAvatar: channel.currentAvatar,
+          channelMemberId: null,
+          sortOrder: null,
+        });
+        removeJoinedChannelSideBar({
           id: channel.id,
           slug: channel.slug,
           name: channel.name,
