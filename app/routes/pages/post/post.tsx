@@ -250,7 +250,7 @@ export default function PostPage() {
         {/* 댓글 입력 창: 포커스, B 앵커에 따라 보임 */}
         <div
           className={cn(
-            'sticky bottom-0! z-40 w-full bg-background transition-all duration-200',
+            'sticky bottom-0! z-40 w-full bg-background-home transition-all duration-200',
             showWriteComment
               ? 'pointer-events-auto translate-y-0 opacity-100'
               : 'pointer-events-none translate-y-3 opacity-0',
@@ -272,7 +272,7 @@ export default function PostPage() {
               onFocusChange={(focused) => setIsFocused(focused)}
               onEdited={() => setEditTo(null)}
               onReplied={() => setReplyTo(null)}
-              className="bg-input py-4 @md:px-4 @md:py-5"
+              className="bg-background-home! py-4 @md:px-4 @md:py-5"
             />
           </div>
         </div>
