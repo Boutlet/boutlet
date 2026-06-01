@@ -5,6 +5,8 @@ import {
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
+  useLocation,
+  useNavigationType,
 } from 'react-router';
 
 import { erc8004PageLoader } from '~/.server/controllers/data-hub/erc8004.controller';
@@ -18,6 +20,7 @@ import { formatQuery } from '~/lib/utils';
 import type { Erc8004Agent } from '~/lib/warehouse/types/erc8004/warehouse-agents.types';
 import type { loader as erc8004AgentsListLoader } from '~/routes/apis/agents/erc8004-agents-list';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import CryptoGrid from '../crypto/components/grid/crypto-grid';
 import AgentDetails from './components/details/agent-details';
@@ -189,6 +192,23 @@ export default function Erc8004Page() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDetails]);
+  // 뒤로가기시 상세 다이얼로그 닫기
+  const { tab } = useSideBarStore();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType === 'POP') {
+      if (open && !tab) {
+        setAgent(null);
+        handleClose();
+        setQueries((params) => {
+          params.delete('details');
+          return params;
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key, navigationType]);
 
   // * 페이지 바뀔 때 상세 다이얼로그 닫기
   useEffect(() => {

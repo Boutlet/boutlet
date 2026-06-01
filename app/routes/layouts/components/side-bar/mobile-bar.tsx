@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
+import { useLocation, useNavigationType } from 'react-router';
 
 import { Language } from '~/common/config';
 import Bell from '~/components/svg/bell.svg?react';
@@ -11,8 +12,10 @@ import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
 import { useLanguage } from '~/hooks/use-language';
+import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab } from '~/stores/use-side-bar-store';
 
 import Agent from './agent/agent';
@@ -28,14 +31,19 @@ const HOME_WIDTH = {
     [Language.KO]: 98,
     [Language.JA]: 94,
   },
-  discover: {
-    [Language.EN]: 98,
-    [Language.KO]: 80,
-    [Language.JA]: 102,
+  erc8004: {
+    [Language.EN]: 94,
+    [Language.KO]: 102,
+    [Language.JA]: 96,
   },
   collections: {
     [Language.EN]: 102,
     [Language.KO]: 86,
+    [Language.JA]: 102,
+  },
+  collectibles: {
+    [Language.EN]: 98,
+    [Language.KO]: 80,
     [Language.JA]: 102,
   },
   explorer: {
@@ -58,6 +66,24 @@ interface Props {
 export default memo(function MobileBar({ tab, onTabChange }: Props) {
   const { t, pageName } = useRootLoaderData();
   const [language] = useLanguage();
+
+  // 뒤로가기시 포스트 닫기
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const { post, setPost } = useFeedStore();
+  const [, setQueries] = useQueries<{ post?: string }>();
+  useEffect(() => {
+    if (navigationType === 'POP') {
+      if (tab === SideBarTab.FEED && post) {
+        setPost(null);
+        setQueries((params) => {
+          params.delete('post');
+          return params;
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key, navigationType]);
 
   return (
     <section

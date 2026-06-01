@@ -5,6 +5,8 @@ import {
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
+  useLocation,
+  useNavigationType,
 } from 'react-router';
 
 import { cryptoPageLoader } from '~/.server/controllers/data-hub/crypto.controller';
@@ -303,6 +305,22 @@ export default function CryptoPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDetails, tickersInitialized]);
+  // 뒤로가기시 상세 다이얼로그 닫기
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType === 'POP') {
+      if (open && !tab) {
+        setCrypto(null);
+        handleClose();
+        setQueries((params) => {
+          params.delete('symbol');
+          return params;
+        });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key, navigationType]);
 
   // * 페이지 바뀔 때 상세 다이얼로그 닫기
   useEffect(() => {
