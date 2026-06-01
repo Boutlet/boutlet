@@ -59,12 +59,11 @@ function shouldPreserveSidebarPrepend(
 function shouldPreserveMainPrepend(
   post: SafePost,
   mainListFeedKey: string | null,
-  channelFeeds: Record<string, ChannelFeedState>,
+  _channelFeeds: Record<string, ChannelFeedState>,
 ): boolean {
   if (!mainListFeedKey) return false;
   if (mainListFeedKey === FEED) return true;
-  const slug = post.channel?.slug;
-  return slug === mainListFeedKey && Boolean(channelFeeds[mainListFeedKey]);
+  return post.channel?.slug === mainListFeedKey;
 }
 
 function summaryToReactions(
@@ -140,7 +139,8 @@ export default function useStream() {
 
               if (sidebarFeedPreserve || mainFeedPreserve) {
                 next.addNewPostsCount(1);
-              } else if (sidebarChannelPreserve || mainChannelPreserve) {
+              }
+              if (sidebarChannelPreserve || mainChannelPreserve) {
                 next.addChannelNewPostsCount(channelSlug!, 1);
               }
             }
