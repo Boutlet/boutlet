@@ -31,7 +31,7 @@ export default function GlobalNavigation() {
             !isDesktop ? Boolean(menu.children) : true,
           ).map((menu) =>
             menu.children ? (
-              <NavigationMenuItem className="px-3" key={menu.name}>
+              <NavigationMenuItem className="px-0.5 x:px-3" key={menu.name}>
                 <NavigationMenuTrigger>{t.navigation[menu.name]}</NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <ul className="grid grid-cols-1">

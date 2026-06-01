@@ -23,7 +23,7 @@ export default function HeaderFeed() {
           <MenuDrawer />
         </div>
       </div>
-      <div className="hidden items-center gap-8 t:flex t:grow t:justify-end">
+      <div className="hidden items-center gap-1 t:flex t:grow t:justify-end x:gap-8">
         <GlobalNavigation />
         <div className="hidden d:block">
           <Profile />

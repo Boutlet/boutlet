@@ -200,7 +200,7 @@ export default function FeedLayout() {
         {/* 좌측 메뉴 */}
         <SideMenu />
 
-        <main className="max-w-dvw grow pb-20 d:z-2 d:pb-0">
+        <main className="hidden max-w-dvw grow pb-20 d:z-2 d:block d:pb-0">
           <SmoothFadeIn
             offsetX={0}
             replayKey={replayKey}

@@ -6,6 +6,7 @@
   /* * 미디어쿼리 breakpoint */
   --breakpoint-t: 800px; /* Tablet */
   --breakpoint-d: 1280px; /* Desktop */
+  --breakpoint-x: 1680px; /* Desktop Large */
   --animate-rounded-top-animation: rounded-top-animation 0.3s ease-in-out forwards;
   --animate-rounded-bottom-animation: rounded-bottom-animation 0.3s ease-in-out forwards;
 
