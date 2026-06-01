@@ -2,59 +2,35 @@ import { FaArrowUp } from 'react-icons/fa6';
 
 import { Button } from '~/components/ui/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { scrollToTopInstant } from '~/lib/scroll';
-import { interpolate, toComma } from '~/lib/utils';
-import { useRootScrollStore } from '~/stores/use-root-scroll-store';
+import { scrollFeedTargetsToTop, type ScrollTarget } from '~/lib/feed-scroll';
+import { cn, interpolate, toComma } from '~/lib/utils';
 
 interface Props {
   count: number;
+  scrollTargets?: ScrollTarget[];
   onAfterScrollToTop?: () => void;
+  className?: string;
 }
 
-export default function NewPostsButton({ count, onAfterScrollToTop }: Props) {
+export default function NewPostsButton({
+  count,
+  scrollTargets = ['root'],
+  onAfterScrollToTop,
+  className,
+}: Props) {
   const { t } = useRootLoaderData();
 
   const handleClick = () => {
-    const rootStore = useRootScrollStore.getState();
-    const el = rootStore.getRootEl();
-    if (!el) return;
-    const currentScrollTop = rootStore.getScrollTop();
-
-    if (!onAfterScrollToTop) {
-      if (currentScrollTop > 3000) {
-        scrollToTopInstant(el);
-        return;
-      }
-      el.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    let cleared = false;
-    const clearOnce = () => {
-      if (cleared) return;
-      cleared = true;
-      onAfterScrollToTop();
-    };
-
-    const finishIfAtTop = () => {
-      if (el.scrollTop <= 2) clearOnce();
-    };
-
-    el.addEventListener('scrollend', finishIfAtTop, { once: true });
-    if (currentScrollTop > 3000) {
-      scrollToTopInstant(el);
-    }
-    el.scrollTo({ top: 0, behavior: 'smooth' });
-    window.setTimeout(() => {
-      el.removeEventListener('scrollend', finishIfAtTop);
-      finishIfAtTop();
-    }, 600);
+    scrollFeedTargetsToTop(scrollTargets, onAfterScrollToTop);
   };
 
   return (
     <Button
       variant="primary"
-      className="pointer-events-auto h-auto rounded-full px-4 py-2 text-base font-medium shadow"
+      className={cn(
+        'pointer-events-auto h-auto rounded-full px-4 py-2 text-base font-medium shadow',
+        className,
+      )}
       onClick={handleClick}
     >
       {count > 1

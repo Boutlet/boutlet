@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react';
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Tabs } from '~/components/ui/tabs';
+import NewPostsButton from '~/routes/layouts/components/feed/new-posts-button';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
 
 import FeedChannelSheet from './components/feed-channel-sheet/feed-channel-sheet';
@@ -10,7 +11,6 @@ import FeedHeader from './components/feed-header';
 import FeedNews from './components/feed-news/feed-news';
 import FeedPosts from './components/feed-posts/feed-posts';
 import FeedTabList from './components/feed-tab/feed-tab-list';
-import NewPosts from './components/new-posts';
 
 interface Props {
   scrollRef: React.RefObject<HTMLDivElement>;
@@ -101,11 +101,13 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
 
         {/* 새 포스트 알림 */}
         {displayNewPostsCount && (
-          <NewPosts
-            count={displayNewPostsCount}
-            scrollRef={scrollRef}
-            onAfterScrollToTop={clearNewPostsBanner}
-          />
+          <div className="pointer-events-none absolute top-15 left-1/2 z-20 h-0 -translate-x-1/2 transform">
+            <NewPostsButton
+              count={displayNewPostsCount}
+              scrollTargets={['scrollRef']}
+              onAfterScrollToTop={clearNewPostsBanner}
+            />
+          </div>
         )}
       </FeedHeader>
 

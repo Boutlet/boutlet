@@ -12,6 +12,7 @@ import type {
 import type { StreamQueuePayload } from '~/common/types/stream-payload.types';
 import { useSSE } from '~/hooks/use-sse';
 import { findPost } from '~/lib/api/posts/post.api';
+import { captureScrollSnapshots } from '~/lib/feed-scroll';
 import { commentsList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/comments-api';
 import { repliesList } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/apis/replies-api';
 import { useCommentsStore } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/stores/use-comments-store';
@@ -44,7 +45,7 @@ function isStreamHubMessage(value: unknown): value is SseHubData<StreamQueuePayl
   return true;
 }
 
-function shouldPreserveScrollForStreamPrepend(
+function shouldPreserveSidebarPrepend(
   post: SafePost,
   feedTab: string,
   channelFeeds: Record<string, ChannelFeedState>,
@@ -53,6 +54,17 @@ function shouldPreserveScrollForStreamPrepend(
   if (!feedTab || feedTab === FEED) return true;
   const slug = post.channel?.slug;
   return slug === feedTab && Boolean(channelFeeds[feedTab]);
+}
+
+function shouldPreserveMainPrepend(
+  post: SafePost,
+  mainListFeedKey: string | null,
+  channelFeeds: Record<string, ChannelFeedState>,
+): boolean {
+  if (!mainListFeedKey) return false;
+  if (mainListFeedKey === FEED) return true;
+  const slug = post.channel?.slug;
+  return slug === mainListFeedKey && Boolean(channelFeeds[mainListFeedKey]);
 }
 
 function summaryToReactions(
@@ -91,25 +103,45 @@ export default function useStream() {
             if (res.ok === false || !res.data.post) continue;
             const next = useFeedStore.getState();
             const created = res.data.post;
-            if (
-              shouldPreserveScrollForStreamPrepend(
-                created,
-                next.feedTab,
-                next.channelFeeds,
-              )
-            ) {
-              const el = next.scrollRef.current;
-              if (el) {
+            const sidebarPreserve = shouldPreserveSidebarPrepend(
+              created,
+              next.feedTab,
+              next.channelFeeds,
+            );
+            const mainPreserve = shouldPreserveMainPrepend(
+              created,
+              next.mainListFeedKey,
+              next.channelFeeds,
+            );
+
+            if (sidebarPreserve || mainPreserve) {
+              const snapshotTargets: Array<'root' | 'scrollRef'> = [];
+              if (sidebarPreserve) snapshotTargets.push('scrollRef');
+              if (mainPreserve) snapshotTargets.push('root');
+
+              const snapshots = captureScrollSnapshots(snapshotTargets);
+              if (snapshots.length > 0) {
                 next.setPendingAdjust({
-                  prevScrollHeight: el.scrollHeight,
-                  prevScrollTop: el.scrollTop,
                   shouldAdjust: true,
+                  snapshots,
                 });
               }
-              if (!next.feedTab || next.feedTab === FEED) {
+
+              const sidebarFeedPreserve =
+                sidebarPreserve && (!next.feedTab || next.feedTab === FEED);
+              const mainFeedPreserve = mainPreserve && next.mainListFeedKey === FEED;
+              const channelSlug = created.channel?.slug;
+              const sidebarChannelPreserve =
+                sidebarPreserve && Boolean(channelSlug) && next.feedTab === channelSlug;
+              const mainChannelPreserve =
+                mainPreserve &&
+                Boolean(channelSlug) &&
+                next.mainListFeedKey === channelSlug;
+
+              if (sidebarFeedPreserve || mainFeedPreserve) {
                 next.addNewPostsCount(1);
-              } else {
-                next.addChannelNewPostsCount(next.feedTab, 1);
+              } else if (sidebarChannelPreserve || mainChannelPreserve) {
+                next.addChannelNewPostsCount(channelSlug!, 1);
               }
             }
             next.prependPostEverywhere(created);

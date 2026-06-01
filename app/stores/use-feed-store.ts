@@ -10,6 +10,7 @@ import type {
   StreamPostSnapshot,
   StreamReactionSummary,
 } from '~/common/types/stream-payload.types';
+import type { FeedPendingAdjust } from '~/lib/feed-scroll';
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
@@ -204,18 +205,12 @@ interface FeedStore {
   shouldRestoreListScroll: boolean;
   requestRestoreListScroll: () => void;
   consumeRestoreListScroll: () => void;
-  pendingAdjust: {
-    prevScrollHeight: number;
-    prevScrollTop: number;
-    shouldAdjust: boolean;
-  } | null;
-  setPendingAdjust: (
-    value: {
-      prevScrollHeight: number;
-      prevScrollTop: number;
-      shouldAdjust: boolean;
-    } | null,
-  ) => void;
+  pendingAdjust: FeedPendingAdjust | null;
+  setPendingAdjust: (value: FeedPendingAdjust | null) => void;
+
+  // 메인 Outlet 피드 리스트 컨텍스트 (Home / ChannelPosts)
+  mainListFeedKey: string | null;
+  setMainListFeedKey: (value: string | null) => void;
 
   hydrationKey: number;
   reset: (options?: { preserveScrollRef?: boolean }) => void;
@@ -245,6 +240,7 @@ type FeedStoreData = Pick<
   | 'listScrollByTab'
   | 'shouldRestoreListScroll'
   | 'pendingAdjust'
+  | 'mainListFeedKey'
   | 'hydrationKey'
 >;
 
@@ -271,6 +267,7 @@ const createInitialFeedStoreData = (): FeedStoreData => ({
   listScrollByTab: {},
   shouldRestoreListScroll: false,
   pendingAdjust: null,
+  mainListFeedKey: null,
   hydrationKey: 0,
 });
 
@@ -1010,4 +1007,5 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   requestRestoreListScroll: () => set({ shouldRestoreListScroll: true }),
   consumeRestoreListScroll: () => set({ shouldRestoreListScroll: false }),
   setPendingAdjust: (value) => set({ pendingAdjust: value }),
+  setMainListFeedKey: (value) => set({ mainListFeedKey: value }),
 }));

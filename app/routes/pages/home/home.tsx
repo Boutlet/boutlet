@@ -1,8 +1,13 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
 import type { ChannelPreview, SafePost } from '~/common/types/data.types';
+import {
+  useFeedNewPostsScrollClear,
+  useFeedPendingScrollAdjust,
+} from '~/hooks/use-feed/use-feed-new-posts-scroll';
+import useMainFeedList from '~/hooks/use-feed/use-main-feed-list';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
@@ -122,9 +127,15 @@ export default function HomePage() {
   }, [shouldRestoreListScroll]);
 
   // 새 포스트 알림
-  const clearNewPostsBanner = () => {
+  useMainFeedList(FEED);
+  useFeedPendingScrollAdjust(posts, ['root']);
+  const clearNewPostsBanner = useCallback(() => {
     setNewPostsCount(null);
-  };
+  }, [setNewPostsCount]);
+  useFeedNewPostsScrollClear({
+    scrollTargets: ['root'],
+    clear: clearNewPostsBanner,
+  });
 
   // 페이지 벗어날 때 스크롤 복원 요청
   useEffect(() => {
@@ -141,6 +152,7 @@ export default function HomePage() {
             {newPostsCount && (
               <NewPostsButton
                 count={newPostsCount}
+                scrollTargets={['root']}
                 onAfterScrollToTop={clearNewPostsBanner}
               />
             )}
