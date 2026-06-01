@@ -11,7 +11,9 @@ import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useFeed from '~/hooks/use-feed/use-feed';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useNotifications from '~/hooks/use-notifications/use-notifications';
+import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
 import { cn } from '~/lib/utils';
@@ -26,6 +28,7 @@ import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
 import PostCommentsDialog from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-dialog';
+import MobileBar from './components/side-bar/mobile-bar';
 import SideMenu from './components/side-menu/side-menu';
 import SidePanels from './components/side-panels/side-panels';
 import useFeedLoaderData from './hooks/use-feed-loader-data';
@@ -112,6 +115,7 @@ export default function FeedLayout() {
     loginOpen,
     setLoginOpen,
   } = useSideMenu();
+  const { tab, toggleTabChange } = useSideBar();
 
   useStream();
   const { post, filesById, codeHtmlsByPostId, paywallsByPostId, lockedPaywallsByPostId } =
@@ -182,6 +186,8 @@ export default function FeedLayout() {
     return 'feed';
   }, [post, location.pathname, channelSlug]);
 
+  const isDesktop = useDesktopQuery();
+
   // 언마운트시 Feed Store 초기화
   useEffect(() => {
     return () => {
@@ -215,6 +221,9 @@ export default function FeedLayout() {
 
         {/* 우측 패널 */}
         <SidePanels />
+
+        {/* 모바일인 경우 모바일바 노출 */}
+        {!isDesktop && <MobileBar tab={tab} onTabChange={toggleTabChange} />}
 
         {/* 코멘트 다이얼로그 */}
         <PostCommentsDialog

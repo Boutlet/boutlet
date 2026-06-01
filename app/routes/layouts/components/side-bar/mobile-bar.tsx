@@ -19,7 +19,7 @@ import Agent from './agent/agent';
 import MobileBarTab from './components/motion/mobile-bar-button';
 import MobileBarLayout from './components/motion/mobile-bar-layout';
 import Feed from './feed/feed';
-import MobileNotification from './notification/mobile-notification';
+import Notification from './notification/notification';
 import MobileProfile from './profile/mobile-profile';
 
 const HOME_WIDTH = {
@@ -87,7 +87,9 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
           >
             {tab === SideBarTab.FEED && <Feed />}
             {tab === SideBarTab.AI && <Agent />}
-            {tab === SideBarTab.ALERT && <MobileNotification />}
+            {tab === SideBarTab.ALERT && (
+              <Notification scrollAreaClassName="h-[calc(100dvh-48px)]" />
+            )}
             {tab === SideBarTab.PROFILE && <MobileProfile />}
           </motion.div>
         </AnimatePresence>

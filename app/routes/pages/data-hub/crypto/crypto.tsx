@@ -11,6 +11,7 @@ import { cryptoPageLoader } from '~/.server/controllers/data-hub/crypto.controll
 import { MIN, OrderBy } from '~/common/constants';
 import type { Network } from '~/common/network';
 import { useExchangeRate } from '~/hooks/use-exchange-rate';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tickers-store';
@@ -20,6 +21,7 @@ import { mergeMeta } from '~/lib/meta';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 import { useDetailsDialogStore } from '~/stores/use-details-dialog-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import CryptoHeader from './components/crypto-header';
 import CryptoDetails from './components/details/crypto-details';
@@ -234,6 +236,15 @@ export default function CryptoPage() {
   const [crypto, setCrypto] = useState<CryptoAsset | null>(null);
   const { open, handleOpen, handleClose } = useDetailsDialogStore();
   const [paused, setPaused] = useState(false);
+  const { tab } = useSideBarStore();
+  const isDesktop = useDesktopQuery();
+  useEffect(() => {
+    if (!isDesktop && tab) {
+      setPaused(true);
+    } else if (!isDesktop && !tab) {
+      setPaused(false);
+    }
+  }, [isDesktop, tab]);
   const opened = useRef(false);
   const handleDetailsOpen = useCallback(
     (cryptoAsset: CryptoAsset) => {

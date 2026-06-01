@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import type { ChannelData, JoinedChannelPreview } from '~/common/types/data.types';
 import useDefaultLoaderData from '~/routes/layouts/hooks/use-default-loader-data';
+import useFeedLoaderData from '~/routes/layouts/hooks/use-feed-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -12,6 +13,7 @@ import useRootLoaderData from './use-root-loader-data';
 export default function useSideBar() {
   const { sideBar, feedChannels, selectedFeedChannel } = useRootLoaderData();
   const { joinedChannels: initialJoinedChannels } = useDefaultLoaderData();
+  const { joinedChannels: initialFeedJoinedChannels } = useFeedLoaderData();
   const store = useSideBarStore();
   const { setFeedChannels, setFeedTab } = useFeedStore();
   const initialized = useRef(false); // useEffect 반복 실행 방지
@@ -31,6 +33,9 @@ export default function useSideBar() {
       setFeedTab(selectedFeedChannel, false);
     }
     if (initialJoinedChannels) {
+      store.setJoinedChannels(initialJoinedChannels as JoinedChannelPreview[]);
+    }
+    if (initialFeedJoinedChannels) {
       store.setJoinedChannels(initialJoinedChannels as JoinedChannelPreview[]);
     }
   }, []);

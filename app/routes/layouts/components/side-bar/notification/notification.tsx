@@ -6,6 +6,7 @@ import { useNotificationReadObserver } from '~/hooks/use-notification-read-obser
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { notificationsList } from '~/lib/api/notifications/notifications-list.api';
+import { cn } from '~/lib/utils';
 import { useNotificationStore } from '~/stores/use-notification-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -13,7 +14,11 @@ import NotificationHeader from './components/notification-header';
 import NotificationItem from './components/notification-item';
 import NotificationSkeleton from './components/notification-skeleton';
 
-export default function Notification() {
+interface Props {
+  scrollAreaClassName?: string;
+}
+
+export default function Notification({ scrollAreaClassName }: Props) {
   const { t, user } = useRootLoaderData();
   const { notifications, addNotifications, cursor, setCursor, readNotifications } =
     useNotificationStore();
@@ -85,7 +90,7 @@ export default function Notification() {
       {/* 메세지 영역 */}
       <ScrollArea
         ref={scrollRef}
-        className="h-[calc(100vh-500px)] shrink grow"
+        className={cn('h-[calc(100vh-500px)] shrink grow', scrollAreaClassName)}
         onScroll={(e) => {
           if (e.currentTarget.scrollTop > 8 && !scrolled) {
             setScrolled(true);
