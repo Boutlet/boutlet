@@ -1,6 +1,7 @@
 // TODO: locale 네임스페이스 파일 추가 시, 해당 파일 타입 추가
 export type CommonJson = typeof import('./en/common.json');
 export type HomeJson = typeof import('./en/home.json');
+export type ChannelJson = typeof import('./en/channel.json');
 export type NotificationsJson = typeof import('./en/notifications.json');
 export type BookmarksJson = typeof import('./en/bookmarks.json');
 export type ErrorJson = typeof import('./en/error.json');
@@ -17,6 +18,7 @@ export type NamespaceMap = {
   error: ErrorJson;
   register: RegisterJson;
   home: HomeJson;
+  channel: ChannelJson;
   notifications: NotificationsJson;
   bookmarks: BookmarksJson;
   crypto: CryptoJson;

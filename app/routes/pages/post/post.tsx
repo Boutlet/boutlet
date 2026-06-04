@@ -7,9 +7,9 @@ import {
   useState,
 } from 'react';
 import { IoArrowBackOutline } from 'react-icons/io5';
-import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
+import { type LoaderFunctionArgs, useNavigate } from 'react-router';
 
-import { homePageLoader } from '~/.server/controllers/home/home.controller';
+import { postPageLoader } from '~/.server/controllers/home/home.controller';
 import type { ChannelPreview, SafeComment } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
@@ -21,7 +21,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { mergeMeta } from '~/lib/meta';
 import { scrollToTopInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
 import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
@@ -35,12 +34,10 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  return homePageLoader(args);
+  return postPageLoader(args);
 };
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
-  return mergeMeta({ t: loaderData.t, matches });
-};
+// NOTE: 포스트 본문 페이지 메타의 경우 feed 레이아웃의 메타를 그대로 상속
 
 export default function PostPage() {
   const { t } = useRootLoaderData();

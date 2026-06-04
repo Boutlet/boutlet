@@ -7,7 +7,7 @@ import { userIdFromSession } from '~/.server/services/cookies/user-session.servi
 export const channelPostsLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { channelSlug } = params;
   const [t, userId] = await Promise.all([
-    localize(request, 'home'),
+    localize(request, 'channel'),
     userIdFromSession(request),
   ]);
   const channel = await findChannelBySlug(channelSlug, userId);

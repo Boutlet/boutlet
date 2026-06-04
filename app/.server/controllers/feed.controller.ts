@@ -3,6 +3,7 @@ import { type LoaderFunctionArgs } from 'react-router';
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
 
+import { localize } from '../lib/localization';
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
 import { themeCookie } from '../services/cookies/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
@@ -24,14 +25,16 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
 
   // 동기로 가져올 Promise들
   const promises = [
+    localize(request, 'channel'),
     userId ? findChannelsByJoinedMember(userId) : null,
     postId
       ? findPostDetails({ postId, userId, theme })
       : (null as ReturnType<typeof findPostDetails>),
   ] as const;
-  const [joinedChannels, postDetails] = await Promise.all(promises);
+  const [t, joinedChannels, postDetails] = await Promise.all(promises);
 
   return {
+    t,
     joinedChannels,
 
     postDetails: postDetails || null,

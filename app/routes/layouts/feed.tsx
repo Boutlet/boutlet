@@ -45,8 +45,13 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
   return postDetails
     ? [
         {
-          property: 'og:title',
-          content: post.title || post.contentText?.substring(0, 60).trim() || '',
+          title: post.title
+            ? `${post.title} | ${data.t.meta.title}`
+            : `${post.contentText?.substring(0, 20).trim() || 'Post'} | ${data.t.meta.title}`,
+        },
+        {
+          name: 'description',
+          content: post.contentText?.substring(0, 160).trim() || '',
         },
         {
           property: 'og:description',
