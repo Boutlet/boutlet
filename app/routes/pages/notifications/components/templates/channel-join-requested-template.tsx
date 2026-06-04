@@ -1,5 +1,5 @@
 import { Loader } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import type { SafeNotification } from '~/common/types/data.types';
@@ -34,6 +34,7 @@ export default function ChannelJoinRequestedTemplate({ notification, language }:
   const { t } = useRootLoaderData();
   const toast = useToast();
   const templateData = notification.templateData as ChannelJoinRequestedTemplateData;
+  const isOptimisticUpdate = useRef(templateData.resolution.status === 'pending');
 
   const channelId = templateData.channel.id;
   const memberId = templateData.member.id;
@@ -71,7 +72,7 @@ export default function ChannelJoinRequestedTemplate({ notification, language }:
         }
         setOptimisticResolution('approved');
         toast.add({
-          title: 'Join request approved',
+          title: t.sideMenu.notificationMenu.joinRequestApproved,
           type: 'success',
         });
       })
@@ -97,7 +98,7 @@ export default function ChannelJoinRequestedTemplate({ notification, language }:
         }
         setOptimisticResolution('rejected');
         toast.add({
-          title: 'Join request refused',
+          title: t.sideMenu.notificationMenu.joinRequestRejected,
           type: 'success',
         });
       })
@@ -140,8 +141,8 @@ export default function ChannelJoinRequestedTemplate({ notification, language }:
       <div className="flex min-w-0 flex-1 justify-between gap-2 @md:gap-3 @lg:gap-4">
         <div className="flex w-full min-w-0 flex-col gap-2">
           {headerCopy}
-          <div className="flex w-full items-center justify-between gap-1">
-            <div className="flex min-w-0 flex-1 items-center gap-2 truncate">
+          <div className="flex min-w-0 items-center justify-between gap-1">
+            <div className="flex flex-1 items-center gap-2 truncate">
               <NotificationUserAvatar
                 user={templateData.actor as any}
                 className="size-7 rounded-md text-[12px] tracking-tight"
@@ -152,38 +153,50 @@ export default function ChannelJoinRequestedTemplate({ notification, language }:
             </div>
 
             <div className="mt-1 flex shrink-0 gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="px-3 text-foreground/90"
-                disabled={isActionDisabled}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleReject();
-                }}
-              >
-                {isRejecting && <Loader className="animate-spin" />}
-                {resolvedStatus === 'rejected' ? t.words.rejected : t.words.reject}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="px-3 text-foreground/90"
-                disabled={isActionDisabled}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleApprove();
-                }}
-              >
-                {isApproving && <Loader className="animate-spin" />}
-                {resolvedStatus === 'approved'
-                  ? t.words.approved
-                  : t.words.approveJoinRequest}
-              </Button>
+              {isOptimisticUpdate.current ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="px-3 text-foreground/90"
+                    disabled={isActionDisabled}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleReject();
+                    }}
+                  >
+                    {isRejecting && <Loader className="animate-spin" />}
+                    {resolvedStatus === 'rejected' ? t.words.rejected : t.words.reject}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="px-3 text-foreground/90"
+                    disabled={isActionDisabled}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleApprove();
+                    }}
+                  >
+                    {isApproving && <Loader className="animate-spin" />}
+                    {resolvedStatus === 'approved'
+                      ? t.words.approved
+                      : t.words.approveJoinRequest}
+                  </Button>
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {resolvedStatus === 'rejected' ? t.words.rejected : t.words.approved}
+                </p>
+              )}
             </div>
           </div>
         </div>
-        <NotificationTimeAgo date={notification.createdAt} language={language} />
+        <NotificationTimeAgo
+          date={notification.createdAt}
+          language={language}
+          className="min-w-15 text-right"
+        />
       </div>
     </div>
   );

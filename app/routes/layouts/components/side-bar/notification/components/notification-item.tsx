@@ -7,6 +7,7 @@ import { cn } from '~/lib/utils';
 import { useNotificationStore } from '~/stores/use-notification-store';
 
 import ChannelCreatedTemplate from './templates/channel-created-template';
+import ChannelJoinRequestedTemplate from './templates/channel-join-requested-template';
 import CommentMentionedTemplate from './templates/comment-mentioned-template';
 import CommentRepliedTemplate from './templates/comment-replied-template';
 import PostCommentedTemplate from './templates/post-commented-template';
@@ -45,8 +46,6 @@ const NotificationTemplate = memo(function NotificationTemplate({
   language,
 }: NotificationTemplateProps) {
   switch (notification.templateKey) {
-    case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_CREATED:
-      return <ChannelCreatedTemplate notification={notification} language={language} />;
     case NOTIFICATION_TEMPLATE_KEYS.POST_MENTION:
       return <PostMentionedTemplate notification={notification} language={language} />;
     case NOTIFICATION_TEMPLATE_KEYS.POST_COMMENTED:
@@ -55,6 +54,12 @@ const NotificationTemplate = memo(function NotificationTemplate({
       return <CommentMentionedTemplate notification={notification} language={language} />;
     case NOTIFICATION_TEMPLATE_KEYS.COMMENT_REPLIED:
       return <CommentRepliedTemplate notification={notification} language={language} />;
+    case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_CREATED:
+      return <ChannelCreatedTemplate notification={notification} language={language} />;
+    case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_JOIN_REQUESTED:
+      return (
+        <ChannelJoinRequestedTemplate notification={notification} language={language} />
+      );
 
     default:
       return null;
