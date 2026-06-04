@@ -8,6 +8,7 @@ import { useNotificationStore } from '~/stores/use-notification-store';
 
 import ChannelCreatedTemplate from './templates/channel-created-template';
 import ChannelJoinRequestedTemplate from './templates/channel-join-requested-template';
+import ChannelRequestApprovedTemplate from './templates/channel-request-approved-template';
 import CommentMentionedTemplate from './templates/comment-mentioned-template';
 import CommentRepliedTemplate from './templates/comment-replied-template';
 import PostCommentedTemplate from './templates/post-commented-template';
@@ -59,6 +60,10 @@ const NotificationTemplate = memo(function NotificationTemplate({
     case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_JOIN_REQUESTED:
       return (
         <ChannelJoinRequestedTemplate notification={notification} language={language} />
+      );
+    case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_REQUEST_APPROVED:
+      return (
+        <ChannelRequestApprovedTemplate notification={notification} language={language} />
       );
 
     default:

@@ -4,6 +4,7 @@ import { NOTIFICATION_TEMPLATE_KEYS } from '~/common/notification-template-keys'
 import type { SafeNotification } from '~/common/types/data.types';
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
+import ChannelRequestApprovedTemplate from '~/routes/layouts/components/side-bar/notification/components/templates/channel-request-approved-template';
 import { useNotificationStore } from '~/stores/use-notification-store';
 
 import ChannelCreatedTemplate from './templates/channel-created-template';
@@ -59,6 +60,10 @@ const NotificationTemplate = memo(function NotificationTemplate({
     case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_JOIN_REQUESTED:
       return (
         <ChannelJoinRequestedTemplate notification={notification} language={language} />
+      );
+    case NOTIFICATION_TEMPLATE_KEYS.CHANNEL_REQUEST_APPROVED:
+      return (
+        <ChannelRequestApprovedTemplate notification={notification} language={language} />
       );
 
     default:

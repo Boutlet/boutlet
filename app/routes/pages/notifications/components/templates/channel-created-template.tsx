@@ -40,7 +40,7 @@ export default function ChannelCreatedTemplate({ notification, language }: Props
                       onClick={handleClick}
                     />
                     <span className="text-foreground/80">
-                      {t.sideBar.notifications.templates.channelCreated}
+                      {t.sideBar.notifications.templates.channelJoinRequestApproved}
                     </span>
                   </>
                 );

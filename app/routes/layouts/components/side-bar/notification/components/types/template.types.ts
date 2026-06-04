@@ -17,6 +17,10 @@ export type ChannelCreatedTemplateData = {
   channel: NotificationChannelCreatedPreview;
 };
 
+export type ChannelRequestApprovedTemplateData = {
+  channel: NotificationChannelCreatedPreview;
+};
+
 export type ChannelJoinRequestResolutionStatus = 'pending' | 'approved' | 'rejected';
 
 export type ChannelJoinRequestResolution =
