@@ -35,7 +35,7 @@ export type ChannelJoinRequestResolution =
 export type ChannelJoinRequestedTemplateData = {
   actor: NotificationUserPreview;
   channel: NotificationChannelCreatedPreview;
-  member: { id: string };
+  member: { id: string; requestedAt?: string };
   resolution: ChannelJoinRequestResolution;
 };
 

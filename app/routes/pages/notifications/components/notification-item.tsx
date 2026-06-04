@@ -4,11 +4,11 @@ import { NOTIFICATION_TEMPLATE_KEYS } from '~/common/notification-template-keys'
 import type { SafeNotification } from '~/common/types/data.types';
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
-import ChannelRequestApprovedTemplate from '~/routes/layouts/components/side-bar/notification/components/templates/channel-request-approved-template';
 import { useNotificationStore } from '~/stores/use-notification-store';
 
 import ChannelCreatedTemplate from './templates/channel-created-template';
 import ChannelJoinRequestedTemplate from './templates/channel-join-requested-template';
+import ChannelRequestApprovedTemplate from './templates/channel-request-approved-template';
 import CommentMentionedTemplate from './templates/comment-mentioned-template';
 import CommentRepliedTemplate from './templates/comment-replied-template';
 import PostCommentedTemplate from './templates/post-commented-template';
