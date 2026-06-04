@@ -17,6 +17,24 @@ export type ChannelCreatedTemplateData = {
   channel: NotificationChannelCreatedPreview;
 };
 
+export type ChannelJoinRequestResolutionStatus = 'pending' | 'approved' | 'rejected';
+
+export type ChannelJoinRequestResolution =
+  | { status: 'pending' }
+  | {
+      status: 'approved' | 'rejected';
+      reviewedAt: string;
+      reviewedBy: NotificationUserPreview;
+      note?: string | null;
+    };
+
+export type ChannelJoinRequestedTemplateData = {
+  actor: NotificationUserPreview;
+  channel: NotificationChannelCreatedPreview;
+  member: { id: string };
+  resolution: ChannelJoinRequestResolution;
+};
+
 export type NotificationFileCache = {
   renderCache: Prisma.JsonValue;
 };

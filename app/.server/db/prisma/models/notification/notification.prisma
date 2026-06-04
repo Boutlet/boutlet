@@ -58,6 +58,7 @@ enum NotificationKind {
   CHANNEL_MEMBER_APPROVED
   CHANNEL_REQUEST_APPROVED
   CHANNEL_EVENT
+  CHANNEL_JOIN_REQUESTED
 }
 
 enum NotificationStatus {

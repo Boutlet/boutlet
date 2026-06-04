@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
 
 import type { SafeNotification } from '~/common/types/data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -6,8 +7,6 @@ import { NotificationChannelAvatar } from '~/routes/layouts/components/side-bar/
 import NotificationTextButton from '~/routes/layouts/components/side-bar/notification/components/notification-text-button';
 import NotificationTimeAgo from '~/routes/layouts/components/side-bar/notification/components/notification-time-ago';
 import type { ChannelCreatedTemplateData } from '~/routes/layouts/components/side-bar/notification/components/types/template.types';
-import { useFeedStore } from '~/stores/use-feed-store';
-import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface Props {
   notification: SafeNotification;
@@ -18,14 +17,9 @@ export default function ChannelCreatedTemplate({ notification, language }: Props
   const { t } = useRootLoaderData();
   const templateData = notification.templateData as ChannelCreatedTemplateData;
 
-  const { handleTabChange } = useSideBarStore();
-  const { feedChannels, addFeedChannel, setFeedTab } = useFeedStore();
+  const navigate = useNavigate();
   const handleClick = () => {
-    if (!feedChannels.some((channel) => channel.id === channel.id)) {
-      addFeedChannel(templateData.channel as any, true, true);
-    }
-    setFeedTab(templateData.channel.slug, true);
-    handleTabChange(SideBarTab.FEED, true);
+    navigate(`/channels/${templateData.channel.slug}`);
   };
 
   return (

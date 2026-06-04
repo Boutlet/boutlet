@@ -1,4 +1,4 @@
-import type { ChannelMemberRole, ChannelMemberStatus } from '@prisma/client';
+import { type ChannelMemberRole, ChannelMemberStatus } from '@prisma/client';
 
 import type { SearchResult } from '~/.server/db/prisma/search/search';
 import type { HandledError } from '~/common/types/common.types';
@@ -23,6 +23,39 @@ export async function channelMemberLeave(channelId: string) {
     {
       method: 'DELETE',
       credentials: 'include',
+    },
+  );
+  return response;
+}
+
+export async function channelMemberJoinRequestApprove(
+  channelId: string,
+  memberId: string,
+) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members/${memberId}/join-request`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
+
+export async function channelMemberJoinRequestReject(
+  channelId: string,
+  memberId: string,
+  note?: string,
+) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members/${memberId}/join-request`,
+    {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ note, status: ChannelMemberStatus.REJECTED }),
     },
   );
   return response;
