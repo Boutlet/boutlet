@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Link,
   type LoaderFunctionArgs,
   type MetaFunction,
   useLoaderData,
-  useNavigate,
 } from 'react-router';
 
 import { bookmarksPageLoader } from '~/.server/controllers/home/bookmarks.controller';
-import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import SearchInput from '~/components/ui/search-input';
 import { useDebounce } from '~/hooks/use-debounce';
@@ -16,7 +15,7 @@ import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { mergeMeta } from '~/lib/meta';
-import { cn } from '~/lib/utils';
+import { cn, getPostPath } from '~/lib/utils';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
@@ -95,15 +94,6 @@ export default function BookmarksPage() {
 
   const [isLoading, setIsLoading] = useState(false);
   const inflightKeysRef = useRef<Set<string>>(new Set());
-
-  // 포스트 클릭 (상세 페이지로)
-  const navigate = useNavigate();
-  const handleClick = (post: SafePost) => {
-    navigate(`/posts/${post.id}`);
-  };
-  const handleChannelClick = (channel: ChannelPreview) => {
-    navigate(`/channels/${channel.slug}`);
-  };
 
   // 글로벌 맵 머지
   const mergeGlobalMaps = (data: {
@@ -259,20 +249,19 @@ export default function BookmarksPage() {
         <div className="flex h-full w-full flex-col gap-8 px-1">
           {user &&
             bookmarkPosts?.map((post) => (
-              <PostItem
-                key={post.id}
-                post={post}
-                filesById={filesById}
-                codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-                paywallsByKey={paywallsByPostId[post.id] || {}}
-                lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-                onClick={handleClick}
-                onChannelClick={handleChannelClick}
-                onCommentClick={handleCommentOpen}
-                onImageClick={handleImageClick}
-                onRefreshFile={refreshFile}
-                showChannel={true}
-              />
+              <Link key={post.id} to={getPostPath(post)}>
+                <PostItem
+                  post={post}
+                  filesById={filesById}
+                  codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+                  paywallsByKey={paywallsByPostId[post.id] || {}}
+                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                  onCommentClick={handleCommentOpen}
+                  onImageClick={handleImageClick}
+                  onRefreshFile={refreshFile}
+                  showChannel={true}
+                />
+              </Link>
             ))}
           {!user && (
             <div className="mt-12 flex flex-col items-center justify-center gap-4">

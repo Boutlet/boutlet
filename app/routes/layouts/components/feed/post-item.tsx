@@ -30,7 +30,7 @@ interface Props {
   paywallsByKey: RenderPaywallsByKey;
   lockedPaywallsByKey: RenderLockedPaywallsByKey;
   onChannelClick?: (channel: ChannelPreview) => void;
-  onClick: (post: SafePost) => void;
+  onClick?: (post: SafePost) => void;
   onCommentClick: (post: SafePost) => void;
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile: (fileId: string) => Promise<void> | void;
@@ -62,7 +62,7 @@ export default function PostItem({
     <article
       role="button"
       aria-label="View post details"
-      onClick={() => onClick(post)}
+      onClick={() => onClick?.(post)}
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
         'gap-3.5 px-4 py-4.5 @md:px-5 @md:py-5.5 @lg:gap-4 @lg:px-5.5 @lg:py-6 @3xl:gap-5',

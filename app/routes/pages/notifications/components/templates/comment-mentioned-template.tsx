@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 
 import type { SafeNotification } from '~/common/types/data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { getPostPath } from '~/lib/utils';
 import { NotificationUserAvatar } from '~/routes/layouts/components/side-bar/notification/components/notification-avatars';
 import NotificationMentionedText from '~/routes/layouts/components/side-bar/notification/components/notification-mentioned-text';
 import NotificationTimeAgo from '~/routes/layouts/components/side-bar/notification/components/notification-time-ago';
@@ -19,7 +20,7 @@ export default function CommentMentionedTemplate({ notification, language }: Pro
 
   const navigate = useNavigate();
   const handleClick = () => {
-    navigate(`/posts/${templateData.post.id}`);
+    navigate(getPostPath(notification.post as any));
   };
 
   return (
