@@ -13,7 +13,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn } from '~/lib/utils';
+import { cn, getPostPath } from '~/lib/utils';
 
 interface Props {
   post: SafePost;
@@ -55,7 +55,7 @@ export default function PostShare({ post, size = 'sm' }: Props) {
           onClick={(e) => {
             e.stopPropagation();
             const { protocol, host } = window.location;
-            copy(`${protocol}//${host}/posts/${post.id}`);
+            copy(`${protocol}//${host}${getPostPath(post)}`);
           }}
         >
           <FiPaperclip />
