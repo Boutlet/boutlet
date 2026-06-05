@@ -100,7 +100,7 @@ export default function ChannelMemberMore({
               }}
             >
               <IoShieldOutline />
-              {t.memberMore.changeRole.menu}
+              {t.members.memberMore.changeRole.menu}
             </DropdownMenuItem>
           )}
           {member.status !== 'BANNED' && <DropdownMenuSeparator className="my-2" />}
@@ -113,7 +113,7 @@ export default function ChannelMemberMore({
               }}
             >
               <CiLogout className="text-destructive" />
-              {t.memberMore.removeMember.menu}
+              {t.members.memberMore.removeMember.menu}
             </DropdownMenuItem>
           )}
           {member.status !== 'BANNED' && (
@@ -125,7 +125,7 @@ export default function ChannelMemberMore({
               }}
             >
               <BsBan className="text-destructive" />
-              {t.memberMore.banMember.menu}
+              {t.members.memberMore.banMember.menu}
             </DropdownMenuItem>
           )}
           {member.status === 'BANNED' && (
@@ -137,7 +137,7 @@ export default function ChannelMemberMore({
               }}
             >
               <IoShieldOutline />
-              {t.memberMore.unbanMember.menu}
+              {t.members.memberMore.unbanMember.menu}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

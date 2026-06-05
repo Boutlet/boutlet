@@ -52,7 +52,7 @@ export default function ChannelMemberBanAlert({
         onMemberBan(member);
         onOpenChange(false);
         toast.add({
-          title: interpolate(t.memberMore.banMember.success, {
+          title: interpolate(t.members.memberMore.banMember.success, {
             memberName: member.user.displayName,
           }),
           type: 'success',
@@ -72,13 +72,13 @@ export default function ChannelMemberBanAlert({
       <AlertDialogContent className="space-y-4">
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {interpolate(t.memberMore.banMember.title, {
+            {interpolate(t.members.memberMore.banMember.title, {
               memberName: member.user.displayName,
             })}
           </AlertDialogTitle>
           <AlertDialogDescription>
             <p className="text-sm text-muted-foreground">
-              {t.memberMore.banMember.description}
+              {t.members.memberMore.banMember.description}
             </p>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -109,7 +109,7 @@ export default function ChannelMemberBanAlert({
             disabled={isFetching}
           >
             {isFetching && <Loader className="animate-spin" />}
-            {t.memberMore.banMember.action}
+            {t.members.memberMore.banMember.action}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

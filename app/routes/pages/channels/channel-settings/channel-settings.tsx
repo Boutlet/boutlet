@@ -1,16 +1,155 @@
-import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
 
-import { channelPostsLoader } from '~/.server/controllers/home/channel-posts.controller';
+import { channelSettingsLoader } from '~/.server/controllers/home/channel.controller';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { useLanguage } from '~/hooks/use-language';
 import { mergeMeta } from '~/lib/meta';
+import { cn } from '~/lib/utils';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
+
+import useChannelSettingsLoaderData from '../hooks/use-channel-settings-loader-data';
+import ChannelSettingsInfo from './components/channel-settings-info';
 
 export const loader = async (args: LoaderFunctionArgs) => {
-  return channelPostsLoader(args);
+  return channelSettingsLoader(args);
 };
 
 export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
-  return mergeMeta({ t: loaderData.t, matches });
+  const mergedMeta = mergeMeta({ t: loaderData.t, matches });
+  const withoutTitle = mergedMeta.filter((d) => !('title' in d));
+  const withoutDescription = withoutTitle.filter(
+    (d) => !('name' in d && d.name === 'description'),
+  );
+  return [
+    ...withoutDescription,
+    {
+      title: loaderData.channel?.name
+        ? `${loaderData.channel.name} | ${loaderData.t.meta.title}`
+        : loaderData.t.meta.title,
+    },
+    {
+      name: 'description',
+      content: loaderData.channel?.description || loaderData.t.meta.description,
+    },
+  ];
 };
 
 export default function ChannelSettingsPage() {
-  return <div>채널 설정</div>;
+  const { t, channel } = useChannelSettingsLoaderData();
+  const [language] = useLanguage();
+
+  const [tab, setTab] = useState<'info' | 'policy' | 'management'>('info');
+
+  // 스크롤 체크
+  const SCROLL_THRESHOLD = 48;
+  const [scrolled, setScrolled] = useState(false);
+  const rootEl = useRootScrollStore((s) => s.rootEl);
+  useEffect(() => {
+    if (!rootEl) return;
+    const handleScroll = () => {
+      const scrollTop = rootEl.scrollTop;
+      setScrolled((prev) => {
+        if (scrollTop > SCROLL_THRESHOLD && !prev) return true;
+        if (scrollTop <= SCROLL_THRESHOLD && prev) return false;
+        return prev;
+      });
+    };
+    handleScroll();
+    rootEl.addEventListener('scroll', handleScroll, { passive: true });
+    return () => rootEl.removeEventListener('scroll', handleScroll);
+  }, [rootEl]);
+
+  const name = (channel.i18n as any)?.name?.[language] || channel.name;
+  const avatarRenderCache = (channel.currentAvatar as any)?.renderCache;
+
+  return (
+    <div className="flex h-full w-full justify-center">
+      <div className="@container relative bottom-5 flex h-full w-full max-w-142 flex-col gap-4">
+        {/* 채널 헤더 - 아바타와 이름 */}
+        <div className="flex items-center gap-2">
+          <Link to={`/channels/${encodeURIComponent(channel.slug)}`}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  name.substring(0, 2)
+                )
+              }
+              className="size-6.5 rounded-md"
+            />
+          </Link>
+          <div className="flex min-w-0 shrink gap-4 truncate">
+            <p className="text-base leading-none font-medium tracking-tight whitespace-nowrap text-foreground/90 @sm:tracking-normal">
+              {name}
+            </p>
+            <p className="text-base leading-none text-muted-foreground/90">
+              {t.settings.subject}
+            </p>
+          </div>
+        </div>
+
+        <Tabs
+          defaultValue="info"
+          value={tab}
+          onValueChange={setTab}
+          variant="capsule-underline"
+          className="gap-0"
+        >
+          {/* 채널 헤더 */}
+          <div
+            className={cn(
+              'sticky top-0 z-10 bg-background-home pt-3.5 transition-shadow duration-75',
+              { 'border-b': scrolled },
+            )}
+          >
+            {/* 총 멤버, 검색, 정렬 */}
+            <TabsList
+              className={cn('z-10 w-full')}
+              indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
+            >
+              <TabsTrigger
+                value="info"
+                className="min-h-8 text-sm tracking-tight data-active:text-primary/80 @6xl:text-base @6xl:tracking-normal"
+              >
+                채널 정보
+              </TabsTrigger>
+              <TabsTrigger
+                value="policy"
+                className="min-h-8 text-sm tracking-tight data-active:text-primary/80 @6xl:text-base @6xl:tracking-normal"
+              >
+                권한 설정
+              </TabsTrigger>
+              <TabsTrigger
+                value="management"
+                className="min-h-8 text-sm tracking-tight data-active:text-primary/80 @6xl:text-base @6xl:tracking-normal"
+              >
+                관리
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          {/* 상세정보 탭 내용 */}
+          <SmoothFadeIn offsetX={0} replayKey={tab}>
+            <TabsContent value="info" className="h-500 pb-8" keepMounted>
+              <ChannelSettingsInfo />
+            </TabsContent>
+            <TabsContent value="policy" className="h-500 pb-8" keepMounted>
+              권한 설정
+            </TabsContent>
+            <TabsContent value="management" className="h-500 pb-8" keepMounted>
+              관리
+            </TabsContent>
+          </SmoothFadeIn>
+        </Tabs>
+      </div>
+    </div>
+  );
 }

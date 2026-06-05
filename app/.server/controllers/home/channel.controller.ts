@@ -29,3 +29,13 @@ export const channelMembersLoader = async ({ request, params }: LoaderFunctionAr
   }).then((data) => toSafeJson(data));
   return { t, channel, members };
 };
+
+export const channelSettingsLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const { channelSlug } = params;
+  const [t, userId] = await Promise.all([
+    localize(request, 'channel'),
+    userIdFromSession(request),
+  ]);
+  const channel = await findChannelBySlug(channelSlug, userId);
+  return { t, channel };
+};

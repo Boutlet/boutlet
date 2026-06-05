@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
+import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
 
 import { channelMembersLoader } from '~/.server/controllers/home/channel.controller';
 import { OrderBy } from '~/common/constants';
@@ -199,19 +199,20 @@ export default function ChannelMembersPage() {
   const avatarRenderCache = (channel.currentAvatar as any)?.renderCache;
   const totalMessage = useMemo(() => {
     if (members === null || isLoading || total === null || total === 0) return null;
-    if (queries.keyword) return interpolate(t.total.results, { count: toComma(total) });
+    if (queries.keyword)
+      return interpolate(t.members.total.results, { count: toComma(total) });
     if (queries.status === 'PENDING')
-      return interpolate(t.total.pending, { count: toComma(total) });
+      return interpolate(t.members.total.pending, { count: toComma(total) });
     if (queries.status === 'BANNED')
-      return interpolate(t.total.banned, { count: toComma(total) });
-    return interpolate(t.total.total, { count: toComma(total) });
+      return interpolate(t.members.total.banned, { count: toComma(total) });
+    return interpolate(t.members.total.total, { count: toComma(total) });
   }, [t, members, total, isLoading, queries.keyword, queries.status]);
   const emptyMessage = useMemo(() => {
     if (members?.length !== 0 || isLoading) return null;
-    if (queries.keyword) return t.empty.noResults;
-    if (queries.status === 'PENDING') return t.empty.noPendingMembers;
-    if (queries.status === 'BANNED') return t.empty.noBannedMembers;
-    return t.empty.noMembers;
+    if (queries.keyword) return t.members.empty.noResults;
+    if (queries.status === 'PENDING') return t.members.empty.noPendingMembers;
+    if (queries.status === 'BANNED') return t.members.empty.noBannedMembers;
+    return t.members.empty.noMembers;
   }, [t, members, isLoading, queries.keyword, queries.status]);
 
   return (
@@ -219,24 +220,29 @@ export default function ChannelMembersPage() {
       <div className="@container relative bottom-5 flex h-full w-full max-w-142 flex-col gap-4">
         {/* 채널 헤더 - 아바타와 이름 */}
         <div className="flex items-center gap-2">
-          <Avatar
-            src={
-              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
-            }
-            fallback={
-              avatarRenderCache?.original?.blurhash ? (
-                <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-              ) : (
-                name.substring(0, 2)
-              )
-            }
-            className="size-6.5 rounded-md"
-          />
+          <Link to={`/channels/${encodeURIComponent(channel.slug)}`}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  name.substring(0, 2)
+                )
+              }
+              className="size-6.5 rounded-md"
+            />
+          </Link>
           <div className="flex min-w-0 shrink gap-4 truncate">
             <p className="text-base leading-none font-medium tracking-tight whitespace-nowrap text-foreground/90 @sm:tracking-normal">
               {name}
             </p>
-            <p className="text-base leading-none text-muted-foreground/90">{t.subject}</p>
+            <p className="text-base leading-none text-muted-foreground/90">
+              {t.members.subject}
+            </p>
           </div>
         </div>
 
@@ -254,7 +260,7 @@ export default function ChannelMembersPage() {
             <SearchInput
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={t.searchPlaceholder}
+              placeholder={t.members.searchPlaceholder}
               className={cn({
                 'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
                   scrolled,

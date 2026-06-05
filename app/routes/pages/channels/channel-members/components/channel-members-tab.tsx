@@ -66,7 +66,7 @@ export default function ChannelMembersTab({ className }: Props) {
           disabled={value[0] === option.value}
         >
           <span className="text-[13px] leading-3.25 font-medium tracking-tight text-accent-foreground/50 [[data-pressed]>&]:text-accent-foreground">
-            {t.tabs[option.value]}
+            {t.members.tabs[option.value]}
           </span>
         </ToggleGroupItem>
       ))}

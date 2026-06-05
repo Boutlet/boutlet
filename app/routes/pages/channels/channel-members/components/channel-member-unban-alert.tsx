@@ -52,7 +52,7 @@ export default function ChannelMemberUnbanAlert({
         onMemberUnban(member);
         onOpenChange(false);
         toast.add({
-          title: interpolate(t.memberMore.unbanMember.success, {
+          title: interpolate(t.members.memberMore.unbanMember.success, {
             memberName: member.user.displayName,
           }),
           type: 'success',
@@ -72,13 +72,13 @@ export default function ChannelMemberUnbanAlert({
       <AlertDialogContent className="space-y-4">
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {interpolate(t.memberMore.unbanMember.title, {
+            {interpolate(t.members.memberMore.unbanMember.title, {
               memberName: member.user.displayName,
             })}
           </AlertDialogTitle>
           <AlertDialogDescription>
             <p className="text-sm text-muted-foreground">
-              {t.memberMore.unbanMember.description}
+              {t.members.memberMore.unbanMember.description}
             </p>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -109,7 +109,7 @@ export default function ChannelMemberUnbanAlert({
             disabled={isFetching}
           >
             {isFetching && <Loader className="animate-spin" />}
-            {t.memberMore.unbanMember.action}
+            {t.members.memberMore.unbanMember.action}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

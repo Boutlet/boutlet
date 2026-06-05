@@ -52,7 +52,7 @@ export default function ChannelMemberRemoveAlert({
         onMemberRemove(member);
         onOpenChange(false);
         toast.add({
-          title: interpolate(t.memberMore.removeMember.success, {
+          title: interpolate(t.members.memberMore.removeMember.success, {
             memberName: member.user.displayName,
           }),
           type: 'success',
@@ -72,13 +72,13 @@ export default function ChannelMemberRemoveAlert({
       <AlertDialogContent className="space-y-4">
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {interpolate(t.memberMore.removeMember.title, {
+            {interpolate(t.members.memberMore.removeMember.title, {
               memberName: member.user.displayName,
             })}
           </AlertDialogTitle>
           <AlertDialogDescription>
             <p className="text-sm text-muted-foreground">
-              {t.memberMore.removeMember.description}
+              {t.members.memberMore.removeMember.description}
             </p>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -109,7 +109,7 @@ export default function ChannelMemberRemoveAlert({
             disabled={isFetching}
           >
             {isFetching && <Loader className="animate-spin" />}
-            {t.memberMore.removeMember.action}
+            {t.members.memberMore.removeMember.action}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
