@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import FillBookmark from '~/components/motion/icons/fill-bookmark';
 import AddSquare from '~/components/svg/add-square.svg?react';
@@ -22,7 +22,6 @@ export default memo(function SideMenu() {
   const { t } = useRootLoaderData();
   const { channelSlug } = useFeedLoaderData();
 
-  const navigate = useNavigate();
   const location = useLocation();
   const isFeedPage = location.pathname === '/';
   const isNotificationsPage = location.pathname === '/notifications';
@@ -51,15 +50,12 @@ export default memo(function SideMenu() {
 
   const handleClickFeed = () => {
     saveListScrollBeforeLeave();
-    navigate('/');
   };
   const handleClickNotifications = () => {
     saveListScrollBeforeLeave();
-    navigate('/notifications');
   };
   const handleClickBookmarks = () => {
     saveListScrollBeforeLeave();
-    navigate('/bookmarks');
   };
   const handleClickWritePost = () => {
     setWritePostOpen(true);
@@ -78,34 +74,40 @@ export default memo(function SideMenu() {
     >
       {/* 사이드 메뉴 */}
       <nav className="flex w-full flex-col" onMouseLeave={handleLeave}>
-        <SideMenuItem
-          id="feed"
-          label={t.sideMenu.feed}
-          hovered={hoverMenu === 'feed'}
-          active={isFeedPage}
-          icon={<FeedThin className="size-4.5" />}
-          onClick={handleClickFeed}
-          onHover={handleHover}
-        />
-        <SideMenuItem
-          id="notifications"
-          label={t.sideMenu.notifications}
-          hovered={hoverMenu === 'notifications'}
-          active={isNotificationsPage}
-          icon={<Bell className="size-4.5" />}
-          iconHighlighted={unreadNotificationsCount > 0}
-          onClick={handleClickNotifications}
-          onHover={handleHover}
-        />
-        <SideMenuItem
-          id="bookmarks"
-          label={t.sideMenu.bookmarks}
-          hovered={hoverMenu === 'bookmarks'}
-          active={isBookmarksPage}
-          icon={<FillBookmark isFilled={false} className="size-4.5" />}
-          onClick={handleClickBookmarks}
-          onHover={handleHover}
-        />
+        <Link to="/">
+          <SideMenuItem
+            id="feed"
+            label={t.sideMenu.feed}
+            hovered={hoverMenu === 'feed'}
+            active={isFeedPage}
+            icon={<FeedThin className="size-4.5" />}
+            onClick={handleClickFeed}
+            onHover={handleHover}
+          />
+        </Link>
+        <Link to="/notifications">
+          <SideMenuItem
+            id="notifications"
+            label={t.sideMenu.notifications}
+            hovered={hoverMenu === 'notifications'}
+            active={isNotificationsPage}
+            icon={<Bell className="size-4.5" />}
+            iconHighlighted={unreadNotificationsCount > 0}
+            onClick={handleClickNotifications}
+            onHover={handleHover}
+          />
+        </Link>
+        <Link to="/bookmarks">
+          <SideMenuItem
+            id="bookmarks"
+            label={t.sideMenu.bookmarks}
+            hovered={hoverMenu === 'bookmarks'}
+            active={isBookmarksPage}
+            icon={<FillBookmark isFilled={false} className="size-4.5" />}
+            onClick={handleClickBookmarks}
+            onHover={handleHover}
+          />
+        </Link>
         <SideMenuItem
           id="write-post"
           label={t.sideMenu.writePost}
