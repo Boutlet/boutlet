@@ -16,6 +16,7 @@ import useNotifications from '~/hooks/use-notifications/use-notifications';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
+import { buildDefaultJsonLd, buildPostArticleJsonLd } from '~/lib/seo/json-ld';
 import { cn, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
@@ -109,7 +110,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 export default function FeedLayout() {
-  const { channelSlug } = useFeedLoaderData();
+  const { channelSlug, postDetails } = useFeedLoaderData();
   const {
     writePostOpen,
     setWritePostOpen,
@@ -198,6 +199,15 @@ export default function FeedLayout() {
 
   const isDesktop = useDesktopQuery();
 
+  const jsonLd =
+    postDetails && postDetails.post
+      ? buildPostArticleJsonLd({
+          post: postDetails.post,
+          lang: postDetails.post.lang,
+          publisherName: 'Boutlet',
+        })
+      : buildDefaultJsonLd();
+
   // 언마운트시 Feed Store 초기화
   useEffect(() => {
     return () => {
@@ -206,122 +216,132 @@ export default function FeedLayout() {
   }, []);
 
   return (
-    <div className="bg-background-home">
-      <HeaderFeed />
-      <div
-        className={cn(
-          'relative mx-auto flex min-h-[calc(100dvh-var(--header-m-h))] w-full max-w-8xl t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))]',
-        )}
-      >
-        {/* 좌측 메뉴 */}
-        <SideMenu />
+    <>
+      <script
+        id="boutlet-json-ld"
+        data-json-ld="boutlet"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd),
+        }}
+      />
+      <div className="bg-background-home">
+        <HeaderFeed />
+        <div
+          className={cn(
+            'relative mx-auto flex min-h-[calc(100dvh-var(--header-m-h))] w-full max-w-8xl t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))]',
+          )}
+        >
+          {/* 좌측 메뉴 */}
+          <SideMenu />
 
-        <main className="hidden max-w-dvw grow pb-20 d:z-2 d:block d:pb-0">
-          <SmoothFadeIn
-            offsetX={0}
-            replayKey={replayKey}
-            opacityDuration={post?.id ? 0.05 : 0.17}
-            filterDuration={post?.id ? 0.07 : 0.19}
-            moveDuration={post?.id ? 0.07 : 0.19}
-            className="h-full w-full"
+          <main className="hidden max-w-dvw grow pb-20 d:z-2 d:block d:pb-0">
+            <SmoothFadeIn
+              offsetX={0}
+              replayKey={replayKey}
+              opacityDuration={post?.id ? 0.05 : 0.17}
+              filterDuration={post?.id ? 0.07 : 0.19}
+              moveDuration={post?.id ? 0.07 : 0.19}
+              className="h-full w-full"
+            >
+              <Outlet />
+            </SmoothFadeIn>
+          </main>
+
+          {/* 우측 패널 */}
+          <SidePanels />
+
+          {/* 모바일인 경우 모바일바 노출 */}
+          {!isDesktop && <MobileBar tab={tab} onTabChange={toggleTabChange} />}
+
+          {/* 코멘트 다이얼로그 */}
+          <PostCommentsDialog
+            open={commentDialogOpen}
+            onOpenChange={setCommentDialogOpen}
+            post={selectedPost}
+            filesById={filesById}
+            codeHtmlsById={codeHtmlsByPostId[selectedPost?.id || ''] || {}}
+            paywallsByKey={paywallsByPostId[selectedPost?.id || ''] || {}}
+            lockedPaywallsByKey={lockedPaywallsByPostId[selectedPost?.id || ''] || {}}
+            onImageClick={handleImageClick}
+            onRefreshFile={refreshFile}
+          />
+
+          {/* 포스트 !작성! 다이얼로그 */}
+          <PostEditorDialog
+            open={writePostOpen}
+            onOpenChange={setWritePostOpen}
+            className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
           >
-            <Outlet />
-          </SmoothFadeIn>
-        </main>
+            <PostEditor
+              className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
+              initialValue={writeEditorInitialValue}
+              autoSave
+              onSaved={(data) => {
+                postDraft.setDraft(data.draft);
+                postDraft.setFilesById(data.filesById);
+                postDraft.setPaywallsByKey(data.paywallsByKey);
+                postDraft.setAttachments(data.attachments);
+              }}
+              onDelete={() => {
+                postDraft.setDraft(null);
+                postDraft.setFilesById({});
+                postDraft.setPaywallsByKey({});
+                postDraft.setAttachments([]);
+              }}
+              onPublish={() => {
+                postDraft.setDraft(null);
+                postDraft.setFilesById({});
+                postDraft.setPaywallsByKey({});
+                postDraft.setAttachments([]);
+                setWritePostOpen(false);
+              }}
+              onClose={() => setWritePostOpen(false)}
+            />
+          </PostEditorDialog>
 
-        {/* 우측 패널 */}
-        <SidePanels />
+          {/* 포스트 ?수정? 다이얼로그 */}
+          <PostEditorDialog
+            open={editPostOpen}
+            className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
+          >
+            <PostEditor
+              className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
+              initialValue={editEditorInitialValue}
+              autoSave={false}
+              editMode={true}
+              onSaved={() => {
+                setEditPostData(null);
+                setEditPostOpen(false);
+              }}
+              onClose={() => {
+                setEditPostData(null);
+                setEditPostOpen(false);
+              }}
+            />
+          </PostEditorDialog>
 
-        {/* 모바일인 경우 모바일바 노출 */}
-        {!isDesktop && <MobileBar tab={tab} onTabChange={toggleTabChange} />}
-
-        {/* 코멘트 다이얼로그 */}
-        <PostCommentsDialog
-          open={commentDialogOpen}
-          onOpenChange={setCommentDialogOpen}
-          post={selectedPost}
-          filesById={filesById}
-          codeHtmlsById={codeHtmlsByPostId[selectedPost?.id || ''] || {}}
-          paywallsByKey={paywallsByPostId[selectedPost?.id || ''] || {}}
-          lockedPaywallsByKey={lockedPaywallsByPostId[selectedPost?.id || ''] || {}}
-          onImageClick={handleImageClick}
-          onRefreshFile={refreshFile}
-        />
-
-        {/* 포스트 !작성! 다이얼로그 */}
-        <PostEditorDialog
-          open={writePostOpen}
-          onOpenChange={setWritePostOpen}
-          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
-        >
-          <PostEditor
-            className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            initialValue={writeEditorInitialValue}
-            autoSave
-            onSaved={(data) => {
-              postDraft.setDraft(data.draft);
-              postDraft.setFilesById(data.filesById);
-              postDraft.setPaywallsByKey(data.paywallsByKey);
-              postDraft.setAttachments(data.attachments);
-            }}
-            onDelete={() => {
-              postDraft.setDraft(null);
-              postDraft.setFilesById({});
-              postDraft.setPaywallsByKey({});
-              postDraft.setAttachments([]);
-            }}
-            onPublish={() => {
-              postDraft.setDraft(null);
-              postDraft.setFilesById({});
-              postDraft.setPaywallsByKey({});
-              postDraft.setAttachments([]);
-              setWritePostOpen(false);
-            }}
-            onClose={() => setWritePostOpen(false)}
+          {/* 채널 다이얼로그 */}
+          <ChannelDialog
+            open={channelOpen}
+            onOpenChange={setChannelOpen}
+            type="side-menu"
           />
-        </PostEditorDialog>
 
-        {/* 포스트 ?수정? 다이얼로그 */}
-        <PostEditorDialog
-          open={editPostOpen}
-          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
-        >
-          <PostEditor
-            className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            initialValue={editEditorInitialValue}
-            autoSave={false}
-            editMode={true}
-            onSaved={() => {
-              setEditPostData(null);
-              setEditPostOpen(false);
-            }}
-            onClose={() => {
-              setEditPostData(null);
-              setEditPostOpen(false);
-            }}
+          {/* 이미지 풀스크린 */}
+          <ImageFullscreen
+            open={fullscreen}
+            onOpenChange={setFullscreen}
+            src={fullscreenSrc || ''}
+            refreshUrl={handleRefreshFullscreenUrl}
           />
-        </PostEditorDialog>
 
-        {/* 채널 다이얼로그 */}
-        <ChannelDialog
-          open={channelOpen}
-          onOpenChange={setChannelOpen}
-          type="side-menu"
-        />
-
-        {/* 이미지 풀스크린 */}
-        <ImageFullscreen
-          open={fullscreen}
-          onOpenChange={setFullscreen}
-          src={fullscreenSrc || ''}
-          refreshUrl={handleRefreshFullscreenUrl}
-        />
-
-        {/* 로그인/회원가입 다이얼로그 */}
-        <UserFormDialog open={loginOpen} onOpenChange={setLoginOpen}>
-          <LoginForm />
-        </UserFormDialog>
+          {/* 로그인/회원가입 다이얼로그 */}
+          <UserFormDialog open={loginOpen} onOpenChange={setLoginOpen}>
+            <LoginForm />
+          </UserFormDialog>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

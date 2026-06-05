@@ -12,6 +12,7 @@ import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useStream from '~/hooks/use-stream/use-stream';
+import { buildDefaultJsonLd } from '~/lib/seo/json-ld';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
@@ -158,6 +159,8 @@ export default function DefaultLayout() {
     return null;
   }, [editPostData]);
 
+  const jsonLd = buildDefaultJsonLd();
+
   // 언마운트시 Feed Store 초기화
   useEffect(() => {
     return () => {
@@ -167,6 +170,14 @@ export default function DefaultLayout() {
 
   return (
     <>
+      <script
+        id="boutlet-json-ld"
+        data-json-ld="boutlet"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd),
+        }}
+      />
       <Header />
       <div
         ref={containerRef}
