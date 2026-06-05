@@ -85,3 +85,13 @@ export function buildPostArticleJsonLd({
     },
   };
 }
+
+export function buildDefaultJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Boutlet',
+    alternateName: '바울렛',
+    url: BOUTLET_SITE_ORIGIN,
+  };
+}
