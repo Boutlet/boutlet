@@ -1,6 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { CgProfile } from 'react-icons/cg';
+import { Link } from 'react-router';
 
 import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -19,8 +20,8 @@ import type {
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 import PostActions from '../side-bar/feed/components/feed-posts/components/post-actions/post-actions';
-import PostChannel from '../side-bar/feed/components/feed-posts/components/post-actions/post-channel';
 import PostMore from '../side-bar/feed/components/feed-posts/components/post-actions/post-more';
+import PostChannel from './post-channel';
 
 interface Props {
   post: SafePost;
@@ -119,7 +120,9 @@ export default function PostItem({
         {/* 추가 메뉴 */}
         <div className="flex items-center gap-0.5">
           {showChannel && post.channel && (
-            <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
+            <Link to={`/channels/${post.channel.slug}`}>
+              <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
+            </Link>
           )}
           <PostMore post={post} className="shrink-0" />
         </div>

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
+import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
-import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import {
   useFeedNewPostsScrollClear,
   useFeedPendingScrollAdjust,
@@ -13,6 +12,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { mergeMeta } from '~/lib/meta';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
+import { getPostPath } from '~/lib/utils';
 import NewPostsButton from '~/routes/layouts/components/feed/new-posts-button';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
@@ -54,16 +54,13 @@ export default function HomePage() {
   const { handleCommentOpen } = useSideMenuStore();
 
   // 포스트 클릭 (상세 페이지로)
-  const navigate = useNavigate();
-  const handleClick = (post: SafePost) => {
+  const handleClick = () => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
-    navigate(`/posts/${post.id}`);
   };
-  const handleChannelClick = (channel: ChannelPreview) => {
+  const handleChannelClick = () => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
-    navigate(`/channels/${channel.slug}`);
   };
 
   // 글로벌 맵 머지
@@ -160,20 +157,21 @@ export default function HomePage() {
         </div>
         <div className="flex h-full w-full flex-col gap-8 px-1 pt-4 t:pt-5 d:pt-6">
           {posts?.map((post) => (
-            <PostItem
-              key={post.id}
-              post={post}
-              filesById={filesById}
-              codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-              paywallsByKey={paywallsByPostId[post.id] || {}}
-              lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-              onClick={handleClick}
-              onChannelClick={handleChannelClick}
-              onCommentClick={handleCommentOpen}
-              onImageClick={handleImageClick}
-              onRefreshFile={refreshFile}
-              showChannel={true}
-            />
+            <Link key={post.id} to={getPostPath(post)}>
+              <PostItem
+                post={post}
+                filesById={filesById}
+                codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+                paywallsByKey={paywallsByPostId[post.id] || {}}
+                lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                onClick={handleClick}
+                onChannelClick={handleChannelClick}
+                onCommentClick={handleCommentOpen}
+                onImageClick={handleImageClick}
+                onRefreshFile={refreshFile}
+                showChannel={true}
+              />
+            </Link>
           ))}
           {(!posts || isLoading) && <PostSkeleton />}
           {posts?.length === 0 && (

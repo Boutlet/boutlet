@@ -4,6 +4,7 @@ import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 import { MENTION_MARKUP_RE } from '~/common/regex';
+import type { SafePost } from '~/common/types/data.types';
 import type { ToJson, ToSafeJson } from '~/common/types/serialize.types';
 
 export function cn(...inputs: ClassValue[]) {
@@ -353,3 +354,24 @@ export function isSafariBrowser() {
   const isChrome = /Chrome|CriOS|Edg|EdgiOS|Firefox|FxiOS|SamsungBrowser/i.test(ua);
   return isSafari && !isChrome;
 }
+
+// * 포스트 제목 슬러그 생성
+export const createPostTitleSlug = (title: string) => {
+  return title
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 100);
+};
+
+// * 포스트 경로 생성
+export const getPostPath = (post: SafePost) => {
+  const titleSlug = post.title
+    ? createPostTitleSlug(post.i18n?.title?.en ?? post.title)
+    : null;
+  return `/@${post.author.handle}/posts/${post.id}${
+    titleSlug ? `/${encodeURIComponent(titleSlug)}` : ''
+  }`;
+};
