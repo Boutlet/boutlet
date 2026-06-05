@@ -15,5 +15,12 @@ export const mergeMeta = ({ t, matches }: MergeMetaArgs) => {
     ...withoutDescription,
     { title: t.meta.title },
     { name: 'description', content: t.meta.description },
+    { property: 'og:type', content: 'website' },
+    { property: 'og:title', content: t.meta.title },
+    { property: 'og:description', content: t.meta.description },
+    {
+      property: 'og:image',
+      content: 'https://www.boutlet.io/images/medium/logo-thumbnail.png',
+    },
   ];
 };

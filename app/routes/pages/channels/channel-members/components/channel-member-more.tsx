@@ -1,4 +1,3 @@
-import { ChannelMemberStatus } from '@prisma/client';
 import { useState } from 'react';
 import { BsBan } from 'react-icons/bs';
 import { CiLogout } from 'react-icons/ci';
@@ -92,7 +91,7 @@ export default function ChannelMemberMore({
           )}
         />
         <DropdownMenuContent side="bottom" className="min-w-40">
-          {member.status !== ChannelMemberStatus.BANNED && (
+          {member.status !== 'BANNED' && (
             <DropdownMenuItem
               className="gap-2.5"
               onClick={(e) => {
@@ -104,10 +103,8 @@ export default function ChannelMemberMore({
               {t.memberMore.changeRole.menu}
             </DropdownMenuItem>
           )}
-          {member.status !== ChannelMemberStatus.BANNED && (
-            <DropdownMenuSeparator className="my-2" />
-          )}
-          {member.status !== ChannelMemberStatus.BANNED && (
+          {member.status !== 'BANNED' && <DropdownMenuSeparator className="my-2" />}
+          {member.status !== 'BANNED' && (
             <DropdownMenuItem
               className="gap-2.5 text-destructive hover:text-destructive!"
               onClick={(e) => {
@@ -119,7 +116,7 @@ export default function ChannelMemberMore({
               {t.memberMore.removeMember.menu}
             </DropdownMenuItem>
           )}
-          {member.status !== ChannelMemberStatus.BANNED && (
+          {member.status !== 'BANNED' && (
             <DropdownMenuItem
               className="gap-2.5 text-destructive hover:text-destructive!"
               onClick={(e) => {
@@ -131,7 +128,7 @@ export default function ChannelMemberMore({
               {t.memberMore.banMember.menu}
             </DropdownMenuItem>
           )}
-          {member.status === ChannelMemberStatus.BANNED && (
+          {member.status === 'BANNED' && (
             <DropdownMenuItem
               className="gap-2.5"
               onClick={(e) => {

@@ -1,4 +1,3 @@
-import { ChannelMemberStatus } from '@prisma/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 
@@ -198,17 +197,17 @@ export default function ChannelMembersPage() {
   const totalMessage = useMemo(() => {
     if (members === null || isLoading || total === null || total === 0) return null;
     if (queries.keyword) return interpolate(t.total.results, { count: toComma(total) });
-    if (queries.status === ChannelMemberStatus.PENDING)
+    if (queries.status === 'PENDING')
       return interpolate(t.total.pending, { count: toComma(total) });
-    if (queries.status === ChannelMemberStatus.BANNED)
+    if (queries.status === 'BANNED')
       return interpolate(t.total.banned, { count: toComma(total) });
     return interpolate(t.total.total, { count: toComma(total) });
   }, [t, members, total, isLoading, queries.keyword, queries.status]);
   const emptyMessage = useMemo(() => {
     if (members?.length !== 0 || isLoading) return null;
     if (queries.keyword) return t.empty.noResults;
-    if (queries.status === ChannelMemberStatus.PENDING) return t.empty.noPendingMembers;
-    if (queries.status === ChannelMemberStatus.BANNED) return t.empty.noBannedMembers;
+    if (queries.status === 'PENDING') return t.empty.noPendingMembers;
+    if (queries.status === 'BANNED') return t.empty.noBannedMembers;
     return t.empty.noMembers;
   }, [t, members, isLoading, queries.keyword, queries.status]);
 
