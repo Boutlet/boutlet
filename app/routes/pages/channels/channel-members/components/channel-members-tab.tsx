@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import useQueries from '~/hooks/use-queries';
 
+import useChannelMembersLoaderData from '../../hooks/use-channel-members-loader-data';
 import { CHANNEL_MEMBERS_TABS } from '../data/channel-members-tabs';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function ChannelMembersTab({ className }: Props) {
+  const { t } = useChannelMembersLoaderData();
   const [queries, setQueries] = useQueries<{
     status?: string;
   }>();
@@ -64,7 +66,7 @@ export default function ChannelMembersTab({ className }: Props) {
           disabled={value[0] === option.value}
         >
           <span className="text-[13px] leading-3.25 font-medium tracking-tight text-accent-foreground/50 [[data-pressed]>&]:text-accent-foreground">
-            {option.label}
+            {t.tabs[option.value]}
           </span>
         </ToggleGroupItem>
       ))}
