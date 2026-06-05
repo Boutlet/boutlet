@@ -94,6 +94,25 @@ export async function channelMemberUnban(channelId: string, memberId: string) {
   return response;
 }
 
+export async function channelMemberChangeRole(
+  channelId: string,
+  memberId: string,
+  role: ChannelMemberRole,
+) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members/${memberId}/role`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ role }),
+    },
+  );
+  return response;
+}
+
 interface ChannelMembersListArgs {
   channelId?: string;
   memberId?: string;

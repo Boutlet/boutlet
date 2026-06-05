@@ -184,6 +184,14 @@ export default function ChannelMembersPage() {
     setTotal((prev) => (prev ? prev - 1 : null));
   };
 
+  // * 멤버 낙관적 권한 변경
+  const handleChangeRole = (member: ChannelMemberDetails) => {
+    setMembers(
+      (prev) =>
+        prev?.map((m) => (m.id === member.id ? { ...m, role: member.role } : m)) ?? null,
+    );
+  };
+
   const name = (channel.i18n as any)?.name?.[language] || channel.name;
   const avatarRenderCache = (channel.currentAvatar as any)?.renderCache;
   const totalMessage = useMemo(() => {
@@ -265,6 +273,7 @@ export default function ChannelMembersPage() {
               onMemberRemove={handleRemoveMember}
               onMemberBan={handleBanMember}
               onMemberUnban={handleUnbanMember}
+              onMemberChangeRole={handleChangeRole}
             />
           ))}
           {(!members || isLoading) && <ChannelMemberSkeleton />}
@@ -284,8 +293,9 @@ export default function ChannelMembersPage() {
 
 function ChannelMemberSkeleton() {
   return (
-    <div className="my-2 flex p-5">
-      <Skeleton className="h-4 w-1/3 rounded" />
+    <div className="mt-10 flex h-[68px] items-center gap-2.5 px-3 py-4">
+      <Skeleton className="size-10 rounded-xl" />
+      <Skeleton className="size-5 w-1/4 rounded-lg" />
     </div>
   );
 }

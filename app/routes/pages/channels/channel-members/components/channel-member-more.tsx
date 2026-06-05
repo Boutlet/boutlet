@@ -20,6 +20,7 @@ import { cn } from '~/lib/utils';
 import useChannelMembersLoaderData from '../../hooks/use-channel-members-loader-data';
 import ChannelMemberBanAlert from './channel-member-ban-alert';
 import ChannelMemberRemoveAlert from './channel-member-remove-alert';
+import ChannelMemberRoleDialog from './channel-member-role-dialog';
 import ChannelMemberUnbanAlert from './channel-member-unban-alert';
 
 interface Props {
@@ -30,6 +31,7 @@ interface Props {
   onMemberRemove: (member: ChannelMemberDetails) => void;
   onMemberBan: (member: ChannelMemberDetails) => void;
   onMemberUnban: (member: ChannelMemberDetails) => void;
+  onMemberChangeRole: (member: ChannelMemberDetails) => void;
 }
 
 export default function ChannelMemberMore({
@@ -40,9 +42,17 @@ export default function ChannelMemberMore({
   onMemberRemove,
   onMemberBan,
   onMemberUnban,
+  onMemberChangeRole,
 }: Props) {
   const { user } = useRootLoaderData();
   const { t } = useChannelMembersLoaderData();
+
+  // * 권한 변경 다이얼로그
+  const [openRole, setOpenRole] = useState(false);
+  const handleOpenRoleAlert = () => {
+    if (!user) return;
+    setOpenRole(true);
+  };
 
   // * 탈퇴 알림
   const [openLeave, setOpenLeave] = useState(false);
@@ -87,10 +97,11 @@ export default function ChannelMemberMore({
               className="gap-2.5"
               onClick={(e) => {
                 e.stopPropagation();
+                handleOpenRoleAlert();
               }}
             >
               <IoShieldOutline />
-              권한 변경
+              {t.memberMore.changeRole.menu}
             </DropdownMenuItem>
           )}
           {member.status !== ChannelMemberStatus.BANNED && (
@@ -135,6 +146,12 @@ export default function ChannelMemberMore({
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <ChannelMemberRoleDialog
+        open={openRole}
+        onOpenChange={setOpenRole}
+        member={member}
+        onMemberChangeRole={onMemberChangeRole}
+      />
       <ChannelMemberRemoveAlert
         open={openLeave}
         onOpenChange={setOpenLeave}
