@@ -1,4 +1,4 @@
-import { type ChannelMemberRole, ChannelMemberStatus } from '@prisma/client';
+import { type ChannelMemberRole } from '@prisma/client';
 
 import type { SearchTotalResult } from '~/.server/db/prisma/search/search';
 import type { HandledError } from '~/common/types/common.types';
@@ -55,7 +55,7 @@ export async function channelMemberJoinRequestReject(
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: JSON.stringify({ note, status: ChannelMemberStatus.REJECTED }),
+      body: JSON.stringify({ note, status: 'REJECTED' }),
     },
   );
   return response;
