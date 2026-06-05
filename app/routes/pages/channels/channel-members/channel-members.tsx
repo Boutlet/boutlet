@@ -87,8 +87,11 @@ export default function ChannelMembersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
 
-  // 조건 변경 시 스크롤 초기화
+  // 조건 변경 시 초기화
   useEffect(() => {
+    setMembers(null);
+    setCursor(null);
+    setTotal(null);
     const el = useRootScrollStore.getState().getRootEl();
     requestAnimationFrame(() => el?.scrollTo({ top: 0 }));
   }, [queries.keyword, queries.status]);
