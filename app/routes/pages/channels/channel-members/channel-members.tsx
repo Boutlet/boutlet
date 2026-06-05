@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { ChannelMemberStatus } from '@prisma/client';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LoaderFunctionArgs, MetaFunction } from 'react-router';
 
 import { channelMembersLoader } from '~/.server/controllers/home/channel.controller';
@@ -13,7 +14,7 @@ import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import { channelMembersList } from '~/lib/api/channels/channel-members.api';
 import { mergeMeta } from '~/lib/meta';
-import { cn } from '~/lib/utils';
+import { cn, interpolate } from '~/lib/utils';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import useChannelMembersLoaderData from '../hooks/use-channel-members-loader-data';
@@ -45,7 +46,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 };
 
 export default function ChannelMembersPage() {
-  const { channel, members: initialMembers } = useChannelMembersLoaderData();
+  const { t, channel, members: initialMembers } = useChannelMembersLoaderData();
   const [language] = useLanguage();
 
   const [members, setMembers] = useState<ChannelMemberDetails[] | null>(null);
@@ -185,6 +186,22 @@ export default function ChannelMembersPage() {
 
   const name = (channel.i18n as any)?.name?.[language] || channel.name;
   const avatarRenderCache = (channel.currentAvatar as any)?.renderCache;
+  const totalMessage = useMemo(() => {
+    if (members === null || isLoading || total === null || total === 0) return null;
+    if (queries.keyword) return interpolate(t.total.results, { count: total });
+    if (queries.status === ChannelMemberStatus.PENDING)
+      return interpolate(t.total.pending, { count: total });
+    if (queries.status === ChannelMemberStatus.BANNED)
+      return interpolate(t.total.banned, { count: total });
+    return interpolate(t.total.total, { count: total });
+  }, [t, members, total, isLoading, queries.keyword, queries.status]);
+  const emptyMessage = useMemo(() => {
+    if (members?.length !== 0 || isLoading) return null;
+    if (queries.keyword) return t.empty.noResults;
+    if (queries.status === ChannelMemberStatus.PENDING) return t.empty.noPendingMembers;
+    if (queries.status === ChannelMemberStatus.BANNED) return t.empty.noBannedMembers;
+    return t.empty.noMembers;
+  }, [t, members, isLoading, queries.keyword, queries.status]);
 
   return (
     <div className="flex h-full w-full justify-center">
@@ -208,7 +225,7 @@ export default function ChannelMembersPage() {
             <p className="text-base leading-none font-medium tracking-tight whitespace-nowrap text-foreground/90 @sm:tracking-normal">
               {name}
             </p>
-            <p className="text-base leading-none text-muted-foreground/90">멤버 관리</p>
+            <p className="text-base leading-none text-muted-foreground/90">{t.subject}</p>
           </div>
         </div>
 
@@ -226,7 +243,7 @@ export default function ChannelMembersPage() {
             <SearchInput
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="멤버 이름 또는 핸들 아이디로 검색"
+              placeholder={t.searchPlaceholder}
               className={cn({
                 'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
                   scrolled,
@@ -235,8 +252,8 @@ export default function ChannelMembersPage() {
           </div>
         </div>
 
-        {total !== null && (
-          <p className="px-3 pt-1 text-sm text-muted-foreground/90">{total}명</p>
+        {totalMessage && (
+          <p className="px-3 pt-1 text-sm text-muted-foreground/90">{totalMessage}</p>
         )}
 
         {/* 멤버 목록 */}
@@ -253,7 +270,7 @@ export default function ChannelMembersPage() {
           {(!members || isLoading) && <ChannelMemberSkeleton />}
           {members?.length === 0 && !isLoading && (
             <p className="py-10 text-center text-sm text-muted-foreground">
-              검색 결과가 없습니다.
+              {emptyMessage}
             </p>
           )}
           {observerTarget && cursor && (
