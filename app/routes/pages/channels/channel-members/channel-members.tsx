@@ -14,7 +14,7 @@ import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import { channelMembersList } from '~/lib/api/channels/channel-members.api';
 import { mergeMeta } from '~/lib/meta';
-import { cn, interpolate } from '~/lib/utils';
+import { cn, interpolate, toComma } from '~/lib/utils';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import useChannelMembersLoaderData from '../hooks/use-channel-members-loader-data';
@@ -188,12 +188,12 @@ export default function ChannelMembersPage() {
   const avatarRenderCache = (channel.currentAvatar as any)?.renderCache;
   const totalMessage = useMemo(() => {
     if (members === null || isLoading || total === null || total === 0) return null;
-    if (queries.keyword) return interpolate(t.total.results, { count: total });
+    if (queries.keyword) return interpolate(t.total.results, { count: toComma(total) });
     if (queries.status === ChannelMemberStatus.PENDING)
-      return interpolate(t.total.pending, { count: total });
+      return interpolate(t.total.pending, { count: toComma(total) });
     if (queries.status === ChannelMemberStatus.BANNED)
-      return interpolate(t.total.banned, { count: total });
-    return interpolate(t.total.total, { count: total });
+      return interpolate(t.total.banned, { count: toComma(total) });
+    return interpolate(t.total.total, { count: toComma(total) });
   }, [t, members, total, isLoading, queries.keyword, queries.status]);
   const emptyMessage = useMemo(() => {
     if (members?.length !== 0 || isLoading) return null;
@@ -284,7 +284,7 @@ export default function ChannelMembersPage() {
 
 function ChannelMemberSkeleton() {
   return (
-    <div className="flex p-5">
+    <div className="my-2 flex p-5">
       <Skeleton className="h-4 w-1/3 rounded" />
     </div>
   );
