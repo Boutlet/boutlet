@@ -8,6 +8,12 @@ export interface SearchResult<T> {
   items: T[];
 }
 
+export interface SearchTotalResult<T> {
+  total: number;
+  cursor: string | null;
+  items: T[];
+}
+
 export interface SearchOptions<TWhere, TSelect, TInclude> {
   where?: TWhere;
   select?: TSelect;

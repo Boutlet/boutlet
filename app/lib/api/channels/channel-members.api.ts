@@ -1,6 +1,6 @@
 import { type ChannelMemberRole, ChannelMemberStatus } from '@prisma/client';
 
-import type { SearchResult } from '~/.server/db/prisma/search/search';
+import type { SearchTotalResult } from '~/.server/db/prisma/search/search';
 import type { HandledError } from '~/common/types/common.types';
 import type { ChannelMemberData, ChannelMemberDetails } from '~/common/types/data.types';
 import { safeFetch } from '~/lib/fetch';
@@ -61,11 +61,45 @@ export async function channelMemberJoinRequestReject(
   return response;
 }
 
+export async function channelMemberRemove(channelId: string, memberId: string) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members/${memberId}/remove`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
+
+export async function channelMemberBan(channelId: string, memberId: string) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members/${memberId}/ban`,
+    {
+      method: 'POST',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
+
+export async function channelMemberUnban(channelId: string, memberId: string) {
+  const response = await safeFetch<ChannelMemberData, HandledError>(
+    `/api/channels/${channelId}/members/${memberId}/ban`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+    },
+  );
+  return response;
+}
+
 interface ChannelMembersListArgs {
   channelId?: string;
   memberId?: string;
   roles?: ChannelMemberRole[];
-  status?: ChannelMemberStatus;
+  status?: string;
+  keyword?: string;
   orderBy?: string;
   limit?: number;
   cursor?: string | null;
@@ -73,7 +107,7 @@ interface ChannelMembersListArgs {
 
 export async function channelMembersList(args: ChannelMembersListArgs) {
   const query = formatQuery(args);
-  const response = await safeFetch<SearchResult<ChannelMemberDetails>, HandledError>(
+  const response = await safeFetch<SearchTotalResult<ChannelMemberDetails>, HandledError>(
     `/api/channels/${args.channelId}/members?${query}`,
     {
       method: 'GET',

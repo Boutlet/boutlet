@@ -27,7 +27,7 @@ export default function NotificationItem({ notification, observeRef }: Props) {
     <div
       ref={observeRef}
       className={cn(
-        'px-3 py-4.5 @md:px-4 @md:py-5 @lg:px-4.5 @lg:py-5.25 @xl:px-5.25 @xl:py-6 @2xl:px-6.5 @2xl:py-7.5',
+        'rounded px-4 py-4.5 @md:px-4 @md:py-5 @lg:px-4.5 @lg:py-5.25 @xl:px-5.25 @xl:py-6 @2xl:px-6.5 @2xl:py-7.5',
         { 'bg-brand/7': isNew },
         { 'hover:bg-accent/90 dark:hover:bg-accent/40': !isNew },
       )}
