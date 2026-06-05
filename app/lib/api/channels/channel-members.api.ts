@@ -114,7 +114,7 @@ export async function channelMemberChangeRole(
 }
 
 interface ChannelMembersListArgs {
-  channelId?: string;
+  channelId: string;
   memberId?: string;
   roles?: ChannelMemberRole[];
   status?: string;
@@ -125,7 +125,15 @@ interface ChannelMembersListArgs {
 }
 
 export async function channelMembersList(args: ChannelMembersListArgs) {
-  const query = formatQuery(args);
+  const query = formatQuery({
+    memberId: args.memberId,
+    roles: args.roles,
+    status: args.status,
+    keyword: args.keyword,
+    orderBy: args.orderBy,
+    limit: args.limit,
+    cursor: args.cursor,
+  });
   const response = await safeFetch<SearchTotalResult<ChannelMemberDetails>, HandledError>(
     `/api/channels/${args.channelId}/members?${query}`,
     {

@@ -94,7 +94,7 @@ export default function ChannelMembersPage() {
     requestAnimationFrame(() => el?.scrollTo({ top: 0 }));
   }, [queries.keyword, queries.status]);
 
-  // 북마크 포스트 패치
+  // 채널 맴버 패치
   const [isLoading, setIsLoading] = useState(false);
   const fetchMembers = async ({
     keyword,
@@ -108,6 +108,7 @@ export default function ChannelMembersPage() {
     setIsLoading(true);
     try {
       const { ok, data } = await channelMembersList({
+        channelId: channel.id,
         orderBy: OrderBy.DESC,
         limit: 40,
         ...(keyword && { keyword }),
@@ -283,7 +284,7 @@ export default function ChannelMembersPage() {
             </p>
           )}
           {observerTarget && cursor && (
-            <div ref={observerTarget} className="relative bottom-200 h-px w-px" />
+            <div ref={observerTarget} className="relative bottom-10 h-px w-px" />
           )}
         </div>
       </div>
