@@ -16,7 +16,7 @@ import useNotifications from '~/hooks/use-notifications/use-notifications';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
-import { cn } from '~/lib/utils';
+import { cn, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 
@@ -42,20 +42,25 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const { postDetails } = data;
   if (!postDetails || !postDetails.post) return [];
   const { post } = postDetails;
+  const description = post.contentText ? normalizeMetaText(post.contentText) : '';
+  const title = post.title
+    ? normalizeMetaText(post.title).substring(0, 60)
+    : `${post.author.displayName}: ${description.substring(0, 60)}`;
+  let lang = post.lang.toLowerCase();
+  if (lang === 'ko') lang = 'ko-kr';
+  else if (lang === 'en') lang = 'en-us';
+  else if (lang === 'ja') lang = 'ja-jp';
+  else lang = 'en-us';
   return postDetails
     ? [
-        {
-          title: post.title
-            ? `${post.title} | ${data.t.meta.title}`
-            : `${post.contentText?.substring(0, 20).trim() || 'Post'} | ${data.t.meta.title}`,
-        },
+        { title },
         {
           name: 'description',
-          content: post.contentText?.substring(0, 160).trim() || '',
+          content: description,
         },
         {
           property: 'og:description',
-          content: post.contentText?.substring(0, 160).trim() || '',
+          content: description,
         },
         {
           property: 'og:image',
@@ -67,11 +72,11 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
         },
         {
           property: 'og:locale',
-          content: post.lang,
+          content: lang,
         },
         {
           property: 'og:type',
-          content: 'website',
+          content: 'article',
         },
         {
           property: 'twitter:card',
@@ -85,11 +90,11 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
         },
         {
           property: 'twitter:title',
-          content: post.title || post.contentText?.substring(0, 60).trim() || '',
+          content: title,
         },
         {
           property: 'twitter:description',
-          content: post.contentText?.substring(0, 160).trim() || '',
+          content: description,
         },
         {
           property: 'twitter:image',

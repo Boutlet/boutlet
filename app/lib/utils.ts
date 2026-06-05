@@ -375,3 +375,8 @@ export const getPostPath = (post: SafePost) => {
     titleSlug ? `/${encodeURIComponent(titleSlug)}` : ''
   }`;
 };
+
+// * 메타 텍스트 정규화
+export const normalizeMetaText = (text: string) => {
+  return text.replace(/\s+/g, ' ').trim().substring(0, 160).trim();
+};
