@@ -110,8 +110,8 @@ export default function ChannelSettingsInfoImages({ className }: Props) {
       >
         <div className="hover-visible-aside relative">
           <aside className="absolute top-[50%] left-[50%] z-10 -translate-x-1/2 -translate-y-1/2">
-            <div className="rounded-full bg-background/70 p-1">
-              <PiCameraPlusBold className="size-6 text-foreground/80" />
+            <div className="rounded-full bg-background/70 p-1.5">
+              <PiCameraPlusBold className="size-5 text-foreground/80" />
             </div>
           </aside>
           {coverUrl ? (
@@ -144,8 +144,8 @@ export default function ChannelSettingsInfoImages({ className }: Props) {
             onClick={() => avatarInputRef.current?.click()}
           >
             <aside className="absolute top-[50%] left-[50%] z-10 -translate-x-1/2 -translate-y-1/2">
-              <div className="rounded-full bg-background/70 p-1">
-                <PiCameraPlusBold className="size-6 text-foreground/80" />
+              <div className="rounded-full bg-background/70 p-1.5">
+                <PiCameraPlusBold className="size-5 text-foreground/80" />
               </div>
             </aside>
             <Avatar

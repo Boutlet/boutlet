@@ -12,6 +12,7 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import useChannelSettingsLoaderData from '../hooks/use-channel-settings-loader-data';
 import ChannelSettingsInfo from './components/channel-settings-info';
+import ChannelSettingsPermissions from './components/channel-settings-permissions';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return channelSettingsLoader(args);
@@ -141,8 +142,8 @@ export default function ChannelSettingsPage() {
             <TabsContent value="general" className="pb-8" keepMounted>
               <ChannelSettingsInfo />
             </TabsContent>
-            <TabsContent value="permissions" className="h-500 pb-8" keepMounted>
-              권한 설정
+            <TabsContent value="permissions" className="pb-8" keepMounted>
+              <ChannelSettingsPermissions />
             </TabsContent>
             <TabsContent value="advanced" className="h-500 pb-8" keepMounted>
               관리

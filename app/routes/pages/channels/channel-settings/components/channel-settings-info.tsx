@@ -112,7 +112,7 @@ export default function ChannelSettingsInfo() {
 
       <form
         ref={ref}
-        className="mt-14"
+        className="mt-14 px-4"
         onSubmit={(e) => {
           e.preventDefault();
           handleSubmit();
