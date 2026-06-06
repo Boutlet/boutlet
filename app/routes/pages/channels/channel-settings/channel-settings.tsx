@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
 
 import { channelSettingsLoader } from '~/.server/controllers/home/channel.controller';
@@ -6,6 +6,7 @@ import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useLanguage } from '~/hooks/use-language';
+import useQueries from '~/hooks/use-queries';
 import { mergeMeta } from '~/lib/meta';
 import { cn } from '~/lib/utils';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
@@ -42,7 +43,23 @@ export default function ChannelSettingsPage() {
   const { t, channel } = useChannelSettingsLoaderData();
   const [language] = useLanguage();
 
-  const [tab, setTab] = useState<'general' | 'permissions' | 'advanced'>('general');
+  const [queries, setQueries] = useQueries<{
+    tab?: 'general' | 'permissions' | 'advanced';
+  }>();
+  const [tab, setTab] = useState<'general' | 'permissions' | 'advanced'>(
+    queries.tab || 'general',
+  );
+  useEffect(() => {
+    setQueries((params) => {
+      params.set('tab', tab);
+      return params;
+    });
+  }, [tab, setQueries]);
+  useEffect(() => {
+    startTransition(() => {
+      setTab(queries.tab || 'general');
+    });
+  }, [queries.tab]);
 
   // 스크롤 체크
   const SCROLL_THRESHOLD = 48;
