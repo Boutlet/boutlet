@@ -45,6 +45,7 @@ model Channel {
   events               ChannelEvent[]
   followers            ChannelFollow[]
   members              ChannelMember[]
+  pinnedPosts          ChannelPinnedPost[]
   requests             ChannelRequest[]
   coverFile            UserFile?            @relation("ChannelCoverFile", fields: [coverFileId], references: [id])
   currentAvatar        Avatar?              @relation("ChannelCurrentAvatar", fields: [currentAvatarId], references: [id])

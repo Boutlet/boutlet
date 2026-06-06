@@ -1,0 +1,18 @@
+model ChannelPinnedPost {
+  id         String   @id @default(cuid()) @db.VarChar(32)
+  channelId  String   @db.VarChar(32)
+  postId     String   @db.VarChar(32)
+  pinnedById String?  @db.VarChar(32)
+  pinnedAt   DateTime @default(now()) @db.Timestamptz(6)
+  note       String?  @db.VarChar(300)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  channel    Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  pinnedBy   User?    @relation("ChannelPinnedPostPinnedBy", fields: [pinnedById], references: [id])
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, postId])
+  @@index([channelId, pinnedAt])
+  @@index([postId])
+  @@map("channel_pinned_posts")
+}

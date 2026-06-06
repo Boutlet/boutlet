@@ -1,0 +1,18 @@
+model UserPinnedPost {
+  id         String   @id @default(cuid()) @db.VarChar(32)
+  userId     String   @db.VarChar(32)
+  postId     String   @db.VarChar(32)
+  pinnedById String?  @db.VarChar(32)
+  pinnedAt   DateTime @default(now()) @db.Timestamptz(6)
+  note       String?  @db.VarChar(300)
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(6)
+  pinnedBy   User?    @relation("UserPinnedPostPinnedBy", fields: [pinnedById], references: [id])
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([userId, pinnedAt])
+  @@index([postId])
+  @@map("user_pinned_posts")
+}
