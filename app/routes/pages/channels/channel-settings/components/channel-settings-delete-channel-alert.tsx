@@ -17,6 +17,8 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { channelDelete } from '~/lib/api/channels/channel.api';
 import { debounce, interpolate } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import useChannelSettingsLoaderData from '../../hooks/use-channel-settings-loader-data';
 
@@ -29,6 +31,8 @@ export default function ChannelSettingsDeleteChannelAlert({ open, onOpenChange }
   const { user } = useRootLoaderData();
   const { t, channel } = useChannelSettingsLoaderData();
   const toast = useToast();
+  const { removeJoinedChannel } = useSideMenuStore();
+  const { removeJoinedChannel: removeJoinedChannelSideBar } = useSideBarStore();
 
   const [deleteChannelName, setDeleteChannelName] = useState('');
   const disabled = deleteChannelName !== channel.name;
@@ -48,6 +52,28 @@ export default function ChannelSettingsDeleteChannelAlert({ open, onOpenChange }
           return;
         }
         if (data.outcome === 'deleted') {
+          removeJoinedChannel({
+            id: channel.id,
+            slug: channel.slug,
+            name: channel.name,
+            lang: channel.lang,
+            i18n: channel.i18n,
+            currentAvatar: channel.currentAvatar as any,
+            status: channel.status,
+            channelMemberId: null,
+            sortOrder: null,
+          });
+          removeJoinedChannelSideBar({
+            id: channel.id,
+            slug: channel.slug,
+            name: channel.name,
+            lang: channel.lang,
+            i18n: channel.i18n,
+            currentAvatar: channel.currentAvatar as any,
+            status: channel.status,
+            channelMemberId: null,
+            sortOrder: null,
+          });
           toast.add({
             title: t.settings.advanced.deleteChannel.success,
             type: 'success',
