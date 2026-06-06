@@ -1,4 +1,4 @@
-import { ChannelStatus, ChannelVisibility } from '@prisma/client';
+import { ChannelStatus, ChannelVisibility, PostStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException } from '~/.server/lib/exceptions';
@@ -27,7 +27,7 @@ export const findPostDetails = async ({
   theme = 'dark',
 }: FindPostDetailsArgs) => {
   const post = await prisma.post.findUnique({
-    where: { id: postId },
+    where: { id: postId, status: { not: PostStatus.DELETED } },
     include: {
       author: {
         select: {

@@ -1,4 +1,4 @@
-import { type LoaderFunctionArgs } from 'react-router';
+import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
@@ -32,6 +32,10 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
       : (null as ReturnType<typeof findPostDetails>),
   ] as const;
   const [t, joinedChannels, postDetails] = await Promise.all(promises);
+
+  if (postId && !postDetails?.post) {
+    return redirect('/');
+  }
 
   return {
     t,
