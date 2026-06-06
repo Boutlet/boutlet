@@ -171,6 +171,7 @@ export type ChannelData = {
   shortDescription: string | null;
   description: string | null;
   kind: string;
+  status: string;
   visibility: string;
   joinPolicy: string;
   postingPolicy: string;

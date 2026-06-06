@@ -12,6 +12,7 @@ import { cn } from '~/lib/utils';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import useChannelSettingsLoaderData from '../hooks/use-channel-settings-loader-data';
+import ChannelSettingsAdvanced from './components/channel-settings-advanced';
 import ChannelSettingsInfo from './components/channel-settings-info';
 import ChannelSettingsPermissions from './components/channel-settings-permissions';
 
@@ -162,8 +163,8 @@ export default function ChannelSettingsPage() {
             <TabsContent value="permissions" className="pb-8" keepMounted>
               <ChannelSettingsPermissions />
             </TabsContent>
-            <TabsContent value="advanced" className="h-500 pb-8" keepMounted>
-              관리
+            <TabsContent value="advanced" className="pb-8" keepMounted>
+              <ChannelSettingsAdvanced />
             </TabsContent>
           </SmoothFadeIn>
         </Tabs>

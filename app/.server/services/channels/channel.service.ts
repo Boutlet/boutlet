@@ -14,6 +14,7 @@ export const getChannelSelect = (memberId?: string) => {
     shortDescription: true,
     description: true,
     kind: true,
+    status: true,
     visibility: true,
     joinPolicy: true,
     postingPolicy: true,

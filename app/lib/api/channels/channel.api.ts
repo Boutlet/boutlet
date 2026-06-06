@@ -1,6 +1,7 @@
 import type {
   ChannelJoinPolicy,
   ChannelPostingPolicy,
+  ChannelStatus,
   ChannelVisibility,
 } from '@prisma/client';
 
@@ -49,6 +50,7 @@ interface ChannelUpdateArgs {
   name?: string;
   description?: string;
   rules?: string;
+  status?: ChannelStatus;
   visibility?: ChannelVisibility;
   joinPolicy?: ChannelJoinPolicy;
   postingPolicy?: ChannelPostingPolicy;
@@ -73,6 +75,7 @@ export async function channelUpdate(args: ChannelUpdateArgs) {
         name: args.name,
         description: args.description,
         rules: args.rules,
+        status: args.status,
         visibility: args.visibility,
         joinPolicy: args.joinPolicy,
         postingPolicy: args.postingPolicy,
@@ -85,5 +88,22 @@ export async function channelUpdate(args: ChannelUpdateArgs) {
       }),
     },
   );
+  return response;
+}
+
+export async function channelDelete(channelId: string) {
+  const response = await safeFetch<
+    {
+      channelId: string;
+      outcome: 'deleted' | 'deletion-requested';
+      status: ChannelStatus;
+      deletedAt: string | null;
+      deletedBy: string | null;
+    },
+    HandledError
+  >(`/api/channels/${channelId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
   return response;
 }
