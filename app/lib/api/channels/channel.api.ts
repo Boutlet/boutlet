@@ -91,7 +91,7 @@ export async function channelUpdate(args: ChannelUpdateArgs) {
   return response;
 }
 
-export async function channelDelete(channelId: string) {
+export async function channelDelete(channelId: string, deleteChannelName: string) {
   const response = await safeFetch<
     {
       channelId: string;
@@ -103,7 +103,13 @@ export async function channelDelete(channelId: string) {
     HandledError
   >(`/api/channels/${channelId}`, {
     method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+    },
     credentials: 'include',
+    body: JSON.stringify({
+      message: deleteChannelName,
+    }),
   });
   return response;
 }

@@ -119,7 +119,7 @@ export default function PostItem({
         </div>
         {/* 추가 메뉴 */}
         <div className="flex items-center gap-0.5">
-          {showChannel && post.channel && (
+          {showChannel && post.channel && post.channel.status !== 'DELETED' && (
             <Link to={`/channels/${post.channel.slug}`}>
               <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
             </Link>

@@ -38,7 +38,7 @@ export default function ChannelSettingsDeleteChannelAlert({ open, onOpenChange }
   const deleteChannel = debounce(() => {
     if (isFetching) return;
     setIsFetching(true);
-    channelDelete(channel.id)
+    channelDelete(channel.id, deleteChannelName)
       .then(({ ok, data }) => {
         if (ok === false) {
           toast.add({

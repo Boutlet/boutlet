@@ -171,7 +171,11 @@ export const findPostDetails = async ({
   }
 
   // 채널 검증
-  if (post?.channel && post.channel.status !== ChannelStatus.ACTIVE) {
+  if (
+    post?.channel &&
+    post.channel.status !== ChannelStatus.ACTIVE &&
+    post.channel.status !== ChannelStatus.DELETED
+  ) {
     throw new ForbiddenException('Inactive channel cannot be used');
   }
   if (post?.channel && post.channel.visibility === ChannelVisibility.PRIVATE) {

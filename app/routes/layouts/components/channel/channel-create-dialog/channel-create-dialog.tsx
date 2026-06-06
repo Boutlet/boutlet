@@ -93,6 +93,7 @@ export default function ChannelCreateDialog({ className }: Props) {
         lang: result.data.lang,
         i18n: result.data.i18n,
         currentAvatar: result.data.currentAvatar,
+        status: result.data.status,
         channelMemberId: null,
         sortOrder: null,
       });
@@ -104,6 +105,7 @@ export default function ChannelCreateDialog({ className }: Props) {
           lang: result.data.lang,
           i18n: result.data.i18n,
           currentAvatar: result.data.currentAvatar,
+          status: result.data.status,
           channelMemberId: null,
           sortOrder: null,
         },

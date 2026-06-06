@@ -112,7 +112,10 @@ export const searchPostsList = async ({
     if (!channel) {
       throw new NotFoundException('Channel not found');
     }
-    if (channel.status !== ChannelStatus.ACTIVE) {
+    if (
+      channel.status !== ChannelStatus.ACTIVE &&
+      channel.status !== ChannelStatus.DELETED
+    ) {
       throw new ForbiddenException('Inactive channel cannot be used');
     }
     if (channel.visibility === ChannelVisibility.PRIVATE) {

@@ -156,6 +156,7 @@ export type ChannelPreview = {
   name: string;
   lang: string;
   i18n: any;
+  status: string;
   currentAvatar: AvatarOnlyCache | null;
 };
 

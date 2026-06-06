@@ -214,7 +214,7 @@ export default function PostPage() {
           ) : null}
           {/* 우측 */}
           <div className="flex items-center gap-0.5">
-            {post.channel && (
+            {post.channel && post.channel.status !== 'DELETED' && (
               <PostChannel
                 post={post}
                 side="bottom"

@@ -1,4 +1,5 @@
-import type { LoaderFunctionArgs } from 'react-router';
+import { ChannelStatus } from '@prisma/client';
+import { type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { localize } from '~/.server/lib/localization';
 import { validateSearchParams } from '~/.server/lib/utils';
@@ -20,6 +21,9 @@ export const channelMembersLoader = async ({ request, params }: LoaderFunctionAr
     membersLoaderSchema,
   );
   const channel = await findChannelBySlug(channelSlug, userId);
+  if (channel.status === ChannelStatus.DELETED) {
+    return redirect('/');
+  }
   const members = searchChannelMembers({
     channelId: channel.id,
     keyword,
@@ -37,5 +41,8 @@ export const channelSettingsLoader = async ({ request, params }: LoaderFunctionA
     userIdFromSession(request),
   ]);
   const channel = await findChannelBySlug(channelSlug, userId);
+  if (channel.status === ChannelStatus.DELETED) {
+    return redirect('/');
+  }
   return { t, channel };
 };

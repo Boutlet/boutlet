@@ -62,6 +62,7 @@ export default function ChannelLeaveAlert({
           lang: channel.lang,
           i18n: channel.i18n,
           currentAvatar: channel.currentAvatar,
+          status: channel.status,
           channelMemberId: null,
           sortOrder: null,
         });
@@ -72,6 +73,7 @@ export default function ChannelLeaveAlert({
           lang: channel.lang,
           i18n: channel.i18n,
           currentAvatar: channel.currentAvatar,
+          status: channel.status,
           channelMemberId: null,
           sortOrder: null,
         });
