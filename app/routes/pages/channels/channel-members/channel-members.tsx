@@ -233,7 +233,7 @@ export default function ChannelMembersPage() {
                   name.substring(0, 2)
                 )
               }
-              className="size-6.5 rounded-md"
+              className="size-6.5 rounded-md text-xs! text-foreground/60"
             />
           </Link>
           <div className="flex min-w-0 shrink gap-4 truncate">

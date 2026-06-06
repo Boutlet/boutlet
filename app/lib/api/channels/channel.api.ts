@@ -57,6 +57,7 @@ interface ChannelUpdateArgs {
   categories?: string[];
   tags?: string[];
   avatarId?: string;
+  coverFileId?: string;
 }
 
 export async function channelUpdate(args: ChannelUpdateArgs) {
@@ -80,6 +81,7 @@ export async function channelUpdate(args: ChannelUpdateArgs) {
         categories: args.categories,
         tags: args.tags,
         avatarId: args.avatarId,
+        coverFileId: args.coverFileId,
       }),
     },
   );

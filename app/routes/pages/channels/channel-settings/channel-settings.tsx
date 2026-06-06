@@ -41,7 +41,7 @@ export default function ChannelSettingsPage() {
   const { t, channel } = useChannelSettingsLoaderData();
   const [language] = useLanguage();
 
-  const [tab, setTab] = useState<'info' | 'policy' | 'management'>('info');
+  const [tab, setTab] = useState<'general' | 'permissions' | 'advanced'>('general');
 
   // 스크롤 체크
   const SCROLL_THRESHOLD = 48;
@@ -83,7 +83,7 @@ export default function ChannelSettingsPage() {
                   name.substring(0, 2)
                 )
               }
-              className="size-6.5 rounded-md"
+              className="size-6.5 rounded-md text-xs! text-foreground/60"
             />
           </Link>
           <div className="flex min-w-0 shrink gap-4 truncate">
@@ -97,7 +97,7 @@ export default function ChannelSettingsPage() {
         </div>
 
         <Tabs
-          defaultValue="info"
+          defaultValue="general"
           value={tab}
           onValueChange={setTab}
           variant="capsule-underline"
@@ -116,35 +116,35 @@ export default function ChannelSettingsPage() {
               indicatorClassName="h-[2px] rounded-[1px] bg-primary dark:bg-primary/80"
             >
               <TabsTrigger
-                value="info"
+                value="general"
                 className="min-h-8 text-sm tracking-tight data-active:text-primary/80 @6xl:text-base @6xl:tracking-normal"
               >
-                채널 정보
+                {t.settings.tabs.general}
               </TabsTrigger>
               <TabsTrigger
-                value="policy"
+                value="permissions"
                 className="min-h-8 text-sm tracking-tight data-active:text-primary/80 @6xl:text-base @6xl:tracking-normal"
               >
-                권한 설정
+                {t.settings.tabs.permissions}
               </TabsTrigger>
               <TabsTrigger
-                value="management"
+                value="advanced"
                 className="min-h-8 text-sm tracking-tight data-active:text-primary/80 @6xl:text-base @6xl:tracking-normal"
               >
-                관리
+                {t.settings.tabs.advanced}
               </TabsTrigger>
             </TabsList>
           </div>
 
           {/* 상세정보 탭 내용 */}
           <SmoothFadeIn offsetX={0} replayKey={tab}>
-            <TabsContent value="info" className="h-500 pb-8" keepMounted>
+            <TabsContent value="general" className="pb-8" keepMounted>
               <ChannelSettingsInfo />
             </TabsContent>
-            <TabsContent value="policy" className="h-500 pb-8" keepMounted>
+            <TabsContent value="permissions" className="h-500 pb-8" keepMounted>
               권한 설정
             </TabsContent>
-            <TabsContent value="management" className="h-500 pb-8" keepMounted>
+            <TabsContent value="advanced" className="h-500 pb-8" keepMounted>
               관리
             </TabsContent>
           </SmoothFadeIn>

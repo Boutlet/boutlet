@@ -18,13 +18,14 @@ import EditAvatarDialog from '~/routes/layouts/components/header/components/user
 import { useImageUpload } from '~/routes/layouts/components/post/editor/hooks/use-image-upload';
 
 import useChannelSettingsLoaderData from '../../hooks/use-channel-settings-loader-data';
+import ChannelSettingsInfoMore from './channel-settings-info-more';
 
 interface Props {
   className?: string;
 }
 
 export default function ChannelSettingsInfoImages({ className }: Props) {
-  const { channel } = useChannelSettingsLoaderData();
+  const { t, channel } = useChannelSettingsLoaderData();
   const [language] = useLanguage();
   const { revalidate } = useRevalidator();
 
@@ -109,7 +110,7 @@ export default function ChannelSettingsInfoImages({ className }: Props) {
       >
         <div className="hover-visible-aside relative">
           <aside className="absolute top-[50%] left-[50%] z-10 -translate-x-1/2 -translate-y-1/2">
-            <div className="rounded-full bg-background/80 p-1">
+            <div className="rounded-full bg-background/70 p-1">
               <PiCameraPlusBold className="size-6 text-foreground/80" />
             </div>
           </aside>
@@ -143,7 +144,7 @@ export default function ChannelSettingsInfoImages({ className }: Props) {
             onClick={() => avatarInputRef.current?.click()}
           >
             <aside className="absolute top-[50%] left-[50%] z-10 -translate-x-1/2 -translate-y-1/2">
-              <div className="rounded-full bg-background/80 p-1">
+              <div className="rounded-full bg-background/70 p-1">
                 <PiCameraPlusBold className="size-6 text-foreground/80" />
               </div>
             </aside>
@@ -159,10 +160,10 @@ export default function ChannelSettingsInfoImages({ className }: Props) {
                   name.substring(0, 2)
                 )
               }
-              className="size-18 rounded-2xl text-foreground/70"
+              className="size-18 rounded-2xl text-foreground/60"
             />
           </div>
-          <div className="flex min-w-0 shrink gap-3">
+          <div className="flex min-w-0 shrink grow gap-3">
             <input
               ref={avatarInputRef}
               type="file"
@@ -182,15 +183,20 @@ export default function ChannelSettingsInfoImages({ className }: Props) {
               disabled={isUploading || isCompleting}
               onClick={() => avatarInputRef.current?.click()}
             >
-              로고 변경
+              {t.settings.general.images.changeAvatar}
             </Button>
             <Button
               variant="outline"
               disabled={isProcessing}
               onClick={() => coverInputRef.current?.click()}
             >
-              배너 변경
+              {t.settings.general.images.changeCover}
             </Button>
+          </div>
+
+          {/* 우하단 버튼 */}
+          <div className="flex shrink-0 gap-2 self-end">
+            <ChannelSettingsInfoMore />
           </div>
         </div>
       </div>
