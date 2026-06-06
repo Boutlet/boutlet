@@ -161,6 +161,7 @@ export default function PostFlagDialog({ open, onOpenChange, post }: Props) {
               variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 onOpenChange(false);
               }}
             >

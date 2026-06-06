@@ -37,7 +37,10 @@ export default function PostShare({ post, size = 'sm' }: Props) {
                   size={size === 'sm' ? 'icon-sm' : 'icon'}
                   variant="ghost"
                   className="rounded-xl text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                  }}
                 >
                   <Share className={cn('size-4!', { 'size-4.75!': size === 'md' })} />
                 </Button>
@@ -48,12 +51,16 @@ export default function PostShare({ post, size = 'sm' }: Props) {
             </TooltipContent>
           </Tooltip>
         )}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          e.preventDefault();
+        }}
       />
       <DropdownMenuContent>
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
+            e.preventDefault();
             const { protocol, host } = window.location;
             copy(`${protocol}//${host}${getPostPath(post)}`);
           }}
@@ -64,6 +71,7 @@ export default function PostShare({ post, size = 'sm' }: Props) {
         <DropdownMenuItem
           onClick={(e) => {
             e.stopPropagation();
+            e.preventDefault();
             const { protocol, host } = window.location;
             copy(`${protocol}//${host}/posts/${post.id}.md`);
           }}

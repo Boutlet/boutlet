@@ -28,6 +28,7 @@ export default function PostCommentAction({ post, onClick, size = 'sm' }: Props)
               className="w-fit gap-1.5 rounded-xl px-2 text-xs text-muted-foreground hover:bg-primary/5 hover:text-primary"
               onClick={(e) => {
                 e.stopPropagation();
+                e.preventDefault();
                 onClick(post);
               }}
             >

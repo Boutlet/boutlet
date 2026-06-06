@@ -270,6 +270,7 @@ export function ReactionButton({
       )}
       onClick={(e) => {
         e.stopPropagation();
+        e.preventDefault();
         onClick();
       }}
     >
@@ -332,6 +333,7 @@ export function ReactionEmoji({
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
+                    e.preventDefault();
                   }}
                 >
                   <Reaction
@@ -400,6 +402,7 @@ export function EmojiReactionButton({
       aria-description={reactionKind}
       onClick={(e) => {
         e.stopPropagation();
+        e.preventDefault();
         onClick(reactionKind);
       }}
     >

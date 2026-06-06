@@ -29,6 +29,7 @@ export default function PostChannel({
   const { addFeedChannel, setFeedTab } = useFeedStore();
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    e.preventDefault();
     if (
       !useFeedStore.getState().feedChannels.some((c) => c.slug === post?.channel.slug)
     ) {

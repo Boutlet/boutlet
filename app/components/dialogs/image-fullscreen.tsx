@@ -27,7 +27,11 @@ export default function ImageFullscreen({ open, onOpenChange, src, refreshUrl }:
             }
           }}
           className="fixed inset-0 z-200 flex h-dvh w-dvw items-center justify-center bg-black/90"
-          onClick={() => onOpenChange(false)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onOpenChange(false);
+          }}
         >
           <Button
             className="absolute top-4 right-4 text-muted-foreground hover:bg-muted-foreground/60"

@@ -99,6 +99,7 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
             )}
             onClick={(e) => {
               e.stopPropagation();
+              e.preventDefault();
               handleBookmark();
             }}
           >
