@@ -43,3 +43,45 @@ export async function channelById(channelId: string) {
   );
   return response;
 }
+
+interface ChannelUpdateArgs {
+  channelId: string;
+  name?: string;
+  description?: string;
+  rules?: string;
+  visibility?: ChannelVisibility;
+  joinPolicy?: ChannelJoinPolicy;
+  postingPolicy?: ChannelPostingPolicy;
+  commentPolicy?: ChannelPostingPolicy;
+  topic?: string;
+  categories?: string[];
+  tags?: string[];
+  avatarId?: string;
+}
+
+export async function channelUpdate(args: ChannelUpdateArgs) {
+  const response = await safeFetch<ChannelData, HandledError>(
+    `/api/channels/${args.channelId}`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({
+        name: args.name,
+        description: args.description,
+        rules: args.rules,
+        visibility: args.visibility,
+        joinPolicy: args.joinPolicy,
+        postingPolicy: args.postingPolicy,
+        commentPolicy: args.commentPolicy,
+        topic: args.topic,
+        categories: args.categories,
+        tags: args.tags,
+        avatarId: args.avatarId,
+      }),
+    },
+  );
+  return response;
+}

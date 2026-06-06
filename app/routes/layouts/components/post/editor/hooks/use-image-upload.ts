@@ -57,6 +57,7 @@ export function useImageUpload({
               fileName: file.name,
               purpose: params?.purpose ?? 'post_block_image',
               ...(params?.paywallKey && { paywallKey: params.paywallKey }),
+              ...(params?.channelId && { channelId: params.channelId }),
             }),
           },
         );
@@ -129,6 +130,7 @@ export function useImageUpload({
             purpose: params.purpose ?? 'post_block_image',
             ...(params.fileId && { fileId: params.fileId }),
             ...(params.paywallKey && { paywallKey: params.paywallKey }),
+            ...(params.channelId && { channelId: params.channelId }),
           }),
         });
         if (response.ok === false) {
@@ -162,6 +164,7 @@ export function useImageUpload({
           fileId: uploaded.fileId,
           purpose: params?.purpose,
           paywallKey: params?.paywallKey,
+          channelId: params?.channelId,
         });
         return {
           key: uploaded.key,
@@ -224,6 +227,25 @@ export function useImageUpload({
     [toast, t, uploadImageAsset],
   );
 
+  // * 채널 커버 업로드 함수
+  const uploadChannelCover = useCallback(
+    (file: File, params: { channelId: string }) => {
+      const task = uploadImageAsset(file, {
+        purpose: 'channel_cover',
+        channelId: params.channelId,
+      });
+      return toast.promise(task, {
+        loading: interpolate(t.sideBar.feed.media.uploading, { fileName: file.name }),
+        success: () =>
+          interpolate(t.sideBar.feed.media.uploadSuccess, { fileName: file.name }),
+        error: (err: Error) =>
+          err.message ||
+          interpolate(t.sideBar.feed.media.uploadFailed, { fileName: file.name }),
+      });
+    },
+    [toast, t, uploadImageAsset],
+  );
+
   return {
     isProcessing,
     isUploading,
@@ -233,5 +255,6 @@ export function useImageUpload({
     uploadImageAsset,
     uploadFile,
     uploadPaywallThumbnail,
+    uploadChannelCover,
   };
 }

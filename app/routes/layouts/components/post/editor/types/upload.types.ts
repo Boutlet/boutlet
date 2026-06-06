@@ -1,8 +1,12 @@
-export type ImageUploadPurpose = 'post_block_image' | 'paywall_thumbnail';
+export type ImageUploadPurpose =
+  | 'post_block_image'
+  | 'paywall_thumbnail'
+  | 'channel_cover';
 
 export type UploadImageParams = {
   purpose?: ImageUploadPurpose;
   paywallKey?: string;
+  channelId?: string;
 };
 
 export type PresignResponse = {
