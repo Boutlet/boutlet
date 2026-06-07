@@ -143,7 +143,7 @@ export default function PinnedPostItem({
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             lockedPaywallsByKey={lockedPaywallsByKey}
-            imageMaxHeight={200}
+            imageMaxHeight={160}
             onImageFullscreen={onImageClick}
             onRefreshFile={onRefreshFile}
             showExpand={false}
