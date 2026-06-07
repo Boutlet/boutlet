@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
+import { useNavigate } from 'react-router';
 
 import { Currency } from '~/common/config';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
@@ -59,10 +60,11 @@ export default function Profile() {
     sideBarStore.setLoginOpen(isOpen);
   };
 
-  // * 포스트 작성 다이얼로그
-  const handleNoteDialogOpen = () => {
+  // * 마이페이지
+  const navigate = useNavigate();
+  const handleMyPage = () => {
     if (!user) return sideBarStore.setLoginOpen(true);
-    sideBarStore.setWritePostOpen(true);
+    navigate(`/@${user.handle}`);
   };
 
   // * 프로필 수정 다이얼로그
@@ -147,13 +149,10 @@ export default function Profile() {
                     className="min-h-10 pl-2"
                     onClick={() => setEditProfileDialogOpen(true)}
                   >
-                    {t.profile.editProfile}
+                    {t.profile.editProfileShort}
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="min-h-10 pl-2"
-                    onClick={handleNoteDialogOpen}
-                  >
-                    {t.sideBar.feed.post.post}
+                  <DropdownMenuItem className="min-h-10 pl-2" onClick={handleMyPage}>
+                    {t.profile.myPosts}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               )}
