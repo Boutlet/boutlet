@@ -70,7 +70,7 @@ export function buildChannelPostAccessFilter(args: {
   const unrestrictedChannelPost: Prisma.PostWhereInput = {
     channelId: { not: null },
     visibility: { not: PostVisibility.PRIVATE },
-    channel: { visibility: ChannelVisibility.PUBLIC },
+    channel: { visibility: { not: ChannelVisibility.PRIVATE } },
   };
 
   if (!userId) {
