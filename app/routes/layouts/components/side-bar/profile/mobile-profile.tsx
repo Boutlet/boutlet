@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronRight } from 'react-icons/md';
-import { useNavigate } from 'react-router';
 
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
@@ -43,10 +42,9 @@ export default function MobileProfile() {
   };
 
   // * 마이페이지
-  const navigate = useNavigate();
   const handleMyPage = () => {
     if (!user) return sideBarStore.setLoginOpen(true);
-    navigate(`/@${user.handle}`);
+    sideBarStore.openUserPostsSheet(user.handle);
   };
 
   // * 프로필 수정 다이얼로그

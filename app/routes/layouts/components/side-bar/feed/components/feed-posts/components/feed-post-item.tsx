@@ -19,6 +19,7 @@ import type {
   RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import type { PinScope } from './post-actions/apis/post-pin-api';
 import PostActions from './post-actions/post-actions';
@@ -59,6 +60,7 @@ export default function FeedPostItem({
   className,
 }: Props) {
   const [language] = useLanguage();
+  const { openUserPostsSheet } = useSideBarStore();
 
   const avatarRenderCache = post.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
@@ -77,22 +79,23 @@ export default function FeedPostItem({
     >
       <div className={cn('flex w-full items-start justify-between gap-4')}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <Link to={`/@${post.author.handle}`} onClick={(e) => e.stopPropagation()}>
-            <Avatar
-              src={
-                avatarRenderCache?.derivatives?.md?.url ||
-                avatarRenderCache?.original?.url
-              }
-              fallback={
-                avatarRenderCache?.original?.blurhash ? (
-                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-                ) : (
-                  <CgProfile className="text-muted-foreground/90" />
-                )
-              }
-              className="size-10 rounded-xl t:size-9"
-            />
-          </Link>
+          <Avatar
+            src={
+              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
+            }
+            fallback={
+              avatarRenderCache?.original?.blurhash ? (
+                <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+              ) : (
+                <CgProfile className="text-muted-foreground/90" />
+              )
+            }
+            className="size-10 rounded-xl t:size-9"
+            onClick={(e) => {
+              e.stopPropagation();
+              openUserPostsSheet(post.author.handle);
+            }}
+          />
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
               <Link to={`/@${post.author.handle}`} onClick={(e) => e.stopPropagation()}>

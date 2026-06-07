@@ -18,6 +18,7 @@ import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab } from '~/stores/use-side-bar-store';
 
+import UserPostsSheet from '../me/user-posts/user-posts-sheet';
 import Agent from './agent/agent';
 import MobileBarTab from './components/motion/mobile-bar-button';
 import MobileBarLayout from './components/motion/mobile-bar-layout';
@@ -202,6 +203,9 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
           )}
         </MobileBarTab>
       </MobileBarLayout>
+
+      {/* 유저 포스트 시트 */}
+      <UserPostsSheet />
     </section>
   );
 });

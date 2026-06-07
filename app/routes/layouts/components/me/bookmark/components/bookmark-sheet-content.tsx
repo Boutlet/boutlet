@@ -1,5 +1,4 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 
 import type { SafePost } from '~/common/types/data.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
@@ -15,6 +14,7 @@ import { postsList } from '~/lib/api/posts/posts-list.api';
 import { cn } from '~/lib/utils';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import FeedPostItem from '../../../side-bar/feed/components/feed-posts/components/feed-post-item';
 import FeedPostSkeleton from '../../../side-bar/feed/components/feed-posts/components/feed-post-skeleton';
@@ -34,6 +34,9 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
   const isDesktop = useDesktopQuery();
 
   const {
+    setPost,
+    addPaywallsByKey,
+    addLockedPaywallsByKey,
     bookmarkKeyword,
     setBookmarkKeyword,
     bookmarkFeedsByKeyword,
@@ -126,15 +129,18 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
     }
   };
 
+  const { handleTabChange } = useSideBarStore();
   const handleClick = (post: SafePost) => {
-    flushSync(() => {
-      onOpenChange(false);
-      setQueries((params) => {
-        params.delete('news');
-        params.set('post', post.id);
-        return params;
-      });
+    onOpenChange(false);
+    setQueries((params) => {
+      params.delete('news');
+      params.set('post', post.id);
+      return params;
     });
+    setPost(post);
+    addPaywallsByKey(paywallsByPostId[post.id] || {});
+    addLockedPaywallsByKey(lockedPaywallsByPostId[post.id] || {});
+    handleTabChange(SideBarTab.FEED, true);
   };
 
   const handleCommentOpen = (post: SafePost) => {

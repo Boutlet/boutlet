@@ -37,6 +37,7 @@ import {
   useSideBarStore,
 } from '~/stores/use-side-bar-store';
 
+import UserPostsSheet from '../me/user-posts/user-posts-sheet';
 import JoinedChannels from './components/joined-channels';
 import Feed from './feed/feed';
 import Notification from './notification/notification';
@@ -364,6 +365,9 @@ export default memo(function SideBar({
           </ToggleGroup>
         </div>
       </SideTabs>
+
+      {/* 유저 포스트 시트 */}
+      <UserPostsSheet />
     </section>
   );
 });

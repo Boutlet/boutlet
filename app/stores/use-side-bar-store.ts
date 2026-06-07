@@ -91,6 +91,12 @@ interface SideBarStore {
   // 북마크 시트
   bookmarkOpen: boolean;
   setBookmarkOpen: (value: boolean) => void;
+
+  // 유저 포스트 시트
+  userPostsOpen: boolean;
+  userPostsHandle: string | null;
+  setUserPostsOpen: (value: boolean) => void;
+  openUserPostsSheet: (handle: string) => void;
 }
 
 export const useSideBarStore = create<SideBarStore>((set, get) => ({
@@ -187,4 +193,10 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
   // 북마크 시트
   bookmarkOpen: false,
   setBookmarkOpen: (value) => set({ bookmarkOpen: value }),
+
+  // 유저 포스트 시트
+  userPostsOpen: false,
+  userPostsHandle: null,
+  setUserPostsOpen: (value) => set({ userPostsOpen: value }),
+  openUserPostsSheet: (handle) => set({ userPostsHandle: handle, userPostsOpen: true }),
 }));

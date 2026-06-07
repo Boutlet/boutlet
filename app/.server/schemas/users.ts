@@ -81,3 +81,19 @@ export const findUsersListSchema = {
 } as const;
 
 export type FindUsersList = FromSchema<typeof findUsersListSchema>;
+
+export const userPostsDataSchema = {
+  type: 'object',
+  properties: {
+    handle: {
+      type: 'string',
+      description: '사용자 핸들',
+      minLength: 1,
+      maxLength: 20,
+    },
+  },
+  required: ['handle'],
+  additionalProperties: false,
+} as const;
+
+export type UserPostsData = FromSchema<typeof userPostsDataSchema>;
