@@ -124,7 +124,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
       <MobileBarLayout
         className={cn(
           (!tab || tab === SideBarTab.FEED) &&
-            'shadow-[0_-1px_5px_var(--border)] dark:border-t dark:shadow-none',
+            'border-t border-transparent shadow-[0_-1px_5px_var(--border)] dark:border-border! dark:shadow-none',
           { 'bg-input': tab === SideBarTab.AI },
         )}
       >

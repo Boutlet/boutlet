@@ -37,7 +37,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   ]);
   const pathName = new URL(request.url).pathname;
   const pathSplits = pathName.split('/');
-  const pageName = pathSplits[2] ?? pathSplits[1] ?? 'home';
+  const pageName = pathSplits[3] ?? pathSplits[2] ?? pathSplits[1] ?? 'home';
   const awsCfDomainUrl = env('AWS_CF_DOMAIN_URL');
   return data({
     // sync 데이터

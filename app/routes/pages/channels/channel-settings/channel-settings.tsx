@@ -85,10 +85,10 @@ export default function ChannelSettingsPage() {
   const avatarRenderCache = (channel.currentAvatar as any)?.renderCache;
 
   return (
-    <div className="flex h-full w-full justify-center">
+    <div className="flex h-full w-full justify-center pt-10 d:pt-0">
       <div className="@container relative bottom-5 flex h-full w-full max-w-142 flex-col gap-4">
         {/* 채널 헤더 - 아바타와 이름 */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 px-4 d:px-0">
           <Link to={`/channels/${encodeURIComponent(channel.slug)}`}>
             <Avatar
               src={
@@ -125,7 +125,7 @@ export default function ChannelSettingsPage() {
           {/* 채널 헤더 */}
           <div
             className={cn(
-              'sticky top-0 z-10 bg-background-home pt-3.5 transition-shadow duration-75',
+              'sticky top-10 z-10 bg-background-home pt-3.5 transition-shadow duration-75 d:top-0',
               { 'border-b': scrolled },
             )}
           >

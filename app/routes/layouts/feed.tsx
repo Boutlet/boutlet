@@ -13,6 +13,7 @@ import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useNotifications from '~/hooks/use-notifications/use-notifications';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
@@ -110,6 +111,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 };
 
 export default function FeedLayout() {
+  const { pageName } = useRootLoaderData();
   const { channelSlug, postDetails } = useFeedLoaderData();
   const {
     writePostOpen,
@@ -215,6 +217,9 @@ export default function FeedLayout() {
     };
   }, []);
 
+  // ? 모바일 화면 분기
+  const showMobile = pageName === 'members' || pageName === 'settings';
+
   return (
     <>
       <script
@@ -235,7 +240,12 @@ export default function FeedLayout() {
           {/* 좌측 메뉴 */}
           <SideMenu />
 
-          <main className="hidden max-w-dvw grow pb-20 d:z-2 d:block d:pb-0">
+          {/* 메인 컨텐츠 */}
+          <main
+            className={cn('hidden max-w-dvw grow pb-20 d:z-2 d:block d:pb-0', {
+              block: showMobile,
+            })}
+          >
             <SmoothFadeIn
               offsetX={0}
               replayKey={replayKey}

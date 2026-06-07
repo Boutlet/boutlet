@@ -20,6 +20,7 @@ import EditProfileDialog from '../../header/components/user-form/edit-profile-di
 import LoginForm from '../../header/components/user-form/login-form';
 import LogoutDialog from '../../header/components/user-form/logout-dialog';
 import UserFormDialog from '../../header/components/user-form/user-form-dialog';
+import BookmarkSheet from '../../me/bookmark/bookmark-sheet';
 
 export default function MobileProfile() {
   const { t, user } = useRootLoaderData();
@@ -63,7 +64,7 @@ export default function MobileProfile() {
   const avatarRenderCache = user?.currentAvatar?.renderCache;
 
   return (
-    <div className="w-full pt-8">
+    <div className="h-[calc(100dvh-48px)] w-full overflow-y-auto pt-8 pb-6">
       {user && (
         <>
           <div className="flex items-center gap-2 px-5">
@@ -106,7 +107,14 @@ export default function MobileProfile() {
             className="flex h-12 items-center justify-between px-5"
             onClick={handleMyPage}
           >
-            {t.sideBar.feed.post.post}
+            {t.profile.myPosts}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
+          </div>
+          <div
+            className="flex h-12 items-center justify-between px-5"
+            onClick={() => sideBarStore.setBookmarkOpen(true)}
+          >
+            {t.sideBar.tools.bookmarks}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
         </>
@@ -243,6 +251,12 @@ export default function MobileProfile() {
       <EditProfileDialog
         open={editProfileDialogOpen}
         onOpenChange={handleEditProfileDialogOpenChange}
+      />
+
+      {/* 북마크 시트 */}
+      <BookmarkSheet
+        open={sideBarStore.bookmarkOpen}
+        onOpenChange={sideBarStore.setBookmarkOpen}
       />
 
       {/* 로그아웃 다이얼로그 */}

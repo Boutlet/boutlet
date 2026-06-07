@@ -153,12 +153,17 @@ export default function PostPage() {
     };
   }, []);
 
+  // ? 모바일일 경우 리다이렉트
   const isDesktop = useDesktopQuery();
   useLayoutEffect(() => {
     if (!isDesktop && post && window) {
-      window.location.href = '/data-hub/crypto?orderBy=volume&post=' + post.id;
+      const params = new URLSearchParams({
+        orderBy: 'volume',
+        post: post.id,
+      });
+      navigate(`/data-hub/crypto?${params.toString()}`);
     }
-  }, [isDesktop, post]);
+  }, [isDesktop, post, navigate]);
 
   // 페이지 벗어날 때 스크롤 복원 요청
   useEffect(() => {
