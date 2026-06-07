@@ -9,7 +9,7 @@ import PenPost from '~/components/svg/pen-post.svg?react';
 import { Separator } from '~/components/ui/separator';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
-import { FEED, useFeedStore } from '~/stores/use-feed-store';
+import { FEED, useFeedStore, userFeedKey } from '~/stores/use-feed-store';
 import { useNotificationStore } from '~/stores/use-notification-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
@@ -27,6 +27,9 @@ export default memo(function SideMenu() {
   const isNotificationsPage = location.pathname === '/notifications';
   const isBookmarksPage = location.pathname === '/bookmarks';
   const isChannelsPage = location.pathname.startsWith('/channels/');
+  const isUserPostsPage =
+    /^\/[^/]+$/.test(location.pathname) &&
+    !['notifications', 'bookmarks'].includes(location.pathname.slice(1));
 
   const [hoverMenu, setHoverMenu] = useState<string | null>(null);
   const handleHover = (id: string) => {
@@ -45,6 +48,9 @@ export default memo(function SideMenu() {
       useFeedStore.getState().setListScroll(FEED, scrollTop);
     } else if (isChannelsPage && channelSlug) {
       useFeedStore.getState().setListScroll(channelSlug, scrollTop);
+    } else if (isUserPostsPage) {
+      const handle = location.pathname.slice(1);
+      useFeedStore.getState().setListScroll(userFeedKey(handle), scrollTop);
     }
   };
 

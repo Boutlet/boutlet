@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
@@ -73,14 +74,16 @@ function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
 
     case 'mention':
       return (
-        <span
-          key={key}
-          className="font-semibold text-brand"
-          data-mention-user-id={node.userId}
-          data-mention-handle={node.handle}
-        >
-          @{node.handle}
-        </span>
+        <Link to={`/@${node.handle}`}>
+          <span
+            key={key}
+            className="cursor-pointer font-semibold text-brand hover:underline"
+            data-mention-user-id={node.userId}
+            data-mention-handle={node.handle}
+          >
+            @{node.handle}
+          </span>
+        </Link>
       );
 
     case 'link':

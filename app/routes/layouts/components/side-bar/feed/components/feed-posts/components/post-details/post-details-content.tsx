@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
+import { Link } from 'react-router';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
@@ -74,28 +75,33 @@ export default function PostDetailsContent({
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar
-            src={
-              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
-            }
-            fallback={
-              avatarRenderCache?.original?.blurhash ? (
-                <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-              ) : (
-                <CgProfile className="text-muted-foreground/90" />
-              )
-            }
-            className="size-10 rounded-xl t:size-9"
-          />
+          <Link to={`/@${post.author.handle}`}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  <CgProfile className="text-muted-foreground/90" />
+                )
+              }
+              className="size-10 rounded-xl t:size-9"
+            />
+          </Link>
           <div className="flex shrink flex-col gap-1">
             <div className="flex items-baseline gap-1.5">
-              <DisplayNameWithIcon
-                displayName={post.author.displayName}
-                kind={post.author.kind}
-                containerClassName="shrink-0"
-                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
-                iconClassName="size-2.5"
-              />
+              <Link to={`/@${post.author.handle}`}>
+                <DisplayNameWithIcon
+                  displayName={post.author.displayName}
+                  kind={post.author.kind}
+                  containerClassName="shrink-0"
+                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                  iconClassName="size-2.5"
+                />
+              </Link>
               {post.author.handle && (
                 <p
                   className={cn(

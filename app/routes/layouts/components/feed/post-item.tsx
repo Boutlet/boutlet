@@ -94,13 +94,15 @@ export default function PostItem({
           </Link>
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <DisplayNameWithIcon
-                displayName={post.author.displayName}
-                kind={post.author.kind}
-                containerClassName="shrink-0"
-                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
-                iconClassName="size-2.5"
-              />
+              <Link to={`/@${post.author.handle}`}>
+                <DisplayNameWithIcon
+                  displayName={post.author.displayName}
+                  kind={post.author.kind}
+                  containerClassName="shrink-0"
+                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                  iconClassName="size-2.5"
+                />
+              </Link>
               {post.author.handle && (
                 <p
                   className={cn(

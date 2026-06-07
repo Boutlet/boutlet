@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { MENTION_MARKUP_RE } from '~/common/regex';
+import { cn } from '~/lib/utils';
 
 type UseRenderMentionsOptions = {
   /** id -> 표시 문자열 변환 */
@@ -10,7 +11,7 @@ type UseRenderMentionsOptions = {
   mentionClassName?: string;
 
   /** 멘션 클릭 핸들러 */
-  onMentionClick?: (id: string) => void;
+  onMentionClick?: (handle: string) => void;
 };
 
 export function useRenderMentions(
@@ -43,9 +44,10 @@ export function useRenderMentions(
           <button
             key={`mention-${start}-${id}`}
             type="button"
-            className={
-              options?.mentionClassName ?? 'font-medium text-brand hover:underline'
-            }
+            className={cn(
+              'cursor-pointer font-medium text-brand hover:underline',
+              options?.mentionClassName,
+            )}
             onClick={() => options.onMentionClick!(id)}
           >
             @{display}

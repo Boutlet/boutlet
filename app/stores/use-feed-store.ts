@@ -23,6 +23,8 @@ import { debouncedFetchSideBar } from './use-side-bar-store';
 
 export const FEED = 'feed';
 
+export const userFeedKey = (handle: string) => `@${handle}`;
+
 type ScrollByTab = Partial<Record<string, number>>;
 
 // 채널별 피드 상태
@@ -40,6 +42,12 @@ export interface BookmarkFeedState {
   stale: boolean;
 }
 
+export interface UserFeedState {
+  posts: SafePost[] | null;
+  cursor: string | null;
+  loaded: boolean;
+}
+
 const createEmptyChannelFeed = (): ChannelFeedState => ({
   posts: null,
   cursor: null,
@@ -52,6 +60,12 @@ const createEmptyBookmarkFeed = (): BookmarkFeedState => ({
   cursor: null,
   loaded: false,
   stale: false,
+});
+
+const createEmptyUserFeed = (): UserFeedState => ({
+  posts: null,
+  cursor: null,
+  loaded: false,
 });
 
 const mergePostsByMap = (
@@ -135,6 +149,13 @@ interface FeedStore {
   setChannelNewPostsCount: (slug: string, value: number | null) => void;
   addChannelNewPostsCount: (slug: string, value: number) => void;
   clearChannelFeed: (slug: string) => void;
+
+  // 사용자별 피드
+  userFeeds: Record<string, UserFeedState>;
+  setUserFeed: (key: string, value: Partial<UserFeedState>) => void;
+  addUserPosts: (key: string, value: SafePost[]) => void;
+  setUserCursor: (key: string, cursor: string | null) => void;
+  clearUserFeed: (key: string) => void;
 
   // 북마크 검색 캐시
   bookmarkKeyword: string;
@@ -225,6 +246,7 @@ type FeedStoreData = Pick<
   | 'postsCursor'
   | 'newPostsCount'
   | 'channelFeeds'
+  | 'userFeeds'
   | 'bookmarkKeyword'
   | 'bookmarkFeedsByKeyword'
   | 'filesById'
@@ -252,6 +274,7 @@ const createInitialFeedStoreData = (): FeedStoreData => ({
   postsCursor: null,
   newPostsCount: null,
   channelFeeds: {},
+  userFeeds: {},
   bookmarkKeyword: '',
   bookmarkFeedsByKeyword: {},
   filesById: {},
@@ -456,6 +479,45 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       return { channelFeeds: next };
     }),
 
+  // 사용자별 피드
+  setUserFeed: (key, value) =>
+    set((state) => {
+      const prev = state.userFeeds[key] ?? createEmptyUserFeed();
+      return {
+        userFeeds: {
+          ...state.userFeeds,
+          [key]: { ...prev, ...value },
+        },
+      };
+    }),
+  addUserPosts: (key, value) =>
+    set((state) => {
+      const prev = state.userFeeds[key] ?? createEmptyUserFeed();
+      return {
+        userFeeds: {
+          ...state.userFeeds,
+          [key]: { ...prev, posts: mergePostsByMap(prev.posts ?? [], value) },
+        },
+      };
+    }),
+  setUserCursor: (key, cursor) =>
+    set((state) => {
+      const prev = state.userFeeds[key] ?? createEmptyUserFeed();
+      return {
+        userFeeds: {
+          ...state.userFeeds,
+          [key]: { ...prev, cursor },
+        },
+      };
+    }),
+  clearUserFeed: (key) =>
+    set((state) => {
+      if (!(key in state.userFeeds)) return {};
+      const next = { ...state.userFeeds };
+      delete next[key];
+      return { userFeeds: next };
+    }),
+
   // 북마크 검색 캐시
   setBookmarkKeyword: (value) => set({ bookmarkKeyword: value }),
   setBookmarkFeed: (keyword, value) =>
@@ -639,6 +701,23 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         };
       }
 
+      let usersChanged = false;
+      const nextUserFeeds: Record<string, UserFeedState> = {};
+      for (const [key, feed] of Object.entries(state.userFeeds)) {
+        const feedPosts = feed.posts ?? [];
+        const ids = new Set(feedPosts.map((post) => post.id));
+        const updates = value.filter((post) => ids.has(post.id));
+        if (updates.length === 0) {
+          nextUserFeeds[key] = feed;
+          continue;
+        }
+        usersChanged = true;
+        nextUserFeeds[key] = {
+          ...feed,
+          posts: mergePostsByMap(feedPosts, updates),
+        };
+      }
+
       const detailUpdate = value.find((p) => p.id === state.post?.id);
       let nextPost = state.post;
       if (detailUpdate && state.post) {
@@ -649,6 +728,7 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       if (nextPosts !== state.posts) patch.posts = nextPosts;
       if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
       if (bookmarksChanged) patch.bookmarkFeedsByKeyword = nextBookmarkFeeds;
+      if (usersChanged) patch.userFeeds = nextUserFeeds;
       if (nextPost !== state.post) patch.post = nextPost;
       return patch;
     }),
@@ -690,10 +770,26 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         };
       }
 
+      let usersChanged = false;
+      const nextUserFeeds: Record<string, UserFeedState> = {};
+      for (const [key, feed] of Object.entries(state.userFeeds)) {
+        const feedPosts = feed.posts ?? [];
+        if (!feedPosts.some((post) => post.id === postId)) {
+          nextUserFeeds[key] = feed;
+          continue;
+        }
+        usersChanged = true;
+        nextUserFeeds[key] = {
+          ...feed,
+          posts: feedPosts.filter((post) => post.id !== postId),
+        };
+      }
+
       const patch: Partial<FeedStore> = {};
       if (baseChanged) patch.posts = nextPosts;
       if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
       if (bookmarksChanged) patch.bookmarkFeedsByKeyword = nextBookmarkFeeds;
+      if (usersChanged) patch.userFeeds = nextUserFeeds;
       return patch;
     }),
   prependPostEverywhere: (post) =>
@@ -715,6 +811,10 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     const fromDefault = (state.posts ?? []).find((post) => post.id === postId);
     if (fromDefault) return fromDefault;
     for (const feed of Object.values(state.channelFeeds)) {
+      const found = (feed.posts ?? []).find((post) => post.id === postId);
+      if (found) return found;
+    }
+    for (const feed of Object.values(state.userFeeds)) {
       const found = (feed.posts ?? []).find((post) => post.id === postId);
       if (found) return found;
     }
@@ -776,6 +876,24 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         };
       }
 
+      let usersChanged = false;
+      const nextUserFeeds: Record<string, UserFeedState> = {};
+      for (const [key, feed] of Object.entries(state.userFeeds)) {
+        const feedPosts = feed.posts ?? [];
+        const idx = feedPosts.findIndex((p) => p.id === postId);
+        if (idx < 0) {
+          nextUserFeeds[key] = feed;
+          continue;
+        }
+        usersChanged = true;
+        nextUserFeeds[key] = {
+          ...feed,
+          posts: feedPosts.map((p) =>
+            p.id === postId ? mergePostWithPatch(p, patch) : p,
+          ),
+        };
+      }
+
       let nextPost = state.post;
       if (detailMatch && state.post) {
         nextPost = mergePostWithPatch(state.post, patch);
@@ -785,12 +903,14 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       if (nextPosts !== state.posts) storePatch.posts = nextPosts;
       if (channelsChanged) storePatch.channelFeeds = nextChannelFeeds;
       if (bookmarksChanged) storePatch.bookmarkFeedsByKeyword = nextBookmarkFeeds;
+      if (usersChanged) storePatch.userFeeds = nextUserFeeds;
       if (nextPost !== state.post) storePatch.post = nextPost;
 
       if (
         baseIdx < 0 &&
         !channelsChanged &&
         !bookmarksChanged &&
+        !usersChanged &&
         !detailMatch &&
         Object.keys(storePatch).length === 0
       ) {
@@ -846,6 +966,21 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         };
       }
 
+      let usersChanged = false;
+      const nextUserFeeds: Record<string, UserFeedState> = {};
+      for (const [key, feed] of Object.entries(state.userFeeds)) {
+        const feedPosts = feed.posts ?? [];
+        if (!feedPosts.some((p) => p.id === postId)) {
+          nextUserFeeds[key] = feed;
+          continue;
+        }
+        usersChanged = true;
+        nextUserFeeds[key] = {
+          ...feed,
+          posts: feedPosts.map(bump),
+        };
+      }
+
       let nextPost = state.post;
       if (state.post?.id === postId) {
         nextPost = bump(state.post);
@@ -855,12 +990,14 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       if (nextPosts !== state.posts) patch.posts = nextPosts;
       if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
       if (bookmarksChanged) patch.bookmarkFeedsByKeyword = nextBookmarkFeeds;
+      if (usersChanged) patch.userFeeds = nextUserFeeds;
       if (nextPost !== state.post) patch.post = nextPost;
 
       if (
         baseIdx < 0 &&
         !channelsChanged &&
         !bookmarksChanged &&
+        !usersChanged &&
         state.post?.id !== postId &&
         Object.keys(patch).length === 0
       ) {
@@ -918,6 +1055,21 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
         };
       }
 
+      let usersChanged = false;
+      const nextUserFeeds: Record<string, UserFeedState> = {};
+      for (const [key, feed] of Object.entries(state.userFeeds)) {
+        const feedPosts = feed.posts ?? [];
+        if (!feedPosts.some((p) => p.id === postId)) {
+          nextUserFeeds[key] = feed;
+          continue;
+        }
+        usersChanged = true;
+        nextUserFeeds[key] = {
+          ...feed,
+          posts: feedPosts.map(bump),
+        };
+      }
+
       let nextPost = state.post;
       if (state.post?.id === postId) {
         nextPost = bump(state.post);
@@ -927,12 +1079,14 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       if (nextPosts !== state.posts) patch.posts = nextPosts;
       if (channelsChanged) patch.channelFeeds = nextChannelFeeds;
       if (bookmarksChanged) patch.bookmarkFeedsByKeyword = nextBookmarkFeeds;
+      if (usersChanged) patch.userFeeds = nextUserFeeds;
       if (nextPost !== state.post) patch.post = nextPost;
 
       if (
         baseIdx < 0 &&
         !channelsChanged &&
         !bookmarksChanged &&
+        !usersChanged &&
         state.post?.id !== postId &&
         Object.keys(patch).length === 0
       ) {
