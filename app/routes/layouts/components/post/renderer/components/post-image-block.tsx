@@ -226,6 +226,7 @@ export function PostImageBlock({
           onClick={(e) => {
             if (fullscreenSrc && onImageFullscreen) {
               e.stopPropagation();
+              e.preventDefault();
               onImageFullscreen({ url: fullscreenSrc, fileId: block.fileId });
             }
           }}

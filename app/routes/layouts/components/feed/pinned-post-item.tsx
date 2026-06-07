@@ -73,7 +73,7 @@ export default function PinnedPostItem({
       aria-label="View post details"
       onClick={() => onClick?.(post)}
       className={cn(
-        'flex h-fit w-[320px] cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
+        'flex h-fit max-h-[208px] w-[320px] cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
         'gap-2 p-4',
         className,
       )}
@@ -141,7 +141,7 @@ export default function PinnedPostItem({
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             lockedPaywallsByKey={lockedPaywallsByKey}
-            imageMaxHeight={520}
+            imageMaxHeight={120}
             onImageFullscreen={onImageClick}
             onRefreshFile={onRefreshFile}
             showExpand={false}
@@ -153,8 +153,8 @@ export default function PinnedPostItem({
               video: 4,
               embed: 3,
             }}
-            clampTableMaxHeight={160}
-            clampCodeMaxHeight={160}
+            clampTableMaxHeight={120}
+            clampCodeMaxHeight={120}
             paidPreviewClassName="hidden"
           />
         </div>
