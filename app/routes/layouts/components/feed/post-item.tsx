@@ -158,6 +158,7 @@ export default function PostItem({
             onImageFullscreen={onImageClick}
             onRefreshFile={onRefreshFile}
             clampEnabled
+            clampLoadingPulse
             clampTextLines={5}
             clampBlockLineWeights={{
               image: 3,

@@ -1,7 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { Button } from '~/components/ui/button';
+import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, debounce } from '~/lib/utils';
@@ -51,6 +52,7 @@ export default function PostDocumentRenderer({
   clampBlockLineWeights,
   clampTableMaxHeight,
   clampCodeMaxHeight = DEFAULT_CODE_CLAMP_MAX_HEIGHT,
+  clampLoadingPulse = false,
   showExpand = true,
   className,
   paidPreviewClassName,
@@ -64,6 +66,15 @@ export default function PostDocumentRenderer({
   const [measuredBlockMeta, setMeasuredBlockMeta] = useState<
     Map<string, MeasuredBlockMeta>
   >(() => new Map());
+
+  const clampPulseResetKey =
+    clampLoadingPulse && clampEnabled && !expanded ? document : null;
+  const [prevClampPulseResetKey, setPrevClampPulseResetKey] =
+    useState(clampPulseResetKey);
+  if (clampPulseResetKey !== prevClampPulseResetKey) {
+    setPrevClampPulseResetKey(clampPulseResetKey);
+    setReady(false);
+  }
 
   const handleExpand = debounce(() => {
     setExpanded(true);
@@ -98,6 +109,9 @@ export default function PostDocumentRenderer({
   }, [renderUnits]);
 
   const shouldClamp = clampEnabled && !expanded;
+  const showClampLoadingPulse = clampLoadingPulse && shouldClamp && !ready;
+  const showVisibleContent = !showClampLoadingPulse;
+  const estimatedClampHeightPx = clampTextLines * clampBaseLinePx;
 
   useLayoutEffect(() => {
     if (!shouldClamp || clampBlocks.length === 0) {
@@ -257,50 +271,70 @@ export default function PostDocumentRenderer({
   };
 
   return (
-    <div className={cn('relative w-full', className)}>
-      <div className="flex flex-col gap-1">
-        {visibleUnits.map((unit) => {
-          if (unit.kind === 'block') {
-            return renderSingleBlock(unit.block);
-          }
-          const visibleChildren = !shouldClamp
-            ? unit.children
-            : unit.children.filter((child) => planMap.has(child.id));
+    <div
+      className={cn(
+        'relative w-full',
+        showClampLoadingPulse && 'min-h-(--clamp-pulse-min-h)',
+        className,
+      )}
+      style={
+        showClampLoadingPulse
+          ? ({ '--clamp-pulse-min-h': `${estimatedClampHeightPx}px` } as CSSProperties)
+          : undefined
+      }
+      aria-busy={showClampLoadingPulse || undefined}
+    >
+      {showClampLoadingPulse ? (
+        <Skeleton className="absolute inset-0 rounded-md" aria-hidden="true" />
+      ) : null}
 
-          if (visibleChildren.length === 0) return null;
-          return (
-            <PostPaywallBlock
-              key={unit.id}
-              paywallBlock={unit.paywallBlock}
-              paywall={unit.paywall}
-              lockedPaywall={lockedPaywallsByKey?.[unit.paywallBlock.key]}
-              filesById={filesById}
-              hoverPreview={!shouldClamp}
-              className={className}
-              paidPreviewClassName={paidPreviewClassName}
-            >
-              <div className="flex min-w-0 flex-col gap-1">
-                {visibleChildren.map((child) => renderSingleBlock(child))}
-              </div>
-            </PostPaywallBlock>
-          );
-        })}
-      </div>
+      {showVisibleContent ? (
+        <>
+          <div className="flex flex-col gap-1">
+            {visibleUnits.map((unit) => {
+              if (unit.kind === 'block') {
+                return renderSingleBlock(unit.block);
+              }
+              const visibleChildren = !shouldClamp
+                ? unit.children
+                : unit.children.filter((child) => planMap.has(child.id));
 
-      {showExpand && clampEnabled && ready && clampResult.hasHidden && !expanded ? (
-        <div>
-          <Button
-            variant="link"
-            size="xs"
-            className="px-0 text-[14px] text-brand"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleExpand();
-            }}
-          >
-            {t.words.readMore}
-          </Button>
-        </div>
+              if (visibleChildren.length === 0) return null;
+              return (
+                <PostPaywallBlock
+                  key={unit.id}
+                  paywallBlock={unit.paywallBlock}
+                  paywall={unit.paywall}
+                  lockedPaywall={lockedPaywallsByKey?.[unit.paywallBlock.key]}
+                  filesById={filesById}
+                  hoverPreview={!shouldClamp}
+                  className={className}
+                  paidPreviewClassName={paidPreviewClassName}
+                >
+                  <div className="flex min-w-0 flex-col gap-1">
+                    {visibleChildren.map((child) => renderSingleBlock(child))}
+                  </div>
+                </PostPaywallBlock>
+              );
+            })}
+          </div>
+
+          {showExpand && clampEnabled && ready && clampResult.hasHidden && !expanded ? (
+            <div>
+              <Button
+                variant="link"
+                size="xs"
+                className="px-0 text-[14px] text-brand"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleExpand();
+                }}
+              >
+                {t.words.readMore}
+              </Button>
+            </div>
+          ) : null}
+        </>
       ) : null}
 
       {shouldClamp ? (

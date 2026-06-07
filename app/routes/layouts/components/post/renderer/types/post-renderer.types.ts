@@ -114,6 +114,7 @@ export interface PostDocumentRendererProps {
   clampBlockLineWeights?: ClampBlockWeights;
   clampTableMaxHeight?: number;
   clampCodeMaxHeight?: number;
+  clampLoadingPulse?: boolean;
   showExpand?: boolean;
   className?: string;
   paidPreviewClassName?: string;

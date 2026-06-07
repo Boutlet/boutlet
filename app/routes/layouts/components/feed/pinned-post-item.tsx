@@ -146,6 +146,7 @@ export default function PinnedPostItem({
             onRefreshFile={onRefreshFile}
             showExpand={false}
             clampEnabled
+            clampLoadingPulse
             clampTextLines={3}
             clampBlockLineWeights={{
               image: 3,
