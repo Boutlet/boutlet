@@ -12,6 +12,7 @@ import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
 import { cn, getPostPath } from '~/lib/utils';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
+import EditProfileDialog from '~/routes/layouts/components/header/components/user-form/edit-profile-dialog';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import { useFeedStore, userFeedKey } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
@@ -152,19 +153,31 @@ export default function UserPostsPage() {
     };
   }, []);
 
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const handleEditProfileOpen = () => {
+    setEditProfileOpen(true);
+  };
+
   return (
     <div className="flex h-full w-full justify-center">
       <div className="@container relative bottom-2 flex h-full w-full max-w-142 flex-col gap-5">
-        <UserPostsHeader authorData={authorData} />
+        <UserPostsHeader authorData={authorData} onEditProfile={handleEditProfileOpen} />
+
+        {authorData.bio && (
+          <p className="line-clamp-4 px-4 pb-2 text-[15px] text-foreground/80">
+            {authorData.bio}
+          </p>
+        )}
 
         <UserPinnedPosts
-          onCommentClick={handleCommentOpen}
           onImageClick={handleImageClick}
           onRefreshFile={refreshFile}
           className={cn('mt-1.5', {
             'px-4 pb-2': pinnedPosts?.items?.length === 1,
           })}
-          itemClassName={cn({ 'w-[536px]': pinnedPosts?.items?.length === 1 })}
+          itemClassName={cn('max-h-[140px]', {
+            'max-h-[240px] w-[536px]': pinnedPosts?.items?.length === 1,
+          })}
         />
 
         <div className="flex h-full w-full flex-col gap-8 px-1">
@@ -197,6 +210,8 @@ export default function UserPostsPage() {
           )}
         </div>
       </div>
+
+      <EditProfileDialog open={editProfileOpen} onOpenChange={setEditProfileOpen} />
     </div>
   );
 }

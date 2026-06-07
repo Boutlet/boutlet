@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 
-import type { SafePost } from '~/common/types/data.types';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, getPostPath } from '~/lib/utils';
@@ -9,7 +8,6 @@ import PinnedPostItem from '~/routes/layouts/components/feed/pinned-post-item';
 import useUserPostsLoaderData from '../hooks/use-user-posts-loader-data';
 
 interface Props {
-  onCommentClick: (post: SafePost) => void;
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile: (fileId: string) => Promise<void> | void;
   className?: string;
@@ -17,7 +15,6 @@ interface Props {
 }
 
 export default function UserPinnedPosts({
-  onCommentClick,
   onImageClick,
   onRefreshFile,
   className,
@@ -39,7 +36,6 @@ export default function UserPinnedPosts({
               codeHtmlsById={pinnedPosts?.codeHtmlsByPostId?.[post.id] || {}}
               paywallsByKey={pinnedPosts?.paywallsByPostId?.[post.id] || {}}
               lockedPaywallsByKey={pinnedPosts?.lockedPaywallsByPostId?.[post.id] || {}}
-              onCommentClick={onCommentClick}
               onImageClick={onImageClick}
               onRefreshFile={onRefreshFile}
               canUnpin={canUnpin}
