@@ -1,6 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { CgProfile } from 'react-icons/cg';
+import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -69,28 +70,33 @@ export default function FeedPostItem({
     >
       <div className={cn('flex w-full items-start justify-between gap-4')}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar
-            src={
-              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
-            }
-            fallback={
-              avatarRenderCache?.original?.blurhash ? (
-                <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-              ) : (
-                <CgProfile className="text-muted-foreground/90" />
-              )
-            }
-            className="size-10 rounded-xl t:size-9"
-          />
+          <Link to={`/@${post.author.handle}`} onClick={(e) => e.stopPropagation()}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  <CgProfile className="text-muted-foreground/90" />
+                )
+              }
+              className="size-10 rounded-xl t:size-9"
+            />
+          </Link>
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <DisplayNameWithIcon
-                displayName={post.author.displayName}
-                kind={post.author.kind}
-                containerClassName="shrink-0"
-                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
-                iconClassName="size-2.5"
-              />
+              <Link to={`/@${post.author.handle}`} onClick={(e) => e.stopPropagation()}>
+                <DisplayNameWithIcon
+                  displayName={post.author.displayName}
+                  kind={post.author.kind}
+                  containerClassName="shrink-0"
+                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                  iconClassName="size-2.5"
+                />
+              </Link>
               {post.author.handle && (
                 <p
                   className={cn(
