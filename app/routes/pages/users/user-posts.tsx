@@ -23,10 +23,6 @@ import UserPostsHeader from './components/user-posts-header';
 import useUserPostsFeed from './hooks/use-user-posts-feed';
 import useUserPostsLoaderData from './hooks/use-user-posts-loader-data';
 
-const STUB_MESSAGES = {
-  noPosts: 'No posts yet.',
-};
-
 export const loader = async (args: LoaderFunctionArgs) => {
   return userPostsLoader(args);
 };
@@ -52,7 +48,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 };
 
 export default function UserPostsPage() {
-  const { user } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const { handle, authorData, pinnedPosts } = useUserPostsLoaderData();
   const feedKey = userFeedKey(handle);
 
@@ -156,8 +152,6 @@ export default function UserPostsPage() {
     };
   }, []);
 
-  const errorMessage = useMemo(() => STUB_MESSAGES.noPosts, []);
-
   return (
     <div className="flex h-full w-full justify-center">
       <div className="@container relative bottom-2 flex h-full w-full max-w-142 flex-col gap-5">
@@ -195,7 +189,7 @@ export default function UserPostsPage() {
           {(!posts || isLoading) && <PostSkeleton />}
           {posts?.length === 0 && !isLoading && (
             <p className="py-10 text-center text-sm text-muted-foreground">
-              {errorMessage}
+              {t.sideBar.feed.noFeed}
             </p>
           )}
           {observerTarget && (
