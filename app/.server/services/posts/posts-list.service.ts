@@ -16,6 +16,7 @@ import { OrderBy } from '~/common/constants';
 
 import { channelPreviewSelect } from '../channels/channels.service';
 import { userPreviewSelect } from '../users/user.service';
+import { buildChannelPostAccessFilter } from './utils/build-channel-post-access-filter';
 import {
   buildMergedCodeHtmlsByDocuments,
   parsePostDocumentStructure,
@@ -153,9 +154,19 @@ export const searchPostsList = async ({
     );
   }
 
+  const accessibleChannelIds = userId
+    ? (
+        await prisma.channelMember.findMany({
+          where: { userId, status: ChannelMemberStatus.ACTIVE },
+          select: { channelId: true },
+        })
+      ).map((membership) => membership.channelId)
+    : undefined;
+
   const postWhere = {
     status: PostStatus.PUBLISHED,
     publishedAt: { not: null },
+    AND: [buildChannelPostAccessFilter({ userId, accessibleChannelIds })],
     ...(authorId && { authorId }),
     ...(resolvedChannelId && { channelId: resolvedChannelId }),
     ...(relatedAssets && { relatedAssets: { hasSome: relatedAssets } }),

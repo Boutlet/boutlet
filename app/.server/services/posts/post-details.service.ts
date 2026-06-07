@@ -1,8 +1,12 @@
-import { ChannelStatus, ChannelVisibility, PostStatus } from '@prisma/client';
+import { ChannelStatus, PostStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException } from '~/.server/lib/exceptions';
 
+import {
+  canAccessRestrictedChannelPost,
+  isRestrictedChannelPost,
+} from './utils/build-channel-post-access-filter';
 import {
   buildMergedCodeHtmlsByDocuments,
   parsePostDocumentStructure,
@@ -178,8 +182,15 @@ export const findPostDetails = async ({
   ) {
     throw new ForbiddenException('Inactive channel cannot be used');
   }
-  if (post?.channel && post.channel.visibility === ChannelVisibility.PRIVATE) {
-    throw new ForbiddenException('Private channel posts are not accessible');
+  if (isRestrictedChannelPost(post)) {
+    const hasAccess = await canAccessRestrictedChannelPost({ post, userId });
+    if (!hasAccess) {
+      return {
+        post: null,
+        filesById: {},
+        paywallsByKey: {},
+      };
+    }
   }
 
   const filteredPost = filterAccessiblePaywallsForPost(post as any, userId);
