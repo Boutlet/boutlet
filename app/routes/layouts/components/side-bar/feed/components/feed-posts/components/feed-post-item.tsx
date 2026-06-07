@@ -5,6 +5,7 @@ import { CgProfile } from 'react-icons/cg';
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
+import EyeCheckIcon from '~/components/svg/eye-check.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
@@ -116,6 +117,9 @@ export default function FeedPostItem({
         </div>
         {/* 추가 메뉴 */}
         <div className="flex items-center gap-0.5">
+          {showChannel && post.channel && post.channel.visibility === 'PRIVATE' && (
+            <EyeCheckIcon className="mr-0.5 size-3.5 text-muted-foreground @md:mr-0.75" />
+          )}
           {showChannel && post.channel && post.channel.status !== 'DELETED' && (
             <PostChannel post={post} className="shrink-0" />
           )}

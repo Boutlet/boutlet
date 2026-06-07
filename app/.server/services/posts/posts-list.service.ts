@@ -106,7 +106,7 @@ export const searchPostsList = async ({
       'latest-bookmark orderBy is only allowed when onlyBookmarked is true',
     );
   }
-  if (onlyPinned && pinScope === 'user' && !userId) {
+  if (onlyPinned && pinScope === 'user' && !authorId) {
     throw new InvalidException(
       'userId is required when onlyPinned is true with user scope',
     );
@@ -130,7 +130,10 @@ export const searchPostsList = async ({
     }
     if (channel.visibility === ChannelVisibility.PRIVATE) {
       if (!userId) {
-        throw new ForbiddenException('Private channel posts are not accessible');
+        return {
+          items: [],
+          cursor: 'NOT_ACCESSIBLE',
+        };
       }
       const membership = await prisma.channelMember.findUnique({
         where: {
@@ -187,7 +190,7 @@ export const searchPostsList = async ({
       pinScope === 'user' && {
         userPins: {
           some: {
-            userId,
+            userId: authorId,
           },
         },
       }),
@@ -361,7 +364,7 @@ export const searchPostsList = async ({
   } else if (onlyPinned && pinScope === 'user') {
     const pinnedResult = await searchPrisma(prisma.userPinnedPost, {
       where: {
-        userId,
+        userId: authorId,
         post: {
           is: postWhere,
         },
