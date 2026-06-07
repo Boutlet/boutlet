@@ -76,19 +76,22 @@ export default function PostItem({
     >
       <div className={cn('flex w-full items-start justify-between gap-4')}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar
-            src={
-              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
-            }
-            fallback={
-              avatarRenderCache?.original?.blurhash ? (
-                <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-              ) : (
-                <CgProfile className="text-muted-foreground/90" />
-              )
-            }
-            className="size-10 rounded-xl t:size-9"
-          />
+          <Link to={`/@${post.author.handle}`}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  <CgProfile className="text-muted-foreground/90" />
+                )
+              }
+              className="size-10 rounded-xl t:size-9"
+            />
+          </Link>
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
               <DisplayNameWithIcon

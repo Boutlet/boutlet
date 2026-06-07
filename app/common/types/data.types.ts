@@ -45,6 +45,17 @@ export type UserPreview = {
   currentAvatar: AvatarOnlyCache | null;
 };
 
+export type AuthorPreview = {
+  id: string;
+  kind: UserKind;
+  email: string;
+  displayName: string;
+  handle: string;
+  bio: string | null;
+  currentAvatar: AvatarOnlyCache | null;
+  postCount: number;
+};
+
 // * 다국어 객체 타입
 export type I18n = {
   [languageCode: string]: string;

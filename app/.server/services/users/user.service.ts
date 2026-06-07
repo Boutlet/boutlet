@@ -1,5 +1,7 @@
+import { PostStatus, PostVisibility } from '@prisma/client';
+
 import { prisma } from '~/.server/db/prisma/prisma';
-import type { UserPreview } from '~/common/types/data.types';
+import type { AuthorPreview, UserPreview } from '~/common/types/data.types';
 
 import { userIdFromSession } from '../cookies/user-session.service';
 
@@ -29,4 +31,46 @@ export const getUserPreview = async (request: Request): Promise<UserPreview | nu
     select: userPreviewSelect,
   })) as any as UserPreview | null;
   return user;
+};
+
+export const findUserPostsDataByHandle = async (
+  handle: string,
+): Promise<AuthorPreview | null> => {
+  const authorData = await prisma.user.findUnique({
+    where: {
+      handle,
+      isActive: true,
+    },
+    select: {
+      id: true,
+      kind: true,
+      email: true,
+      displayName: true,
+      handle: true,
+      bio: true,
+      currentAvatar: {
+        select: {
+          id: true,
+          renderCache: true,
+        },
+      },
+      _count: {
+        select: {
+          authoredPosts: {
+            where: {
+              status: PostStatus.PUBLISHED,
+              visibility: {
+                in: [PostVisibility.PUBLIC, PostVisibility.UNLISTED],
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  return {
+    ...authorData,
+    postCount: authorData?._count?.authoredPosts || 0,
+    _count: undefined,
+  } as unknown as AuthorPreview;
 };
