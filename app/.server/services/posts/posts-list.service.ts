@@ -58,6 +58,8 @@ interface SearchPostsListArgs {
   authorId?: string;
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
+  onlyPinned?: boolean;
+  pinScope?: 'user' | 'channel';
   keyword?: string;
   theme?: 'light' | 'dark';
   orderBy?: 'desc' | 'asc' | 'latest-bookmark';
@@ -72,6 +74,8 @@ export const searchPostsList = async ({
   authorId,
   relatedAssets,
   onlyBookmarked,
+  onlyPinned,
+  pinScope = 'user',
   keyword,
   theme = 'dark',
   orderBy = 'desc',
@@ -99,6 +103,11 @@ export const searchPostsList = async ({
   if (orderBy === OrderBy.LATEST_BOOKMARK && !onlyBookmarked) {
     throw new InvalidException(
       'latest-bookmark orderBy is only allowed when onlyBookmarked is true',
+    );
+  }
+  if (onlyPinned && pinScope === 'user' && !userId) {
+    throw new InvalidException(
+      'userId is required when onlyPinned is true with user scope',
     );
   }
 
@@ -138,6 +147,12 @@ export const searchPostsList = async ({
     resolvedChannelId = channel.id;
   }
 
+  if (onlyPinned && pinScope === 'channel' && !resolvedChannelId) {
+    throw new InvalidException(
+      'channelId or channelSlug is required when onlyPinned is true with channel scope',
+    );
+  }
+
   const postWhere = {
     status: PostStatus.PUBLISHED,
     publishedAt: { not: null },
@@ -157,6 +172,23 @@ export const searchPostsList = async ({
         },
       },
     }),
+    ...(onlyPinned &&
+      pinScope === 'user' && {
+        userPins: {
+          some: {
+            userId,
+          },
+        },
+      }),
+    ...(onlyPinned &&
+      pinScope === 'channel' &&
+      resolvedChannelId && {
+        channelPins: {
+          some: {
+            channelId: resolvedChannelId,
+          },
+        },
+      }),
   };
 
   const postInclude = {
@@ -314,6 +346,50 @@ export const searchPostsList = async ({
     result = {
       ...bookmarkResult,
       items: bookmarkResult.items.map((bookmark: any) => bookmark.post),
+    };
+  } else if (onlyPinned && pinScope === 'user') {
+    const pinnedResult = await searchPrisma(prisma.userPinnedPost, {
+      where: {
+        userId,
+        post: {
+          is: postWhere,
+        },
+      } as any,
+      include: {
+        post: {
+          include: postInclude,
+        },
+      },
+      orderBy: [{ pinnedAt: 'desc' }, { id: 'asc' }],
+      limit,
+      cursor,
+    });
+
+    result = {
+      ...pinnedResult,
+      items: pinnedResult.items.map((pinned: any) => pinned.post),
+    };
+  } else if (onlyPinned && pinScope === 'channel') {
+    const pinnedResult = await searchPrisma(prisma.channelPinnedPost, {
+      where: {
+        channelId: resolvedChannelId,
+        post: {
+          is: postWhere,
+        },
+      } as any,
+      include: {
+        post: {
+          include: postInclude,
+        },
+      },
+      orderBy: [{ pinnedAt: 'desc' }, { id: 'asc' }],
+      limit,
+      cursor,
+    });
+
+    result = {
+      ...pinnedResult,
+      items: pinnedResult.items.map((pinned: any) => pinned.post),
     };
   } else {
     result = await searchPrisma(prisma.post, {

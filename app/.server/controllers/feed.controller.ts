@@ -64,7 +64,6 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
           limit: 40,
         })
           .then((data) => toSafeJson(data))
-          // TODO: 권한 없는 경우 에러 발생 시 처리
           .catch((error) => {
             console.error(error);
             if (

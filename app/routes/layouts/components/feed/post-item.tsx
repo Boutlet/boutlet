@@ -19,6 +19,7 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
+import type { PinScope } from '../side-bar/feed/components/feed-posts/components/post-actions/apis/post-pin-api';
 import PostActions from '../side-bar/feed/components/feed-posts/components/post-actions/post-actions';
 import PostMore from '../side-bar/feed/components/feed-posts/components/post-actions/post-more';
 import PostChannel from './post-channel';
@@ -35,6 +36,8 @@ interface Props {
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile: (fileId: string) => Promise<void> | void;
   showChannel?: boolean;
+  canPin?: boolean;
+  pinScope?: PinScope;
   className?: string;
 }
 
@@ -50,6 +53,8 @@ export default function PostItem({
   onImageClick,
   onRefreshFile,
   showChannel = false,
+  canPin = false,
+  pinScope = 'user',
   className,
 }: Props) {
   const [language] = useLanguage();
@@ -124,7 +129,12 @@ export default function PostItem({
               <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
             </Link>
           )}
-          <PostMore post={post} className="shrink-0" />
+          <PostMore
+            post={post}
+            className="shrink-0"
+            canPin={canPin}
+            pinScope={pinScope}
+          />
         </div>
       </div>
       <div
