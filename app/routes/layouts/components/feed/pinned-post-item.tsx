@@ -73,7 +73,7 @@ export default function PinnedPostItem({
       aria-label="View post details"
       onClick={() => onClick?.(post)}
       className={cn(
-        'flex h-fit max-h-[208px] w-[320px] cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
+        'flex h-full max-h-[208px] min-h-[127px] w-[320px] cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
         'gap-2 p-4',
         className,
       )}
@@ -124,12 +124,9 @@ export default function PinnedPostItem({
         </div>
       </div>
       <div
-        className={cn(
-          'flex w-full shrink grow flex-col justify-center overflow-hidden',
-          'h-auto gap-2',
-        )}
+        className={cn('flex w-full shrink grow flex-col overflow-hidden', 'h-auto gap-2')}
       >
-        <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
+        <div className="flex min-w-0 gap-1 overflow-hidden text-left">
           <PostDocumentRenderer
             key={post.id}
             className="text-sm!"
@@ -141,7 +138,7 @@ export default function PinnedPostItem({
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}
             lockedPaywallsByKey={lockedPaywallsByKey}
-            imageMaxHeight={120}
+            imageMaxHeight={100}
             onImageFullscreen={onImageClick}
             onRefreshFile={onRefreshFile}
             showExpand={false}
@@ -154,8 +151,8 @@ export default function PinnedPostItem({
               video: 4,
               embed: 3,
             }}
-            clampTableMaxHeight={120}
-            clampCodeMaxHeight={120}
+            clampTableMaxHeight={100}
+            clampCodeMaxHeight={100}
             paidPreviewClassName="hidden"
           />
         </div>
