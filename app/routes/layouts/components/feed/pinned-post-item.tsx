@@ -47,6 +47,7 @@ interface Props {
   onRefreshFile: (fileId: string) => Promise<void> | void;
   canUnpin?: boolean;
   pinScope?: PinScope;
+  onPinChange?: () => void;
   className?: string;
 }
 
@@ -61,6 +62,7 @@ export default function PinnedPostItem({
   onRefreshFile,
   canUnpin = false,
   pinScope = 'user',
+  onPinChange,
   className,
 }: Props) {
   const avatarRenderCache = post.author?.currentAvatar?.renderCache as
@@ -120,7 +122,12 @@ export default function PinnedPostItem({
         </div>
         {/* 추가 메뉴 */}
         <div className="flex items-center gap-0.5">
-          <UnpinMenu post={post} pinScope={pinScope} disabled={!canUnpin} />
+          <UnpinMenu
+            post={post}
+            pinScope={pinScope}
+            disabled={!canUnpin}
+            onPinChange={onPinChange}
+          />
         </div>
       </div>
       <div
@@ -165,9 +172,10 @@ interface UnpinMenuProps {
   post: SafePost;
   pinScope: PinScope;
   disabled?: boolean;
+  onPinChange?: () => void;
 }
 
-function UnpinMenu({ post, pinScope, disabled = false }: UnpinMenuProps) {
+function UnpinMenu({ post, pinScope, disabled = false, onPinChange }: UnpinMenuProps) {
   const { t, user } = useRootLoaderData();
   const toast = useToast();
   const { revalidate } = useRevalidator();
@@ -185,6 +193,7 @@ function UnpinMenu({ post, pinScope, disabled = false }: UnpinMenuProps) {
           title: t.sideBar.feed.post.unpinnedPost,
           type: 'success',
         });
+        onPinChange?.();
         revalidate();
       })
       .catch((error) => console.error(error))

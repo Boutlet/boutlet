@@ -20,6 +20,7 @@ export default function useFeedSideBar() {
   const {
     posts: initialPosts,
     selectedChannelPosts: initialChannelPosts,
+    selectedChannelPinnedPosts: initialChannelPinnedPosts,
     postDetails,
     newsList: initialNews,
     newsDetails,
@@ -83,6 +84,34 @@ export default function useFeedSideBar() {
         channelPostsInitialized.current = true;
       });
   }, [initialChannelPosts]);
+
+  // * 선택된 채널 고정 포스트 초기값 설정
+  const channelPinnedPostsInitialized = useRef(false);
+  useEffect(() => {
+    if (
+      !selectedFeedChannel ||
+      !initialChannelPinnedPosts ||
+      !(initialChannelPinnedPosts instanceof Promise)
+    ) {
+      return;
+    }
+    initialChannelPinnedPosts
+      .then((data) => {
+        if (channelPinnedPostsInitialized.current || !data) return;
+        store.setChannelFeed(selectedFeedChannel, {
+          pinnedPosts: (data.items ?? []) as SafePost[],
+          pinnedLoaded: true,
+        });
+        store.addFilesById(data.filesById || {});
+        store.addCodeHtmlsByPostId(data.codeHtmlsByPostId || {});
+        store.addPaywallsByPostId(data.paywallsByPostId || {});
+        store.addLockedPaywallsByPostId(data.lockedPaywallsByPostId || {});
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        channelPinnedPostsInitialized.current = true;
+      });
+  }, [initialChannelPinnedPosts, selectedFeedChannel]);
 
   // * 포스트 상세 초기값 설정
   const prevPostId = useRef<string | null>(null);
@@ -151,6 +180,7 @@ export default function useFeedSideBar() {
   const hydrationKey = useFeedStore((s) => s.hydrationKey);
   useEffect(() => {
     channelPostsInitialized.current = false;
+    channelPinnedPostsInitialized.current = false;
     newsInitialized.current = false;
     prevPostId.current = null;
     prevNewsId.current = null;

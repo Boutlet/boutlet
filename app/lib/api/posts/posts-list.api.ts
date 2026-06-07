@@ -17,6 +17,8 @@ interface PostsListArgs {
   keyword?: string;
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
+  onlyPinned?: boolean;
+  pinScope?: 'user' | 'channel';
   orderBy?: 'desc' | 'asc' | 'latest-bookmark';
   limit?: number;
   cursor?: string | null;

@@ -8,7 +8,6 @@ import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 import { parseSearchParams } from '../lib/utils';
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
 import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
-// import { languageCookie } from '../services/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
 import {
   countUnreadNotifications,
@@ -62,9 +61,40 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
           limit: 40,
         })
           .then((data) => toSafeJson(data))
-          // TODO: 권한 없는 경우 에러 발생 시 처리
           .catch((error) => {
             console.error(error);
+            if (
+              error?.message.indexOf('Private channel posts are not accessible') !== -1
+            ) {
+              return {
+                items: [],
+                cursor: 'NOT_ACCESSIBLE',
+              };
+            }
+            return null;
+          })
+      : null,
+    selectedChannelPinnedPosts: sideBar.selectedFeedChannel
+      ? searchPostsList({
+          userId,
+          channelSlug: sideBar.selectedFeedChannel,
+          theme,
+          onlyPinned: true,
+          pinScope: 'channel',
+          orderBy: OrderBy.DESC,
+          limit: 5,
+        })
+          .then((data) => toSafeJson(data))
+          .catch((error) => {
+            console.error(error);
+            if (
+              error?.message.indexOf('Private channel posts are not accessible') !== -1
+            ) {
+              return {
+                items: [],
+                cursor: 'NOT_ACCESSIBLE',
+              };
+            }
             return null;
           })
       : null,

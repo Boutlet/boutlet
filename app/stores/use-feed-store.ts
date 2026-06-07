@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import type {
+  ChannelMemberPreview,
   ChannelPreview,
   PostReactionOnlyKind,
   SafePost,
@@ -33,6 +34,9 @@ export interface ChannelFeedState {
   cursor: string | null;
   newPostsCount: number | null;
   loaded: boolean;
+  pinnedPosts: SafePost[] | null;
+  pinnedLoaded: boolean;
+  member?: ChannelMemberPreview | null;
 }
 
 export interface BookmarkFeedState {
@@ -53,6 +57,8 @@ const createEmptyChannelFeed = (): ChannelFeedState => ({
   cursor: null,
   newPostsCount: null,
   loaded: false,
+  pinnedPosts: null,
+  pinnedLoaded: false,
 });
 
 const createEmptyBookmarkFeed = (): BookmarkFeedState => ({
@@ -666,22 +672,36 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       const nextPosts =
         baseUpdates.length > 0 ? mergePostsByMap(basePosts, baseUpdates) : state.posts;
 
-      // 각 채널 피드에 존재하는 항목만 갱신
+      // 각 채널 피드(일반 + 고정)에 존재하는 항목만 갱신
       let channelsChanged = false;
       const nextChannelFeeds: Record<string, ChannelFeedState> = {};
       for (const [slug, feed] of Object.entries(state.channelFeeds)) {
         const feedPosts = feed.posts ?? [];
-        const ids = new Set(feedPosts.map((post) => post.id));
+        const pinnedPosts = feed.pinnedPosts ?? [];
+        const ids = new Set([
+          ...feedPosts.map((post) => post.id),
+          ...pinnedPosts.map((post) => post.id),
+        ]);
         const updates = value.filter((post) => ids.has(post.id));
         if (updates.length === 0) {
           nextChannelFeeds[slug] = feed;
           continue;
         }
         channelsChanged = true;
-        nextChannelFeeds[slug] = {
-          ...feed,
-          posts: mergePostsByMap(feedPosts, updates),
-        };
+        const nextFeed: ChannelFeedState = { ...feed };
+        const feedPostUpdates = updates.filter((post) =>
+          feedPosts.some((item) => item.id === post.id),
+        );
+        if (feedPostUpdates.length > 0) {
+          nextFeed.posts = mergePostsByMap(feedPosts, feedPostUpdates);
+        }
+        const pinnedUpdates = updates.filter((post) =>
+          pinnedPosts.some((item) => item.id === post.id),
+        );
+        if (pinnedUpdates.length > 0) {
+          nextFeed.pinnedPosts = mergePostsByMap(pinnedPosts, pinnedUpdates);
+        }
+        nextChannelFeeds[slug] = nextFeed;
       }
 
       let bookmarksChanged = false;
@@ -744,14 +764,20 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       const nextChannelFeeds: Record<string, ChannelFeedState> = {};
       for (const [slug, feed] of Object.entries(state.channelFeeds)) {
         const feedPosts = feed.posts ?? [];
-        if (!feedPosts.some((post) => post.id === postId)) {
+        const pinnedPosts = feed.pinnedPosts ?? [];
+        const inPosts = feedPosts.some((post) => post.id === postId);
+        const inPinned = pinnedPosts.some((post) => post.id === postId);
+        if (!inPosts && !inPinned) {
           nextChannelFeeds[slug] = feed;
           continue;
         }
         channelsChanged = true;
         nextChannelFeeds[slug] = {
           ...feed,
-          posts: feedPosts.filter((post) => post.id !== postId),
+          ...(inPosts && { posts: feedPosts.filter((post) => post.id !== postId) }),
+          ...(inPinned && {
+            pinnedPosts: pinnedPosts.filter((post) => post.id !== postId),
+          }),
         };
       }
 
