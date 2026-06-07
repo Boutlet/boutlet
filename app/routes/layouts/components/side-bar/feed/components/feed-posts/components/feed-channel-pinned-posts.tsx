@@ -8,7 +8,6 @@ import { useFeedStore } from '~/stores/use-feed-store';
 interface Props {
   channelSlug: string;
   onClick: (post: SafePost) => void;
-  onCommentClick: (post: SafePost) => void;
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile: (fileId: string) => Promise<void> | void;
   onPinChange?: () => void;
@@ -21,7 +20,6 @@ interface Props {
 export default function FeedChannelPinnedPosts({
   channelSlug,
   onClick,
-  onCommentClick,
   onImageClick,
   onRefreshFile,
   onPinChange,
@@ -53,7 +51,6 @@ export default function FeedChannelPinnedPosts({
             paywallsByKey={paywallsByPostId[post.id] || {}}
             lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
             onClick={onClick}
-            onCommentClick={onCommentClick}
             onImageClick={onImageClick}
             onRefreshFile={onRefreshFile}
             canUnpin={canUnpin}

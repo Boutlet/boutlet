@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { useRevalidator } from 'react-router';
 
-import type { ChannelPreview, SafePost } from '~/common/types/data.types';
+import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import Pin from '~/components/svg/pin.svg?react';
@@ -40,9 +40,7 @@ interface Props {
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: RenderPaywallsByKey;
   lockedPaywallsByKey: RenderLockedPaywallsByKey;
-  onChannelClick?: (channel: ChannelPreview) => void;
   onClick?: (post: SafePost) => void;
-  onCommentClick: (post: SafePost) => void;
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile: (fileId: string) => Promise<void> | void;
   canUnpin?: boolean;
