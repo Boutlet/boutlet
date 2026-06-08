@@ -366,8 +366,8 @@ export default function UserPostsSheetContent({
               className={cn('mt-1.5', {
                 'px-4 pb-2': pinnedPosts.items.length === 1,
               })}
-              itemClassName={cn('max-h-[140px]', {
-                'max-h-[240px] w-[280px] t:w-[460px]': pinnedPosts.items.length === 1,
+              itemClassName={cn('max-h-[140px] w-[240px] bg-background!', {
+                'max-h-[240px] w-[260px] t:w-[460px]': pinnedPosts.items.length === 1,
               })}
             />
           ) : null}
@@ -385,6 +385,7 @@ export default function UserPostsSheetContent({
               onImageClick={handleImageClick}
               onRefreshFile={refreshFile}
               showChannel
+              className="rounded-lg t:rounded-xl"
             />
           ))}
           {showSkeleton && <FeedPostSkeleton />}

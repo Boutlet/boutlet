@@ -266,6 +266,7 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
               onImageClick={handleImageClick}
               onRefreshFile={refreshFile}
               showChannel
+              className="rounded-lg t:rounded-xl"
             />
           ))}
           {(!activePosts || isLoading) && <FeedPostSkeleton />}

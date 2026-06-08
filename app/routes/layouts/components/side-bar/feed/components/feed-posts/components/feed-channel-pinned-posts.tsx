@@ -41,7 +41,7 @@ export default function FeedChannelPinnedPosts({
 
   return (
     <div className={cn('w-full', className)}>
-      <DragScroll containerClassName="gap-2 pb-0.5" hoverShowScrollbar>
+      <DragScroll containerClassName="gap-2 pb-0.5 pl-4 t:pl-0" hoverShowScrollbar>
         {posts.map((post) => (
           <PinnedPostItem
             key={post.id}
