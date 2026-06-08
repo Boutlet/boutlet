@@ -24,7 +24,7 @@ export default function ChannelItem({ channel, onClick }: Props) {
       variant="outline"
       size="lg"
       className={cn(
-        'flex h-26 w-full cursor-pointer items-center justify-start bg-background text-left transition-[background]',
+        'flex h-26 w-full cursor-pointer items-center justify-start bg-background px-3 text-left transition-[background] t:px-4',
       )}
       onClick={() => onClick(channel)}
     >

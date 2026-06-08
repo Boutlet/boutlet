@@ -287,10 +287,10 @@ export default function UserPostsSheetContent({
   };
 
   return (
-    <SheetContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] bg-input pt-6 pb-4 t:max-w-140! t:py-6">
+    <SheetContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-1rem)] -translate-x-2 bg-input pt-6 pb-3 t:max-w-140! t:pb-6">
       <div
         className={cn(
-          'flex h-full flex-col justify-start gap-5 overflow-y-auto bg-input px-2 t:px-6',
+          'scroll-stable flex h-full flex-col justify-start gap-5 overflow-y-auto bg-input px-3 t:px-6',
           className,
         )}
         ref={scrollRef}

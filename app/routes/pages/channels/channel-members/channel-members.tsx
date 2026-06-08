@@ -216,7 +216,7 @@ export default function ChannelMembersPage() {
   }, [t, members, isLoading, queries.keyword, queries.status]);
 
   return (
-    <div className="flex h-full w-full justify-center px-4 pt-10 d:px-0 d:pt-0">
+    <div className="flex h-full w-full justify-center px-4 pt-10 pb-20 d:px-0 d:pt-0 d:pb-0">
       <div className="@container relative bottom-5 flex h-full w-full max-w-142 flex-col gap-4">
         {/* 채널 헤더 - 아바타와 이름 */}
         <div className="flex items-center gap-2">

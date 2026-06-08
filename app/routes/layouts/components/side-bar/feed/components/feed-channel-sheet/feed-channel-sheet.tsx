@@ -32,7 +32,7 @@ export default function FeedChannelSheet({ className }: Props) {
                   size="icon-sm"
                   className={cn('text-foreground/80', className)}
                 >
-                  <FiPlus className="size-4" />
+                  <FiPlus className="size-5 d:size-4" />
                 </Button>
               )}
             />
