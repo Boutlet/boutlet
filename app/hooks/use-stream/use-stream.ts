@@ -182,21 +182,22 @@ export default function useStream() {
 
         case StreamTopic.POSTS_UPDATED: {
           if (payload.kind !== 'post') break;
-          for (const op of payload.ops) {
-            if (op.op === 'remove') {
-              useFeedStore.getState().removePostEverywhere(op.postId);
-              continue;
-            }
-            useFeedStore.getState().applyPostPatch(op.postId, op.post);
-            if (
-              op.lockedPaywallsByPostId &&
-              Object.keys(op.lockedPaywallsByPostId).length > 0
-            ) {
-              useFeedStore
-                .getState()
-                .addLockedPaywallsByPostId(op.lockedPaywallsByPostId);
-            }
-          }
+          // NOTE: 업데이트 실시간 반영은 사용자 UX를 깨트리므로 비활성화
+          // for (const op of payload.ops) {
+          //   if (op.op === 'remove') {
+          //     useFeedStore.getState().removePostEverywhere(op.postId);
+          //     continue;
+          //   }
+          //   useFeedStore.getState().applyPostPatch(op.postId, op.post);
+          //   if (
+          //     op.lockedPaywallsByPostId &&
+          //     Object.keys(op.lockedPaywallsByPostId).length > 0
+          //   ) {
+          //     useFeedStore
+          //       .getState()
+          //       .addLockedPaywallsByPostId(op.lockedPaywallsByPostId);
+          //   }
+          // }
           break;
         }
         case StreamTopic.COMMENTS_ADDED: {
