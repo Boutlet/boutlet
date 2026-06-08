@@ -261,7 +261,7 @@ export default function PostEditor({
   }, editor);
   // 채널 변경 시 초안 저장
   useEffect(() => {
-    if (editMode) return;
+    if (editMode || isFetching) return;
     saveDraftInternal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editMode, channel]);
@@ -335,7 +335,9 @@ export default function PostEditor({
     } catch (error) {
       console.error(error);
     } finally {
-      setIsFetching(false);
+      setTimeout(() => {
+        setIsFetching(false);
+      }, 300);
     }
   }, 300);
   const handlePublish = (e: React.MouseEvent) => {
