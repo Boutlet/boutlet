@@ -2,7 +2,6 @@ import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
-import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
 import { useDebounce } from '~/hooks/use-debounce';
@@ -212,34 +211,47 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
 
   const emptyMessage = t.bookmark.sheet.noBookmarks;
 
-  return (
-    <SheetContent
-      className={cn(
-        'flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 bg-input p-6 t:max-w-140!',
-        className,
-      )}
-    >
-      <div>
-        <SheetTitle>{t.bookmark.sheet.title}</SheetTitle>
-        <SheetDescription className="hidden t:block">
-          {t.bookmark.sheet.description}
-        </SheetDescription>
-      </div>
-      <div className="flex gap-2">
-        <SearchInput
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t.bookmark.sheet.searchPlaceholder}
-        />
-      </div>
+  // 스크롤 체크
+  const SCROLL_THRESHOLD = 48;
+  const [scrolled, setScrolled] = useState(false);
+  const handleScroll = () => {
+    const scrollTop = scrollRef.current?.scrollTop ?? 0;
+    setScrolled((prev) => {
+      if (scrollTop > SCROLL_THRESHOLD && !prev) return true;
+      if (scrollTop <= SCROLL_THRESHOLD && prev) return false;
+      return prev;
+    });
+  };
 
-      <ScrollArea
-        ref={scrollRef}
+  return (
+    <SheetContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] bg-input py-6 t:max-w-140!">
+      <div
         className={cn(
-          'relative h-[calc(100dvh-400px)] w-full shrink grow t:h-[calc(100vh-500px)]',
-          'before:pointer-events-none before:absolute before:inset-0 before:z-[-1] before:rounded-xl before:content-[""]',
+          'flex h-full flex-col justify-start gap-5 overflow-y-auto bg-input px-2 t:px-6',
+          className,
         )}
+        ref={scrollRef}
+        onScroll={handleScroll}
       >
+        <div className="px-2 t:px-0">
+          <SheetTitle>{t.bookmark.sheet.title}</SheetTitle>
+          <SheetDescription>{t.bookmark.sheet.description}</SheetDescription>
+        </div>
+        <div
+          className={cn(
+            'sticky top-0 z-10 rounded-md bg-input pt-3.5 transition-shadow duration-75',
+            {
+              'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
+                scrolled,
+            },
+          )}
+        >
+          <SearchInput
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t.bookmark.sheet.searchPlaceholder}
+          />
+        </div>
         <div className="flex flex-col gap-3 pb-1">
           {activePosts?.map((post) => (
             <FeedPostItem
@@ -266,7 +278,7 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
             <div ref={observerTarget} className="h-px w-px" />
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       {isDesktop ? (
         <PostCommentsDialog
