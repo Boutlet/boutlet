@@ -1,19 +1,25 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { CgProfile } from 'react-icons/cg';
 
 import type { AuthorPreview, SafePost } from '~/common/types/data.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
-import { ScrollArea } from '~/components/ui/scroll-area';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
+import { Skeleton } from '~/components/ui/skeleton';
 import { useDebounce } from '~/hooks/use-debounce';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
 import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
-import { userPostsData } from '~/lib/api/users/user-posts-data.api';
+import {
+  type UserPinnedPostsBundle,
+  userPostsData,
+} from '~/lib/api/users/user-posts-data.api';
 import { cn, interpolate, toComma } from '~/lib/utils';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
+import UserPinnedPosts from '~/routes/pages/users/components/user-pinned-posts';
 import { useFeedStore, userPostsSheetFeedKey } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -60,6 +66,7 @@ export default function UserPostsSheetContent({
   } = useFeedStore();
 
   const [authorData, setAuthorData] = useState<AuthorPreview | null>(null);
+  const [pinnedPosts, setPinnedPosts] = useState<UserPinnedPostsBundle | null>(null);
   const [authorLoading, setAuthorLoading] = useState(false);
   const [authorError, setAuthorError] = useState(false);
   const [text, setText] = useState('');
@@ -201,18 +208,22 @@ export default function UserPostsSheetContent({
 
   useEffect(() => {
     if (!open || !handle) return;
+    const requestHandle = handle;
     let cancelled = false;
     setAuthorLoading(true);
     setAuthorError(false);
     setAuthorData(null);
-    void userPostsData({ handle })
+    setPinnedPosts(null);
+    void userPostsData({ handle: requestHandle })
       .then(({ ok, data }) => {
-        if (cancelled) return;
+        if (cancelled || handleRef.current !== requestHandle) return;
         if (ok === false) {
           setAuthorError(true);
           return;
         }
         setAuthorData(data.authorData);
+        setPinnedPosts(data.pinnedPosts);
+        mergeGlobalMaps(data.pinnedPosts);
       })
       .catch((error) => {
         if (!cancelled) {
@@ -226,6 +237,7 @@ export default function UserPostsSheetContent({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, handle]);
 
   useEffect(() => {
@@ -262,41 +274,104 @@ export default function UserPostsSheetContent({
 
   const showSkeleton = authorLoading || !authorReady || !displayPosts || isLoading;
 
-  return (
-    <SheetContent
-      className={cn(
-        'flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 bg-input p-6 t:max-w-140!',
-        className,
-      )}
-    >
-      <div>
-        <SheetTitle>{authorData?.displayName ?? t.userPosts.sheet.title}</SheetTitle>
-        <SheetDescription className="hidden t:block">
-          {authorData
-            ? interpolate(t.userPosts.sheet.description, {
-                handle: authorData.handle,
-                count: toComma(authorData.postCount || 0),
-              })
-            : t.userPosts.sheet.descriptionFallback}
-        </SheetDescription>
-      </div>
-      <div className="flex gap-2">
-        <SearchInput
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t.userPosts.sheet.searchPlaceholder}
-          disabled={authorLoading || authorError || !authorData}
-        />
-      </div>
+  // 스크롤 체크
+  const SCROLL_THRESHOLD = 48;
+  const [scrolled, setScrolled] = useState(false);
+  const handleScroll = () => {
+    const scrollTop = scrollRef.current?.scrollTop ?? 0;
+    setScrolled((prev) => {
+      if (scrollTop > SCROLL_THRESHOLD && !prev) return true;
+      if (scrollTop <= SCROLL_THRESHOLD && prev) return false;
+      return prev;
+    });
+  };
 
-      <ScrollArea
-        ref={scrollRef}
+  return (
+    <SheetContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] bg-input py-6 t:max-w-140!">
+      <div
         className={cn(
-          'relative h-[calc(100dvh-400px)] w-full shrink grow t:h-[calc(100vh-500px)]',
-          'before:pointer-events-none before:absolute before:inset-0 before:z-[-1] before:rounded-xl before:content-[""]',
+          'flex h-full flex-col justify-start gap-5 overflow-y-auto bg-input px-6',
+          className,
         )}
+        ref={scrollRef}
+        onScroll={handleScroll}
       >
+        <div className="flex w-full items-end gap-3">
+          <Avatar
+            src={
+              authorData?.currentAvatar?.renderCache?.derivatives?.md?.url ||
+              authorData?.currentAvatar?.renderCache?.original?.url
+            }
+            fallback={
+              authorData?.currentAvatar?.renderCache?.original?.blurhash ? (
+                <AvatarBlurhash
+                  hash={authorData.currentAvatar.renderCache.original.blurhash}
+                />
+              ) : (
+                <CgProfile className="size-6 text-muted-foreground/90" />
+              )
+            }
+            className="size-12 rounded-xl"
+          />
+          <div>
+            {authorData?.displayName ? (
+              <SheetTitle>
+                {authorData?.displayName}
+                <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                  @{authorData.handle}
+                </span>
+              </SheetTitle>
+            ) : (
+              <Skeleton className="mt-1 h-4 w-26" />
+            )}
+            {authorData ? (
+              <SheetDescription className="hidden t:block">
+                {authorData
+                  ? interpolate(t.userPosts.sheet.description, {
+                      count: toComma(authorData.postCount || 0),
+                    })
+                  : t.userPosts.sheet.descriptionFallback}
+              </SheetDescription>
+            ) : (
+              <Skeleton className="mt-2 h-4 w-20" />
+            )}
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            'sticky top-0 z-10 rounded-md bg-input pt-3.5 transition-shadow duration-75',
+            {
+              'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
+                scrolled,
+            },
+          )}
+        >
+          <SearchInput
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t.userPosts.sheet.searchPlaceholder}
+            disabled={authorLoading || authorError || !authorData}
+          />
+        </div>
+
         <div className="flex flex-col gap-3 pb-1">
+          {authorReady && pinnedPosts?.items?.length ? (
+            <UserPinnedPosts
+              authorData={authorData}
+              pinnedPosts={pinnedPosts}
+              onImageClick={handleImageClick}
+              onRefreshFile={refreshFile}
+              onPostClick={handleClick}
+              className={cn('mt-1.5', {
+                'px-4 pb-2': pinnedPosts.items.length === 1,
+              })}
+              itemClassName={cn('max-h-[140px]', {
+                'max-h-[240px] w-[280px] t:w-[460px]': pinnedPosts.items.length === 1,
+              })}
+            />
+          ) : null}
+
           {displayPosts?.map((post) => (
             <FeedPostItem
               key={post.id}
@@ -327,7 +402,7 @@ export default function UserPostsSheetContent({
             <div ref={observerTarget} className="h-px w-px" />
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       {isDesktop ? (
         <PostCommentsDialog
