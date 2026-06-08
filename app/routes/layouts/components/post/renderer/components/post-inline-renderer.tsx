@@ -1,8 +1,11 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 // function textStyleToCss(node: Extract<InlineNode, { type: 'text' }>): CSSProperties {
 //   return {
@@ -50,7 +53,14 @@ export function renderInlinePlainTextWithLineBreaks(text: string): ReactNode {
   ));
 }
 
-function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
+function renderInlineNode(
+  node: InlineNode,
+  key: React.Key,
+  userPostsType: 'link' | 'sheet' | 'none' = 'link',
+): ReactNode {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const { openUserPostsSheet } = useSideBarStore();
+
   switch (node.type) {
     case 'text': {
       let content: ReactNode = renderInlinePlainTextWithLineBreaks(node.text);
@@ -73,7 +83,7 @@ function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
     }
 
     case 'mention':
-      return (
+      return userPostsType === 'link' ? (
         <Link to={`/@${node.handle}`}>
           <span
             key={key}
@@ -84,6 +94,22 @@ function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
             @{node.handle}
           </span>
         </Link>
+      ) : (
+        <span
+          key={key}
+          className={cn('font-semibold text-brand', {
+            'cursor-pointer hover:underline': userPostsType !== 'none',
+          })}
+          data-mention-user-id={node.userId}
+          data-mention-handle={node.handle}
+          onClick={(e) => {
+            if (userPostsType === 'none') return;
+            e.stopPropagation();
+            openUserPostsSheet(node.handle);
+          }}
+        >
+          @{node.handle}
+        </span>
       );
 
     case 'link':
@@ -111,10 +137,12 @@ function renderInlineNode(node: InlineNode, key: React.Key): ReactNode {
 export function PostInlineRenderer({
   nodes,
   plainText,
+  userPostsType = 'link',
   className,
 }: {
   nodes?: InlineNode[];
   plainText?: string | null;
+  userPostsType?: 'link' | 'sheet' | 'none';
   className?: string;
 }) {
   const trimmed = typeof plainText === 'string' ? plainText.trim() : '';
@@ -130,7 +158,9 @@ export function PostInlineRenderer({
 
   return (
     <span className={cn(className)}>
-      {nodes.map((node, index) => renderInlineNode(node, `${node.type}-${index}`))}
+      {nodes.map((node, index) =>
+        renderInlineNode(node, `${node.type}-${index}`, userPostsType),
+      )}
     </span>
   );
 }

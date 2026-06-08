@@ -10,10 +10,12 @@ export function PostHeadingBlock({
   block,
   className,
   plainText,
+  userPostsType = 'link',
 }: {
   block: HeadingBlock;
   className?: string;
   plainText?: string | null;
+  userPostsType?: 'link' | 'sheet' | 'none';
 }) {
   const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
 
@@ -31,7 +33,11 @@ export function PostHeadingBlock({
       id={block.anchorId || block.id}
       className={cn(sizeClassMap[block.level], getTextAlignClass(block.props), className)}
     >
-      <PostInlineRenderer nodes={block.content} plainText={plainText} />
+      <PostInlineRenderer
+        nodes={block.content}
+        plainText={plainText}
+        userPostsType={userPostsType}
+      />
     </Tag>
   );
 }

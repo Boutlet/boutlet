@@ -1,7 +1,6 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { CgProfile } from 'react-icons/cg';
-import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -98,15 +97,17 @@ export default function FeedPostItem({
           />
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <Link to={`/@${post.author.handle}`} onClick={(e) => e.stopPropagation()}>
-                <DisplayNameWithIcon
-                  displayName={post.author.displayName}
-                  kind={post.author.kind}
-                  containerClassName="shrink-0"
-                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
-                  iconClassName="size-2.5"
-                />
-              </Link>
+              <DisplayNameWithIcon
+                displayName={post.author.displayName}
+                kind={post.author.kind}
+                containerClassName="shrink-0"
+                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                iconClassName="size-2.5"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openUserPostsSheet(post.author.handle);
+                }}
+              />
               {post.author.handle && (
                 <p
                   className={cn(
@@ -178,6 +179,7 @@ export default function FeedPostItem({
             }}
             clampTableMaxHeight={200}
             clampCodeMaxHeight={240}
+            userPostsType="none"
             paidPreviewClassName="hidden"
           />
         </div>

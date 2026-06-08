@@ -8,10 +8,12 @@ export function PostParagraphBlock({
   block,
   className,
   plainText,
+  userPostsType = 'link',
 }: {
   block: ParagraphBlock;
   className?: string;
   plainText?: string | null;
+  userPostsType?: 'link' | 'sheet' | 'none';
 }) {
   return (
     <p
@@ -21,7 +23,11 @@ export function PostParagraphBlock({
         className,
       )}
     >
-      <PostInlineRenderer nodes={block.content} plainText={plainText} />
+      <PostInlineRenderer
+        nodes={block.content}
+        plainText={plainText}
+        userPostsType={userPostsType}
+      />
     </p>
   );
 }

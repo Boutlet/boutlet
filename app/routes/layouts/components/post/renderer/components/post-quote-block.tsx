@@ -7,16 +7,22 @@ export function PostQuoteBlock({
   block,
   className,
   plainText,
+  userPostsType = 'link',
 }: {
   block: QuoteBlock;
   className?: string;
   plainText?: string | null;
+  userPostsType?: 'link' | 'sheet' | 'none';
 }) {
   return (
     <blockquote
       className={cn('border-l-4 border-border pl-4 text-foreground/70', className)}
     >
-      <PostInlineRenderer nodes={block.content} plainText={plainText} />
+      <PostInlineRenderer
+        nodes={block.content}
+        plainText={plainText}
+        userPostsType={userPostsType}
+      />
       {block.cite && (
         <cite className="mt-2 block text-sm opacity-70">— {block.cite}</cite>
       )}

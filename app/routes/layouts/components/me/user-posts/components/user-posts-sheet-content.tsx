@@ -72,12 +72,19 @@ export default function UserPostsSheetContent({
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
   const [fullscreenFileId, setFullscreenFileId] = useState<string | null>(null);
+  const handleRef = useRef(handle);
+  handleRef.current = handle;
 
   const feedKey = userPostsSheetFeedKey(handle, keyword);
   const activeFeed = userFeeds[feedKey];
   const activePosts = activeFeed?.posts ?? null;
   const activeCursor = activeFeed?.cursor ?? null;
   const activeFeedLoaded = activeFeed?.loaded ?? false;
+  const authorReady = authorData?.handle === handle;
+  const isFeedCacheValid =
+    activeFeedLoaded &&
+    (!activePosts?.length || activePosts[0]?.author?.handle === handle);
+  const displayPosts = authorReady ? activePosts : null;
 
   const selectedFeedPost = useMemo(
     () => (commentPost ? (findPostById(commentPost.id) ?? commentPost) : null),
@@ -99,34 +106,38 @@ export default function UserPostsSheetContent({
   };
 
   const fetchUserPosts = async ({ cursor }: { cursor?: string | null }) => {
-    if (!authorData) return;
-    const requestKey = `${feedKey}::${cursor ?? 'first'}`;
+    if (!authorData || authorData.handle !== handle) return;
+    const requestHandle = handle;
+    const authorId = authorData.id;
+    const currentFeedKey = userPostsSheetFeedKey(requestHandle, keyword);
+    const requestKey = `${currentFeedKey}::${cursor ?? 'first'}`;
     if (inflightKeysRef.current.has(requestKey)) return;
     inflightKeysRef.current.add(requestKey);
     setIsLoading(true);
     try {
       const { ok, data } = await postsList({
-        authorId: authorData.id,
+        authorId,
         orderBy: 'desc',
         limit: 40,
         ...(keyword && { keyword }),
         ...(cursor && { cursor }),
       });
+      if (handleRef.current !== requestHandle) return;
       if (ok === false) {
         console.error(data.error?.message || 'User post list fetch failed');
         return;
       }
       if (!data.items) return;
       if (cursor) {
-        addUserPosts(feedKey, data.items);
+        addUserPosts(currentFeedKey, data.items);
       } else {
-        setUserFeed(feedKey, {
+        setUserFeed(currentFeedKey, {
           posts: data.items,
           cursor: data.cursor ?? null,
           loaded: true,
         });
       }
-      setUserCursor(feedKey, data.cursor ?? null);
+      setUserCursor(currentFeedKey, data.cursor ?? null);
       mergeGlobalMaps(data);
     } catch (error) {
       console.error(error);
@@ -183,7 +194,7 @@ export default function UserPostsSheetContent({
     void fetchUserPosts({ cursor: activeCursor });
   };
 
-  const { observerTarget } = useObserver(activePosts ?? [], moreUserPosts, {
+  const { observerTarget } = useObserver(displayPosts ?? [], moreUserPosts, {
     threshold: 1,
     rootMargin: '50px',
   });
@@ -228,11 +239,11 @@ export default function UserPostsSheetContent({
   }, [debounced, keyword, open]);
 
   useEffect(() => {
-    if (!open || !authorData) return;
-    if (activeFeedLoaded) return;
+    if (!open || !authorReady) return;
+    if (isFeedCacheValid) return;
     void fetchUserPosts({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, authorData, feedKey, activeFeedLoaded]);
+  }, [open, authorReady, feedKey, isFeedCacheValid]);
 
   useEffect(() => {
     if (!open) {
@@ -249,7 +260,7 @@ export default function UserPostsSheetContent({
       ? t.userPosts.sheet.noSearchResults
       : t.userPosts.sheet.noPosts;
 
-  const showSkeleton = authorLoading || !authorData || !activePosts || isLoading;
+  const showSkeleton = authorLoading || !authorReady || !displayPosts || isLoading;
 
   return (
     <SheetContent
@@ -286,7 +297,7 @@ export default function UserPostsSheetContent({
         )}
       >
         <div className="flex flex-col gap-3 pb-1">
-          {activePosts?.map((post) => (
+          {displayPosts?.map((post) => (
             <FeedPostItem
               key={post.id}
               post={post}
@@ -302,7 +313,7 @@ export default function UserPostsSheetContent({
             />
           ))}
           {showSkeleton && <FeedPostSkeleton />}
-          {!authorError && activePosts?.length === 0 && !isLoading && authorData && (
+          {!authorError && displayPosts?.length === 0 && !isLoading && authorReady && (
             <div className="py-10 text-center text-sm text-muted-foreground">
               {emptyMessage}
             </div>

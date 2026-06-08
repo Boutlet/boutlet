@@ -14,6 +14,7 @@ export default function UserPostsSheet({ className }: Props) {
     <Sheet open={userPostsOpen} onOpenChange={setUserPostsOpen}>
       {userPostsHandle && (
         <UserPostsSheetContent
+          key={userPostsHandle}
           open={userPostsOpen}
           onOpenChange={setUserPostsOpen}
           handle={userPostsHandle}

@@ -22,6 +22,7 @@ interface Props {
   onReply?: (comment: SafeComment) => void;
   noInitialize?: boolean;
   showNoComments?: boolean;
+  userPostsType?: 'link' | 'sheet' | 'none';
   size?: 'sm' | 'md';
   className?: string;
 }
@@ -32,6 +33,7 @@ export default function PostComments({
   onReply,
   noInitialize = false,
   showNoComments = true,
+  userPostsType = 'link',
   size = 'sm',
   className,
 }: Props) {
@@ -164,6 +166,7 @@ export default function PostComments({
                 onFlag={handleOpenFlagDialog}
                 onReply={onReply}
                 onReplyFlag={handleOpenFlagDialog}
+                userPostsType={userPostsType}
                 size={size}
               />
             ))}

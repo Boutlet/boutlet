@@ -46,6 +46,7 @@ interface Props {
   noInitialize?: boolean;
   initialEditTo?: SafeComment;
   initialReplyTo?: SafeComment;
+  userPostsType?: 'link' | 'sheet' | 'none';
 }
 
 export default function PostCommentsDialog({
@@ -61,6 +62,7 @@ export default function PostCommentsDialog({
   noInitialize = false,
   initialReplyTo,
   initialEditTo,
+  userPostsType = 'none',
 }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
@@ -452,6 +454,7 @@ export default function PostCommentsDialog({
                     }}
                     clampTableMaxHeight={200}
                     clampCodeMaxHeight={240}
+                    userPostsType={userPostsType}
                   />
                 </div>
               </div>
@@ -468,6 +471,7 @@ export default function PostCommentsDialog({
                 size="sm"
                 noInitialize={noInitialize}
                 showNoComments={false}
+                userPostsType={userPostsType}
               />
             </div>
           )}

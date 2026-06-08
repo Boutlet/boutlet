@@ -29,6 +29,7 @@ export function PostBlockRenderer({
   paidPreviewClassName,
   i18nByBlockId,
   i18nLocale,
+  userPostsType = 'link',
 }: PostBlockRendererProps) {
   const resolvePlain = (key: string) =>
     i18nLocale && i18nByBlockId
@@ -42,6 +43,7 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           plainText={resolvePlain('content')}
+          userPostsType={userPostsType}
         />
       );
 
@@ -51,6 +53,7 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           plainText={resolvePlain('content')}
+          userPostsType={userPostsType}
         />
       );
 

@@ -96,6 +96,7 @@ export interface PostBlockRendererProps {
   paidPreviewClassName?: string;
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
   i18nLocale?: PostI18nLocale | null;
+  userPostsType?: 'link' | 'sheet' | 'none';
 }
 
 export interface PostDocumentRendererProps {
@@ -116,6 +117,7 @@ export interface PostDocumentRendererProps {
   clampCodeMaxHeight?: number;
   clampLoadingPulse?: boolean;
   showExpand?: boolean;
+  userPostsType?: 'link' | 'sheet' | 'none';
   className?: string;
   paidPreviewClassName?: string;
 }

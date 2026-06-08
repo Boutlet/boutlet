@@ -275,6 +275,7 @@ export default function FeedLayout() {
             lockedPaywallsByKey={lockedPaywallsByPostId[selectedPost?.id || ''] || {}}
             onImageClick={handleImageClick}
             onRefreshFile={refreshFile}
+            userPostsType="none"
           />
 
           {/* 포스트 !작성! 다이얼로그 */}

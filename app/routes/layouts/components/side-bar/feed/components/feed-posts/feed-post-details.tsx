@@ -131,7 +131,7 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
       )}
     >
       {/* 포스트 내용 */}
-      <PostDetailsContent padding={padding} />
+      <PostDetailsContent padding={padding} userPostsType="sheet" />
 
       {/* A앵커 */}
       <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>
@@ -150,6 +150,7 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
           onEdit={handleEditTo}
           onReply={handleReplyTo}
           size="md"
+          userPostsType="sheet"
           className="bg-transparent px-0 pt-0 @sm:px-1 @md:px-2 @lg:px-3 @xl:px-4 @2xl:px-5 dark:bg-transparent"
         />
       </div>

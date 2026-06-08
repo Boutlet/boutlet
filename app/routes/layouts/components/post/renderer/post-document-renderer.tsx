@@ -54,6 +54,7 @@ export default function PostDocumentRenderer({
   clampCodeMaxHeight = DEFAULT_CODE_CLAMP_MAX_HEIGHT,
   clampLoadingPulse = false,
   showExpand = true,
+  userPostsType = 'link',
   className,
   paidPreviewClassName,
 }: PostDocumentRendererProps) {
@@ -243,6 +244,7 @@ export default function PostDocumentRenderer({
             paidPreviewClassName={paidPreviewClassName}
             i18nByBlockId={i18nByBlockId}
             i18nLocale={i18nLocale}
+            userPostsType={userPostsType}
           />
         </div>
       );
@@ -266,6 +268,7 @@ export default function PostDocumentRenderer({
         paidPreviewClassName={paidPreviewClassName}
         i18nByBlockId={i18nByBlockId}
         i18nLocale={i18nLocale}
+        userPostsType={userPostsType}
       />
     );
   };
@@ -369,6 +372,7 @@ export default function PostDocumentRenderer({
                       paidPreviewClassName={paidPreviewClassName}
                       i18nByBlockId={i18nByBlockId}
                       i18nLocale={i18nLocale}
+                      userPostsType={userPostsType}
                     />
                   </div>
                 );
@@ -414,6 +418,7 @@ export default function PostDocumentRenderer({
                           paidPreviewClassName={paidPreviewClassName}
                           i18nByBlockId={i18nByBlockId}
                           i18nLocale={i18nLocale}
+                          userPostsType={userPostsType}
                         />
                       </div>
                     ))}

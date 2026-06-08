@@ -14,6 +14,7 @@ import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import PostMore from '../post-actions/post-more';
 
@@ -23,16 +24,19 @@ interface Props {
     pr: string;
   };
   showMore?: boolean;
+  userPostsType?: 'link' | 'sheet' | 'none';
   className?: string;
 }
 
 export default function PostDetailsContent({
   padding,
   showMore = false,
+  userPostsType = 'link',
   className,
 }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
+  const { openUserPostsSheet } = useSideBarStore();
   const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
     useFeedStore();
 
@@ -75,7 +79,24 @@ export default function PostDetailsContent({
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <Link to={`/@${post.author.handle}`}>
+          {userPostsType === 'link' ? (
+            <Link to={`/@${post.author.handle}`}>
+              <Avatar
+                src={
+                  avatarRenderCache?.derivatives?.md?.url ||
+                  avatarRenderCache?.original?.url
+                }
+                fallback={
+                  avatarRenderCache?.original?.blurhash ? (
+                    <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                  ) : (
+                    <CgProfile className="text-muted-foreground/90" />
+                  )
+                }
+                className="size-10 rounded-xl t:size-9"
+              />
+            </Link>
+          ) : (
             <Avatar
               src={
                 avatarRenderCache?.derivatives?.md?.url ||
@@ -88,20 +109,38 @@ export default function PostDetailsContent({
                   <CgProfile className="text-muted-foreground/90" />
                 )
               }
-              className="size-10 rounded-xl t:size-9"
+              className="size-10 cursor-pointer rounded-xl t:size-9"
+              onClick={(e) => {
+                e.stopPropagation();
+                openUserPostsSheet(post.author.handle);
+              }}
             />
-          </Link>
+          )}
           <div className="flex shrink flex-col gap-1">
             <div className="flex items-baseline gap-1.5">
-              <Link to={`/@${post.author.handle}`}>
+              {userPostsType === 'link' ? (
+                <Link to={`/@${post.author.handle}`}>
+                  <DisplayNameWithIcon
+                    displayName={post.author.displayName}
+                    kind={post.author.kind}
+                    containerClassName="shrink-0"
+                    className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                    iconClassName="size-2.5"
+                  />
+                </Link>
+              ) : (
                 <DisplayNameWithIcon
                   displayName={post.author.displayName}
                   kind={post.author.kind}
                   containerClassName="shrink-0"
-                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                  className="cursor-pointer text-[15px] tracking-tight t:text-sm @md:tracking-normal"
                   iconClassName="size-2.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openUserPostsSheet(post.author.handle);
+                  }}
                 />
-              </Link>
+              )}
               {post.author.handle && (
                 <p
                   className={cn(
@@ -160,6 +199,7 @@ export default function PostDetailsContent({
             imageMaxHeight={847}
             onImageFullscreen={handleImageClick}
             onRefreshFile={refreshFile}
+            userPostsType={userPostsType}
             paidPreviewClassName="-left-5.25 @sm:-left-5.5 @md:-left-6 @lg:-left-7"
           />
         </div>
