@@ -155,40 +155,6 @@ export default memo(function SideBar({
                   </TooltipContent>
                 </Tooltip>
 
-                {/* <Tooltip>
-                <TooltipTrigger
-                  onClick={() => onTabChange(SideBarTab.AI)}
-                  render={(props) => (
-                    <SideTab value={SideBarTab.AI} {...props}>
-                      {agentStore.agent ? (
-                        <LazyImage
-                          src={agentStore.agent.image}
-                          alt={agentStore.agent.name || 'AI'}
-                          className={cn('size-6 rounded-lg', {
-                            'opacity-50': tab !== SideBarTab.AI,
-                          })}
-                        />
-                      ) : tab === SideBarTab.AI ? (
-                        <AiSparkleFill className="h-6 w-6 p-px text-foreground" />
-                      ) : (
-                        <AiSparkle className="h-6 w-6 p-px" />
-                      )}
-                    </SideTab>
-                  )}
-                />
-                <TooltipContent
-                  side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
-                  className="flex items-center gap-2"
-                >
-                  <b className="text-base font-semibold">
-                    {agentStore.agent?.name
-                      ? agentStore.agent.name
-                      : t.sideBar.ai.tooltip}
-                  </b>
-                  <Kbd>F3</Kbd>
-                </TooltipContent>
-              </Tooltip> */}
-
                 {/* 알림 탭 */}
                 <Tooltip>
                   <TooltipTrigger
