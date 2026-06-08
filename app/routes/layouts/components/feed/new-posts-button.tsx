@@ -28,7 +28,7 @@ export default function NewPostsButton({
     <Button
       variant="primary"
       className={cn(
-        'pointer-events-auto h-auto rounded-full px-4 py-2 text-base font-medium shadow',
+        'pointer-events-auto h-auto rounded-full px-3 py-1.5 text-sm font-medium shadow',
         className,
       )}
       onClick={handleClick}
@@ -36,7 +36,7 @@ export default function NewPostsButton({
       {count > 1
         ? interpolate(t.sideBar.feed.newPostsWithCount, { count: toComma(count) })
         : t.sideBar.feed.newPosts}
-      <FaArrowUp className="size-3.5" />
+      <FaArrowUp className="size-3" />
     </Button>
   );
 }
