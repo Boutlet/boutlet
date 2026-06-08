@@ -1,4 +1,6 @@
 import type { ChannelData } from '~/common/types/data.types';
+import EyeCheckIcon from '~/components/svg/eye-check.svg?react';
+import EyeOffIcon from '~/components/svg/eye-off.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
@@ -18,6 +20,9 @@ export default function ChannelItem({ channel, onClick }: Props) {
   const description = channel.i18n?.description?.[language] || channel.description;
   const avatarRenderCache = channel.currentAvatar?.renderCache;
   const isNews = channel.categories.includes('NEWS');
+
+  const isPrivate = channel.visibility === 'PRIVATE';
+  const member = channel.members?.[0] || null;
 
   return (
     <Button
@@ -44,9 +49,18 @@ export default function ChannelItem({ channel, onClick }: Props) {
             className="size-10 rounded-xl"
           />
           <div className="space-y-2.25">
-            <p className="truncate overflow-hidden text-lg leading-none font-semibold whitespace-nowrap">
-              {name}
-            </p>
+            <div className="flex items-center gap-1.5">
+              <p className="truncate overflow-hidden text-lg leading-none font-semibold whitespace-nowrap">
+                {name}
+              </p>
+              {isPrivate && member?.status !== 'ACTIVE' && (
+                <EyeOffIcon className="size-3.5 text-muted-foreground" />
+              )}
+              {isPrivate && member?.status === 'ACTIVE' && (
+                <EyeCheckIcon className="size-3.5 text-muted-foreground" />
+              )}
+            </div>
+
             <p className="text-xs leading-none text-muted-foreground/80">
               {isNews
                 ? t.sideBar.feed.tabSheet.newsChannel
