@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect } from 'react';
 
 import {
   applyScrollAdjust,
+  FEED_SCROLL_ADJUST_THRESHOLD,
   resolveScrollElement,
   type ScrollTarget,
 } from '~/lib/feed-scroll';
@@ -51,7 +52,7 @@ export function useFeedNewPostsScrollClear({
     if (elements.length === 0) return;
 
     const onScroll = () => {
-      if (elements.some((el) => el.scrollTop <= 100)) {
+      if (elements.some((el) => el.scrollTop <= FEED_SCROLL_ADJUST_THRESHOLD)) {
         clear();
       }
     };

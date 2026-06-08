@@ -66,6 +66,7 @@ export default function PostItem({
 
   return (
     <article
+      data-post-id={post.id}
       role="button"
       aria-label="View post details"
       onClick={() => onClick?.(post)}

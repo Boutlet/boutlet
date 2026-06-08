@@ -118,7 +118,17 @@ export default function useStream() {
               if (sidebarPreserve) snapshotTargets.push('scrollRef');
               if (mainPreserve) snapshotTargets.push('root');
 
-              const snapshots = captureScrollSnapshots(snapshotTargets);
+              const anchorPostId = mainPreserve
+                ? next.mainListFeedKey === FEED
+                  ? next.posts?.[0]?.id
+                  : next.mainListFeedKey
+                    ? next.channelFeeds[next.mainListFeedKey]?.posts?.[0]?.id
+                    : undefined
+                : undefined;
+
+              const snapshots = captureScrollSnapshots(snapshotTargets, {
+                anchorPostId,
+              });
               if (snapshots.length > 0) {
                 next.setPendingAdjust({
                   shouldAdjust: true,

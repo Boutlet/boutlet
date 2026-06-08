@@ -1,18 +1,29 @@
-import { scrollToInstant, scrollToTopInstant } from '~/lib/scroll';
+import { scrollToInstantNoRaf, scrollToTopInstant } from '~/lib/scroll';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 export type ScrollTarget = 'root' | 'scrollRef';
 
+export const FEED_SCROLL_ADJUST_THRESHOLD = 100;
+
+// 스크롤 조정 보정 값
+export const FEED_SCROLL_ADJUST_CALIBRATION = 96;
+
 export type ScrollSnapshot = {
   target: ScrollTarget;
   prevScrollHeight: number;
   prevScrollTop: number;
+  anchorPostId?: string;
+  anchorTop?: number;
 };
 
 export type FeedPendingAdjust = {
   shouldAdjust: boolean;
   snapshots: ScrollSnapshot[];
+};
+
+export type CaptureScrollOptions = {
+  anchorPostId?: string;
 };
 
 export const resolveScrollElement = (target: ScrollTarget): HTMLElement | null => {
@@ -33,29 +44,63 @@ export const resolveScrollElements = (
   return result;
 };
 
+const findPostAnchorElement = (postId: string): HTMLElement | null => {
+  return document.querySelector(`[data-post-id="${postId}"]`);
+};
+
 export const captureScrollSnapshot = (
   target: ScrollTarget,
   el: HTMLElement,
-): ScrollSnapshot => ({
-  target,
-  prevScrollHeight: el.scrollHeight,
-  prevScrollTop: el.scrollTop,
-});
+  options?: CaptureScrollOptions,
+): ScrollSnapshot => {
+  const snap: ScrollSnapshot = {
+    target,
+    prevScrollHeight: el.scrollHeight,
+    prevScrollTop: el.scrollTop,
+  };
 
-export const captureScrollSnapshots = (targets: ScrollTarget[]): ScrollSnapshot[] => {
+  if (target === 'root' && options?.anchorPostId) {
+    const anchorEl = findPostAnchorElement(options.anchorPostId);
+    if (anchorEl) {
+      snap.anchorPostId = options.anchorPostId;
+      snap.anchorTop = anchorEl.getBoundingClientRect().top;
+    }
+  }
+
+  return snap;
+};
+
+export const captureScrollSnapshots = (
+  targets: ScrollTarget[],
+  options?: CaptureScrollOptions,
+): ScrollSnapshot[] => {
   const snapshots: ScrollSnapshot[] = [];
   for (const target of targets) {
     const el = resolveScrollElement(target);
     if (!el) continue;
-    snapshots.push(captureScrollSnapshot(target, el));
+    snapshots.push(captureScrollSnapshot(target, el, options));
   }
   return snapshots;
 };
 
 export const applyScrollAdjust = (el: HTMLElement, snap: ScrollSnapshot): void => {
+  if (snap.prevScrollTop <= FEED_SCROLL_ADJUST_THRESHOLD) return;
+
+  if (snap.target === 'root' && snap.anchorPostId != null && snap.anchorTop != null) {
+    const anchorEl = findPostAnchorElement(snap.anchorPostId);
+    if (anchorEl) {
+      const diff = anchorEl.getBoundingClientRect().top - snap.anchorTop;
+      scrollToInstantNoRaf(
+        el,
+        snap.prevScrollTop + diff - FEED_SCROLL_ADJUST_CALIBRATION,
+      );
+      return;
+    }
+  }
+
   const newScrollHeight = el.scrollHeight;
   const delta = newScrollHeight - snap.prevScrollHeight;
-  scrollToInstant(el, snap.prevScrollTop + delta);
+  scrollToInstantNoRaf(el, snap.prevScrollTop + delta);
 };
 
 export const scrollFeedToTop = (el: HTMLElement, onComplete?: () => void): void => {
