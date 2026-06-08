@@ -1,5 +1,6 @@
 import { IoArrowBackOutline } from 'react-icons/io5';
 
+import type { ChannelData } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
@@ -8,6 +9,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import { useFeedStore } from '~/stores/use-feed-store';
 
+import PostChannel from '../../feed/post-channel';
 import FeedHeader from './components/feed-header';
 import PostMore from './components/feed-posts/components/post-actions/post-more';
 import FeedPostDetails from './components/feed-posts/feed-post-details';
@@ -40,6 +42,17 @@ export default function FeedPostPage({ scrollRef, scrolled, className }: Props) 
       })
     : null;
 
+  const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
+  const handleClickChannel = (channel: ChannelData) => {
+    if (!feedChannels.some((c) => c.slug === channel.slug)) {
+      addFeedChannel(channel);
+    }
+    if (feedTab !== channel.slug) {
+      setFeedTab(channel.slug, false);
+    }
+    handleBack();
+  };
+
   return (
     <div className={className}>
       <FeedHeader scrolled={scrolled} className="bg-background">
@@ -69,7 +82,18 @@ export default function FeedPostPage({ scrollRef, scrolled, className }: Props) 
           </div>
         ) : null}
         {/* 우측 */}
-        <PostMore post={post} variant="header" iconClassName="size-4.5" />
+        <div className="flex items-center gap-0.5">
+          {post.channel && post.channel.status !== 'DELETED' && (
+            <PostChannel
+              post={post}
+              side="bottom"
+              variant="header"
+              className="shrink-0"
+              onClick={handleClickChannel}
+            />
+          )}
+          <PostMore post={post} variant="header" iconClassName="size-4.5" />
+        </div>
       </FeedHeader>
       <FeedPostDetails scrollRef={scrollRef} />
     </div>
