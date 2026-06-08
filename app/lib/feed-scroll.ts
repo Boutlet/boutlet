@@ -84,8 +84,6 @@ export const captureScrollSnapshots = (
 };
 
 export const applyScrollAdjust = (el: HTMLElement, snap: ScrollSnapshot): void => {
-  if (snap.prevScrollTop <= FEED_SCROLL_ADJUST_THRESHOLD) return;
-
   if (snap.target === 'root' && snap.anchorPostId != null && snap.anchorTop != null) {
     const anchorEl = findPostAnchorElement(snap.anchorPostId);
     if (anchorEl) {
