@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect } from 'react';
 
 import {
   applyScrollAdjust,
@@ -14,7 +14,7 @@ export function useFeedPendingScrollAdjust(
 ) {
   const setPendingAdjust = useFeedStore((s) => s.setPendingAdjust);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const snap = useFeedStore.getState().pendingAdjust;
     if (!snap?.shouldAdjust || snap.snapshots.length === 0) return;
 
@@ -22,18 +22,20 @@ export function useFeedPendingScrollAdjust(
     const relevant = snap.snapshots.filter((snapshot) => targetSet.has(snapshot.target));
     if (relevant.length === 0) return;
 
-    const remaining = snap.snapshots.filter(
-      (snapshot) => !targetSet.has(snapshot.target),
-    );
-    setPendingAdjust(
-      remaining.length > 0 ? { shouldAdjust: true, snapshots: remaining } : null,
-    );
+    requestAnimationFrame(() => {
+      const remaining = snap.snapshots.filter(
+        (snapshot) => !targetSet.has(snapshot.target),
+      );
+      setPendingAdjust(
+        remaining.length > 0 ? { shouldAdjust: true, snapshots: remaining } : null,
+      );
 
-    for (const snapshot of relevant) {
-      const el = resolveScrollElement(snapshot.target);
-      if (!el) continue;
-      applyScrollAdjust(el, snapshot);
-    }
+      for (const snapshot of relevant) {
+        const el = resolveScrollElement(snapshot.target);
+        if (!el) continue;
+        applyScrollAdjust(el, snapshot);
+      }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postsDep, scrollTargets]);
 }
