@@ -27,6 +27,16 @@ import Notification from './notification/notification';
 import MobileProfile from './profile/mobile-profile';
 
 const HOME_WIDTH = {
+  members: {
+    [Language.EN]: 94,
+    [Language.KO]: 102,
+    [Language.JA]: 96,
+  },
+  settings: {
+    [Language.EN]: 94,
+    [Language.KO]: 102,
+    [Language.JA]: 96,
+  },
   crypto: {
     [Language.EN]: 90,
     [Language.KO]: 98,
@@ -132,7 +142,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
         <MobileBarTab
           active={tab === null}
           activeWidth={HOME_WIDTH[pageName]?.[language] ?? HOME_WIDTH.default[language]}
-          name={t.navigation[pageName]}
+          name={t.navigation[pageName] || t.navigation.mobileRoot}
           onClick={() => onTabChange(null)}
         >
           {tab === null ? (
