@@ -3,7 +3,6 @@ import { startTransition, useEffect, useRef, useState } from 'react';
 import { ChannelTopic } from '~/common/channel';
 import type { ChannelData } from '~/common/types/data.types';
 import { DragScroll } from '~/components/ui/drag-scroll';
-import { ScrollArea } from '~/components/ui/scroll-area';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
 import { useDebounce } from '~/hooks/use-debounce';
@@ -165,64 +164,81 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
     });
   }, [selectedTopic]);
 
-  // ? Debug
-  useEffect(() => {
-    // console.log('channels', channels);
-  }, [channels]);
+  // 스크롤 체크
+  const SCROLL_THRESHOLD = 48;
+  const [scrolled, setScrolled] = useState(false);
+  const handleScroll = () => {
+    const scrollTop = scrollRef.current?.scrollTop ?? 0;
+    setScrolled((prev) => {
+      if (scrollTop > SCROLL_THRESHOLD && !prev) return true;
+      if (scrollTop <= SCROLL_THRESHOLD && prev) return false;
+      return prev;
+    });
+  };
 
   return (
-    <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-140!">
-      <div>
-        <SheetTitle>{t.sideBar.feed.tabSheet.title}</SheetTitle>
-        <SheetDescription className="hidden t:block">
-          {t.sideBar.feed.tabSheet.description}
-        </SheetDescription>
-      </div>
-      <div className="flex gap-2">
-        <SearchInput
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t.sideBar.feed.tabSheet.searchPlaceholder}
-        />
-      </div>
-      <div className="h-13 min-w-0 overflow-hidden">
-        <DragScroll
-          ref={tabScrollRef}
-          hoverShowScrollbar
-          showEdgeFade
-          containerClassName="min-w-max items-center gap-1"
-        >
-          <ChannelGroupItem
-            topic={ALL}
-            selected={selectedTopic === ALL}
-            onClick={() => setSelectedTopic(ALL)}
-          />
-          {user && (
-            <ChannelGroupItem
-              topic={JOINED}
-              selected={selectedTopic === JOINED}
-              onClick={() => setSelectedTopic(JOINED)}
-            />
-          )}
-          {Object.values(ChannelTopic).map((topic) => (
-            <ChannelGroupItem
-              key={topic}
-              topic={topic}
-              selected={selectedTopic === topic}
-              onClick={() => setSelectedTopic(topic)}
-            />
-          ))}
-        </DragScroll>
-      </div>
-
-      <ScrollArea
-        ref={scrollRef}
+    <SheetContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] pt-6 pb-4 t:max-w-140! t:py-6">
+      <div
         className={cn(
-          'relative h-[calc(100dvh-400px)] w-full shrink grow t:h-[calc(100vh-500px)]',
-          'before:pointer-events-none before:absolute before:inset-0 before:z-[-1] before:rounded-xl before:content-[""]',
+          'flex h-full flex-col justify-start gap-5 overflow-y-auto px-1 t:px-4',
         )}
+        ref={scrollRef}
+        onScroll={handleScroll}
       >
-        <div className="flex flex-col gap-3">
+        <div className="px-4 t:px-2">
+          <SheetTitle>{t.sideBar.feed.tabSheet.title}</SheetTitle>
+          <SheetDescription className="hidden t:block">
+            {t.sideBar.feed.tabSheet.description}
+          </SheetDescription>
+        </div>
+        <div
+          className={cn(
+            'sticky top-0 z-10 rounded-sm bg-popover pt-3.5 transition-shadow duration-75',
+            {
+              'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
+                scrolled,
+            },
+          )}
+        >
+          <div className="h-13 min-w-0 overflow-hidden">
+            <DragScroll
+              ref={tabScrollRef}
+              hoverShowScrollbar
+              showEdgeFade
+              containerClassName="min-w-max items-center gap-1"
+            >
+              <ChannelGroupItem
+                topic={ALL}
+                selected={selectedTopic === ALL}
+                onClick={() => setSelectedTopic(ALL)}
+              />
+              {user && (
+                <ChannelGroupItem
+                  topic={JOINED}
+                  selected={selectedTopic === JOINED}
+                  onClick={() => setSelectedTopic(JOINED)}
+                />
+              )}
+              {Object.values(ChannelTopic).map((topic) => (
+                <ChannelGroupItem
+                  key={topic}
+                  topic={topic}
+                  selected={selectedTopic === topic}
+                  onClick={() => setSelectedTopic(topic)}
+                />
+              ))}
+            </DragScroll>
+          </div>
+          <div className="flex gap-2">
+            <SearchInput
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={t.sideBar.feed.tabSheet.searchPlaceholder}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 px-1 t:px-2">
           {channels?.map((channel) => (
             <ChannelItem
               key={channel.id}
@@ -238,7 +254,7 @@ export default function ChannelSheetContent({ open, onOpenChange }: Props) {
           )}
           {cursor && !isLoading && <div ref={observerTarget} />}
         </div>
-      </ScrollArea>
+      </div>
     </SheetContent>
   );
 }
