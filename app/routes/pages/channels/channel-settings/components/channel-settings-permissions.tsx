@@ -257,7 +257,7 @@ function ChannelPolicyRadioItem({
       <RadioGroupItem id={value} value={value} />
       <div className="min-w-0">
         <p className="truncate text-[15px] font-medium text-foreground/90">{label}</p>
-        <p className="mt-0.75 hidden truncate text-xs tracking-tight text-muted-foreground/90 t:block">
+        <p className="mt-0.75 truncate text-xs tracking-tight text-muted-foreground/90">
           {description}
         </p>
       </div>
