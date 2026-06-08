@@ -168,7 +168,7 @@ export default function PostItem({
             onImageFullscreen={onImageClick}
             onRefreshFile={onRefreshFile}
             clampEnabled
-            clampLoadingPulse
+            // clampLoadingPulse // clampLoadingPulse 사용시 스크롤 조정이 맞지 않음
             clampTextLines={5}
             clampBlockLineWeights={{
               image: 3,

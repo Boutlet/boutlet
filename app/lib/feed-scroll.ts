@@ -6,9 +6,6 @@ export type ScrollTarget = 'root' | 'scrollRef';
 
 export const FEED_SCROLL_ADJUST_THRESHOLD = 100;
 
-// 스크롤 조정 보정 값
-export const FEED_SCROLL_ADJUST_CALIBRATION = 96;
-
 export type ScrollSnapshot = {
   target: ScrollTarget;
   prevScrollHeight: number;
@@ -88,10 +85,7 @@ export const applyScrollAdjust = (el: HTMLElement, snap: ScrollSnapshot): void =
     const anchorEl = findPostAnchorElement(snap.anchorPostId);
     if (anchorEl) {
       const diff = anchorEl.getBoundingClientRect().top - snap.anchorTop;
-      scrollToInstantNoRaf(
-        el,
-        snap.prevScrollTop + diff - FEED_SCROLL_ADJUST_CALIBRATION,
-      );
+      scrollToInstantNoRaf(el, snap.prevScrollTop + diff);
       return;
     }
   }
