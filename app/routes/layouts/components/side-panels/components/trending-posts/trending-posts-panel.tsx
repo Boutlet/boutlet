@@ -1,24 +1,29 @@
+import { Blurhash } from 'react-blurhash';
 import { CgProfile } from 'react-icons/cg';
 import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import LazyImage from '~/components/ui/lazy-image';
 import { useLanguage } from '~/hooks/use-language';
-import { useRootInitDataStore } from '~/hooks/use-root-loader-data';
+import useRootLoaderData, { useRootInitDataStore } from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { cn, getPostPath } from '~/lib/utils';
+import { getPostPath } from '~/lib/utils';
 
 const SHOW_POSTS_LIMIT = 5;
 
 export default function TrendingPostsPanel() {
+  const { t } = useRootLoaderData();
   const { trendingPosts } = useRootInitDataStore();
 
   return (
     <section className="flex flex-col gap-1.5 rounded-xl bg-accent/60 px-2 py-4 dark:bg-accent/40">
-      <h2 className="px-2 text-lg font-semibold text-foreground/90">Trending Posts</h2>
+      <h2 className="px-2 text-lg font-semibold text-foreground/90">
+        {t.sidePanel.trendingPosts}
+      </h2>
 
-      <div className="flex w-full flex-col gap-px">
+      <div className="flex w-full flex-col">
         {trendingPosts?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
           <TrendingPostItem key={post.id} post={post} />
         ))}
@@ -34,7 +39,7 @@ function TrendingPostItem({ post }: { post: SafePost }) {
     <Link to={getPostPath(post)}>
       <button
         key={post.id}
-        className="w-full cursor-pointer rounded-xl px-3 py-3 text-left"
+        className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -68,19 +73,34 @@ function TrendingPostItem({ post }: { post: SafePost }) {
           </time>
         </div>
 
-        <div className="mt-1.25 space-y-0.75">
-          {post.title ? (
-            <h5 className="line-clamp-2 text-[15px] font-medium text-foreground/90">
-              {post.i18n?.title?.[language] ?? post.title}
-            </h5>
-          ) : (
-            <p
-              className={cn('line-clamp-3 text-sm text-foreground/70', {
-                'line-clamp-2': post.title,
-              })}
-            >
-              {post.thumbnailFile?.renderCache?.generatedAt ?? post.previewText}
-            </p>
+        <div className="mt-1.25 flex gap-3">
+          <div className="space-y-0.75">
+            {post.title ? (
+              <h5 className="line-clamp-2 text-sm font-medium text-foreground/90">
+                {post.i18n?.title?.[language] ?? post.title}
+              </h5>
+            ) : (
+              <p className="line-clamp-2 text-sm text-foreground/80">
+                {post.previewText}
+              </p>
+            )}
+          </div>
+          {post.thumbnailFile?.renderCache && (
+            <LazyImage
+              src={post.thumbnailFile.renderCache.imageVariants?.small?.url}
+              alt={post.thumbnailFile.renderCache.original?.key || ''}
+              className="h-10 w-14 shrink-0 rounded-md"
+              fallback={
+                post.thumbnailFile.renderCache.original?.blurhash ? (
+                  <Blurhash
+                    hash={post.thumbnailFile.renderCache.original?.blurhash}
+                    width="100%"
+                    height="100%"
+                    punch={1}
+                  />
+                ) : null
+              }
+            />
           )}
         </div>
       </button>
