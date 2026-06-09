@@ -182,7 +182,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
               </p>
             )}
 
-            <div className="space-y-4">
+            <div className="space-y-5.5">
               {/* 최근 검색 */}
               {!isSearching && !isSearched && searches.items.length > 0 && (
                 <RecentSearches searches={searches} directedSearch={directedSearch} />

@@ -18,7 +18,7 @@ export default function TrendingPostsPanel() {
   const { trendingPosts } = useRootInitDataStore();
 
   return (
-    <section className="flex flex-col gap-1.5 rounded-xl bg-accent/60 px-2 py-4 dark:bg-accent/40">
+    <section className="flex flex-col gap-1.5 rounded-xl bg-background px-2 py-4 dark:bg-accent/20">
       <h2 className="px-2 text-lg font-semibold text-foreground/90">
         {t.sidePanel.trendingPosts}
       </h2>
@@ -39,7 +39,7 @@ function TrendingPostItem({ post }: { post: SafePost }) {
     <Link to={getPostPath(post)}>
       <button
         key={post.id}
-        className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left"
+        className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -68,7 +68,7 @@ function TrendingPostItem({ post }: { post: SafePost }) {
             />
           </div>
 
-          <time className="text-[13px] text-muted-foreground/90">
+          <time className="text-[12.5px] text-muted-foreground/90">
             {getTimeAgo(post.publishedAt, language)}
           </time>
         </div>
