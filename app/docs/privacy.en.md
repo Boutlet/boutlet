@@ -45,7 +45,7 @@ Users may exercise the following rights regarding their personal information at 
 ## 8. Personal Information Protection Officer
 
 - Officer: Sungjae Jin
-- Contact Email: `cs@bourum.im`
+- Contact Email: `cs@bourum.me`
 
 ## 9. Notice of Changes
 
