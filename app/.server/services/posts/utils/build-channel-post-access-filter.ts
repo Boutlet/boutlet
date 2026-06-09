@@ -12,19 +12,25 @@ const RESTRICTED_CHANNEL_VISIBILITIES = [
   ChannelVisibility.SYSTEM,
 ] as const;
 
+/** 목록 조회의 unrestrictedChannelPost 조건과 동일 */
+export function isPubliclyAccessibleChannelPost(post: {
+  channelId?: string | null;
+  visibility: PostVisibility;
+  channel?: { visibility: ChannelVisibility } | null;
+}): boolean {
+  if (!post.channelId) return true;
+  if (post.visibility === PostVisibility.PRIVATE) return false;
+
+  return post.channel?.visibility !== ChannelVisibility.PRIVATE;
+}
+
 export function isRestrictedChannelPost(post: {
   channelId?: string | null;
   visibility: PostVisibility;
   channel?: { visibility: ChannelVisibility } | null;
 }): boolean {
   if (!post.channelId) return false;
-  if (post.visibility === PostVisibility.PRIVATE) return true;
-
-  const channelVisibility = post.channel?.visibility;
-  return (
-    channelVisibility === ChannelVisibility.PRIVATE ||
-    channelVisibility === ChannelVisibility.SYSTEM
-  );
+  return !isPubliclyAccessibleChannelPost(post);
 }
 
 export async function canAccessRestrictedChannelPost(args: {

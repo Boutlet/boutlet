@@ -5,7 +5,7 @@ import { ForbiddenException } from '~/.server/lib/exceptions';
 
 import {
   canAccessRestrictedChannelPost,
-  isRestrictedChannelPost,
+  isPubliclyAccessibleChannelPost,
 } from './utils/build-channel-post-access-filter';
 import {
   buildMergedCodeHtmlsByDocuments,
@@ -182,7 +182,7 @@ export const findPostDetails = async ({
   ) {
     throw new ForbiddenException('Inactive channel cannot be used');
   }
-  if (isRestrictedChannelPost(post)) {
+  if (!isPubliclyAccessibleChannelPost(post)) {
     const hasAccess = await canAccessRestrictedChannelPost({ post, userId });
     if (!hasAccess) {
       return {
