@@ -1,5 +1,6 @@
 import Logo from '~/components/svg/logo.svg?react';
 import Link from '~/components/ui/link';
+import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';
 
 import GlobalNavigation from './components/global-navigation';
@@ -7,6 +8,8 @@ import MenuDrawer from './components/menu-drawer';
 import Profile from './components/profile';
 
 export default function HeaderFeed() {
+  const [language] = useLanguage();
+
   return (
     <header
       className={cn(
@@ -23,7 +26,11 @@ export default function HeaderFeed() {
           <MenuDrawer />
         </div>
       </div>
-      <div className="hidden items-center gap-1 t:flex t:grow t:justify-end x:gap-8">
+      <div
+        className={cn('hidden items-center gap-7 t:flex t:grow t:justify-end', {
+          'gap-5': language === 'ja',
+        })}
+      >
         <GlobalNavigation />
         <div className="hidden d:block">
           <Profile />

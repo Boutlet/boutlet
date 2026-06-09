@@ -8,6 +8,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from '~/components/ui/navigation-menu';
+import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
@@ -16,6 +17,7 @@ import { NAVIGATION_MENU } from '../data/navigation';
 
 export default function GlobalNavigation() {
   const { t } = useRootLoaderData();
+  const [language] = useLanguage();
   const isDesktop = useDesktopQuery();
 
   return (
@@ -31,8 +33,18 @@ export default function GlobalNavigation() {
             !isDesktop ? Boolean(menu.children) : true,
           ).map((menu) =>
             menu.children ? (
-              <NavigationMenuItem className="px-0.5 x:px-3" key={menu.name}>
-                <NavigationMenuTrigger>{t.navigation[menu.name]}</NavigationMenuTrigger>
+              <NavigationMenuItem
+                className={cn('px-0.5 x:px-3', {
+                  'x:px-1': language === 'ja',
+                  'x:px-2': language === 'en',
+                })}
+                key={menu.name}
+              >
+                <NavigationMenuTrigger
+                  className={cn(language === 'ja' && 'tracking-tight')}
+                >
+                  {t.navigation[menu.name]}
+                </NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <ul className="grid grid-cols-1">
                     {menu.children?.map((child) => (
