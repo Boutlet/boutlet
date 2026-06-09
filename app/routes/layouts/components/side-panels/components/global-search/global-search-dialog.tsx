@@ -8,7 +8,7 @@ import { Dialog, DialogContent } from '~/components/ui/dialog';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useDebounce } from '~/hooks/use-debounce';
 import { useRecentSearches } from '~/hooks/use-recent-search';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
+import useRootLoaderData, { useRootInitDataStore } from '~/hooks/use-root-loader-data';
 import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { usersList } from '~/lib/api/users/users-list.api';
@@ -16,6 +16,7 @@ import { usersList } from '~/lib/api/users/users-list.api';
 import ChannelsResult from './components/channels-result';
 import PostsResult from './components/posts-result';
 import RecentSearches from './components/recent-searches';
+import TrendingChannels from './components/trending-channels';
 import UsersResult from './components/users-result';
 
 const CHANNELS_USERS_LIMIT = 10;
@@ -27,7 +28,8 @@ interface Props {
 }
 
 export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
-  const { t } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
+  const { channels: trendingChannels } = useRootInitDataStore();
   const [text, setText] = useState('');
   const keyword = useDebounce(text, 1_000);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -35,7 +37,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
   const handleClear = () => setText('');
 
   const searches = useRecentSearches({
-    scope: 'global-social-search',
+    scope: user ? `global-social-search:${user.handle}` : 'global-social-search',
     maxItems: 10,
     normalizer: (s) => s.trim(),
   });
@@ -135,8 +137,8 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
 
   // ? Debug
   useEffect(() => {
-    // console.log('searches', searches.items);
-  }, [searches.items]);
+    // console.log('trendingChannels', trendingChannels);
+  }, [trendingChannels]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -174,9 +176,6 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
                 <Skeleton className="h-5 w-2/3" />
               </div>
             )}
-            {!isSearching && !isSearched && (
-              <RecentSearches searches={searches} directedSearch={directedSearch} />
-            )}
             {!isSearching && isSearched && isEmptySearched && (
               <p className="py-10 text-center text-sm text-muted-foreground">
                 {t.header.globalSearch.noResults}
@@ -184,6 +183,19 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
             )}
 
             <div className="space-y-4">
+              {/* 최근 검색 */}
+              {!isSearching && !isSearched && searches.items.length > 0 && (
+                <RecentSearches searches={searches} directedSearch={directedSearch} />
+              )}
+
+              {/* 인기 채널 */}
+              {!isSearching &&
+                !isSearched &&
+                trendingChannels &&
+                trendingChannels.length > 0 && (
+                  <TrendingChannels channels={trendingChannels} onClose={handleClose} />
+                )}
+
               {/* 채널 검색 결과 */}
               {!isSearching && isSearched && channels?.length > 0 && (
                 <ChannelsResult

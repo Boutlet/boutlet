@@ -358,12 +358,13 @@ export function isSafariBrowser() {
 // * 포스트 제목 슬러그 생성
 export const createPostTitleSlug = (title: string) => {
   return title
+    .slice(0, 60)
     .trim()
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
-    .slice(0, 100);
+    .slice(0, 60);
 };
 
 // * 포스트 경로 생성

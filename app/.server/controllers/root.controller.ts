@@ -1,7 +1,10 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
+import { OrderBy } from '~/common/constants';
+
 import { localize } from '../lib/localization';
 import { env } from '../lib/utils';
+import { searchChannelsList } from '../services/channels/channels-list.service';
 import {
   cryptoTickerCookie,
   currencyCookie,
@@ -14,7 +17,9 @@ import { getUserPreview } from '../services/users/user.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   // async 데이터
-  // const globalInit = getGlobalInitData();
+  const rootInit = Promise.all([
+    searchChannelsList({ limit: 10, orderBy: OrderBy.LATEST_POST }),
+  ]);
   // sync 데이터
   const [
     t,
@@ -56,6 +61,6 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     awsCfDomainUrl,
     cookie: request.headers.get('cookie') ?? '',
     // async 데이터
-    globalInit: null,
+    rootInit,
   });
 };
