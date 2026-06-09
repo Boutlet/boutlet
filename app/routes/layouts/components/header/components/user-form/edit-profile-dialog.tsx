@@ -68,7 +68,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     setAvatars(response.data);
   };
   useEffect(() => {
-    if (open || avatars === null) {
+    if ((open || avatars === null) && user?.id) {
       requestAnimationFrame(() => {
         fetchAvatars();
       });
