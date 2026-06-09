@@ -16,6 +16,7 @@ import { buildDefaultJsonLd } from '~/lib/seo/json-ld';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
 import Header from './components/header/header';
@@ -158,6 +159,21 @@ export default function DefaultLayout() {
     }
     return null;
   }, [editPostData]);
+
+  // sideMenu와 on/off 동기화
+  const {
+    setWritePostOpen: setWritePostOpenSideMenu,
+    setEditPostOpen: setEditPostOpenSideMenu,
+  } = useSideMenuStore();
+  useEffect(() => {
+    if (!writePostOpen) {
+      setWritePostOpenSideMenu(false);
+    }
+    if (!editPostOpen) {
+      setEditPostOpenSideMenu(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [writePostOpen, editPostOpen]);
 
   const jsonLd = buildDefaultJsonLd();
 

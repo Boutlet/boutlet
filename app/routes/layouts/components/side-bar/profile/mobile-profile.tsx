@@ -14,6 +14,7 @@ import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import EditProfileDialog from '../../header/components/user-form/edit-profile-dialog';
 import LoginForm from '../../header/components/user-form/login-form';
@@ -51,6 +52,19 @@ export default function MobileProfile() {
   const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
   const handleEditProfileDialogOpenChange = (isOpen: boolean) => {
     setEditProfileDialogOpen(isOpen);
+  };
+
+  // * 포스트 작성
+  const { setLoginOpen: setLoginOpenMenu, setWritePostOpen: setWritePostOpenMenu } =
+    useSideMenuStore();
+  const handleWritePost = () => {
+    if (!user) {
+      sideBarStore.setLoginOpen(true);
+      setLoginOpenMenu(true);
+      return;
+    }
+    sideBarStore.setWritePostOpen(true);
+    setWritePostOpenMenu(true);
   };
 
   // * 로그아웃
@@ -99,6 +113,13 @@ export default function MobileProfile() {
             onClick={() => setEditProfileDialogOpen(true)}
           >
             {t.profile.editProfileShort}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
+          </div>
+          <div
+            className="flex h-12 items-center justify-between px-5"
+            onClick={handleWritePost}
+          >
+            {t.sideBar.tools.writePost}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
           <div

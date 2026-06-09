@@ -22,6 +22,7 @@ import { buildDefaultJsonLd, buildPostArticleJsonLd } from '~/lib/seo/json-ld';
 import { cn, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
 import LoginForm from './components/header/components/user-form/login-form';
@@ -202,6 +203,25 @@ export default function FeedLayout() {
     if (location.pathname.startsWith('/channels') && channelSlug) return channelSlug;
     return 'feed';
   }, [post, location.pathname, channelSlug]);
+
+  // sideBar와 on/off 동기화
+  const {
+    setWritePostOpen: setWritePostOpenSideBar,
+    setLoginOpen: setLoginOpenSideBar,
+    setEditPostOpen: setEditPostOpenSideBar,
+  } = useSideBarStore();
+  useEffect(() => {
+    if (!loginOpen) {
+      setLoginOpenSideBar(false);
+    }
+    if (!writePostOpen) {
+      setWritePostOpenSideBar(false);
+    }
+    if (!editPostOpen) {
+      setEditPostOpenSideBar(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loginOpen, writePostOpen, editPostOpen]);
 
   const isDesktop = useDesktopQuery();
 
