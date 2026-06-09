@@ -10,6 +10,7 @@ import { useGlobalSearchStore } from '~/stores/use-global-search-store';
 
 import GlobalSearchDialog from './components/global-search/global-search-dialog';
 import NewChannelsPanel from './components/new-channels/new-channels-panel';
+import PanelFooter from './components/panel-footer';
 import TrendingPostsPanel from './components/trending-posts/trending-posts-panel';
 
 export default memo(function SidePanels() {
@@ -40,12 +41,14 @@ export default memo(function SidePanels() {
 
         <DragScrollY
           hoverShowScrollbar
-          className="max-h-[calc(100vh-140px)]"
+          className="max-h-[calc(100vh-220px)]"
           containerClassName="gap-5 items-start pb-1"
         >
           <TrendingPostsPanel />
           <NewChannelsPanel />
         </DragScrollY>
+
+        <PanelFooter />
       </div>
 
       <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
