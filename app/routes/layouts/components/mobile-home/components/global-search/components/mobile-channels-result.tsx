@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { startTransition, useState } from 'react';
 
 import type { ChannelData } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { ChevronDownIcon } from './chevron-icon';
 
@@ -15,14 +16,30 @@ interface Props {
   onClose: () => void;
 }
 
-export default function ChannelsResult({ channels, isMore, onClose }: Props) {
+export default function MobileChannelsResult({ channels, isMore, onClose }: Props) {
   const { t } = useRootLoaderData();
-  const navigate = useNavigate();
+  const { tab, handleTabChange } = useSideBarStore();
+  const { feedChannels, addFeedChannel, feedTab, setFeedTab, post, setPost } =
+    useFeedStore();
   const handleClick = (channel: ChannelData) => {
-    navigate(`/channels/${channel.slug}`);
-    onClose();
+    if (!feedChannels.some((c) => c.slug === channel.slug)) {
+      addFeedChannel(channel as any);
+    }
+    if (feedTab !== channel.slug) {
+      setFeedTab(channel.slug, false);
+    }
+    if (post) {
+      setPost(null);
+    }
+    startTransition(() => {
+      if (tab !== SideBarTab.FEED) {
+        requestAnimationFrame(() => {
+          handleTabChange(SideBarTab.FEED, true);
+        });
+      }
+      onClose();
+    });
   };
-
   const [open, setOpen] = useState(false);
   const showChevron = channels.length > SHOW_CHANNELS_LIMIT;
 

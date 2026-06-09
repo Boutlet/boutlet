@@ -1,7 +1,7 @@
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 
-export default function PanelFooter() {
+export default function MobilePanelFooter() {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
 

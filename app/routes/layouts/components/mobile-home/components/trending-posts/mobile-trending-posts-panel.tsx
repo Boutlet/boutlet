@@ -13,7 +13,7 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 const SHOW_POSTS_LIMIT = 10;
 
-export default function TrendingPostsPanel() {
+export default function MobileTrendingPostsPanel() {
   const { t, rootInit } = useRootLoaderData();
   // const { trendingPosts } = useRootInitDataStore();
   const items = rootInit?.[1]?.items;

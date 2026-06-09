@@ -9,7 +9,7 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 const SHOW_POSTS_LIMIT = 5;
 
-export default function NewChannelsPanel() {
+export default function MobileNewChannelsPanel() {
   const { t, rootInit } = useRootLoaderData();
   // const { recentChannels } = useRootInitDataStore();
   const items = rootInit?.[2]?.items;
@@ -32,13 +32,17 @@ export default function NewChannelsPanel() {
 function NewChannelItem({ channel }: { channel: ChannelData }) {
   const [language] = useLanguage();
   const { tab, handleTabChange } = useSideBarStore();
-  const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
+  const { feedChannels, addFeedChannel, feedTab, setFeedTab, post, setPost } =
+    useFeedStore();
   const handleClick = () => {
     if (!feedChannels.some((c) => c.slug === channel.slug)) {
       addFeedChannel(channel as any);
     }
     if (feedTab !== channel.slug) {
       setFeedTab(channel.slug, false);
+    }
+    if (post) {
+      setPost(null);
     }
     startTransition(() => {
       if (tab !== SideBarTab.FEED) {

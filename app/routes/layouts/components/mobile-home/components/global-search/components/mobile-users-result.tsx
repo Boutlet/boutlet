@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
-import { useNavigate } from 'react-router';
 
 import type { UserPreview } from '~/common/types/data.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { ChevronDownIcon } from './chevron-icon';
 
@@ -17,11 +17,11 @@ interface Props {
   onClose: () => void;
 }
 
-export default function UsersResult({ users, isMore, onClose }: Props) {
+export default function MobileUsersResult({ users, isMore, onClose }: Props) {
   const { t } = useRootLoaderData();
-  const navigate = useNavigate();
+  const { openUserPostsSheet } = useSideBarStore();
   const handleClick = (user: UserPreview) => {
-    navigate(`/@${user.handle}`);
+    openUserPostsSheet(user.handle);
     onClose();
   };
 

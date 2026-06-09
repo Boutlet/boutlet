@@ -1,8 +1,10 @@
+import { startTransition } from 'react';
 import { FiTrendingUp } from 'react-icons/fi';
-import { useNavigate } from 'react-router';
 
 import type { ChannelData } from '~/common/types/data.types';
 import { useLanguage } from '~/hooks/use-language';
+import { useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 const CHANNELS_LIMIT = 5;
 
@@ -11,13 +13,30 @@ interface Props {
   onClose: () => void;
 }
 
-export default function TrendingChannels({ channels, onClose }: Props) {
+export default function MobileTrendingChannels({ channels, onClose }: Props) {
   const [language] = useLanguage();
 
-  const navigate = useNavigate();
+  const { tab, handleTabChange } = useSideBarStore();
+  const { feedChannels, addFeedChannel, feedTab, setFeedTab, post, setPost } =
+    useFeedStore();
   const handleClick = (channel: ChannelData) => {
-    navigate(`/channels/${channel.slug}`);
-    onClose();
+    if (!feedChannels.some((c) => c.slug === channel.slug)) {
+      addFeedChannel(channel as any);
+    }
+    if (feedTab !== channel.slug) {
+      setFeedTab(channel.slug, false);
+    }
+    if (post) {
+      setPost(null);
+    }
+    startTransition(() => {
+      if (tab !== SideBarTab.FEED) {
+        requestAnimationFrame(() => {
+          handleTabChange(SideBarTab.FEED, true);
+        });
+      }
+      onClose();
+    });
   };
 
   return (

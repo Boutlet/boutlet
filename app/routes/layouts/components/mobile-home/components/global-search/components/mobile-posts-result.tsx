@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
-import { useNavigate } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
@@ -8,7 +7,9 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { cn, getPostPath } from '~/lib/utils';
+import { cn } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { ChevronDownIcon } from './chevron-icon';
 
@@ -20,12 +21,16 @@ interface Props {
   onClose: () => void;
 }
 
-export default function PostsResult({ posts, isMore, onClose }: Props) {
+export default function MobilePostsResult({ posts, isMore, onClose }: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const navigate = useNavigate();
+  const { setPost } = useFeedStore();
+  const { tab, handleTabChange } = useSideBarStore();
   const handleClick = (post: SafePost) => {
-    navigate(getPostPath(post));
+    setPost(post);
+    if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED, true);
+    }
     onClose();
   };
 

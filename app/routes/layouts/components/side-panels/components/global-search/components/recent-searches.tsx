@@ -2,6 +2,7 @@ import { XIcon } from 'lucide-react';
 
 import { Button } from '~/components/ui/button';
 import type { useRecentSearches } from '~/hooks/use-recent-search';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 
 interface Props {
   searches: ReturnType<typeof useRecentSearches>;
@@ -9,9 +10,11 @@ interface Props {
 }
 
 export default function RecentSearches({ searches, directedSearch }: Props) {
+  const { t } = useRootLoaderData();
+
   return (
     <div className="space-y-1.5 px-3">
-      <h4 className="text-sm text-muted-foreground/90">최근 검색</h4>
+      <h4 className="text-sm text-muted-foreground/90">{t.sidePanel.recentSearches}</h4>
       <div className="flex flex-wrap gap-1">
         {searches.queries.slice(0, 8).map((query, i) => (
           <div key={i} className="mr-3 flex items-center justify-between gap-1">

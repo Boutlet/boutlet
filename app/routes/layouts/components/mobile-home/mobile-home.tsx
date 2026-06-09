@@ -6,10 +6,10 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useGlobalSearchStore } from '~/stores/use-global-search-store';
 
-import GlobalSearchDialog from './components/global-search/global-search-dialog';
-import NewChannelsPanel from './components/new-channels/new-channels-panel';
-import PanelFooter from './components/panel-footer';
-import TrendingPostsPanel from './components/trending-posts/trending-posts-panel';
+import MobileGlobalSearchDialog from './components/global-search/mobile-global-search-dialog';
+import MobilePanelFooter from './components/mobile-panel-footer';
+import MobileNewChannelsPanel from './components/new-channels/mobile-new-channels-panel';
+import MobileTrendingPostsPanel from './components/trending-posts/mobile-trending-posts-panel';
 
 export default memo(function MobileHome() {
   const { t } = useRootLoaderData();
@@ -21,19 +21,19 @@ export default memo(function MobileHome() {
         <div className="px-5">
           <LikeInput
             leadingIcon={<FiSearch className="h-4 w-4 text-muted-foreground" />}
-            placeholder={t.header.globalSearch.search}
+            placeholder={t.header.globalSearch.placeholder}
             placeholderClassName="text-foreground/70"
             className="h-10 rounded-xl bg-background/80 dark:bg-input"
             onClick={() => handleOpenChange(true)}
           />
         </div>
-        <TrendingPostsPanel />
-        <NewChannelsPanel />
+        <MobileTrendingPostsPanel />
+        <MobileNewChannelsPanel />
 
-        <PanelFooter />
+        <MobilePanelFooter />
       </div>
 
-      <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
+      <MobileGlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
     </div>
   );
 });

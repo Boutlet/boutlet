@@ -13,11 +13,11 @@ import { channelsList } from '~/lib/api/channels/channels-list.api';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { usersList } from '~/lib/api/users/users-list.api';
 
-import ChannelsResult from './components/channels-result';
-import PostsResult from './components/posts-result';
-import RecentSearches from './components/recent-searches';
-import TrendingChannels from './components/trending-channels';
-import UsersResult from './components/users-result';
+import MobileChannelsResult from './components/mobile-channels-result';
+import MobilePostsResult from './components/mobile-posts-result';
+import MobileRecentSearches from './components/mobile-recent-searches';
+import MobileTrendingChannels from './components/mobile-trending-channels';
+import MobileUsersResult from './components/mobile-users-result';
 
 const CHANNELS_USERS_LIMIT = 10;
 const POSTS_LIMIT = 20;
@@ -27,7 +27,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
+export default function MobileGlobalSearchDialog({ open, onOpenChange }: Props) {
   const { t, user } = useRootLoaderData();
   const { trendingChannels } = useRootInitDataStore();
   const [text, setText] = useState('');
@@ -135,16 +135,11 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
     onOpenChange(false);
   };
 
-  // ? Debug
-  useEffect(() => {
-    // console.log('trendingChannels', trendingChannels);
-  }, [trendingChannels]);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100vh-4rem)]! w-full max-w-[calc(100vw-6rem)]! overflow-x-hidden p-0 d:max-w-xl!"
+        className="max-h-[calc(100dvh-2rem)]! w-full overflow-x-hidden p-0"
       >
         <div className="h-[calc(100%-64px)] w-full">
           {/* 상단 - 검색 */}
@@ -185,7 +180,10 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
             <div className="space-y-5.5">
               {/* 최근 검색 */}
               {!isSearching && !isSearched && searches.items.length > 0 && (
-                <RecentSearches searches={searches} directedSearch={directedSearch} />
+                <MobileRecentSearches
+                  searches={searches}
+                  directedSearch={directedSearch}
+                />
               )}
 
               {/* 인기 채널 */}
@@ -193,12 +191,15 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
                 !isSearched &&
                 trendingChannels &&
                 trendingChannels.length > 0 && (
-                  <TrendingChannels channels={trendingChannels} onClose={handleClose} />
+                  <MobileTrendingChannels
+                    channels={trendingChannels}
+                    onClose={handleClose}
+                  />
                 )}
 
               {/* 채널 검색 결과 */}
               {!isSearching && isSearched && channels?.length > 0 && (
-                <ChannelsResult
+                <MobileChannelsResult
                   channels={channels}
                   isMore={channelsCursor !== null}
                   onClose={handleClose}
@@ -207,7 +208,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
 
               {/* 유저 검색 결과 */}
               {!isSearching && isSearched && users?.length > 0 && (
-                <UsersResult
+                <MobileUsersResult
                   users={users}
                   isMore={usersCursor !== null}
                   onClose={handleClose}
@@ -216,7 +217,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
 
               {/* 포스트 검색 결과 */}
               {!isSearching && isSearched && posts?.length > 0 && (
-                <PostsResult
+                <MobilePostsResult
                   posts={posts}
                   isMore={postsCursor !== null}
                   onClose={handleClose}
