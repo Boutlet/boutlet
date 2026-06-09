@@ -4,6 +4,7 @@
 
 @theme {
   /* * 미디어쿼리 breakpoint */
+  --breakpoint-n: 420px; /* Note */
   --breakpoint-t: 800px; /* Tablet */
   --breakpoint-d: 1280px; /* Desktop */
   --breakpoint-x: 1680px; /* Desktop Large */

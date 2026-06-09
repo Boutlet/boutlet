@@ -19,8 +19,8 @@ export default memo(function MobileHome() {
 
   return (
     <div className={cn('block shrink-0 pt-3 pb-40 d:hidden')}>
-      <div className="w-dvw space-y-5 px-3 py-4">
-        <div className="px-3">
+      <div className="w-dvw space-y-5 px-3 py-4 n:px-4">
+        <div className="px-3 n:px-3.5">
           <LikeInput
             leadingIcon={<FiSearch className="h-4 w-4 text-muted-foreground" />}
             placeholder={t.header.globalSearch.placeholder}

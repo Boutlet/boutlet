@@ -56,7 +56,7 @@ function NewChannelItem({ channel }: { channel: ChannelData }) {
   return (
     <button
       key={channel.id}
-      className="w-full cursor-pointer rounded-xl px-2 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
+      className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 n:px-3.5 dark:hover:bg-accent/50"
       onClick={handleClick}
     >
       <div className="flex items-center justify-between gap-2">

@@ -19,7 +19,7 @@ export default function MobileTrendingPostsPanel() {
   const items = rootInit?.[1]?.items;
 
   return (
-    <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-2 py-5 dark:bg-accent/20">
+    <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-3 py-5 n:px-3.5 dark:bg-accent/20">
       <h2 className="px-2 text-lg font-semibold text-foreground/90">
         {t.sidePanel.trendingPosts}
       </h2>
