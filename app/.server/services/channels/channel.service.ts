@@ -3,9 +3,10 @@ import { PostStatus, PostVisibility } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 import { getNowUtc } from '~/.server/lib/utils';
 
-export const getChannelSelect = (memberId?: string) => {
+export const getChannelSelect = (memberId?: string, postCountSince?: Date) => {
   const now = getNowUtc();
   const since24h = now.subtract(24, 'hour');
+  const countSince = postCountSince ?? since24h.toDate();
 
   return {
     id: true,
@@ -55,10 +56,15 @@ export const getChannelSelect = (memberId?: string) => {
         posts: {
           where: {
             status: PostStatus.PUBLISHED,
-            publishedAt: {
-              gte: since24h.toDate(),
-              lte: now.toDate(),
-            },
+            publishedAt: postCountSince
+              ? {
+                  not: null,
+                  gte: countSince,
+                }
+              : {
+                  gte: countSince,
+                  lte: now.toDate(),
+                },
             visibility: {
               in: [PostVisibility.PUBLIC, PostVisibility.UNLISTED],
             },

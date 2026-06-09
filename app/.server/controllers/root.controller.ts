@@ -1,7 +1,5 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
-import { OrderBy } from '~/common/constants';
-
 import { localize } from '../lib/localization';
 import { env } from '../lib/utils';
 import { searchChannelsList } from '../services/channels/channels-list.service';
@@ -20,9 +18,16 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   // async 데이터
   const rootInit = Promise.all([
     // 최근 포스팅한 채널 리스트
-    searchChannelsList({ limit: 10, orderBy: OrderBy.LATEST_POST }),
+    searchChannelsList({ limit: 10, orderBy: 'latest-post' }),
     // 인기 포스트
     searchPostsList({ limit: 10, orderBy: 'reaction-comment-desc', recentDays: 7 }),
+    // 신규 채널
+    searchChannelsList({
+      limit: 10,
+      orderBy: 'recent-post',
+      recentDays: 7,
+      onlyWithRecentPosts: true,
+    }),
   ]);
   // sync 데이터
   const [
