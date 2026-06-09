@@ -12,7 +12,7 @@ import {
   InvalidException,
   NotFoundException,
 } from '~/.server/lib/exceptions';
-import { OrderBy } from '~/common/constants';
+import { DAY, OrderBy } from '~/common/constants';
 
 import { channelPreviewSelect } from '../channels/channels.service';
 import { userPreviewSelect } from '../users/user.service';
@@ -63,7 +63,8 @@ interface SearchPostsListArgs {
   pinScope?: 'user' | 'channel';
   keyword?: string;
   theme?: 'light' | 'dark';
-  orderBy?: 'desc' | 'asc' | 'latest-bookmark';
+  orderBy?: 'desc' | 'asc' | 'latest-bookmark' | 'reaction-comment-desc';
+  recentDays?: number;
   limit?: number;
   cursor?: string | null;
 }
@@ -80,6 +81,7 @@ export const searchPostsList = async ({
   keyword,
   theme = 'dark',
   orderBy = 'desc',
+  recentDays,
   limit,
   cursor,
 }: SearchPostsListArgs) => {
@@ -87,6 +89,14 @@ export const searchPostsList = async ({
   switch (orderBy) {
     case OrderBy.LATEST_BOOKMARK:
       orderByValue = [{ createdAt: 'desc' }, { id: 'asc' }];
+      break;
+    case 'reaction-comment-desc':
+      orderByValue = [
+        { reactionCount: 'desc' },
+        { commentCount: 'desc' },
+        { publishedAt: 'desc' },
+        { id: 'asc' },
+      ];
       break;
     default:
       orderByValue = [
@@ -110,6 +120,9 @@ export const searchPostsList = async ({
     throw new InvalidException(
       'userId is required when onlyPinned is true with user scope',
     );
+  }
+  if (recentDays !== undefined && (!Number.isInteger(recentDays) || recentDays <= 0)) {
+    throw new InvalidException('recentDays must be a positive integer');
   }
 
   // 채널 검증
@@ -166,9 +179,18 @@ export const searchPostsList = async ({
       ).map((membership) => membership.channelId)
     : undefined;
 
+  const publishedAtSince = recentDays
+    ? new Date(Date.now() - recentDays * DAY)
+    : undefined;
+
   const postWhere = {
     status: PostStatus.PUBLISHED,
-    publishedAt: { not: null },
+    publishedAt: publishedAtSince
+      ? {
+          not: null,
+          gte: publishedAtSince,
+        }
+      : { not: null },
     AND: [buildChannelPostAccessFilter({ userId, accessibleChannelIds })],
     ...(authorId && { authorId }),
     ...(resolvedChannelId && { channelId: resolvedChannelId }),

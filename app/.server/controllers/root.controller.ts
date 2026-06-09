@@ -12,13 +12,17 @@ import {
   themeCookie,
 } from '../services/cookies/cookie.service';
 import { getAllExchangeRates } from '../services/exchanges/tickers.service';
+import { searchPostsList } from '../services/posts/posts-list.service';
 import { loadSidebar } from '../services/sidebar/load-side-bar.service';
 import { getUserPreview } from '../services/users/user.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   // async 데이터
   const rootInit = Promise.all([
+    // 최근 포스팅한 채널 리스트
     searchChannelsList({ limit: 10, orderBy: OrderBy.LATEST_POST }),
+    // 인기 포스트
+    searchPostsList({ limit: 10, orderBy: 'reaction-comment-desc', recentDays: 7 }),
   ]);
   // sync 데이터
   const [
