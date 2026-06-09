@@ -36,7 +36,7 @@ export default function ChannelTopicItem({ topic, selected, onClick }: Props) {
           </Button>
         )}
       />
-      <TooltipContent side="bottom">{t.channel.topicDescriptions[topic]}</TooltipContent>
+      <TooltipContent side="top">{t.channel.topicDescriptions[topic]}</TooltipContent>
     </Tooltip>
   );
 }
