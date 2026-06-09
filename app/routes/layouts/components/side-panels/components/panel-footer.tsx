@@ -7,7 +7,7 @@ export default function PanelFooter() {
 
   return (
     <footer className="space-y-1.5 px-2 pb-2">
-      <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground/80">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground/80">
         <a
           href={`https://www.boutlet.io/docs/terms.${language}.md`}
           target="_blank"
@@ -15,6 +15,7 @@ export default function PanelFooter() {
         >
           {t.sidePanel.termsOfService}
         </a>
+        <span className="text-[13px]">·</span>
         <a
           href={`https://www.boutlet.io/docs/privacy.${language}.md`}
           target="_blank"
@@ -22,12 +23,13 @@ export default function PanelFooter() {
         >
           {t.sidePanel.privacyPolicy}
         </a>
+        <span className="text-[13px]">·</span>
         <a href="mailto:cs@bourum.me" target="_blank" rel="noopener noreferrer">
           cs@bourum.me
         </a>
       </div>
       <h6 className="text-xs tracking-tight text-muted-foreground/80">
-        © {new Date().getFullYear()} Bourum Ltd. All rights reserved.
+        © {new Date().getFullYear()} Bourum Ltd.
       </h6>
     </footer>
   );
