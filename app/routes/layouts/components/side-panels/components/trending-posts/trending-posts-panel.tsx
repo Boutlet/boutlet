@@ -7,24 +7,25 @@ import DisplayNameWithIcon from '~/components/elements/users/displayname-with-ic
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import LazyImage from '~/components/ui/lazy-image';
 import { useLanguage } from '~/hooks/use-language';
-import useRootLoaderData, { useRootInitDataStore } from '~/hooks/use-root-loader-data';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { getPostPath } from '~/lib/utils';
 
 const SHOW_POSTS_LIMIT = 5;
 
 export default function TrendingPostsPanel() {
-  const { t } = useRootLoaderData();
-  const { trendingPosts } = useRootInitDataStore();
+  const { t, rootInit } = useRootLoaderData();
+  // const { trendingPosts } = useRootInitDataStore();
+  const items = rootInit?.[1]?.items;
 
   return (
-    <section className="flex flex-col gap-1.5 rounded-xl bg-background px-2 py-4 dark:bg-accent/20">
+    <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-2 py-4 dark:bg-accent/20">
       <h2 className="px-2 text-lg font-semibold text-foreground/90">
         {t.sidePanel.trendingPosts}
       </h2>
 
       <div className="flex w-full flex-col">
-        {trendingPosts?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
+        {items?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
           <TrendingPostItem key={post.id} post={post} />
         ))}
       </div>
