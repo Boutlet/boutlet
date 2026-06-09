@@ -39,7 +39,7 @@ function TrendingPostItem({ post }: { post: SafePost }) {
     <Link to={getPostPath(post)}>
       <button
         key={post.id}
-        className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60"
+        className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">

@@ -30,6 +30,11 @@ export function useRootInitData() {
           }
         })
         .catch((error) => console.error(error));
+    } else if (rootInit) {
+      const [trendingChannels, trendingPosts, recentChannels] = rootInit;
+      store.setTrendingChannels(trendingChannels.items as any);
+      store.setTrendingPosts(trendingPosts.items as any);
+      store.setRecentChannels(recentChannels.items as any);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootInit]);

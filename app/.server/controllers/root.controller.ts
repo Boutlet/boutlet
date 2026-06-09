@@ -15,8 +15,8 @@ import { loadSidebar } from '../services/sidebar/load-side-bar.service';
 import { getUserPreview } from '../services/users/user.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
-  // async 데이터
-  const rootInit = Promise.all([
+  // rootInit
+  const rootInitPromises = Promise.all([
     // 최근 포스팅한 채널 리스트
     searchChannelsList({ limit: 10, orderBy: 'latest-post' }),
     // 인기 포스트
@@ -39,6 +39,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     { sideBar, feedChannels, selectedFeedChannel },
     user,
     rates,
+    rootInit,
   ] = await Promise.all([
     localize(request, 'common'),
     languageCookie(request),
@@ -48,6 +49,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     loadSidebar(request),
     getUserPreview(request),
     getAllExchangeRates(),
+    rootInitPromises,
   ]);
   const pathName = new URL(request.url).pathname;
   const pathSplits = pathName.split('/');
@@ -67,9 +69,9 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     selectedFeedChannel,
     user,
     rates,
+    rootInit,
     awsCfDomainUrl,
     cookie: request.headers.get('cookie') ?? '',
     // async 데이터
-    rootInit,
   });
 };
