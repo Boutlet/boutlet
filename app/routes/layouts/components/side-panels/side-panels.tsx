@@ -4,6 +4,7 @@ import { FiSearch } from 'react-icons/fi';
 import { DragScrollY } from '~/components/ui/drag-scroll';
 import { LikeInput } from '~/components/ui/input';
 import { Kbd } from '~/components/ui/kbd';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useGlobalSearchStore } from '~/stores/use-global-search-store';
@@ -16,6 +17,8 @@ import TrendingPostsPanel from './components/trending-posts/trending-posts-panel
 export default memo(function SidePanels() {
   const { t } = useRootLoaderData();
   const { open, handleOpenChange } = useGlobalSearchStore();
+
+  const isDesktop = useDesktopQuery();
 
   return (
     <section
@@ -51,7 +54,7 @@ export default memo(function SidePanels() {
         <PanelFooter />
       </div>
 
-      <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
+      {isDesktop && <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />}
     </section>
   );
 });

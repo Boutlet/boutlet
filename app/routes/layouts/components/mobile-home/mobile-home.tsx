@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { FiSearch } from 'react-icons/fi';
 
 import { LikeInput } from '~/components/ui/input';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useGlobalSearchStore } from '~/stores/use-global-search-store';
@@ -14,6 +15,7 @@ import MobileTrendingPostsPanel from './components/trending-posts/mobile-trendin
 export default memo(function MobileHome() {
   const { t } = useRootLoaderData();
   const { open, handleOpenChange } = useGlobalSearchStore();
+  const isDesktop = useDesktopQuery();
 
   return (
     <div className={cn('block shrink-0 pt-4 pb-20 d:hidden')}>
@@ -33,7 +35,9 @@ export default memo(function MobileHome() {
         <MobilePanelFooter />
       </div>
 
-      <MobileGlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
+      {!isDesktop && (
+        <MobileGlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
+      )}
     </div>
   );
 });
