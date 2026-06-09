@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useRouteLoaderData } from 'react-router';
 import { create } from 'zustand';
 
-import type { ChannelData } from '~/common/types/data.types';
+import type { ChannelData, SafePost } from '~/common/types/data.types';
 import type { loader } from '~/root';
 
 export default function useRootLoaderData() {
@@ -18,9 +18,15 @@ export function useRootInitData() {
     initialized.current = true;
     if (rootInit && rootInit instanceof Promise) {
       rootInit
-        .then(([channels]) => {
-          if (channels) {
-            store.setChannels(channels.items as any);
+        .then(([trendingChannels, trendingPosts, recentChannels]) => {
+          if (trendingChannels) {
+            store.setTrendingChannels(trendingChannels.items as any);
+          }
+          if (trendingPosts) {
+            store.setTrendingPosts(trendingPosts.items as any);
+          }
+          if (recentChannels) {
+            store.setRecentChannels(recentChannels.items as any);
           }
         })
         .catch((error) => console.error(error));
@@ -32,11 +38,23 @@ export function useRootInitData() {
 
 // * Root Init Data Store
 export interface RootInitDataStore {
-  channels: ChannelData[] | null;
-  setChannels: (channels: ChannelData[]) => void;
+  trendingChannels: ChannelData[] | null;
+  setTrendingChannels: (channels: ChannelData[]) => void;
+
+  recentChannels: ChannelData[] | null;
+  setRecentChannels: (channels: ChannelData[]) => void;
+
+  trendingPosts: SafePost[] | null;
+  setTrendingPosts: (posts: SafePost[]) => void;
 }
 
 export const useRootInitDataStore = create<RootInitDataStore>((set, _get) => ({
-  channels: null,
-  setChannels: (channels) => set({ channels }),
+  trendingChannels: null,
+  setTrendingChannels: (channels) => set({ trendingChannels: channels }),
+
+  recentChannels: null,
+  setRecentChannels: (channels) => set({ recentChannels: channels }),
+
+  trendingPosts: null,
+  setTrendingPosts: (posts) => set({ trendingPosts: posts }),
 }));

@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
+import {
+  Link,
+  type LoaderFunctionArgs,
+  type MetaFunction,
+  useNavigate,
+} from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import {
   useFeedNewPostsScrollClear,
   useFeedPendingScrollAdjust,
@@ -54,13 +60,17 @@ export default function HomePage() {
   const { handleCommentOpen } = useSideMenuStore();
 
   // 포스트 클릭 (상세 페이지로)
-  const handleClick = () => {
+  const navigate = useNavigate();
+  const handleClick = (post: SafePost) => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
+    // NOTE: <Link>와 내부 클릭 중첩시 사파리 등 브라우저 무반응 문제로 인해 navigate도 함께 사용
+    navigate(getPostPath(post));
   };
-  const handleChannelClick = () => {
+  const handleChannelClick = (channel: ChannelPreview) => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
+    navigate(`/channels/${channel.slug}`);
   };
 
   // 글로벌 맵 머지

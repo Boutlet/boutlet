@@ -8,6 +8,7 @@ import { cn } from '~/lib/utils';
 import { useGlobalSearchStore } from '~/stores/use-global-search-store';
 
 import GlobalSearchDialog from './components/global-search/global-search-dialog';
+import TrendingPostsPanel from './components/trending-posts/trending-posts-panel';
 
 export default memo(function SidePanels() {
   const { t } = useRootLoaderData();
@@ -21,7 +22,7 @@ export default memo(function SidePanels() {
         'hidden shrink-0 d:block',
       )}
     >
-      <div className="w-90 p-4">
+      <div className="w-90 space-y-5 px-2 py-4">
         <div>
           <LikeInput
             leadingIcon={<FiSearch className="h-4 w-4 text-muted-foreground" />}
@@ -30,10 +31,11 @@ export default memo(function SidePanels() {
             }
             placeholder={t.header.globalSearch.search}
             placeholderClassName="text-foreground/70"
-            className="bg-background/80 dark:bg-input"
+            className="h-10 rounded-xl bg-background/80 dark:bg-input"
             onClick={() => handleOpenChange(true)}
           />
         </div>
+        <TrendingPostsPanel />
       </div>
 
       <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />

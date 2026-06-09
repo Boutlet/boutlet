@@ -29,7 +29,7 @@ interface Props {
 
 export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
   const { t, user } = useRootLoaderData();
-  const { channels: trendingChannels } = useRootInitDataStore();
+  const { trendingChannels } = useRootInitDataStore();
   const [text, setText] = useState('');
   const keyword = useDebounce(text, 1_000);
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) =>
