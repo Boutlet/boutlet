@@ -3,6 +3,7 @@ import { CgProfile } from 'react-icons/cg';
 import { useNavigate } from 'react-router';
 
 import type { UserPreview } from '~/common/types/data.types';
+import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 
@@ -68,9 +69,16 @@ export default function UsersResult({ users, isMore, onClose }: Props) {
                 }
                 className="size-9 rounded-xl"
               />
-              <p className="truncate overflow-hidden text-base leading-none font-medium whitespace-nowrap">
-                {user.displayName}
-              </p>
+              <div className="flex items-baseline gap-1.5">
+                <DisplayNameWithIcon
+                  displayName={user.displayName}
+                  kind={user.kind}
+                  containerClassName="shrink-0"
+                  className="text-base"
+                  iconClassName="size-2.75"
+                />
+                <p className="text-sm text-muted-foreground/90">@{user.handle}</p>
+              </div>
             </div>
           </button>
         ))}
