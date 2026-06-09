@@ -1,11 +1,14 @@
 import { type LoaderFunctionArgs, redirect } from 'react-router';
 
+import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
+import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 
 import { localize } from '../lib/localization';
+import { parseSearchParams } from '../lib/utils';
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
-import { themeCookie } from '../services/cookies/cookie.service';
+import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
 import {
   countUnreadNotifications,
@@ -17,21 +20,27 @@ import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { postId, channelSlug } = params;
+  const { post, news } = parseSearchParams<{
+    post?: string;
+    news?: string;
+  }>(request.url);
   const isRootPath = new URL(request.url).pathname === '/';
-  const [userId, { theme }] = await Promise.all([
+  const [userId, { theme }, { sideBar }] = await Promise.all([
     userIdFromSession(request),
     themeCookie(request),
+    sideBarCookie(request),
   ]);
 
   // 동기로 가져올 Promise들
   const promises = [
     localize(request, 'channel'),
     userId ? findChannelsByJoinedMember(userId) : null,
-    postId
-      ? findPostDetails({ postId, userId, theme })
+    postId || post
+      ? findPostDetails({ postId: postId || post, userId, theme })
       : (null as ReturnType<typeof findPostDetails>),
+    news ? fetchNews(news) : (null as ReturnType<typeof fetchNews>),
   ] as const;
-  const [t, joinedChannels, postDetails] = await Promise.all(promises);
+  const [t, joinedChannels, postDetails, newsDetails] = await Promise.all(promises);
 
   if (postId && !postDetails?.post) {
     return redirect('/');
@@ -76,6 +85,61 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
             }
             return null;
           })
+      : null,
+
+    selectedChannelPosts: sideBar.selectedFeedChannel
+      ? searchPostsList({
+          userId,
+          channelSlug: sideBar.selectedFeedChannel,
+          theme,
+          orderBy: OrderBy.DESC,
+          limit: 40,
+        })
+          .then((data) => toSafeJson(data))
+          .catch((error) => {
+            console.error(error);
+            if (
+              error?.message.indexOf('Private channel posts are not accessible') !== -1
+            ) {
+              return {
+                items: [],
+                cursor: 'NOT_ACCESSIBLE',
+              };
+            }
+            return null;
+          })
+      : null,
+    selectedChannelPinnedPosts: sideBar.selectedFeedChannel
+      ? searchPostsList({
+          userId,
+          channelSlug: sideBar.selectedFeedChannel,
+          theme,
+          onlyPinned: true,
+          pinScope: 'channel',
+          orderBy: OrderBy.DESC,
+          limit: 5,
+        })
+          .then((data) => toSafeJson(data))
+          .catch((error) => {
+            console.error(error);
+            if (
+              error?.message.indexOf('Private channel posts are not accessible') !== -1
+            ) {
+              return {
+                items: [],
+                cursor: 'NOT_ACCESSIBLE',
+              };
+            }
+            return null;
+          })
+      : null,
+
+    newsDetails: newsDetails || null,
+    newsList: sideBar?.feedChannels?.includes(CRYPTO_NEWS_SLUG)
+      ? fetchNewsList({
+          orderBy: OrderBy.DESC,
+          limit: 40,
+        }).then((data) => toSafeJson(data))
       : null,
 
     notifications: userId

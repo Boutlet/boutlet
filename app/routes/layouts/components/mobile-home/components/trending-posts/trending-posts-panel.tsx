@@ -1,0 +1,115 @@
+import { Blurhash } from 'react-blurhash';
+import { CgProfile } from 'react-icons/cg';
+
+import type { SafePost } from '~/common/types/data.types';
+import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import LazyImage from '~/components/ui/lazy-image';
+import { useLanguage } from '~/hooks/use-language';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { getTimeAgo } from '~/lib/date';
+import { useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+
+const SHOW_POSTS_LIMIT = 10;
+
+export default function TrendingPostsPanel() {
+  const { t, rootInit } = useRootLoaderData();
+  // const { trendingPosts } = useRootInitDataStore();
+  const items = rootInit?.[1]?.items;
+
+  return (
+    <section className="flex w-full flex-col gap-1.5 bg-background px-3 py-5 dark:bg-accent/20">
+      <h2 className="px-2 text-lg font-semibold text-foreground/90">
+        {t.sidePanel.trendingPosts}
+      </h2>
+
+      <div className="mt-0.5 flex w-full flex-col gap-1">
+        {items?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
+          <TrendingPostItem key={post.id} post={post} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function TrendingPostItem({ post }: { post: SafePost }) {
+  const [language] = useLanguage();
+
+  const { setPost } = useFeedStore();
+  const { tab, handleTabChange } = useSideBarStore();
+  const onClick = () => {
+    setPost(post);
+    if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED, true);
+    }
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Avatar
+            src={
+              post.author.currentAvatar?.renderCache?.derivatives?.sm?.url ||
+              post.author.currentAvatar?.renderCache?.original?.url
+            }
+            fallback={
+              post.author.currentAvatar?.renderCache?.original?.blurhash ? (
+                <AvatarBlurhash
+                  hash={post.author.currentAvatar.renderCache.original.blurhash}
+                />
+              ) : (
+                <CgProfile className="size-3.25 text-muted-foreground/50" />
+              )
+            }
+            className="size-4.75 rounded-md"
+          />
+          <DisplayNameWithIcon
+            displayName={post.author.displayName}
+            kind={post.author.kind}
+            containerClassName="shrink-0"
+            className="text-[13px] font-medium tracking-tight text-foreground/80"
+            iconClassName="size-2"
+          />
+        </div>
+
+        <time className="text-[12.5px] text-muted-foreground/90">
+          {getTimeAgo(post.publishedAt, language)}
+        </time>
+      </div>
+
+      <div className="mt-1.25 flex gap-3">
+        <div className="space-y-0.75">
+          {post.title ? (
+            <h5 className="line-clamp-2 text-sm font-medium text-foreground/90">
+              {post.i18n?.title?.[language] ?? post.title}
+            </h5>
+          ) : (
+            <p className="line-clamp-2 text-sm text-foreground/80">{post.previewText}</p>
+          )}
+        </div>
+        {post.thumbnailFile?.renderCache && (
+          <LazyImage
+            src={post.thumbnailFile.renderCache.imageVariants?.small?.url}
+            alt={post.thumbnailFile.renderCache.original?.key || ''}
+            className="h-10 w-14 shrink-0 rounded-md"
+            fallback={
+              post.thumbnailFile.renderCache.original?.blurhash ? (
+                <Blurhash
+                  hash={post.thumbnailFile.renderCache.original?.blurhash}
+                  width="100%"
+                  height="100%"
+                  punch={1}
+                />
+              ) : null
+            }
+          />
+        )}
+      </div>
+    </button>
+  );
+}

@@ -32,6 +32,7 @@ import PostWriteComment from '~/routes/layouts/components/side-bar/feed/componen
 import PostDetailsContent from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-details/post-details-content';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return postPageLoader(args);
@@ -153,17 +154,19 @@ export default function PostPage() {
     };
   }, []);
 
-  // ? 모바일일 경우 리다이렉트
+  // ? 모바일일 경우 사이드바 피드탭 열기
   const isDesktop = useDesktopQuery();
+  const { setPost } = useFeedStore();
+  const { tab, handleTabChange } = useSideBarStore();
   useLayoutEffect(() => {
-    if (!isDesktop && post && window) {
-      const params = new URLSearchParams({
-        orderBy: 'volume',
-        post: post.id,
-      });
-      navigate(`/data-hub/crypto?${params.toString()}`);
+    if (!isDesktop && post) {
+      setPost(post);
+      if (tab !== SideBarTab.FEED) {
+        handleTabChange(SideBarTab.FEED, true);
+      }
     }
-  }, [isDesktop, post, navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDesktop, post]);
 
   // 페이지 벗어날 때 스크롤 복원 요청
   useEffect(() => {

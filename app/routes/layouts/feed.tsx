@@ -27,6 +27,8 @@ import ChannelDialog from './components/channel/channel-dialog';
 import LoginForm from './components/header/components/user-form/login-form';
 import UserFormDialog from './components/header/components/user-form/user-form-dialog';
 import HeaderFeed from './components/header/header-feed';
+import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
+import MobileHome from './components/mobile-home/mobile-home';
 import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
@@ -129,7 +131,7 @@ export default function FeedLayout() {
     loginOpen,
     setLoginOpen,
   } = useSideMenu();
-  const { tab, toggleTabChange } = useSideBar();
+  const { tab, toggleTabChange, bookmarkOpen, setBookmarkOpen } = useSideBar();
 
   useShortcuts();
   useStream();
@@ -263,6 +265,9 @@ export default function FeedLayout() {
           {/* 우측 패널 */}
           <SidePanels />
 
+          {/* 모바일 화면 분기 */}
+          {!showMobile && <MobileHome />}
+
           {/* 모바일인 경우 모바일바 노출 */}
           {!isDesktop && <MobileBar tab={tab} onTabChange={toggleTabChange} />}
 
@@ -340,6 +345,9 @@ export default function FeedLayout() {
             onOpenChange={setChannelOpen}
             type="side-menu"
           />
+
+          {/* 북마크 시트 */}
+          <BookmarkSheet open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
 
           {/* 이미지 풀스크린 */}
           <ImageFullscreen
