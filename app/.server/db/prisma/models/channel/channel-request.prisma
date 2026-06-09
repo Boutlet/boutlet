@@ -31,8 +31,8 @@ enum ChannelRequestType {
   OFFICIAL_VERIFICATION
   OWNER_TRANSFER
   RESTORE
-  OTHER
   DELETE
+  OTHER
 }
 
 enum ChannelRequestStatus {

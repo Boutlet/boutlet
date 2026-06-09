@@ -1,6 +1,7 @@
 model Avatar {
   id                String       @id @default(cuid()) @db.VarChar(32)
   userId            String?      @db.VarChar(32)
+  channelId         String?      @db.VarChar(32)
   fileId            String       @db.VarChar(32)
   kind              AvatarKind   @default(UPLOADED)
   status            AvatarStatus @default(PENDING)
@@ -17,7 +18,6 @@ model Avatar {
   updatedAt         DateTime     @updatedAt @db.Timestamptz(6)
   deletedAt         DateTime?    @db.Timestamptz(6)
   extra             Json?
-  channelId         String?      @db.VarChar(32)
   channel           Channel?     @relation("ChannelAvatars", fields: [channelId], references: [id], onDelete: Cascade)
   file              UserFile     @relation(fields: [fileId], references: [id], onDelete: Cascade)
   user              User?        @relation("UserAvatars", fields: [userId], references: [id], onDelete: Cascade)

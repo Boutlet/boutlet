@@ -4,7 +4,10 @@ model Comment {
   authorId        String?           @db.VarChar(32)
   parentCommentId String?           @db.VarChar(32)
   rootCommentId   String?           @db.VarChar(32)
+  lang            PostLang          @default(UNKNOWN)
+  langDetails     Json?
   content         String
+  contentI18n     Json?
   status          CommentStatus     @default(ACTIVE)
   likeCount       Int               @default(0)
   reactionCount   Int               @default(0)
@@ -17,9 +20,6 @@ model Comment {
   createdAt       DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
   extra           Json?
-  contentI18n     Json?
-  lang            PostLang          @default(UNKNOWN)
-  langDetails     Json?
   flags           CommentFlag[]
   mentions        CommentMention[]
   reactions       CommentReaction[]

@@ -7,6 +7,7 @@ model PostPaywall {
   preview            Json?
   thumbnailFileId    String?               @db.VarChar(32)
   structure          Json
+  i18nByBlockId      Json?
   markdown           String
   contentHash        String                @db.VarChar(64)
   limitedSaleEnabled Boolean               @default(false)
@@ -20,7 +21,6 @@ model PostPaywall {
   createdAt          DateTime              @default(now()) @db.Timestamptz(6)
   updatedAt          DateTime              @updatedAt @db.Timestamptz(6)
   extra              Json?
-  i18nByBlockId      Json?
   accesses           PostPaywallAccess[]
   options            PostPaywallOption[]
   purchases          PostPaywallPurchase[]

@@ -2,6 +2,7 @@ model PostDocument {
   id                String   @id @default(cuid()) @db.VarChar(32)
   postId            String   @unique @db.VarChar(32)
   structure         Json
+  i18nByBlockId     Json?
   markdown          String
   contentHash       String   @db.VarChar(64)
   blockCount        Int?
@@ -9,7 +10,6 @@ model PostDocument {
   createdAt         DateTime @default(now()) @db.Timestamptz(6)
   updatedAt         DateTime @updatedAt @db.Timestamptz(6)
   extra             Json?
-  i18nByBlockId     Json?
   post              Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@map("post_documents")

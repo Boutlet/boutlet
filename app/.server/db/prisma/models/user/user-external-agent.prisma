@@ -4,11 +4,11 @@ model UserExternalAgent {
   domain                String                 @db.VarChar(200)
   agentId               String                 @db.VarChar(100)
   type                  String?                @db.VarChar(50)
+  patterns              String[]               @default([])
   isActive              Boolean                @default(true)
   createdAt             DateTime               @default(now()) @db.Timestamptz(6)
   updatedAt             DateTime               @updatedAt @db.Timestamptz(6)
   extra                 Json?
-  patterns              String[]               @default([])
   notificationEndpoints NotificationEndpoint[]
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 

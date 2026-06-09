@@ -10,12 +10,12 @@ model ChannelMember {
   reviewedAt   DateTime?           @db.Timestamptz(6)
   leftAt       DateTime?           @db.Timestamptz(6)
   bannedAt     DateTime?           @db.Timestamptz(6)
+  sortOrder    Int?
+  sortedAt     DateTime?           @db.Timestamptz(6)
   note         String?
   extra        Json?
   createdAt    DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt    DateTime            @updatedAt @db.Timestamptz(6)
-  sortOrder    Int?
-  sortedAt     DateTime?           @db.Timestamptz(6)
   channel      Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
   invitedBy    User?               @relation("ChannelMemberInvitedBy", fields: [invitedById], references: [id])
   reviewedBy   User?               @relation("ChannelMemberReviewedBy", fields: [reviewedById], references: [id])
@@ -33,8 +33,8 @@ enum ChannelMemberRole {
   OWNER
   ADMIN
   MODERATOR
-  MEMBER
   CREATOR
+  MEMBER
 }
 
 enum ChannelMemberStatus {

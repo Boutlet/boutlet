@@ -8,39 +8,47 @@ model Channel {
   kind                 ChannelKind          @default(USER)
   status               ChannelStatus        @default(ACTIVE)
   visibility           ChannelVisibility    @default(PUBLIC)
+  linkOnly             Boolean              @default(false)
   joinPolicy           ChannelJoinPolicy    @default(OPEN)
   postingPolicy        ChannelPostingPolicy @default(MEMBERS_ONLY)
+  commentPolicy        ChannelPostingPolicy @default(EVERYONE)
   topic                String               @db.VarChar(100)
   categories           String[]             @db.VarChar(50)
   tags                 String[]             @db.VarChar(50)
   primaryOwnerId       String?              @db.VarChar(32)
+  currentAvatarId      String?              @unique @db.VarChar(32)
   coverFileId          String?              @db.VarChar(32)
   isVerified           Boolean              @default(false)
   isOfficial           Boolean              @default(false)
   officialKey          String?              @db.VarChar(100)
+  lang                 PostLang             @default(UNKNOWN)
+  langDetails          Json?
+  i18n                 Json?
   followerCount        Int                  @default(0)
   memberCount          Int                  @default(0)
   postCount            Int                  @default(0)
+  activeMemberCount    Int                  @default(0)
+  hotScore             Float?
+  engagementScore      Float?
+  activityScore        Float?
+  growthScore          Float?
+  qualityScore         Float?
   trendingScore        Float?
   trendingCalculatedAt DateTime?            @db.Timestamptz(6)
   trendingVersion      Int?                 @default(1)
+  scoreCalculatedAt    DateTime?            @db.Timestamptz(6)
   lastPostedAt         DateTime?            @db.Timestamptz(6)
+  lastActivityAt       DateTime?            @db.Timestamptz(6)
   publicListedAt       DateTime?            @db.Timestamptz(6)
   officialGrantedAt    DateTime?            @db.Timestamptz(6)
   verifiedAt           DateTime?            @db.Timestamptz(6)
   createdAt            DateTime             @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime             @updatedAt @db.Timestamptz(6)
+  lastEditedAt         DateTime?            @db.Timestamptz(6)
+  lastLocalizedAt      DateTime?            @db.Timestamptz(6)
   deletedAt            DateTime?            @db.Timestamptz(6)
   deletedBy            String?              @db.VarChar(32)
   extra                Json?
-  linkOnly             Boolean              @default(false)
-  currentAvatarId      String?              @unique @db.VarChar(32)
-  lang                 PostLang             @default(UNKNOWN)
-  langDetails          Json?
-  i18n                 Json?
-  lastEditedAt         DateTime?            @db.Timestamptz(6)
-  lastLocalizedAt      DateTime?            @db.Timestamptz(6)
-  commentPolicy        ChannelPostingPolicy @default(EVERYONE)
   avatars              Avatar[]             @relation("ChannelAvatars")
   events               ChannelEvent[]
   followers            ChannelFollow[]
@@ -54,12 +62,16 @@ model Channel {
   posts                Post[]
 
   @@index([kind, status, visibility])
-  @@index([primaryOwnerId, status, createdAt])
-  @@index([topic, status, visibility])
+  @@index([status, visibility, linkOnly])
+  @@index([status, visibility, hotScore(sort: Desc), lastActivityAt(sort: Desc)])
+  @@index([status, visibility, trendingScore(sort: Desc), lastActivityAt(sort: Desc)])
+  @@index([status, visibility, activityScore(sort: Desc), lastActivityAt(sort: Desc)])
+  @@index([status, visibility, growthScore(sort: Desc), createdAt(sort: Desc)])
+  @@index([topic, status, visibility, hotScore(sort: Desc)])
+  @@index([topic, status, visibility, lastPostedAt(sort: Desc)])
+  @@index([lastPostedAt(sort: Desc), createdAt(sort: Desc)])
   @@index([categories], type: Gin)
   @@index([tags], type: Gin)
-  @@index([trendingScore, trendingCalculatedAt])
-  @@index([lastPostedAt, createdAt])
   @@map("channels")
 }
 
@@ -91,7 +103,7 @@ enum ChannelPostingPolicy {
   OWNER_ONLY
   ADMINS_ONLY
   MODERATORS_ONLY
+  CREATORS_ONLY
   MEMBERS_ONLY
   EVERYONE
-  CREATORS_ONLY
 }
