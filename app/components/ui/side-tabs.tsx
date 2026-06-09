@@ -120,7 +120,7 @@ export const SideTab = ({ className, ...props }: SideTabProps) => {
   return (
     <Tabs.Tab
       className={cn(
-        `[&_svg:not([class*='size-'])] z-1 flex-1 items-center justify-center gap-1.5 rounded-md p-2 text-sm text-nowrap whitespace-nowrap text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0`,
+        `[&_svg:not([class*='size-'])] z-1 flex-1 items-center justify-center gap-1.5 rounded-md p-2 text-sm text-nowrap whitespace-nowrap text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-selected:text-foreground! [&_svg]:pointer-events-none [&_svg]:shrink-0`,
         className,
       )}
       {...props}

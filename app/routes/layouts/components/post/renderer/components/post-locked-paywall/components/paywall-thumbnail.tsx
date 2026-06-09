@@ -112,6 +112,7 @@ export default function PaywallThumbnail({
             className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground! @lg:h-10 @lg:px-5.25 @lg:text-[14.5px]"
             onClick={(e) => {
               e.stopPropagation();
+              e.preventDefault();
               onPayClick();
             }}
           >

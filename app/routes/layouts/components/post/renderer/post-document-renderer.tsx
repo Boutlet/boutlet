@@ -330,6 +330,7 @@ export default function PostDocumentRenderer({
                 className="px-0 text-[14px] text-brand"
                 onClick={(e) => {
                   e.stopPropagation();
+                  e.preventDefault();
                   handleExpand();
                 }}
               >

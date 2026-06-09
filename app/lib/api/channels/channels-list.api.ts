@@ -12,6 +12,7 @@ interface ChannelsListArgs {
   topic?: string;
   categories?: string[];
   tags?: string[];
+  keyword?: string;
   orderBy?: string;
   limit?: number;
   cursor?: string | null;

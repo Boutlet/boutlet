@@ -47,6 +47,7 @@ export default function PaywallOptions({
             size="icon-sm-fit"
             onClick={(e) => {
               e.stopPropagation();
+              e.preventDefault();
               onCancel();
             }}
           >
@@ -67,6 +68,7 @@ export default function PaywallOptions({
             })}
             onClick={(e) => {
               e.stopPropagation();
+              e.preventDefault();
               onPay?.(option.id);
             }}
             // disabled={status !== 'idle' || isFetching}
