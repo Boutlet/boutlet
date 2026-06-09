@@ -15,7 +15,7 @@ interface Shortcut {
   description: string;
 }
 
-export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
+export default function useShortcuts(sideBar?: ReturnType<typeof useSideBar>) {
   const globalSearch = useGlobalSearchStore();
 
   const shortcuts: Shortcut[] = useMemo(
@@ -24,21 +24,21 @@ export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
       {
         shiftKey: true,
         key: 'ArrowLeft',
-        action: () => sideBar.handlePositionChange(SideBarPosition.LEFT),
+        action: () => sideBar?.handlePositionChange(SideBarPosition.LEFT),
         description: 'SideBar를 왼쪽 위치으로',
       },
       // Shift + <-
       {
         shiftKey: true,
         key: 'ArrowRight',
-        action: () => sideBar.handlePositionChange(SideBarPosition.RIGHT),
+        action: () => sideBar?.handlePositionChange(SideBarPosition.RIGHT),
         description: 'SideBar를 오른쪽 위치으로',
       },
       // F2
       {
         key: 'F2',
         action: () => {
-          sideBar.handleTabChange(SideBarTab.FEED);
+          sideBar?.handleTabChange(SideBarTab.FEED);
         },
         description: 'SideBar 피드 패널 열기',
       },
@@ -46,7 +46,7 @@ export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
       {
         key: 'F3',
         action: () => {
-          sideBar.handleTabChange(SideBarTab.AI);
+          sideBar?.handleTabChange(SideBarTab.AI);
         },
         description: 'SideBar AI 패널 열기',
       },
@@ -54,7 +54,7 @@ export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
       {
         key: 'F4',
         action: () => {
-          sideBar.handleTabChange(SideBarTab.ALERT);
+          sideBar?.handleTabChange(SideBarTab.ALERT);
         },
         description: 'SideBar 알림 패널 열기',
       },
@@ -70,7 +70,7 @@ export default function useShortcuts(sideBar: ReturnType<typeof useSideBar>) {
       {
         key: 'Escape',
         action: () => {
-          sideBar.closeTab();
+          sideBar?.closeTab();
         },
         description: '모두 닫기',
       },

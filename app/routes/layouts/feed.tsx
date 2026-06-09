@@ -14,6 +14,7 @@ import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useNotifications from '~/hooks/use-notifications/use-notifications';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
@@ -130,6 +131,7 @@ export default function FeedLayout() {
   } = useSideMenu();
   const { tab, toggleTabChange } = useSideBar();
 
+  useShortcuts();
   useStream();
   const { post, filesById, codeHtmlsByPostId, paywallsByPostId, lockedPaywallsByPostId } =
     useFeed();

@@ -2,15 +2,16 @@ import { memo } from 'react';
 import { FiSearch } from 'react-icons/fi';
 
 import { LikeInput } from '~/components/ui/input';
+import { Kbd } from '~/components/ui/kbd';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
+import { useGlobalSearchStore } from '~/stores/use-global-search-store';
 
 import GlobalSearchDialog from './components/global-search/global-search-dialog';
-import { useGlobalSearchStore } from './stores/use-global-search-store';
 
 export default memo(function SidePanels() {
   const { t } = useRootLoaderData();
-  const { open, setOpen } = useGlobalSearchStore();
+  const { open, handleOpenChange } = useGlobalSearchStore();
 
   return (
     <section
@@ -24,15 +25,18 @@ export default memo(function SidePanels() {
         <div>
           <LikeInput
             leadingIcon={<FiSearch className="h-4 w-4 text-muted-foreground" />}
+            trailingIcon={
+              <Kbd className="bg-input text-foreground/70 dark:bg-background">/</Kbd>
+            }
             placeholder={t.header.globalSearch.search}
             placeholderClassName="text-foreground/70"
             className="bg-background/80 dark:bg-input"
-            onClick={() => setOpen(true)}
+            onClick={() => handleOpenChange(true)}
           />
         </div>
       </div>
 
-      <GlobalSearchDialog open={open} onOpenChange={setOpen} />
+      <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
     </section>
   );
 });

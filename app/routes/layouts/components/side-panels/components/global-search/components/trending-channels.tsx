@@ -2,6 +2,7 @@ import { FiTrendingUp } from 'react-icons/fi';
 import { useNavigate } from 'react-router';
 
 import type { ChannelData } from '~/common/types/data.types';
+import { useLanguage } from '~/hooks/use-language';
 
 const CHANNELS_LIMIT = 5;
 
@@ -11,6 +12,8 @@ interface Props {
 }
 
 export default function TrendingChannels({ channels, onClose }: Props) {
+  const [language] = useLanguage();
+
   const navigate = useNavigate();
   const handleClick = (channel: ChannelData) => {
     navigate(`/channels/${channel.slug}`);
@@ -31,7 +34,7 @@ export default function TrendingChannels({ channels, onClose }: Props) {
                 <FiTrendingUp className="size-4 text-muted-foreground/90" />
               </div>
               <p className="truncate overflow-hidden text-base leading-none font-medium whitespace-nowrap text-foreground/90">
-                {channel.name}
+                {channel.i18n?.name?.[language] || channel.name}
               </p>
             </div>
           </button>
