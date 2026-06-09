@@ -15,7 +15,7 @@ export default function MobileNewChannelsPanel() {
   const items = rootInit?.[2]?.items;
 
   return (
-    <section className="flex w-full flex-col gap-1.5 bg-background px-3 py-5 dark:bg-accent/20">
+    <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-2 py-5 dark:bg-accent/20">
       <h2 className="px-2 text-lg font-semibold text-foreground/90">
         {t.sidePanel.newChannels}
       </h2>
@@ -56,7 +56,7 @@ function NewChannelItem({ channel }: { channel: ChannelData }) {
   return (
     <button
       key={channel.id}
-      className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
+      className="w-full cursor-pointer rounded-xl px-2 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
       onClick={handleClick}
     >
       <div className="flex items-center justify-between gap-2">
@@ -78,10 +78,10 @@ function NewChannelItem({ channel }: { channel: ChannelData }) {
             className="size-11 rounded-xl text-sm text-muted-foreground/80"
           />
           <div className="min-w-0 space-y-1.5">
-            <p className="truncate text-sm font-medium text-foreground/90">
+            <p className="truncate text-[15px] font-medium text-foreground/90">
               {channel.i18n?.name?.[language] || channel.name}
             </p>
-            <p className="truncate text-xs leading-none text-muted-foreground/80">
+            <p className="truncate text-[13px] leading-none text-muted-foreground/80">
               {channel.i18n?.description?.[language] || channel.description}
               {channel.i18n?.description?.[language] || channel.description}
               {channel.i18n?.description?.[language] || channel.description}

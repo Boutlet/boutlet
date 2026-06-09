@@ -19,7 +19,7 @@ export default function MobileTrendingPostsPanel() {
   const items = rootInit?.[1]?.items;
 
   return (
-    <section className="flex w-full flex-col gap-1.5 bg-background px-3 py-5 dark:bg-accent/20">
+    <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-2 py-5 dark:bg-accent/20">
       <h2 className="px-2 text-lg font-semibold text-foreground/90">
         {t.sidePanel.trendingPosts}
       </h2>
@@ -48,7 +48,7 @@ function TrendingPostItem({ post }: { post: SafePost }) {
   return (
     <button
       onClick={onClick}
-      className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
+      className="w-full cursor-pointer rounded-xl px-2 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
@@ -66,18 +66,18 @@ function TrendingPostItem({ post }: { post: SafePost }) {
                 <CgProfile className="size-3.25 text-muted-foreground/50" />
               )
             }
-            className="size-4.75 rounded-md"
+            className="size-5 rounded-md"
           />
           <DisplayNameWithIcon
             displayName={post.author.displayName}
             kind={post.author.kind}
             containerClassName="shrink-0"
-            className="text-[13px] font-medium tracking-tight text-foreground/80"
-            iconClassName="size-2"
+            className="text-sm font-medium tracking-tight text-foreground/80"
+            iconClassName="size-2.25"
           />
         </div>
 
-        <time className="text-[12.5px] text-muted-foreground/90">
+        <time className="text-sm text-muted-foreground/90">
           {getTimeAgo(post.publishedAt, language)}
         </time>
       </div>
@@ -85,18 +85,20 @@ function TrendingPostItem({ post }: { post: SafePost }) {
       <div className="mt-1.25 flex gap-3">
         <div className="space-y-0.75">
           {post.title ? (
-            <h5 className="line-clamp-2 text-sm font-medium text-foreground/90">
+            <h5 className="line-clamp-2 text-[15px] font-medium text-foreground/90">
               {post.i18n?.title?.[language] ?? post.title}
             </h5>
           ) : (
-            <p className="line-clamp-2 text-sm text-foreground/80">{post.previewText}</p>
+            <p className="line-clamp-2 text-[15px] text-foreground/80">
+              {post.previewText}
+            </p>
           )}
         </div>
         {post.thumbnailFile?.renderCache && (
           <LazyImage
             src={post.thumbnailFile.renderCache.imageVariants?.small?.url}
             alt={post.thumbnailFile.renderCache.original?.key || ''}
-            className="h-10 w-14 shrink-0 rounded-md"
+            className="h-12 w-16 shrink-0 rounded-md"
             fallback={
               post.thumbnailFile.renderCache.original?.blurhash ? (
                 <Blurhash
