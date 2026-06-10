@@ -6,19 +6,81 @@ import rehypeRaw from 'rehype-raw';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 
+import { cn } from '~/lib/utils';
+
 interface Props {
   content: string;
   className?: string;
 }
 
+/** 번호 목록 항목 아래 빈 줄 뒤에 오는 불릿을 중첩 목록으로 파싱되도록 들여씁니다. */
+function normalizeNestedListIndentation(content: string): string {
+  const lines = content.split('\n');
+  const result: string[] = [];
+  let pendingOrderedListItem = false;
+  let inOrderedSublist = false;
+  let inFence = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith('```')) {
+      inFence = !inFence;
+      pendingOrderedListItem = false;
+      inOrderedSublist = false;
+      result.push(line);
+      continue;
+    }
+
+    if (inFence) {
+      result.push(line);
+      continue;
+    }
+
+    if (/^\d+\.\s/.test(trimmed)) {
+      pendingOrderedListItem = true;
+      inOrderedSublist = false;
+      result.push(line);
+      continue;
+    }
+
+    if (trimmed === '') {
+      result.push(line);
+      continue;
+    }
+
+    if (/^[-*]\s/.test(trimmed) && !/^\s/.test(line)) {
+      if (pendingOrderedListItem || inOrderedSublist) {
+        result.push(`   ${line}`);
+        inOrderedSublist = true;
+        continue;
+      }
+    }
+
+    pendingOrderedListItem = false;
+    inOrderedSublist = false;
+    result.push(line);
+  }
+
+  return result.join('\n');
+}
+
 export default function MarkDown({ content, className }: Props) {
   // NOTE: **'text'** 형태의 문자열은 파서가 체크하지 못하므로 <strong>'text'</strong>로 변환
-  const processedContent = content
+  const processedContent = normalizeNestedListIndentation(content)
     .replace(/\*\*'([^']+)'\*\*/g, "<strong>'$1'</strong>")
     .replace(/\*\*([^*']+)\*\*/g, '<strong>$1</strong>');
 
   return (
-    <div className={className}>
+    <div
+      className={cn(
+        '[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6',
+        '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        '[&_li]:mt-1',
+        '[&_li>ol]:mt-2 [&_li>ul]:mt-2',
+        className,
+      )}
+    >
       <Markdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
         rehypePlugins={[rehypeRaw]}
@@ -42,9 +104,6 @@ export default function MarkDown({ content, className }: Props) {
             <h3 className="mt-5 text-xs font-medium" {...props} />
           ),
           p: ({ node, ...props }) => <p className="mt-4" {...props} />,
-          ul: ({ node, ...props }) => <ul className="list-disc pl-5" {...props} />,
-          ol: ({ node, ...props }) => <ol className="list-decimal pl-5" {...props} />,
-          li: ({ node, ...props }) => <li className="mt-2" {...props} />,
           hr: ({ node, ...props }) => <hr className="my-4 border-t" {...props} />,
           blockquote: ({ node, ...props }) => (
             <blockquote className="border-l-4 pl-4 italic" {...props} />
