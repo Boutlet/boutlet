@@ -62,6 +62,26 @@ function TrendingPostItem({
 }) {
   const [language] = useLanguage();
 
+  const { lockedPaywallsByPostId, filesById } = useFeedStore();
+  const existsLockedPaywall = lockedPaywallsByPostId[post.id];
+  const firstLockedPaywall = existsLockedPaywall
+    ? Object.values(existsLockedPaywall)[0]
+    : null;
+  const lockedPaywallThumbnail = firstLockedPaywall?.thumbnailFileId
+    ? filesById[firstLockedPaywall.thumbnailFileId]
+    : null;
+  const thumbnail =
+    lockedPaywallThumbnail?.renderCache?.thumbnail?.md?.url ||
+    lockedPaywallThumbnail?.renderCache?.original?.url ||
+    post.thumbnailFile?.renderCache?.imageVariants?.small?.url ||
+    post.thumbnailFile?.renderCache?.original?.url;
+  const thumbnailBlurhash =
+    lockedPaywallThumbnail?.renderCache?.original?.blurhash ||
+    post.thumbnailFile?.renderCache?.original?.blurhash;
+
+  const title = post.i18n?.title?.[language] ?? post.title ?? firstLockedPaywall?.title;
+  const previewText = post.previewText ?? firstLockedPaywall?.description;
+
   return (
     <button
       onClick={() => onClick(post)}
@@ -100,30 +120,23 @@ function TrendingPostItem({
       </div>
 
       <div className="mt-1.25 flex gap-3">
-        <div className="space-y-0.75">
-          {post.title ? (
+        <div className="grow space-y-0.75">
+          {title ? (
             <h5 className="line-clamp-2 text-[15px] font-medium text-foreground/90">
-              {post.i18n?.title?.[language] ?? post.title}
+              {title}
             </h5>
           ) : (
-            <p className="line-clamp-2 text-[15px] text-foreground/80">
-              {post.previewText}
-            </p>
+            <p className="line-clamp-2 text-[15px] text-foreground/80">{previewText}</p>
           )}
         </div>
-        {post.thumbnailFile?.renderCache && (
+        {thumbnail && (
           <LazyImage
-            src={post.thumbnailFile.renderCache.imageVariants?.small?.url}
-            alt={post.thumbnailFile.renderCache.original?.key || ''}
+            src={thumbnail}
+            alt="Post Thumbnail"
             className="h-12 w-16 shrink-0 rounded-md"
             fallback={
-              post.thumbnailFile.renderCache.original?.blurhash ? (
-                <Blurhash
-                  hash={post.thumbnailFile.renderCache.original?.blurhash}
-                  width="100%"
-                  height="100%"
-                  punch={1}
-                />
+              thumbnailBlurhash ? (
+                <Blurhash hash={thumbnailBlurhash} width="100%" height="100%" punch={1} />
               ) : null
             }
           />

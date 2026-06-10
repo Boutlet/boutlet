@@ -6,16 +6,21 @@ import type { SafePost } from '~/common/types/data.types';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import LazyImage from '~/components/ui/lazy-image';
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components/ui/preview-card';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { getPostPath } from '~/lib/utils';
+import { cn, getPostPath } from '~/lib/utils';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 const SHOW_POSTS_LIMIT = 5;
 
 export default function TrendingPostsPanel() {
   const { t, rootInit } = useRootLoaderData();
-  // const { trendingPosts } = useRootInitDataStore();
   const items = rootInit?.[1]?.items;
 
   return (
@@ -36,11 +41,36 @@ export default function TrendingPostsPanel() {
 function TrendingPostItem({ post }: { post: SafePost }) {
   const [language] = useLanguage();
 
+  const { lockedPaywallsByPostId, filesById } = useFeedStore();
+  const existsLockedPaywall = lockedPaywallsByPostId[post.id];
+  const firstLockedPaywall = existsLockedPaywall
+    ? Object.values(existsLockedPaywall)[0]
+    : null;
+  const lockedPaywallThumbnail = firstLockedPaywall?.thumbnailFileId
+    ? filesById[firstLockedPaywall.thumbnailFileId]
+    : null;
+  const thumbnail =
+    lockedPaywallThumbnail?.renderCache?.thumbnail?.md?.url ||
+    lockedPaywallThumbnail?.renderCache?.original?.url ||
+    post.thumbnailFile?.renderCache?.imageVariants?.small?.url ||
+    post.thumbnailFile?.renderCache?.original?.url;
+  const thumbnailBlurhash =
+    lockedPaywallThumbnail?.renderCache?.original?.blurhash ||
+    post.thumbnailFile?.renderCache?.original?.blurhash;
+
+  const title = post.i18n?.title?.[language] ?? post.title ?? firstLockedPaywall?.title;
+  const previewText = post.previewText ?? firstLockedPaywall?.description;
+
   return (
     <Link to={getPostPath(post)}>
       <button
         key={post.id}
-        className="w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
+        className={cn(
+          'w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50',
+          {
+            'pb-2': thumbnail,
+          },
+        )}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
@@ -75,33 +105,45 @@ function TrendingPostItem({ post }: { post: SafePost }) {
         </div>
 
         <div className="mt-1.25 flex gap-3">
-          <div className="space-y-0.75">
-            {post.title ? (
+          <div className="grow space-y-0.75">
+            {title ? (
               <h5 className="line-clamp-2 text-sm font-medium text-foreground/90">
-                {post.i18n?.title?.[language] ?? post.title}
+                {title}
               </h5>
             ) : (
-              <p className="line-clamp-2 text-sm text-foreground/80">
-                {post.previewText}
-              </p>
+              <p className="line-clamp-2 text-sm text-foreground/80">{previewText}</p>
             )}
           </div>
-          {post.thumbnailFile?.renderCache && (
-            <LazyImage
-              src={post.thumbnailFile.renderCache.imageVariants?.small?.url}
-              alt={post.thumbnailFile.renderCache.original?.key || ''}
-              className="h-10 w-14 shrink-0 rounded-md"
-              fallback={
-                post.thumbnailFile.renderCache.original?.blurhash ? (
-                  <Blurhash
-                    hash={post.thumbnailFile.renderCache.original?.blurhash}
-                    width="100%"
-                    height="100%"
-                    punch={1}
-                  />
-                ) : null
-              }
-            />
+          {thumbnail && (
+            <PreviewCard>
+              <PreviewCardTrigger delay={200} closeDelay={0}>
+                <LazyImage
+                  src={thumbnail}
+                  alt="Post Thumbnail"
+                  className="h-10 w-14 shrink-0 rounded-md"
+                  fallback={
+                    thumbnailBlurhash ? (
+                      <Blurhash
+                        hash={thumbnailBlurhash}
+                        width="100%"
+                        height="100%"
+                        punch={1}
+                      />
+                    ) : null
+                  }
+                />
+              </PreviewCardTrigger>
+              <PreviewCardContent
+                side="bottom"
+                align="start"
+                className="w-58 overflow-hidden bg-background object-contain p-0"
+              >
+                <LazyImage
+                  src={thumbnail}
+                  className="aspect-auto h-auto max-w-full object-contain object-center select-none"
+                />
+              </PreviewCardContent>
+            </PreviewCard>
           )}
         </div>
       </button>
