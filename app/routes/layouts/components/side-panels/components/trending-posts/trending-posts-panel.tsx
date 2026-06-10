@@ -15,13 +15,19 @@ import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn, getPostPath } from '~/lib/utils';
-import { useFeedStore } from '~/stores/use-feed-store';
+
+import type {
+  RenderFilesById,
+  RenderLockedPaywallsByKey,
+} from '../../../post/renderer/types/post-renderer.types';
 
 const SHOW_POSTS_LIMIT = 5;
 
 export default function TrendingPostsPanel() {
   const { t, rootInit } = useRootLoaderData();
   const items = rootInit?.[1]?.items;
+  const filesById = rootInit?.[1]?.filesById || {};
+  const lockedPaywallsByPostId = rootInit?.[1]?.lockedPaywallsByPostId || {};
 
   return (
     <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-2 py-4 dark:bg-accent/20">
@@ -31,17 +37,31 @@ export default function TrendingPostsPanel() {
 
       <div className="flex w-full flex-col">
         {items?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
-          <TrendingPostItem key={post.id} post={post} />
+          <TrendingPostItem
+            key={post.id}
+            post={post}
+            filesById={filesById}
+            lockedPaywallsByPostId={lockedPaywallsByPostId}
+          />
         ))}
       </div>
     </section>
   );
 }
 
-function TrendingPostItem({ post }: { post: SafePost }) {
+interface TrendingPostItemProps {
+  post: SafePost;
+  filesById: RenderFilesById;
+  lockedPaywallsByPostId: Record<string, RenderLockedPaywallsByKey>;
+}
+
+function TrendingPostItem({
+  post,
+  filesById,
+  lockedPaywallsByPostId,
+}: TrendingPostItemProps) {
   const [language] = useLanguage();
 
-  const { lockedPaywallsByPostId, filesById } = useFeedStore();
   const existsLockedPaywall = lockedPaywallsByPostId[post.id];
   const firstLockedPaywall = existsLockedPaywall
     ? Object.values(existsLockedPaywall)[0]

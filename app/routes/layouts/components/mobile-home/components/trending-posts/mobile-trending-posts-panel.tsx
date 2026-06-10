@@ -11,11 +11,18 @@ import { getTimeAgo } from '~/lib/date';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
+import type {
+  RenderFilesById,
+  RenderLockedPaywallsByKey,
+} from '../../../post/renderer/types/post-renderer.types';
+
 const SHOW_POSTS_LIMIT = 10;
 
 export default function MobileTrendingPostsPanel() {
   const { t, rootInit } = useRootLoaderData();
   const trendingPosts = rootInit?.[1];
+  const filesById = rootInit?.[1]?.filesById || {};
+  const lockedPaywallsByPostId = rootInit?.[1]?.lockedPaywallsByPostId || {};
 
   const {
     setPost,
@@ -46,23 +53,34 @@ export default function MobileTrendingPostsPanel() {
 
       <div className="mt-0.5 flex w-full flex-col gap-1">
         {trendingPosts?.items?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
-          <TrendingPostItem key={post.id} post={post} onClick={handleClick} />
+          <TrendingPostItem
+            key={post.id}
+            post={post}
+            filesById={filesById}
+            lockedPaywallsByPostId={lockedPaywallsByPostId}
+            onClick={handleClick}
+          />
         ))}
       </div>
     </section>
   );
 }
 
+interface TrendingPostItemProps {
+  post: SafePost;
+  filesById: RenderFilesById;
+  lockedPaywallsByPostId: Record<string, RenderLockedPaywallsByKey>;
+  onClick: (post: SafePost) => void;
+}
+
 function TrendingPostItem({
   post,
+  filesById,
+  lockedPaywallsByPostId,
   onClick,
-}: {
-  post: SafePost;
-  onClick: (post: SafePost) => void;
-}) {
+}: TrendingPostItemProps) {
   const [language] = useLanguage();
 
-  const { lockedPaywallsByPostId, filesById } = useFeedStore();
   const existsLockedPaywall = lockedPaywallsByPostId[post.id];
   const firstLockedPaywall = existsLockedPaywall
     ? Object.values(existsLockedPaywall)[0]
