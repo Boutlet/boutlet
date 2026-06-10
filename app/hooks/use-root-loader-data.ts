@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import type { ChannelData, SafePost } from '~/common/types/data.types';
 import type { loader } from '~/root';
+import { useFeedStore } from '~/stores/use-feed-store';
 
 export default function useRootLoaderData() {
   return useRouteLoaderData<typeof loader>('root');
@@ -12,6 +13,12 @@ export default function useRootLoaderData() {
 export function useRootInitData() {
   const { rootInit } = useRootLoaderData();
   const store = useRootInitDataStore();
+  const {
+    addFilesById,
+    addCodeHtmlsByPostId,
+    addPaywallsByPostId,
+    addLockedPaywallsByPostId,
+  } = useFeedStore();
   const initialized = useRef(false);
   useEffect(() => {
     if (initialized.current) return;
@@ -24,6 +31,10 @@ export function useRootInitData() {
           }
           if (trendingPosts) {
             store.setTrendingPosts(trendingPosts.items as any);
+            addFilesById(trendingPosts.filesById);
+            addCodeHtmlsByPostId(trendingPosts.codeHtmlsByPostId);
+            addPaywallsByPostId(trendingPosts.paywallsByPostId);
+            addLockedPaywallsByPostId(trendingPosts.lockedPaywallsByPostId);
           }
           if (recentChannels) {
             store.setRecentChannels(recentChannels.items as any);

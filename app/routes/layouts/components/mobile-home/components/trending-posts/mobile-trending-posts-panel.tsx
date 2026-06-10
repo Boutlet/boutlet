@@ -15,8 +15,28 @@ const SHOW_POSTS_LIMIT = 10;
 
 export default function MobileTrendingPostsPanel() {
   const { t, rootInit } = useRootLoaderData();
-  // const { trendingPosts } = useRootInitDataStore();
-  const items = rootInit?.[1]?.items;
+  const trendingPosts = rootInit?.[1];
+
+  const {
+    setPost,
+    addFilesById,
+    addCodeHtmlsById,
+    addPaywallsByKey,
+    addLockedPaywallsByKey,
+  } = useFeedStore();
+  const { tab, handleTabChange } = useSideBarStore();
+  const handleClick = (post: SafePost) => {
+    setPost(post);
+    if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED, true);
+      if (trendingPosts?.filesById) {
+        addFilesById(trendingPosts.filesById);
+        addCodeHtmlsById(trendingPosts.codeHtmlsByPostId[post.id]);
+        addPaywallsByKey(trendingPosts.paywallsByPostId[post.id]);
+        addLockedPaywallsByKey(trendingPosts.lockedPaywallsByPostId[post.id]);
+      }
+    }
+  };
 
   return (
     <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-3 py-5 n:px-3.5 dark:bg-accent/20">
@@ -25,29 +45,26 @@ export default function MobileTrendingPostsPanel() {
       </h2>
 
       <div className="mt-0.5 flex w-full flex-col gap-1">
-        {items?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
-          <TrendingPostItem key={post.id} post={post} />
+        {trendingPosts?.items?.slice(0, SHOW_POSTS_LIMIT).map((post) => (
+          <TrendingPostItem key={post.id} post={post} onClick={handleClick} />
         ))}
       </div>
     </section>
   );
 }
 
-function TrendingPostItem({ post }: { post: SafePost }) {
+function TrendingPostItem({
+  post,
+  onClick,
+}: {
+  post: SafePost;
+  onClick: (post: SafePost) => void;
+}) {
   const [language] = useLanguage();
-
-  const { setPost } = useFeedStore();
-  const { tab, handleTabChange } = useSideBarStore();
-  const onClick = () => {
-    setPost(post);
-    if (tab !== SideBarTab.FEED) {
-      handleTabChange(SideBarTab.FEED, true);
-    }
-  };
 
   return (
     <button
-      onClick={onClick}
+      onClick={() => onClick(post)}
       className="w-full cursor-pointer rounded-xl px-2 py-2.5 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/50"
     >
       <div className="flex items-center justify-between gap-2">
