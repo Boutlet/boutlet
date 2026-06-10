@@ -71,13 +71,13 @@ function TrendingPostItem({
     ? filesById[firstLockedPaywall.thumbnailFileId]
     : null;
   const thumbnail =
-    lockedPaywallThumbnail?.renderCache?.thumbnail?.md?.url ||
-    lockedPaywallThumbnail?.renderCache?.original?.url ||
     post.thumbnailFile?.renderCache?.imageVariants?.small?.url ||
-    post.thumbnailFile?.renderCache?.original?.url;
+    post.thumbnailFile?.renderCache?.original?.url ||
+    lockedPaywallThumbnail?.renderCache?.thumbnail?.md?.url ||
+    lockedPaywallThumbnail?.renderCache?.original?.url;
   const thumbnailBlurhash =
-    lockedPaywallThumbnail?.renderCache?.original?.blurhash ||
-    post.thumbnailFile?.renderCache?.original?.blurhash;
+    post.thumbnailFile?.renderCache?.original?.blurhash ||
+    lockedPaywallThumbnail?.renderCache?.original?.blurhash;
 
   const title = post.i18n?.title?.[language] ?? post.title ?? firstLockedPaywall?.title;
   const previewText = post.previewText ?? firstLockedPaywall?.description;
