@@ -4,7 +4,6 @@ import { FiSearch } from 'react-icons/fi';
 import { LikeInput } from '~/components/ui/input';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { cn } from '~/lib/utils';
 import { useGlobalSearchStore } from '~/stores/use-global-search-store';
 
 import MobileGlobalSearchDialog from './components/global-search/mobile-global-search-dialog';
@@ -18,9 +17,9 @@ export default memo(function MobileHome() {
   const isDesktop = useDesktopQuery();
 
   return (
-    <div className={cn('block shrink-0 pt-3 pb-40 d:hidden')}>
+    <div aria-label="Mobile home" className="block shrink-0 pt-3 pb-40 d:hidden">
       <div className="w-dvw space-y-5 px-3 py-4 n:px-4">
-        <div className="px-3 n:px-3.5">
+        <div aria-label="Global search input" className="px-3 n:px-3.5">
           <LikeInput
             leadingIcon={<FiSearch className="h-4 w-4 text-muted-foreground" />}
             placeholder={t.header.globalSearch.placeholder}

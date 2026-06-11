@@ -13,7 +13,10 @@ export default function NewChannelsPanel() {
   const items = rootInit?.[2]?.items;
 
   return (
-    <section className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-2 py-4 dark:bg-accent/20">
+    <section
+      aria-label="New channels"
+      className="flex w-full flex-col gap-1.5 rounded-xl bg-background px-2 py-4 dark:bg-accent/20"
+    >
       <h2 className="px-2 text-lg font-semibold text-foreground/90">
         {t.sidePanel.newChannels}
       </h2>

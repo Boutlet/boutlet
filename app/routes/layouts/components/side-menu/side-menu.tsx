@@ -71,7 +71,8 @@ export default memo(function SideMenu() {
   };
 
   return (
-    <section
+    <aside
+      aria-label="Side menu"
       className={cn(
         'h-[calc(100vh-var(--header-m-h))] t:h-[calc(100vh-var(--header-t-h))] d:h-[calc(100vh-var(--header-d-h))]',
         'sticky top-(--header-m-h) right-0 z-50 t:top-(--header-t-h) d:top-(--header-d-h)',
@@ -136,6 +137,6 @@ export default memo(function SideMenu() {
       {/* 가입한 채널 */}
       <Separator className="mx-4 my-2" />
       <SideMenuAccordion className="w-full px-8" />
-    </section>
+    </aside>
   );
 });
