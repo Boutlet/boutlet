@@ -98,6 +98,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
 
   return (
     <section
+      aria-label="Mobile bottom bar"
       className={cn(
         'fixed bottom-0 left-0 z-200 box-content h-12 w-full bg-background d:hidden',
         { 'h-dvh': tab },

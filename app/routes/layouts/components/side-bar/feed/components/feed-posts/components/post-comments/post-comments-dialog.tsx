@@ -307,7 +307,7 @@ export default function PostCommentsDialog({
           updatePostsEverywhere([
             {
               ...post,
-              commentCount: post.commentCount + 1,
+              // commentCount: post.commentCount + 1,
             },
           ]);
         }

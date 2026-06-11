@@ -271,7 +271,7 @@ export default function PostWriteComment({
           updatePostsEverywhere([
             {
               ...post,
-              commentCount: post.commentCount + 1,
+              // commentCount: post.commentCount + 1,
             },
           ]);
         }

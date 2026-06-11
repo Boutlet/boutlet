@@ -280,7 +280,7 @@ export default function PostCommentsDrawer({
           updatePostsEverywhere([
             {
               ...post,
-              commentCount: post.commentCount + 1,
+              // commentCount: post.commentCount + 1,
             },
           ]);
         }
