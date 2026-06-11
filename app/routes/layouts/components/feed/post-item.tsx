@@ -23,6 +23,7 @@ import type {
 import type { PinScope } from '../side-bar/feed/components/feed-posts/components/post-actions/apis/post-pin-api';
 import PostActions from '../side-bar/feed/components/feed-posts/components/post-actions/post-actions';
 import PostMore from '../side-bar/feed/components/feed-posts/components/post-actions/post-more';
+import { PostArticle } from './post-article';
 import PostChannel from './post-channel';
 
 interface Props {
@@ -154,39 +155,43 @@ export default function PostItem({
         )}
       >
         <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
-          <PostDocumentRenderer
-            key={post.id}
-            document={post.document.structure}
-            i18nByBlockId={
-              post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
-            }
-            filesById={filesById}
-            codeHtmlsById={codeHtmlsById}
-            paywallsByKey={paywallsByKey}
-            lockedPaywallsByKey={lockedPaywallsByKey}
-            imageMaxHeight={520}
-            onImageFullscreen={onImageClick}
-            onRefreshFile={onRefreshFile}
-            clampEnabled
-            // clampLoadingPulse // clampLoadingPulse 사용시 스크롤 조정이 맞지 않음
-            clampTextLines={5}
-            clampBlockLineWeights={{
-              image: 3,
-              paywall: 3,
-              video: 4,
-              embed: 3,
-            }}
-            clampTableMaxHeight={200}
-            clampCodeMaxHeight={240}
-            paidPreviewClassName="hidden"
-          />
+          {post.type === 'ARTICLE' ? (
+            <PostArticle post={post} />
+          ) : (
+            <PostDocumentRenderer
+              key={post.id}
+              document={post.document.structure}
+              i18nByBlockId={
+                post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
+              }
+              filesById={filesById}
+              codeHtmlsById={codeHtmlsById}
+              paywallsByKey={paywallsByKey}
+              lockedPaywallsByKey={lockedPaywallsByKey}
+              imageMaxHeight={520}
+              onImageFullscreen={onImageClick}
+              onRefreshFile={onRefreshFile}
+              clampEnabled
+              // clampLoadingPulse // clampLoadingPulse 사용시 스크롤 조정이 맞지 않음
+              clampTextLines={5}
+              clampBlockLineWeights={{
+                image: 3,
+                paywall: 3,
+                video: 4,
+                embed: 3,
+              }}
+              clampTableMaxHeight={200}
+              clampCodeMaxHeight={240}
+              paidPreviewClassName="hidden"
+            />
+          )}
         </div>
       </div>
       <PostActions
         post={post}
         onCommentClick={onCommentClick}
         size="sm"
-        className="mt-1"
+        className={cn('mt-1', { '-mt-1.75': post.type === 'ARTICLE' })}
       />
     </article>
   );

@@ -10,6 +10,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
+import { PostArticle } from '~/routes/layouts/components/feed/post-article';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type {
   PostDocumentI18nByBlockId,
@@ -156,39 +157,43 @@ export default function FeedPostItem({
         )}
       >
         <div className="flex min-w-0 gap-1 overflow-hidden text-left d:items-center d:gap-1.5">
-          <PostDocumentRenderer
-            key={post.id}
-            document={post.document.structure}
-            i18nByBlockId={
-              post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
-            }
-            filesById={filesById}
-            codeHtmlsById={codeHtmlsById}
-            paywallsByKey={paywallsByKey}
-            lockedPaywallsByKey={lockedPaywallsByKey}
-            imageMaxHeight={520}
-            onImageFullscreen={onImageClick}
-            onRefreshFile={onRefreshFile}
-            clampEnabled
-            clampTextLines={5}
-            clampBlockLineWeights={{
-              image: 3,
-              paywall: 3,
-              video: 4,
-              embed: 3,
-            }}
-            clampTableMaxHeight={200}
-            clampCodeMaxHeight={240}
-            userPostsType="none"
-            paidPreviewClassName="hidden"
-          />
+          {post.type === 'ARTICLE' ? (
+            <PostArticle post={post} />
+          ) : (
+            <PostDocumentRenderer
+              key={post.id}
+              document={post.document.structure}
+              i18nByBlockId={
+                post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
+              }
+              filesById={filesById}
+              codeHtmlsById={codeHtmlsById}
+              paywallsByKey={paywallsByKey}
+              lockedPaywallsByKey={lockedPaywallsByKey}
+              imageMaxHeight={520}
+              onImageFullscreen={onImageClick}
+              onRefreshFile={onRefreshFile}
+              clampEnabled
+              clampTextLines={5}
+              clampBlockLineWeights={{
+                image: 3,
+                paywall: 3,
+                video: 4,
+                embed: 3,
+              }}
+              clampTableMaxHeight={200}
+              clampCodeMaxHeight={240}
+              userPostsType="none"
+              paidPreviewClassName="hidden"
+            />
+          )}
         </div>
       </div>
       <PostActions
         post={post}
         onCommentClick={onCommentClick}
         size="sm"
-        className="mt-1"
+        className={cn('mt-1', { '-mt-1.75': post.type === 'ARTICLE' })}
       />
     </article>
   );
