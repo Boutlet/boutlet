@@ -18,7 +18,7 @@ import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
-import { buildDefaultJsonLd, buildPostArticleJsonLd } from '~/lib/seo/json-ld';
+import { buildDefaultJsonLd, buildSocialMediaPostingJsonLd } from '~/lib/seo/json-ld';
 import { cn, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
@@ -227,7 +227,7 @@ export default function FeedLayout() {
 
   const jsonLd =
     postDetails && postDetails.post
-      ? buildPostArticleJsonLd({
+      ? buildSocialMediaPostingJsonLd({
           post: postDetails.post,
           lang: postDetails.post.lang,
           publisherName: 'Boutlet',
