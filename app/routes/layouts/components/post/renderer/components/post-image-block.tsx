@@ -189,10 +189,14 @@ export function PostImageBlock({
     );
   }
 
-  // 이미지 래퍼 스타일 계산
-  const wrapperStyle: React.CSSProperties = {
+  // 이미지+캡션 컨테이너 폭 (캡션이 이미지보다 넓어져 정렬이 깨지지 않도록 동일 폭 유지)
+  const containerStyle: React.CSSProperties = {
     width: block.align === 'stretch' && !fitWithinMaxHeight ? '100%' : `${targetW}px`,
     maxWidth: '100%',
+  };
+
+  // 이미지 래퍼 스타일 계산
+  const wrapperStyle: React.CSSProperties = {
     ...(shouldCover
       ? { height: `${maxHeight}px` }
       : hasRatioMeta
@@ -213,12 +217,14 @@ export function PostImageBlock({
     >
       <div
         className={cn(
+          'min-w-0',
           block.align === 'stretch' && !fitWithinMaxHeight ? 'w-full' : 'max-w-full',
         )}
+        style={containerStyle}
       >
         <div
           className={cn(
-            'relative overflow-hidden rounded-lg',
+            'relative w-full overflow-hidden rounded-lg',
             !shouldCover && !hasRatioMeta && 'bg-muted',
             fullscreenSrc && onImageFullscreen && 'cursor-zoom-in',
           )}
@@ -276,7 +282,7 @@ export function PostImageBlock({
 
         {/* 이미지 캡션 */}
         {block.caption?.length || captionPlainText?.trim() ? (
-          <figcaption className="mt-1.5 text-center text-[13px] text-muted-foreground">
+          <figcaption className="mt-1.5 min-w-0 text-center text-[13px] wrap-break-word text-muted-foreground">
             <PostInlineRenderer nodes={block.caption} plainText={captionPlainText} />
           </figcaption>
         ) : null}
