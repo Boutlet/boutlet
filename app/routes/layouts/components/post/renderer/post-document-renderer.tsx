@@ -223,7 +223,10 @@ export default function PostDocumentRenderer({
 
   if (renderUnits.length === 0) return null;
 
+  const firstDocumentBlockId = document?.blocks?.[0]?.id;
+
   const renderSingleBlock = (block: any) => {
+    const isFirstDocumentBlock = block.id === firstDocumentBlockId;
     const planItem = planMap.get(block.id);
     if (shouldClamp && planItem?.mode === 'partial' && isTextClampableBlock(block)) {
       return (
@@ -245,6 +248,7 @@ export default function PostDocumentRenderer({
             i18nByBlockId={i18nByBlockId}
             i18nLocale={i18nLocale}
             userPostsType={userPostsType}
+            isFirstDocumentBlock={isFirstDocumentBlock}
           />
         </div>
       );
@@ -269,6 +273,7 @@ export default function PostDocumentRenderer({
         i18nByBlockId={i18nByBlockId}
         i18nLocale={i18nLocale}
         userPostsType={userPostsType}
+        isFirstDocumentBlock={isFirstDocumentBlock}
       />
     );
   };

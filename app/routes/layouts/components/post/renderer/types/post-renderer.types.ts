@@ -97,6 +97,7 @@ export interface PostBlockRendererProps {
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
   i18nLocale?: PostI18nLocale | null;
   userPostsType?: 'link' | 'sheet' | 'none';
+  isFirstDocumentBlock?: boolean;
 }
 
 export interface PostDocumentRendererProps {

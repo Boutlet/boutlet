@@ -11,27 +11,43 @@ export function PostHeadingBlock({
   className,
   plainText,
   userPostsType = 'link',
+  isFirstDocumentBlock = false,
 }: {
   block: HeadingBlock;
   className?: string;
   plainText?: string | null;
   userPostsType?: 'link' | 'sheet' | 'none';
+  isFirstDocumentBlock?: boolean;
 }) {
   const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
 
   const sizeClassMap: Record<HeadingBlock['level'], string> = {
-    1: 'text-3xl font-bold tracking-tight leading-normal text-foreground/95 mt-4',
-    2: 'text-2xl font-bold tracking-tight leading-normal text-foreground/95 mt-3.5',
-    3: 'text-xl font-semibold tracking-tight leading-normal text-foreground/95 mt-3',
-    4: 'text-lg font-semibold tracking-tight leading-normal text-foreground/95 mt-2.5',
-    5: 'text-base font-semibold leading-normal text-foreground/95 mt-2',
+    1: 'text-3xl font-bold tracking-tight leading-normal text-foreground/95',
+    2: 'text-2xl font-bold tracking-tight leading-normal text-foreground/95',
+    3: 'text-xl font-semibold tracking-tight leading-normal text-foreground/95',
+    4: 'text-lg font-semibold tracking-tight leading-normal text-foreground/95',
+    5: 'text-base font-semibold leading-normal text-foreground/95',
     6: 'text-sm font-semibold leading-normal text-foreground/95',
+  };
+
+  const marginTopClassMap: Record<HeadingBlock['level'], string> = {
+    1: 'mt-6 mb-2.5',
+    2: 'mt-5 mb-2',
+    3: 'mt-4 mb-1.5',
+    4: 'mt-3 mb-1',
+    5: 'mt-2 mb-0.5',
+    6: '',
   };
 
   return (
     <Tag
       id={block.anchorId || block.id}
-      className={cn(sizeClassMap[block.level], getTextAlignClass(block.props), className)}
+      className={cn(
+        sizeClassMap[block.level],
+        isFirstDocumentBlock ? 'mt-0' : marginTopClassMap[block.level],
+        getTextAlignClass(block.props),
+        className,
+      )}
     >
       <PostInlineRenderer
         nodes={block.content}
