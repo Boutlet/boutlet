@@ -62,7 +62,7 @@ export function buildSocialMediaPostingJsonLd({
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'SocialMediaPosting', // TODO: Article인 경우 분기
+    '@type': post.type === 'ARTICLE' ? 'Article' : 'SocialMediaPosting',
     headline,
     description,
     url: postUrl,
