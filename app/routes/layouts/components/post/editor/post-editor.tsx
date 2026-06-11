@@ -325,8 +325,12 @@ export default function PostEditor({
       }
       setChannel(null);
       onPublish?.(response.data.post?.id);
+
       toast.add({
         title: t.sideBar.feed.post.postPublished,
+        ...(response.data.post?.type === 'ARTICLE' && {
+          description: t.sideBar.feed.post.articlePublishedDescription,
+        }),
         type: 'success',
       });
       if (!noChannelOpen) {
