@@ -193,7 +193,7 @@ export default function FeedPostItem({
         post={post}
         onCommentClick={onCommentClick}
         size="sm"
-        className={cn('mt-1', { '-mt-1.75': post.type === 'ARTICLE' })}
+        className="mt-1"
       />
     </article>
   );

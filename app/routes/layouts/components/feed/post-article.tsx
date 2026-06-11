@@ -15,7 +15,7 @@ export function PostArticle({ post, className }: Props) {
   return (
     <div
       className={cn(
-        '@container my-4 min-h-40 w-full max-w-xl overflow-hidden rounded-md border',
+        '@container mt-2 min-h-40 w-full max-w-xl overflow-hidden rounded-md border',
         className,
       )}
     >
