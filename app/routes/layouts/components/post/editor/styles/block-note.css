@@ -183,6 +183,16 @@
     font-weight: 600;
   }
 
+  & code {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--color-positive);
+    background-color: color-mix(in oklab, var(--color-accent) 90%, transparent);
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+
   & > .tiptap {
     @media (max-width: 767px) {
       padding-left: 24px;

@@ -66,9 +66,7 @@ function renderInlineNode(
       let content: ReactNode = renderInlinePlainTextWithLineBreaks(node.text);
 
       if (node.marks?.code) {
-        content = (
-          <code className="rounded bg-muted px-1 py-0.5 text-[0.95em]">{content}</code>
-        );
+        content = <code className="inline-code">{content}</code>;
       }
       if (node.marks?.bold) content = <strong>{content}</strong>;
       if (node.marks?.italic) content = <em>{content}</em>;

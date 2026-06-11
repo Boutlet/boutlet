@@ -596,6 +596,7 @@ export default function PostEditor({
                 <BasicTextStyleButton basicTextStyle="italic" key="italic" />
                 <BasicTextStyleButton basicTextStyle="underline" key="underline" />
                 <BasicTextStyleButton basicTextStyle="strike" key="strike" />
+                <BasicTextStyleButton basicTextStyle="code" key="code" />
                 <TextAlignButton textAlignment="left" key="left" />
                 <TextAlignButton textAlignment="center" key="center" />
                 <TextAlignButton textAlignment="right" key="right" />
