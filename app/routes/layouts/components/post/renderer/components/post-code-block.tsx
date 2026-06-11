@@ -77,6 +77,7 @@ export function PostCodeBlock({
                   className="relative left-0.5 text-muted-foreground hover:bg-muted/90 hover:text-foreground/90"
                   onClick={(e) => {
                     e.stopPropagation();
+                    e.preventDefault();
                     copy(block.code);
                   }}
                 >
