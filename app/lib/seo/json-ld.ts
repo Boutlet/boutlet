@@ -15,19 +15,19 @@ function getPostThumbnailUrl(post: SafePost): string {
   );
 }
 
-type BuildPostArticleJsonLdArgs = {
+type BuildSocialMediaPostingJsonLdArgs = {
   post: SafePost;
   lang: string;
   publisherName: string;
   siteOrigin?: string;
 };
 
-export function buildPostArticleJsonLd({
+export function buildSocialMediaPostingJsonLd({
   post,
   lang,
   publisherName,
   siteOrigin = BOUTLET_SITE_ORIGIN,
-}: BuildPostArticleJsonLdArgs): Record<string, unknown> {
+}: BuildSocialMediaPostingJsonLdArgs): Record<string, unknown> {
   const description = post.contentText
     ? normalizeMetaText(post.contentText)
     : post.previewText
@@ -62,7 +62,7 @@ export function buildPostArticleJsonLd({
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'Article',
+    '@type': 'SocialMediaPosting', // TODO: Article인 경우 분기
     headline,
     description,
     url: postUrl,
