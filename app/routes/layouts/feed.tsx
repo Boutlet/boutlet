@@ -18,6 +18,7 @@ import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
+import { buildChannelMetaTags } from '~/lib/seo/channel-meta';
 import {
   buildChannelCollectionPageJsonLd,
   buildDefaultJsonLd,
@@ -48,74 +49,83 @@ export const loader = async (args: LoaderFunctionArgs) => {
   return feedLoader(args);
 };
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const { postDetails } = data;
-  if (!postDetails || !postDetails.post) return [];
-  const { post } = postDetails;
-  const description = post.contentText ? normalizeMetaText(post.contentText) : '';
-  const title = post.title
-    ? normalizeMetaText(post.title).substring(0, 60)
-    : `${post.author.displayName}: ${description.substring(0, 60)}`;
-  let lang = post.lang.toLowerCase();
-  if (lang === 'ko') lang = 'ko-kr';
-  else if (lang === 'en') lang = 'en-us';
-  else if (lang === 'ja') lang = 'ja-jp';
-  else lang = 'en-us';
-  return postDetails
-    ? [
-        { title },
-        {
-          name: 'description',
-          content: description,
-        },
-        {
-          property: 'og:description',
-          content: description,
-        },
-        {
-          property: 'og:image',
-          content:
-            (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
-              post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
-              post.thumbnailFile?.renderCache?.original?.url) ||
-            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        },
-        {
-          property: 'og:locale',
-          content: lang,
-        },
-        {
-          property: 'og:type',
-          content: 'article',
-        },
-        {
-          property: 'twitter:card',
-          content: post.thumbnailFile?.renderCache?.original?.url
-            ? 'summary_large_image'
-            : 'summary',
-        },
-        {
-          property: 'twitter:site',
-          content: '@boutlet',
-        },
-        {
-          property: 'twitter:title',
-          content: title,
-        },
-        {
-          property: 'twitter:description',
-          content: description,
-        },
-        {
-          property: 'twitter:image',
-          content:
-            (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
-              post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
-              post.thumbnailFile?.renderCache?.original?.url) ||
-            'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-        },
-      ]
-    : [];
+export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
+  if (!data) return [];
+
+  const { postDetails, channel, t } = data;
+
+  if (postDetails?.post) {
+    const { post } = postDetails;
+    const description = post.contentText ? normalizeMetaText(post.contentText) : '';
+    const title = post.title
+      ? normalizeMetaText(post.title).substring(0, 60)
+      : `${post.author.displayName}: ${description.substring(0, 60)}`;
+    let lang = post.lang.toLowerCase();
+    if (lang === 'ko') lang = 'ko-kr';
+    else if (lang === 'en') lang = 'en-us';
+    else if (lang === 'ja') lang = 'ja-jp';
+    else lang = 'en-us';
+    return [
+      { title },
+      {
+        name: 'description',
+        content: description,
+      },
+      {
+        property: 'og:description',
+        content: description,
+      },
+      {
+        property: 'og:image',
+        content:
+          (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
+            post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
+            post.thumbnailFile?.renderCache?.original?.url) ||
+          'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+      },
+      {
+        property: 'og:locale',
+        content: lang,
+      },
+      {
+        property: 'og:type',
+        content: 'article',
+      },
+      {
+        property: 'twitter:card',
+        content: post.thumbnailFile?.renderCache?.original?.url
+          ? 'summary_large_image'
+          : 'summary',
+      },
+      {
+        property: 'twitter:site',
+        content: '@boutlet',
+      },
+      {
+        property: 'twitter:title',
+        content: title,
+      },
+      {
+        property: 'twitter:description',
+        content: description,
+      },
+      {
+        property: 'twitter:image',
+        content:
+          (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
+            post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
+            post.thumbnailFile?.renderCache?.original?.url) ||
+          'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+      },
+    ];
+  }
+
+  const channelPath = channel ? `/channels/${encodeURIComponent(channel.slug)}` : null;
+  if (channel && channelPath && location.pathname === channelPath) {
+    return buildChannelMetaTags({ channel, siteTitle: t.meta.title });
+  }
+
+  return [];
 };
 
 export default function FeedLayout() {
