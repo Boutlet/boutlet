@@ -7,6 +7,7 @@ import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 
 import { localize } from '../lib/localization';
 import { parseSearchParams } from '../lib/utils';
+import { findChannelBySlug } from '../services/channels/channel.service';
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
 import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
@@ -39,8 +40,10 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
       ? findPostDetails({ postId: postId || post, userId, theme })
       : (null as ReturnType<typeof findPostDetails>),
     news ? fetchNews(news) : (null as ReturnType<typeof fetchNews>),
+    channelSlug ? findChannelBySlug(channelSlug, userId) : null,
   ] as const;
-  const [t, joinedChannels, postDetails, newsDetails] = await Promise.all(promises);
+  const [t, joinedChannels, postDetails, newsDetails, channel] =
+    await Promise.all(promises);
 
   if (postId && !postDetails?.post) {
     return redirect('/');
@@ -64,6 +67,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
       : null,
 
     channelSlug,
+    channel,
     channelPosts: channelSlug
       ? searchPostsList({
           userId,

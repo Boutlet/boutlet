@@ -86,6 +86,44 @@ export function buildSocialMediaPostingJsonLd({
   };
 }
 
+type BuildChannelCollectionPageJsonLdArgs = {
+  channel: {
+    slug: string;
+    name: string;
+    description: string | null;
+    shortDescription: string | null;
+  };
+  publisherName: string;
+  siteOrigin?: string;
+};
+
+export function buildChannelCollectionPageJsonLd({
+  channel,
+  publisherName,
+  siteOrigin = BOUTLET_SITE_ORIGIN,
+}: BuildChannelCollectionPageJsonLdArgs): Record<string, unknown> {
+  const channelUrl = `${siteOrigin}/channels/${encodeURIComponent(channel.slug)}`;
+  const description = channel.description ?? channel.shortDescription ?? '';
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: channel.name,
+    description,
+    url: channelUrl,
+    isPartOf: {
+      '@type': 'WebSite',
+      name: publisherName,
+      url: siteOrigin,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: publisherName,
+      url: siteOrigin,
+    },
+  };
+}
+
 export function buildDefaultJsonLd() {
   return {
     '@context': 'https://schema.org',

@@ -18,7 +18,11 @@ import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
-import { buildDefaultJsonLd, buildSocialMediaPostingJsonLd } from '~/lib/seo/json-ld';
+import {
+  buildChannelCollectionPageJsonLd,
+  buildDefaultJsonLd,
+  buildSocialMediaPostingJsonLd,
+} from '~/lib/seo/json-ld';
 import { cn, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
@@ -116,7 +120,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 
 export default function FeedLayout() {
   const { pageName } = useRootLoaderData();
-  const { channelSlug, postDetails } = useFeedLoaderData();
+  const { channelSlug, channel, postDetails } = useFeedLoaderData();
   const {
     writePostOpen,
     setWritePostOpen,
@@ -232,7 +236,12 @@ export default function FeedLayout() {
           lang: postDetails.post.lang,
           publisherName: 'Boutlet',
         })
-      : buildDefaultJsonLd();
+      : channel
+        ? buildChannelCollectionPageJsonLd({
+            channel,
+            publisherName: 'Boutlet',
+          })
+        : buildDefaultJsonLd();
 
   // 언마운트시 Feed Store 초기화
   useEffect(() => {
