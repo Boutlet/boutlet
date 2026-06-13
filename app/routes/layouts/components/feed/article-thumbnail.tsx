@@ -2,6 +2,7 @@ import { Blurhash } from 'react-blurhash';
 
 import type { SafePost } from '~/common/types/data.types';
 import LazyImage from '~/components/ui/lazy-image';
+import { useLanguage } from '~/hooks/use-language';
 import { clamp, cn } from '~/lib/utils';
 
 import type { RenderFile } from '../post/renderer/types/post-renderer.types';
@@ -14,6 +15,10 @@ interface Props {
 }
 
 export default function ArticleThumbnail({ post, thumbnail, className }: Props) {
+  const [language] = useLanguage();
+  const title = post.i18n?.title?.[language] ?? post.title;
+  const previewText = post.i18n?.previewText?.[language] ?? post.previewText;
+
   const image = thumbnail.renderCache?.preview || thumbnail.renderCache?.original;
   const targetW = image.width ? clamp(image.width, 1, 720) : 720;
   const maxH = 220;
@@ -56,19 +61,19 @@ export default function ArticleThumbnail({ post, thumbnail, className }: Props) 
 
       <div className="absolute bottom-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 @lg:px-4.5 @lg:py-3.5">
         <div className="z-1">
-          {post.title && (
+          {title && (
             <h2 className="line-clamp-2 text-[17px] font-semibold tracking-tight text-foreground @sm:text-[18px] @md:text-[19px]">
-              {post.title}
+              {title}
             </h2>
           )}
           <p
             className={cn('mt-1 line-clamp-3 text-[15px] text-foreground/70', {
-              'line-clamp-4': !post.title,
+              'line-clamp-4': !title,
             })}
           >
-            {post.previewText.startsWith(post.title ?? '')
-              ? post.previewText.replace(post.title ?? '', '')
-              : post.previewText}
+            {previewText.startsWith(title ?? '')
+              ? previewText.replace(title ?? '', '')
+              : previewText}
           </p>
         </div>
       </div>

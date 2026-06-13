@@ -7,14 +7,7 @@ import type { InlineNode } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
-// function textStyleToCss(node: Extract<InlineNode, { type: 'text' }>): CSSProperties {
-//   return {
-//     ...(node.style?.textColor ? { color: node.style.textColor } : {}),
-//     ...(node.style?.backgroundColor
-//       ? { backgroundColor: node.style.backgroundColor }
-//       : {}),
-//   };
-// }
+import { applyI18nPlainTextToInlineNodes } from '../utils/post-inline-i18n';
 
 function textStyleToClassName(node: Extract<InlineNode, { type: 'text' }>): string {
   return cn({
@@ -145,6 +138,17 @@ export function PostInlineRenderer({
 }) {
   const trimmed = typeof plainText === 'string' ? plainText.trim() : '';
   if (trimmed.length > 0) {
+    const mergedNodes = applyI18nPlainTextToInlineNodes(nodes, trimmed);
+    if (mergedNodes) {
+      return (
+        <span className={cn(className)}>
+          {mergedNodes.map((node, index) =>
+            renderInlineNode(node, `${node.type}-${index}`, userPostsType),
+          )}
+        </span>
+      );
+    }
+
     return (
       <span className={cn(className)}>
         {renderInlinePlainTextWithLineBreaks(trimmed)}
