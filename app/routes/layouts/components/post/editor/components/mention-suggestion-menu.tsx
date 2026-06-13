@@ -68,7 +68,7 @@ export function MentionSuggestionMenu(props: SuggestionMenuProps<MentionSuggesti
                 focused ? 'bg-(--bn-colors-selected-background)' : '',
               ].join(' ')}
             >
-              <div className="flex size-8 items-center justify-center overflow-hidden bg-(--bn-colors-disabled-background)">
+              <div className="flex size-8 items-center justify-center overflow-hidden rounded-lg bg-(--bn-colors-disabled-background)">
                 {avatarUrl ? (
                   <Avatar
                     src={avatarUrl}
@@ -82,7 +82,7 @@ export function MentionSuggestionMenu(props: SuggestionMenuProps<MentionSuggesti
                     className="size-8 rounded-lg"
                   />
                 ) : (
-                  <CgProfile className="text-(--bn-colors-disabled-text)" />
+                  <CgProfile className="rounded-lg text-(--bn-colors-disabled-text)" />
                 )}
               </div>
 
