@@ -296,46 +296,53 @@ export default function UserPostsSheetContent({
         ref={scrollRef}
         onScroll={handleScroll}
       >
-        <div className="flex w-full items-end gap-3 px-2 t:px-0">
-          <Avatar
-            src={
-              authorData?.currentAvatar?.renderCache?.derivatives?.md?.url ||
-              authorData?.currentAvatar?.renderCache?.original?.url
-            }
-            fallback={
-              authorData?.currentAvatar?.renderCache?.original?.blurhash ? (
-                <AvatarBlurhash
-                  hash={authorData.currentAvatar.renderCache.original.blurhash}
-                />
+        <div className="space-y-2.5">
+          <div className="flex w-full items-end gap-3 px-2 t:px-0">
+            <Avatar
+              src={
+                authorData?.currentAvatar?.renderCache?.derivatives?.md?.url ||
+                authorData?.currentAvatar?.renderCache?.original?.url
+              }
+              fallback={
+                authorData?.currentAvatar?.renderCache?.original?.blurhash ? (
+                  <AvatarBlurhash
+                    hash={authorData.currentAvatar.renderCache.original.blurhash}
+                  />
+                ) : (
+                  <CgProfile className="size-6 text-muted-foreground/90" />
+                )
+              }
+              className="size-12 rounded-xl"
+            />
+            <div>
+              {authorData?.displayName ? (
+                <SheetTitle>
+                  {authorData?.displayName}
+                  <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                    @{authorData.handle}
+                  </span>
+                </SheetTitle>
               ) : (
-                <CgProfile className="size-6 text-muted-foreground/90" />
-              )
-            }
-            className="size-12 rounded-xl"
-          />
-          <div>
-            {authorData?.displayName ? (
-              <SheetTitle>
-                {authorData?.displayName}
-                <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                  @{authorData.handle}
-                </span>
-              </SheetTitle>
-            ) : (
-              <Skeleton className="mt-1 h-4 w-26" />
-            )}
-            {authorData ? (
-              <SheetDescription>
-                {authorData
-                  ? interpolate(t.userPosts.sheet.description, {
-                      count: toComma(authorData.postCount || 0),
-                    })
-                  : t.userPosts.sheet.descriptionFallback}
-              </SheetDescription>
-            ) : (
-              <Skeleton className="mt-2 h-4 w-20" />
-            )}
+                <Skeleton className="mt-1 h-4 w-26" />
+              )}
+              {authorData ? (
+                <SheetDescription>
+                  {authorData
+                    ? interpolate(t.userPosts.sheet.description, {
+                        count: toComma(authorData.postCount || 0),
+                      })
+                    : t.userPosts.sheet.descriptionFallback}
+                </SheetDescription>
+              ) : (
+                <Skeleton className="mt-2 h-4 w-20" />
+              )}
+            </div>
           </div>
+          {authorData?.bio && (
+            <p className="line-clamp-4 text-sm text-muted-foreground">
+              {authorData?.bio}
+            </p>
+          )}
         </div>
 
         <div
