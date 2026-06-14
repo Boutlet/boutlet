@@ -20,6 +20,7 @@ export type BlockBase = {
     | 'html'
     | 'table'
     | 'embed'
+    | 'linkPreview'
     | 'paywall';
   props?: {
     textAlign?: 'left' | 'center' | 'right' | 'justify';
@@ -168,6 +169,30 @@ export type VideoBlock = BlockBase & {
   controls?: boolean;
 };
 
+export type LinkPreviewStatus = 'pending' | 'success' | 'failed' | 'blocked';
+
+export type LinkPreviewImage = {
+  url: string;
+  width?: number;
+  height?: number;
+  alt?: string;
+};
+
+export type LinkPreviewBlock = BlockBase & {
+  type: 'linkPreview';
+  url: string;
+  linkPreviewId?: string;
+  urlHash?: string;
+  title?: string;
+  description?: string;
+  siteName?: string;
+  faviconUrl?: string;
+  image?: LinkPreviewImage;
+  status?: LinkPreviewStatus;
+  fetchedAt?: string; // ISO datetime
+  edited?: boolean;
+};
+
 export type PaywallOption = {
   label?: string;
   network: Network;
@@ -203,6 +228,7 @@ export type NonPaywallPostBlock =
   | DividerBlock
   | HtmlBlock
   | TableBlock
+  | LinkPreviewBlock
   | EmbedBlock;
 
 export type PaywallBlock = BlockBase & {

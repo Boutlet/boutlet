@@ -53,6 +53,7 @@ import CancelEditPostAlert from './components/cancel-edit-post-alert';
 import ChannelSheet from './components/channel-sheet/channel-sheet';
 import { CodeBlockSpec } from './components/code/code-block';
 import DeletePostDraftAlert from './components/delete-post-draft-alert';
+import { LinkPreviewBlockSpec } from './components/link-preview/link-preview-block';
 import { Mention } from './components/mention';
 import { MentionSuggestionMenu } from './components/mention-suggestion-menu';
 import NoChannelAlert from './components/no-channel-alert';
@@ -60,6 +61,7 @@ import { PaywallBlockSpec } from './components/paywall/paywall-block';
 import { insertPaywallItem } from './components/paywall/paywall-item';
 import UploadFilePanel from './components/upload-file-panel';
 import { useImageUpload } from './hooks/use-image-upload';
+import { useLinkPreviewAutodetect } from './hooks/use-link-preview-autodetect';
 import { usePostMentionItems } from './hooks/use-post-mention-items';
 import { useVideoUpload } from './hooks/use-video-upload';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
@@ -123,6 +125,7 @@ export default function PostEditor({
       }),
       codeBlock: CodeBlockSpec(theme),
       paywall: PaywallBlockSpec(),
+      linkPreview: LinkPreviewBlockSpec(),
     },
     inlineContentSpecs: {
       ...remainingInlineContentSpecs,
@@ -227,6 +230,12 @@ export default function PostEditor({
     isProcessingRef.current = isProcessing;
   }, [isProcessing]);
 
+  useLinkPreviewAutodetect({
+    editor,
+    enabled: !!user,
+    isBlocked: () => isProcessingRef.current,
+  });
+
   // * 채널 선택
   const [channelOpen, setChannelOpen] = useState(false);
   const { channel, setChannel } = usePostDraftStore();
@@ -279,7 +288,6 @@ export default function PostEditor({
     [saveDraftInternal],
   );
   useEditorChange(() => {
-    console.log('editorChange', editor.document);
     setIsEdited(true);
     if (!autoSave) return;
     debouncedSave();

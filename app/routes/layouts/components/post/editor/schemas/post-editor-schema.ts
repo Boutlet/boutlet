@@ -11,6 +11,8 @@ import type {
   InlineMark,
   InlineNode,
   InlineStyle,
+  LinkPreviewBlock,
+  LinkPreviewImage,
   ListBlock,
   ListItem,
   ParagraphBlock,
@@ -61,6 +63,7 @@ export const blockBaseSchema: z.ZodType<BlockBase> = z.object({
     'html',
     'table',
     'embed',
+    'linkPreview',
     'paywall',
   ]),
   props: blockBasePropsSchema.optional(),
@@ -250,6 +253,30 @@ export const videoBlockSchema: z.ZodType<VideoBlock> = z.object({
   controls: z.boolean().optional(),
 });
 
+export const linkPreviewImageSchema: z.ZodType<LinkPreviewImage> = z.object({
+  url: z.string().min(1),
+  width: z.number().finite().positive().optional(),
+  height: z.number().finite().positive().optional(),
+  alt: z.string().optional(),
+});
+
+export const linkPreviewBlockSchema: z.ZodType<LinkPreviewBlock> = z.object({
+  id: z.string().min(1),
+  type: z.literal('linkPreview'),
+  props: blockBasePropsSchema.optional(),
+  url: z.string().min(1),
+  linkPreviewId: z.string().optional(),
+  urlHash: z.string().optional(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  siteName: z.string().optional(),
+  faviconUrl: z.string().optional(),
+  image: linkPreviewImageSchema.optional(),
+  status: z.enum(['pending', 'success', 'failed', 'blocked']).optional(),
+  fetchedAt: z.string().optional(),
+  edited: z.boolean().optional(),
+});
+
 export const paywallBlockSchema: z.ZodType<PaywallBlock> = z.object({
   id: z.string().min(1),
   type: z.literal('paywall'),
@@ -270,6 +297,7 @@ export const postBlockSchema: z.ZodType<PostBlock> = z.union([
   htmlBlockSchema,
   tableBlockSchema,
   embedBlockSchema,
+  linkPreviewBlockSchema,
   paywallBlockSchema,
 ]);
 

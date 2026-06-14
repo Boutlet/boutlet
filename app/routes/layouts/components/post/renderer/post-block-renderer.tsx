@@ -4,6 +4,7 @@ import { PostEmbedBlock } from './components/post-embed-block';
 import { PostHeadingBlock } from './components/post-heading-block';
 import { PostHtmlBlock } from './components/post-html-block';
 import { PostImageBlock } from './components/post-image-block';
+import { PostLinkPreviewBlock } from './components/post-link-preview-block';
 import { PostListBlock } from './components/post-list-block';
 import { PostParagraphBlock } from './components/post-paragraph-block';
 import { PostPaywallBlock } from './components/post-paywall-block';
@@ -109,6 +110,9 @@ export function PostBlockRenderer({
 
     case 'embed':
       return <PostEmbedBlock block={block} className={className} />;
+
+    case 'linkPreview':
+      return <PostLinkPreviewBlock block={block} className={className} />;
 
     case 'image':
       return (

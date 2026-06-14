@@ -1,0 +1,58 @@
+model LinkPreview {
+  id            String            @id @default(cuid()) @db.VarChar(32)
+  url           String
+  normalizedUrl String            @unique
+  urlHash       String            @unique @db.VarChar(64)
+  title         String?
+  description   String?
+  imageUrl      String?
+  siteName      String?           @db.VarChar(200)
+  faviconUrl    String?
+  author        String?           @db.VarChar(200)
+  lang          PostLang          @default(UNKNOWN)
+  status        LinkPreviewStatus @default(PENDING)
+  httpStatus    Int?
+  contentType   String?           @db.VarChar(100)
+  fetchedAt     DateTime?         @db.Timestamptz(6)
+  expiresAt     DateTime?         @db.Timestamptz(6)
+  failCount     Int               @default(0)
+  lastErrorCode String?           @db.VarChar(100)
+  usedCount     Int               @default(0)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(6)
+  extra         Json?
+  posts         PostLinkPreview[]
+
+  @@index([status, expiresAt])
+  @@index([urlHash])
+  @@map("link_previews")
+}
+
+model PostLinkPreview {
+  id                  String      @id @default(cuid()) @db.VarChar(32)
+  postId              String      @db.VarChar(32)
+  linkPreviewId       String      @db.VarChar(32)
+  blockId             String?     @db.VarChar(100)
+  order               Int         @default(0)
+  snapshotTitle       String?
+  snapshotDescription String?
+  snapshotImageUrl    String?
+  snapshotSiteName    String?     @db.VarChar(200)
+  snapshotFaviconUrl  String?
+  createdAt           DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime    @updatedAt @db.Timestamptz(6)
+  linkPreview         LinkPreview @relation(fields: [linkPreviewId], references: [id], onDelete: Cascade)
+  post                Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, blockId])
+  @@index([postId, order])
+  @@index([linkPreviewId])
+  @@map("post_link_previews")
+}
+
+enum LinkPreviewStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  BLOCKED
+}

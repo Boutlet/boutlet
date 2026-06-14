@@ -22,8 +22,9 @@ export type MeasuredBlockMetaMap = Map<string, MeasuredBlockMeta>;
 const DEFAULT_BLOCK_LINE_WEIGHTS: ClampBlockWeights = {
   image: 3,
   paywall: 3,
-  video: 4,
+  video: 3,
   embed: 3,
+  linkPreview: 3,
   table: 3,
 };
 

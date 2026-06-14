@@ -6,6 +6,7 @@ import type {
   InlineMark,
   InlineNode,
   InlineStyle,
+  LinkPreviewBlock,
   ListBlock,
   ListItem,
   ParagraphBlock,
@@ -530,6 +531,27 @@ function persistedVideoToRaw(
   };
 }
 
+function persistedLinkPreviewToRaw(block: LinkPreviewBlock): RawBnBlock {
+  return {
+    id: block.id,
+    type: 'linkPreview',
+    props: {
+      ...normalizeRawBlockProps(block),
+      url: block.url,
+      linkPreviewId: block.linkPreviewId ?? '',
+      normalizedUrl: block.url,
+      title: block.title ?? '',
+      description: block.description ?? '',
+      siteName: block.siteName ?? '',
+      faviconUrl: block.faviconUrl ?? '',
+      imageJson: block.image ? JSON.stringify(block.image) : '',
+      status: block.status ?? 'success',
+      fetchedAt: block.fetchedAt ?? '',
+    },
+    children: [],
+  };
+}
+
 function persistedPaywallToRaw(
   block: PaywallBlock,
   initialValue?: PostEditorInitialValue | null,
@@ -625,6 +647,8 @@ function persistedBlockToRaw(
       return [persistedImageToRaw(block, initialValue)];
     case 'video':
       return [persistedVideoToRaw(block, initialValue)];
+    case 'linkPreview':
+      return [persistedLinkPreviewToRaw(block)];
     case 'paywall':
       return [persistedPaywallToRaw(block, initialValue)];
     default:
