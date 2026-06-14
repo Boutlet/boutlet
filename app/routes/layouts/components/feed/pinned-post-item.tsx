@@ -153,7 +153,7 @@ export default function PinnedPostItem({
             clampBlockLineWeights={{
               image: 3,
               paywall: 3,
-              video: 4,
+              video: 3,
               embed: 3,
             }}
             clampTableMaxHeight={110}
