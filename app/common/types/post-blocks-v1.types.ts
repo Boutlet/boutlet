@@ -161,6 +161,7 @@ export type VideoBlock = BlockBase & {
   type: 'video';
   fileId: string;
   caption?: InlineNode[];
+  showPreview?: boolean;
   autoplay?: boolean;
   loop?: boolean;
   muted?: boolean;

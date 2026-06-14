@@ -61,13 +61,14 @@ import { insertPaywallItem } from './components/paywall/paywall-item';
 import UploadFilePanel from './components/upload-file-panel';
 import { useImageUpload } from './hooks/use-image-upload';
 import { usePostMentionItems } from './hooks/use-post-mention-items';
+import { useVideoUpload } from './hooks/use-video-upload';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
 import type { PostEditorInitialValue } from './types/post-editor.types';
-import { getInitialEditorBlocks } from './utils/post-editor-utils';
+import { findPendingMediaBlock, getInitialEditorBlocks } from './utils/post-editor-utils';
+import { isImageFile, isVideoFile } from './utils/upload-utils';
 
 // * BlockNote 스키마 설정
 const {
-  video,
   audio,
   file,
   codeBlock,
@@ -144,7 +145,12 @@ export default function PostEditor({
   const editorRef = useRef<any>(null);
 
   // 파일 업로드 함수
-  const { uploadFile, isProcessing } = useImageUpload();
+  const { uploadFile: uploadImageFile, isProcessing: isImageProcessing } =
+    useImageUpload();
+  const { uploadFile: uploadVideoFile, isProcessing: isVideoProcessing } =
+    useVideoUpload();
+  const isProcessing = isImageProcessing || isVideoProcessing;
+  const toast = useToast();
 
   // BlockNote 에디터 인스턴스 생성
   const editor = useCreateBlockNote({
@@ -155,12 +161,30 @@ export default function PostEditor({
         setLoginOpen(true);
         return null;
       }
-      const result = await uploadFile(file);
+
+      const isVideo = isVideoFile(file);
+      const isImage = isImageFile(file);
+      if (!isVideo && !isImage) {
+        toast.add({
+          title: `Unsupported file type: ${file.type}`,
+          type: 'error',
+        });
+        return null;
+      }
+
+      const pending = findPendingMediaBlock(editor, file.name);
+      const videoParams = pending?.paywallKey
+        ? { purpose: 'paywall_block_video' as const, paywallKey: pending.paywallKey }
+        : { purpose: 'post_block_video' as const };
+
+      const result = isVideo
+        ? await uploadVideoFile(file, videoParams)
+        : await uploadImageFile(file);
+
       const fileName = file.name;
-      // 업로드된 이미지 블록을 찾아 가운데 정렬 속성 추가
       editor.forEachBlock((block) => {
         if (
-          block.type === 'image' &&
+          (block.type === 'image' || block.type === 'video') &&
           block.props.name === fileName &&
           block.props.url === ''
         ) {
@@ -255,6 +279,7 @@ export default function PostEditor({
     [saveDraftInternal],
   );
   useEditorChange(() => {
+    console.log('editorChange', editor.document);
     setIsEdited(true);
     if (!autoSave) return;
     debouncedSave();
@@ -283,7 +308,6 @@ export default function PostEditor({
   // 채널 없이 게시시 알림
   const [noChannelOpen, setNoChannelOpen] = useState(false);
 
-  const toast = useToast();
   const feedStore = useFeedStore();
 
   // * 포스트 게시

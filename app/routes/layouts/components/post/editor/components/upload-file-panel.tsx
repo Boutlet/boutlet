@@ -1,17 +1,28 @@
 import { type FilePanelProps, useBlockNoteEditor } from '@blocknote/react';
+import { useMemo } from 'react';
 
 import ImageUp from '~/components/svg/image-up.svg?react';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 
+const VIDEO_ACCEPT = 'video/mp4,video/quicktime,video/webm';
+
 export default function UploadFilePanel({ blockId }: FilePanelProps) {
   const { t } = useRootLoaderData();
   const editor = useBlockNoteEditor();
+  const block = editor.getBlock(blockId);
+
+  const accept = useMemo(() => {
+    if (block?.type === 'video') return VIDEO_ACCEPT;
+    return 'image/*';
+  }, [block?.type]);
 
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     if (!editor.uploadFile) return;
     const url = await editor.uploadFile(file);
+    if (!url) return;
     editor.updateBlock(blockId, {
       props: {
         ...editor.getBlock(blockId)?.props,
@@ -27,7 +38,7 @@ export default function UploadFilePanel({ blockId }: FilePanelProps) {
         <input
           id="file-upload"
           type="file"
-          accept="image/*"
+          accept={accept}
           className="hidden"
           onChange={handleChange}
         />

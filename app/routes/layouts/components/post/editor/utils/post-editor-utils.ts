@@ -131,6 +131,7 @@ function resolveFileUrl(
   const renderCache = file.renderCache as any;
 
   return (
+    renderCache?.videoVariants?.['720p']?.url ||
     renderCache?.original?.url ||
     renderCache?.imageVariants?.large?.url ||
     renderCache?.imageVariants?.medium?.url ||
@@ -142,6 +143,100 @@ function resolveFileUrl(
     file.publicUrl ||
     ''
   );
+}
+
+type EditorBlockLike = {
+  id: string;
+  type: string;
+  props?: Record<string, unknown>;
+  children?: EditorBlockLike[];
+};
+
+type EditorDocumentLike = {
+  document: EditorBlockLike[];
+};
+
+function findBlockById(
+  blocks: EditorBlockLike[],
+  blockId: string,
+): EditorBlockLike | undefined {
+  for (const block of blocks) {
+    if (block.id === blockId) return block;
+    if (block.children?.length) {
+      const found = findBlockById(block.children, blockId);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+function buildParentMap(
+  blocks: EditorBlockLike[],
+  parentId: string | null = null,
+  map = new Map<string, string | null>(),
+): Map<string, string | null> {
+  for (const block of blocks) {
+    map.set(block.id, parentId);
+    if (block.children?.length) {
+      buildParentMap(block.children, block.id, map);
+    }
+  }
+  return map;
+}
+
+export function findAncestorPaywallBlock(
+  editor: EditorDocumentLike,
+  blockId: string,
+): { key: string } | null {
+  const parentMap = buildParentMap(editor.document);
+  let currentId: string | null = blockId;
+
+  while (currentId) {
+    const parentId = parentMap.get(currentId) ?? null;
+    if (!parentId) break;
+
+    const parent = findBlockById(editor.document, parentId);
+    if (parent?.type === 'paywall') {
+      const key = String(parent.props?.key ?? '');
+      if (key) return { key };
+    }
+    currentId = parentId;
+  }
+
+  return null;
+}
+
+export function findPendingMediaBlock(
+  editor: EditorDocumentLike,
+  fileName: string,
+): { block: EditorBlockLike; paywallKey?: string } | null {
+  let result: { block: EditorBlockLike; paywallKey?: string } | null = null;
+
+  const visit = (blocks: EditorBlockLike[]): boolean => {
+    for (const block of blocks) {
+      if (
+        (block.type === 'image' || block.type === 'video') &&
+        block.props?.name === fileName &&
+        block.props?.url === ''
+      ) {
+        const paywallAncestor = findAncestorPaywallBlock(editor, block.id);
+        result = {
+          block,
+          ...(block.type === 'video' && paywallAncestor?.key
+            ? { paywallKey: paywallAncestor.key }
+            : {}),
+        };
+        return true;
+      }
+      if (block.children?.length && visit(block.children)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  visit(editor.document);
+  return result;
 }
 
 function normalizeRawBlockProps(

@@ -1,4 +1,8 @@
-import type { UserFileAttachmentRole } from '@prisma/client';
+import type {
+  UserFileAttachmentRole,
+  UserFileKind,
+  UserFileStatus,
+} from '@prisma/client';
 
 import type { ChannelPreview, SafePost, UserPreview } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
@@ -13,6 +17,9 @@ export type DraftBundleFile = {
   height: number | null;
   blurhash: string | null;
   dominantColorHex: string | null;
+  status: UserFileStatus | null;
+  durationMs: number | null;
+  kind: UserFileKind | null;
 };
 
 export type DraftBundleAttachment = {
@@ -116,6 +123,11 @@ export type PostPaywallPreviewItem =
     }
   | {
       type: 'video';
+      fileId: string;
+      width: number | null;
+      height: number | null;
+      blurhash: string | null;
+      dominantColorHex: string | null;
     }
   | {
       type: 'html';

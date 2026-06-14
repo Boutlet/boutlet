@@ -243,6 +243,7 @@ export const videoBlockSchema: z.ZodType<VideoBlock> = z.object({
   props: blockBasePropsSchema.optional(),
   fileId: z.string().min(1),
   caption: z.array(inlineNodeSchema).optional(),
+  showPreview: z.boolean().optional(),
   autoplay: z.boolean().optional(),
   loop: z.boolean().optional(),
   muted: z.boolean().optional(),
