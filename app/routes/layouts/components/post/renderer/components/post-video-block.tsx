@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/media-has-caption */
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 
 import type { VideoBlock } from '~/common/types/post-blocks-v1.types';
@@ -55,6 +55,7 @@ export function PostVideoBlock({
   onRefreshFile,
   maxHeight,
   fitWithinMaxHeight = true,
+  autoPlayInViewport = true,
   className,
   captionPlainText,
 }: {
@@ -63,11 +64,16 @@ export function PostVideoBlock({
   onRefreshFile?: (fileId: string) => Promise<void> | void;
   maxHeight?: number;
   fitWithinMaxHeight?: boolean;
+  autoPlayInViewport?: boolean;
   className?: string;
   captionPlainText?: string | null;
 }) {
   const { t } = useRootLoaderData();
   const file = filesById?.[block.fileId];
+
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const isInViewportRef = useRef(false);
 
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -75,6 +81,51 @@ export function PostVideoBlock({
 
   const src = useMemo(() => resolveVideoSrc(file), [file]);
   const meta = useMemo(() => resolveVideoMeta(file), [file]);
+
+  const tryPlay = useCallback(() => {
+    if (!autoPlayInViewport || !isInViewportRef.current) return;
+
+    const video = videoRef.current;
+    if (!video || !src) return;
+
+    void video.play().catch(() => {
+      // 브라우저 autoplay 정책 차단 시 무시 (controls로 수동 재생 가능)
+    });
+  }, [autoPlayInViewport, src]);
+
+  useEffect(() => {
+    if (!autoPlayInViewport || !src) return;
+
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isInViewportRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          tryPlay();
+        } else {
+          videoRef.current?.pause();
+        }
+      },
+      {
+        root: null,
+        threshold: 0.5,
+        rootMargin: '0px',
+      },
+    );
+
+    observer.observe(wrapper);
+    return () => {
+      isInViewportRef.current = false;
+      observer.disconnect();
+    };
+  }, [autoPlayInViewport, src, tryPlay]);
+
+  const handleVideoReady = useCallback(() => {
+    setLoaded(true);
+    tryPlay();
+  }, [tryPlay]);
 
   const hasRatioMeta =
     typeof meta.width === 'number' &&
@@ -161,6 +212,7 @@ export function PostVideoBlock({
     >
       <div className="max-w-full min-w-0" style={containerStyle}>
         <div
+          ref={wrapperRef}
           className={cn(
             'relative w-full overflow-hidden rounded-lg',
             !shouldCover && !hasRatioMeta && 'bg-muted',
@@ -178,16 +230,17 @@ export function PostVideoBlock({
           )}
 
           <video
+            ref={videoRef}
             src={src}
             poster={meta.posterUrl ?? undefined}
             controls={block.controls ?? true}
-            autoPlay={block.autoplay}
+            autoPlay={!autoPlayInViewport && !!block.autoplay}
             loop={block.loop}
-            muted={block.muted ?? !!block.autoplay}
+            muted={autoPlayInViewport ? true : (block.muted ?? !!block.autoplay)}
             playsInline
             preload="metadata"
-            onLoadedData={() => setLoaded(true)}
-            onCanPlay={() => setLoaded(true)}
+            onLoadedData={handleVideoReady}
+            onCanPlay={handleVideoReady}
             onError={async () => {
               if (refreshing) return setLoaded(true);
               if (retryCount >= 1) return setLoaded(true);
