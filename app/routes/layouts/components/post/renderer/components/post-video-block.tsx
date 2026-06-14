@@ -270,7 +270,6 @@ export function PostVideoBlock({
             }}
             className={cn(
               'absolute inset-0 z-10 h-full w-full transition-opacity duration-300',
-              loaded ? 'opacity-100' : 'opacity-0',
               shouldCover ? 'object-cover object-center' : 'object-contain',
             )}
           />
