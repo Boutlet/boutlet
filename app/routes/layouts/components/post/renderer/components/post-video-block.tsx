@@ -103,9 +103,31 @@ export function PostVideoBlock({
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [showControls, setShowControls] = useState(false);
 
   const src = useMemo(() => resolveVideoSrc(file), [file]);
   const meta = useMemo(() => resolveVideoMeta(file), [file]);
+
+  const showVideoControls = autoPlayInViewport ? showControls : (block.controls ?? true);
+
+  const revealControls = useCallback(() => {
+    if (autoPlayInViewport) {
+      setShowControls(true);
+    }
+  }, [autoPlayInViewport]);
+
+  const handleVideoClick = useCallback(
+    (e: React.MouseEvent<HTMLVideoElement>) => {
+      e.stopPropagation();
+      e.preventDefault();
+      revealControls();
+    },
+    [revealControls],
+  );
+
+  useEffect(() => {
+    setShowControls(false);
+  }, [src]);
 
   const tryPlay = useCallback(() => {
     if (!autoPlayInViewport || !isInViewportRef.current) return;
@@ -276,12 +298,15 @@ export function PostVideoBlock({
             ref={videoRef}
             src={src}
             poster={meta.posterUrl ?? undefined}
-            controls={block.controls ?? true}
+            controls={showVideoControls}
             autoPlay={!autoPlayInViewport && !!block.autoplay}
             loop={block.loop}
             muted={autoPlayInViewport ? true : (block.muted ?? !!block.autoplay)}
             playsInline
             preload="metadata"
+            onClick={handleVideoClick}
+            onMouseEnter={revealControls}
+            onEnded={revealControls}
             onLoadedData={handleVideoReady}
             onCanPlay={handleVideoReady}
             onError={async () => {
