@@ -11,6 +11,7 @@ import type { RenderFilesById } from '../types/post-renderer.types';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 const VIDEO_VARIANT_LABEL = '720p';
+const VIDEO_FALLBACK_ASPECT_RATIO = '16/9';
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max);
@@ -28,13 +29,26 @@ function resolveVideoSrc(file?: RenderFilesById[string]): string | null {
 function resolveVideoMeta(file?: RenderFilesById[string]) {
   const variant = file?.renderCache?.videoVariants?.[VIDEO_VARIANT_LABEL];
   const original = file?.renderCache?.original;
+  const preview = file?.renderCache?.preview;
+  const poster = file?.renderCache?.thumbnail?.md;
 
   return {
-    width: variant?.width ?? original?.width ?? file?.width ?? null,
-    height: variant?.height ?? original?.height ?? file?.height ?? null,
+    width:
+      variant?.width ??
+      original?.width ??
+      preview?.width ??
+      poster?.width ??
+      file?.width ??
+      null,
+    height:
+      variant?.height ??
+      original?.height ??
+      preview?.height ??
+      poster?.height ??
+      file?.height ??
+      null,
     blurhash: original?.blurhash ?? file?.blurhash ?? null,
-    posterUrl:
-      file?.renderCache?.preview?.url || file?.renderCache?.thumbnail?.md?.url || null,
+    posterUrl: preview?.url || poster?.url || null,
   };
 }
 
@@ -162,7 +176,7 @@ export function PostVideoBlock({
       ? { height: `${maxHeight}px` }
       : hasRatioMeta
         ? { aspectRatio: `${meta.width}/${meta.height}` }
-        : {}),
+        : { aspectRatio: VIDEO_FALLBACK_ASPECT_RATIO }),
   };
 
   if (!src) {
@@ -180,10 +194,7 @@ export function PostVideoBlock({
       >
         <div className="max-w-full min-w-0" style={containerStyle}>
           <div
-            className={cn(
-              'relative w-full overflow-hidden rounded-lg border bg-muted/30',
-              !hasRatioMeta && 'min-h-32',
-            )}
+            className="relative w-full overflow-hidden rounded-lg border bg-muted/30"
             style={wrapperStyle}
           >
             <div className="absolute inset-0">
@@ -193,7 +204,7 @@ export function PostVideoBlock({
                 <Skeleton className="h-full w-full" />
               )}
             </div>
-            <div className="relative z-1 flex h-full min-h-32 items-center justify-center p-4">
+            <div className="absolute inset-0 z-1 flex items-center justify-center p-4">
               <p className="text-center text-sm text-muted-foreground">{message}</p>
             </div>
           </div>
@@ -220,7 +231,7 @@ export function PostVideoBlock({
           style={wrapperStyle}
         >
           {!loaded && (
-            <div className="absolute inset-0">
+            <div className="absolute inset-0 z-0">
               {meta.blurhash ? (
                 <Blurhash hash={meta.blurhash} width="100%" height="100%" punch={1} />
               ) : (
@@ -258,8 +269,9 @@ export function PostVideoBlock({
               }
             }}
             className={cn(
-              'relative z-10 block w-full transition-opacity duration-300',
-              shouldCover ? 'h-full object-cover object-center' : 'h-auto',
+              'absolute inset-0 z-10 h-full w-full transition-opacity duration-300',
+              loaded ? 'opacity-100' : 'opacity-0',
+              shouldCover ? 'object-cover object-center' : 'object-contain',
             )}
           />
         </div>
