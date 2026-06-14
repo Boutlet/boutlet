@@ -205,8 +205,7 @@ export function PostVideoBlock({
               }
             }}
             className={cn(
-              'relative z-1 block w-full transition-opacity duration-300',
-              loaded ? 'opacity-100' : 'opacity-0',
+              'relative z-10 block w-full transition-opacity duration-300',
               shouldCover ? 'h-full object-cover object-center' : 'h-auto',
             )}
           />
