@@ -1,0 +1,32 @@
+model UserVideoThumbnail {
+  id               String                   @id @default(cuid()) @db.VarChar(32)
+  videoId          String                   @db.VarChar(32)
+  type             UserVideoThumbnailType
+  status           UserVideoThumbnailStatus @default(PENDING)
+  timeMs           Int?
+  width            Int?
+  height           Int?
+  storageProvider  String?                  @default("S3") @db.VarChar(20)
+  bucket           String?                  @db.VarChar(120)
+  region           String?                  @db.VarChar(50)
+  key              String                   @db.VarChar(1024)
+  publicUrl        String?
+  mimeType         String?                  @db.VarChar(100)
+  ext              String?                  @db.VarChar(20)
+  bytes            BigInt?
+  blurhash         String?                  @db.VarChar(120)
+  dominantColorHex String?                  @db.VarChar(9)
+  snapshot         Json?
+  processingError  String?
+  createdAt        DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                 @updatedAt @db.Timestamptz(6)
+  readyAt          DateTime?                @db.Timestamptz(6)
+  failedAt         DateTime?                @db.Timestamptz(6)
+  deletedAt        DateTime?                @db.Timestamptz(6)
+  video            UserVideo                @relation("UserVideoThumbnails", fields: [videoId], references: [id], onDelete: Cascade)
+  defaultForVideo  UserVideo?               @relation("UserVideoDefaultThumbnail")
+
+  @@unique([bucket, key])
+  @@index([videoId, type, status])
+  @@map("user_video_thumbnails")
+}

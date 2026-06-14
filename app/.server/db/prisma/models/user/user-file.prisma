@@ -41,6 +41,7 @@ model UserFile {
   derivatives       UserFileDerivative[]
   events            UserFileEvent[]
   user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video             UserVideo?
 
   @@unique([bucket, key])
   @@index([userId, kind, status, createdAt])

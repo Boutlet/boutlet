@@ -1,0 +1,86 @@
+model UserVideo {
+  id                 String               @id @default(cuid()) @db.VarChar(32)
+  fileId             String               @unique @db.VarChar(32)
+  status             UserVideoStatus      @default(PENDING)
+  provider           UserVideoProvider?
+  durationMs         Int?
+  width              Int?
+  height             Int?
+  fps                Float?
+  bitrate            Int?
+  videoCodec         String?              @db.VarChar(50)
+  audioCodec         String?              @db.VarChar(50)
+  hasAudio           Boolean?
+  rotationDeg        Int?
+  colorSpace         String?              @db.VarChar(50)
+  defaultVariantId   String?              @unique @db.VarChar(32)
+  defaultThumbnailId String?              @unique @db.VarChar(32)
+  jobId              String?              @db.VarChar(100)
+  processingError    String?
+  probedAt           DateTime?            @db.Timestamptz(6)
+  processingAt       DateTime?            @db.Timestamptz(6)
+  readyAt            DateTime?            @db.Timestamptz(6)
+  failedAt           DateTime?            @db.Timestamptz(6)
+  deletedAt          DateTime?            @db.Timestamptz(6)
+  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @db.Timestamptz(6)
+  extra              Json?
+  thumbnails         UserVideoThumbnail[] @relation("UserVideoThumbnails")
+  variants           UserVideoVariant[]   @relation("UserVideoVariants")
+  defaultThumbnail   UserVideoThumbnail?  @relation("UserVideoDefaultThumbnail", fields: [defaultThumbnailId], references: [id])
+  defaultVariant     UserVideoVariant?    @relation("UserVideoDefaultVariant", fields: [defaultVariantId], references: [id])
+  file               UserFile             @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("user_videos")
+}
+
+enum UserVideoStatus {
+  PENDING
+  PROBING
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+enum UserVideoProvider {
+  FFMPEG
+  AWS_MEDIACONVERT
+  CUSTOM
+}
+
+enum UserVideoVariantFormat {
+  MP4
+  HLS
+  DASH
+  WEBM
+}
+
+enum UserVideoVariantStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+enum UserVideoVariantPurpose {
+  PLAYBACK
+  FALLBACK
+  PREVIEW
+  ORIGINAL_TRANSCODE
+}
+
+enum UserVideoThumbnailType {
+  POSTER
+  PREVIEW
+  SPRITE
+}
+
+enum UserVideoThumbnailStatus {
+  PENDING
+  READY
+  FAILED
+  DELETED
+}

@@ -1,0 +1,39 @@
+model UserVideoVariant {
+  id              String                  @id @default(cuid()) @db.VarChar(32)
+  videoId         String                  @db.VarChar(32)
+  status          UserVideoVariantStatus  @default(PENDING)
+  format          UserVideoVariantFormat
+  purpose         UserVideoVariantPurpose @default(PLAYBACK)
+  label           String?                 @db.VarChar(40)
+  width           Int?
+  height          Int?
+  durationMs      Int?
+  fps             Float?
+  bitrate         Int?
+  videoCodec      String?                 @db.VarChar(50)
+  audioCodec      String?                 @db.VarChar(50)
+  storageProvider String?                 @default("S3") @db.VarChar(20)
+  bucket          String?                 @db.VarChar(120)
+  region          String?                 @db.VarChar(50)
+  key             String                  @db.VarChar(1024)
+  keyPrefix       String?                 @db.VarChar(1024)
+  publicUrl       String?
+  mimeType        String?                 @db.VarChar(100)
+  ext             String?                 @db.VarChar(20)
+  bytes           BigInt?
+  snapshot        Json?
+  processingError String?
+  createdAt       DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(6)
+  readyAt         DateTime?               @db.Timestamptz(6)
+  failedAt        DateTime?               @db.Timestamptz(6)
+  deletedAt       DateTime?               @db.Timestamptz(6)
+  video           UserVideo               @relation("UserVideoVariants", fields: [videoId], references: [id], onDelete: Cascade)
+  defaultForVideo UserVideo?              @relation("UserVideoDefaultVariant")
+
+  @@unique([bucket, key])
+  @@index([videoId, format, status])
+  @@index([videoId, purpose, status])
+  @@index([bucket, keyPrefix])
+  @@map("user_video_variants")
+}
