@@ -1,5 +1,12 @@
 /* eslint-disable jsx-a11y/media-has-caption */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Blurhash } from 'react-blurhash';
 
 import type { VideoBlock } from '~/common/types/post-blocks-v1.types';
@@ -61,6 +68,10 @@ function getTextAlignClass(textAlign?: string) {
     default:
       return undefined;
   }
+}
+
+function isVideoReady(video: HTMLVideoElement) {
+  return video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
 }
 
 export function PostVideoBlock({
@@ -140,6 +151,27 @@ export function PostVideoBlock({
     setLoaded(true);
     tryPlay();
   }, [tryPlay]);
+
+  const syncCachedVideoReady = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || !isVideoReady(video)) return false;
+    handleVideoReady();
+    return true;
+  }, [handleVideoReady]);
+
+  useLayoutEffect(() => {
+    if (!src) {
+      setLoaded(false);
+      return;
+    }
+    if (syncCachedVideoReady()) return;
+    setLoaded(false);
+
+    const raf = requestAnimationFrame(() => {
+      syncCachedVideoReady();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [src, syncCachedVideoReady]);
 
   const hasRatioMeta =
     typeof meta.width === 'number' &&
@@ -270,6 +302,7 @@ export function PostVideoBlock({
             }}
             className={cn(
               'absolute inset-0 z-10 h-full w-full transition-opacity duration-300',
+              loaded ? 'opacity-100' : 'opacity-0',
               shouldCover ? 'object-cover object-center' : 'object-contain',
             )}
           />
