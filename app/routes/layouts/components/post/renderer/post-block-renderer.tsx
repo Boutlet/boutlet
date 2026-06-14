@@ -129,6 +129,9 @@ export function PostBlockRenderer({
         <PostVideoBlock
           block={block}
           filesById={filesById}
+          maxHeight={imageMaxHeight}
+          fitWithinMaxHeight={true}
+          onRefreshFile={onRefreshFile}
           className={className}
           captionPlainText={resolvePlain('caption')}
         />

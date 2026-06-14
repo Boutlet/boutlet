@@ -1,51 +1,223 @@
 /* eslint-disable jsx-a11y/media-has-caption */
+import { useMemo, useState } from 'react';
+import { Blurhash } from 'react-blurhash';
+
 import type { VideoBlock } from '~/common/types/post-blocks-v1.types';
+import { Skeleton } from '~/components/ui/skeleton';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 
 import type { RenderFilesById } from '../types/post-renderer.types';
 import { PostInlineRenderer } from './post-inline-renderer';
 
-function getVideoUrl(file?: RenderFilesById[string]) {
-  return file?.renderCache?.original?.url || file?.publicUrl || null;
+const VIDEO_VARIANT_LABEL = '720p';
+
+function clamp(n: number, min: number, max: number) {
+  return Math.min(Math.max(n, min), max);
+}
+
+function resolveVideoSrc(file?: RenderFilesById[string]): string | null {
+  return (
+    file?.renderCache?.videoVariants?.[VIDEO_VARIANT_LABEL]?.url ||
+    file?.renderCache?.original?.url ||
+    file?.publicUrl ||
+    null
+  );
+}
+
+function resolveVideoMeta(file?: RenderFilesById[string]) {
+  const variant = file?.renderCache?.videoVariants?.[VIDEO_VARIANT_LABEL];
+  const original = file?.renderCache?.original;
+
+  return {
+    width: variant?.width ?? original?.width ?? file?.width ?? null,
+    height: variant?.height ?? original?.height ?? file?.height ?? null,
+    blurhash: original?.blurhash ?? file?.blurhash ?? null,
+    posterUrl:
+      file?.renderCache?.preview?.url || file?.renderCache?.thumbnail?.md?.url || null,
+  };
+}
+
+function getTextAlignClass(textAlign?: string) {
+  switch (textAlign) {
+    case 'center':
+      return 'justify-center';
+    case 'right':
+      return 'justify-end';
+    default:
+      return undefined;
+  }
 }
 
 export function PostVideoBlock({
   block,
   filesById,
+  onRefreshFile,
+  maxHeight,
+  fitWithinMaxHeight = true,
   className,
   captionPlainText,
 }: {
   block: VideoBlock;
   filesById?: RenderFilesById;
+  onRefreshFile?: (fileId: string) => Promise<void> | void;
+  maxHeight?: number;
+  fitWithinMaxHeight?: boolean;
   className?: string;
   captionPlainText?: string | null;
 }) {
+  const { t } = useRootLoaderData();
   const file = filesById?.[block.fileId];
-  const src = getVideoUrl(file);
+
+  const [loaded, setLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const src = useMemo(() => resolveVideoSrc(file), [file]);
+  const meta = useMemo(() => resolveVideoMeta(file), [file]);
+
+  const hasRatioMeta =
+    typeof meta.width === 'number' &&
+    typeof meta.height === 'number' &&
+    meta.width > 0 &&
+    meta.height > 0;
+
+  const requestedW = block.props?.width || meta.width || 720;
+  const baseTargetW = clamp(requestedW, 1, Math.max(requestedW, 1));
+  const ratio = hasRatioMeta ? meta.height! / meta.width! : undefined;
+  const naturalH = ratio ? baseTargetW * ratio : undefined;
+
+  const exceedsMaxHeight =
+    typeof maxHeight === 'number' &&
+    maxHeight > 0 &&
+    typeof naturalH === 'number' &&
+    naturalH > maxHeight;
+
+  const fittedTargetW =
+    exceedsMaxHeight && fitWithinMaxHeight && hasRatioMeta
+      ? Math.max(1, Math.floor(maxHeight! / ratio!))
+      : baseTargetW;
+
+  const targetW = fittedTargetW;
+  const shouldCover = exceedsMaxHeight && !fitWithinMaxHeight;
+
+  const containerStyle: React.CSSProperties = {
+    width: `${targetW}px`,
+    maxWidth: '100%',
+  };
+
+  const wrapperStyle: React.CSSProperties = {
+    ...(shouldCover
+      ? { height: `${maxHeight}px` }
+      : hasRatioMeta
+        ? { aspectRatio: `${meta.width}/${meta.height}` }
+        : {}),
+  };
 
   if (!src) {
+    const message = file
+      ? t.sideBar.feed.media.videoProcessing
+      : t.sideBar.feed.media.videoNotAvailable;
+
     return (
-      <figure className={cn('my-4 rounded-lg border bg-muted/30 p-4', className)}>
-        <div className="text-sm text-muted-foreground">Video not available</div>
+      <figure
+        className={cn(
+          'my-3 flex w-full',
+          getTextAlignClass(block.props?.textAlign),
+          className,
+        )}
+      >
+        <div className="max-w-full min-w-0" style={containerStyle}>
+          <div
+            className={cn(
+              'relative w-full overflow-hidden rounded-lg border bg-muted/30',
+              !hasRatioMeta && 'min-h-32',
+            )}
+            style={wrapperStyle}
+          >
+            <div className="absolute inset-0">
+              {meta.blurhash ? (
+                <Blurhash hash={meta.blurhash} width="100%" height="100%" punch={1} />
+              ) : (
+                <Skeleton className="h-full w-full" />
+              )}
+            </div>
+            <div className="relative z-1 flex h-full min-h-32 items-center justify-center p-4">
+              <p className="text-center text-sm text-muted-foreground">{message}</p>
+            </div>
+          </div>
+        </div>
       </figure>
     );
   }
 
   return (
-    <figure className={cn('my-4', className)}>
-      <video
-        src={src}
-        controls={block.controls ?? true}
-        autoPlay={block.autoplay}
-        loop={block.loop}
-        muted={block.muted}
-        className="w-full rounded-lg shadow"
-      />
-      {block.caption?.length || captionPlainText?.trim() ? (
-        <figcaption className="mt-2 text-center text-sm text-muted-foreground">
-          <PostInlineRenderer nodes={block.caption} plainText={captionPlainText} />
-        </figcaption>
-      ) : null}
+    <figure
+      className={cn(
+        'my-3 flex w-full',
+        getTextAlignClass(block.props?.textAlign),
+        className,
+      )}
+    >
+      <div className="max-w-full min-w-0" style={containerStyle}>
+        <div
+          className={cn(
+            'relative w-full overflow-hidden rounded-lg',
+            !shouldCover && !hasRatioMeta && 'bg-muted',
+          )}
+          style={wrapperStyle}
+        >
+          {!loaded && (
+            <div className="absolute inset-0">
+              {meta.blurhash ? (
+                <Blurhash hash={meta.blurhash} width="100%" height="100%" punch={1} />
+              ) : (
+                <Skeleton className="h-full w-full" />
+              )}
+            </div>
+          )}
+
+          <video
+            src={src}
+            poster={meta.posterUrl ?? undefined}
+            controls={block.controls ?? true}
+            autoPlay={block.autoplay}
+            loop={block.loop}
+            muted={block.muted ?? !!block.autoplay}
+            playsInline
+            preload="metadata"
+            onLoadedData={() => setLoaded(true)}
+            onCanPlay={() => setLoaded(true)}
+            onError={async () => {
+              if (refreshing) return setLoaded(true);
+              if (retryCount >= 1) return setLoaded(true);
+              if (!file?.id || !onRefreshFile) return setLoaded(true);
+              try {
+                setRefreshing(true);
+                await onRefreshFile(file.id);
+                setRetryCount((prev) => prev + 1);
+                setLoaded(false);
+              } catch (error) {
+                console.error('Failed to refresh signed file url:', error);
+                setLoaded(true);
+              } finally {
+                setRefreshing(false);
+              }
+            }}
+            className={cn(
+              'relative z-1 block w-full transition-opacity duration-300',
+              loaded ? 'opacity-100' : 'opacity-0',
+              shouldCover ? 'h-full object-cover object-center' : 'h-auto',
+            )}
+          />
+        </div>
+
+        {block.caption?.length || captionPlainText?.trim() ? (
+          <figcaption className="mt-1.5 min-w-0 text-center text-[13px] wrap-break-word text-muted-foreground">
+            <PostInlineRenderer nodes={block.caption} plainText={captionPlainText} />
+          </figcaption>
+        ) : null}
+      </div>
     </figure>
   );
 }
