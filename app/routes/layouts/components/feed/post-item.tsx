@@ -169,6 +169,7 @@ export default function PostItem({
               paywallsByKey={paywallsByKey}
               lockedPaywallsByKey={lockedPaywallsByKey}
               imageMaxHeight={520}
+              linkPreviewImageMaxHeight={200}
               onImageFullscreen={onImageClick}
               onRefreshFile={onRefreshFile}
               clampEnabled

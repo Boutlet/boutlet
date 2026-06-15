@@ -197,6 +197,7 @@ export default function PostDetailsContent({
             paywallsByKey={paywallsByKey}
             lockedPaywallsByKey={lockedPaywallsByKey}
             imageMaxHeight={847}
+            linkPreviewImageMaxHeight={280}
             onImageFullscreen={handleImageClick}
             onRefreshFile={refreshFile}
             userPostsType={userPostsType}

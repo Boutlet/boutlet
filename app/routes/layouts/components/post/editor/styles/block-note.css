@@ -62,6 +62,11 @@
   --bn-colors-base-net: var(--color-base-net);
 
   /* CSS 색상 변수 싱크: 투명도  */
+  --bn-colors-background-40: color-mix(
+    in oklab,
+    var(--color-background) 40%,
+    transparent
+  );
   --bn-colors-foreground-90: color-mix(
     in oklab,
     var(--color-foreground) 90%,

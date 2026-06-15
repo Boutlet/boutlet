@@ -6,13 +6,16 @@ import { LinkPreviewCard } from '../../editor/components/link-preview/link-previ
 export function PostLinkPreviewBlock({
   block,
   className,
+  imageMaxHeight,
 }: {
   block: LinkPreviewBlock;
   className?: string;
+  imageMaxHeight?: number;
 }) {
   return (
     <div className={cn('my-4', className)}>
       <LinkPreviewCard
+        imageMaxHeight={imageMaxHeight}
         data={{
           url: block.url,
           title: block.title,

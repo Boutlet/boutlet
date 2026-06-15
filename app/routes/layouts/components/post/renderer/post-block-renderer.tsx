@@ -21,6 +21,7 @@ export function PostBlockRenderer({
   paywallsByKey,
   lockedPaywallsByKey,
   imageMaxHeight,
+  linkPreviewImageMaxHeight,
   clampEnabled,
   clampTableMaxHeight,
   clampCodeMaxHeight,
@@ -112,7 +113,13 @@ export function PostBlockRenderer({
       return <PostEmbedBlock block={block} className={className} />;
 
     case 'linkPreview':
-      return <PostLinkPreviewBlock block={block} className={className} />;
+      return (
+        <PostLinkPreviewBlock
+          block={block}
+          className={className}
+          imageMaxHeight={linkPreviewImageMaxHeight}
+        />
+      );
 
     case 'image':
       return (

@@ -1,7 +1,7 @@
 import { defaultProps } from '@blocknote/core';
 import { createReactBlockSpec } from '@blocknote/react';
 
-import { LinkPreviewCard } from './link-preview-card';
+import { LinkPreviewEditorBlockCard } from './link-preview-card';
 
 export const LinkPreviewBlockSpec = createReactBlockSpec(
   {
@@ -28,7 +28,7 @@ export const LinkPreviewBlockSpec = createReactBlockSpec(
     render: ({ block }) => {
       return (
         <div className="w-full py-1" contentEditable={false}>
-          <LinkPreviewCard
+          <LinkPreviewEditorBlockCard
             data={{
               url: String(block.props.url ?? ''),
               title: String(block.props.title ?? ''),

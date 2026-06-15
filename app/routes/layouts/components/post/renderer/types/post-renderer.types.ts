@@ -87,6 +87,7 @@ export interface PostBlockRendererProps {
   paywallsByKey?: RenderPaywallsByKey;
   lockedPaywallsByKey?: RenderLockedPaywallsByKey;
   imageMaxHeight?: number;
+  linkPreviewImageMaxHeight?: number;
   clampEnabled?: boolean;
   clampTableMaxHeight?: number;
   clampCodeMaxHeight?: number;
@@ -108,6 +109,7 @@ export interface PostDocumentRendererProps {
   paywallsByKey?: RenderPaywallsByKey;
   lockedPaywallsByKey?: RenderLockedPaywallsByKey;
   imageMaxHeight?: number;
+  linkPreviewImageMaxHeight?: number;
   onImageFullscreen?: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile?: (fileId: string) => Promise<void> | void;
   clampEnabled?: boolean;
