@@ -21,6 +21,7 @@ import {
   buildMergedCodeHtmlsByDocuments,
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
+import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
 import {
   buildLockedPaywallsByPostId,
   buildPaywallsByPostId,
@@ -28,6 +29,7 @@ import {
   filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
+import { collectDisplayLinkPreviewIdsFromPosts } from './utils/collect-link-preview-ids';
 
 export const postPreviewSelect = {
   id: true,
@@ -443,6 +445,10 @@ export const searchPostsList = async ({
     accessiblePosts: filteredItems as any,
   });
   const filesById = await buildSignedFilesById(fileIds, 120);
+  const linkPreviewIds = collectDisplayLinkPreviewIdsFromPosts({
+    accessiblePosts: filteredItems as any,
+  });
+  const linkPreviewsById = await fetchLinkPreviewsByIds(prisma, linkPreviewIds);
 
   const codeHtmlEntries = await Promise.all(
     filteredItems.map(async (filteredPost) => {
@@ -469,6 +475,7 @@ export const searchPostsList = async ({
   return {
     ...result,
     filesById,
+    linkPreviewsById,
     codeHtmlsByPostId,
     paywallsByPostId,
     lockedPaywallsByPostId,

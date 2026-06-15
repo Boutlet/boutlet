@@ -5,6 +5,7 @@ import type {
   DraftBundleAttachment,
   DraftBundleDraft,
   DraftBundleFile,
+  DraftBundleLinkPreview,
   DraftBundlePaywall,
 } from '~/lib/api/posts/types/post.types';
 
@@ -14,6 +15,8 @@ export interface PostDraftStore {
   setDraft: (draft: PostDraftStore['draft']) => void;
   filesById: Record<string, DraftBundleFile>;
   setFilesById: (filesById: PostDraftStore['filesById']) => void;
+  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
+  setLinkPreviewsById: (linkPreviewsById: PostDraftStore['linkPreviewsById']) => void;
   paywallsByKey: Record<string, DraftBundlePaywall>;
   setPaywallsByKey: (paywallsByKey: PostDraftStore['paywallsByKey']) => void;
   attachments: DraftBundleAttachment[];
@@ -28,6 +31,8 @@ export const usePostDraftStore = create<PostDraftStore>((set, _get) => ({
   setDraft: (draft) => set({ draft }),
   filesById: {},
   setFilesById: (filesById) => set({ filesById }),
+  linkPreviewsById: {},
+  setLinkPreviewsById: (linkPreviewsById) => set({ linkPreviewsById }),
   paywallsByKey: {},
   setPaywallsByKey: (paywallsByKey) => set({ paywallsByKey }),
   attachments: [],

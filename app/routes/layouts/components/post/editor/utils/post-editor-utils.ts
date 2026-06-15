@@ -7,6 +7,7 @@ import type {
   InlineNode,
   InlineStyle,
   LinkPreviewBlock,
+  LinkPreviewStatus,
   ListBlock,
   ListItem,
   ParagraphBlock,
@@ -531,22 +532,50 @@ function persistedVideoToRaw(
   };
 }
 
-function persistedLinkPreviewToRaw(block: LinkPreviewBlock): RawBnBlock {
+function mapLookupLinkPreviewStatus(status: string): LinkPreviewStatus {
+  switch (status) {
+    case 'PENDING':
+      return 'pending';
+    case 'FAILED':
+      return 'failed';
+    case 'BLOCKED':
+      return 'blocked';
+    case 'SUCCESS':
+    default:
+      return 'success';
+  }
+}
+
+function persistedLinkPreviewToRaw(
+  block: LinkPreviewBlock,
+  initialValue?: PostEditorInitialValue | null,
+): RawBnBlock {
+  const lookup = block.linkPreviewId
+    ? initialValue?.linkPreviewsById?.[block.linkPreviewId]
+    : undefined;
+  const url = block.url || lookup?.url || '';
+  const normalizedUrl = lookup?.normalizedUrl || url;
+
   return {
     id: block.id,
     type: 'linkPreview',
     props: {
       ...normalizeRawBlockProps(block),
-      url: block.url,
-      linkPreviewId: block.linkPreviewId ?? '',
-      normalizedUrl: block.url,
-      title: block.title ?? '',
-      description: block.description ?? '',
-      siteName: block.siteName ?? '',
-      faviconUrl: block.faviconUrl ?? '',
-      imageJson: block.image ? JSON.stringify(block.image) : '',
-      status: block.status ?? 'success',
-      fetchedAt: block.fetchedAt ?? '',
+      url,
+      linkPreviewId: block.linkPreviewId ?? lookup?.id ?? '',
+      normalizedUrl,
+      title: block.title ?? lookup?.title ?? '',
+      description: block.description ?? lookup?.description ?? '',
+      siteName: block.siteName ?? lookup?.siteName ?? '',
+      faviconUrl: block.faviconUrl ?? lookup?.favicon ?? '',
+      imageJson: block.image
+        ? JSON.stringify(block.image)
+        : lookup?.image
+          ? JSON.stringify({ url: lookup.image })
+          : '',
+      status:
+        block.status ?? (lookup ? mapLookupLinkPreviewStatus(lookup.status) : 'success'),
+      fetchedAt: block.fetchedAt ?? lookup?.fetchedAt ?? '',
     },
     children: [],
   };
@@ -648,7 +677,7 @@ function persistedBlockToRaw(
     case 'video':
       return [persistedVideoToRaw(block, initialValue)];
     case 'linkPreview':
-      return [persistedLinkPreviewToRaw(block)];
+      return [persistedLinkPreviewToRaw(block, initialValue)];
     case 'paywall':
       return [persistedPaywallToRaw(block, initialValue)];
     default:

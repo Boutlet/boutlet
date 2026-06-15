@@ -1,6 +1,7 @@
 import type { SearchResult } from '~/.server/db/prisma/search/search';
 import type { HandledError } from '~/common/types/common.types';
 import type { SafePost } from '~/common/types/data.types';
+import type { DraftBundleLinkPreview } from '~/lib/api/posts/types/post.types';
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
 import type {
@@ -29,6 +30,7 @@ export async function postsList(args: PostsListArgs) {
   const response = await safeFetch<
     SearchResult<SafePost> & {
       filesById: RenderFilesById;
+      linkPreviewsById: Record<string, DraftBundleLinkPreview>;
       codeHtmlsByPostId: Record<string, RenderCodeHtmlsById>;
       paywallsByPostId: Record<string, RenderPaywallsByKey>;
       lockedPaywallsByPostId: Record<string, RenderLockedPaywallsByKey>;

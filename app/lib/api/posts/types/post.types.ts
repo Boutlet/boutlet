@@ -1,4 +1,5 @@
 import type {
+  LinkPreviewStatus,
   UserFileAttachmentRole,
   UserFileKind,
   UserFileStatus,
@@ -20,6 +21,19 @@ export type DraftBundleFile = {
   status: UserFileStatus | null;
   durationMs: number | null;
   kind: UserFileKind | null;
+};
+
+export type DraftBundleLinkPreview = {
+  id: string;
+  url: string;
+  normalizedUrl: string;
+  title: string | null;
+  description: string | null;
+  image: string | null;
+  siteName: string | null;
+  favicon: string | null;
+  status: LinkPreviewStatus;
+  fetchedAt: string | null;
 };
 
 export type DraftBundleAttachment = {
@@ -193,6 +207,7 @@ export type DraftBundleDraft = {
 export type DraftBundleResult = {
   draft: DraftBundleDraft | null;
   filesById: Record<string, DraftBundleFile>;
+  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
   attachments: DraftBundleAttachment[];
@@ -202,6 +217,7 @@ export type UpsertPostContentResult = {
   post: SafePost;
   draft: DraftBundleDraft | null;
   filesById: Record<string, DraftBundleFile>;
+  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
   attachments: DraftBundleAttachment[];
@@ -218,6 +234,7 @@ export type DeletePostResult = {
 export type PublishPostResult = {
   post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
+  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
 };
@@ -225,6 +242,7 @@ export type PublishPostResult = {
 export type FindPostResult = {
   post: SafePost | null;
   filesById: Record<string, DraftBundleFile>;
+  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
 };

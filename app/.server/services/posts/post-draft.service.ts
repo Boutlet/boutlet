@@ -7,11 +7,14 @@ import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   DraftBundleAttachment,
   DraftBundleFile,
+  DraftBundleLinkPreview,
   DraftBundlePaywall,
   PostPaywallPreview,
 } from '~/lib/api/posts/types/post.types';
 
 import { channelPreviewSelect } from '../channels/channels.service';
+import { buildLinkPreviewsById } from './utils/build-link-previews-by-id';
+import { collectLinkPreviewIdsFromStructure } from './utils/collect-link-preview-ids';
 
 type LatestDraftBundleDraft = {
   id: string;
@@ -27,6 +30,7 @@ type LatestDraftBundleDraft = {
 export type LatestDraftBundleResult = {
   draft: LatestDraftBundleDraft | null;
   filesById: Record<string, DraftBundleFile>;
+  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
   paywallsByKey: Record<string, DraftBundlePaywall>;
   attachments: DraftBundleAttachment[];
 };
@@ -117,6 +121,7 @@ export const findLatestPostDraft = async (
     return {
       draft: null,
       filesById: {},
+      linkPreviewsById: {},
       paywallsByKey: {},
       attachments: [],
     };
@@ -139,11 +144,15 @@ export const findLatestPostDraft = async (
   });
 
   const fileIds = new Set<string>();
+  const linkPreviewIds = new Set<string>();
 
   // 포스트 본문 구조체에서 파일 ID 수집
   const mainStructure = draft.document?.structure as PostDocumentV1 | null;
   for (const fileId of collectFileIdsFromStructure(mainStructure)) {
     fileIds.add(fileId);
+  }
+  for (const linkPreviewId of collectLinkPreviewIdsFromStructure(mainStructure)) {
+    linkPreviewIds.add(linkPreviewId);
   }
 
   // paywall 구조체 및 썸네일에 포함된 파일 ID도 수집
@@ -151,6 +160,9 @@ export const findLatestPostDraft = async (
     const structure = paywall.structure as PostDocumentV1 | null;
     for (const fileId of collectFileIdsFromStructure(structure)) {
       fileIds.add(fileId);
+    }
+    for (const linkPreviewId of collectLinkPreviewIdsFromStructure(structure)) {
+      linkPreviewIds.add(linkPreviewId);
     }
     if (paywall.thumbnailFileId) {
       fileIds.add(paywall.thumbnailFileId);
@@ -175,9 +187,34 @@ export const findLatestPostDraft = async (
             height: true,
             blurhash: true,
             dominantColorHex: true,
+            status: true,
+            durationMs: true,
+            kind: true,
           },
         })
       : [];
+
+  const linkPreviews = linkPreviewIds.size
+    ? await prisma.linkPreview.findMany({
+        where: {
+          id: { in: [...linkPreviewIds] },
+        },
+        select: {
+          id: true,
+          url: true,
+          normalizedUrl: true,
+          title: true,
+          description: true,
+          imageUrl: true,
+          siteName: true,
+          faviconUrl: true,
+          status: true,
+          fetchedAt: true,
+        },
+      })
+    : [];
+
+  const linkPreviewsById = buildLinkPreviewsById(linkPreviews);
 
   const filesById: Record<string, DraftBundleFile> = Object.fromEntries(
     files.map((file) => [
@@ -191,6 +228,9 @@ export const findLatestPostDraft = async (
         height: file.height,
         blurhash: file.blurhash,
         dominantColorHex: file.dominantColorHex,
+        status: file.status,
+        durationMs: file.durationMs,
+        kind: file.kind,
       },
     ]),
   );
@@ -245,6 +285,7 @@ export const findLatestPostDraft = async (
   return {
     draft: draft as any,
     filesById,
+    linkPreviewsById,
     paywallsByKey,
     attachments: attachments.map((attachment) => ({
       id: attachment.id,

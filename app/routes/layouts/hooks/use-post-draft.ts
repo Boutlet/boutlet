@@ -17,6 +17,7 @@ export const usePostDraft = () => {
           if (draftInitialized.current || !data.draft) return;
           store.setDraft(data.draft as any as DraftBundleDraft);
           store.setFilesById(data.filesById);
+          store.setLinkPreviewsById(data.linkPreviewsById ?? {});
           store.setPaywallsByKey(data.paywallsByKey);
           store.setAttachments(data.attachments);
           if (data.draft.channel) {

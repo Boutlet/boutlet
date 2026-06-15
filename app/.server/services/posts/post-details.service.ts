@@ -11,6 +11,7 @@ import {
   buildMergedCodeHtmlsByDocuments,
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
+import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
 import {
   buildLockedPaywallsByKey,
   buildPaywallsByKey,
@@ -18,6 +19,7 @@ import {
   filterAccessiblePaywallsForPost,
 } from './utils/build-post-paywall-bundle';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
+import { collectDisplayLinkPreviewIdsFromPost } from './utils/collect-link-preview-ids';
 
 interface FindPostDetailsArgs {
   postId: string;
@@ -170,6 +172,7 @@ export const findPostDetails = async ({
     return {
       post: null,
       filesById: {},
+      linkPreviewsById: {},
       paywallsByKey: {},
     };
   }
@@ -188,6 +191,7 @@ export const findPostDetails = async ({
       return {
         post: null,
         filesById: {},
+        linkPreviewsById: {},
         paywallsByKey: {},
       };
     }
@@ -200,6 +204,10 @@ export const findPostDetails = async ({
     accessiblePost: filteredPost as any,
   });
   const filesById = await buildSignedFilesById(fileIds, 120);
+  const linkPreviewIds = collectDisplayLinkPreviewIdsFromPost({
+    accessiblePost: filteredPost as any,
+  });
+  const linkPreviewsById = await fetchLinkPreviewsByIds(prisma, linkPreviewIds);
   const codeHtmlsById = await buildMergedCodeHtmlsByDocuments(
     [
       parsePostDocumentStructure(filteredPost?.document?.structure),
@@ -220,6 +228,7 @@ export const findPostDetails = async ({
   return {
     post,
     filesById,
+    linkPreviewsById,
     codeHtmlsById,
     paywallsByKey,
     lockedPaywallsByKey,

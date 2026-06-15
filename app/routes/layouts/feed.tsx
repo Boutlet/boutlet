@@ -163,6 +163,7 @@ export default function FeedLayout() {
         updatedAt: postDraft.draft.updatedAt,
         structure: (postDraft.draft.document?.structure as PostDocumentV1) || null,
         filesById: postDraft.filesById,
+        linkPreviewsById: postDraft.linkPreviewsById,
         paywallsByKey: postDraft.paywallsByKey,
         attachments: postDraft.attachments,
       };
@@ -178,6 +179,7 @@ export default function FeedLayout() {
         updatedAt: editPostData.post.lastEditedAt || editPostData.post.publishedAt,
         structure: (editPostData.post.document?.structure as PostDocumentV1) || null,
         filesById: editPostData.filesById,
+        linkPreviewsById: editPostData.linkPreviewsById ?? {},
         paywallsByKey: editPostData.paywallsByKey,
         attachments: editPostData.attachments,
       };
@@ -337,18 +339,21 @@ export default function FeedLayout() {
               onSaved={(data) => {
                 postDraft.setDraft(data.draft);
                 postDraft.setFilesById(data.filesById);
+                postDraft.setLinkPreviewsById(data.linkPreviewsById ?? {});
                 postDraft.setPaywallsByKey(data.paywallsByKey);
                 postDraft.setAttachments(data.attachments);
               }}
               onDelete={() => {
                 postDraft.setDraft(null);
                 postDraft.setFilesById({});
+                postDraft.setLinkPreviewsById({});
                 postDraft.setPaywallsByKey({});
                 postDraft.setAttachments([]);
               }}
               onPublish={() => {
                 postDraft.setDraft(null);
                 postDraft.setFilesById({});
+                postDraft.setLinkPreviewsById({});
                 postDraft.setPaywallsByKey({});
                 postDraft.setAttachments([]);
                 setWritePostOpen(false);
@@ -364,7 +369,7 @@ export default function FeedLayout() {
           >
             <PostEditor
               className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-              initialValue={editEditorInitialValue}
+              initialValue={editEditorInitialValue as any}
               autoSave={false}
               editMode={true}
               onSaved={() => {

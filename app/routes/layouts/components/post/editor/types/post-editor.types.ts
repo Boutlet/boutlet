@@ -2,6 +2,7 @@ import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   DraftBundleAttachment,
   DraftBundleFile,
+  DraftBundleLinkPreview,
   DraftBundlePaywall,
 } from '~/lib/api/posts/types/post.types';
 
@@ -48,6 +49,7 @@ export interface PostEditorInitialValue {
   updatedAt?: string | null;
   structure?: PostDocumentV1 | null;
   filesById?: Record<string, DraftBundleFile>;
+  linkPreviewsById?: Record<string, DraftBundleLinkPreview>;
   paywallsByKey?: Record<string, DraftBundlePaywall>;
   attachments?: DraftBundleAttachment[];
 }

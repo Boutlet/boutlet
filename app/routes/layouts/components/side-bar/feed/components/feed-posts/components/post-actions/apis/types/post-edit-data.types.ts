@@ -1,5 +1,6 @@
 import type { UserFileAttachmentRole } from '@prisma/client';
 
+import type { DraftBundleLinkPreview } from '~/lib/api/posts/types/post.types';
 import type {
   RenderFilesById,
   RenderPaywallsByKey,
@@ -18,6 +19,7 @@ export type PostEditDataResponse = {
     } | null;
   } | null;
   filesById: RenderFilesById;
+  linkPreviewsById?: Record<string, DraftBundleLinkPreview>;
   paywallsByKey: RenderPaywallsByKey;
   attachments: {
     id: string;
