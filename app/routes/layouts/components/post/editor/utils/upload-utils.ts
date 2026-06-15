@@ -1,7 +1,7 @@
 import type { HandledError } from '~/common/types/common.types';
 
-export const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
-export const VIDEO_MAX_DURATION_MS = 5 * 60 * 1000;
+export const VIDEO_MAX_BYTES = 300 * 1024 * 1024; // 300MB
+export const VIDEO_MAX_DURATION_MS = 10 * 60 * 1000; // 10 minutes
 export const VIDEO_ALLOWED_MIME = {
   'video/mp4': 'mp4',
   'video/quicktime': 'mov',
