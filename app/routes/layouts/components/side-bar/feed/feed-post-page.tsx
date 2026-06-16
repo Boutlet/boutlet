@@ -57,8 +57,7 @@ export default function FeedPostPage({ scrollRef, scrolled, className }: Props) 
 
   useEffect(() => {
     if (post?.channel?.slug === CRYPTO_RESEARCH_SLUG) {
-      addFeedChannel(post.channel);
-      setFeedTab(CRYPTO_RESEARCH_SLUG, true);
+      addFeedChannel(post.channel, true, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post?.channel?.slug]);
