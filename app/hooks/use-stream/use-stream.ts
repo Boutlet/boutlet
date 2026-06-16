@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { CRYPTO_NEWS_SLUG } from '~/common/channel';
+import { CRYPTO_NEWS_SLUG, CRYPTO_RESEARCH_SLUG } from '~/common/channel';
 import { StreamTopic } from '~/common/stream-topics';
 import type { SseHubData } from '~/common/types';
 import type {
@@ -147,7 +147,10 @@ export default function useStream() {
                 Boolean(channelSlug) &&
                 next.mainListFeedKey === channelSlug;
 
-              if (sidebarFeedPreserve || mainFeedPreserve) {
+              if (
+                (sidebarFeedPreserve || mainFeedPreserve) &&
+                created.channel?.slug !== CRYPTO_RESEARCH_SLUG
+              ) {
                 next.addNewPostsCount(1);
               }
               if (sidebarChannelPreserve || mainChannelPreserve) {
