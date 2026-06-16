@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
+import { FEED_MAIN_BANNED_CHANNEL_SLUGS } from '~/common/config';
 import type {
   ChannelMemberPreview,
   ChannelPreview,
@@ -76,6 +77,14 @@ const createEmptyUserFeed = (): UserFeedState => ({
   cursor: null,
   loaded: false,
 });
+
+const FEED_MAIN_BANNED_CHANNEL_SLUG_SET = new Set(FEED_MAIN_BANNED_CHANNEL_SLUGS);
+
+const isBannedMainFeedPost = (post: SafePost): boolean =>
+  post.channel?.slug != null && FEED_MAIN_BANNED_CHANNEL_SLUG_SET.has(post.channel.slug);
+
+const filterMainFeedPosts = (posts: SafePost[]): SafePost[] =>
+  posts.filter((post) => !isBannedMainFeedPost(post));
 
 const mergePostsByMap = (
   base: SafePost[],
@@ -378,16 +387,28 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
   replay: () => set((state) => ({ replayKey: state.replayKey + 1 })),
 
   // 포스트 (기본 피드)
-  setPosts: (value) => set({ posts: value }),
-  addPosts: (value) => set((state) => ({ posts: mergePostsByMap(state.posts, value) })),
+  setPosts: (value) => set({ posts: filterMainFeedPosts(value) }),
+  addPosts: (value) =>
+    set((state) => ({
+      posts: filterMainFeedPosts(
+        mergePostsByMap(state.posts ?? [], filterMainFeedPosts(value)),
+      ),
+    })),
   prependPosts: (value) =>
-    set((state) => ({ posts: mergePostsByMap(state.posts, value, true) })),
+    set((state) => ({
+      posts: filterMainFeedPosts(
+        mergePostsByMap(state.posts ?? [], filterMainFeedPosts(value), true),
+      ),
+    })),
   updatePosts: (value) =>
     set((state) => {
-      const ids = new Set(state.posts.map((post) => post.id));
-      const updates = value.filter((post) => ids.has(post.id));
-      if (updates.length === 0) return {};
-      return { posts: mergePostsByMap(state.posts, updates) };
+      const basePosts = state.posts ?? [];
+      const ids = new Set(basePosts.map((post) => post.id));
+      const updates = filterMainFeedPosts(value).filter((post) => ids.has(post.id));
+      const merged = updates.length > 0 ? mergePostsByMap(basePosts, updates) : basePosts;
+      const nextPosts = filterMainFeedPosts(merged);
+      if (nextPosts.length === basePosts.length && updates.length === 0) return {};
+      return { posts: nextPosts };
     }),
   removePost: (postId) =>
     set((state) => ({
@@ -672,8 +693,13 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
       const basePosts = state.posts ?? [];
       const baseIds = new Set(basePosts.map((post) => post.id));
       const baseUpdates = value.filter((post) => baseIds.has(post.id));
+      const merged =
+        baseUpdates.length > 0 ? mergePostsByMap(basePosts, baseUpdates) : basePosts;
+      const filtered = filterMainFeedPosts(merged);
       const nextPosts =
-        baseUpdates.length > 0 ? mergePostsByMap(basePosts, baseUpdates) : state.posts;
+        filtered.length !== merged.length || baseUpdates.length > 0
+          ? filtered
+          : state.posts;
 
       // 각 채널 피드(일반 + 고정)에 존재하는 항목만 갱신
       let channelsChanged = false;
@@ -823,7 +849,9 @@ export const useFeedStore = create<FeedStore>((set, get) => ({
     }),
   prependPostEverywhere: (post) =>
     set((state) => {
-      const nextPosts = mergePostsByMap(state.posts ?? [], [post], true);
+      const nextPosts = isBannedMainFeedPost(post)
+        ? (state.posts ?? [])
+        : filterMainFeedPosts(mergePostsByMap(state.posts ?? [], [post], true));
       const slug = post.channel?.slug;
       const patch: Partial<FeedStore> = { posts: nextPosts };
       if (slug) {
