@@ -47,7 +47,7 @@ export interface RenderFileCache {
     md?: RenderFileVariant | null;
     lg?: RenderFileVariant | null;
   } | null;
-  videoVariants?: Record<string, RenderFileVariant | null> | null;
+  video?: any;
 }
 
 export interface RenderFile {

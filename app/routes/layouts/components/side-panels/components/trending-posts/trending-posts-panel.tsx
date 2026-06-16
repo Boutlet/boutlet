@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { CgProfile } from 'react-icons/cg';
 import { Link } from 'react-router';
@@ -66,6 +67,14 @@ function TrendingPostItem({
   const [language] = useLanguage();
 
   const existsLockedPaywall = lockedPaywallsByPostId[post.id];
+  const videoFileId = useMemo(() => {
+    return post.document?.structure?.blocks.find((block) => block.type === 'video')
+      ?.fileId;
+  }, [post]);
+  const videoFile = useMemo(() => {
+    return videoFileId ? filesById[videoFileId] : null;
+  }, [videoFileId, filesById]);
+
   const firstLockedPaywall = existsLockedPaywall
     ? Object.values(existsLockedPaywall)[0]
     : null;
@@ -76,10 +85,12 @@ function TrendingPostItem({
     post.thumbnailFile?.renderCache?.imageVariants?.small?.url ||
     post.thumbnailFile?.renderCache?.original?.url ||
     lockedPaywallThumbnail?.renderCache?.thumbnail?.md?.url ||
-    lockedPaywallThumbnail?.renderCache?.original?.url;
+    lockedPaywallThumbnail?.renderCache?.original?.url ||
+    videoFile?.renderCache?.video?.poster?.url;
   const thumbnailBlurhash =
     post.thumbnailFile?.renderCache?.original?.blurhash ||
-    lockedPaywallThumbnail?.renderCache?.original?.blurhash;
+    lockedPaywallThumbnail?.renderCache?.original?.blurhash ||
+    videoFile?.renderCache?.video?.poster?.blurhash;
 
   const title = post.i18n?.title?.[language] ?? post.title ?? firstLockedPaywall?.title;
   const previewText = post.previewText ?? firstLockedPaywall?.description;
