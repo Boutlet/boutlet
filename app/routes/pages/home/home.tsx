@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
+import { FEED_MAIN_BANNED_CHANNEL_SLUGS } from '~/common/config';
 import {
   useFeedNewPostsScrollClear,
   useFeedPendingScrollAdjust,
@@ -83,6 +84,7 @@ export default function HomePage() {
     if (isLoading || !postsCursor) return;
     setIsLoading(true);
     postsList({
+      bannedChannelSlugs: FEED_MAIN_BANNED_CHANNEL_SLUGS,
       orderBy: 'desc',
       limit: 40,
       cursor: postsCursor,

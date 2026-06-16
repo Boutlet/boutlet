@@ -58,6 +58,7 @@ interface SearchPostsListArgs {
   userId?: string; // 조회하는 유저의 ID
   channelId?: string;
   channelSlug?: string;
+  bannedChannelSlugs?: string[];
   authorId?: string;
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
@@ -75,6 +76,7 @@ export const searchPostsList = async ({
   userId,
   channelId,
   channelSlug,
+  bannedChannelSlugs,
   authorId,
   relatedAssets,
   onlyBookmarked,
@@ -193,7 +195,19 @@ export const searchPostsList = async ({
           gte: publishedAtSince,
         }
       : { not: null },
-    AND: [buildChannelPostAccessFilter({ userId, accessibleChannelIds })],
+    AND: [
+      buildChannelPostAccessFilter({ userId, accessibleChannelIds }),
+      ...(bannedChannelSlugs?.length
+        ? [
+            {
+              OR: [
+                { channelId: null },
+                { channel: { slug: { notIn: bannedChannelSlugs } } },
+              ],
+            },
+          ]
+        : []),
+    ],
     ...(authorId && { authorId }),
     ...(resolvedChannelId && { channelId: resolvedChannelId }),
     ...(relatedAssets && { relatedAssets: { hasSome: relatedAssets } }),

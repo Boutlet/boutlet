@@ -15,6 +15,7 @@ interface PostsListArgs {
   authorId?: string;
   channelId?: string;
   channelSlug?: string;
+  bannedChannelSlugs?: string[];
   keyword?: string;
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
