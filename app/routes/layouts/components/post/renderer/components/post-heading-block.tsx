@@ -52,12 +52,23 @@ export function PostHeadingBlock({
     6: '',
   };
 
+  const feedMarginTopClassMap: Record<HeadingBlock['level'], string> = {
+    1: 'mt-1.5 mb-1',
+    2: 'mt-1 mb-0.75',
+    3: 'mt-0.75 mb-0.5',
+    4: 'mt-px',
+    5: '',
+    6: '',
+  };
+
+  const marginTopClass = size === 'feed' ? feedMarginTopClassMap : marginTopClassMap;
+
   return (
     <Tag
       id={block.anchorId || block.id}
       className={cn(
         sizeClass[block.level],
-        isFirstDocumentBlock ? 'mt-0' : marginTopClassMap[block.level],
+        isFirstDocumentBlock ? 'mt-0' : marginTopClass[block.level],
         getTextAlignClass(block.props),
         className,
       )}
