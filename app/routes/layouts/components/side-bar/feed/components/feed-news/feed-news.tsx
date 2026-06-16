@@ -1,5 +1,4 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { flushSync } from 'react-dom';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import type { Language } from '~/common/config';
@@ -35,8 +34,14 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
     news?: string;
   }>();
   const { feedTab, feedChannels, scrollRef, setListScroll } = useFeedStore();
-  const { newsList, setNewsList, addNewsList, newsListCursor, setNewsListCursor } =
-    useCryptoNewsStore();
+  const {
+    newsList,
+    setNewsList,
+    addNewsList,
+    newsListCursor,
+    setNewsListCursor,
+    setNewsDetails,
+  } = useCryptoNewsStore();
 
   const hasNewsTab = feedChannels.some((channel) => channel.slug === CRYPTO_NEWS_SLUG);
   const [isLoading, setIsLoading] = useState(false);
@@ -66,16 +71,15 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
 
   // 뉴스 클릭
   const handleClick = (news: News) => {
-    flushSync(() => {
-      if (scrollRef.current) {
-        setListScroll(feedTab, scrollRef.current.scrollTop);
-      }
-      setQueries((params) => {
-        params.delete('post');
-        params.set('news', news.id);
-        return params;
-      });
+    if (scrollRef.current) {
+      setListScroll(feedTab, scrollRef.current.scrollTop);
+    }
+    setQueries((params) => {
+      params.delete('post');
+      params.set('news', news.id);
+      return params;
     });
+    setNewsDetails(news);
   };
 
   // 뉴스 무한 스크롤

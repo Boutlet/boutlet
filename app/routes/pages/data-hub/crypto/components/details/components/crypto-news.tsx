@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { flushSync } from 'react-dom';
 
 import NewsIcon from '~/components/svg/news.svg?react';
 import { useLanguage } from '~/hooks/use-language';
@@ -10,6 +9,7 @@ import {
   FeedNewsItem,
   FeedNewsSkeleton,
 } from '~/routes/layouts/components/side-bar/feed/components/feed-news/feed-news';
+import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -27,17 +27,17 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
   }>();
   const { tab } = useSideBarStore();
   const { feedTab, scrollRef, setListScroll } = useFeedStore();
+  const { setNewsDetails } = useCryptoNewsStore();
   const handleClick = (target: News) => {
-    flushSync(() => {
-      if (tab === SideBarTab.FEED && scrollRef.current) {
-        setListScroll(feedTab, scrollRef.current.scrollTop);
-      }
-      setQueries((params) => {
-        params.delete('post');
-        params.set('news', target.id);
-        return params;
-      });
+    if (tab === SideBarTab.FEED && scrollRef.current) {
+      setListScroll(feedTab, scrollRef.current.scrollTop);
+    }
+    setQueries((params) => {
+      params.delete('post');
+      params.set('news', target.id);
+      return params;
     });
+    setNewsDetails(target);
   };
 
   const isMobile = useMobileQuery();

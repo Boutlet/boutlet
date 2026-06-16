@@ -1,5 +1,4 @@
 import { memo, useMemo } from 'react';
-import { flushSync } from 'react-dom';
 
 import type { Language } from '~/common/config';
 import type { SafePost } from '~/common/types/data.types';
@@ -31,18 +30,28 @@ export default memo(function CryptoResearches({ posts }: CryptoResearchesProps) 
     feed?: string;
   }>();
   const { tab } = useSideBarStore();
-  const { feedTab, scrollRef, setListScroll } = useFeedStore();
+  const {
+    feedTab,
+    scrollRef,
+    setListScroll,
+    setPost,
+    addPaywallsByKey,
+    addLockedPaywallsByKey,
+    paywallsByPostId,
+    lockedPaywallsByPostId,
+  } = useFeedStore();
   const handleClick = (target: SafePost) => {
-    flushSync(() => {
-      if (tab === SideBarTab.FEED && scrollRef.current) {
-        setListScroll(feedTab, scrollRef.current.scrollTop);
-      }
-      setQueries((params) => {
-        params.delete('news');
-        params.set('post', target.id);
-        return params;
-      });
+    if (tab === SideBarTab.FEED && scrollRef.current) {
+      setListScroll(feedTab, scrollRef.current.scrollTop);
+    }
+    setQueries((params) => {
+      params.delete('news');
+      params.set('post', target.id);
+      return params;
     });
+    setPost(target);
+    addPaywallsByKey(paywallsByPostId[target.id] || {});
+    addLockedPaywallsByKey(lockedPaywallsByPostId[target.id] || {});
   };
 
   return (

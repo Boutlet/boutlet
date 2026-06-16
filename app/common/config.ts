@@ -37,8 +37,9 @@ export const PayableNetworks = [Network.BASE] as const;
 // * Protected 리소스 TTL
 export const PROTECTED_RESOURCE_TTL_SEC = 900; // 15분
 
-// * 크립토 리서치 채널 슬러그
+// * 채널 슬러그
 export const CRYPTO_RESEARCH_SLUG = 'crypto-research';
+export const CRYPTO_NEWS_SLUG = 'crypto-news';
 
 // * Feed 메인 밴 채널 슬러그
 export const FEED_MAIN_BANNED_CHANNEL_SLUGS: string[] = [CRYPTO_RESEARCH_SLUG] as const;
