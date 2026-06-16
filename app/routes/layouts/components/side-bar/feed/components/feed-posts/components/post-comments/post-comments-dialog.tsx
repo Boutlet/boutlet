@@ -455,6 +455,7 @@ export default function PostCommentsDialog({
                     clampTableMaxHeight={200}
                     clampCodeMaxHeight={240}
                     userPostsType={userPostsType}
+                    headingSize="feed"
                   />
                 </div>
               </div>

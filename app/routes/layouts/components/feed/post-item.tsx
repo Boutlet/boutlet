@@ -184,6 +184,7 @@ export default function PostItem({
               clampTableMaxHeight={200}
               clampCodeMaxHeight={240}
               paidPreviewClassName="hidden"
+              headingSize="feed"
             />
           )}
         </div>

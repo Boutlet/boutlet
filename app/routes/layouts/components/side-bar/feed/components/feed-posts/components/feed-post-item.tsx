@@ -185,6 +185,7 @@ export default function FeedPostItem({
               clampCodeMaxHeight={240}
               userPostsType="none"
               paidPreviewClassName="hidden"
+              headingSize="feed"
             />
           )}
         </div>

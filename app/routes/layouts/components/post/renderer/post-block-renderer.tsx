@@ -33,6 +33,7 @@ export function PostBlockRenderer({
   i18nLocale,
   userPostsType = 'link',
   isFirstDocumentBlock = false,
+  headingSize = 'normal',
 }: PostBlockRendererProps) {
   const resolvePlain = (key: string) =>
     i18nLocale && i18nByBlockId
@@ -58,6 +59,7 @@ export function PostBlockRenderer({
           plainText={resolvePlain('content')}
           userPostsType={userPostsType}
           isFirstDocumentBlock={isFirstDocumentBlock}
+          size={headingSize}
         />
       );
 

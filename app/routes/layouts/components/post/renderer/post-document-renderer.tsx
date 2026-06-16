@@ -56,6 +56,7 @@ export default function PostDocumentRenderer({
   clampLoadingPulse = false,
   showExpand = true,
   userPostsType = 'link',
+  headingSize = 'normal',
   className,
   paidPreviewClassName,
 }: PostDocumentRendererProps) {
@@ -251,6 +252,7 @@ export default function PostDocumentRenderer({
             i18nLocale={i18nLocale}
             userPostsType={userPostsType}
             isFirstDocumentBlock={isFirstDocumentBlock}
+            headingSize={headingSize}
           />
         </div>
       );
@@ -277,6 +279,7 @@ export default function PostDocumentRenderer({
         i18nLocale={i18nLocale}
         userPostsType={userPostsType}
         isFirstDocumentBlock={isFirstDocumentBlock}
+        headingSize={headingSize}
       />
     );
   };
@@ -383,6 +386,7 @@ export default function PostDocumentRenderer({
                       i18nByBlockId={i18nByBlockId}
                       i18nLocale={i18nLocale}
                       userPostsType={userPostsType}
+                      headingSize={headingSize}
                     />
                   </div>
                 );
@@ -430,6 +434,7 @@ export default function PostDocumentRenderer({
                           i18nByBlockId={i18nByBlockId}
                           i18nLocale={i18nLocale}
                           userPostsType={userPostsType}
+                          headingSize={headingSize}
                         />
                       </div>
                     ))}

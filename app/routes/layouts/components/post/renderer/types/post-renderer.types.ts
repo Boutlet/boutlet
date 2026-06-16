@@ -99,6 +99,7 @@ export interface PostBlockRendererProps {
   i18nLocale?: PostI18nLocale | null;
   userPostsType?: 'link' | 'sheet' | 'none';
   isFirstDocumentBlock?: boolean;
+  headingSize?: 'normal' | 'feed';
 }
 
 export interface PostDocumentRendererProps {
@@ -123,6 +124,7 @@ export interface PostDocumentRendererProps {
   userPostsType?: 'link' | 'sheet' | 'none';
   className?: string;
   paidPreviewClassName?: string;
+  headingSize?: 'normal' | 'feed';
 }
 
 export interface InlineRendererProps {

@@ -159,6 +159,7 @@ export default function PinnedPostItem({
             clampTableMaxHeight={110}
             clampCodeMaxHeight={110}
             paidPreviewClassName="hidden"
+            headingSize="feed"
           />
         </div>
       </div>

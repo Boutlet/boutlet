@@ -12,12 +12,14 @@ export function PostHeadingBlock({
   plainText,
   userPostsType = 'link',
   isFirstDocumentBlock = false,
+  size = 'normal',
 }: {
   block: HeadingBlock;
   className?: string;
   plainText?: string | null;
   userPostsType?: 'link' | 'sheet' | 'none';
   isFirstDocumentBlock?: boolean;
+  size?: 'normal' | 'feed';
 }) {
   const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
 
@@ -29,6 +31,17 @@ export function PostHeadingBlock({
     5: 'text-base font-semibold leading-normal text-foreground/95',
     6: 'text-sm font-semibold leading-normal text-foreground/95',
   };
+
+  const feedSizeClassMap: Record<HeadingBlock['level'], string> = {
+    1: 'text-[21px] font-bold tracking-tight leading-normal text-foreground/95',
+    2: 'text-[19px] font-bold tracking-tight leading-normal text-foreground/95',
+    3: 'text-[18px] font-semibold tracking-tight leading-normal text-foreground/95',
+    4: 'text-[16px] font-semibold tracking-tight leading-normal text-foreground/95',
+    5: 'text-[15px] font-semibold leading-normal text-foreground/95',
+    6: 'text-[14px] font-semibold leading-normal text-foreground/95',
+  };
+
+  const sizeClass = size === 'feed' ? feedSizeClassMap : sizeClassMap;
 
   const marginTopClassMap: Record<HeadingBlock['level'], string> = {
     1: 'mt-6 mb-2.5',
@@ -43,7 +56,7 @@ export function PostHeadingBlock({
     <Tag
       id={block.anchorId || block.id}
       className={cn(
-        sizeClassMap[block.level],
+        sizeClass[block.level],
         isFirstDocumentBlock ? 'mt-0' : marginTopClassMap[block.level],
         getTextAlignClass(block.props),
         className,
