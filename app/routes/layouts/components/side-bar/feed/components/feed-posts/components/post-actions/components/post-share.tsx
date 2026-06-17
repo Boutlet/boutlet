@@ -73,7 +73,7 @@ export default function PostShare({ post, size = 'sm' }: Props) {
             e.stopPropagation();
             e.preventDefault();
             const { protocol, host } = window.location;
-            copy(`${protocol}//${host}/posts/${post.id}.md`);
+            copy(`${protocol}//${host}/md/posts/${post.id}`);
           }}
         >
           <FaMarkdown />
