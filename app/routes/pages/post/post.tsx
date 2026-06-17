@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import { IoArrowBackOutline } from 'react-icons/io5';
-import { type LoaderFunctionArgs, useNavigate } from 'react-router';
+import { type LoaderFunctionArgs, useNavigate, useRouteLoaderData } from 'react-router';
 
 import { postPageLoader } from '~/.server/controllers/home/home.controller';
 import type { ChannelPreview, SafeComment } from '~/common/types/data.types';
@@ -43,7 +43,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
 export default function PostPage() {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const { post } = useFeedStore();
+  const { postDetails } = useRouteLoaderData('routes/layouts/feed');
+  const { post } = postDetails;
 
   const navigate = useNavigate();
   const handleBack = () => {
@@ -83,7 +84,7 @@ export default function PostPage() {
     const el = useRootScrollStore.getState().getRootEl();
     if (!el) return;
     scrollToTopInstant(el);
-  }, [post?.id]);
+  }, [post.id]);
 
   // 댓글 작성 클릭 핸들러
   const handleCommentClick = () => {
@@ -129,7 +130,7 @@ export default function PostPage() {
     if (aEl) observer.observe(aEl);
     if (bEl) observer.observe(bEl);
     return () => observer.disconnect();
-  }, [post?.id]);
+  }, [post.id]);
 
   // A/B 둘 다 안 보이면 강제 노출 상태 해제
   useEffect(() => {
@@ -175,7 +176,6 @@ export default function PostPage() {
     };
   }, []);
 
-  if (!post) return null;
   return (
     <div className="flex w-full justify-center">
       <div
