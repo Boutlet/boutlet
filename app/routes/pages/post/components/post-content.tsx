@@ -71,7 +71,6 @@ export default function PostContent({
     | AvatarRenderCache
     | undefined;
 
-  if (!post) return null;
   return (
     <article className={cn(`w-full`, padding?.pr, className)}>
       <div
