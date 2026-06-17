@@ -40,6 +40,10 @@ export const PROTECTED_RESOURCE_TTL_SEC = 900; // 15분
 // * 채널 슬러그
 export const CRYPTO_RESEARCH_SLUG = 'crypto-research';
 export const CRYPTO_NEWS_SLUG = 'crypto-news';
+export const BUG_BOUNTY_SLUG = 'bug-bounty';
 
 // * Feed 메인 밴 채널 슬러그
-export const FEED_MAIN_BANNED_CHANNEL_SLUGS: string[] = [CRYPTO_RESEARCH_SLUG] as const;
+export const FEED_MAIN_BANNED_CHANNEL_SLUGS: string[] = [
+  CRYPTO_RESEARCH_SLUG,
+  BUG_BOUNTY_SLUG,
+] as const;
