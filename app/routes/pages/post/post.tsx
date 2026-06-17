@@ -29,10 +29,11 @@ import PostChannel from '~/routes/layouts/components/side-bar/feed/components/fe
 import PostMore from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-more';
 import PostComments from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-comments';
 import PostWriteComment from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-write-comment';
-import PostDetailsContent from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-details/post-details-content';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+
+import PostContent from './components/post-content';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return postPageLoader(args);
@@ -236,7 +237,7 @@ export default function PostPage() {
         </div>
 
         {/* 포스트 내용 */}
-        <PostDetailsContent padding={padding} />
+        <PostContent padding={padding} />
 
         {/* A앵커 */}
         <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>
