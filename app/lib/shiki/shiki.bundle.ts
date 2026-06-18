@@ -25,7 +25,34 @@ type BundledLanguage =
   | 'shell'
   | 'zsh'
   | 'css'
-  | 'html';
+  | 'html'
+  | 'markdown'
+  | 'md'
+  | 'cpp'
+  | 'c++'
+  | 'csharp'
+  | 'c#'
+  | 'cs'
+  | 'csv'
+  | 'dart'
+  | 'docker'
+  | 'dockerfile'
+  | 'java'
+  | 'kotlin'
+  | 'kt'
+  | 'kts'
+  | 'php'
+  | 'prisma'
+  | 'python'
+  | 'py'
+  | 'rust'
+  | 'rs'
+  | 'solidity'
+  | 'sql'
+  | 'swift'
+  | 'xml'
+  | 'yaml'
+  | 'yml';
 type BundledTheme = 'one-light' | 'tokyo-night';
 type Highlighter = HighlighterGeneric<BundledLanguage, BundledTheme>;
 
@@ -48,6 +75,33 @@ const bundledLanguages = {
   zsh: () => import('@shikijs/langs-precompiled/shellscript'),
   css: () => import('@shikijs/langs-precompiled/css'),
   html: () => import('@shikijs/langs-precompiled/html'),
+  markdown: () => import('@shikijs/langs-precompiled/markdown'),
+  md: () => import('@shikijs/langs-precompiled/markdown'),
+  cpp: () => import('@shikijs/langs-precompiled/cpp'),
+  'c++': () => import('@shikijs/langs-precompiled/cpp'),
+  csharp: () => import('@shikijs/langs-precompiled/csharp'),
+  'c#': () => import('@shikijs/langs-precompiled/csharp'),
+  cs: () => import('@shikijs/langs-precompiled/csharp'),
+  csv: () => import('@shikijs/langs-precompiled/csv'),
+  dart: () => import('@shikijs/langs-precompiled/dart'),
+  docker: () => import('@shikijs/langs-precompiled/docker'),
+  dockerfile: () => import('@shikijs/langs-precompiled/docker'),
+  java: () => import('@shikijs/langs-precompiled/java'),
+  kotlin: () => import('@shikijs/langs-precompiled/kotlin'),
+  kt: () => import('@shikijs/langs-precompiled/kotlin'),
+  kts: () => import('@shikijs/langs-precompiled/kotlin'),
+  php: () => import('@shikijs/langs-precompiled/php'),
+  prisma: () => import('@shikijs/langs-precompiled/prisma'),
+  python: () => import('@shikijs/langs-precompiled/python'),
+  py: () => import('@shikijs/langs-precompiled/python'),
+  rust: () => import('@shikijs/langs-precompiled/rust'),
+  rs: () => import('@shikijs/langs-precompiled/rust'),
+  solidity: () => import('@shikijs/langs-precompiled/solidity'),
+  sql: () => import('@shikijs/langs-precompiled/sql'),
+  swift: () => import('@shikijs/langs-precompiled/swift'),
+  xml: () => import('@shikijs/langs-precompiled/xml'),
+  yaml: () => import('@shikijs/langs-precompiled/yaml'),
+  yml: () => import('@shikijs/langs-precompiled/yaml'),
 } as Record<BundledLanguage, DynamicImportLanguageRegistration>;
 
 const bundledThemes = {
