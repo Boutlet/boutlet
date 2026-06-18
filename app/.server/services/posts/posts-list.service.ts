@@ -16,6 +16,10 @@ import { DAY, OrderBy } from '~/common/constants';
 
 import { channelPreviewSelect } from '../channels/channels.service';
 import { userPreviewSelect } from '../users/user.service';
+import {
+  buildAccessiblePostPaywallWhereInput,
+  buildLockedPostPaywallWhereInput,
+} from './utils/build-accessible-post-paywall-filter';
 import { buildChannelPostAccessFilter } from './utils/build-channel-post-access-filter';
 import {
   buildMergedCodeHtmlsByDocuments,
@@ -23,13 +27,18 @@ import {
 } from './utils/build-code-htmls';
 import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
 import {
-  buildLockedPaywallsByPostId,
+  buildLockedPaywallsByPostIdFromPaywalls,
   buildPaywallsByPostId,
-  collectDisplayFileIdsFromPosts,
+  collectAllAccessibleFileIdsFromPosts,
+  collectLockedThumbnailFileIdsFromPaywalls,
   filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPosts } from './utils/collect-link-preview-ids';
+import {
+  lockedPostPaywallSelect,
+  postPaywallOptionSelect,
+} from './utils/post-paywall-select';
 
 export const postPreviewSelect = {
   id: true,
@@ -279,11 +288,7 @@ export const searchPostsList = async ({
     },
     document: true,
     paywalls: {
-      where: {
-        status: {
-          not: 'DELETED',
-        },
-      },
+      where: buildAccessiblePostPaywallWhereInput({ userId }),
       orderBy: [{ createdAt: 'asc' }],
       select: {
         id: true,
@@ -338,23 +343,7 @@ export const searchPostsList = async ({
           : false,
         options: {
           orderBy: [{ createdAt: 'asc' }],
-          select: {
-            id: true,
-            paywallId: true,
-            label: true,
-            network: true,
-            caip: true,
-            chainId: true,
-            tokenSymbol: true,
-            tokenAddress: true,
-            tokenDecimals: true,
-            priceDisplay: true,
-            priceAtomic: true,
-            payTo: true,
-            settlementMethod: true,
-            isActive: true,
-            isDefault: true,
-          },
+          select: postPaywallOptionSelect,
         },
       },
     },
@@ -454,10 +443,17 @@ export const searchPostsList = async ({
   }
 
   const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId);
-  const fileIds = collectDisplayFileIdsFromPosts({
-    originalPosts: result.items as any,
-    accessiblePosts: filteredItems as any,
-  });
+  const postIds = filteredItems.map((post) => post.id);
+  const lockedPaywalls = postIds.length
+    ? await prisma.postPaywall.findMany({
+        where: buildLockedPostPaywallWhereInput({ userId, postIds }),
+        orderBy: [{ createdAt: 'asc' }],
+        select: lockedPostPaywallSelect,
+      })
+    : [];
+  const accessibleFileIds = collectAllAccessibleFileIdsFromPosts(filteredItems as any);
+  const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
+  const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
   const filesById = await buildSignedFilesById(fileIds, 120);
   const linkPreviewIds = collectDisplayLinkPreviewIdsFromPosts({
     accessiblePosts: filteredItems as any,
@@ -481,10 +477,9 @@ export const searchPostsList = async ({
   const codeHtmlsByPostId = Object.fromEntries(codeHtmlEntries);
 
   const paywallsByPostId = buildPaywallsByPostId(filteredItems as any);
-  const lockedPaywallsByPostId = buildLockedPaywallsByPostId({
-    originalPosts: result.items as any,
-    accessiblePosts: filteredItems as any,
-  });
+  const lockedPaywallsByPostId = buildLockedPaywallsByPostIdFromPaywalls(
+    lockedPaywalls as any,
+  );
 
   return {
     ...result,

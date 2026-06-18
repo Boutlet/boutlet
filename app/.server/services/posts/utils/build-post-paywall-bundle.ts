@@ -297,6 +297,22 @@ export function buildLockedPaywallsByPostId(params: {
   );
 }
 
+export function buildLockedPaywallsByPostIdFromPaywalls(
+  paywalls: Array<NonNullable<PostWithPaywalls['paywalls']>[number]>,
+): Record<string, Record<string, LockedPaywall>> {
+  const lockedPaywallsByPostId: Record<string, Record<string, LockedPaywall>> = {};
+
+  for (const paywall of paywalls) {
+    if (!lockedPaywallsByPostId[paywall.postId]) {
+      lockedPaywallsByPostId[paywall.postId] = {};
+    }
+
+    lockedPaywallsByPostId[paywall.postId][paywall.key] = toLockedPaywall(paywall);
+  }
+
+  return lockedPaywallsByPostId;
+}
+
 export function collectAllFileIdsFromPost(post: PostWithPaywalls): string[] {
   const ids = new Set<string>();
 
@@ -352,6 +368,20 @@ export function collectLockedThumbnailFileIdsFromPost(params: {
 
   for (const paywall of originalPost.paywalls) {
     if (accessibleKeys.has(paywall.key)) continue;
+    if (paywall.thumbnailFileId) {
+      ids.add(paywall.thumbnailFileId);
+    }
+  }
+
+  return [...ids];
+}
+
+export function collectLockedThumbnailFileIdsFromPaywalls(
+  paywalls: Array<{ thumbnailFileId?: string | null }>,
+): string[] {
+  const ids = new Set<string>();
+
+  for (const paywall of paywalls) {
     if (paywall.thumbnailFileId) {
       ids.add(paywall.thumbnailFileId);
     }

@@ -4,6 +4,10 @@ import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException } from '~/.server/lib/exceptions';
 
 import {
+  buildAccessiblePostPaywallWhereInput,
+  buildLockedPostPaywallWhereInput,
+} from './utils/build-accessible-post-paywall-filter';
+import {
   canAccessRestrictedChannelPost,
   isPubliclyAccessibleChannelPost,
 } from './utils/build-channel-post-access-filter';
@@ -13,13 +17,18 @@ import {
 } from './utils/build-code-htmls';
 import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
 import {
-  buildLockedPaywallsByKey,
+  buildLockedPaywallsByPostIdFromPaywalls,
   buildPaywallsByKey,
-  collectDisplayFileIdsFromPost,
+  collectAllAccessibleFileIdsFromPost,
+  collectLockedThumbnailFileIdsFromPaywalls,
   filterAccessiblePaywallsForPost,
 } from './utils/build-post-paywall-bundle';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPost } from './utils/collect-link-preview-ids';
+import {
+  lockedPostPaywallSelect,
+  postPaywallOptionSelect,
+} from './utils/post-paywall-select';
 
 interface FindPostDetailsArgs {
   postId: string;
@@ -70,11 +79,7 @@ export const findPostDetails = async ({
       },
       document: true,
       paywalls: {
-        where: {
-          status: {
-            not: 'DELETED',
-          },
-        },
+        where: buildAccessiblePostPaywallWhereInput({ userId }),
         orderBy: [{ createdAt: 'asc' }],
         select: {
           id: true,
@@ -129,23 +134,7 @@ export const findPostDetails = async ({
             : false,
           options: {
             orderBy: [{ createdAt: 'asc' }],
-            select: {
-              id: true,
-              paywallId: true,
-              label: true,
-              network: true,
-              caip: true,
-              chainId: true,
-              tokenSymbol: true,
-              tokenAddress: true,
-              tokenDecimals: true,
-              priceDisplay: true,
-              priceAtomic: true,
-              payTo: true,
-              settlementMethod: true,
-              isActive: true,
-              isDefault: true,
-            },
+            select: postPaywallOptionSelect,
           },
         },
       },
@@ -198,11 +187,15 @@ export const findPostDetails = async ({
   }
 
   const filteredPost = filterAccessiblePaywallsForPost(post as any, userId);
-
-  const fileIds = collectDisplayFileIdsFromPost({
-    originalPost: post as any,
-    accessiblePost: filteredPost as any,
+  const lockedPaywalls = await prisma.postPaywall.findMany({
+    where: buildLockedPostPaywallWhereInput({ userId, postIds: [postId] }),
+    orderBy: [{ createdAt: 'asc' }],
+    select: lockedPostPaywallSelect,
   });
+
+  const accessibleFileIds = collectAllAccessibleFileIdsFromPost(filteredPost as any);
+  const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
+  const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
   const filesById = await buildSignedFilesById(fileIds, 120);
   const linkPreviewIds = collectDisplayLinkPreviewIdsFromPost({
     accessiblePost: filteredPost as any,
@@ -218,15 +211,11 @@ export const findPostDetails = async ({
     theme,
   );
   const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};
-  const lockedPaywallsByKey = filteredPost
-    ? buildLockedPaywallsByKey({
-        originalPost: post as any,
-        accessiblePost: filteredPost as any,
-      })
-    : {};
+  const lockedPaywallsByKey =
+    buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
 
   return {
-    post,
+    post: filteredPost,
     filesById,
     linkPreviewsById,
     codeHtmlsById,
