@@ -72,7 +72,7 @@ export default function PostContent({
     | undefined;
 
   return (
-    <article className={cn(`w-full`, padding?.pr, className)}>
+    <article data-post-content className={cn(`w-full`, padding?.pr, className)}>
       <div
         className={cn(
           'mt-2 flex w-full items-start justify-between gap-4 @md:mt-3',
