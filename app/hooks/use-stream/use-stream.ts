@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
-import { CRYPTO_NEWS_SLUG, CRYPTO_RESEARCH_SLUG } from '~/common/channel';
+import { CRYPTO_NEWS_SLUG } from '~/common/channel';
+import { FEED_MAIN_BANNED_CHANNEL_SLUGS } from '~/common/config';
 import { StreamTopic } from '~/common/stream-topics';
 import type { SseHubData } from '~/common/types';
 import type {
@@ -149,7 +150,7 @@ export default function useStream() {
 
               if (
                 (sidebarFeedPreserve || mainFeedPreserve) &&
-                created.channel?.slug !== CRYPTO_RESEARCH_SLUG
+                FEED_MAIN_BANNED_CHANNEL_SLUGS.indexOf(created.channel?.slug ?? '') === -1
               ) {
                 next.addNewPostsCount(1);
               }
