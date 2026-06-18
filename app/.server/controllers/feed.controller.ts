@@ -21,7 +21,7 @@ import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
-  const { postId, channelSlug } = params;
+  const { postId, channelSlug, handle } = params;
   const { post, news } = parseSearchParams<{
     post?: string;
     news?: string;
@@ -38,7 +38,12 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
     localize(request, 'channel'),
     userId ? findChannelsByJoinedMember(userId) : null,
     postId || post
-      ? findPostDetails({ postId: postId || post, userId, theme })
+      ? findPostDetails({
+          postId: postId || post,
+          userId,
+          authorSlug: handle?.replace('@', ''),
+          theme,
+        })
       : (null as ReturnType<typeof findPostDetails>),
     news ? fetchNews(news) : (null as ReturnType<typeof fetchNews>),
     channelSlug ? findChannelBySlug(channelSlug, userId) : null,

@@ -1,7 +1,7 @@
 import { ChannelStatus, PostStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
-import { ForbiddenException } from '~/.server/lib/exceptions';
+import { ForbiddenException, NotFoundException } from '~/.server/lib/exceptions';
 
 import {
   buildAccessiblePostPaywallWhereInput,
@@ -33,12 +33,14 @@ import {
 interface FindPostDetailsArgs {
   postId: string;
   userId?: string;
+  authorSlug?: string;
   theme?: 'light' | 'dark';
 }
 
 export const findPostDetails = async ({
   postId,
   userId,
+  authorSlug,
   theme = 'dark',
 }: FindPostDetailsArgs) => {
   const post = await prisma.post.findUnique({
@@ -213,6 +215,10 @@ export const findPostDetails = async ({
   const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};
   const lockedPaywallsByKey =
     buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
+
+  if (authorSlug && post?.author?.handle !== authorSlug) {
+    throw new NotFoundException('Post not found');
+  }
 
   return {
     post: filteredPost,
