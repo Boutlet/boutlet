@@ -188,7 +188,7 @@
     font-weight: 600;
   }
 
-  & code {
+  & code:not([data-content-type='codeBlock'] code) {
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 14.5px;
     font-weight: 500;
@@ -250,6 +250,15 @@
 
     & select {
       color: var(--color-foreground) !important;
+    }
+
+    & code {
+      color: inherit;
+      background-color: transparent;
+      padding: 0;
+      border-radius: 0;
+      font-weight: normal;
+      caret-color: var(--color-foreground);
     }
 
     & span {
