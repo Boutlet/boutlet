@@ -56,7 +56,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 
   if (postDetails?.post) {
     const { post } = postDetails;
-    const description = post.contentText ? normalizeMetaText(post.contentText) : '';
+    const description = post.previewText ? normalizeMetaText(post.previewText) : '';
     const title = post.title
       ? normalizeMetaText(post.title).substring(0, 60)
       : `${post.author.displayName}: ${description.substring(0, 60)}`;
