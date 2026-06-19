@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
-import { Link, useRouteLoaderData } from 'react-router';
+import { Link } from 'react-router';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
@@ -17,6 +17,7 @@ import type {
   RenderFilesById,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import PostMore from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-more';
+import usePostContentData from '~/routes/pages/post/hooks/use-post-content-data';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 interface Props {
@@ -38,9 +39,8 @@ export default function PostContent({
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const { openUserPostsSheet } = useSideBarStore();
-  const { postDetails } = useRouteLoaderData('routes/layouts/feed');
   const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
-    postDetails;
+    usePostContentData();
 
   // 이미지 풀스크린
   const [fullscreen, setFullscreen] = useState(false);

@@ -84,12 +84,10 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
     })
       .then((data) => {
         store.addFilesById(data.filesById);
-        store.addCodeHtmlsByPostId({ [lockedPaywall.postId]: data.codeHtmlsById });
+        store.addPaywallsByKey(data.paywallsByKey);
         store.addPaywallsByPostId({ [lockedPaywall.postId]: data.paywallsByKey });
-        if (store.post?.id === lockedPaywall.postId) {
-          store.addCodeHtmlsById(data.codeHtmlsById);
-          store.setPaywallsByKey(data.paywallsByKey);
-        }
+        store.addCodeHtmlsById(data.codeHtmlsById);
+        store.addCodeHtmlsByPostId({ [lockedPaywall.postId]: data.codeHtmlsById });
       })
       .catch(() => {
         setTab('options');
