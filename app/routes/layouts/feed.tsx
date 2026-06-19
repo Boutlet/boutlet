@@ -82,6 +82,10 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
         content: canonicalUrl,
       },
       {
+        property: 'og:title',
+        content: title,
+      },
+      {
         property: 'og:description',
         content: description,
       },
