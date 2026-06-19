@@ -24,7 +24,7 @@ import {
   buildDefaultJsonLd,
   buildSocialMediaPostingJsonLd,
 } from '~/lib/seo/json-ld';
-import { cn, normalizeMetaText } from '~/lib/utils';
+import { cn, getPostPath, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
@@ -65,11 +65,21 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
     else if (lang === 'en') lang = 'en-us';
     else if (lang === 'ja') lang = 'ja-jp';
     else lang = 'en-us';
+    const canonicalUrl = `https://www.boutlet.io${getPostPath(post)}`;
     return [
       { title },
       {
         name: 'description',
         content: description,
+      },
+      {
+        tagName: 'link',
+        rel: 'canonical',
+        href: canonicalUrl,
+      },
+      {
+        property: 'og:url',
+        content: canonicalUrl,
       },
       {
         property: 'og:description',

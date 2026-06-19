@@ -90,6 +90,7 @@ export function buildChannelMetaTags({
   return [
     { title },
     { name: 'description', content: description },
+    { tagName: 'link', rel: 'canonical', href: channelUrl },
     { property: 'og:title', content: title },
     { property: 'og:description', content: description },
     { property: 'og:image', content: imageUrl },

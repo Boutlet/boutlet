@@ -13,7 +13,7 @@ import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useStream from '~/hooks/use-stream/use-stream';
 import { buildDefaultJsonLd } from '~/lib/seo/json-ld';
-import { cn } from '~/lib/utils';
+import { cn, getPostPath } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
@@ -35,7 +35,17 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
   const { postDetails } = data;
   if (!postDetails || !postDetails.post) return [];
   const { post } = postDetails;
+  const canonicalUrl = `https://www.boutlet.io${getPostPath(post)}`;
   return [
+    {
+      tagName: 'link',
+      rel: 'canonical',
+      href: canonicalUrl,
+    },
+    {
+      property: 'og:url',
+      content: canonicalUrl,
+    },
     {
       property: 'og:title',
       content: post.title || post.previewText?.substring(0, 60).trim() || '',
