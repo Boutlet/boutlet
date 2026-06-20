@@ -14,6 +14,7 @@ import type {
   PostPaywall,
   ReactionKind,
   UserKind,
+  UserRole,
 } from '@prisma/client';
 
 import type { NotificationTemplateKey } from '../notification-template-keys';
@@ -38,6 +39,17 @@ export type FileOnlyCache = {
 export type UserPreview = {
   id: string;
   kind: UserKind;
+  email: string;
+  displayName: string;
+  handle: string;
+  bio: string | null;
+  currentAvatar: AvatarOnlyCache | null;
+};
+
+export type UserSessionData = {
+  id: string;
+  kind: UserKind;
+  role: UserRole;
   email: string;
   displayName: string;
   handle: string;

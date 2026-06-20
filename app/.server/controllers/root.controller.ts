@@ -12,7 +12,7 @@ import {
 import { getAllExchangeRates } from '../services/exchanges/tickers.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 import { loadSidebar } from '../services/sidebar/load-side-bar.service';
-import { getUserPreview } from '../services/users/user.service';
+import { getUserSessionData } from '../services/users/user.service';
 
 export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
   // rootInit
@@ -47,7 +47,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     currencyCookie(request),
     cryptoTickerCookie(request),
     loadSidebar(request),
-    getUserPreview(request),
+    getUserSessionData(request),
     getAllExchangeRates(),
     rootInitPromises,
   ]);
