@@ -95,7 +95,7 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
   }, 300);
 
   const existThumbnail = Boolean(
-    lockedPaywall.thumbnailFileId && filesById[lockedPaywall.thumbnailFileId],
+    lockedPaywall?.thumbnailFileId && filesById?.[lockedPaywall.thumbnailFileId],
   );
 
   // ? Debug

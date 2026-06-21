@@ -22,7 +22,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
   const { t } = useRootLoaderData();
   const [currency] = useCurrency();
 
-  const preview = lockedPaywall.preview;
+  const preview = lockedPaywall?.preview;
   const totalTextLength = preview?.totalTextLength ?? 0;
 
   // 메인 이미지 배경 처리
@@ -52,9 +52,10 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
 
   // 기본 결제 옵션
   const defaultOption =
-    lockedPaywall.options.find((option) => option.isDefault) ?? lockedPaywall.options[0];
+    lockedPaywall?.options.find((option) => option.isDefault) ??
+    lockedPaywall?.options[0];
   const maxDecimals =
-    Number(defaultOption.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
+    Number(defaultOption?.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
 
   // 사파리 여부
   const isSafari = isSafariBrowser();
@@ -103,22 +104,22 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
       <div className="absolute top-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3.5 text-xs text-foreground/60 @lg:px-4.5">
         <div className="z-1">
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
-            {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
+            {lockedPaywall?.title || t.sideBar.feed.paywall.paywalledContent}
           </h2>
           <div className="mt-0.5 flex flex-col items-baseline gap-0.5">
             <div className="flex items-baseline gap-0.75">
               <h3 className="text-[15px] font-medium text-foreground/75">
-                {toComma(defaultOption.priceDisplay)}
+                {toComma(defaultOption?.priceDisplay ?? 0)}
               </h3>
               <h4 className="text-[13px] font-medium text-foreground/75">
-                {defaultOption.tokenSymbol}
+                {defaultOption?.tokenSymbol ?? ''}
               </h4>
               {currency !== Currency.USD && (
                 <p className="ml-0.75 text-[11px] text-muted-foreground/85">
                   (
                   <FiatDecimalsValue
-                    value={Number(defaultOption.priceDisplay)}
-                    quote={defaultOption.tokenSymbol}
+                    value={Number(defaultOption?.priceDisplay ?? 0)}
+                    quote={defaultOption?.tokenSymbol ?? ''}
                     className="px-px text-sm text-muted-foreground/85"
                     symbolClassName="text-[11px]"
                     valueClassName="text-[13px]"
@@ -147,7 +148,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
         </div>
       </div>
 
-      {lockedPaywall.description && (
+      {lockedPaywall?.description && (
         <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
           <p className="line-clamp-2">{lockedPaywall.description}</p>
         </div>
