@@ -41,7 +41,8 @@ export default function useSideBar(initialTab?: SideBarTab | null) {
   }, []);
 
   const tab = useMemo(() => {
-    return store.position !== null ? store.tab : (initialTab ?? sideBar.tab);
+    if (!initialized.current) return initialTab;
+    return store.position !== null ? store.tab : sideBar.tab;
   }, [store.position, store.tab]);
 
   const width = useMemo(() => {
