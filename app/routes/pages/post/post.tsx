@@ -156,19 +156,21 @@ export default function PostPage() {
     };
   }, []);
 
-  // ? 모바일일 경우 사이드바 피드탭 열기
+  // ? 모바일일 경우 사이드바 피드탭 열기 (URL 진입 시 1회만 sync, 이후 sidebar navigation 존중)
   const isDesktop = useDesktopQuery();
   const { setPost } = useFeedStore();
   const { tab, handleTabChange } = useSideBarStore();
+  const syncedSidebarPostIdRef = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!isDesktop && post) {
-      setPost(post);
-      if (tab !== SideBarTab.FEED) {
-        handleTabChange(SideBarTab.FEED, true);
-      }
+    if (isDesktop || !post) return;
+    if (syncedSidebarPostIdRef.current === post.id) return;
+    syncedSidebarPostIdRef.current = post.id;
+    setPost(post);
+    if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDesktop, post]);
+  }, [isDesktop, post.id]);
 
   // 페이지 벗어날 때 스크롤 복원 요청
   useEffect(() => {

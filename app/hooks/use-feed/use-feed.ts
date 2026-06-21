@@ -74,8 +74,11 @@ export default function useFeed() {
   // * 포스트 상세 초기값 설정
   const prevPostId = useRef<string | null>(null);
   useEffect(() => {
-    if (postDetails && prevPostId.current !== postDetails.post?.id) {
-      prevPostId.current = postDetails.post?.id;
+    if (postDetails?.post) {
+      if (prevPostId.current === postDetails.post.id) return;
+      const currentPost = useFeedStore.getState().post;
+      if (currentPost != null && currentPost.id !== postDetails.post.id) return;
+      prevPostId.current = postDetails.post.id;
       store.setPost(postDetails.post as any as SafePost);
       store.addFilesById((postDetails.filesById as RenderFilesById) || {});
       store.setCodeHtmlsById(postDetails.codeHtmlsById || {});
@@ -83,12 +86,13 @@ export default function useFeed() {
       store.setLockedPaywallsByKey(
         (postDetails.lockedPaywallsByKey as RenderLockedPaywallsByKey) || {},
       );
+      return;
     }
     if (!postDetails) {
       prevPostId.current = null;
       store.setPost(null);
     }
-  }, [postDetails]);
+  }, [postDetails?.post?.id]);
 
   // 초기화시 ref도 초기화
   const hydrationKey = useFeedStore((s) => s.hydrationKey);
