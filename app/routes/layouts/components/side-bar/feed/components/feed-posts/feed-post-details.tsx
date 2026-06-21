@@ -7,9 +7,15 @@ import {
   useState,
 } from 'react';
 
-import type { SafeComment } from '~/common/types/data.types';
+import type { SafeComment, SafePost } from '~/common/types/data.types';
 import { useMobileQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
+import type {
+  RenderCodeHtmlsById,
+  RenderFilesById,
+  RenderLockedPaywallsByKey,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import PostActions from './components/post-actions/post-actions';
@@ -18,12 +24,25 @@ import PostWriteComment from './components/post-comments/post-write-comment';
 import PostDetailsContent from './components/post-details/post-details-content';
 
 interface Props {
+  post: SafePost;
+  filesById: RenderFilesById;
+  codeHtmlsById: RenderCodeHtmlsById;
+  paywallsByKey: RenderPaywallsByKey;
+  lockedPaywallsByKey: RenderLockedPaywallsByKey;
   scrollRef: React.RefObject<HTMLDivElement>;
   className?: string;
 }
 
-export default function FeedPostDetails({ scrollRef, className }: Props) {
-  const { post, requestRestoreListScroll } = useFeedStore();
+export default function FeedPostDetails({
+  post,
+  filesById,
+  codeHtmlsById,
+  paywallsByKey,
+  lockedPaywallsByKey,
+  scrollRef,
+  className,
+}: Props) {
+  const { requestRestoreListScroll } = useFeedStore();
 
   // 댓글
   const [replyTo, setReplyTo] = useState<SafeComment | null>(null); // 답글 대상 댓글 (대댓글 작성 시)
@@ -131,7 +150,15 @@ export default function FeedPostDetails({ scrollRef, className }: Props) {
       )}
     >
       {/* 포스트 내용 */}
-      <PostDetailsContent padding={padding} userPostsType="sheet" />
+      <PostDetailsContent
+        post={post}
+        filesById={filesById}
+        codeHtmlsById={codeHtmlsById}
+        paywallsByKey={paywallsByKey}
+        lockedPaywallsByKey={lockedPaywallsByKey}
+        padding={padding}
+        userPostsType="sheet"
+      />
 
       {/* A앵커 */}
       <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>

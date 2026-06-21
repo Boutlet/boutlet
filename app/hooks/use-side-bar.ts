@@ -10,7 +10,7 @@ import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 import { useDesktopQuery } from './use-media-query';
 import useRootLoaderData from './use-root-loader-data';
 
-export default function useSideBar() {
+export default function useSideBar(initialTab?: SideBarTab | null) {
   const { sideBar, feedChannels, selectedFeedChannel } = useRootLoaderData();
   const { joinedChannels: initialJoinedChannels } = useDefaultLoaderData();
   const { joinedChannels: initialFeedJoinedChannels } = useFeedLoaderData();
@@ -41,7 +41,7 @@ export default function useSideBar() {
   }, []);
 
   const tab = useMemo(() => {
-    return store.position !== null ? store.tab : sideBar.tab;
+    return store.position !== null ? store.tab : (initialTab ?? sideBar.tab);
   }, [store.position, store.tab]);
 
   const width = useMemo(() => {

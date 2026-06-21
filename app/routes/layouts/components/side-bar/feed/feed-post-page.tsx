@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { IoArrowBackOutline } from 'react-icons/io5';
 
 import { CRYPTO_RESEARCH_SLUG } from '~/common/config';
-import type { ChannelData } from '~/common/types/data.types';
+import type { ChannelData, SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
@@ -12,20 +12,40 @@ import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/rend
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import PostChannel from '../../feed/post-channel';
+import type {
+  RenderCodeHtmlsById,
+  RenderFilesById,
+  RenderLockedPaywallsByKey,
+  RenderPaywallsByKey,
+} from '../../post/renderer/types/post-renderer.types';
 import FeedHeader from './components/feed-header';
 import PostMore from './components/feed-posts/components/post-actions/post-more';
 import FeedPostDetails from './components/feed-posts/feed-post-details';
 
 interface Props {
+  post: SafePost;
+  filesById: RenderFilesById;
+  codeHtmlsById: RenderCodeHtmlsById;
+  paywallsByKey: RenderPaywallsByKey;
+  lockedPaywallsByKey: RenderLockedPaywallsByKey;
   scrollRef: React.RefObject<HTMLDivElement>;
   scrolled: boolean;
   className?: string;
 }
 
-export default function FeedPostPage({ scrollRef, scrolled, className }: Props) {
+export default function FeedPostPage({
+  post,
+  filesById,
+  codeHtmlsById,
+  paywallsByKey,
+  lockedPaywallsByKey,
+  scrollRef,
+  scrolled,
+  className,
+}: Props) {
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
-  const { post, setPost } = useFeedStore();
+  const { setPost } = useFeedStore();
   const [, setQueries] = useQueries<{ post?: string }>();
   const handleBack = () => {
     setQueries((params) => {
@@ -104,7 +124,14 @@ export default function FeedPostPage({ scrollRef, scrolled, className }: Props) 
           <PostMore post={post} variant="header" iconClassName="size-4.5" />
         </div>
       </FeedHeader>
-      <FeedPostDetails scrollRef={scrollRef} />
+      <FeedPostDetails
+        post={post}
+        filesById={filesById}
+        codeHtmlsById={codeHtmlsById}
+        paywallsByKey={paywallsByKey}
+        lockedPaywallsByKey={lockedPaywallsByKey}
+        scrollRef={scrollRef}
+      />
     </div>
   );
 }

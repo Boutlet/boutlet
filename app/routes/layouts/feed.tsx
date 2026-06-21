@@ -27,7 +27,7 @@ import {
 import { cn, getPostPath, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
 import LoginForm from './components/header/components/user-form/login-form';
@@ -160,7 +160,9 @@ export default function FeedLayout() {
     loginOpen,
     setLoginOpen,
   } = useSideMenu();
-  const { tab, toggleTabChange, bookmarkOpen, setBookmarkOpen } = useSideBar();
+  const { tab, toggleTabChange, bookmarkOpen, setBookmarkOpen } = useSideBar(
+    postDetails?.post ? SideBarTab.FEED : null,
+  );
 
   useShortcuts();
   useStream();

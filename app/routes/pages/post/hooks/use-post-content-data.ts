@@ -16,9 +16,9 @@ const EMPTY_PAYWALLS: RenderPaywallsByKey = {};
 const EMPTY_LOCKED_PAYWALLS: RenderLockedPaywallsByKey = {};
 
 export default function usePostContentData() {
-  const { postDetails } = useRouteLoaderData<typeof loader>('routes/layouts/feed');
+  const data = useRouteLoaderData<typeof loader>('routes/layouts/feed');
 
-  const postId = postDetails?.post?.id;
+  const postId = data?.postDetails?.post?.id;
 
   const storeFilesById = useFeedStore((s) => s.filesById);
   const storeCodeHtmlsByPostId = useFeedStore((s) =>
@@ -37,13 +37,22 @@ export default function usePostContentData() {
   const [initialized, setInitialized] = useState(false);
 
   return useMemo(() => {
+    if (!data || !data.postDetails)
+      return {
+        post: null,
+        filesById: {},
+        codeHtmlsById: {},
+        paywallsByKey: {},
+        lockedPaywallsByKey: {},
+      };
+    const { postDetails } = data;
     const {
       post: serverPost,
       filesById: serverFilesById,
       codeHtmlsById: serverCodeHtmlsById,
       paywallsByKey: serverPaywallsByKey,
       lockedPaywallsByKey: serverLockedPaywallsByKey,
-    } = postDetails!;
+    } = postDetails;
 
     if (!initialized) {
       startTransition(() => {
@@ -77,9 +86,10 @@ export default function usePostContentData() {
         ...storeLockedPaywallsByPostId,
       },
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     initialized,
-    postDetails,
+    data?.postDetails,
     storeFilesById,
     storeCodeHtmlsByPostId,
     storePaywallsByPostId,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { Link } from 'react-router';
 
+import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
@@ -12,13 +13,23 @@ import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
-import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
-import { useFeedStore } from '~/stores/use-feed-store';
+import type {
+  PostDocumentI18nByBlockId,
+  RenderCodeHtmlsById,
+  RenderFilesById,
+  RenderLockedPaywallsByKey,
+  RenderPaywallsByKey,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import PostMore from '../post-actions/post-more';
 
 interface Props {
+  post: SafePost;
+  filesById: RenderFilesById;
+  codeHtmlsById: RenderCodeHtmlsById;
+  paywallsByKey: RenderPaywallsByKey;
+  lockedPaywallsByKey: RenderLockedPaywallsByKey;
   padding?: {
     pl: string;
     pr: string;
@@ -29,6 +40,11 @@ interface Props {
 }
 
 export default function PostDetailsContent({
+  post,
+  filesById,
+  codeHtmlsById,
+  paywallsByKey,
+  lockedPaywallsByKey,
   padding,
   showMore = false,
   userPostsType = 'link',
@@ -37,8 +53,6 @@ export default function PostDetailsContent({
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const { openUserPostsSheet } = useSideBarStore();
-  const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
-    useFeedStore();
 
   // 이미지 풀스크린
   const [fullscreen, setFullscreen] = useState(false);
