@@ -23,7 +23,7 @@ export default function useSideBar(initialTab?: SideBarTab | null) {
     if (initialized.current) return;
     initialized.current = true;
     // 초기값 설정 (데스크탑 아닌 경우 초기 탭 종료)
-    store.handleTabChange(isDesktop ? sideBar.tab : null, false);
+    store.handleTabChange(isDesktop ? sideBar.tab : initialTab || null, false);
     store.handleWidthChange(sideBar.width, false);
     store.handlePositionChange(sideBar.position, false);
     if (feedChannels && feedChannels.length > 0) {
