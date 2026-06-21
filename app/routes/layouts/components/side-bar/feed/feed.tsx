@@ -3,7 +3,6 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { cn } from '~/lib/utils';
-import usePostContentData from '~/routes/pages/post/hooks/use-post-content-data';
 import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
 import { useFeedStore } from '~/stores/use-feed-store';
 
@@ -11,11 +10,12 @@ import type { RenderFilesById } from '../../post/renderer/types/post-renderer.ty
 import FeedNewsPage from './feed-news-page';
 import FeedPostPage from './feed-post-page';
 import FeedTabPage from './feed-tab-page';
+import useFeedSidebarPostData from './hooks/use-feed-sidebar-post-data';
 
 export default memo(function Feed() {
   const { replayKey, replay, setScrollRef } = useFeedStore();
   const { post, filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } =
-    usePostContentData();
+    useFeedSidebarPostData();
   const { newsDetails } = useCryptoNewsStore();
 
   // * 스크롤
