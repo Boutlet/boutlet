@@ -26,7 +26,7 @@ function clamp(n: number, min: number, max: number) {
 
 function resolveVideoSrc(file?: RenderFilesById[string]): string | null {
   return (
-    file?.renderCache?.videoVariants?.[VIDEO_VARIANT_LABEL]?.url ||
+    (file?.renderCache as any)?.videoVariants?.[VIDEO_VARIANT_LABEL]?.url ||
     file?.renderCache?.original?.url ||
     file?.publicUrl ||
     null
@@ -34,7 +34,7 @@ function resolveVideoSrc(file?: RenderFilesById[string]): string | null {
 }
 
 function resolveVideoMeta(file?: RenderFilesById[string]) {
-  const variant = file?.renderCache?.videoVariants?.[VIDEO_VARIANT_LABEL];
+  const variant = (file?.renderCache as any)?.videoVariants?.[VIDEO_VARIANT_LABEL];
   const original = file?.renderCache?.original;
   const preview = file?.renderCache?.preview;
   const poster = file?.renderCache?.thumbnail?.md;
@@ -303,6 +303,8 @@ export function PostVideoBlock({
             loop={block.loop}
             muted={autoPlayInViewport ? true : (block.muted ?? !!block.autoplay)}
             playsInline
+            controlsList="nodownload"
+            onContextMenu={(e) => e.preventDefault()}
             preload="metadata"
             onClick={handleVideoClick}
             onMouseEnter={revealControls}
