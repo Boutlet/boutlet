@@ -1,7 +1,10 @@
 import { type LoaderFunctionArgs } from 'react-router';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
-import { FEED_MAIN_BANNED_CHANNEL_SLUGS } from '~/common/config';
+import {
+  FEED_MAIN_BANNED_CHANNEL_SLUGS,
+  FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
+} from '~/common/config';
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
 import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
@@ -50,6 +53,7 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
       userId,
       theme,
       bannedChannelSlugs: FEED_MAIN_BANNED_CHANNEL_SLUGS,
+      onlyArticleChannelSlugs: FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
       orderBy: OrderBy.DESC,
       limit: 40,
     }).then((data) => toSafeJson(data)),

@@ -44,6 +44,10 @@ export const BUG_BOUNTY_SLUG = 'bug-bounty';
 
 // * Feed 메인 밴 채널 슬러그
 export const FEED_MAIN_BANNED_CHANNEL_SLUGS: string[] = [
+  /* BUG_BOUNTY_SLUG */
+] as const;
+
+// * Feed 메인 아티클만 조회 채널 슬러그
+export const FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS: string[] = [
   CRYPTO_RESEARCH_SLUG,
-  BUG_BOUNTY_SLUG,
 ] as const;

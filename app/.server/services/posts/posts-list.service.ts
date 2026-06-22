@@ -3,6 +3,7 @@ import {
   ChannelStatus,
   ChannelVisibility,
   PostStatus,
+  PostType,
 } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
@@ -68,6 +69,7 @@ interface SearchPostsListArgs {
   channelId?: string;
   channelSlug?: string;
   bannedChannelSlugs?: string[];
+  onlyArticleChannelSlugs?: string[];
   authorId?: string;
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
@@ -86,6 +88,7 @@ export const searchPostsList = async ({
   channelId,
   channelSlug,
   bannedChannelSlugs,
+  onlyArticleChannelSlugs,
   authorId,
   relatedAssets,
   onlyBookmarked,
@@ -140,10 +143,11 @@ export const searchPostsList = async ({
 
   // 채널 검증
   let resolvedChannelId: string | undefined = channelId;
+  let resolvedChannelSlug: string | undefined = channelSlug;
   if (channelId || channelSlug) {
     const channel = await prisma.channel.findUnique({
       where: channelId ? { id: channelId } : { slug: channelSlug! },
-      select: { id: true, status: true, visibility: true },
+      select: { id: true, status: true, visibility: true, slug: true },
     });
     if (!channel) {
       throw new NotFoundException('Channel not found');
@@ -175,6 +179,7 @@ export const searchPostsList = async ({
       }
     }
     resolvedChannelId = channel.id;
+    resolvedChannelSlug = channel.slug;
   }
 
   if (onlyPinned && pinScope === 'channel' && !resolvedChannelId) {
@@ -215,6 +220,26 @@ export const searchPostsList = async ({
               ],
             },
           ]
+        : []),
+      ...(onlyArticleChannelSlugs?.length
+        ? resolvedChannelId
+          ? resolvedChannelSlug && onlyArticleChannelSlugs.includes(resolvedChannelSlug)
+            ? [{ type: PostType.ARTICLE }]
+            : []
+          : [
+              {
+                OR: [
+                  { channelId: null },
+                  { channel: { slug: { notIn: onlyArticleChannelSlugs } } },
+                  {
+                    AND: [
+                      { channel: { slug: { in: onlyArticleChannelSlugs } } },
+                      { type: PostType.ARTICLE },
+                    ],
+                  },
+                ],
+              },
+            ]
         : []),
     ],
     ...(authorId && { authorId }),
