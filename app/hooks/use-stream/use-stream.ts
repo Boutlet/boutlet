@@ -1,7 +1,10 @@
 import { useCallback } from 'react';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
-import { FEED_MAIN_BANNED_CHANNEL_SLUGS } from '~/common/config';
+import {
+  FEED_MAIN_BANNED_CHANNEL_SLUGS,
+  FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
+} from '~/common/config';
 import { StreamTopic } from '~/common/stream-topics';
 import type { SseHubData } from '~/common/types';
 import type {
@@ -67,6 +70,18 @@ function shouldPreserveMainPrepend(
   return post.channel?.slug === mainListFeedKey;
 }
 
+function shouldPrependToMainFeed(post: SafePost): boolean {
+  const channelSlug = post.channel?.slug;
+  if (
+    channelSlug &&
+    FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS.includes(channelSlug) &&
+    post.type !== 'ARTICLE'
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function summaryToReactions(
   byKind: Record<string, number | undefined>,
 ): PostReactionOnlyKind[] {
@@ -113,13 +128,24 @@ export default function useStream() {
               next.mainListFeedKey,
               next.channelFeeds,
             );
+            const mainFeedPrepend = mainPreserve && shouldPrependToMainFeed(created);
+            const prependToMainFeed = shouldPrependToMainFeed(created);
+            const sidebarFeedPrepend =
+              sidebarPreserve &&
+              (!next.feedTab || next.feedTab === FEED) &&
+              prependToMainFeed;
+            const channelSlug = created.channel?.slug;
+            const sidebarChannelPrepend =
+              sidebarPreserve && Boolean(channelSlug) && next.feedTab === channelSlug;
 
-            if (sidebarPreserve || mainPreserve) {
+            if (sidebarFeedPrepend || sidebarChannelPrepend || mainFeedPrepend) {
               const snapshotTargets: Array<'root' | 'scrollRef'> = [];
-              if (sidebarPreserve) snapshotTargets.push('scrollRef');
-              if (mainPreserve) snapshotTargets.push('root');
+              if (sidebarFeedPrepend || sidebarChannelPrepend) {
+                snapshotTargets.push('scrollRef');
+              }
+              if (mainFeedPrepend) snapshotTargets.push('root');
 
-              const anchorPostId = mainPreserve
+              const anchorPostId = mainFeedPrepend
                 ? next.mainListFeedKey === FEED
                   ? next.posts?.[0]?.id
                   : next.mainListFeedKey
@@ -137,28 +163,27 @@ export default function useStream() {
                 });
               }
 
-              const sidebarFeedPreserve =
-                sidebarPreserve && (!next.feedTab || next.feedTab === FEED);
-              const mainFeedPreserve = mainPreserve && next.mainListFeedKey === FEED;
-              const channelSlug = created.channel?.slug;
-              const sidebarChannelPreserve =
-                sidebarPreserve && Boolean(channelSlug) && next.feedTab === channelSlug;
+              const mainFeedPreserve = mainFeedPrepend && next.mainListFeedKey === FEED;
               const mainChannelPreserve =
                 mainPreserve &&
                 Boolean(channelSlug) &&
                 next.mainListFeedKey === channelSlug;
 
               if (
-                (sidebarFeedPreserve || mainFeedPreserve) &&
+                (sidebarFeedPrepend || mainFeedPreserve) &&
                 FEED_MAIN_BANNED_CHANNEL_SLUGS.indexOf(created.channel?.slug ?? '') === -1
               ) {
                 next.addNewPostsCount(1);
               }
-              if (sidebarChannelPreserve || mainChannelPreserve) {
+              if (sidebarChannelPrepend || mainChannelPreserve) {
                 next.addChannelNewPostsCount(channelSlug!, 1);
               }
             }
-            next.prependPostEverywhere(created);
+            if (prependToMainFeed) {
+              next.prependPostEverywhere(created);
+            } else if (channelSlug) {
+              next.prependChannelPosts(channelSlug, [created]);
+            }
             if (res.data.filesById && Object.keys(res.data.filesById).length > 0) {
               next.addFilesById(res.data.filesById);
             }
