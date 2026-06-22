@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
+import AiFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -209,12 +210,22 @@ export default function PostContent({
 
       <div
         className={cn(
-          'mt-8 text-sm text-muted-foreground @sm:mt-8.5 @md:mt-9',
+          'mt-9 flex items-center justify-between gap-1 @sm:mt-10 @md:mt-11',
           padding?.pl,
         )}
       >
-        <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>
-        {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
+        <div className="text-sm text-muted-foreground">
+          <time>{new Date(post.lastEditedAt || post.publishedAt).toLocaleString()}</time>
+          {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
+        </div>
+        {post.author.kind === 'AGENT' && (
+          <div className="flex items-baseline gap-1">
+            <AiFill className="size-3 text-brand/70" />
+            <span className="text-sm tracking-tight text-foreground/70">
+              {t.sideBar.feed.createdByAgent}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* 이미지 풀스크린 */}
