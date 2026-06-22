@@ -11,6 +11,17 @@ export function normalizePostI18nLocale(lang: string): PostI18nLocale | null {
   return null;
 }
 
+export function resolveEffectiveI18nLocale(args: {
+  postLang?: string | null;
+  i18nLocale?: PostI18nLocale | null;
+}): PostI18nLocale | null {
+  const { postLang, i18nLocale } = args;
+  if (!i18nLocale) return null;
+  const postLocale = postLang ? normalizePostI18nLocale(postLang) : null;
+  if (postLocale && postLocale === i18nLocale) return null;
+  return i18nLocale;
+}
+
 export function readBlockI18nText(
   i18nByBlockId: unknown,
   blockId: string,

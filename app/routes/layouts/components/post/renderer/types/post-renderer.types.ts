@@ -97,6 +97,7 @@ export interface PostBlockRendererProps {
   paidPreviewClassName?: string;
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
   i18nLocale?: PostI18nLocale | null;
+  postLang?: string | null;
   userPostsType?: 'link' | 'sheet' | 'none';
   isFirstDocumentBlock?: boolean;
   headingSize?: 'normal' | 'feed';
@@ -105,6 +106,7 @@ export interface PostBlockRendererProps {
 export interface PostDocumentRendererProps {
   document: PostDocumentV1;
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  postLang?: string | null;
   filesById?: RenderFilesById;
   codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;

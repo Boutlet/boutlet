@@ -39,6 +39,7 @@ function isClampMeasureTarget(block: any) {
 export default function PostDocumentRenderer({
   document,
   i18nByBlockId,
+  postLang,
   filesById,
   codeHtmlsById,
   paywallsByKey,
@@ -250,6 +251,7 @@ export default function PostDocumentRenderer({
             paidPreviewClassName={paidPreviewClassName}
             i18nByBlockId={i18nByBlockId}
             i18nLocale={i18nLocale}
+            postLang={postLang}
             userPostsType={userPostsType}
             isFirstDocumentBlock={isFirstDocumentBlock}
             headingSize={headingSize}
@@ -277,6 +279,7 @@ export default function PostDocumentRenderer({
         paidPreviewClassName={paidPreviewClassName}
         i18nByBlockId={i18nByBlockId}
         i18nLocale={i18nLocale}
+        postLang={postLang}
         userPostsType={userPostsType}
         isFirstDocumentBlock={isFirstDocumentBlock}
         headingSize={headingSize}
@@ -385,6 +388,7 @@ export default function PostDocumentRenderer({
                       paidPreviewClassName={paidPreviewClassName}
                       i18nByBlockId={i18nByBlockId}
                       i18nLocale={i18nLocale}
+                      postLang={postLang}
                       userPostsType={userPostsType}
                       headingSize={headingSize}
                     />
@@ -433,6 +437,7 @@ export default function PostDocumentRenderer({
                           paidPreviewClassName={paidPreviewClassName}
                           i18nByBlockId={i18nByBlockId}
                           i18nLocale={i18nLocale}
+                          postLang={postLang}
                           userPostsType={userPostsType}
                           headingSize={headingSize}
                         />

@@ -139,6 +139,7 @@ export default function PinnedPostItem({
             i18nByBlockId={
               post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
             }
+            postLang={post.lang}
             filesById={filesById}
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}

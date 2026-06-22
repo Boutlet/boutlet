@@ -12,7 +12,10 @@ import { PostQuoteBlock } from './components/post-quote-block';
 import { PostTableBlock } from './components/post-table-block';
 import { PostVideoBlock } from './components/post-video-block';
 import type { PostBlockRendererProps } from './types/post-renderer.types';
-import { readBlockI18nText } from './utils/post-document-i18n';
+import {
+  readBlockI18nText,
+  resolveEffectiveI18nLocale,
+} from './utils/post-document-i18n';
 
 export function PostBlockRenderer({
   block,
@@ -31,13 +34,16 @@ export function PostBlockRenderer({
   paidPreviewClassName,
   i18nByBlockId,
   i18nLocale,
+  postLang,
   userPostsType = 'link',
   isFirstDocumentBlock = false,
   headingSize = 'normal',
 }: PostBlockRendererProps) {
+  const effectiveI18nLocale = resolveEffectiveI18nLocale({ postLang, i18nLocale });
+
   const resolvePlain = (key: string) =>
-    i18nLocale && i18nByBlockId
-      ? readBlockI18nText(i18nByBlockId, block.id, key, i18nLocale)
+    effectiveI18nLocale && i18nByBlockId
+      ? readBlockI18nText(i18nByBlockId, block.id, key, effectiveI18nLocale)
       : undefined;
 
   switch (block.type) {
@@ -92,7 +98,7 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           i18nByBlockId={i18nByBlockId}
-          i18nLocale={i18nLocale}
+          i18nLocale={effectiveI18nLocale}
         />
       );
 
@@ -104,7 +110,7 @@ export function PostBlockRenderer({
           clampEnabled={clampEnabled}
           clampMaxHeight={clampTableMaxHeight}
           i18nByBlockId={i18nByBlockId}
-          i18nLocale={i18nLocale}
+          i18nLocale={effectiveI18nLocale}
         />
       );
 
