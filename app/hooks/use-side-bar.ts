@@ -19,11 +19,13 @@ export default function useSideBar(initialTab?: SideBarTab | null) {
   const initialized = useRef(false); // useEffect 반복 실행 방지
   const isDesktop = useDesktopQuery();
 
+  const isStoreHydrated = store.position !== null && store.width !== null;
+
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
-    // 초기값 설정 (데스크탑 아닌 경우 초기 탭 종료)
-    store.handleTabChange(isDesktop ? sideBar.tab : initialTab || null, false);
+    // 초기값 설정 (데스크탑: 쿠키 탭, 모바일: initialTab이 있을 때만 열기)
+    store.handleTabChange(isDesktop ? sideBar.tab : (initialTab ?? null), false);
     store.handleWidthChange(sideBar.width, false);
     store.handlePositionChange(sideBar.position, false);
     if (feedChannels && feedChannels.length > 0) {
@@ -41,17 +43,19 @@ export default function useSideBar(initialTab?: SideBarTab | null) {
   }, []);
 
   const tab = useMemo(() => {
-    if (!initialized.current) return initialTab;
-    return store.position !== null ? store.tab : sideBar.tab;
-  }, [store.position, store.tab]);
+    if (isStoreHydrated) return store.tab;
+    return isDesktop ? sideBar.tab : (initialTab ?? null);
+  }, [isStoreHydrated, store.tab, sideBar.tab, initialTab, isDesktop]);
 
   const width = useMemo(() => {
-    return store.position !== null ? store.width : sideBar.width;
-  }, [store.position, store.width]);
+    if (isStoreHydrated) return store.width ?? sideBar.width;
+    return sideBar.width;
+  }, [isStoreHydrated, store.width, sideBar.width]);
 
   const position = useMemo(() => {
-    return store.position !== null ? store.position : sideBar.position;
-  }, [store.position, sideBar.position]);
+    if (isStoreHydrated) return store.position ?? sideBar.position;
+    return sideBar.position;
+  }, [isStoreHydrated, store.position, sideBar.position]);
 
   // 사이드바 탭 변경 시 피드 리스트일 때 스크롤 위치 저장
   // const feedStore = useFeedStore();
