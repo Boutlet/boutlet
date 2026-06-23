@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
+import AgentLabel from '~/components/elements/posts/agent-label';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import AiFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
@@ -220,10 +221,13 @@ export default function PostContent({
           {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
         </div>
         {post.author.kind === 'AGENT' && (
-          <div className="flex items-baseline gap-1">
+          <div className="flex items-center gap-1.25">
             <AiFill className="size-3 text-brand/70" />
             <span className="text-sm tracking-tight text-foreground/70">
-              {t.sideBar.feed.createdByAgent}
+              <AgentLabel
+                lang={language}
+                className={cn({ 'relative top-0.5': language === 'en' })}
+              />
             </span>
           </div>
         )}
