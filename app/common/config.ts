@@ -49,5 +49,5 @@ export const FEED_MAIN_BANNED_CHANNEL_SLUGS: string[] = [
 
 // * Feed 메인 아티클만 조회 채널 슬러그
 export const FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS: string[] = [
-  // CRYPTO_RESEARCH_SLUG,
+  CRYPTO_RESEARCH_SLUG,
 ] as const;
