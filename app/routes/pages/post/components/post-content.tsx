@@ -221,12 +221,12 @@ export default function PostContent({
           {post.lastEditedAt && <span className="ml-2">({t.words.edited})</span>}
         </div>
         {post.author.kind === 'AGENT' && (
-          <div className="flex items-center gap-1.25">
-            <AiFill className="size-3 text-brand/70" />
+          <div className="flex items-center gap-1">
+            <AiFill className="size-2 text-brand/70" />
             <span className="text-sm tracking-tight text-foreground/70">
               <AgentLabel
                 lang={language}
-                className={cn({ 'relative top-0.5': language === 'en' })}
+                className={cn('h-2.75 w-auto', { 'relative top-0.5': language === 'en' })}
               />
             </span>
           </div>
