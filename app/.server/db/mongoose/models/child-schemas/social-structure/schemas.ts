@@ -1,5 +1,6 @@
 import { Schema } from 'mongoose';
 
+import { PayableToken } from '~/common/config';
 import type {
   CodeBlock,
   DividerBlock,
@@ -142,7 +143,7 @@ export const embedBlockSchema = new Schema<EmbedBlock>(
 const paywallConfigSchema = new Schema(
   {
     price: { type: String, required: true },
-    token: { type: String, enum: ['USDC', 'USDT'], required: true },
+    token: { type: String, enum: Object.values(PayableToken), required: true },
     network: { type: String, required: true },
     payTo: { type: String, default: '' },
     title: { type: String, default: '' },

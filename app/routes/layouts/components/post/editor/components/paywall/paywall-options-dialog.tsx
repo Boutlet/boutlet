@@ -28,10 +28,7 @@ import type { PaywallOptionItem } from '../../types/paywall-block.types';
 
 const MAX_OPTIONS = 3;
 
-const PAYABLE_TOKENS = [
-  PayableToken.USDC,
-  PayableToken.USDT,
-] as const satisfies readonly PayableToken[];
+const PAYABLE_TOKENS = Object.values(PayableToken);
 const NETWORKS = [Network.BASE] as const satisfies readonly Network[];
 
 function createOptionId() {

@@ -28,7 +28,7 @@ export const NOTIFICATIONS_PAGE_SIZE = 40;
 // * x402 결제 토큰
 export enum PayableToken {
   USDC = 'USDC',
-  USDT = 'USDT',
+  // USDT = 'USDT',
 }
 
 // * x402 결제 네트워크
@@ -50,4 +50,18 @@ export const FEED_MAIN_BANNED_CHANNEL_SLUGS: string[] = [
 // * Feed 메인 아티클만 조회 채널 슬러그
 export const FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS: string[] = [
   // CRYPTO_RESEARCH_SLUG,
+] as const;
+
+// * 기본 프로필 색상
+export const DEFAULT_PROFILE_COLORS = [
+  '#2563EB', // blue
+  '#7C3AED', // violet
+  '#DB2777', // pink
+  '#DC2626', // red
+  '#EA580C', // orange
+  '#CA8A04', // yellow-ish
+  '#16A34A', // green
+  '#059669', // emerald
+  '#0891B2', // cyan
+  '#4F46E5', // indigo
 ] as const;
