@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
 import { useNavigate } from 'react-router';
@@ -95,6 +96,7 @@ export default function Profile() {
           openOnHover
           render={(props) => (
             <Avatar
+              {...props}
               src={
                 avatarRenderCache?.derivatives?.sm?.url ||
                 avatarRenderCache?.original?.url
@@ -102,15 +104,13 @@ export default function Profile() {
               fallback={
                 avatarRenderCache?.original?.blurhash ? (
                   <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : user ? (
+                  <DefaultProfileAvatar handle={user?.handle} />
                 ) : (
-                  <DefaultProfileAvatar
-                    handle={user.handle}
-                    className="text-muted-foreground/90"
-                  />
+                  <CgProfile className="text-muted-foreground/90" />
                 )
               }
               className="size-8 rounded-xl"
-              {...props}
             />
           )}
         />
@@ -130,10 +130,7 @@ export default function Profile() {
                           avatarRenderCache?.original?.blurhash ? (
                             <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                           ) : (
-                            <DefaultProfileAvatar
-                              handle={user.handle}
-                              className="text-muted-foreground/90"
-                            />
+                            <DefaultProfileAvatar handle={user.handle} />
                           )
                         }
                         className="size-12 rounded-2xl"

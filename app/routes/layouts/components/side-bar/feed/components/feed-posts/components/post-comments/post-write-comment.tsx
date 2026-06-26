@@ -1,5 +1,6 @@
 import { Loader, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
 import type { SafeComment, SafePost } from '~/common/types/data.types';
@@ -426,11 +427,10 @@ export default function PostWriteComment({
             fallback={
               userRenderCache?.original?.blurhash ? (
                 <AvatarBlurhash hash={userRenderCache.original.blurhash} />
+              ) : user ? (
+                <DefaultProfileAvatar handle={user.handle} />
               ) : (
-                <DefaultProfileAvatar
-                  handle={user.handle}
-                  className="text-muted-foreground/90"
-                />
+                <CgProfile className="text-muted-foreground/90" />
               )
             }
             className="size-9 rounded-xl"

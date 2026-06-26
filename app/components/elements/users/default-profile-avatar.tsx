@@ -19,16 +19,16 @@ export function getProfileColorFromHandle(handle: string): string {
 }
 
 interface Props {
-  handle: string;
+  handle?: string;
   className?: string;
 }
 
 export default function DefaultProfileAvatar({ handle, className }: Props) {
-  const color = getProfileColorFromHandle(handle);
+  const color = handle ? getProfileColorFromHandle(handle) : 'currentColor';
 
   return (
-    <div className={cn('size-full bg-muted', className)} style={{ color }}>
-      <DefaultProfileAvatarIcon className="size-full" />
+    <div className={cn('size-full bg-muted text-primary-foreground', className)}>
+      <DefaultProfileAvatarIcon className="size-full" style={{ color }} />
       <span className="sr-only">{handle}</span>
     </div>
   );
