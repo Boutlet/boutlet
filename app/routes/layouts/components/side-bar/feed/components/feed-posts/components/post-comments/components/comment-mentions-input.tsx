@@ -1,9 +1,9 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { type ComponentProps, type RefObject, useEffect } from 'react';
-import { CgProfile } from 'react-icons/cg';
 import { Mention, MentionsInput as ReactMentionsInput } from 'react-mentions';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { cn } from '~/lib/utils';
 
@@ -143,7 +143,10 @@ export default function CommentMentionsInput({
                           }
                         />
                       ) : (
-                        <CgProfile className="text-muted-foreground" />
+                        <DefaultProfileAvatar
+                          handle={String(suggestion.id)}
+                          className="text-muted-foreground"
+                        />
                       )
                     }
                     className="size-6 rounded-lg"

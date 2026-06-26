@@ -1,7 +1,7 @@
 import type { SuggestionMenuProps } from '@blocknote/react';
 import { motion, useReducedMotion } from 'motion/react';
-import { CgProfile } from 'react-icons/cg';
 
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 
 import type { MentionSuggestionItem } from '../types/post-editor.types';
@@ -76,13 +76,13 @@ export function MentionSuggestionMenu(props: SuggestionMenuProps<MentionSuggesti
                       user.currentAvatar?.blurhash ? (
                         <AvatarBlurhash hash={user.currentAvatar.blurhash} />
                       ) : (
-                        <CgProfile className="text-(--bn-colors-disabled-text)" />
+                        <DefaultProfileAvatar handle={user.handle} />
                       )
                     }
                     className="size-8 rounded-lg"
                   />
                 ) : (
-                  <CgProfile className="rounded-lg text-(--bn-colors-disabled-text)" />
+                  <DefaultProfileAvatar handle={user.handle} className="rounded-lg" />
                 )}
               </div>
 

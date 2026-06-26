@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { CgProfile } from 'react-icons/cg';
 import { useNavigate } from 'react-router';
 
 import type { UserPreview } from '~/common/types/data.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -64,7 +64,10 @@ export default function UsersResult({ users, isMore, onClose }: Props) {
                       hash={user.currentAvatar.renderCache.original.blurhash}
                     />
                   ) : (
-                    <CgProfile className="text-muted-foreground/90" />
+                    <DefaultProfileAvatar
+                      handle={user.handle}
+                      className="text-muted-foreground/90"
+                    />
                   )
                 }
                 className="size-9 rounded-xl"

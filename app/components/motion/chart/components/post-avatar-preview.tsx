@@ -3,10 +3,10 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useMemo } from 'react';
 import { flushSync } from 'react-dom';
-import { CgProfile } from 'react-icons/cg';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
@@ -107,7 +107,10 @@ const PostItem = ({ post, language, onClick, className }: FeedPostItemProps) => 
               avatarRenderCache?.original?.blurhash ? (
                 <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
               ) : (
-                <CgProfile className="text-muted-foreground/90" />
+                <DefaultProfileAvatar
+                  handle={post.author.handle}
+                  className="text-muted-foreground/90"
+                />
               )
             }
             className="size-6 rounded-md"

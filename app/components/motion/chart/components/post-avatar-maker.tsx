@@ -2,8 +2,8 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { CgProfile } from 'react-icons/cg';
 
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useMobileOrTabletQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
@@ -113,7 +113,10 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
                           hash={post.author.currentAvatar?.renderCache.original.blurhash}
                         />
                       ) : (
-                        <CgProfile className="text-muted-foreground/90" />
+                        <DefaultProfileAvatar
+                          handle={post.author.handle}
+                          className="text-muted-foreground/90"
+                        />
                       )
                     }
                     className="size-10 rounded-xl t:size-9"

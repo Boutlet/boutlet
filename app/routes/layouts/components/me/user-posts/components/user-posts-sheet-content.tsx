@@ -1,8 +1,8 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
-import { CgProfile } from 'react-icons/cg';
 
 import type { AuthorPreview, SafePost } from '~/common/types/data.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import SearchInput from '~/components/ui/search-input';
 import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/sheet';
@@ -309,7 +309,10 @@ export default function UserPostsSheetContent({
                     hash={authorData.currentAvatar.renderCache.original.blurhash}
                   />
                 ) : (
-                  <CgProfile className="size-6 text-muted-foreground/90" />
+                  <DefaultProfileAvatar
+                    handle={authorData.handle}
+                    className="size-6 text-muted-foreground/90"
+                  />
                 )
               }
               className="size-12 rounded-xl"

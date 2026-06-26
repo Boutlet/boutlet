@@ -1,6 +1,5 @@
-import { CgProfile } from 'react-icons/cg';
-
 import type { ChannelPreview, UserPreview } from '~/common/types/data.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { cn } from '~/lib/utils';
 
@@ -20,7 +19,10 @@ export function NotificationUserAvatar({ user, className }: NotificationUserAvat
         user.currentAvatar?.renderCache?.original?.blurhash ? (
           <AvatarBlurhash hash={user.currentAvatar.renderCache.original.blurhash} />
         ) : (
-          <CgProfile className="text-muted-foreground/90" />
+          <DefaultProfileAvatar
+            handle={user.handle}
+            className="text-muted-foreground/90"
+          />
         )
       }
       className={cn('size-9 rounded-xl', className)}

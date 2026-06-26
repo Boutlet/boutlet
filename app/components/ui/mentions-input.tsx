@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from 'motion/react';
 import type { ComponentProps, RefObject } from 'react';
-import { CgProfile } from 'react-icons/cg';
 import { Mention, MentionsInput as ReactMentionsInput } from 'react-mentions';
 
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { cn } from '~/lib/utils';
 
 import { Avatar, AvatarBlurhash } from './avatar';
@@ -98,7 +98,10 @@ export default function MentionsInput({
                       (suggestion as any).avatar?.blurhash ? (
                         <AvatarBlurhash hash={(suggestion as any).avatar.blurhash} />
                       ) : (
-                        <CgProfile className="text-muted-foreground" />
+                        <DefaultProfileAvatar
+                          handle={String(suggestion.id)}
+                          className="text-muted-foreground"
+                        />
                       )
                     }
                     className="size-6"

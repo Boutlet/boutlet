@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { CgProfile } from 'react-icons/cg';
 import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import AgentLabel from '~/components/elements/posts/agent-label';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import AiFill from '~/components/svg/ai-sparkle-fill.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
@@ -106,7 +106,7 @@ export default function PostDetailsContent({
                   avatarRenderCache?.original?.blurhash ? (
                     <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                   ) : (
-                    <CgProfile className="text-muted-foreground/90" />
+                    <DefaultProfileAvatar handle={post.author.handle} />
                   )
                 }
                 className="size-10 rounded-xl t:size-9"
@@ -122,7 +122,10 @@ export default function PostDetailsContent({
                 avatarRenderCache?.original?.blurhash ? (
                   <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                 ) : (
-                  <CgProfile className="text-muted-foreground/90" />
+                  <DefaultProfileAvatar
+                    handle={post.author.handle}
+                    className="text-muted-foreground/90"
+                  />
                 )
               }
               className="size-10 cursor-pointer rounded-xl t:size-9"

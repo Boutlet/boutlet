@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Blurhash } from 'react-blurhash';
-import { CgProfile } from 'react-icons/cg';
 
 import type { SafePost } from '~/common/types/data.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import LazyImage from '~/components/ui/lazy-image';
@@ -132,7 +132,10 @@ function TrendingPostItem({
                   hash={post.author.currentAvatar.renderCache.original.blurhash}
                 />
               ) : (
-                <CgProfile className="size-3.25 text-muted-foreground/50" />
+                <DefaultProfileAvatar
+                  handle={post.author.handle}
+                  className="size-3.25 text-muted-foreground/50"
+                />
               )
             }
             className="size-5 rounded-md"

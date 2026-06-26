@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { CgProfile } from 'react-icons/cg';
 import { useNavigate } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
@@ -69,7 +69,10 @@ export default function PostsResult({ posts, isMore, onClose }: Props) {
                         hash={post.author.currentAvatar.renderCache.original.blurhash}
                       />
                     ) : (
-                      <CgProfile className="text-muted-foreground/90" />
+                      <DefaultProfileAvatar
+                        handle={post.author.handle}
+                        className="text-muted-foreground/90"
+                      />
                     )
                   }
                   className="size-5 rounded-md"

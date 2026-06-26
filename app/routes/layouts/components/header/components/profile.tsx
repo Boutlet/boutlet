@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
 import { useNavigate } from 'react-router';
 
 import { Currency } from '~/common/config';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import {
@@ -103,7 +103,10 @@ export default function Profile() {
                 avatarRenderCache?.original?.blurhash ? (
                   <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                 ) : (
-                  <CgProfile className="text-muted-foreground/90" />
+                  <DefaultProfileAvatar
+                    handle={user.handle}
+                    className="text-muted-foreground/90"
+                  />
                 )
               }
               className="size-8 rounded-xl"
@@ -127,7 +130,10 @@ export default function Profile() {
                           avatarRenderCache?.original?.blurhash ? (
                             <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                           ) : (
-                            <CgProfile className="text-muted-foreground/90" />
+                            <DefaultProfileAvatar
+                              handle={user.handle}
+                              className="text-muted-foreground/90"
+                            />
                           )
                         }
                         className="size-12 rounded-2xl"

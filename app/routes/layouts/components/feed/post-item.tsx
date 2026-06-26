@@ -1,10 +1,10 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { CgProfile } from 'react-icons/cg';
 import { Link } from 'react-router';
 
 import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import EyeCheckIcon from '~/components/svg/eye-check.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
@@ -89,7 +89,10 @@ export default function PostItem({
                 avatarRenderCache?.original?.blurhash ? (
                   <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                 ) : (
-                  <CgProfile className="text-muted-foreground/90" />
+                  <DefaultProfileAvatar
+                    handle={post.author.handle}
+                    className="text-muted-foreground/90"
+                  />
                 )
               }
               className="size-10 rounded-xl t:size-9"

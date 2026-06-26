@@ -1,10 +1,10 @@
 import { Loader, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
 
 import type { SafeComment, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { Drawer, DrawerContent } from '~/components/ui/drawer';
@@ -424,7 +424,10 @@ export default function PostCommentsDrawer({
                           }
                         />
                       ) : (
-                        <CgProfile className="text-muted-foreground/90" />
+                        <DefaultProfileAvatar
+                          handle={replyTo.author.handle}
+                          className="text-muted-foreground/90"
+                        />
                       )
                     }
                     className="size-5 rounded-md"
@@ -458,7 +461,10 @@ export default function PostCommentsDrawer({
                   userRenderCache?.original?.blurhash ? (
                     <AvatarBlurhash hash={userRenderCache.original.blurhash} />
                   ) : (
-                    <CgProfile className="text-muted-foreground/90" />
+                    <DefaultProfileAvatar
+                      handle={user.handle}
+                      className="text-muted-foreground/90"
+                    />
                   )
                 }
                 className="size-9 rounded-xl"
