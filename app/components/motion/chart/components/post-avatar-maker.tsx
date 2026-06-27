@@ -113,10 +113,7 @@ const PostItem = ({ cluster, baseTop, avatarSize = 24 }: PostItemProps) => {
                           hash={post.author.currentAvatar?.renderCache.original.blurhash}
                         />
                       ) : (
-                        <DefaultProfileAvatar
-                          handle={post.author.handle}
-                          className="text-muted-foreground/90"
-                        />
+                        <DefaultProfileAvatar handle={post.author.handle} />
                       )
                     }
                     className="size-10 rounded-xl t:size-9"

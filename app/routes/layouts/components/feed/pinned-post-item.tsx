@@ -88,10 +88,7 @@ export default function PinnedPostItem({
               avatarRenderCache?.original?.blurhash ? (
                 <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
               ) : (
-                <DefaultProfileAvatar
-                  handle={post.author.handle}
-                  className="text-muted-foreground/90"
-                />
+                <DefaultProfileAvatar handle={post.author.handle} />
               )
             }
             className="size-6 rounded-md"

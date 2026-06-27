@@ -393,10 +393,7 @@ export default function PostWriteComment({
                       hash={replyTo.author.currentAvatar.renderCache.original.blurhash}
                     />
                   ) : (
-                    <DefaultProfileAvatar
-                      handle={replyTo.author.handle}
-                      className="text-muted-foreground/90"
-                    />
+                    <DefaultProfileAvatar handle={replyTo.author.handle} />
                   )
                 }
                 className="size-5 rounded-md"

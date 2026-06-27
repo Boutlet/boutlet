@@ -90,10 +90,7 @@ export default function MobileProfile() {
                   avatarRenderCache?.original?.blurhash ? (
                     <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                   ) : (
-                    <DefaultProfileAvatar
-                      handle={user.handle}
-                      className="text-muted-foreground/90"
-                    />
+                    <DefaultProfileAvatar handle={user.handle} />
                   )
                 }
                 className="size-14 rounded-2xl"

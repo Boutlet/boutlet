@@ -93,10 +93,7 @@ export default function PostContent({
                   avatarRenderCache?.original?.blurhash ? (
                     <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                   ) : (
-                    <DefaultProfileAvatar
-                      handle={post.author.handle}
-                      className="text-muted-foreground/90"
-                    />
+                    <DefaultProfileAvatar handle={post.author.handle} />
                   )
                 }
                 className="size-10 rounded-xl t:size-9"
@@ -112,10 +109,7 @@ export default function PostContent({
                 avatarRenderCache?.original?.blurhash ? (
                   <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                 ) : (
-                  <DefaultProfileAvatar
-                    handle={post.author.handle}
-                    className="text-muted-foreground/90"
-                  />
+                  <DefaultProfileAvatar handle={post.author.handle} />
                 )
               }
               className="size-10 cursor-pointer rounded-xl t:size-9"

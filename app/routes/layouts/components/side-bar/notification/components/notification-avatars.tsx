@@ -19,10 +19,7 @@ export function NotificationUserAvatar({ user, className }: NotificationUserAvat
         user.currentAvatar?.renderCache?.original?.blurhash ? (
           <AvatarBlurhash hash={user.currentAvatar.renderCache.original.blurhash} />
         ) : (
-          <DefaultProfileAvatar
-            handle={user.handle}
-            className="text-muted-foreground/90"
-          />
+          <DefaultProfileAvatar handle={user.handle} />
         )
       }
       className={cn('size-9 rounded-xl', className)}

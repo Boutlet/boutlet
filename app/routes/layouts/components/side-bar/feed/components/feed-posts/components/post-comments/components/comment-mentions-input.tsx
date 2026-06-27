@@ -143,10 +143,7 @@ export default function CommentMentionsInput({
                           }
                         />
                       ) : (
-                        <DefaultProfileAvatar
-                          handle={String(suggestion.id)}
-                          className="text-muted-foreground"
-                        />
+                        <DefaultProfileAvatar handle={String(suggestion.id)} />
                       )
                     }
                     className="size-6 rounded-lg"

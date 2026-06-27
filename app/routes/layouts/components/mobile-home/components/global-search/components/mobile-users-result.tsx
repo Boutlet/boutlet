@@ -64,10 +64,7 @@ export default function MobileUsersResult({ users, isMore, onClose }: Props) {
                       hash={user.currentAvatar.renderCache.original.blurhash}
                     />
                   ) : (
-                    <DefaultProfileAvatar
-                      handle={user.handle}
-                      className="text-muted-foreground/90"
-                    />
+                    <DefaultProfileAvatar handle={user.handle} />
                   )
                 }
                 className="size-9 rounded-xl"

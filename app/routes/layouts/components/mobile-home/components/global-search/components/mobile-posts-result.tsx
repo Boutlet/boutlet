@@ -74,10 +74,7 @@ export default function MobilePostsResult({ posts, isMore, onClose }: Props) {
                         hash={post.author.currentAvatar.renderCache.original.blurhash}
                       />
                     ) : (
-                      <DefaultProfileAvatar
-                        handle={post.author.handle}
-                        className="text-muted-foreground/90"
-                      />
+                      <DefaultProfileAvatar handle={post.author.handle} />
                     )
                   }
                   className="size-5 rounded-md"

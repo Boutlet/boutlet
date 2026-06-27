@@ -98,10 +98,7 @@ export default function MentionsInput({
                       (suggestion as any).avatar?.blurhash ? (
                         <AvatarBlurhash hash={(suggestion as any).avatar.blurhash} />
                       ) : (
-                        <DefaultProfileAvatar
-                          handle={String(suggestion.id)}
-                          className="text-muted-foreground"
-                        />
+                        <DefaultProfileAvatar handle={String(suggestion.id)} />
                       )
                     }
                     className="size-6"

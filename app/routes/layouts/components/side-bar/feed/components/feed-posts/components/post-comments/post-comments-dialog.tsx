@@ -394,11 +394,10 @@ export default function PostCommentsDialog({
                   fallback={
                     avatarRenderCache?.original?.blurhash ? (
                       <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                    ) : user ? (
+                      <DefaultProfileAvatar handle={user.handle} />
                     ) : (
-                      <DefaultProfileAvatar
-                        handle={post.author.handle}
-                        className="text-muted-foreground/90"
-                      />
+                      <CgProfile className="text-muted-foreground/90" />
                     )
                   }
                   className="size-9 rounded-xl"
@@ -537,10 +536,7 @@ export default function PostCommentsDialog({
                           }
                         />
                       ) : (
-                        <DefaultProfileAvatar
-                          handle={replyTo.author.handle}
-                          className="text-muted-foreground/90"
-                        />
+                        <DefaultProfileAvatar handle={replyTo.author.handle} />
                       )
                     }
                     className="size-5 rounded-md"

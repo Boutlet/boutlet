@@ -1,4 +1,5 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
+import { CgProfile } from 'react-icons/cg';
 
 import type { AuthorPreview, SafePost } from '~/common/types/data.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
@@ -308,11 +309,10 @@ export default function UserPostsSheetContent({
                   <AvatarBlurhash
                     hash={authorData.currentAvatar.renderCache.original.blurhash}
                   />
+                ) : authorData?.handle ? (
+                  <DefaultProfileAvatar handle={authorData.handle} />
                 ) : (
-                  <DefaultProfileAvatar
-                    handle={authorData.handle}
-                    className="size-6 text-muted-foreground/90"
-                  />
+                  <CgProfile className="text-muted-foreground/90" />
                 )
               }
               className="size-12 rounded-xl"

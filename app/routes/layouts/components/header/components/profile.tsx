@@ -105,7 +105,7 @@ export default function Profile() {
                 avatarRenderCache?.original?.blurhash ? (
                   <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
                 ) : user ? (
-                  <DefaultProfileAvatar handle={user?.handle} />
+                  <DefaultProfileAvatar handle={user.handle} />
                 ) : (
                   <CgProfile className="text-muted-foreground/90" />
                 )

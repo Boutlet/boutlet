@@ -119,10 +119,7 @@ function TrendingPostItem({
                     hash={post.author.currentAvatar.renderCache.original.blurhash}
                   />
                 ) : (
-                  <DefaultProfileAvatar
-                    handle={post.author.handle}
-                    className="size-3.25 text-muted-foreground/50"
-                  />
+                  <DefaultProfileAvatar handle={post.author.handle} />
                 )
               }
               className="size-4.75 rounded-md"
