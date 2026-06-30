@@ -58,6 +58,10 @@ export const useEvmBoard = ({
           if (network !== 'base') return;
           setEvmBlocks(data.data.items.filter((block) => !!block && block.number));
           break;
+        case 'giwa-sepolia-latest-blocks':
+          if (network !== 'giwa-sepolia') return;
+          setEvmBlocks(data.data.items.filter((block) => !!block && block.number));
+          break;
         default:
           break;
       }
@@ -71,6 +75,7 @@ export const useEvmBoard = ({
 
   // * 네트워크 변경 시 초기화
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setEvmBlocks([]);
     setEthereumApr(null);
   }, [network]);

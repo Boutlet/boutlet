@@ -23,6 +23,7 @@ export const getEvmLatestBlocks = async (
   let expireTime: number;
   switch (network) {
     case Network.BASE:
+    case Network.GIWA_SEPOLIA:
       expireTime = 20;
       break;
     case Network.ETHEREUM:

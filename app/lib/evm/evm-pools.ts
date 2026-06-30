@@ -16,6 +16,7 @@ export const EVM_RPC_POOLS: {
     'https://base-rpc.publicnode.com',
     'https://8453.rpc.thirdweb.com/270af101d6657ef675e444818c5f628c',
   ],
+  [Network.GIWA_SEPOLIA]: ['https://sepolia-rpc.giwa.io'],
   [Network.ARBITRUM]: [
     'https://arbitrum-one-rpc.publicnode.com',
     'https://1rpc.io/arb',
@@ -44,6 +45,13 @@ const evmRpcPools = {
     {} as Record<string, number>,
   ),
   [Network.BASE]: EVM_RPC_POOLS[Network.BASE]!.reduce(
+    (acc, url) => {
+      acc[url] = 1;
+      return acc;
+    },
+    {} as Record<string, number>,
+  ),
+  [Network.GIWA_SEPOLIA]: EVM_RPC_POOLS[Network.GIWA_SEPOLIA]!.reduce(
     (acc, url) => {
       acc[url] = 1;
       return acc;

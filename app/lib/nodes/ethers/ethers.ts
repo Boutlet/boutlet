@@ -20,6 +20,7 @@ export const EVM_CHAIN_ID: { [key in Network]?: number } = {
 export const EVM_RPC_URL: { [key in Network]?: string } = {
   [Network.ETHEREUM]: `https://mainnet.infura.io/v3/${getKey()}`,
   [Network.BASE]: `https://base-mainnet.infura.io/v3/${getKey()}`,
+  [Network.GIWA_SEPOLIA]: `https://sepolia-rpc.giwa.io`,
 };
 
 export const EVM_PROVIDERS: { [key in Network]?: JsonRpcProvider } = {
@@ -31,11 +32,16 @@ export const EVM_PROVIDERS: { [key in Network]?: JsonRpcProvider } = {
     name: 'base',
     chainId: EVM_CHAIN_ID[Network.BASE]!,
   }),
+  [Network.GIWA_SEPOLIA]: new JsonRpcProvider(EVM_RPC_URL[Network.GIWA_SEPOLIA], {
+    name: 'giwa-sepolia',
+    chainId: EVM_CHAIN_ID[Network.GIWA_SEPOLIA]!,
+  }),
 };
 
 export const EVM_NETWORKS: { [key in Network]?: string } = {
   [Network.ETHEREUM]: 'mainnet',
   [Network.BASE]: 'base',
+  [Network.GIWA_SEPOLIA]: 'giwa-sepolia',
 };
 
 export const evmProvider = (network: Network) => {

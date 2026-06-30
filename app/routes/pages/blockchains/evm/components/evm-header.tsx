@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Currency, Language } from '~/common/config';
+import { Network } from '~/common/network';
+import { Badge } from '~/components/ui/badge';
 import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Separator } from '~/components/ui/separator';
@@ -22,6 +24,7 @@ export default function EvmHeader() {
   const [isLoadingBlocks, setIsLoadingBlocks] = useState(true);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoadingBlocks(true);
     if (promiseEvmBlocks && promiseEvmBlocks instanceof Promise) {
       promiseEvmBlocks
@@ -36,10 +39,9 @@ export default function EvmHeader() {
           setIsLoadingBlocks(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseEvmBlocks]);
 
-  const bestFee = useEvmBestFee(evmBlocks, {
+  const bestFee = useEvmBestFee(evmBlocks as any, {
     maxBlocks: 10,
   });
 
@@ -49,6 +51,19 @@ export default function EvmHeader() {
   const calcFiat = useCalcFiat();
 
   const scrollY = useScrollY();
+
+  const networkColor = useMemo(() => {
+    switch (network) {
+      case Network.ETHEREUM:
+        return 'text-ethereum';
+      case Network.BASE:
+        return 'text-base-net';
+      case Network.GIWA_SEPOLIA:
+        return 'text-giwa';
+      default:
+        return 'text-foreground';
+    }
+  }, [network]);
 
   return (
     <aside
@@ -67,19 +82,24 @@ export default function EvmHeader() {
           >
             <NetworkIcon
               network={network}
-              className={cn(
-                `size-4 shrink-0 text-${network === 'base' ? 'base-net' : network} @xl:size-6`,
-              )}
+              className={cn(`size-4 shrink-0 @xl:size-6`, networkColor, {
+                'p-0.75': network === Network.GIWA_SEPOLIA,
+              })}
             />
             <h1 className="text-sm font-semibold @xl:text-lg">
               <span
-                className={cn(
-                  `text-${network === 'base' ? 'base-net' : network} dark:text-${network === 'base' ? 'base-net' : network}/90`,
-                )}
+                className={cn(networkColor, {
+                  'dark:text-base-net/90': network === 'base',
+                })}
               >
                 {t.networks[network]}
               </span>
               <span className="ml-1 text-foreground/60">{t.navigation.explorer}</span>
+              {network === Network.GIWA_SEPOLIA && (
+                <Badge variant="outline" className="relative bottom-px ml-1">
+                  Testnet
+                </Badge>
+              )}
             </h1>
           </Link>
           <div className="flex items-center gap-1.5 rounded-full bg-muted/50 px-3 py-1.5">
