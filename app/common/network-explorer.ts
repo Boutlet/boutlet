@@ -5,6 +5,7 @@ export enum NetworkExplorer {
   MEMPOOL = 'mempool',
   ETHERSCAN = 'etherscan',
   BASE_SCAN = 'base-scan',
+  GIWA_SEPOLIA_SCAN = 'giwa-sepolia-scan',
   POLYGON_SCAN = 'polygon-scan',
   POLYGON_ZK = 'polygon-scan-zkevm', // zkEVM
   OPTIMISM_SCAN = 'optimistic-scan',
@@ -78,6 +79,13 @@ export const NETWORK_EXPLORERS: Record<
     tx: 'https://basescan.org/tx',
     address: 'https://basescan.org/address',
     token: 'https://basescan.org/token',
+  },
+  [Network.GIWA_SEPOLIA]: {
+    name: NetworkExplorer.GIWA_SEPOLIA_SCAN,
+    url: 'https://sepolia-explorer.giwa.io',
+    block: 'https://sepolia-explorer.giwa.io/block',
+    tx: 'https://sepolia-explorer.giwa.io/tx',
+    address: 'https://sepolia-explorer.giwa.io/address',
   },
   [Network.POLYGON]: {
     name: NetworkExplorer.POLYGON_SCAN,

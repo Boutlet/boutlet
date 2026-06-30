@@ -8,6 +8,7 @@ import { EVM_CHAIN_ID } from './ethers';
 const EVM_RPC_URL: { [key in Network]?: string } = {
   [Network.ETHEREUM]: env('ETHEREUM_RPC_URL'),
   [Network.BASE]: env('BASE_RPC_URL'),
+  [Network.GIWA_SEPOLIA]: env('GIWA_SEPOLIA_RPC_URL'),
 };
 
 const EVM_PROVIDERS: { [key in Network]?: JsonRpcProvider } = {
@@ -18,6 +19,10 @@ const EVM_PROVIDERS: { [key in Network]?: JsonRpcProvider } = {
   [Network.BASE]: new JsonRpcProvider(EVM_RPC_URL[Network.BASE], {
     name: 'base',
     chainId: EVM_CHAIN_ID[Network.BASE]!,
+  }),
+  [Network.GIWA_SEPOLIA]: new JsonRpcProvider(EVM_RPC_URL[Network.GIWA_SEPOLIA], {
+    name: 'giwa-sepolia',
+    chainId: EVM_CHAIN_ID[Network.GIWA_SEPOLIA]!,
   }),
 };
 

@@ -25,6 +25,7 @@ export const explorerPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const bitcoinBlocks = getBitcoinLatestBlocks();
   const ethereumBlocks = getEvmLatestBlocks(Network.ETHEREUM);
   const baseBlocks = getEvmLatestBlocks(Network.BASE);
+  const giwaBlocks = getEvmLatestBlocks(Network.GIWA_SEPOLIA);
   const bitcoinMempool = getBitcoinMempool();
   const bitcoinFee = getBitcoinRecommendedFee();
   const bitcoinHashrates = getBitcoinHashrate();
@@ -36,6 +37,7 @@ export const explorerPageLoader = async ({ request }: LoaderFunctionArgs) => {
     bitcoinBlocks,
     ethereumBlocks,
     baseBlocks,
+    giwaBlocks,
     bitcoinMempool,
     bitcoinFee,
     bitcoinHashrates,

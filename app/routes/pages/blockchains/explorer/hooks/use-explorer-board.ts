@@ -18,6 +18,7 @@ interface UseExplorerBoardArgs {
   initialBitcoinBlocks: Promise<{ items: ClientBitcoinBlock[] }>;
   initialEthereumBlocks: Promise<{ items: ClientEvmBlock[] }>;
   initialBaseBlocks: Promise<{ items: ClientEvmBlock[] }>;
+  initialGiwaBlocks: Promise<{ items: ClientEvmBlock[] }>;
   initialBitcoinMempool: Promise<ClientBitcoinMempool>;
   initialBitcoinFee: Promise<ClientBitcoinFee>;
   promiseBitcoinHashrates: Promise<ClientBitcoinHashrates>;
@@ -29,6 +30,7 @@ export const useExplorerBoard = ({
   initialBitcoinBlocks,
   initialEthereumBlocks,
   initialBaseBlocks,
+  initialGiwaBlocks,
   initialBitcoinMempool,
   initialBitcoinFee,
   promiseBitcoinHashrates,
@@ -39,6 +41,7 @@ export const useExplorerBoard = ({
   const [bitcoinBlocks, setBitcoinBlocks] = useState<ClientBitcoinBlock[]>([]);
   const [ethereumBlocks, setEthereumBlocks] = useState<ClientEvmBlock[]>([]);
   const [baseBlocks, setBaseBlocks] = useState<ClientEvmBlock[]>([]);
+  const [giwaBlocks, setGiwaBlocks] = useState<ClientEvmBlock[]>([]);
   const [bitcoinMempool, setBitcoinMempool] = useState<ClientBitcoinMempool | null>(null);
   const [bitcoinFee, setBitcoinFee] = useState<ClientBitcoinFee | null>(null);
   const [bitcoinHashrates, setBitcoinHashrates] = useState<ClientBitcoinHashrates | null>(
@@ -50,6 +53,7 @@ export const useExplorerBoard = ({
   const initializedBitcoinBlocks = useRef(false);
   const initializedEthereumBlocks = useRef(false);
   const initializedBaseBlocks = useRef(false);
+  const initializedGiwaBlocks = useRef(false);
   const initializedBitcoinMempool = useRef(false);
   const initializedBitcoinFee = useRef(false);
   const initializedBitcoinHashrates = useRef(false);
@@ -98,6 +102,21 @@ export const useExplorerBoard = ({
         });
     }
   }, [initialBaseBlocks]);
+  useEffect(() => {
+    if (initialGiwaBlocks instanceof Promise && !initializedGiwaBlocks.current) {
+      initialGiwaBlocks
+        .then(({ items }) => {
+          if (!items) return;
+          document.startViewTransition(() => {
+            setGiwaBlocks(items.filter((block) => !!block && block.number));
+          });
+          initializedGiwaBlocks.current = true;
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    }
+  }, [initialGiwaBlocks]);
   useEffect(() => {
     if (initialBitcoinMempool instanceof Promise && !initializedBitcoinMempool.current) {
       initialBitcoinMempool
@@ -173,6 +192,9 @@ export const useExplorerBoard = ({
         case 'base-latest-blocks':
           setBaseBlocks(data.data.items.filter((block) => !!block && block.number));
           break;
+        case 'giwa-sepolia-latest-blocks':
+          setGiwaBlocks(data.data.items.filter((block) => !!block && block.number));
+          break;
         default:
           break;
       }
@@ -191,6 +213,7 @@ export const useExplorerBoard = ({
     bitcoinBlocks,
     ethereumBlocks,
     baseBlocks,
+    giwaBlocks,
     bitcoinMempool,
     bitcoinFee,
     bitcoinHashrates,

@@ -36,6 +36,7 @@ export default function ExplorerPage() {
     bitcoinBlocks: initialBitcoinBlocks,
     ethereumBlocks: initialEthereumBlocks,
     baseBlocks: initialBaseBlocks,
+    giwaBlocks: initialGiwaBlocks,
     bitcoinMempool: initialBitcoinMempool,
     bitcoinFee: initialBitcoinFee,
     bitcoinHashrates: promiseBitcoinHashrates,
@@ -47,6 +48,7 @@ export default function ExplorerPage() {
     bitcoinBlocks,
     ethereumBlocks,
     baseBlocks,
+    giwaBlocks,
     bitcoinFee,
     bitcoinHashrates,
     bitcoinDifficulty,
@@ -57,6 +59,7 @@ export default function ExplorerPage() {
     initialBitcoinBlocks,
     initialEthereumBlocks,
     initialBaseBlocks,
+    initialGiwaBlocks,
     initialBitcoinMempool,
     initialBitcoinFee,
     promiseBitcoinHashrates,
@@ -127,6 +130,11 @@ export default function ExplorerPage() {
               isLoading={!baseBlocks.length}
               network={Network.BASE}
               evmBlocks={baseBlocks}
+            />
+            <EvmSection
+              isLoading={!giwaBlocks.length}
+              network={Network.GIWA_SEPOLIA}
+              evmBlocks={giwaBlocks}
             />
           </div>
         </div>

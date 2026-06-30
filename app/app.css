@@ -129,6 +129,7 @@ body {
   --bitcoin: oklch(0.7523 0.1663 62.59);
   --ethereum: oklch(0.47103 0.11177 274.491);
   --base-net: oklch(0.5282 0.2628 262.87);
+  --giwa: oklch(0.5579 0.2289 29.23);
 }
 
 /* * Dark 테마 */
@@ -172,6 +173,7 @@ body {
   --bitcoin: oklch(0.7523 0.1663 62.59);
   --ethereum: oklch(53.13% 0.10262 275.718);
   --base-net: oklch(0.5282 0.2628 262.87);
+  --giwa: oklch(0.5579 0.2289 29.23);
 }
 
 @theme inline {
@@ -224,6 +226,7 @@ body {
   --color-bitcoin: var(--bitcoin);
   --color-ethereum: var(--ethereum);
   --color-base-net: var(--base-net);
+  --color-giwa: var(--giwa);
   --color-code-block-background: var(--code-block-background);
 }
 

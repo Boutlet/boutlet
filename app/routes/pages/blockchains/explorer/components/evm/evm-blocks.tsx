@@ -147,7 +147,8 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
           {blocks.map((block, i) => {
             const isHead = i === 0;
             const isJustBorn = isHead && beforeHeadNumber.current !== null;
-            const gasUsedPercent = ((block?.gasUsed ?? 0) / (block?.gasLimit ?? 1)) * 100;
+            const gasUsedPercent =
+              (((block as any)?.gasUsed ?? 0) / ((block as any)?.gasLimit ?? 1)) * 100;
 
             return (
               <PreviewCard key={block.hash}>
@@ -162,6 +163,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       'text-xs tracking-tight text-foreground/60 tabular-nums',
                       { 'text-ethereum': network === 'ethereum' && isHead },
                       { 'text-base-net': network === 'base' && isHead },
+                      { 'text-giwa': network === 'giwa-sepolia' && isHead },
                       { 'font-medium': isHead },
                     )}
                   >
@@ -175,6 +177,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                         'relative flex h-25 max-w-21.25 min-w-21.25 cursor-pointer list-none flex-col items-center justify-center overflow-hidden rounded-2xl shadow-md dark:border dark:shadow-none',
                         { 'outline-ethereum/50': network === 'ethereum' },
                         { 'outline-base-net/50': network === 'base' },
+                        { 'outline-giwa/50': network === 'giwa-sepolia' },
                         { 'outline-2 outline-offset-1': isHead },
                       )}
                       /* spawn 애니메이션 */
@@ -186,11 +189,15 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                               scale: 1,
                               y: 0,
                               transition: { type: 'spring', stiffness: 480, damping: 28 },
-                              background: utilGradient(calcEvmBlockUtilization(block)),
+                              background: utilGradient(
+                                calcEvmBlockUtilization(block as any),
+                              ),
                             }
                           : {
                               transition: { duration: 0.45, ease: 'easeOut' },
-                              background: utilGradient(calcEvmBlockUtilization(block)),
+                              background: utilGradient(
+                                calcEvmBlockUtilization(block as any),
+                              ),
                             }
                       }
                       onClick={(e) => {
@@ -206,7 +213,7 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       }}
                     >
                       <p className="text-[11px] text-foreground/40">
-                        {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 4)}
+                        {toComma(formatUnits((block as any).baseFeePerGas, 'gwei'), 4)}
                         <span className="ml-px text-[10px] tracking-tighter">Gwei</span>
                       </p>
                     </motion.div>
@@ -241,14 +248,14 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       {t.blockchains.transactions}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
-                      {toComma(block?.transactions?.length ?? 0)}
+                      {toComma((block as any)?.transactions?.length ?? 0)}
                     </p>
                     {/* 가스 사용량 */}
                     <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.gasUsed}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
-                      {toComma(block?.gasUsed ?? 0)}
+                      {toComma((block as any)?.gasUsed ?? 0)}
                       <span
                         className={cn('ml-1 text-[11px] text-foreground/60', {
                           'text-positive/80': gasUsedPercent > 50,
@@ -263,14 +270,14 @@ export default function EvmBlocks({ network, evmBlocks, className }: Props) {
                       {t.blockchains.gasLimit}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
-                      {toComma(block.gasLimit)}
+                      {toComma((block as any).gasLimit)}
                     </p>
                     {/* Base fee per gas */}
                     <p className="text-xs tracking-tight text-foreground/60">
                       {t.blockchains.baseFee}
                     </p>
                     <p className="text-xs text-foreground tabular-nums">
-                      {toComma(formatUnits(block.baseFeePerGas, 'gwei'), 6)}
+                      {toComma(formatUnits((block as any).baseFeePerGas, 'gwei'), 6)}
                       <span className="ml-0.5 tracking-tight">Gwei</span>
                     </p>
                     {/* 생성시간 */}

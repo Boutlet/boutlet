@@ -7,6 +7,7 @@ import Bitcoin from '~/components/svg/networks/bitcoin.svg?react';
 import Bnb from '~/components/svg/networks/bnb.svg?react';
 import Cosmos from '~/components/svg/networks/cosmos.svg?react';
 import Ethereum from '~/components/svg/networks/ethereum.svg?react';
+import Giwa from '~/components/svg/networks/giwa.svg?react';
 import Linea from '~/components/svg/networks/linea.svg?react';
 import Moonriver from '~/components/svg/networks/moonriver.svg?react';
 import Near from '~/components/svg/networks/near.svg?react';
@@ -34,6 +35,8 @@ export default function NetworkIcon({ network, className }: Props) {
       return <Ethereum className={className} />;
     case Network.BASE:
       return <Base className={className} />;
+    case Network.GIWA_SEPOLIA:
+      return <Giwa className={className} />;
     case Network.SOLANA:
       return <Solana className={className} />;
     case Network.POLYGON:

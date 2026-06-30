@@ -1,13 +1,15 @@
 import { formatUnits } from 'ethers';
+import { useMemo } from 'react';
 import { FaArrowRight } from 'react-icons/fa';
 
-import type { Network } from '~/common/network';
+import { Network } from '~/common/network';
+import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
-import { toComma } from '~/lib/utils';
+import { cn, toComma } from '~/lib/utils';
 
 import type { ClientEthereumApr, ClientEvmBlock } from '../../types/explorer';
 import { useEvmAvgBlockTime } from '../hooks/use-evm-avg-block-time';
@@ -33,10 +35,23 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
   const tps = useEvmTps(evmBlocks);
   const avgBlockTime = useEvmAvgBlockTime(evmBlocks, 10);
   const avgNetworkLoad = useEvmAvgNetworkLoad(evmBlocks, 10);
-  const bestFee = useEvmBestFee(evmBlocks, {
+  const bestFee = useEvmBestFee(evmBlocks as any, {
     maxBlocks: 10,
   });
   const isMobile = useMobileQuery();
+
+  const networkColor = useMemo(() => {
+    switch (network) {
+      case Network.ETHEREUM:
+        return 'text-ethereum';
+      case Network.BASE:
+        return 'text-base-net';
+      case Network.GIWA_SEPOLIA:
+        return 'text-giwa';
+      default:
+        return 'text-foreground';
+    }
+  }, [network]);
 
   return (
     <section className="@container flex flex-col rounded-xl bg-muted/30 p-2 pb-4 shadow-sm dark:border dark:shadow-none">
@@ -44,9 +59,12 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
         <h2 className="flex items-center gap-1.5 text-xl font-medium">
           <NetworkIcon
             network={network}
-            className={`size-6 text-${network === 'base' ? 'base-net' : network}`}
+            className={cn('size-6', networkColor, {
+              'p-0.5': network === Network.GIWA_SEPOLIA,
+            })}
           />
           {t.networks[network]}
+          {network === Network.GIWA_SEPOLIA && <Badge variant="outline">Testnet</Badge>}
         </h2>
         <Link to={{ pathname: `/blockchains/explorer/${network}` }}>
           <Button variant="ghost" size="icon-sm-fit" className="text-foreground/80">
@@ -92,7 +110,7 @@ export default function EvmSection({ isLoading, network, evmBlocks, stakingApr }
               </p>
               <div className="flex items-baseline">
                 <p className="font-medium tabular-nums">
-                  {toComma(formatUnits(evmBlocks[0].baseFeePerGas, 'gwei'), 4)}
+                  {toComma(formatUnits((evmBlocks[0] as any).baseFeePerGas, 'gwei'), 4)}
                 </p>
                 <span className="ml-0.5 text-[15px]">Gwei</span>
               </div>

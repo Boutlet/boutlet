@@ -14,6 +14,7 @@ const getKey = () => AES.decrypt(INFURA_API_KEY, 'b5o6urum56').toString(enc.Utf8
 export const EVM_CHAIN_ID: { [key in Network]?: number } = {
   [Network.ETHEREUM]: 1,
   [Network.BASE]: 8453,
+  [Network.GIWA_SEPOLIA]: 91342,
 };
 
 export const EVM_RPC_URL: { [key in Network]?: string } = {
