@@ -5,6 +5,7 @@ import { useLocation } from 'react-router';
 import Logo from '~/components/svg/logo.svg?react';
 import Link from '~/components/ui/link';
 import { useLanguage } from '~/hooks/use-language';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
@@ -17,6 +18,7 @@ const HEADER_SLIDE_EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
 export default function HeaderFeed() {
   const [language] = useLanguage();
   const location = useLocation();
+  const isDesktop = useDesktopQuery();
 
   const SCROLL_THRESHOLD = 4;
   const [scrolled, setScrolled] = useState(false);
@@ -39,12 +41,14 @@ export default function HeaderFeed() {
         return prev;
       });
 
-      if (scrollTop <= SCROLL_THRESHOLD) {
-        setVisible(true);
-      } else if (delta > SCROLL_THRESHOLD) {
-        setVisible(false);
-      } else if (delta < -SCROLL_THRESHOLD) {
-        setVisible(true);
+      if (!isDesktop) {
+        if (scrollTop <= SCROLL_THRESHOLD) {
+          setVisible(true);
+        } else if (delta > SCROLL_THRESHOLD) {
+          setVisible(false);
+        } else if (delta < -SCROLL_THRESHOLD) {
+          setVisible(true);
+        }
       }
 
       lastScrollTopRef.current = scrollTop;
@@ -52,7 +56,9 @@ export default function HeaderFeed() {
     handleScroll();
     rootEl.addEventListener('scroll', handleScroll, { passive: true });
     return () => rootEl.removeEventListener('scroll', handleScroll);
-  }, [rootEl, location.pathname]);
+  }, [rootEl, location.pathname, isDesktop]);
+
+  const headerVisible = isDesktop || visible;
 
   return (
     <header
@@ -61,13 +67,13 @@ export default function HeaderFeed() {
       )}
     >
       <motion.div
-        animate={{ y: visible ? '0%' : '-100%' }}
+        animate={{ y: headerVisible ? '0%' : '-100%' }}
         transition={{ duration: 0.2, ease: HEADER_SLIDE_EASE }}
         className={cn(
           'relative mx-auto flex h-full max-w-8xl items-center bg-transparent px-4 t:px-5',
           'border-b border-transparent bg-background transition-colors duration-200 d:border-none d:bg-transparent',
           { 'border-border': scrolled },
-          { 'pointer-events-none': !visible },
+          { 'pointer-events-none': !headerVisible },
         )}
       >
         <div className="flex grow items-center justify-between t:grow-0 t:gap-8">

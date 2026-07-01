@@ -11,6 +11,7 @@ import {
 } from '~/components/ui/preview-card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
@@ -26,6 +27,7 @@ export default function HeaderPost() {
   const [language] = useLanguage();
   const { postDetails } = useRouteLoaderData('routes/layouts/feed');
   const { post } = postDetails;
+  const isDesktop = useDesktopQuery();
 
   const navigate = useNavigate();
   const handleBack = () => {
@@ -64,12 +66,14 @@ export default function HeaderPost() {
         return prev;
       });
 
-      if (scrollTop <= SCROLL_THRESHOLD) {
-        setVisible(true);
-      } else if (delta > SCROLL_THRESHOLD) {
-        setVisible(false);
-      } else if (delta < -SCROLL_THRESHOLD) {
-        setVisible(true);
+      if (!isDesktop) {
+        if (scrollTop <= SCROLL_THRESHOLD) {
+          setVisible(true);
+        } else if (delta > SCROLL_THRESHOLD) {
+          setVisible(false);
+        } else if (delta < -SCROLL_THRESHOLD) {
+          setVisible(true);
+        }
       }
 
       lastScrollTopRef.current = scrollTop;
@@ -77,7 +81,9 @@ export default function HeaderPost() {
     handleScroll();
     rootEl.addEventListener('scroll', handleScroll, { passive: true });
     return () => rootEl.removeEventListener('scroll', handleScroll);
-  }, [rootEl, post.id]);
+  }, [rootEl, post.id, isDesktop]);
+
+  const headerVisible = isDesktop || visible;
 
   return (
     <header
@@ -86,13 +92,13 @@ export default function HeaderPost() {
       )}
     >
       <motion.div
-        animate={{ y: visible ? '0%' : '-100%' }}
+        animate={{ y: headerVisible ? '0%' : '-100%' }}
         transition={{ duration: 0.2, ease: HEADER_SLIDE_EASE }}
         className={cn(
           'relative mx-auto flex h-full max-w-8xl items-center justify-between gap-2 bg-transparent px-2 t:px-5',
           'border-b border-transparent bg-background transition-colors duration-200 d:border-none d:bg-transparent',
           { 'border-border': scrolled },
-          { 'pointer-events-none': !visible },
+          { 'pointer-events-none': !headerVisible },
         )}
       >
         <div className="flex items-center gap-2">
