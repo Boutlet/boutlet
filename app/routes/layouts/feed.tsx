@@ -299,11 +299,7 @@ export default function FeedLayout() {
           <SideMenu />
 
           {/* 메인 컨텐츠 */}
-          <main
-            className={cn('max-w-dvw grow pb-0 d:z-2 d:pb-0', {
-              'pb-20': !postDetails?.post,
-            })}
-          >
+          <main className="max-w-dvw grow pb-20 d:z-2 d:pb-0">
             <SmoothFadeIn
               offsetX={0}
               replayKey={replayKey}
