@@ -13,7 +13,6 @@ import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useFeed from '~/hooks/use-feed/use-feed';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useNotifications from '~/hooks/use-notifications/use-notifications';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
@@ -27,14 +26,15 @@ import {
 import { cn, getPostPath, normalizeMetaText } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
-import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
 import LoginForm from './components/header/components/user-form/login-form';
 import UserFormDialog from './components/header/components/user-form/user-form-dialog';
 import HeaderFeed from './components/header/header-feed';
+import HeaderPost from './components/header/header-post';
 import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
-import MobileHome from './components/mobile-home/mobile-home';
+// import MobileHome from './components/mobile-home/mobile-home';
 import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
@@ -146,7 +146,6 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 };
 
 export default function FeedLayout() {
-  const { pageName } = useRootLoaderData();
   const { channelSlug, channel, postDetails } = useFeedLoaderData();
   const {
     writePostOpen,
@@ -163,9 +162,7 @@ export default function FeedLayout() {
     loginOpen,
     setLoginOpen,
   } = useSideMenu();
-  const { tab, toggleTabChange, bookmarkOpen, setBookmarkOpen } = useSideBar(
-    postDetails?.post ? SideBarTab.FEED : null,
-  );
+  const { tab, toggleTabChange, bookmarkOpen, setBookmarkOpen } = useSideBar();
 
   useShortcuts();
   useStream();
@@ -281,9 +278,6 @@ export default function FeedLayout() {
     };
   }, []);
 
-  // ? 모바일 화면 분기
-  const showMobile = pageName === 'members' || pageName === 'settings';
-
   return (
     <>
       <script
@@ -295,7 +289,7 @@ export default function FeedLayout() {
         }}
       />
       <div className="bg-background-home">
-        <HeaderFeed />
+        {postDetails?.post && !isDesktop ? <HeaderPost /> : <HeaderFeed />}
         <div
           className={cn(
             'relative mx-auto flex min-h-[calc(100dvh-var(--header-m-h))] w-full max-w-8xl t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))]',
@@ -306,9 +300,7 @@ export default function FeedLayout() {
 
           {/* 메인 컨텐츠 */}
           <main
-            className={cn('hidden max-w-dvw grow pb-20 d:z-2 d:block d:pb-0', {
-              block: showMobile,
-            })}
+            className={cn('max-w-dvw grow d:z-2 d:pb-0', { 'pb-20': !postDetails?.post })}
           >
             <SmoothFadeIn
               offsetX={0}
@@ -325,11 +317,10 @@ export default function FeedLayout() {
           {/* 우측 패널 */}
           <SidePanels />
 
-          {/* 모바일 화면 분기 */}
-          {!showMobile && <MobileHome />}
-
           {/* 모바일인 경우 모바일바 노출 */}
-          {!isDesktop && <MobileBar tab={tab} onTabChange={toggleTabChange} />}
+          {!postDetails?.post && !isDesktop && (
+            <MobileBar tab={tab} onTabChange={toggleTabChange} />
+          )}
 
           {/* 코멘트 다이얼로그 */}
           <PostCommentsDialog

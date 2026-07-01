@@ -161,7 +161,7 @@ export default function HomePage() {
             )}
           </div>
         </div>
-        <div className="flex h-full w-full flex-col gap-8 px-1 pt-4 t:pt-5 d:pt-6">
+        <div className="flex h-full w-full flex-col gap-8 pt-4 t:px-1 t:pt-5 d:pt-6">
           {posts?.map((post) => (
             <Link key={post.id} to={getPostPath(post)}>
               <PostItem

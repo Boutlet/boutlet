@@ -19,7 +19,7 @@ import {
 } from '~/components/ui/preview-card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
-import { useDesktopQuery, useMobileQuery } from '~/hooks/use-media-query';
+import { useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { scrollToTopInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
@@ -31,7 +31,6 @@ import PostComments from '~/routes/layouts/components/side-bar/feed/components/f
 import PostWriteComment from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-comments/post-write-comment';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
-import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import PostContent from './components/post-content';
 
@@ -157,20 +156,20 @@ export default function PostPage() {
   }, []);
 
   // ? 모바일일 경우 사이드바 피드탭 열기 (URL 진입 시 1회만 sync, 이후 sidebar navigation 존중)
-  const isDesktop = useDesktopQuery();
-  const { setPost } = useFeedStore();
-  const { tab, handleTabChange } = useSideBarStore();
-  const syncedSidebarPostIdRef = useRef<string | null>(null);
-  useLayoutEffect(() => {
-    if (isDesktop || !post) return;
-    if (syncedSidebarPostIdRef.current === post.id) return;
-    syncedSidebarPostIdRef.current = post.id;
-    setPost(post);
-    if (tab !== SideBarTab.FEED) {
-      handleTabChange(SideBarTab.FEED, true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDesktop, post.id]);
+  // const isDesktop = useDesktopQuery();
+  // const { setPost } = useFeedStore();
+  // const { tab, handleTabChange } = useSideBarStore();
+  // const syncedSidebarPostIdRef = useRef<string | null>(null);
+  // useLayoutEffect(() => {
+  //   if (isDesktop || !post) return;
+  //   if (syncedSidebarPostIdRef.current === post.id) return;
+  //   syncedSidebarPostIdRef.current = post.id;
+  //   setPost(post);
+  //   if (tab !== SideBarTab.FEED) {
+  //     handleTabChange(SideBarTab.FEED, true);
+  //   }
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [isDesktop, post.id]);
 
   // 페이지 벗어날 때 스크롤 복원 요청
   useEffect(() => {
@@ -188,7 +187,7 @@ export default function PostPage() {
         )}
       >
         {/* 포스트 해더 */}
-        <div className="relative bottom-[40px] flex w-full items-center justify-between gap-2">
+        <div className="relative bottom-[40px] hidden w-full items-center justify-between gap-2 d:flex">
           <div className="flex items-center gap-2">
             <Tooltip>
               <TooltipTrigger>
@@ -239,7 +238,7 @@ export default function PostPage() {
         </div>
 
         {/* 포스트 내용 */}
-        <PostContent padding={padding} />
+        <PostContent padding={padding} className="pt-4 d:pt-0" />
 
         {/* A앵커 */}
         <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>
@@ -252,7 +251,10 @@ export default function PostPage() {
         </div>
 
         {/* B앵커 */}
-        <div ref={bAnchorRef} className={cn('w-full shrink-0 grow', padding.px)}>
+        <div
+          ref={bAnchorRef}
+          className={cn('w-full shrink-0 grow pb-20 d:pb-0', padding.px)}
+        >
           <PostComments
             post={post}
             onEdit={handleEditTo}
