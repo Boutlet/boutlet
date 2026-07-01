@@ -251,10 +251,7 @@ export default function PostPage() {
         </div>
 
         {/* B앵커 */}
-        <div
-          ref={bAnchorRef}
-          className={cn('mb-20 w-full shrink-0 grow d:mb-0', padding.px)}
-        >
+        <div ref={bAnchorRef} className={cn('w-full shrink-0 grow', padding.px)}>
           <PostComments
             post={post}
             onEdit={handleEditTo}
