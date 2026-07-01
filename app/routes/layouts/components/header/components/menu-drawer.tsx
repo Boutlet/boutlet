@@ -33,10 +33,20 @@ export default function MenuDrawer() {
           </Button>
         )}
       />
-      <DrawerContent className="flex flex-col gap-1">
+      <DrawerContent className="flex flex-col">
         <ScrollArea className="h-full py-4">
+          {/* 포스트 */}
+          <DrawerClose
+            render={(props) => (
+              <Link {...props} to={{ pathname: '/' }}>
+                <p className="m-0 mx-6 border-b py-4 text-base font-medium">
+                  {t.navigation.home}
+                </p>
+              </Link>
+            )}
+          />
           {/* 네비게이션 아코디언 */}
-          <Accordion orientation="vertical" className="flex-1 px-6 pt-4">
+          <Accordion orientation="vertical" className="flex-1 px-6">
             {NAVIGATION_MENU.filter((menu) => menu.children).map((menu) => (
               <AccordionItem key={menu.name}>
                 <AccordionTrigger>{t.navigation[menu.name]}</AccordionTrigger>
@@ -55,9 +65,9 @@ export default function MenuDrawer() {
                               }}
                               {...props}
                             >
-                              <h3 className="m-0 mb-2 text-lg leading-5 font-medium">
+                              <p className="m-0 mb-2 text-lg leading-5 font-medium">
                                 {t.navigation[child.name]}
-                              </h3>
+                              </p>
                               <p className="m-0 text-sm font-normal text-muted-foreground/80">
                                 {t.navigation[child.desc]}
                               </p>
