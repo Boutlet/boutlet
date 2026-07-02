@@ -19,7 +19,7 @@ export default function RecentSearches({ searches, directedSearch }: Props) {
         {searches.queries.slice(0, 8).map((query, i) => (
           <div key={i} className="mr-3 flex items-center justify-between gap-1">
             <p
-              className="cursor-pointer py-0.5 font-medium text-foreground/90"
+              className="cursor-pointer py-0.5 font-medium wrap-break-word text-foreground/90"
               onClick={() => directedSearch(query)}
               // eslint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
               role="button"

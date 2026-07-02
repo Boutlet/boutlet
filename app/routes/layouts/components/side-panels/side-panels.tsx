@@ -4,21 +4,17 @@ import { FiSearch } from 'react-icons/fi';
 import { DragScrollY } from '~/components/ui/drag-scroll';
 import { LikeInput } from '~/components/ui/input';
 import { Kbd } from '~/components/ui/kbd';
-import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useGlobalSearchStore } from '~/stores/use-global-search-store';
 
-import GlobalSearchDialog from './components/global-search/global-search-dialog';
 import NewChannelsPanel from './components/new-channels/new-channels-panel';
 import PanelFooter from './components/panel-footer';
 import TrendingPostsPanel from './components/trending-posts/trending-posts-panel';
 
 export default memo(function SidePanels() {
   const { t } = useRootLoaderData();
-  const { open, handleOpenChange } = useGlobalSearchStore();
-
-  const isDesktop = useDesktopQuery();
+  const { handleOpenChange } = useGlobalSearchStore();
 
   return (
     <aside
@@ -54,8 +50,6 @@ export default memo(function SidePanels() {
 
         <PanelFooter />
       </div>
-
-      {isDesktop && <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />}
     </aside>
   );
 });

@@ -26,14 +26,14 @@ export default function TrendingChannels({ channels, onClose }: Props) {
         {channels.slice(0, CHANNELS_LIMIT).map((channel) => (
           <button
             key={channel.id}
-            className="cursor-pointer rounded-xl px-3 py-3 transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
+            className="w-full min-w-0 cursor-pointer rounded-xl px-3 py-3 transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
             onClick={() => handleClick(channel)}
           >
-            <div className="flex items-center gap-3">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-muted/40">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted/40">
                 <FiTrendingUp className="size-4 text-muted-foreground/90" />
               </div>
-              <p className="truncate overflow-hidden text-base leading-none font-medium whitespace-nowrap text-foreground/90">
+              <p className="min-w-0 flex-1 truncate text-left text-base leading-none font-medium text-foreground/90">
                 {channel.i18n?.name?.[language] || channel.name}
               </p>
             </div>

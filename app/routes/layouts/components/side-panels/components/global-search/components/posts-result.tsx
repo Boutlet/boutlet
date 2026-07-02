@@ -53,11 +53,11 @@ export default function PostsResult({ posts, isMore, onClose }: Props) {
         {posts.slice(0, open ? undefined : SHOW_POSTS_LIMIT).map((post) => (
           <button
             key={post.id}
-            className="cursor-pointer rounded-xl px-3 py-4 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
+            className="w-full min-w-0 cursor-pointer rounded-xl px-3 py-4 text-left transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
             onClick={() => handleClick(post)}
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2 overflow-hidden">
                 <Avatar
                   src={
                     post.author.currentAvatar?.renderCache?.derivatives?.sm?.url ||
@@ -72,32 +72,35 @@ export default function PostsResult({ posts, isMore, onClose }: Props) {
                       <DefaultProfileAvatar handle={post.author.handle} />
                     )
                   }
-                  className="size-5 rounded-md"
+                  className="size-5 shrink-0 rounded-md"
                 />
                 <DisplayNameWithIcon
                   displayName={post.author.displayName}
                   kind={post.author.kind}
-                  containerClassName="shrink-0"
+                  containerClassName="min-w-0"
                   className="text-sm font-medium tracking-tight text-foreground/80"
                   iconClassName="size-2.25"
                 />
               </div>
 
-              <time className="text-sm text-muted-foreground/90">
+              <time className="shrink-0 text-sm text-muted-foreground/90">
                 {getTimeAgo(post.publishedAt, language)}
               </time>
             </div>
 
-            <div className="mt-1.25 space-y-0.75">
+            <div className="mt-1.25 min-w-0 space-y-0.75">
               {post.title && (
-                <h5 className="line-clamp-2 text-base font-medium">
+                <h5 className="line-clamp-2 text-base font-medium wrap-break-word">
                   {post.i18n?.title?.[language] ?? post.title}
                 </h5>
               )}
               <p
-                className={cn('line-clamp-3 text-sm text-muted-foreground', {
-                  'line-clamp-2': post.title,
-                })}
+                className={cn(
+                  'line-clamp-3 text-sm wrap-break-word text-muted-foreground',
+                  {
+                    'line-clamp-2': post.title,
+                  },
+                )}
               >
                 {post.previewText}
               </p>

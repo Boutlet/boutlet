@@ -47,10 +47,10 @@ export default function ChannelsResult({ channels, isMore, onClose }: Props) {
         {channels.slice(0, open ? undefined : SHOW_CHANNELS_LIMIT).map((channel) => (
           <button
             key={channel.id}
-            className="cursor-pointer rounded-xl px-3 py-3 transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
+            className="w-full min-w-0 cursor-pointer rounded-xl px-3 py-3 transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
             onClick={() => handleClick(channel)}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <Avatar
                 src={
                   channel.currentAvatar?.renderCache?.derivatives?.md?.url ||
@@ -65,9 +65,9 @@ export default function ChannelsResult({ channels, isMore, onClose }: Props) {
                     channel.name.substring(0, 2)
                   )
                 }
-                className="size-9 rounded-xl"
+                className="size-9 shrink-0 rounded-xl"
               />
-              <p className="truncate overflow-hidden text-base leading-none font-medium whitespace-nowrap">
+              <p className="min-w-0 flex-1 truncate text-left text-base leading-none font-medium">
                 {channel.name}
               </p>
             </div>

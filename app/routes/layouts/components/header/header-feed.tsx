@@ -1,14 +1,18 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { FiSearch } from 'react-icons/fi';
 import { useLocation } from 'react-router';
 
 import Logo from '~/components/svg/logo.svg?react';
+import { Button } from '~/components/ui/button';
 import Link from '~/components/ui/link';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';
+import { useGlobalSearchStore } from '~/stores/use-global-search-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
+import GlobalSearchDialog from '../side-panels/components/global-search/global-search-dialog';
 import GlobalNavigation from './components/global-navigation';
 import MenuDrawer from './components/menu-drawer';
 import Profile from './components/profile';
@@ -19,6 +23,8 @@ export default function HeaderFeed() {
   const [language] = useLanguage();
   const location = useLocation();
   const isDesktop = useDesktopQuery();
+
+  const { open, handleOpenChange } = useGlobalSearchStore();
 
   const SCROLL_THRESHOLD = 4;
   const [scrolled, setScrolled] = useState(false);
@@ -81,6 +87,9 @@ export default function HeaderFeed() {
             <Logo className="h-6 w-auto text-brand t:h-6.5" />
           </Link>
           <div className="flex gap-2">
+            <Button variant="ghost" size="icon-lg" onClick={() => handleOpenChange(true)}>
+              <FiSearch className="relative bottom-px size-5" />
+            </Button>
             <MenuDrawer />
           </div>
         </div>
@@ -95,6 +104,8 @@ export default function HeaderFeed() {
           </div>
         </div>
       </motion.div>
+
+      <GlobalSearchDialog open={open} onOpenChange={handleOpenChange} />
     </header>
   );
 }

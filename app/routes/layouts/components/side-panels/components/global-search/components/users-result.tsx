@@ -49,10 +49,10 @@ export default function UsersResult({ users, isMore, onClose }: Props) {
         {users.slice(0, open ? undefined : SHOW_USERS_LIMIT).map((user) => (
           <button
             key={user.id}
-            className="cursor-pointer rounded-xl px-3 py-3 transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
+            className="w-full min-w-0 cursor-pointer rounded-xl px-3 py-3 transition-colors duration-75 hover:bg-accent/60 dark:hover:bg-accent/40"
             onClick={() => handleClick(user)}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <Avatar
                 src={
                   user.currentAvatar?.renderCache?.derivatives?.md?.url ||
@@ -67,17 +67,19 @@ export default function UsersResult({ users, isMore, onClose }: Props) {
                     <DefaultProfileAvatar handle={user.handle} />
                   )
                 }
-                className="size-9 rounded-xl"
+                className="size-9 shrink-0 rounded-xl"
               />
-              <div className="flex items-baseline gap-1.5">
+              <div className="flex min-w-0 items-baseline gap-1.5 overflow-hidden">
                 <DisplayNameWithIcon
                   displayName={user.displayName}
                   kind={user.kind}
-                  containerClassName="shrink-0"
+                  containerClassName="min-w-0"
                   className="text-base"
                   iconClassName="size-2.75"
                 />
-                <p className="text-sm text-muted-foreground/90">@{user.handle}</p>
+                <p className="min-w-0 truncate text-sm text-muted-foreground/90">
+                  @{user.handle}
+                </p>
               </div>
             </div>
           </button>

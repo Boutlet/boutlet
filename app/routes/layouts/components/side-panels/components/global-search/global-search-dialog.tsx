@@ -144,11 +144,11 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100vh-4rem)]! w-full max-w-[calc(100vw-6rem)]! overflow-x-hidden p-0 d:max-w-xl!"
+        className="max-h-[calc(100vh-4rem)]! w-full max-w-full min-w-0 overflow-x-hidden p-0 t:max-w-xl!"
       >
-        <div className="h-[calc(100%-64px)] w-full">
+        <div className="flex h-full min-w-0 flex-col overflow-hidden">
           {/* 상단 - 검색 */}
-          <div className="sticky top-0 z-10 flex h-16 w-full items-center justify-between border-b bg-background px-4">
+          <div className="sticky top-0 z-10 flex h-16 w-full shrink-0 items-center justify-between border-b bg-background px-4">
             <Search className="mr-4 size-5 text-muted-foreground/80" />
             <input
               className="h-full w-full text-lg text-foreground outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground/80"
@@ -168,7 +168,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
           <SmoothFadeIn
             offsetX={0}
             replayKey={isSearching ? 'searching' : 'searched'}
-            className="min-h-100 px-2 py-4"
+            className="min-h-100 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-2 py-4"
           >
             {isSearching && (
               <div className="my-2 flex flex-col gap-3">
@@ -182,7 +182,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
               </p>
             )}
 
-            <div className="space-y-5.5">
+            <div className="min-w-0 space-y-5.5">
               {/* 최근 검색 */}
               {!isSearching && !isSearched && searches.items.length > 0 && (
                 <RecentSearches searches={searches} directedSearch={directedSearch} />
