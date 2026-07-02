@@ -1,12 +1,13 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import { Language } from '~/common/config';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
-import Channels from '~/components/svg/channels-solid.svg?react';
-import ChannelsFill from '~/components/svg/channels-solid-fill.svg?react';
+import ChannelsSolid from '~/components/svg/channels-solid.svg?react';
+import ChannelsSolidFill from '~/components/svg/channels-solid-fill.svg?react';
 import Message from '~/components/svg/feed.svg?react';
 import MessageFill from '~/components/svg/feed-fill.svg?react';
 import Home from '~/components/svg/home.svg?react';
@@ -22,6 +23,7 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { SideBarTab } from '~/stores/use-side-bar-store';
 
 import UserPostsSheet from '../me/user-posts/user-posts-sheet';
+import Channels from './channels/channels';
 import MobileBarTab from './components/motion/mobile-bar-button';
 import MobileBarLayout from './components/motion/mobile-bar-layout';
 import Feed from './feed/feed';
@@ -172,27 +174,14 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
             'opacity-100': tab,
           })}
         >
-          <AnimatePresence mode="wait" initial={true}>
-            <motion.div
-              key={tab}
-              initial={{ opacity: 0, filter: 'blur(5px)' }}
-              animate={{
-                opacity: 1,
-                filter: 'blur(0px)',
-                transition: {
-                  opacity: { duration: 0.1 },
-                  filter: { duration: 0.15 },
-                },
-              }}
-              className="h-full will-change-[opacity,filter]"
-            >
-              {showFeedBar && tab === SideBarTab.FEED && <Feed />}
-              {tab === SideBarTab.ALERT && (
-                <Notification scrollAreaClassName="h-[calc(100dvh-48px)]" />
-              )}
-              {tab === SideBarTab.PROFILE && <MobileProfile />}
-            </motion.div>
-          </AnimatePresence>
+          <SmoothFadeIn replayKey={tab} offsetX={0}>
+            {showFeedBar && tab === SideBarTab.FEED && <Feed />}
+            {!showFeedBar && tab === SideBarTab.CHANNELS && <Channels />}
+            {tab === SideBarTab.ALERT && (
+              <Notification scrollAreaClassName="h-[calc(100dvh-48px)]" />
+            )}
+            {tab === SideBarTab.PROFILE && <MobileProfile />}
+          </SmoothFadeIn>
         </div>
         {/* 모바일 탭바 */}
         <MobileBarLayout
@@ -218,9 +207,9 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
               onClick={() => onTabChange(SideBarTab.CHANNELS)}
             >
               {tab === SideBarTab.CHANNELS ? (
-                <ChannelsFill className="h-6 w-6 p-px" />
+                <ChannelsSolidFill className="h-6 w-6 p-px" />
               ) : (
-                <Channels className="h-6 w-6 p-px" />
+                <ChannelsSolid className="h-6 w-6 p-px" />
               )}
             </MobileBarTab>
           )}
