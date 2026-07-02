@@ -5,6 +5,8 @@ import { useLocation, useNavigationType } from 'react-router';
 import { Language } from '~/common/config';
 import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
+import Channels from '~/components/svg/channels-solid.svg?react';
+import ChannelsFill from '~/components/svg/channels-solid-fill.svg?react';
 import Message from '~/components/svg/feed.svg?react';
 import MessageFill from '~/components/svg/feed-fill.svg?react';
 import Home from '~/components/svg/home.svg?react';
@@ -20,7 +22,6 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { SideBarTab } from '~/stores/use-side-bar-store';
 
 import UserPostsSheet from '../me/user-posts/user-posts-sheet';
-import Agent from './agent/agent';
 import MobileBarTab from './components/motion/mobile-bar-button';
 import MobileBarLayout from './components/motion/mobile-bar-layout';
 import Feed from './feed/feed';
@@ -185,7 +186,6 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
               }}
               className="h-full will-change-[opacity,filter]"
             >
-              {tab === SideBarTab.AI && <Agent />}
               {showFeedBar && tab === SideBarTab.FEED && <Feed />}
               {tab === SideBarTab.ALERT && (
                 <Notification scrollAreaClassName="h-[calc(100dvh-48px)]" />
@@ -210,6 +210,20 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
               <Home className="h-6 w-6 p-px" />
             )}
           </MobileBarTab>
+          {!showFeedBar && (
+            <MobileBarTab
+              active={tab === SideBarTab.CHANNELS}
+              activeWidth={language === 'en' ? 92 : language === 'ko' ? 76 : 92}
+              name={t.sideBar.channels.tooltip}
+              onClick={() => onTabChange(SideBarTab.CHANNELS)}
+            >
+              {tab === SideBarTab.CHANNELS ? (
+                <ChannelsFill className="h-6 w-6 p-px" />
+              ) : (
+                <Channels className="h-6 w-6 p-px" />
+              )}
+            </MobileBarTab>
+          )}
           {showFeedBar && (
             <MobileBarTab
               active={tab === SideBarTab.FEED}
@@ -226,7 +240,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
           )}
           <MobileBarTab
             active={tab === SideBarTab.ALERT}
-            activeWidth={language === 'en' ? 86 : language === 'ko' ? 78 : 86}
+            activeWidth={language === 'en' ? 104 : language === 'ko' ? 78 : 88}
             name={t.sideBar.notifications.tooltip}
             onClick={() => onTabChange(SideBarTab.ALERT)}
             className="relative"

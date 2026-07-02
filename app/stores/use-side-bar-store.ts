@@ -14,6 +14,7 @@ export enum SideBarPosition {
 export enum SideBarTab {
   AI = 'ai',
   FEED = 'feed',
+  CHANNELS = 'channels',
   ALERT = 'alert',
   PROFILE = 'profile',
 }
