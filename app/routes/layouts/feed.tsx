@@ -299,7 +299,7 @@ export default function FeedLayout() {
           <SideMenu />
 
           {/* 메인 컨텐츠 */}
-          <main className="max-w-dvw grow pb-20 d:z-2 d:pb-0">
+          <main className="max-w-dvw grow d:z-2">
             <SmoothFadeIn
               offsetX={0}
               replayKey={replayKey}
