@@ -39,6 +39,7 @@ import PostEditor from './components/post/editor/post-editor';
 import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
 import PostCommentsDialog from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-dialog';
+import PostCommentsDrawer from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-drawer';
 import MobileBar from './components/side-bar/mobile-bar';
 import SideMenu from './components/side-menu/side-menu';
 import SidePanels from './components/side-panels/side-panels';
@@ -321,18 +322,26 @@ export default function FeedLayout() {
           )}
 
           {/* 코멘트 다이얼로그 */}
-          <PostCommentsDialog
-            open={commentDialogOpen}
-            onOpenChange={setCommentDialogOpen}
-            post={selectedPost}
-            filesById={filesById}
-            codeHtmlsById={codeHtmlsByPostId[selectedPost?.id || ''] || {}}
-            paywallsByKey={paywallsByPostId[selectedPost?.id || ''] || {}}
-            lockedPaywallsByKey={lockedPaywallsByPostId[selectedPost?.id || ''] || {}}
-            onImageClick={handleImageClick}
-            onRefreshFile={refreshFile}
-            userPostsType="none"
-          />
+          {isDesktop ? (
+            <PostCommentsDialog
+              open={commentDialogOpen}
+              onOpenChange={setCommentDialogOpen}
+              post={selectedPost}
+              filesById={filesById}
+              codeHtmlsById={codeHtmlsByPostId[selectedPost?.id || ''] || {}}
+              paywallsByKey={paywallsByPostId[selectedPost?.id || ''] || {}}
+              lockedPaywallsByKey={lockedPaywallsByPostId[selectedPost?.id || ''] || {}}
+              onImageClick={handleImageClick}
+              onRefreshFile={refreshFile}
+              userPostsType="none"
+            />
+          ) : (
+            <PostCommentsDrawer
+              open={commentDialogOpen}
+              onOpenChange={setCommentDialogOpen}
+              post={selectedPost}
+            />
+          )}
 
           {/* 포스트 !작성! 다이얼로그 */}
           <PostEditorDialog

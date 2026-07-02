@@ -353,7 +353,7 @@ export default function PostCommentsDrawer({
       direction={isDesktop ? 'right' : 'bottom'}
     >
       <DrawerContent
-        className={cn('@container max-h-[80dvh]! min-h-100', {
+        className={cn('@container max-h-[85dvh]! min-h-44', {
           'min-h-0': !showComments,
         })}
       >
