@@ -86,8 +86,13 @@ export default function HeaderFeed() {
           <Link to={{ pathname: '/' }} className="py-1.5 pr-2" reloadDocument>
             <Logo className="h-6 w-auto text-brand t:h-6.5" />
           </Link>
-          <div className="flex gap-2">
-            <Button variant="ghost" size="icon-lg" onClick={() => handleOpenChange(true)}>
+          <div className="flex flex-1 justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="d:hidden"
+              onClick={() => handleOpenChange(true)}
+            >
               <FiSearch className="relative bottom-px size-5" />
             </Button>
             <MenuDrawer />
