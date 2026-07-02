@@ -144,7 +144,7 @@ export default function GlobalSearchDialog({ open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100vh-4rem)]! w-full max-w-full min-w-0 overflow-x-hidden p-0 t:max-w-xl!"
+        className="max-h-[calc(100dvh-4rem)] w-full max-w-full min-w-0 overflow-x-hidden p-0 t:max-h-[calc(100vh-4rem)]! t:max-w-xl!"
       >
         <div className="flex h-full min-w-0 flex-col overflow-hidden">
           {/* 상단 - 검색 */}

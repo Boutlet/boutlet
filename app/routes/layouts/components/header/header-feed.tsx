@@ -93,7 +93,7 @@ export default function HeaderFeed() {
               className="d:hidden"
               onClick={() => handleOpenChange(true)}
             >
-              <FiSearch className="relative bottom-px size-5" />
+              <FiSearch className="relative bottom-0.5 size-5" />
             </Button>
             <MenuDrawer />
           </div>
