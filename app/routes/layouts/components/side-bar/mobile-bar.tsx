@@ -196,10 +196,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
         </div>
         {/* 모바일 탭바 */}
         <MobileBarLayout
-          className={cn(
-            'border-t border-transparent shadow-[0_-1px_5px_var(--border)] dark:border-border! dark:shadow-none',
-            { 'bg-input': tab === SideBarTab.AI },
-          )}
+          className={cn('border-t', { 'bg-input': tab === SideBarTab.AI })}
         >
           <MobileBarTab
             active={tab === null}
