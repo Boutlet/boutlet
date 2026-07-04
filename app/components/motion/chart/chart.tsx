@@ -1,6 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Cursor } from 'motion-plus/react';
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 
 import type { Exchange } from '~/common/constants';
@@ -74,6 +82,7 @@ export default memo(function MotionCandleChart({
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null); // 전체 컨테이너 (크기 측정용)
   const scrollRef = useRef<HTMLDivElement | null>(null); // 가로 스크롤 영역
+  const zoomAnchorRef = useRef<{ anchorX: number; ratio: number } | null>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
   const formatNum = useCallback(
     (n: number) => {
@@ -302,16 +311,19 @@ export default memo(function MotionCandleChart({
       const direction = e.deltaY < 0 ? 1 : -1;
       const zoomFactor = 0.05;
 
-      setPerCandle((prev) => {
-        const current = prev ?? fitPerCandle;
-        let next =
-          direction > 0 ? current * (1 + zoomFactor) : current * (1 - zoomFactor);
+      const current = perCandle ?? fitPerCandle;
+      let next = direction > 0 ? current * (1 + zoomFactor) : current * (1 - zoomFactor);
 
-        if (!Number.isFinite(next)) return current;
-        if (next < minPerCandle) next = minPerCandle;
-        if (next > maxPerCandle) next = maxPerCandle;
-        return next;
-      });
+      if (!Number.isFinite(next)) return;
+      if (next < minPerCandle) next = minPerCandle;
+      if (next > maxPerCandle) next = maxPerCandle;
+      if (next === current) return;
+
+      zoomAnchorRef.current = {
+        anchorX: el.scrollLeft + el.clientWidth,
+        ratio: next / current,
+      };
+      setPerCandle(next);
     };
 
     // ⬇️ 핵심: passive: false 로 등록해야 preventDefault가 먹음
@@ -320,7 +332,22 @@ export default memo(function MotionCandleChart({
     return () => {
       el.removeEventListener('wheel', handleWheel);
     };
-  }, [candles.length, fitPerCandle, minPerCandle, maxPerCandle, setPerCandle]);
+  }, [candles.length, fitPerCandle, minPerCandle, maxPerCandle, perCandle, padding.left]);
+
+  // 휠 줌 후 오른쪽 끝 기준 scrollLeft 보정
+  useLayoutEffect(() => {
+    const anchor = zoomAnchorRef.current;
+    const el = scrollRef.current;
+    if (!anchor || !el) return;
+
+    const leftPad = (padding.left ?? 0) + axisR;
+    const nextScrollLeft =
+      leftPad + (anchor.anchorX - leftPad) * anchor.ratio - el.clientWidth;
+    const maxScrollLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+    el.scrollLeft = Math.min(maxScrollLeft, Math.max(0, nextScrollLeft));
+
+    zoomAnchorRef.current = null;
+  }, [perCandle, padding.left, axisR]);
 
   // 렌더링시 스크롤 우측 초기화
   useEffect(() => {

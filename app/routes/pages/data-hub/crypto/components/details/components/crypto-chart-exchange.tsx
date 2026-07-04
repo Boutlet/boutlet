@@ -34,7 +34,7 @@ export default function CryptoChartExchange({
     <ToggleGroup
       value={[exchange]}
       defaultValue={[]}
-      onValueChange={(value) => flushSync(() => handleExchangeChange(value[0]))}
+      onValueChange={(value) => flushSync(() => handleExchangeChange(value[0] as any))}
       className={className}
       activeClassName="bg-secondary/80"
     >
