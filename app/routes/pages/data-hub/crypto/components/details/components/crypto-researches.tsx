@@ -14,6 +14,7 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import {
+  CryptoResearchPostCategory,
   CryptoResearchPostCategoryDefaultLabel,
   CryptoResearchPostCategoryLabels,
 } from '../../../data/crypto-research-categories';
@@ -119,7 +120,11 @@ const CryptoResearchItem = ({
         <div className="flex w-full items-center justify-between gap-2">
           <p className="shrink-0 text-[12px] leading-3 text-muted-foreground">
             {item.categories[0]
-              ? CryptoResearchPostCategoryLabels[item.categories[0]]?.[language]
+              ? CryptoResearchPostCategoryLabels[item.categories[0]]?.[language] ||
+                CryptoResearchPostCategoryLabels[
+                  CryptoResearchPostCategory.NARRATIVE_ANALYSIS
+                ]?.[language] ||
+                CryptoResearchPostCategoryDefaultLabel[language]
               : CryptoResearchPostCategoryDefaultLabel[language]}
           </p>
           <p className="shrink-0 text-[12px] leading-3 text-muted-foreground">
