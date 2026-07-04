@@ -29,7 +29,7 @@ function DialogOverlay({
     <BaseDialog.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 bg-black/50 transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0',
+        'fixed inset-0 bg-black/50 transition-all duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0',
         className,
       )}
       {...props}
@@ -44,7 +44,7 @@ const dialogContentVariants = cva('nested-dialogs', {
         'fixed z-50 grid w-full bg-popover text-popover-foreground sm:max-w-[calc(100%-2rem)]',
         'gap-4 rounded-lg border p-6 shadow-lg outline-none sm:max-w-lg',
         'bottom-0 w-full sm:top-[50%] sm:bottom-auto sm:left-[50%] sm:translate-x-[-50%] sm:translate-y-[-50%]',
-        'duration-200',
+        'duration-100',
         'data-starting-style:translate-y-full data-starting-style:opacity-0',
         'data-ending-style:translate-y-full data-ending-style:opacity-0',
         'data-starting-style:sm:translate-y-[-50%] data-starting-style:sm:scale-95',
@@ -55,7 +55,7 @@ const dialogContentVariants = cva('nested-dialogs', {
         'h-dvh w-dvw max-w-none',
         'bg-transparent text-popover-foreground',
         'rounded-none border-none p-0 shadow-none outline-none',
-        'origin-center duration-200',
+        'origin-center duration-100',
         'data-starting-style:scale-98 data-starting-style:opacity-0',
         'data-ending-style:scale-98 data-ending-style:opacity-0',
       ),

@@ -163,7 +163,7 @@ function DropdownMenuCheckMotionItem({
   const [isLoading, setIsLoading] = React.useState(false);
   const handleClick: React.MouseEventHandler<HTMLElement> = (e) => {
     if (!checked) setIsLoading(true);
-    onClick?.(e);
+    onClick?.(e as any);
   };
   React.useEffect(() => {
     setIsLoading(false);

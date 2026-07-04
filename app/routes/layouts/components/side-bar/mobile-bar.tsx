@@ -174,7 +174,13 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
             'opacity-100': tab,
           })}
         >
-          <SmoothFadeIn replayKey={tab} offsetX={0}>
+          <SmoothFadeIn
+            replayKey={tab}
+            offsetX={0}
+            opacityDuration={0.12}
+            filterDuration={0.15}
+            moveDuration={0.15}
+          >
             {showFeedBar && tab === SideBarTab.FEED && <Feed />}
             {!showFeedBar && tab === SideBarTab.CHANNELS && <Channels />}
             {tab === SideBarTab.ALERT && (
