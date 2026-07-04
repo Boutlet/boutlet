@@ -41,7 +41,7 @@ export default function ArticleThumbnail({ post, thumbnail, className }: Props) 
   };
 
   return (
-    <div className={cn('relative h-82 bg-card select-none', className)}>
+    <div className={cn('relative h-82 bg-card select-none @lg:h-88', className)}>
       <div className="w-full overflow-hidden" style={wrapperStyle}>
         <LazyImage
           src={image.url}
@@ -67,7 +67,7 @@ export default function ArticleThumbnail({ post, thumbnail, className }: Props) 
             </h2>
           )}
           <p
-            className={cn('mt-1 line-clamp-3 text-[15px] text-foreground/70', {
+            className={cn('mt-1 line-clamp-2 text-[15px] text-foreground/70', {
               'line-clamp-4': !title,
             })}
           >
