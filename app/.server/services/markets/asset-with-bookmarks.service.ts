@@ -97,6 +97,7 @@ export const cryptoWithBookmarks = async ({
     keyword,
     networks,
     group,
+    banSymbols: ['RON', 'NES'],
   });
   return {
     bookmarkCryptoList: {
