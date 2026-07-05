@@ -27,6 +27,8 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import { findMentionUsers } from './apis/comment-mention-api';
 import { createComment, updateComment as updateCommentApi } from './apis/comments-api';
@@ -66,6 +68,8 @@ export default function PostCommentsDialog({
   userPostsType = 'none',
 }: Props) {
   const { t, user } = useRootLoaderData();
+  const { setLoginOpen } = useSideBarStore();
+  const { setLoginOpen: setLoginOpenMenu } = useSideMenuStore();
   const [language] = useLanguage();
 
   // * 댓글 폼
@@ -339,6 +343,11 @@ export default function PostCommentsDialog({
 
   // * form 클릭 시 포커스
   const handleClick = () => {
+    if (!user) {
+      setLoginOpen(true);
+      setLoginOpenMenu(true);
+      return;
+    }
     const textarea = mentionsRef.current?.querySelector(
       'textarea',
     ) as HTMLTextAreaElement | null;
@@ -587,12 +596,14 @@ export default function PostCommentsDialog({
               ref={mentionsRef}
               value={content}
               disabled={!user || isSubmitting}
+              requiresLogin={!user}
+              loginPromptLabel={t.words.commentNeedsLogin}
               placeholder={
                 user
                   ? replyTo
                     ? t.words.replyPlaceholder
                     : t.words.commentPlaceholder
-                  : t.words.commentNeedsLogin
+                  : undefined
               }
               onChange={(e) => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}

@@ -16,6 +16,8 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { cn, debounce, interpolate } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import { findMentionUsers } from './apis/comment-mention-api';
 import { createComment, updateComment as updateCommentApi } from './apis/comments-api';
@@ -43,6 +45,8 @@ export default function PostCommentsDrawer({
   initialReplyTo,
 }: Props) {
   const { t, user } = useRootLoaderData();
+  const { setLoginOpen } = useSideBarStore();
+  const { setLoginOpen: setLoginOpenMenu } = useSideMenuStore();
 
   // * 댓글 폼
   const formRef = useRef<HTMLFormElement>(null);
@@ -315,6 +319,11 @@ export default function PostCommentsDrawer({
 
   // * form 클릭 시 포커스
   const handleClick = () => {
+    if (!user) {
+      setLoginOpen(true);
+      setLoginOpenMenu(true);
+      return;
+    }
     const textarea = mentionsRef.current?.querySelector(
       'textarea',
     ) as HTMLTextAreaElement | null;
@@ -478,12 +487,14 @@ export default function PostCommentsDrawer({
               ref={mentionsRef}
               value={content}
               disabled={!user || isSubmitting}
+              requiresLogin={!user}
+              loginPromptLabel={t.words.commentNeedsLogin}
               placeholder={
                 user
                   ? replyTo
                     ? t.words.replyPlaceholder
                     : t.words.commentPlaceholder
-                  : t.words.commentNeedsLogin
+                  : undefined
               }
               onChange={(e) => handleChange(e.target.value)}
               onKeyDown={handleKeyDown}

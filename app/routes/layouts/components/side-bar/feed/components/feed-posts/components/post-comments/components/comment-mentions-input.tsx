@@ -5,7 +5,10 @@ import { Mention, MentionsInput as ReactMentionsInput } from 'react-mentions';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utils';
+import { useSideBarStore } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 interface Props extends Omit<ComponentProps<typeof ReactMentionsInput>, 'children'> {
   ref?: RefObject<HTMLDivElement>;
@@ -16,6 +19,9 @@ interface Props extends Omit<ComponentProps<typeof ReactMentionsInput>, 'childre
   displayTransform?: ComponentProps<typeof Mention>['displayTransform'];
   renderSuggestion?: ComponentProps<typeof Mention>['renderSuggestion'];
   useBodySuggestionsPortal?: boolean;
+  requiresLogin?: boolean;
+  loginPromptLabel?: string;
+  onLoginPromptClick?: () => void;
 }
 
 export default function CommentMentionsInput({
@@ -30,8 +36,24 @@ export default function CommentMentionsInput({
   renderSuggestion,
   suggestionsPortalHost,
   useBodySuggestionsPortal = false,
+  requiresLogin = false,
+  loginPromptLabel,
+  onLoginPromptClick,
+  value,
+  placeholder,
   ...props
 }: Props) {
+  const { setLoginOpen } = useSideBarStore();
+  const { setLoginOpen: setLoginOpenMenu } = useSideMenuStore();
+
+  const showLoginPrompt = requiresLogin && !value;
+  const handleLoginPromptClick =
+    onLoginPromptClick ??
+    (() => {
+      setLoginOpen(true);
+      setLoginOpenMenu(true);
+    });
+
   const resolvedSuggestionsPortalHost =
     useBodySuggestionsPortal && typeof document !== 'undefined'
       ? document.body
@@ -57,9 +79,24 @@ export default function CommentMentionsInput({
   }, [ref]);
 
   return (
-    <div ref={ref} className={cn('w-full', containerClassName)}>
+    <div ref={ref} className={cn('relative w-full', containerClassName)}>
+      {showLoginPrompt && loginPromptLabel && (
+        <Button
+          type="button"
+          variant="link"
+          className="absolute top-0 left-0 z-10 h-auto justify-start px-0 py-0 text-left text-sm leading-6 font-normal whitespace-normal text-muted-foreground underline hover:text-muted-foreground hover:underline t:text-base d:no-underline"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleLoginPromptClick();
+          }}
+        >
+          {loginPromptLabel}
+        </Button>
+      )}
       <ReactMentionsInput
         className={cn('w-full outline-none', className)}
+        value={value}
+        placeholder={showLoginPrompt ? '' : placeholder}
         style={{
           control: {
             minHeight: 36,
