@@ -78,6 +78,7 @@ export const cryptoWithBookmarks = async ({
         networks,
         group,
         symbols: cryptoTicker.bookmarks,
+        banSymbols: ['RON', 'NES'],
       }),
       fetchCryptoList({
         orderBy,
@@ -85,7 +86,7 @@ export const cryptoWithBookmarks = async ({
         keyword,
         networks,
         group,
-        banSymbols: cryptoTicker.bookmarks,
+        banSymbols: [...cryptoTicker.bookmarks, 'RON', 'NES'],
       }),
     ]);
     return { bookmarkCryptoList, cryptoList };
