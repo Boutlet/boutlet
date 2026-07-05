@@ -150,7 +150,7 @@ export default function HomePage() {
   return (
     <div className="flex h-full w-full justify-center">
       <div className="@container relative bottom-8 flex h-full w-full max-w-142 flex-col gap-8">
-        <div className="sticky top-4 z-10 flex justify-center">
+        <div className="sticky top-12 z-10 flex justify-center">
           <div className="absolute">
             {newPostsCount && (
               <NewPostsButton
