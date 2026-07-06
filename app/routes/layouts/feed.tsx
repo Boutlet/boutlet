@@ -69,7 +69,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
     if (lang === 'ko') lang = 'ko_kr';
     else if (lang === 'en') lang = 'en_us';
     else if (lang === 'ja') lang = 'ja_jp';
-    else lang = 'en_us';
+    else lang = 'ko_kr';
     const canonicalUrl = `https://www.boutlet.io${getPostPath(post)}`;
     return [
       { title },
