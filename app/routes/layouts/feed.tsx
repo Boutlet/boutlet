@@ -54,6 +54,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
   if (!data) return [];
 
   const { postDetails, channel, t } = data;
+  const isPrivate = postDetails?.post?.channel?.visibility === 'PRIVATE';
 
   if (postDetails?.post) {
     const { post } = postDetails;
@@ -65,10 +66,10 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
       ? normalizeMetaText(post.title).substring(0, 60)
       : `${post.author.displayName}: ${description.substring(0, 60)}`;
     let lang = post.lang.toLowerCase();
-    if (lang === 'ko') lang = 'ko-kr';
-    else if (lang === 'en') lang = 'en-us';
-    else if (lang === 'ja') lang = 'ja-jp';
-    else lang = 'en-us';
+    if (lang === 'ko') lang = 'ko_kr';
+    else if (lang === 'en') lang = 'en_us';
+    else if (lang === 'ja') lang = 'ja_jp';
+    else lang = 'en_us';
     const canonicalUrl = `https://www.boutlet.io${getPostPath(post)}`;
     return [
       { title },
@@ -102,38 +103,60 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
           'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
       },
       {
+        property: 'og:image:alt',
+        content: title,
+      },
+      {
         property: 'og:locale',
         content: lang,
+      },
+      {
+        property: 'og:site_name',
+        content: 'Boutlet',
       },
       {
         property: 'og:type',
         content: 'article',
       },
       {
-        property: 'twitter:card',
-        content: post.thumbnailFile?.renderCache?.original?.url
-          ? 'summary_large_image'
-          : 'summary',
+        property: 'article:author',
+        content: post.author.displayName,
       },
       {
-        property: 'twitter:site',
+        property: 'article:published_time',
+        content: post.publishedAt.toISOString(),
+      },
+      {
+        property: 'article:modified_time',
+        content: post.updatedAt.toISOString(),
+      },
+      {
+        name: 'twitter:card',
+        content: 'summary_large_image',
+      },
+      {
+        name: 'twitter:site',
         content: '@boutlet',
       },
       {
-        property: 'twitter:title',
+        name: 'twitter:title',
         content: title,
       },
       {
-        property: 'twitter:description',
+        name: 'twitter:description',
         content: description,
       },
       {
-        property: 'twitter:image',
+        name: 'twitter:image',
         content:
           (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
             post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
             post.thumbnailFile?.renderCache?.original?.url) ||
           'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
+      },
+      {
+        name: 'robots',
+        content: isPrivate ? 'noindex,nofollow' : 'index,follow',
       },
     ];
   }

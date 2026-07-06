@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { type LoaderFunctionArgs, type MetaFunction, Outlet } from 'react-router';
+import { type LoaderFunctionArgs, Outlet } from 'react-router';
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
@@ -13,7 +13,7 @@ import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
 import useStream from '~/hooks/use-stream/use-stream';
 import { buildDefaultJsonLd } from '~/lib/seo/json-ld';
-import { cn, getPostPath, normalizeMetaText } from '~/lib/utils';
+import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
@@ -29,82 +29,6 @@ import { usePostDraft } from './hooks/use-post-draft';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return defaultLoader(args);
-};
-
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  const { postDetails } = data;
-  if (!postDetails || !postDetails.post) return [];
-  const { post } = postDetails;
-  let description = post.previewText ? normalizeMetaText(post.previewText) : '';
-  if (description.startsWith(post.title)) {
-    description = description.substring(post.title.length).trim();
-  }
-  const title = post.title
-    ? normalizeMetaText(post.title).substring(0, 60)
-    : `${post.author.displayName}: ${description.substring(0, 60)}`;
-  const canonicalUrl = `https://www.boutlet.io${getPostPath(post)}`;
-  return [
-    { title },
-    {
-      tagName: 'link',
-      rel: 'canonical',
-      href: canonicalUrl,
-    },
-    {
-      property: 'og:url',
-      content: canonicalUrl,
-    },
-    {
-      property: 'og:title',
-      content: title,
-    },
-    {
-      property: 'og:description',
-      content: description,
-    },
-    {
-      property: 'og:image',
-      content:
-        (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
-          post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
-          post.thumbnailFile?.renderCache?.original?.url) ||
-        'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-    },
-    {
-      property: 'og:locale',
-      content: post.lang,
-    },
-    {
-      property: 'og:type',
-      content: 'website',
-    },
-    {
-      property: 'twitter:card',
-      content: post.thumbnailFile?.renderCache?.original?.url
-        ? 'summary_large_image'
-        : 'summary',
-    },
-    {
-      property: 'twitter:site',
-      content: '@boutlet',
-    },
-    {
-      property: 'twitter:title',
-      content: title,
-    },
-    {
-      property: 'twitter:description',
-      content: description,
-    },
-    {
-      property: 'twitter:image',
-      content:
-        (post.thumbnailFile?.renderCache?.imageVariants?.large?.url ??
-          post.thumbnailFile?.renderCache?.imageVariants?.medium?.url ??
-          post.thumbnailFile?.renderCache?.original?.url) ||
-        'https://cdn.boutlet.io/images/medium/logo-thumbnail.png',
-    },
-  ];
 };
 
 export default function DefaultLayout() {
