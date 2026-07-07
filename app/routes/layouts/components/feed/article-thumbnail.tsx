@@ -3,7 +3,7 @@ import { Blurhash } from 'react-blurhash';
 import type { SafePost } from '~/common/types/data.types';
 import LazyImage from '~/components/ui/lazy-image';
 import { useLanguage } from '~/hooks/use-language';
-import { clamp, cn } from '~/lib/utils';
+import { cn } from '~/lib/utils';
 
 import type { RenderFile } from '../post/renderer/types/post-renderer.types';
 
@@ -20,29 +20,19 @@ export default function ArticleThumbnail({ post, thumbnail, className }: Props) 
   const previewText = post.i18n?.previewText?.[language] ?? post.previewText;
 
   const image = thumbnail.renderCache?.preview || thumbnail.renderCache?.original;
-  const targetW = image.width ? clamp(image.width, 1, 720) : 720;
-  const maxH = 220;
   const hasRatioMeta =
     typeof image.width === 'number' &&
     typeof image.height === 'number' &&
     image.width > 0 &&
     image.height > 0;
-  const ratio = hasRatioMeta ? image.height / image.width : undefined;
-  const naturalH = ratio ? targetW * ratio : undefined;
-  const shouldCover = typeof naturalH === 'number' && naturalH > maxH;
   const wrapperStyle: React.CSSProperties = {
     width: '100%',
-    maxWidth: '100%',
-    ...(shouldCover
-      ? { height: `${maxH}px` }
-      : hasRatioMeta
-        ? { aspectRatio: `${image.width}/${image.height}` } // modern browsers
-        : {}),
+    aspectRatio: hasRatioMeta ? `${image.width}/${image.height}` : '16/9',
   };
 
   return (
-    <div className={cn('relative h-82 bg-card select-none @lg:h-88', className)}>
-      <div className="w-full overflow-hidden" style={wrapperStyle}>
+    <div className={cn('flex flex-col bg-card select-none', className)}>
+      <div className="max-h-[220px] w-full overflow-hidden" style={wrapperStyle}>
         <LazyImage
           src={image.url}
           fallback={
@@ -55,11 +45,11 @@ export default function ArticleThumbnail({ post, thumbnail, className }: Props) 
               />
             ) : null
           }
-          className="aspect-video"
+          className="aspect-auto h-full w-full"
         />
       </div>
 
-      <div className="absolute bottom-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 @lg:px-4.5 @lg:py-3.5">
+      <div className="flex w-full items-center justify-between gap-3 bg-background px-4 py-3 @lg:px-4.5 @lg:py-3.5">
         <div className="z-1">
           {title && (
             <h2 className="line-clamp-2 text-[17px] font-semibold tracking-tight text-foreground @sm:text-[18px] @md:text-[19px]">
