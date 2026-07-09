@@ -1,20 +1,28 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { XIcon } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
 
 import { userPostsLoader } from '~/.server/controllers/users/user-posts.controller';
+import SearchDialog from '~/components/elements/search-dialog';
+import { Button } from '~/components/ui/button';
 import { useFeedPendingScrollAdjust } from '~/hooks/use-feed/use-feed-new-posts-scroll';
 import useMainFeedList from '~/hooks/use-feed/use-main-feed-list';
 import useObserver from '~/hooks/use-observer';
+import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { mergeMeta } from '~/lib/meta';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
-import { cn, getPostPath } from '~/lib/utils';
+import { cn, getPostPath, interpolate } from '~/lib/utils';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import EditProfileDialog from '~/routes/layouts/components/header/components/user-form/edit-profile-dialog';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
-import { useFeedStore, userFeedKey } from '~/stores/use-feed-store';
+import {
+  useFeedStore,
+  userFeedKey,
+  userPostsSheetFeedKey,
+} from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
@@ -50,15 +58,24 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 
 export default function UserPostsPage() {
   const { t, user } = useRootLoaderData();
-  const { handle, authorData, pinnedPosts } = useUserPostsLoaderData();
-  const feedKey = userFeedKey(handle);
+  const { handle, authorData, pinnedPosts, t: pageT } = useUserPostsLoaderData();
+  const baseFeedKey = userFeedKey(handle);
 
   useUserPostsFeed();
-  useMainFeedList(feedKey);
+  useMainFeedList(baseFeedKey);
+
+  const [queries, setQueries] = useQueries<{ keyword?: string }>();
+  const [text, setText] = useState(() =>
+    queries.keyword ? decodeURIComponent(queries.keyword) : '',
+  );
+
+  const userKeyword = queries.keyword ?? '';
+  const feedKey = userPostsSheetFeedKey(handle, userKeyword);
 
   const {
     userFeeds,
     addUserPosts,
+    setUserFeed,
     setUserCursor,
     filesById,
     addFilesById,
@@ -77,6 +94,7 @@ export default function UserPostsPage() {
   const userState = userFeeds[feedKey];
   const posts = useMemo(() => userState?.posts || null, [userState]);
   const postsCursor = useMemo(() => userState?.cursor || null, [userState]);
+  const activeFeedLoaded = userState?.loaded ?? false;
 
   useFeedPendingScrollAdjust(posts, ['root']);
 
@@ -84,7 +102,7 @@ export default function UserPostsPage() {
 
   const handleClick = () => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
-    useFeedStore.getState().setListScroll(feedKey, scrollTop);
+    useFeedStore.getState().setListScroll(baseFeedKey, scrollTop);
   };
 
   const mergeGlobalMaps = (data: {
@@ -102,8 +120,72 @@ export default function UserPostsPage() {
   };
 
   const [isLoading, setIsLoading] = useState(false);
+  const inflightKeysRef = useRef<Set<string>>(new Set());
+
+  const fetchUserPosts = async ({
+    keyword,
+    cursor,
+  }: {
+    keyword: string;
+    cursor?: string | null;
+  }) => {
+    const currentFeedKey = userPostsSheetFeedKey(handle, keyword);
+    const requestKey = `${currentFeedKey}::${cursor ?? 'first'}`;
+    if (inflightKeysRef.current.has(requestKey)) return;
+    inflightKeysRef.current.add(requestKey);
+    setIsLoading(true);
+    try {
+      const { ok, data } = await postsList({
+        authorId: authorData.id,
+        orderBy: 'desc',
+        limit: 40,
+        ...(keyword && { keyword }),
+        ...(cursor && { cursor }),
+      });
+      if (ok === false) {
+        console.error(data.error?.message || 'Post list fetch failed');
+        return;
+      }
+      if (!data.items) return;
+      if (cursor) {
+        addUserPosts(currentFeedKey, data.items);
+      } else {
+        setUserFeed(currentFeedKey, {
+          posts: data.items,
+          cursor: data.cursor ?? null,
+          loaded: true,
+        });
+      }
+      setUserCursor(currentFeedKey, data.cursor ?? null);
+      mergeGlobalMaps(data);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      inflightKeysRef.current.delete(requestKey);
+      if (inflightKeysRef.current.size === 0) {
+        setIsLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!userKeyword) return;
+    if (activeFeedLoaded) return;
+    void fetchUserPosts({ keyword: userKeyword });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userKeyword, activeFeedLoaded, handle]);
+
+  useEffect(() => {
+    const el = useRootScrollStore.getState().getRootEl();
+    requestAnimationFrame(() => el?.scrollTo({ top: 0 }));
+  }, [queries.keyword]);
+
   const morePostsList = () => {
     if (isLoading || !postsCursor) return;
+    if (userKeyword) {
+      void fetchUserPosts({ keyword: userKeyword, cursor: postsCursor });
+      return;
+    }
     setIsLoading(true);
     postsList({
       authorId: authorData.id,
@@ -116,8 +198,8 @@ export default function UserPostsPage() {
           return console.error(data.error?.message || 'Post list fetch failed');
         }
         if (!data.items) return;
-        addUserPosts(feedKey, data.items);
-        setUserCursor(feedKey, data.cursor || null);
+        addUserPosts(baseFeedKey, data.items);
+        setUserCursor(baseFeedKey, data.cursor || null);
         mergeGlobalMaps(data);
       })
       .catch((error) => console.error(error))
@@ -136,7 +218,7 @@ export default function UserPostsPage() {
     const feedStore = useFeedStore.getState();
     const rootStore = useRootScrollStore.getState();
     const el = rootStore.getRootEl();
-    const top = feedStore.getListScroll(feedKey);
+    const top = feedStore.getListScroll(baseFeedKey);
     feedStore.consumeRestoreListScroll();
     if (!el) return;
     scrollToInstant(el, top);
@@ -145,7 +227,7 @@ export default function UserPostsPage() {
       maxAttempts: 12,
       tolerance: 2,
     });
-  }, [shouldRestoreListScroll, feedKey]);
+  }, [shouldRestoreListScroll, baseFeedKey]);
 
   useEffect(() => {
     return () => {
@@ -153,15 +235,40 @@ export default function UserPostsPage() {
     };
   }, []);
 
+  const emptyMessage = useMemo(() => {
+    if (isLoading) return null;
+    if (userKeyword && posts?.length === 0) return t.userPosts.sheet.noSearchResults;
+    return t.sideBar.feed.noFeed;
+  }, [isLoading, userKeyword, posts, t]);
+
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const handleEditProfileOpen = () => {
     setEditProfileOpen(true);
   };
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const handleSearchOpen = () => {
+    setSearchOpen(true);
+  };
+
+  const handleSearch = (keyword: string) => {
+    setQueries((params) => {
+      if (keyword) params.set('keyword', keyword);
+      else params.delete('keyword');
+      return params;
+    });
+    setText(keyword);
+    setSearchOpen(false);
+  };
+
   return (
     <div className="flex h-full w-full justify-center">
       <div className="@container relative bottom-2 flex h-full w-full max-w-142 flex-col gap-5">
-        <UserPostsHeader authorData={authorData} onEditProfile={handleEditProfileOpen} />
+        <UserPostsHeader
+          authorData={authorData}
+          onEditProfile={handleEditProfileOpen}
+          onSearchOpen={handleSearchOpen}
+        />
 
         {authorData.bio && (
           <p className="line-clamp-4 px-4 pb-2 text-[15px] text-foreground/80">
@@ -169,16 +276,29 @@ export default function UserPostsPage() {
           </p>
         )}
 
-        <UserPinnedPosts
-          onImageClick={handleImageClick}
-          onRefreshFile={refreshFile}
-          className={cn('mt-1.5', {
-            'px-4 pb-2': pinnedPosts?.items?.length === 1,
-          })}
-          itemClassName={cn('max-h-[140px]', {
-            'max-h-[240px] w-[536px]': pinnedPosts?.items?.length === 1,
-          })}
-        />
+        {text && (
+          <div className="ml-4 flex items-center gap-1">
+            <p className="py-0.5 font-medium wrap-break-word text-foreground/70">
+              {interpolate(pageT.search.resultsFor, { query: `"${text}"` })}
+            </p>
+            <Button variant="ghost" size="icon-sm-fit" onClick={() => handleSearch('')}>
+              <XIcon className="size-4 text-muted-foreground" />
+            </Button>
+          </div>
+        )}
+
+        {!userKeyword && (
+          <UserPinnedPosts
+            onImageClick={handleImageClick}
+            onRefreshFile={refreshFile}
+            className={cn('mt-1.5', {
+              'px-4 pb-2': pinnedPosts?.items?.length === 1,
+            })}
+            itemClassName={cn('max-h-[140px]', {
+              'max-h-[240px] w-[536px]': pinnedPosts?.items?.length === 1,
+            })}
+          />
+        )}
 
         <div className="flex h-full w-full flex-col gap-8 px-1">
           {posts?.map((post) => (
@@ -202,16 +322,26 @@ export default function UserPostsPage() {
           {(!posts || isLoading) && <PostSkeleton />}
           {posts?.length === 0 && !isLoading && (
             <p className="py-10 text-center text-sm text-muted-foreground">
-              {t.sideBar.feed.noFeed}
+              {emptyMessage}
             </p>
           )}
-          {observerTarget && (
+          {observerTarget && postsCursor && (
             <div ref={observerTarget} className="relative bottom-200 h-px w-px" />
           )}
         </div>
       </div>
 
       <EditProfileDialog open={editProfileOpen} onOpenChange={setEditProfileOpen} />
+
+      <SearchDialog
+        title={pageT.search.title}
+        placeholder={pageT.search.placeholder}
+        key={searchOpen ? text : 'closed'}
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        initialKeyword={text}
+        onSearch={handleSearch}
+      />
     </div>
   );
 }
