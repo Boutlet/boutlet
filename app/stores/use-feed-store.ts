@@ -30,6 +30,9 @@ export const userFeedKey = (handle: string) => `@${handle}`;
 export const userPostsSheetFeedKey = (handle: string, keyword = '') =>
   keyword ? `${userFeedKey(handle)}::${keyword}` : userFeedKey(handle);
 
+export const channelPostsFeedKey = (slug: string, keyword = '') =>
+  keyword ? `${slug}::${keyword}` : slug;
+
 type ScrollByTab = Partial<Record<string, number>>;
 
 // 채널별 피드 상태
