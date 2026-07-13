@@ -1,5 +1,4 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
-
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useMemo } from 'react';
 import { flushSync } from 'react-dom';
@@ -8,14 +7,18 @@ import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
+import TrendingDown from '~/components/svg/trending-down.svg?react';
+import TrendingUp from '~/components/svg/trending-up.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
 import useQueries from '~/hooks/use-queries';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
+import { CryptoMarketImpact } from '~/routes/pages/data-hub/crypto/data/crypto-research-categories';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import type { PostCluster } from '../chart';
@@ -72,6 +75,7 @@ interface FeedPostItemProps {
 }
 
 const PostItem = ({ post, language, onClick, className }: FeedPostItemProps) => {
+  const { t } = useRootLoaderData();
   const { filesById, codeHtmlsById, paywallsByKey, lockedPaywallsByKey } = useFeedStore();
 
   const title = useMemo(
@@ -83,6 +87,28 @@ const PostItem = ({ post, language, onClick, className }: FeedPostItemProps) => 
       }),
     [post.i18n, post.title, language],
   );
+
+  const marketImpact = useMemo(() => {
+    if (post.categories.includes(CryptoMarketImpact.BULLISH))
+      return (
+        <div className="flex items-center gap-2">
+          <TrendingUp className="size-4 text-positive dark:text-positive/85" />
+          <p className="text-sm text-positive dark:text-positive/85">
+            {t.words.bullishImpact}
+          </p>
+        </div>
+      );
+    if (post.categories.includes(CryptoMarketImpact.BEARISH))
+      return (
+        <div className="flex items-center gap-2">
+          <TrendingDown className="size-4 text-negative dark:text-negative/85" />
+          <p className="text-sm text-negative dark:text-negative/85">
+            {t.words.bearishImpact}
+          </p>
+        </div>
+      );
+    return null;
+  }, [post.categories, t.words.bullishImpact, t.words.bearishImpact]);
 
   const avatarRenderCache = post.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
@@ -183,6 +209,7 @@ const PostItem = ({ post, language, onClick, className }: FeedPostItemProps) => 
           </div>
         )}
       </div>
+      {marketImpact}
     </article>
   );
 };

@@ -16,6 +16,12 @@ export enum CryptoResearchPostCategory {
   MIXED_SIGNALS = 'mixed-signals', // 긍정/부정 신호가 충돌하는 상황
 }
 
+export enum CryptoMarketImpact {
+  BULLISH = 'bullish',
+  BEARISH = 'bearish',
+  NEUTRAL = 'neutral',
+}
+
 export const CryptoResearchPostCategoryDefaultLabel = {
   en: 'Research',
   ko: '리서치',
