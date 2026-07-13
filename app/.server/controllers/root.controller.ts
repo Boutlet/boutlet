@@ -25,7 +25,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     searchChannelsList({
       limit: 10,
       orderBy: 'recent-post',
-      recentDays: 30,
+      recentDays: 90,
       onlyWithRecentPosts: true,
     }),
   ]);
