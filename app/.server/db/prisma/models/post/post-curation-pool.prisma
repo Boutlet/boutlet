@@ -1,0 +1,28 @@
+/// CurationVault.registerPost 온체인 등록 상태 추적.
+/// "첫 paywall 발행 → 백엔드(operator 키)가 registerPost 호출" 흐름의 원장.
+/// 이 레코드가 REGISTERED 가 아니면 해당 포스트의 402 발급을 보류해야 한다 —
+/// 등록 전 결제가 settle 에 도달하면 UnknownPost 로 리버트되는 장애 경로.
+model PostCurationPool {
+  id             String                 @id @default(cuid()) @db.VarChar(32)
+  postId         String                 @unique @db.VarChar(32)
+  postId32       String                 @db.VarChar(66)
+  creatorAddress String                 @db.VarChar(120)
+  registerTxHash String?                @db.VarChar(120)
+  registeredAt   DateTime?              @db.Timestamptz(6)
+  failReason     String?                @db.VarChar(200)
+  retryCount     Int                    @default(0)
+  status         PostCurationPoolStatus @default(PENDING)
+  createdAt      DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime               @updatedAt @db.Timestamptz(6)
+  extra          Json?
+
+  @@index([status, updatedAt])
+  @@index([creatorAddress])
+  @@map("post_curation_pools")
+}
+
+enum PostCurationPoolStatus {
+  PENDING
+  REGISTERED
+  FAILED
+}

@@ -1,0 +1,25 @@
+model UserAccount {
+  id         String          @id @default(cuid()) @db.VarChar(32)
+  userId     String          @db.VarChar(32)
+  caip       String          @db.VarChar(128)
+  address    String          @db.VarChar(120)
+  kind       UserAccountKind @default(EOA)
+  isPrimary  Boolean         @default(false)
+  label      String?         @db.VarChar(100)
+  verifiedAt DateTime?       @db.Timestamptz(6)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime        @updatedAt @db.Timestamptz(6)
+  revokedAt  DateTime?       @db.Timestamptz(6)
+  extra      Json?
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([caip, address])
+  @@index([userId, isPrimary])
+  @@index([address])
+  @@map("user_accounts")
+}
+
+enum UserAccountKind {
+  EOA
+  SMART_ACCOUNT
+}

@@ -16,15 +16,26 @@ model PostPaywallPurchase {
   status              PostPaywallPurchaseStatus @default(COMPLETED)
   createdAt           DateTime                  @default(now()) @db.Timestamptz(6)
   extra               Json?
+  failReason          String?                   @db.VarChar(100)
+  nonce               String?                   @unique @db.VarChar(66)
+  payerAddress        String?                   @db.VarChar(120)
+  postId              String?                   @db.VarChar(32)
+  router              String?                   @db.VarChar(120)
+  settledAt           DateTime?                 @db.Timestamptz(6)
+  updatedAt           DateTime                  @default(now()) @updatedAt @db.Timestamptz(6)
+  validBefore         DateTime?                 @db.Timestamptz(6)
   postPaywallAccesses PostPaywallAccess[]
-  option              PostPaywallOption         @relation(fields: [optionId], references: [id], onDelete: Cascade)
-  paywall             PostPaywall               @relation(fields: [paywallId], references: [id], onDelete: Cascade)
+  option              PostPaywallOption         @relation(fields: [optionId], references: [id])
+  paywall             PostPaywall               @relation(fields: [paywallId], references: [id])
   user                User?                     @relation(fields: [userId], references: [id])
 
   @@index([userId, createdAt])
   @@index([paywallId, createdAt])
   @@index([optionId, createdAt])
   @@index([caip, txHash])
+  @@index([status, validBefore])
+  @@index([payerAddress])
+  @@index([postId, status])
   @@map("post_paywall_purchases")
 }
 
@@ -33,4 +44,6 @@ enum PostPaywallPurchaseStatus {
   FAILED
   REFUNDED
   CANCELED
+  PENDING
+  EXPIRED
 }
