@@ -3,21 +3,33 @@
 /// 이 레코드가 REGISTERED 가 아니면 해당 포스트의 402 발급을 보류해야 한다 —
 /// 등록 전 결제가 settle 에 도달하면 UnknownPost 로 리버트되는 장애 경로.
 model PostCurationPool {
-  id             String                 @id @default(cuid()) @db.VarChar(32)
-  postId         String                 @unique @db.VarChar(32)
-  postId32       String                 @db.VarChar(66)
-  creatorAddress String                 @db.VarChar(120)
-  registerTxHash String?                @db.VarChar(120)
-  registeredAt   DateTime?              @db.Timestamptz(6)
-  failReason     String?                @db.VarChar(200)
-  retryCount     Int                    @default(0)
-  status         PostCurationPoolStatus @default(PENDING)
-  createdAt      DateTime               @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime               @updatedAt @db.Timestamptz(6)
-  extra          Json?
+  id                   String                 @id @default(cuid()) @db.VarChar(32)
+  postId               String                 @unique @db.VarChar(32)
+  postId32             String                 @db.VarChar(66)
+  creatorAddress       String                 @db.VarChar(120)
+  registerTxHash       String?                @db.VarChar(120)
+  registeredAt         DateTime?              @db.Timestamptz(6)
+  failReason           String?                @db.VarChar(200)
+  retryCount           Int                    @default(0)
+  status               PostCurationPoolStatus @default(PENDING)
+  createdAt            DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime               @updatedAt @db.Timestamptz(6)
+  extra                Json?
+  activeStakerCount    Int                    @default(0)
+  caip                 String                 @db.VarChar(128)
+  chainId              Int
+  curatorAccruedAtomic BigInt                 @default(0)
+  lastStakedAt         DateTime?              @db.Timestamptz(6)
+  network              String                 @db.VarChar(64)
+  shareEndsAt          DateTime?              @db.Timestamptz(6)
+  totalStakedAtomic    BigInt                 @default(0)
+  vaultAddress         String                 @db.VarChar(120)
+  windowEndsAt         DateTime?              @db.Timestamptz(6)
 
   @@index([status, updatedAt])
   @@index([creatorAddress])
+  @@index([caip, vaultAddress, status])
+  @@index([status, windowEndsAt])
   @@map("post_curation_pools")
 }
 
@@ -25,4 +37,5 @@ enum PostCurationPoolStatus {
   PENDING
   REGISTERED
   FAILED
+  STALE
 }

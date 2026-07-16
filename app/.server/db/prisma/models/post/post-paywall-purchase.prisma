@@ -13,7 +13,7 @@ model PostPaywallPurchase {
   priceAtomic         BigInt
   payTo               String                    @db.VarChar(120)
   txHash              String?                   @db.VarChar(120)
-  status              PostPaywallPurchaseStatus @default(COMPLETED)
+  status              PostPaywallPurchaseStatus @default(PENDING)
   createdAt           DateTime                  @default(now()) @db.Timestamptz(6)
   extra               Json?
   failReason          String?                   @db.VarChar(100)
@@ -22,7 +22,7 @@ model PostPaywallPurchase {
   postId              String?                   @db.VarChar(32)
   router              String?                   @db.VarChar(120)
   settledAt           DateTime?                 @db.Timestamptz(6)
-  updatedAt           DateTime                  @default(now()) @updatedAt @db.Timestamptz(6)
+  updatedAt           DateTime                  @updatedAt @db.Timestamptz(6)
   validBefore         DateTime?                 @db.Timestamptz(6)
   postPaywallAccesses PostPaywallAccess[]
   option              PostPaywallOption         @relation(fields: [optionId], references: [id])

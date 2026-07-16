@@ -202,6 +202,7 @@ export const searchPostsList = async ({
     : undefined;
 
   const postWhere = {
+    type: { not: PostType.PORTFOLIO },
     status: PostStatus.PUBLISHED,
     publishedAt: publishedAtSince
       ? {
