@@ -18,6 +18,11 @@
   "removeAddressDesc": "{{address}} 지갑 주소를 삭제합니다.",
   "removeAddressSuccess": "지갑 주소를 삭제했습니다.",
   "removeAddressError": "지갑 주소를 삭제하는 중 오류가 발생했습니다.",
+  "editAddressLabel": "주소 이름 수정",
+  "editAddressDescription": "지갑 주소의 보여지는 이름을 수정하세요.",
+  "editAddressPlaceholder": "내 지갑 주소",
+  "editAddressSuccess": "주소 이름을 수정했습니다.",
+  "editAddressError": "주소 이름을 수정하는 중 오류가 발생했습니다.",
   "emptyAddress": "아직 등록된 지갑 주소가 없습니다.",
   "emptyEoa": "아직 등록된 EOA가 없습니다.",
   "emptySmartAccount": "아직 등록된 스마트 계정이 없습니다."

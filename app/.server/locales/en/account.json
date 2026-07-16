@@ -18,6 +18,11 @@
   "removeAddressDesc": "Remove the {{address}} wallet address?",
   "removeAddressSuccess": "Wallet address removed successfully.",
   "removeAddressError": "An error occurred while removing the wallet address.",
+  "editAddressLabel": "Edit Address Name",
+  "editAddressDescription": "Wallet address's display name to modify.",
+  "editAddressPlaceholder": "My wallet address",
+  "editAddressSuccess": "Address name updated.",
+  "editAddressError": "An error occurred while updating the address name.",
   "emptyAddress": "No wallet addresses registered yet.",
   "emptyEoa": "No EOA registered yet.",
   "emptySmartAccount": "No smart accounts registered yet."

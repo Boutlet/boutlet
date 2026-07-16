@@ -64,6 +64,11 @@ export default function UserAccountsPage() {
   const handleRemoveAccount = (account: UserAccountPreview) => {
     setAccounts((prev) => prev?.filter((item) => item.id !== account.id) ?? null);
   };
+  const handleEditAccountLabel = (account: UserAccountPreview) => {
+    setAccounts(
+      (prev) => prev?.map((item) => (item.id === account.id ? account : item)) ?? null,
+    );
+  };
 
   const [queries] = useQueries<{ kind?: string }>();
   const emptyMessage = useMemo(() => {
@@ -131,6 +136,7 @@ export default function UserAccountsPage() {
             <UserAccountItem
               key={account.id}
               account={account}
+              onEditAccountLabel={handleEditAccountLabel}
               onAccountRemove={handleRemoveAccount}
             />
           ))}

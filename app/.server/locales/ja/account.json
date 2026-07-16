@@ -18,6 +18,11 @@
   "removeAddressDesc": "{{address}} ウォレットアドレスを削除しますか？",
   "removeAddressSuccess": "ウォレットアドレスを削除しました。",
   "removeAddressError": "ウォレットアドレスを削除する際にエラーが発生しました。",
+  "editAddressLabel": "アドレス名を修正",
+  "editAddressDescription": "ウォレットアドレスの表示名を修正してください。",
+  "editAddressPlaceholder": "自分のウォレットアドレス",
+  "editAddressSuccess": "アドレス名を修正しました。",
+  "editAddressError": "アドレス名の修正中にエラーが発生しました。",
   "emptyAddress": "まだウォレットアドレスが登録されていません。",
   "emptyEoa": "まだEOAが登録されていません。",
   "emptySmartAccount": "まだスマートアカウントが登録されていません。"

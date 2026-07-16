@@ -8,11 +8,17 @@ import UserAccountMore from './user-account-more';
 
 interface Props {
   account: UserAccountPreview;
+  onEditAccountLabel: (account: UserAccountPreview) => void;
   onAccountRemove: (account: UserAccountPreview) => void;
   className?: string;
 }
 
-export default function UserAccountItem({ account, onAccountRemove, className }: Props) {
+export default function UserAccountItem({
+  account,
+  onEditAccountLabel,
+  onAccountRemove,
+  className,
+}: Props) {
   const { copy, isCopied } = useClipboard(1500);
 
   return (
@@ -52,7 +58,11 @@ export default function UserAccountItem({ account, onAccountRemove, className }:
         </div>
       </div>
 
-      <UserAccountMore account={account} onAccountRemove={onAccountRemove} />
+      <UserAccountMore
+        account={account}
+        onEditAccountLabel={onEditAccountLabel}
+        onAccountRemove={onAccountRemove}
+      />
     </div>
   );
 }

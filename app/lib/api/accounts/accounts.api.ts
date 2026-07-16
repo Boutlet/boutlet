@@ -44,3 +44,21 @@ export async function accountsDelete(accountId: string) {
     credentials: 'include',
   });
 }
+
+interface AccountsUpdateLabelArgs {
+  label: string | null;
+}
+
+export async function accountsUpdateLabel(
+  accountId: string,
+  args: AccountsUpdateLabelArgs,
+) {
+  return safeFetch<UserAccountPreview, HandledError>(`/api/accounts/${accountId}/label`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(args),
+  });
+}
