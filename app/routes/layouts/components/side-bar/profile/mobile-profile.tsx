@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronRight } from 'react-icons/md';
+import { useNavigate } from 'react-router';
 
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
 import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
@@ -43,9 +44,16 @@ export default function MobileProfile() {
   };
 
   // * 마이페이지
+  const navigate = useNavigate();
   const handleMyPage = () => {
     if (!user) return sideBarStore.setLoginOpen(true);
-    sideBarStore.openUserPostsSheet(user.handle);
+    navigate(`/@${user.handle}`);
+    sideBarStore.handleTabChange(null);
+  };
+  const handleMyAccounts = () => {
+    if (!user) return sideBarStore.setLoginOpen(true);
+    navigate(`/@${user.handle}/accounts`);
+    sideBarStore.handleTabChange(null);
   };
 
   // * 프로필 수정 다이얼로그
@@ -108,11 +116,12 @@ export default function MobileProfile() {
           <p className="mt-4 px-5 text-sm font-medium text-muted-foreground">
             {user.email}
           </p>
+
           <div
             className="mt-4 flex h-12 items-center justify-between px-5"
-            onClick={() => setEditProfileDialogOpen(true)}
+            onClick={handleMyPage}
           >
-            {t.profile.editProfileShort}
+            {t.profile.myPosts}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
           <div
@@ -124,9 +133,16 @@ export default function MobileProfile() {
           </div>
           <div
             className="flex h-12 items-center justify-between px-5"
-            onClick={handleMyPage}
+            onClick={() => setEditProfileDialogOpen(true)}
           >
-            {t.profile.myPosts}
+            {t.profile.editProfileShort}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
+          </div>
+          <div
+            className="flex h-12 items-center justify-between px-5"
+            onClick={handleMyAccounts}
+          >
+            {t.profile.walletAddressManagement}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
           <div

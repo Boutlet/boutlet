@@ -67,6 +67,10 @@ export default function Profile() {
     if (!user) return sideBarStore.setLoginOpen(true);
     navigate(`/@${user.handle}`);
   };
+  const handleMyAccounts = () => {
+    if (!user) return sideBarStore.setLoginOpen(true);
+    navigate(`/@${user.handle}/accounts`);
+  };
 
   // * 프로필 수정 다이얼로그
   const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
@@ -148,14 +152,17 @@ export default function Profile() {
                       {user.email}
                     </p>
                   </DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-10 pl-2" onClick={handleMyPage}>
+                    {t.profile.myPosts}
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     className="min-h-10 pl-2"
                     onClick={() => setEditProfileDialogOpen(true)}
                   >
                     {t.profile.editProfileShort}
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="min-h-10 pl-2" onClick={handleMyPage}>
-                    {t.profile.myPosts}
+                  <DropdownMenuItem className="min-h-10 pl-2" onClick={handleMyAccounts}>
+                    {t.profile.walletAddressManagement}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               )}
