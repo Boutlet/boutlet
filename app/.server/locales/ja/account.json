@@ -13,7 +13,7 @@
   "registerTitle": "ウォレットアドレス登録",
   "registerDescription1": "外部ウォレットアドレス(EOA)の所有権を確認し、アカウントに登録します。MetaMaskなどのWeb3ウォレットアプリが必要です。",
   "registerDescription2": "所有権の確認はウォレットの署名で行われ、コストは発生しません。",
-  "registerEoa": "ウォレットアドレス登録",
+  "registerEoa": "登録",
   "removeAddress": "削除",
   "removeAddressDesc": "{{address}} ウォレットアドレスを削除しますか？",
   "removeAddressSuccess": "ウォレットアドレスを削除しました。",
