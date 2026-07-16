@@ -43,13 +43,11 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 
 export default function UserAccountsPage() {
   const { t, user, accounts: initialAccounts } = useUserAccountsLoaderData();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [accounts, setAccounts] = useState<UserAccountPreview[] | null>(null);
   const [_cursor, setCursor] = useState<string | null>(null);
   useEffect(() => {
     if (!initialAccounts || !(initialAccounts instanceof Promise)) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsLoading(true);
     initialAccounts
       .then((data) => {
         if (!data.items) return;
@@ -76,7 +74,7 @@ export default function UserAccountsPage() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsLoading(true);
+    setAccounts(null);
   }, [queries.kind]);
 
   const avatarRenderCache = user.currentAvatar?.renderCache;
