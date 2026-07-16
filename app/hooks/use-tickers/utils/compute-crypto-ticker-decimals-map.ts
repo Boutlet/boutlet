@@ -25,7 +25,7 @@ function quoteBucket(quote: string): 'USD' | 'KRW' | 'JPY' | null {
 export function fractionalDigitsFromNumber(n: number): number {
   if (!Number.isFinite(n)) return 0;
   try {
-    const s = new Big(n).toFixed(MAX_FRACTIONAL_DIGITS);
+    const s = new Big(n ?? 0).toFixed(MAX_FRACTIONAL_DIGITS);
     if (s.includes('e') || s.includes('E')) return 0;
     const dot = s.indexOf('.');
     if (dot === -1) return 0;

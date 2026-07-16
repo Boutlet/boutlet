@@ -30,9 +30,14 @@ export default function useCryptoTickers(initialTickers?: WarehouseTicker[]) {
           initialStore[ticker.market] = prev[ticker.market];
           continue;
         }
-        const openPrice = Big(ticker.lastPrice).minus(ticker.lastPriceChange).toNumber();
+        const openPrice = Big(ticker?.lastPrice ?? 0)
+          .minus(ticker?.lastPriceChange ?? 0)
+          .toNumber();
         const volumeQuote24h =
-          ticker.volumeQuote24h ?? Big(ticker.volume24h).times(openPrice).toNumber();
+          ticker?.volumeQuote24h ??
+          Big(ticker?.volume24h ?? 0)
+            .times(openPrice)
+            .toNumber();
         initialStore[ticker.market] = {
           market: ticker.market,
           exchange: ticker.exchange as Exchange,

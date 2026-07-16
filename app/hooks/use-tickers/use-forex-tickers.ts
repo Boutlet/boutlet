@@ -21,7 +21,9 @@ export default function useForexTickers({ initialRates }: UseForexArgs) {
     const cache = clientCache.get<CryptoTicker[]>(KEY_FOREX_TICKERS);
     if (cache) {
       for (const item of cache) {
-        const openPrice = Big(item.lastPrice).minus(item.lastPriceChange).toNumber();
+        const openPrice = Big(item?.lastPrice ?? 0)
+          .minus(item?.lastPriceChange ?? 0)
+          .toNumber();
         rs[item.pair] = {
           market: item.market,
           exchange: item.exchange,

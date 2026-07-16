@@ -238,7 +238,9 @@ export const shuffleArray = <T>(array: T[]): T[] => {
 
 // * 소수점자리 절삭
 export const floorDecimals = (value: number, decimals: number) => {
-  return Big(value).round(decimals, Big.roundDown).toNumber();
+  return Big(value ?? 0)
+    .round(decimals, Big.roundDown)
+    .toNumber();
 };
 
 // * 소수점자리 계산 (priceSale 100 -> 2자리, 1000 -> 3자리)
