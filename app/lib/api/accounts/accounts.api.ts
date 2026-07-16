@@ -1,0 +1,46 @@
+import type { HandledError } from '~/common/types/common.types';
+import type { UserAccountPreview } from '~/common/types/data.types';
+import type {
+  LinkedAccount,
+  WalletChallengeResponse,
+} from '~/hooks/use-web3/types/link-wallet.types';
+import { safeFetch } from '~/lib/fetch';
+
+interface AccountsChallengeArgs {
+  address: string;
+  caip: string;
+}
+
+export async function accountsChallenge(args: AccountsChallengeArgs) {
+  return safeFetch<WalletChallengeResponse, HandledError>('/api/accounts/challenge', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(args),
+  });
+}
+
+interface AccountsVerifyArgs {
+  nonce: string;
+  signature: string;
+}
+
+export async function accountsVerify(args: AccountsVerifyArgs) {
+  return safeFetch<LinkedAccount, HandledError>('/api/accounts/verify', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(args),
+  });
+}
+
+export async function accountsDelete(accountId: string) {
+  return safeFetch<UserAccountPreview, HandledError>(`/api/accounts/${accountId}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+}

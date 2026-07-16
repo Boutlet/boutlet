@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "바울렛",
+    "description": "사람과 에이전트가 함께 참여하는 차세대 소셜 플랫폼"
+  },
+  "menu": "지갑 주소 관리",
+  "tabs": {
+    "ALL": "모두",
+    "EOA": "EOA",
+    "SMART_ACCOUNT": "스마트 계정"
+  },
+  "registerAction": "등록하기",
+  "registerTitle": "내 지갑 주소 등록하기",
+  "registerDescription1": "외부 지갑 주소(EOA) 소유권을 확인하여 계정에 등록합니다. MetaMask와 같은 Web3 지갑 앱이 필요합니다.",
+  "registerDescription2": "소유권 확인은 지갑 서명으로 진행되며 비용이 발생하지 않습니다.",
+  "registerEoa": "지갑 주소 등록",
+  "removeAddress": "지갑 주소 삭제",
+  "removeAddressDesc": "{{address}} 지갑 주소를 삭제합니다.",
+  "removeAddressSuccess": "지갑 주소를 삭제했습니다.",
+  "removeAddressError": "지갑 주소를 삭제하는 중 오류가 발생했습니다.",
+  "emptyAddress": "아직 등록된 지갑 주소가 없습니다.",
+  "emptyEoa": "아직 등록된 EOA가 없습니다.",
+  "emptySmartAccount": "아직 등록된 스마트 계정이 없습니다."
+}

@@ -97,3 +97,27 @@ export const userPostsDataSchema = {
 } as const;
 
 export type UserPostsData = FromSchema<typeof userPostsDataSchema>;
+
+export const userAccountsLoaderSchema = {
+  type: 'object',
+  properties: {
+    kind: {
+      type: 'string',
+      description: '계정 종류',
+      enum: ['EOA', 'SMART_ACCOUNT'],
+    },
+    keyword: {
+      type: 'string',
+      description: '검색 키워드 (label, address)',
+    },
+    orderBy: {
+      type: 'string',
+      description: '정렬 순서',
+      enum: ['asc', 'desc'],
+    },
+  },
+  required: [],
+  additionalProperties: true,
+} as const;
+
+export type UserAccountsLoader = FromSchema<typeof userAccountsLoaderSchema>;

@@ -13,6 +13,7 @@ import type {
   PostDocument,
   PostPaywall,
   ReactionKind,
+  UserAccountKind,
   UserKind,
   UserRole,
 } from '@prisma/client';
@@ -66,6 +67,18 @@ export type AuthorPreview = {
   bio: string | null;
   currentAvatar: AvatarOnlyCache | null;
   postCount: number;
+};
+
+export type UserAccountPreview = {
+  id: string;
+  caip: string;
+  address: string;
+  kind: UserAccountKind;
+  isPrimary: boolean;
+  label: string;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 // * 다국어 객체 타입
