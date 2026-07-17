@@ -45,6 +45,16 @@ export default function MenuDrawer() {
               </Link>
             )}
           />
+          {/* 시장 */}
+          <DrawerClose
+            render={(props) => (
+              <Link {...props} to={{ pathname: '/data-hub/crypto' }}>
+                <p className="m-0 mx-6 border-b py-4 text-base font-medium">
+                  {t.navigation.markets}
+                </p>
+              </Link>
+            )}
+          />
           {/* 네비게이션 아코디언 */}
           <Accordion orientation="vertical" className="flex-1 px-6">
             {NAVIGATION_MENU.filter((menu) => menu.children).map((menu) => (
