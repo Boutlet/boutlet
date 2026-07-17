@@ -27,7 +27,7 @@ export default function PostActions({
     >
       <div
         className={cn(
-          'flex grow items-end gap-0 @sm:gap-1 @md:gap-3 @lg:gap-5',
+          'flex grow items-end gap-1 @sm:gap-2.5 @md:gap-3.5 @lg:gap-5',
           innerClassName,
         )}
       >
@@ -36,7 +36,7 @@ export default function PostActions({
         {/* 리액션 */}
         <PostReaction post={post} size={size} />
       </div>
-      <div className="flex items-end gap-0 @sm:gap-1 @md:gap-2.5 @lg:gap-4">
+      <div className="flex items-end gap-1 @sm:gap-2.5 @md:gap-3.5 @lg:gap-5">
         {/* 북마크 */}
         <PostBookmark post={post} size={size} />
         {/* 공유 */}
