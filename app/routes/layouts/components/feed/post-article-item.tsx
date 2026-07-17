@@ -182,7 +182,7 @@ function PostArticleThumbnail({ thumbnail }: { thumbnail: RenderFile }) {
 
   return (
     <div
-      className="max-h-[260px] w-full overflow-hidden rounded-none t:rounded-xl"
+      className="max-h-[260px] w-full overflow-hidden rounded-none t:rounded-t-xl"
       style={wrapperStyle}
     >
       <LazyImage
