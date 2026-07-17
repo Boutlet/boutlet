@@ -299,7 +299,7 @@ export default function UserPostsPage() {
           />
         )}
 
-        <div className="flex h-full w-full flex-col gap-8 px-1">
+        <div className="flex h-full w-full flex-col gap-8">
           {posts?.map((post) => (
             <Link key={post.id} to={getPostPath(post)}>
               {post.type === 'ARTICLE' && post.thumbnailFile ? (
