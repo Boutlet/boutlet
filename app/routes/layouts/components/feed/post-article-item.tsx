@@ -59,7 +59,7 @@ export default function PostArticleItem({
     >
       {thumbnail && <PostArticleThumbnail thumbnail={thumbnail as any} />}
 
-      <div className="flex w-full items-center justify-between gap-3 bg-background px-4 @md:px-4.5 @lg:px-5">
+      <div className="flex w-full items-center justify-between gap-3 px-4 @md:px-4.5 @lg:px-5">
         <div className="z-1">
           {title && (
             <h2 className="line-clamp-2 text-[17px] font-semibold tracking-tight text-foreground @sm:text-[18px] @md:text-[19px]">
