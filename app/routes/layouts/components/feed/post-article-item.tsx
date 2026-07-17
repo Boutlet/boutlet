@@ -1,0 +1,202 @@
+/* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
+import { Blurhash } from 'react-blurhash';
+import { Link } from 'react-router';
+
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
+import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
+import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
+import EyeCheckIcon from '~/components/svg/eye-check.svg?react';
+import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+import LazyImage from '~/components/ui/lazy-image';
+import { useLanguage } from '~/hooks/use-language';
+import { getTimeAgo } from '~/lib/date';
+import { cn } from '~/lib/utils';
+import type { RenderFile } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+
+import type { PinScope } from '../side-bar/feed/components/feed-posts/components/post-actions/apis/post-pin-api';
+import PostMore from '../side-bar/feed/components/feed-posts/components/post-actions/post-more';
+import PostChannel from './post-channel';
+
+interface Props {
+  post: SafePost;
+  onChannelClick?: (channel: ChannelPreview) => void;
+  onClick?: (post: SafePost) => void;
+  showChannel?: boolean;
+  canPin?: boolean;
+  pinScope?: PinScope;
+  className?: string;
+}
+
+export default function PostArticleItem({
+  post,
+  onClick,
+  onChannelClick,
+  showChannel = false,
+  canPin = false,
+  pinScope = 'user',
+  className,
+}: Props) {
+  const [language] = useLanguage();
+  const title = post.i18n?.title?.[language] ?? post.title;
+  const previewText = post.i18n?.previewText?.[language] ?? post.previewText;
+
+  const thumbnail = post.thumbnailFile;
+
+  const avatarRenderCache = post.author?.currentAvatar?.renderCache as
+    | AvatarRenderCache
+    | undefined;
+
+  return (
+    <article
+      data-post-id={post.id}
+      role="button"
+      aria-label="View post details"
+      onClick={() => onClick?.(post)}
+      className={cn(
+        'flex h-fit w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
+        'gap-3.5 @lg:gap-4 @3xl:gap-5',
+        className,
+      )}
+    >
+      {thumbnail && <PostArticleThumbnail thumbnail={thumbnail as any} />}
+
+      <div className="flex w-full items-center justify-between gap-3 bg-background px-4 @md:px-4.5 @lg:px-5">
+        <div className="z-1">
+          {title && (
+            <h2 className="line-clamp-2 text-[17px] font-semibold tracking-tight text-foreground @sm:text-[18px] @md:text-[19px]">
+              {title}
+            </h2>
+          )}
+          <p
+            className={cn('mt-1 line-clamp-3 text-[15px] text-foreground/70', {
+              'line-clamp-5': !title,
+            })}
+          >
+            {previewText.startsWith(title ?? '')
+              ? previewText.replace(title ?? '', '')
+              : previewText}
+          </p>
+        </div>
+      </div>
+
+      {/* <div className="w-full px-4 @md:px-5 @lg:px-5.5">
+        <PostActions
+          post={post}
+          onCommentClick={onCommentClick}
+          size="sm"
+          className={cn('mt-1', { 'mt-0': post.type === 'ARTICLE' })}
+        />
+      </div> */}
+
+      <div
+        className={cn(
+          'flex w-full items-start justify-between gap-4 px-4 pb-4 @md:px-4.5 @md:pb-4.5 @lg:px-5 @lg:pb-5',
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Link to={`/@${post.author.handle}`}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  <DefaultProfileAvatar handle={post.author.handle} />
+                )
+              }
+              className="size-10 rounded-xl t:size-9"
+            />
+          </Link>
+          <div className="flex shrink flex-col gap-1 overflow-hidden">
+            <div className="flex items-baseline gap-1.5">
+              <Link to={`/@${post.author.handle}`}>
+                <DisplayNameWithIcon
+                  displayName={post.author.displayName}
+                  kind={post.author.kind}
+                  containerClassName="shrink-0"
+                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                  iconClassName="size-2.5"
+                />
+              </Link>
+              {post.author.handle && (
+                <p
+                  className={cn(
+                    'shrink truncate text-sm tracking-tight text-muted-foreground t:text-xs @md:tracking-normal',
+                    {
+                      'hidden @md:block':
+                        post.author.displayName.length + post.author.handle.length > 20,
+                    },
+                  )}
+                >
+                  @{post.author.handle}
+                </p>
+              )}
+              <time
+                className={cn(
+                  'text-muted-foreground',
+                  'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
+                )}
+              >
+                {getTimeAgo(post.publishedAt, language)}
+              </time>
+            </div>
+          </div>
+        </div>
+        {/* 추가 메뉴 */}
+        <div className="flex items-center gap-0.5">
+          {showChannel && post.channel && post.channel.visibility === 'PRIVATE' && (
+            <EyeCheckIcon className="mr-0.75 size-3.5 text-muted-foreground" />
+          )}
+          {showChannel && post.channel && post.channel.status !== 'DELETED' && (
+            <Link to={`/channels/${post.channel.slug}`}>
+              <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
+            </Link>
+          )}
+          <PostMore
+            post={post}
+            className="shrink-0"
+            canPin={canPin}
+            pinScope={pinScope}
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function PostArticleThumbnail({ thumbnail }: { thumbnail: RenderFile }) {
+  const image = thumbnail.renderCache?.preview || thumbnail.renderCache?.original;
+  const hasRatioMeta =
+    typeof image.width === 'number' &&
+    typeof image.height === 'number' &&
+    image.width > 0 &&
+    image.height > 0;
+  const wrapperStyle: React.CSSProperties = {
+    width: '100%',
+    aspectRatio: hasRatioMeta ? `${image.width}/${image.height}` : '16/9',
+  };
+
+  return (
+    <div className="max-h-[260px] w-full overflow-hidden rounded-xl" style={wrapperStyle}>
+      <LazyImage
+        src={image.url}
+        fallback={
+          thumbnail.renderCache?.original.blurhash ? (
+            <Blurhash
+              hash={thumbnail.renderCache?.original.blurhash}
+              width="100%"
+              height="100%"
+              punch={1}
+            />
+          ) : null
+        }
+        className="aspect-auto h-full w-full"
+      />
+    </div>
+  );
+}

@@ -18,6 +18,7 @@ import { mergeMeta } from '~/lib/meta';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
 import { getPostPath } from '~/lib/utils';
 import NewPostsButton from '~/routes/layouts/components/feed/new-posts-button';
+import PostArticleItem from '~/routes/layouts/components/feed/post-article-item';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
@@ -59,10 +60,6 @@ export default function HomePage() {
 
   // 포스트 클릭 (상세 페이지로)
   const handleClick = () => {
-    const scrollTop = useRootScrollStore.getState().getScrollTop();
-    useFeedStore.getState().setListScroll(FEED, scrollTop);
-  };
-  const handleChannelClick = () => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
     useFeedStore.getState().setListScroll(FEED, scrollTop);
   };
@@ -149,7 +146,7 @@ export default function HomePage() {
 
   return (
     <div className="flex h-full w-full justify-center">
-      <div className="@container relative bottom-8 flex h-full w-full max-w-142 flex-col gap-8">
+      <div className="@container relative bottom-8 flex h-full w-full max-w-130 flex-col gap-8">
         <div className="sticky top-12 z-10 flex justify-center">
           <div className="absolute">
             {newPostsCount && (
@@ -164,19 +161,22 @@ export default function HomePage() {
         <div className="flex h-full w-full flex-col gap-8 pt-4 t:px-1 t:pt-5 d:pt-6">
           {posts?.map((post) => (
             <Link key={post.id} to={getPostPath(post)}>
-              <PostItem
-                post={post}
-                filesById={filesById}
-                codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-                paywallsByKey={paywallsByPostId[post.id] || {}}
-                lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-                onClick={handleClick}
-                onChannelClick={handleChannelClick}
-                onCommentClick={handleCommentOpen}
-                onImageClick={handleImageClick}
-                onRefreshFile={refreshFile}
-                showChannel={true}
-              />
+              {post.type === 'ARTICLE' && post.thumbnailFile ? (
+                <PostArticleItem post={post} onClick={handleClick} showChannel={true} />
+              ) : (
+                <PostItem
+                  post={post}
+                  filesById={filesById}
+                  codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+                  paywallsByKey={paywallsByPostId[post.id] || {}}
+                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                  onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
+                  onImageClick={handleImageClick}
+                  onRefreshFile={refreshFile}
+                  showChannel={true}
+                />
+              )}
             </Link>
           ))}
           {(!posts || isLoading) && <PostSkeleton />}

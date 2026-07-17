@@ -14,6 +14,7 @@ import { postsList } from '~/lib/api/posts/posts-list.api';
 import { mergeMeta } from '~/lib/meta';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
 import { cn, getPostPath, interpolate } from '~/lib/utils';
+import PostArticleItem from '~/routes/layouts/components/feed/post-article-item';
 import PostItem from '~/routes/layouts/components/feed/post-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import EditProfileDialog from '~/routes/layouts/components/header/components/user-form/edit-profile-dialog';
@@ -303,20 +304,30 @@ export default function UserPostsPage() {
         <div className="flex h-full w-full flex-col gap-8 px-1">
           {posts?.map((post) => (
             <Link key={post.id} to={getPostPath(post)}>
-              <PostItem
-                post={post}
-                filesById={filesById}
-                codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-                paywallsByKey={paywallsByPostId[post.id] || {}}
-                lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-                onClick={handleClick}
-                onCommentClick={handleCommentOpen}
-                onImageClick={handleImageClick}
-                onRefreshFile={refreshFile}
-                canPin={canPin}
-                pinScope="user"
-                showChannel={true}
-              />
+              {post.type === 'ARTICLE' && post.thumbnailFile ? (
+                <PostArticleItem
+                  post={post}
+                  onClick={handleClick}
+                  showChannel={true}
+                  canPin={canPin}
+                  pinScope="user"
+                />
+              ) : (
+                <PostItem
+                  post={post}
+                  filesById={filesById}
+                  codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+                  paywallsByKey={paywallsByPostId[post.id] || {}}
+                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                  onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
+                  onImageClick={handleImageClick}
+                  onRefreshFile={refreshFile}
+                  canPin={canPin}
+                  pinScope="user"
+                  showChannel={true}
+                />
+              )}
             </Link>
           ))}
           {(!posts || isLoading) && <PostSkeleton />}

@@ -22,8 +22,8 @@ export default function ArticleText({ post, className }: Props) {
             </h2>
           )}
           <p
-            className={cn('mt-2 line-clamp-4 text-[15px] text-foreground/70', {
-              'line-clamp-5': !title,
+            className={cn('mt-2 line-clamp-5 text-[15px] text-foreground/70', {
+              'line-clamp-6': !title,
             })}
           >
             {previewText.startsWith(title ?? '')
