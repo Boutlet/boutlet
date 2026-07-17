@@ -273,7 +273,8 @@ export function PostImageBlock({
               }
             }}
             className={cn(
-              'relative z-1 block w-full transition-opacity duration-300 select-none',
+              // 'relative z-1 block w-full transition-opacity duration-300 select-none',
+              'relative z-1 block w-full select-none',
               loaded ? 'opacity-100' : 'opacity-0',
               shouldCover ? 'h-full object-cover object-center' : 'h-auto',
             )}
