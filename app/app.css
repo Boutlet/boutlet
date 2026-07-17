@@ -351,6 +351,13 @@ body {
 
   .nested-dialogs {
     transition: 0.3s !important;
+    &[data-slot='dialog-content'],
+    &[data-slot='alert-dialog-content'] {
+      transition-duration: 100ms !important;
+      &[data-ending-style] {
+        transition-duration: 175ms !important;
+      }
+    }
     &[data-nested-dialog-open] {
       &::after {
         content: '' !important;
