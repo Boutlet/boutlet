@@ -28,7 +28,7 @@ function SheetOverlay({
     <BaseSheet.Backdrop
       data-slot="sheet-overlay"
       className={cn(
-        'fixed inset-0 bg-black/50 transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0',
+        'fixed inset-0 bg-black/50 transition-all duration-125 data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:opacity-0',
         className,
       )}
       {...props}
@@ -51,7 +51,7 @@ function SheetContent({
         data-slot="sheet-content"
         className={cn(
           'fixed z-50 flex max-h-[calc(100vh-2rem)] flex-col gap-4 rounded-lg bg-popover text-popover-foreground shadow-lg outline-hidden',
-          'transition-all duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+          'transition-all duration-125 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:scale-95 data-starting-style:opacity-0',
           side === 'right' &&
             'inset-y-0 top-4 right-0 h-full w-3/4 origin-right -translate-x-4 border data-ending-style:translate-x-full data-starting-style:translate-x-full sm:max-w-sm',
           side === 'left' &&

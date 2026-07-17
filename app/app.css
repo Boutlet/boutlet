@@ -358,6 +358,12 @@ body {
         transition-duration: 175ms !important;
       }
     }
+    &[data-slot='sheet-content'] {
+      transition-duration: 125ms !important;
+      &[data-ending-style] {
+        transition-duration: 200ms !important;
+      }
+    }
     &[data-nested-dialog-open] {
       &::after {
         content: '' !important;
@@ -386,6 +392,24 @@ body {
         }
       }
     }
+  }
+
+  /* vaul-base defaults to 500ms; match sheet open 125ms / close 200ms */
+  [data-vaul-drawer] {
+    animation-duration: 125ms !important;
+    transition-duration: 125ms !important;
+  }
+  [data-vaul-drawer]:not([data-open]) {
+    animation-duration: 200ms !important;
+    transition-duration: 200ms !important;
+  }
+  [data-vaul-overlay] {
+    animation-duration: 125ms !important;
+    transition-duration: 125ms !important;
+  }
+  [data-vaul-overlay]:not([data-open]) {
+    animation-duration: 200ms !important;
+    transition-duration: 200ms !important;
   }
 
   .star-svg {
