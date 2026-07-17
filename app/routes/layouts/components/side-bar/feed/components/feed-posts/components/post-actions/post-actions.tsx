@@ -26,14 +26,17 @@ export default function PostActions({
       className={cn('flex w-full items-end justify-between gap-2 @md:gap-3', className)}
     >
       <div
-        className={cn('flex grow items-end gap-2 @sm:gap-3 @md:gap-4', innerClassName)}
+        className={cn(
+          'flex grow items-end gap-0 @sm:gap-1 @md:gap-3 @lg:gap-5',
+          innerClassName,
+        )}
       >
         {/* 댓글 */}
         <PostCommentAction post={post} onClick={onCommentClick} size={size} />
         {/* 리액션 */}
         <PostReaction post={post} size={size} />
       </div>
-      <div className="flex items-end gap-0 @sm:gap-0.5 @md:gap-1 @lg:gap-1.5">
+      <div className="flex items-end gap-0 @sm:gap-1 @md:gap-2.5 @lg:gap-4">
         {/* 북마크 */}
         <PostBookmark post={post} size={size} />
         {/* 공유 */}

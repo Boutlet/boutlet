@@ -15,17 +15,15 @@ import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import type { RenderFile } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
-import type { PinScope } from '../side-bar/feed/components/feed-posts/components/post-actions/apis/post-pin-api';
-import PostMore from '../side-bar/feed/components/feed-posts/components/post-actions/post-more';
+import PostActions from '../side-bar/feed/components/feed-posts/components/post-actions/post-actions';
 import PostChannel from './post-channel';
 
 interface Props {
   post: SafePost;
-  onChannelClick?: (channel: ChannelPreview) => void;
   onClick?: (post: SafePost) => void;
+  onChannelClick?: (channel: ChannelPreview) => void;
+  onCommentClick: (post: SafePost) => void;
   showChannel?: boolean;
-  canPin?: boolean;
-  pinScope?: PinScope;
   className?: string;
 }
 
@@ -33,9 +31,8 @@ export default function PostArticleItem({
   post,
   onClick,
   onChannelClick,
+  onCommentClick,
   showChannel = false,
-  canPin = false,
-  pinScope = 'user',
   className,
 }: Props) {
   const [language] = useLanguage();
@@ -56,7 +53,7 @@ export default function PostArticleItem({
       onClick={() => onClick?.(post)}
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
-        'gap-3.5 @lg:gap-4 @3xl:gap-5',
+        'gap-3.5 pb-4 @md:pb-4.5 @lg:gap-4 @lg:pb-5 @3xl:gap-5',
         className,
       )}
     >
@@ -70,8 +67,8 @@ export default function PostArticleItem({
             </h2>
           )}
           <p
-            className={cn('mt-1 line-clamp-3 text-[15px] text-foreground/70', {
-              'line-clamp-5': !title,
+            className={cn('mt-1 line-clamp-2 text-[15px] text-foreground/70', {
+              'line-clamp-4': !title,
             })}
           >
             {previewText.startsWith(title ?? '')
@@ -92,7 +89,7 @@ export default function PostArticleItem({
 
       <div
         className={cn(
-          'flex w-full items-start justify-between gap-4 px-4 pb-4 @md:px-4.5 @md:pb-4.5 @lg:px-5 @lg:pb-5',
+          'mt-0.5 flex w-full items-start justify-between gap-4 px-4 @md:px-4.5 @lg:px-5',
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -109,7 +106,7 @@ export default function PostArticleItem({
                   <DefaultProfileAvatar handle={post.author.handle} />
                 )
               }
-              className="size-10 rounded-xl t:size-9"
+              className="size-8 rounded-xl"
             />
           </Link>
           <div className="flex shrink flex-col gap-1 overflow-hidden">
@@ -157,13 +154,15 @@ export default function PostArticleItem({
               <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
             </Link>
           )}
-          <PostMore
-            post={post}
-            className="shrink-0"
-            canPin={canPin}
-            pinScope={pinScope}
-          />
         </div>
+      </div>
+      <div className="w-full px-4 @md:px-4.5 @lg:px-5">
+        <PostActions
+          post={post}
+          onCommentClick={onCommentClick}
+          size="sm"
+          className={cn('mt-1', { 'mt-0': post.type === 'ARTICLE' })}
+        />
       </div>
     </article>
   );

@@ -17,7 +17,7 @@ export default function PostCommentAction({ post, onClick, size = 'sm' }: Props)
   const { t } = useRootLoaderData();
 
   return (
-    <div className="shrink-0 grow">
+    <div className="shrink-0">
       <Tooltip>
         <TooltipTrigger
           render={(props) => (

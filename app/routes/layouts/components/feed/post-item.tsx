@@ -20,9 +20,7 @@ import type {
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
-import type { PinScope } from '../side-bar/feed/components/feed-posts/components/post-actions/apis/post-pin-api';
 import PostActions from '../side-bar/feed/components/feed-posts/components/post-actions/post-actions';
-import PostMore from '../side-bar/feed/components/feed-posts/components/post-actions/post-more';
 import { PostArticle } from './post-article';
 import PostChannel from './post-channel';
 
@@ -38,8 +36,6 @@ interface Props {
   onImageClick: ({ url, fileId }: { url: string; fileId: string }) => void;
   onRefreshFile: (fileId: string) => Promise<void> | void;
   showChannel?: boolean;
-  canPin?: boolean;
-  pinScope?: PinScope;
   className?: string;
 }
 
@@ -55,8 +51,6 @@ export default function PostItem({
   onImageClick,
   onRefreshFile,
   showChannel = false,
-  canPin = false,
-  pinScope = 'user',
   className,
 }: Props) {
   const [language] = useLanguage();
@@ -73,7 +67,7 @@ export default function PostItem({
       onClick={() => onClick?.(post)}
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
-        'gap-3.5 px-4 py-4.5 @md:px-5 @md:py-5.5 @lg:gap-4 @lg:px-5.5 @lg:py-6 @3xl:gap-5',
+        'gap-2.5 px-4 py-4.5 @md:px-5 @md:py-5.5 @lg:gap-3 @lg:px-5.5 @lg:py-6 @3xl:gap-4',
         className,
       )}
     >
@@ -92,7 +86,7 @@ export default function PostItem({
                   <DefaultProfileAvatar handle={post.author.handle} />
                 )
               }
-              className="size-10 rounded-xl t:size-9"
+              className="size-8 rounded-xl"
             />
           </Link>
           <div className="flex shrink flex-col gap-1 overflow-hidden">
@@ -119,15 +113,15 @@ export default function PostItem({
                   @{post.author.handle}
                 </p>
               )}
+              <time
+                className={cn(
+                  'text-muted-foreground',
+                  'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
+                )}
+              >
+                {getTimeAgo(post.publishedAt, language)}
+              </time>
             </div>
-            <time
-              className={cn(
-                'text-muted-foreground',
-                'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
-              )}
-            >
-              {getTimeAgo(post.publishedAt, language)}
-            </time>
           </div>
         </div>
         {/* 추가 메뉴 */}
@@ -140,12 +134,6 @@ export default function PostItem({
               <PostChannel post={post} className="shrink-0" onClick={onChannelClick} />
             </Link>
           )}
-          <PostMore
-            post={post}
-            className="shrink-0"
-            canPin={canPin}
-            pinScope={pinScope}
-          />
         </div>
       </div>
       <div

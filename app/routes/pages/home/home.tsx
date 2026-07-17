@@ -162,7 +162,12 @@ export default function HomePage() {
           {posts?.map((post) => (
             <Link key={post.id} to={getPostPath(post)}>
               {post.type === 'ARTICLE' && post.thumbnailFile ? (
-                <PostArticleItem post={post} onClick={handleClick} showChannel={true} />
+                <PostArticleItem
+                  post={post}
+                  onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
+                  showChannel={true}
+                />
               ) : (
                 <PostItem
                   post={post}

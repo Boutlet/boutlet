@@ -58,7 +58,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 };
 
 export default function UserPostsPage() {
-  const { t, user } = useRootLoaderData();
+  const { t } = useRootLoaderData();
   const { handle, authorData, pinnedPosts, t: pageT } = useUserPostsLoaderData();
   const baseFeedKey = userFeedKey(handle);
 
@@ -98,8 +98,6 @@ export default function UserPostsPage() {
   const activeFeedLoaded = userState?.loaded ?? false;
 
   useFeedPendingScrollAdjust(posts, ['root']);
-
-  const canPin = user?.id === authorData.id;
 
   const handleClick = () => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
@@ -308,9 +306,8 @@ export default function UserPostsPage() {
                 <PostArticleItem
                   post={post}
                   onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
                   showChannel={true}
-                  canPin={canPin}
-                  pinScope="user"
                 />
               ) : (
                 <PostItem
@@ -323,8 +320,6 @@ export default function UserPostsPage() {
                   onCommentClick={handleCommentOpen}
                   onImageClick={handleImageClick}
                   onRefreshFile={refreshFile}
-                  canPin={canPin}
-                  pinScope="user"
                   showChannel={true}
                 />
               )}
