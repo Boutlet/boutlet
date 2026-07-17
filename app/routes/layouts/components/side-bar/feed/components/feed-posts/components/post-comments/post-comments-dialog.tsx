@@ -330,7 +330,9 @@ export default function PostCommentsDialog({
   };
 
   // * 키보드 이벤트 핸들러 (내부 textarea에 걸림)
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (
+    e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>,
+  ) => {
     if (isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();

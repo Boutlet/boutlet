@@ -143,6 +143,9 @@ export default function PostComments({
         <SmoothFadeIn
           replayKey={comments === null ? 0 : 1}
           offsetX={0}
+          opacityDuration={0.09}
+          filterDuration={0.1}
+          moveDuration={0.1}
           className="w-full"
         >
           <div
