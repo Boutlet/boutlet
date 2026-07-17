@@ -83,7 +83,7 @@ function SelectContent({
           data-slot="select-content"
           className={cn(
             'relative z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md',
-            'transition-[transform,scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+            'transition-[transform,scale,opacity] duration-75 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-125 data-starting-style:scale-95 data-starting-style:opacity-0',
             className,
           )}
           {...props}

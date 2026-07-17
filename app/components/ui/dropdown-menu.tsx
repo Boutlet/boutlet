@@ -50,7 +50,7 @@ function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           className={cn(
             'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-48 origin-(--transform-origin) overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md',
-            'transition-[transform,scale,opacity] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0',
+            'transition-[transform,scale,opacity] duration-75 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-125 data-starting-style:scale-90 data-starting-style:opacity-0',
             className,
           )}
           {...props}
@@ -279,7 +279,7 @@ function DropdownMenuSubContent({
           data-slot="dropdown-menu-content"
           className={cn(
             'data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-48 origin-(--transform-origin) overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md',
-            'transition-[transform,scale,opacity] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0',
+            'transition-[transform,scale,opacity] duration-75 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-125 data-starting-style:scale-90 data-starting-style:opacity-0',
             className,
           )}
           {...props}
