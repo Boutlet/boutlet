@@ -1,4 +1,4 @@
-import '@blocknote/mantine/style.css';
+import '@crispy43/blocknote-mantine/style.css';
 import './styles/block-note.css';
 
 import {
@@ -7,9 +7,9 @@ import {
   defaultBlockSpecs,
   defaultInlineContentSpecs,
   defaultStyleSpecs,
-} from '@blocknote/core';
-import { filterSuggestionItems } from '@blocknote/core/extensions';
-import { BlockNoteView } from '@blocknote/mantine';
+} from '@crispy43/blocknote-core';
+import { filterSuggestionItems } from '@crispy43/blocknote-core/extensions';
+import { BlockNoteView } from '@crispy43/blocknote-mantine';
 import {
   BasicTextStyleButton,
   BlockTypeSelect,
@@ -29,7 +29,7 @@ import {
   TextAlignButton,
   useCreateBlockNote,
   useEditorChange,
-} from '@blocknote/react';
+} from '@crispy43/blocknote-react';
 import { Loader, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';

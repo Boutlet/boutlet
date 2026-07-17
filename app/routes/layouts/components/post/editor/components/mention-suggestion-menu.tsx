@@ -1,4 +1,4 @@
-import type { SuggestionMenuProps } from '@blocknote/react';
+import type { SuggestionMenuProps } from '@crispy43/blocknote-react';
 import { motion, useReducedMotion } from 'motion/react';
 
 import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';

@@ -1,4 +1,4 @@
-import { useEditorChange } from '@blocknote/react';
+import { useEditorChange } from '@crispy43/blocknote-react';
 import { useCallback, useMemo, useRef } from 'react';
 
 import { fetchLinkPreviewMetadata } from '~/lib/api/posts/link-preview.api';

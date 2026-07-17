@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/rules-of-hooks */
-import { defaultProps } from '@blocknote/core';
-import { createReactBlockSpec, ToggleWrapper } from '@blocknote/react';
+import { defaultProps } from '@crispy43/blocknote-core';
+import { createReactBlockSpec, ToggleWrapper } from '@crispy43/blocknote-react';
 import { Loader2, Trash2Icon } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Blurhash } from 'react-blurhash';

@@ -1,4 +1,4 @@
-import { createCodeBlockSpec } from '@blocknote/core';
+import { createCodeBlockSpec } from '@crispy43/blocknote-core';
 
 import type { Theme } from '~/hooks/use-theme';
 import { createHighlighter } from '~/lib/shiki/shiki.bundle';

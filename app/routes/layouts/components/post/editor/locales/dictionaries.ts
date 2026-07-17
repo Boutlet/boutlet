@@ -1,4 +1,4 @@
-import { en, ja, ko } from '@blocknote/core/locales';
+import { en, ja, ko } from '@crispy43/blocknote-core/locales';
 
 export const enDictionary: typeof en = {
   ...en,

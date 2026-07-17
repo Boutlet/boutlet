@@ -1,4 +1,4 @@
-import { type FilePanelProps, useBlockNoteEditor } from '@blocknote/react';
+import { type FilePanelProps, useBlockNoteEditor } from '@crispy43/blocknote-react';
 import { useMemo } from 'react';
 
 import ImageUp from '~/components/svg/image-up.svg?react';

@@ -1,4 +1,4 @@
-import type { BlockNoteEditor } from '@blocknote/core';
+import type { BlockNoteEditor } from '@crispy43/blocknote-core';
 
 import type { LinkPreviewStatus } from '~/common/types/post-blocks-v1.types';
 import type { LinkPreviewApiResult } from '~/lib/api/posts/link-preview.api';

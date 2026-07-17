@@ -1,6 +1,6 @@
-import type { BlockNoteEditor } from '@blocknote/core';
-import { insertOrUpdateBlockForSlashMenu } from '@blocknote/core/extensions';
-import type { DefaultReactSuggestionItem } from '@blocknote/react';
+import type { BlockNoteEditor } from '@crispy43/blocknote-core';
+import { insertOrUpdateBlockForSlashMenu } from '@crispy43/blocknote-core/extensions';
+import type { DefaultReactSuggestionItem } from '@crispy43/blocknote-react';
 import { MdPayments } from 'react-icons/md';
 
 import { PayableToken } from '~/common/config';
