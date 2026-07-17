@@ -13,30 +13,8 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
     to: '/',
   },
   {
-    name: 'data-hub',
-    children: [
-      {
-        name: 'crypto',
-        to: '/data-hub/crypto',
-        query: {
-          orderBy: 'volume',
-        },
-        desc: 'cryptoDesc',
-      },
-      {
-        name: 'erc8004',
-        to: '/data-hub/erc8004',
-        query: {
-          orderBy: 'platform-score',
-        },
-        desc: 'erc8004Desc',
-      },
-      {
-        name: 'collections',
-        to: '/data-hub/collections',
-        desc: 'collectionsDesc',
-      },
-    ],
+    name: 'markets',
+    to: '/data-hub/crypto',
   },
   {
     name: 'blockchains',
