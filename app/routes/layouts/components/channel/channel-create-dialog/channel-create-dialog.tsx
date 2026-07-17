@@ -96,6 +96,7 @@ export default function ChannelCreateDialog({ className }: Props) {
         status: result.data.status,
         channelMemberId: null,
         sortOrder: null,
+        visibility: result.data.visibility,
       });
       addJoinedChannelToSideMenu(
         {
@@ -108,6 +109,7 @@ export default function ChannelCreateDialog({ className }: Props) {
           status: result.data.status,
           channelMemberId: null,
           sortOrder: null,
+          visibility: result.data.visibility,
         },
         true,
       );
@@ -122,7 +124,7 @@ export default function ChannelCreateDialog({ className }: Props) {
       console.error(error);
       toast.add({
         title: t.channel.create.createToast.error.title,
-        description: error?.message || t.toastMessages.tryAgain,
+        description: (error as Error)?.message || t.toastMessages.tryAgain,
         type: 'error',
       });
     } finally {

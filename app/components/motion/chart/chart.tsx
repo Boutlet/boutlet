@@ -572,7 +572,7 @@ export default memo(function MotionCandleChart({
                 fill="url(#areaGradient)"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.5 }}
+                transition={{ duration: 0.4 }}
               />
             )}
 
@@ -585,7 +585,7 @@ export default memo(function MotionCandleChart({
                 strokeWidth={2}
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ duration: 1.0, ease: 'easeInOut' }}
+                transition={{ duration: 0.8, ease: 'easeInOut' }}
               />
             )}
 
@@ -627,7 +627,7 @@ export default memo(function MotionCandleChart({
                         transformOrigin: `${wickX}px ${lowY}px`,
                       }}
                       animate={{ opacity: 1, scaleY: 1 }}
-                      transition={{ duration: 0.25, delay: i * 0.0045 }}
+                      transition={{ duration: 0.15, delay: i * 0.003 }}
                     />
 
                     {/* body */}
@@ -646,7 +646,7 @@ export default memo(function MotionCandleChart({
                         transformOrigin: `${cx}px ${bodyTop + bodyH}px`,
                       }}
                       animate={{ opacity: 1, scaleY: 1 }}
-                      transition={{ duration: 0.25, delay: i * 0.0045 + 0.05 }}
+                      transition={{ duration: 0.15, delay: i * 0.003 + 0.04 }}
                     />
                   </g>
                 );
@@ -705,7 +705,7 @@ export default memo(function MotionCandleChart({
                         scaleY: 0.2,
                       }}
                       animate={{ opacity: 0.9, scaleY: 1 }}
-                      transition={{ duration: 0.25, delay: i * 0.0045 }}
+                      transition={{ duration: 0.15, delay: i * 0.003 }}
                     />
                   );
                 })}
