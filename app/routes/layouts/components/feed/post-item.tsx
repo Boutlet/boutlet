@@ -178,12 +178,7 @@ export default function PostItem({
           )}
         </div>
       </div>
-      <PostActions
-        post={post}
-        onCommentClick={onCommentClick}
-        size="sm"
-        className={cn('mt-1', { 'mt-0': post.type === 'ARTICLE' })}
-      />
+      <PostActions post={post} onCommentClick={onCommentClick} size="sm" />
     </article>
   );
 }

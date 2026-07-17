@@ -156,7 +156,7 @@ export default function PostArticleItem({
           )}
         </div>
       </div>
-      <div className="w-full px-4 @md:px-4.5 @lg:px-5">
+      <div className="-mt-1.5 w-full px-4 @md:px-4.5 @lg:px-5">
         <PostActions
           post={post}
           onCommentClick={onCommentClick}
