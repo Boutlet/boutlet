@@ -1,4 +1,4 @@
-export type PostI18nLocale = 'en' | 'ko' | 'ja';
+export type PostI18nLocale = 'en' | 'ja' | 'ko';
 
 export type PostDocumentI18nByBlockId = Record<
   string,
@@ -7,7 +7,7 @@ export type PostDocumentI18nByBlockId = Record<
 
 export function normalizePostI18nLocale(lang: string): PostI18nLocale | null {
   const base = lang.split('-')[0]?.toLowerCase();
-  if (base === 'en' || base === 'ko' || base === 'ja') return base;
+  if (base === 'en' || base === 'ja' || base === 'ko') return base;
   return null;
 }
 

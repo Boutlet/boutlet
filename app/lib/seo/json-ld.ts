@@ -1,4 +1,5 @@
 import type { SafePost } from '~/common/types/data.types';
+import { getHomeAbsoluteUrl, getHomePageUrl } from '~/lib/seo/home-meta';
 import { getAvailablePostLocales } from '~/lib/seo/post-meta';
 import { getPostPath, normalizeMetaText } from '~/lib/utils';
 import {
@@ -180,12 +181,53 @@ export function buildChannelCollectionPageJsonLd({
   };
 }
 
-export function buildDefaultJsonLd() {
-  return {
+export function buildWebsiteJsonLd(args?: {
+  /** 현재 페이지 언어 (기본 ko) */
+  pageLocale?: PostI18nLocale | null;
+  /** URL locale (/en 등). null 이면 기본 경로 `/` */
+  urlLocale?: PostI18nLocale | null;
+  siteOrigin?: string;
+}): Record<string, unknown> {
+  const siteOrigin = args?.siteOrigin ?? BOUTLET_SITE_ORIGIN;
+  const urlLocale = args?.urlLocale ?? null;
+  const pageLocale = args?.pageLocale ?? urlLocale ?? ('ko' as PostI18nLocale);
+  const pageUrl = getHomePageUrl(urlLocale, siteOrigin);
+  const defaultUrl = getHomeAbsoluteUrl(null, siteOrigin);
+  const isTranslationPage = Boolean(urlLocale && urlLocale !== 'ko');
+
+  const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': pageUrl,
     name: 'Boutlet',
     alternateName: '바울렛',
-    url: BOUTLET_SITE_ORIGIN,
+    url: pageUrl,
+    inLanguage: pageLocale,
   };
+
+  if (!isTranslationPage) {
+    jsonLd.workTranslation = (['en', 'ja'] as const).map((locale) => {
+      const translationUrl = getHomeAbsoluteUrl(locale, siteOrigin);
+      return {
+        '@type': 'WebSite',
+        '@id': translationUrl,
+        url: translationUrl,
+        inLanguage: locale,
+      };
+    });
+  } else {
+    jsonLd.translationOfWork = {
+      '@type': 'WebSite',
+      '@id': defaultUrl,
+      url: defaultUrl,
+      inLanguage: 'ko',
+    };
+  }
+
+  return jsonLd;
+}
+
+/** @deprecated buildWebsiteJsonLd 사용 */
+export function buildDefaultJsonLd() {
+  return buildWebsiteJsonLd();
 }

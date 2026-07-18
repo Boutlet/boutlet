@@ -78,21 +78,28 @@ function warnKeyConflicts(
 export async function localize(
   request: Request,
   namespace?: 'common',
+  urlLocale?: string | null,
 ): Promise<CommonJson>;
 export async function localize<N extends NonCommonNamespace>(
   request: Request,
   namespace: N,
+  urlLocale?: string | null,
 ): Promise<CommonJson & NamespaceMap[N]>;
-export async function localize(request: Request, namespace: Namespace = 'common') {
+export async function localize(
+  request: Request,
+  namespace: Namespace = 'common',
+  urlLocale?: string | null,
+) {
   const { language } = await languageCookie(request);
+  const lang = urlLocale || language;
 
   // merged 캐시 키: lang:namespace:merged
-  const mergedKey = `${normalizeBaseLang(language)}:${namespace}:merged`;
+  const mergedKey = `${normalizeBaseLang(lang)}:${namespace}:merged`;
   if (namespace !== 'common' && mergedCache.has(mergedKey)) {
     return mergedCache.get(mergedKey);
   }
 
-  const common = (await loadWithFallback(language, 'common')) as CommonJson | null;
+  const common = (await loadWithFallback(lang, 'common')) as CommonJson | null;
   if (!common) {
     throw new Error('[localization] Missing common locale JSON file.');
   }
@@ -101,7 +108,7 @@ export async function localize(request: Request, namespace: Namespace = 'common'
     return common;
   }
 
-  const page = (await loadWithFallback(language, namespace)) as
+  const page = (await loadWithFallback(lang, namespace)) as
     | NamespaceMap[typeof namespace]
     | null;
 

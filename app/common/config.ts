@@ -1,7 +1,7 @@
 import { Network } from './network';
 
 // * 언어 설정
-export const LANGUAGES = ['en-US', 'ko-KR', 'ja-JP'] as const;
+export const LANGUAGES = ['en-US', 'ja-JP', 'ko-KR'] as const;
 export const DEFAULT_LANGUAGE = 'ko-KR'; // 기본 언어
 export enum Language {
   EN = 'en',

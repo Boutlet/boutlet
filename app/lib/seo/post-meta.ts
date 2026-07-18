@@ -6,7 +6,7 @@ import {
 } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 
 const BOUTLET_SITE_ORIGIN = 'https://www.boutlet.io';
-const POST_I18N_LOCALES: PostI18nLocale[] = ['en', 'ko', 'ja'];
+const POST_I18N_LOCALES: PostI18nLocale[] = ['en', 'ja', 'ko'];
 
 type PostLocaleMetaSource = {
   id: string;
@@ -19,10 +19,10 @@ type PostLocaleMetaSource = {
 /** Open Graph locale (e.g. ko_KR, en_US, ja_JP) */
 export function toPostOgLocale(lang: string): string {
   const base = normalizePostI18nLocale(lang);
-  if (base === 'ko') return 'ko_KR';
   if (base === 'en') return 'en_US';
   if (base === 'ja') return 'ja_JP';
-  return 'en_US';
+  if (base === 'ko') return 'ko_KR';
+  return 'ko_KR';
 }
 
 /**

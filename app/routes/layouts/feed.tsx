@@ -18,10 +18,11 @@ import useSideBar from '~/hooks/use-side-bar';
 import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
 import { buildChannelMetaTags } from '~/lib/seo/channel-meta';
+import { getHomeUrlLocale, resolveHomePageLocale } from '~/lib/seo/home-meta';
 import {
   buildChannelCollectionPageJsonLd,
-  buildDefaultJsonLd,
   buildSocialMediaPostingJsonLd,
+  buildWebsiteJsonLd,
 } from '~/lib/seo/json-ld';
 import {
   buildPostHreflangMetaTags,
@@ -257,6 +258,12 @@ export default function FeedLayout() {
   };
 
   const location = useLocation();
+  const homeUrlLocale = getHomeUrlLocale(location.pathname);
+  const isHomePath =
+    location.pathname === '/' ||
+    location.pathname === '/en' ||
+    location.pathname === '/ko' ||
+    location.pathname === '/ja';
   const replayKey = useMemo(() => {
     if (post) return post.id;
     if (location.pathname.startsWith('/notifications')) return 'notifications';
@@ -299,7 +306,12 @@ export default function FeedLayout() {
             channel,
             publisherName: 'Boutlet',
           })
-        : buildDefaultJsonLd();
+        : isHomePath
+          ? buildWebsiteJsonLd({
+              pageLocale: resolveHomePageLocale(homeUrlLocale, 'ko'),
+              urlLocale: homeUrlLocale,
+            })
+          : buildWebsiteJsonLd();
 
   // 언마운트시 Feed Store 초기화
   useEffect(() => {

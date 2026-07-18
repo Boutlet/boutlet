@@ -7,6 +7,7 @@ import {
   type Language,
 } from '~/common/config';
 import { OrderBy } from '~/common/constants';
+import { getHomeUrlLocale } from '~/lib/seo/home-meta';
 import { toSafeJson } from '~/lib/utils';
 import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
@@ -31,12 +32,13 @@ import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { postId, channelSlug, handle, langOrSlug } = params;
+  const homeUrlLocale = getHomeUrlLocale(new URL(request.url).pathname);
   const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
   const { post, news } = parseSearchParams<{
     post?: string;
     news?: string;
   }>(request.url);
-  const isRootPath = new URL(request.url).pathname === '/';
+  const isRootPath = homeUrlLocale || new URL(request.url).pathname === '/';
   const [userId, { theme }, { sideBar }, { language, setLanguage }] = await Promise.all([
     userIdFromSession(request),
     themeCookie(request),
@@ -46,7 +48,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
 
   // 동기로 가져올 Promise들
   const promises = [
-    localize(request, 'channel'),
+    localize(request, 'channel', homeUrlLocale || urlLocale),
     userId ? findChannelsByJoinedMember(userId) : null,
     postId || post
       ? findPostDetails({
@@ -69,7 +71,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const payload = {
     t,
     joinedChannels,
-    urlLocale,
+    urlLocale: homeUrlLocale || urlLocale || language,
 
     postDetails: postDetails || null,
     postDraft: userId

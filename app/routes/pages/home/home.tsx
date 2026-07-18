@@ -1,5 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { Link, type LoaderFunctionArgs, type MetaFunction } from 'react-router';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Link,
+  type LoaderFunctionArgs,
+  type MetaFunction,
+  useLoaderData,
+} from 'react-router';
 
 import { homePageLoader } from '~/.server/controllers/home/home.controller';
 import {
@@ -11,11 +16,12 @@ import {
   useFeedPendingScrollAdjust,
 } from '~/hooks/use-feed/use-feed-new-posts-scroll';
 import useMainFeedList from '~/hooks/use-feed/use-main-feed-list';
+import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
-import { mergeMeta } from '~/lib/meta';
 import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
+import { buildHomeMetaTags, resolveHomePageLocale } from '~/lib/seo/home-meta';
 import { getPostPath } from '~/lib/utils';
 import NewPostsButton from '~/routes/layouts/components/feed/new-posts-button';
 import PostArticleItem from '~/routes/layouts/components/feed/post-article-item';
@@ -32,10 +38,69 @@ export const loader = async (args: LoaderFunctionArgs) => {
 };
 
 export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
-  return mergeMeta({ t: loaderData.t, matches });
+  const parentMeta = matches.flatMap((m) => m.meta ?? []);
+  const stripped = parentMeta.filter((d) => {
+    if ('title' in d) return false;
+    if (
+      'name' in d &&
+      typeof d.name === 'string' &&
+      [
+        'description',
+        'twitter:card',
+        'twitter:site',
+        'twitter:url',
+        'twitter:title',
+        'twitter:description',
+        'twitter:image',
+        'robots',
+      ].includes(d.name)
+    ) {
+      return false;
+    }
+    if (
+      'property' in d &&
+      typeof d.property === 'string' &&
+      d.property.startsWith('og:')
+    ) {
+      return false;
+    }
+    if (
+      'tagName' in d &&
+      d.tagName === 'link' &&
+      (d.rel === 'canonical' || d.rel === 'alternate')
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const urlLocale = loaderData?.urlLocale ?? null;
+  const pageLocale = resolveHomePageLocale(urlLocale, 'ko');
+
+  return [
+    ...stripped,
+    ...buildHomeMetaTags({
+      title: loaderData.t.meta.title,
+      description: loaderData.t.meta.description,
+      pageLocale,
+      urlLocale,
+    }),
+  ];
 };
 
 export default function HomePage() {
+  const { urlLocale } = useLoaderData<typeof loader>();
+  const [language, setLanguage] = useLanguage();
+  const syncedLocaleRef = useRef<string | null>(null);
+
+  // /en|/ko|/ja 접속 시 language 쿠키 동기화
+  useEffect(() => {
+    if (!urlLocale || urlLocale === language) return;
+    if (syncedLocaleRef.current === urlLocale) return;
+    syncedLocaleRef.current = urlLocale;
+    setLanguage(urlLocale);
+  }, [urlLocale, language, setLanguage]);
+
   const { t } = useRootLoaderData();
   const {
     posts,

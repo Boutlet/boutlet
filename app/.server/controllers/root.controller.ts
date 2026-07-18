@@ -1,5 +1,8 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
+import { getHomeUrlLocale } from '~/lib/seo/home-meta';
+import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
+
 import { localize } from '../lib/localization';
 import { env } from '../lib/utils';
 import { searchChannelsList } from '../services/channels/channels-list.service';
@@ -14,7 +17,10 @@ import { searchPostsList } from '../services/posts/posts-list.service';
 import { loadSidebar } from '../services/sidebar/load-side-bar.service';
 import { getUserSessionData } from '../services/users/user.service';
 
-export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
+export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const homeUrlLocale = getHomeUrlLocale(new URL(request.url).pathname);
+  const { langOrSlug } = params;
+  const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
   // rootInit
   const rootInitPromises = Promise.all([
     // 최근 포스팅한 채널 리스트
@@ -41,7 +47,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     rates,
     rootInit,
   ] = await Promise.all([
-    localize(request, 'common'),
+    localize(request, 'common', homeUrlLocale || urlLocale),
     languageCookie(request),
     themeCookie(request),
     currencyCookie(request),
@@ -60,7 +66,7 @@ export const rootLoader = async ({ request }: LoaderFunctionArgs) => {
     t,
     pathName,
     pageName,
-    lang: language,
+    lang: homeUrlLocale || urlLocale || language,
     ssrTheme: theme,
     currency,
     cryptoTicker,
