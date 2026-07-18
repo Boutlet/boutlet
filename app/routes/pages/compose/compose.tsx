@@ -30,26 +30,8 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
 
 function PostEditorPlaceholder({ className }: { className?: string }) {
   return (
-    <div className={cn('flex w-full max-w-full min-w-0 flex-col', className)} aria-hidden>
-      <div
-        className={cn(
-          'sticky z-10 flex items-center justify-between gap-3 border-b bg-background-home px-4 py-3',
-          'top-(--header-m-h) t:top-(--header-t-h) d:top-(--header-d-h)',
-        )}
-      >
-        <Skeleton className="h-4 w-28" />
-        <div className="flex items-center gap-2.5">
-          <Skeleton className="h-9 w-16" />
-          <Skeleton className="h-9 w-20" />
-          <Skeleton className="h-9 w-20" />
-        </div>
-      </div>
-      <div className="flex w-full flex-col gap-3 px-4 py-6 md:px-6">
-        <Skeleton className="h-7 w-2/3" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-11/12" />
-        <Skeleton className="h-4 w-4/5" />
-      </div>
+    <div className={cn('px-5 py-5.5', className)} aria-hidden>
+      <Skeleton className="h-5 w-2/5" />
     </div>
   );
 }

@@ -486,7 +486,7 @@ export default function PostEditor({
               )}
               {lastSavedAt ? (
                 <p className="hidden t:inline">
-                  <span className="mr-1">초안 저장:</span>
+                  <span className="mr-1">{t.sideBar.feed.post.draftSaved}</span>
                   <time>{getTimeAgo(lastSavedAt, language)}</time>
                 </p>
               ) : (
