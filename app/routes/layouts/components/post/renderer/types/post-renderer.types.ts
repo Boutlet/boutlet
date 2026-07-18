@@ -107,6 +107,8 @@ export interface PostDocumentRendererProps {
   document: PostDocumentV1;
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
   postLang?: string | null;
+  /** URL 등에서 지정한 locale (있으면 쿠키 언어보다 우선) */
+  locale?: PostI18nLocale | null;
   filesById?: RenderFilesById;
   codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey?: RenderPaywallsByKey;

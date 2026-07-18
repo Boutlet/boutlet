@@ -16,6 +16,7 @@ import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type {
   PostDocumentI18nByBlockId,
+  PostI18nLocale,
   RenderFilesById,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import PostMore from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-more';
@@ -29,6 +30,8 @@ interface Props {
   };
   showMore?: boolean;
   userPostsType?: 'link' | 'sheet' | 'none';
+  /** URL 다국어 경로 locale (있으면 쿠키 언어보다 우선) */
+  locale?: PostI18nLocale | null;
   className?: string;
 }
 
@@ -36,6 +39,7 @@ export default function PostContent({
   padding,
   showMore = false,
   userPostsType = 'link',
+  locale,
   className,
 }: Props) {
   const { t } = useRootLoaderData();
@@ -164,7 +168,7 @@ export default function PostContent({
                 'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
               )}
             >
-              {getTimeAgo(post.publishedAt, language)}
+              {getTimeAgo(post.publishedAt, locale ?? language)}
             </time>
           </div>
         </div>
@@ -196,6 +200,7 @@ export default function PostContent({
               post.document.i18nByBlockId as PostDocumentI18nByBlockId | null
             }
             postLang={post.lang}
+            locale={locale}
             filesById={filesById as RenderFilesById}
             codeHtmlsById={codeHtmlsById}
             paywallsByKey={paywallsByKey}

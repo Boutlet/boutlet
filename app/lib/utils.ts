@@ -369,15 +369,13 @@ export const createPostTitleSlug = (title: string) => {
     .slice(0, 60);
 };
 
-// * 포스트 경로 생성
-export const getPostPath = (post: SafePost) => {
-  return `/@${post.author.handle}/posts/${post.id}`;
-  // const titleSlug = post.title
-  //   ? createPostTitleSlug(post.i18n?.title?.en ?? post.title)
-  //   : null;
-  // return `/@${post.author.handle}/posts/${post.id}${
-  //   titleSlug ? `/${encodeURIComponent(titleSlug)}` : ''
-  // }`;
+// * 포스트 경로 생성 (lang: en|ko|ja 다국어 경로)
+export const getPostPath = (
+  post: Pick<SafePost, 'id'> & { author: { handle: string } },
+  lang?: 'en' | 'ko' | 'ja' | null,
+) => {
+  const base = `/@${post.author.handle}/posts/${post.id}`;
+  return lang ? `${base}/${lang}` : base;
 };
 
 // * 메타 텍스트 정규화

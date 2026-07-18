@@ -48,9 +48,9 @@ export default function Profile() {
 
   const prevLanguage = useRef(language);
   useEffect(() => {
-    if (prevLanguage.current !== language && window) {
-      window.location.reload();
-    }
+    // if (prevLanguage.current !== language && window) {
+    //   window.location.reload();
+    // }
     prevLanguage.current = language;
   }, [language]);
 

@@ -1,19 +1,25 @@
-import { type LoaderFunctionArgs, redirect } from 'react-router';
+import { data, type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import {
   FEED_MAIN_BANNED_CHANNEL_SLUGS,
   FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
+  type Language,
 } from '~/common/config';
 import { OrderBy } from '~/common/constants';
 import { toSafeJson } from '~/lib/utils';
 import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
+import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 
 import { localize } from '../lib/localization';
 import { parseSearchParams } from '../lib/utils';
 import { findChannelBySlug } from '../services/channels/channel.service';
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
-import { sideBarCookie, themeCookie } from '../services/cookies/cookie.service';
+import {
+  languageCookie,
+  sideBarCookie,
+  themeCookie,
+} from '../services/cookies/cookie.service';
 import { userIdFromSession } from '../services/cookies/user-session.service';
 import {
   countUnreadNotifications,
@@ -24,16 +30,18 @@ import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
-  const { postId, channelSlug, handle } = params;
+  const { postId, channelSlug, handle, langOrSlug } = params;
+  const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
   const { post, news } = parseSearchParams<{
     post?: string;
     news?: string;
   }>(request.url);
   const isRootPath = new URL(request.url).pathname === '/';
-  const [userId, { theme }, { sideBar }] = await Promise.all([
+  const [userId, { theme }, { sideBar }, { language, setLanguage }] = await Promise.all([
     userIdFromSession(request),
     themeCookie(request),
     sideBarCookie(request),
+    languageCookie(request),
   ]);
 
   // 동기로 가져올 Promise들
@@ -58,13 +66,14 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
     return redirect('/');
   }
 
-  return {
+  const payload = {
     t,
     joinedChannels,
+    urlLocale,
 
     postDetails: postDetails || null,
     postDraft: userId
-      ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
+      ? findLatestPostDraft(userId).then((draft) => toSafeJson(draft))
       : null,
     posts: isRootPath
       ? searchPostsList({
@@ -74,7 +83,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
           limit: 40,
           bannedChannelSlugs: FEED_MAIN_BANNED_CHANNEL_SLUGS,
           onlyArticleChannelSlugs: FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
-        }).then((data) => toSafeJson(data))
+        }).then((result) => toSafeJson(result))
       : null,
 
     channelSlug,
@@ -87,7 +96,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
           orderBy: OrderBy.DESC,
           limit: 40,
         })
-          .then((data) => toSafeJson(data))
+          .then((result) => toSafeJson(result))
           .catch((error) => {
             console.error(error);
             if (
@@ -110,7 +119,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
           orderBy: OrderBy.DESC,
           limit: 40,
         })
-          .then((data) => toSafeJson(data))
+          .then((result) => toSafeJson(result))
           .catch((error) => {
             console.error(error);
             if (
@@ -134,7 +143,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
           orderBy: OrderBy.DESC,
           limit: 5,
         })
-          .then((data) => toSafeJson(data))
+          .then((result) => toSafeJson(result))
           .catch((error) => {
             console.error(error);
             if (
@@ -154,7 +163,7 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
       ? fetchNewsList({
           orderBy: OrderBy.DESC,
           limit: 40,
-        }).then((data) => toSafeJson(data))
+        }).then((result) => toSafeJson(result))
       : null,
 
     notifications: userId
@@ -162,8 +171,17 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
           recipientId: userId,
           orderBy: OrderBy.DESC,
           limit: 20,
-        }).then((data) => toSafeJson(data))
+        }).then((result) => toSafeJson(result))
       : null,
     unreadNotificationsCount: userId ? countUnreadNotifications(userId) : null,
   };
+
+  // 다국어 포스트 경로(en|ko|ja) 접속 시 language 쿠키 동기화
+  if (urlLocale && urlLocale !== language) {
+    return data(payload, {
+      headers: { 'Set-Cookie': setLanguage(urlLocale as Language) },
+    });
+  }
+
+  return payload;
 };

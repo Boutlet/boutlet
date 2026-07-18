@@ -23,7 +23,12 @@ import {
   buildDefaultJsonLd,
   buildSocialMediaPostingJsonLd,
 } from '~/lib/seo/json-ld';
+import {
+  buildPostHreflangMetaTags,
+  buildPostOgLocaleMetaTags,
+} from '~/lib/seo/post-meta';
 import { cn, getPostPath, normalizeMetaText } from '~/lib/utils';
+import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
@@ -53,7 +58,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
 export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
   if (!data) return [];
 
-  const { postDetails, channel, t } = data;
+  const { postDetails, channel, t, urlLocale } = data;
   const isPrivate = postDetails?.post?.channel?.visibility === 'PRIVATE';
 
   if (postDetails?.post) {
@@ -62,15 +67,17 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
     if (description.startsWith(post.title)) {
       description = description.substring(post.title.length).trim();
     }
-    const title = post.title
-      ? normalizeMetaText(post.title).substring(0, 60)
+    const localizedTitle = resolveLocalizedPostTitle({
+      i18n: post.i18n,
+      fallbackTitle: post.title,
+      lang: urlLocale ?? post.lang,
+    });
+    const title = localizedTitle
+      ? normalizeMetaText(localizedTitle).substring(0, 60)
       : `${post.author.displayName}: ${description.substring(0, 60)}`;
-    let lang = post.lang.toLowerCase();
-    if (lang === 'ko') lang = 'ko_kr';
-    else if (lang === 'en') lang = 'en_us';
-    else if (lang === 'ja') lang = 'ja_jp';
-    else lang = 'ko_kr';
+    const pageLang = urlLocale ?? post.lang;
     const canonicalUrl = `https://www.boutlet.io${getPostPath(post)}`;
+    const pageUrl = `https://www.boutlet.io${getPostPath(post, urlLocale)}`;
     return [
       { title },
       {
@@ -82,9 +89,10 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
         rel: 'canonical',
         href: canonicalUrl,
       },
+      ...buildPostHreflangMetaTags({ post }),
       {
         property: 'og:url',
-        content: canonicalUrl,
+        content: pageUrl,
       },
       {
         property: 'og:title',
@@ -106,10 +114,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
         property: 'og:image:alt',
         content: title,
       },
-      {
-        property: 'og:locale',
-        content: lang,
-      },
+      ...buildPostOgLocaleMetaTags({ post, pageLang }),
       {
         property: 'og:site_name',
         content: 'Boutlet',

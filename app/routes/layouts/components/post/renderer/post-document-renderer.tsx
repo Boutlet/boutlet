@@ -40,6 +40,7 @@ export default function PostDocumentRenderer({
   document,
   i18nByBlockId,
   postLang,
+  locale: localeOverride,
   filesById,
   codeHtmlsById,
   paywallsByKey,
@@ -63,7 +64,10 @@ export default function PostDocumentRenderer({
 }: PostDocumentRendererProps) {
   const { t } = useRootLoaderData();
   const [lang] = useLanguage();
-  const i18nLocale = useMemo(() => normalizePostI18nLocale(lang), [lang]);
+  const i18nLocale = useMemo(
+    () => localeOverride ?? normalizePostI18nLocale(lang),
+    [localeOverride, lang],
+  );
 
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);

@@ -7,7 +7,12 @@ import {
   useState,
 } from 'react';
 import { IoArrowBackOutline } from 'react-icons/io5';
-import { type LoaderFunctionArgs, useNavigate, useRouteLoaderData } from 'react-router';
+import {
+  type LoaderFunctionArgs,
+  useNavigate,
+  useParams,
+  useRouteLoaderData,
+} from 'react-router';
 
 import { postPageLoader } from '~/.server/controllers/home/home.controller';
 import type { ChannelPreview, SafeComment } from '~/common/types/data.types';
@@ -23,7 +28,10 @@ import { useMobileQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { scrollToTopInstant } from '~/lib/scroll';
 import { cn } from '~/lib/utils';
-import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
+import {
+  normalizePostI18nLocale,
+  resolveLocalizedPostTitle,
+} from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import PostActions from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-actions';
 import PostChannel from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-channel';
 import PostMore from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/post-more';
@@ -42,9 +50,21 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
 export default function PostPage() {
   const { t } = useRootLoaderData();
-  const [language] = useLanguage();
+  const { langOrSlug } = useParams();
+  const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
+  const [language, setLanguage] = useLanguage();
+  const effectiveLang = urlLocale ?? language;
   const { postDetails } = useRouteLoaderData('routes/layouts/feed');
   const { post } = postDetails;
+
+  // 다국어 경로 접속 시 language 쿠키 동기화 (loader Set-Cookie + UI revalidation)
+  const syncedLocaleRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!urlLocale || urlLocale === language) return;
+    if (syncedLocaleRef.current === urlLocale) return;
+    syncedLocaleRef.current = urlLocale;
+    setLanguage(urlLocale);
+  }, [urlLocale, language, setLanguage]);
 
   const navigate = useNavigate();
   const handleBack = () => {
@@ -62,7 +82,7 @@ export default function PostPage() {
     ? resolveLocalizedPostTitle({
         i18n: post.i18n,
         fallbackTitle: post.title,
-        lang: language,
+        lang: effectiveLang,
       })
     : null;
 
@@ -238,7 +258,7 @@ export default function PostPage() {
         </div>
 
         {/* 포스트 내용 */}
-        <PostContent padding={padding} className="pt-4 d:pt-0" />
+        <PostContent padding={padding} locale={urlLocale} className="pt-4 d:pt-0" />
 
         {/* A앵커 */}
         <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>
