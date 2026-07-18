@@ -26,10 +26,11 @@ export default memo(function SideMenu() {
   const isFeedPage = location.pathname === '/';
   const isNotificationsPage = location.pathname === '/notifications';
   const isBookmarksPage = location.pathname === '/bookmarks';
+  const isComposePage = location.pathname === '/compose';
   const isChannelsPage = location.pathname.startsWith('/channels/');
   const isUserPostsPage =
     /^\/[^/]+$/.test(location.pathname) &&
-    !['notifications', 'bookmarks'].includes(location.pathname.slice(1));
+    !['notifications', 'bookmarks', 'compose'].includes(location.pathname.slice(1));
 
   const [hoverMenu, setHoverMenu] = useState<string | null>(null);
   const handleHover = (id: string) => {
@@ -39,7 +40,7 @@ export default memo(function SideMenu() {
     setHoverMenu(null);
   };
 
-  const { setWritePostOpen, setChannelOpen } = useSideMenuStore();
+  const { setChannelOpen } = useSideMenuStore();
   const { unreadNotificationsCount } = useNotificationStore();
 
   const saveListScrollBeforeLeave = () => {
@@ -64,7 +65,7 @@ export default memo(function SideMenu() {
     saveListScrollBeforeLeave();
   };
   const handleClickWritePost = () => {
-    setWritePostOpen(true);
+    saveListScrollBeforeLeave();
   };
   const handleClickChannels = () => {
     setChannelOpen(true);
@@ -115,15 +116,17 @@ export default memo(function SideMenu() {
             onHover={handleHover}
           />
         </Link>
-        <SideMenuItem
-          id="write-post"
-          label={t.sideMenu.writePost}
-          hovered={hoverMenu === 'write-post'}
-          active={false}
-          icon={<PenPost className="size-4.5" />}
-          onClick={handleClickWritePost}
-          onHover={handleHover}
-        />
+        <Link to="/compose">
+          <SideMenuItem
+            id="write-post"
+            label={t.sideMenu.writePost}
+            hovered={hoverMenu === 'write-post'}
+            active={isComposePage}
+            icon={<PenPost className="size-4.5" />}
+            onClick={handleClickWritePost}
+            onHover={handleHover}
+          />
+        </Link>
         <SideMenuItem
           id="channels"
           label={t.sideMenu.channels}

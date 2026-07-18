@@ -63,16 +63,15 @@ export default function MobileProfile() {
   };
 
   // * 포스트 작성
-  const { setLoginOpen: setLoginOpenMenu, setWritePostOpen: setWritePostOpenMenu } =
-    useSideMenuStore();
+  const { setLoginOpen: setLoginOpenMenu } = useSideMenuStore();
   const handleWritePost = () => {
     if (!user) {
       sideBarStore.setLoginOpen(true);
       setLoginOpenMenu(true);
       return;
     }
-    sideBarStore.setWritePostOpen(true);
-    setWritePostOpenMenu(true);
+    navigate('/compose');
+    sideBarStore.handleTabChange(null);
   };
 
   // * 로그아웃

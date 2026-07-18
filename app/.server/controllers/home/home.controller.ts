@@ -36,3 +36,8 @@ export const notificationsPageLoader = async ({ request }: LoaderFunctionArgs) =
   const t = await localize(request, 'notifications');
   return { t };
 };
+
+export const composePageLoader = async ({ request }: LoaderFunctionArgs) => {
+  const t = await localize(request, 'compose');
+  return { t };
+};

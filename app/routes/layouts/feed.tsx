@@ -53,7 +53,6 @@ import MobileBar from './components/side-bar/mobile-bar';
 import SideMenu from './components/side-menu/side-menu';
 import SidePanels from './components/side-panels/side-panels';
 import useFeedLoaderData from './hooks/use-feed-loader-data';
-import { usePostDraft } from './hooks/use-post-draft';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return feedLoader(args);
@@ -185,8 +184,6 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 export default function FeedLayout() {
   const { channelSlug, channel, postDetails, urlLocale } = useFeedLoaderData();
   const {
-    writePostOpen,
-    setWritePostOpen,
     editPostOpen,
     setEditPostOpen,
     editPostData,
@@ -206,23 +203,6 @@ export default function FeedLayout() {
   const { post, filesById, codeHtmlsByPostId, paywallsByPostId, lockedPaywallsByPostId } =
     useFeed();
   useNotifications();
-  const postDraft = usePostDraft();
-
-  // 포스트 작성 에디터 초기값 초안으로 적용
-  const writeEditorInitialValue = useMemo(() => {
-    if (postDraft.draft) {
-      return {
-        postId: postDraft.draft.id,
-        updatedAt: postDraft.draft.updatedAt,
-        structure: (postDraft.draft.document?.structure as PostDocumentV1) || null,
-        filesById: postDraft.filesById,
-        linkPreviewsById: postDraft.linkPreviewsById,
-        paywallsByKey: postDraft.paywallsByKey,
-        attachments: postDraft.attachments,
-      };
-    }
-    return null;
-  }, [postDraft]);
 
   // 포스트 수정 에디터 초기값 적용
   const editEditorInitialValue = useMemo(() => {
@@ -271,32 +251,28 @@ export default function FeedLayout() {
     location.pathname === '/en' ||
     location.pathname === '/ko' ||
     location.pathname === '/ja';
+  const isComposePath = location.pathname.startsWith('/compose');
   const replayKey = useMemo(() => {
     if (post) return post.id;
     if (location.pathname.startsWith('/notifications')) return 'notifications';
     if (location.pathname.startsWith('/bookmarks')) return 'bookmarks';
+    if (isComposePath) return 'compose';
     if (location.pathname.startsWith('/channels') && channelSlug) return channelSlug;
     return 'feed';
-  }, [post, location.pathname, channelSlug]);
+  }, [post, location.pathname, channelSlug, isComposePath]);
 
   // sideBar와 on/off 동기화
-  const {
-    setWritePostOpen: setWritePostOpenSideBar,
-    setLoginOpen: setLoginOpenSideBar,
-    setEditPostOpen: setEditPostOpenSideBar,
-  } = useSideBarStore();
+  const { setLoginOpen: setLoginOpenSideBar, setEditPostOpen: setEditPostOpenSideBar } =
+    useSideBarStore();
   useEffect(() => {
     if (!loginOpen) {
       setLoginOpenSideBar(false);
-    }
-    if (!writePostOpen) {
-      setWritePostOpenSideBar(false);
     }
     if (!editPostOpen) {
       setEditPostOpenSideBar(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loginOpen, writePostOpen, editPostOpen]);
+  }, [loginOpen, editPostOpen]);
 
   const isDesktop = useDesktopQuery();
 
@@ -349,16 +325,23 @@ export default function FeedLayout() {
 
           {/* 메인 컨텐츠 */}
           <main className="max-w-dvw grow d:z-2">
-            <SmoothFadeIn
-              offsetX={0}
-              replayKey={replayKey}
-              opacityDuration={post?.id ? 0.05 : 0.1}
-              filterDuration={post?.id ? 0.07 : 0.12}
-              moveDuration={post?.id ? 0.07 : 0.12}
-              className="h-full w-full"
-            >
-              <Outlet />
-            </SmoothFadeIn>
+            {/* compose: SmoothFadeIn(transform/filter)가 sticky를 깨서 우회 */}
+            {isComposePath ? (
+              <div className="h-full w-full">
+                <Outlet />
+              </div>
+            ) : (
+              <SmoothFadeIn
+                offsetX={0}
+                replayKey={replayKey}
+                opacityDuration={post?.id ? 0.05 : 0.1}
+                filterDuration={post?.id ? 0.07 : 0.12}
+                moveDuration={post?.id ? 0.07 : 0.12}
+                className="h-full w-full"
+              >
+                <Outlet />
+              </SmoothFadeIn>
+            )}
           </main>
 
           {/* 우측 패널 */}
@@ -390,42 +373,6 @@ export default function FeedLayout() {
               post={selectedPost}
             />
           )}
-
-          {/* 포스트 !작성! 다이얼로그 */}
-          <PostEditorDialog
-            open={writePostOpen}
-            onOpenChange={setWritePostOpen}
-            className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
-          >
-            <PostEditor
-              className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-              initialValue={writeEditorInitialValue}
-              autoSave
-              onSaved={(data) => {
-                postDraft.setDraft(data.draft);
-                postDraft.setFilesById(data.filesById);
-                postDraft.setLinkPreviewsById(data.linkPreviewsById ?? {});
-                postDraft.setPaywallsByKey(data.paywallsByKey);
-                postDraft.setAttachments(data.attachments);
-              }}
-              onDelete={() => {
-                postDraft.setDraft(null);
-                postDraft.setFilesById({});
-                postDraft.setLinkPreviewsById({});
-                postDraft.setPaywallsByKey({});
-                postDraft.setAttachments([]);
-              }}
-              onPublish={() => {
-                postDraft.setDraft(null);
-                postDraft.setFilesById({});
-                postDraft.setLinkPreviewsById({});
-                postDraft.setPaywallsByKey({});
-                postDraft.setAttachments([]);
-                setWritePostOpen(false);
-              }}
-              onClose={() => setWritePostOpen(false)}
-            />
-          </PostEditorDialog>
 
           {/* 포스트 ?수정? 다이얼로그 */}
           <PostEditorDialog

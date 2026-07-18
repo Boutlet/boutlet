@@ -4,6 +4,7 @@ export type HomeJson = typeof import('./en/home.json');
 export type ChannelJson = typeof import('./en/channel.json');
 export type NotificationsJson = typeof import('./en/notifications.json');
 export type BookmarksJson = typeof import('./en/bookmarks.json');
+export type ComposeJson = typeof import('./en/compose.json');
 export type ErrorJson = typeof import('./en/error.json');
 export type RegisterJson = typeof import('./en/register.json');
 export type CryptoJson = typeof import('./en/crypto.json');
@@ -22,6 +23,7 @@ export type NamespaceMap = {
   channel: ChannelJson;
   notifications: NotificationsJson;
   bookmarks: BookmarksJson;
+  compose: ComposeJson;
   crypto: CryptoJson;
   discover: DiscoverJson;
   collections: CollectionsJson;

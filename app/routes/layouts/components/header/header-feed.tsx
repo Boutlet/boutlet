@@ -77,7 +77,7 @@ export default function HeaderFeed() {
         transition={{ duration: 0.2, ease: HEADER_SLIDE_EASE }}
         className={cn(
           'relative mx-auto flex h-full max-w-8xl items-center bg-transparent px-4 t:px-5',
-          'border-b border-transparent bg-background transition-colors duration-200 d:border-none d:bg-transparent',
+          'border-b border-transparent bg-background-home transition-colors duration-200 d:border-none d:bg-transparent',
           { 'border-border': scrolled },
           { 'pointer-events-none': !headerVisible },
         )}
