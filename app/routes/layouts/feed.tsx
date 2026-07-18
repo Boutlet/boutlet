@@ -175,7 +175,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 };
 
 export default function FeedLayout() {
-  const { channelSlug, channel, postDetails } = useFeedLoaderData();
+  const { channelSlug, channel, postDetails, urlLocale } = useFeedLoaderData();
   const {
     writePostOpen,
     setWritePostOpen,
@@ -290,7 +290,8 @@ export default function FeedLayout() {
     postDetails && postDetails.post
       ? buildSocialMediaPostingJsonLd({
           post: postDetails.post,
-          lang: postDetails.post.lang,
+          lang: urlLocale ?? postDetails.post.lang,
+          urlLocale,
           publisherName: 'Boutlet',
         })
       : channel

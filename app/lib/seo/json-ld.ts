@@ -1,6 +1,11 @@
 import type { SafePost } from '~/common/types/data.types';
+import { getAvailablePostLocales } from '~/lib/seo/post-meta';
 import { getPostPath, normalizeMetaText } from '~/lib/utils';
-import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
+import {
+  normalizePostI18nLocale,
+  type PostI18nLocale,
+  resolveLocalizedPostTitle,
+} from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 
 const BOUTLET_SITE_ORIGIN = 'https://www.boutlet.io';
 const BOUTLET_DEFAULT_OG_IMAGE =
@@ -17,7 +22,10 @@ function getPostThumbnailUrl(post: SafePost): string {
 
 type BuildSocialMediaPostingJsonLdArgs = {
   post: SafePost;
+  /** 페이지 표시 언어 (urlLocale ?? post.lang) */
   lang: string;
+  /** URL 경로 locale (있으면 해당 언어 URL 사용) */
+  urlLocale?: PostI18nLocale | null;
   publisherName: string;
   siteOrigin?: string;
 };
@@ -25,6 +33,7 @@ type BuildSocialMediaPostingJsonLdArgs = {
 export function buildSocialMediaPostingJsonLd({
   post,
   lang,
+  urlLocale = null,
   publisherName,
   siteOrigin = BOUTLET_SITE_ORIGIN,
 }: BuildSocialMediaPostingJsonLdArgs): Record<string, unknown> {
@@ -46,8 +55,23 @@ export function buildSocialMediaPostingJsonLd({
       ? `${post.author.displayName}: ${description.substring(0, 60)}`
       : post.author.displayName);
 
-  const postPath = getPostPath(post);
+  const workType = post.type === 'ARTICLE' ? 'Article' : 'SocialMediaPosting';
+  const pageLocale = normalizePostI18nLocale(lang);
+  const originalLocale = normalizePostI18nLocale(post.lang);
+  const available = getAvailablePostLocales(post);
+  const hasTranslations = available.length > 1;
+  const isTranslationPage = Boolean(
+    pageLocale && originalLocale && pageLocale !== originalLocale,
+  );
+
+  // og:url 과 동일: URL locale이 있으면 해당 경로, 없으면 기본 경로
+  const postPath = urlLocale ? getPostPath(post, urlLocale) : getPostPath(post);
   const postUrl = `${siteOrigin}${postPath}`;
+  const originalPath = originalLocale
+    ? getPostPath(post, originalLocale)
+    : getPostPath(post);
+  const originalUrl = `${siteOrigin}${originalPath}`;
+
   const imageUrl = getPostThumbnailUrl(post);
   const datePublished = post.publishedAt;
   const dateModified = post.lastEditedAt ?? post.publishedAt;
@@ -60,9 +84,10 @@ export function buildSocialMediaPostingJsonLd({
     author.url = `${siteOrigin}/@${post.author.handle}`;
   }
 
-  return {
+  const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': post.type === 'ARTICLE' ? 'Article' : 'SocialMediaPosting',
+    '@type': workType,
+    '@id': postUrl,
     headline,
     description,
     url: postUrl,
@@ -84,6 +109,37 @@ export function buildSocialMediaPostingJsonLd({
       '@id': postUrl,
     },
   };
+
+  if (pageLocale) {
+    jsonLd.inLanguage = pageLocale;
+  }
+
+  // 원문 페이지 + 번역 존재 → workTranslation
+  if (hasTranslations && !isTranslationPage && originalLocale) {
+    jsonLd.workTranslation = available
+      .filter((locale) => locale !== originalLocale)
+      .map((locale) => {
+        const translationUrl = `${siteOrigin}${getPostPath(post, locale)}`;
+        return {
+          '@type': workType,
+          '@id': translationUrl,
+          url: translationUrl,
+          inLanguage: locale,
+        };
+      });
+  }
+
+  // 번역 페이지 → translationOfWork
+  if (hasTranslations && isTranslationPage && originalLocale) {
+    jsonLd.translationOfWork = {
+      '@type': workType,
+      '@id': originalUrl,
+      url: originalUrl,
+      inLanguage: originalLocale,
+    };
+  }
+
+  return jsonLd;
 }
 
 type BuildChannelCollectionPageJsonLdArgs = {
