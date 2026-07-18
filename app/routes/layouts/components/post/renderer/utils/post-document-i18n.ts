@@ -40,6 +40,7 @@ export function readBlockI18nText(
 }
 
 type PostTitleI18n = Partial<Record<PostI18nLocale, string>>;
+type PostDescriptionI18n = Partial<Record<PostI18nLocale, string>>;
 
 export function readPostTitleI18n(
   i18n: unknown,
@@ -49,6 +50,19 @@ export function readPostTitleI18n(
   const title = (i18n as Record<string, unknown>).title;
   if (!title || typeof title !== 'object') return undefined;
   const raw = (title as PostTitleI18n)[locale];
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function readPostDescriptionI18n(
+  i18n: unknown,
+  locale: PostI18nLocale,
+): string | undefined {
+  if (!i18n || typeof i18n !== 'object') return undefined;
+  const description = (i18n as Record<string, unknown>).previewText;
+  if (!description || typeof description !== 'object') return undefined;
+  const raw = (description as PostDescriptionI18n)[locale];
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
   return trimmed.length > 0 ? trimmed : undefined;
@@ -65,5 +79,19 @@ export function resolveLocalizedPostTitle(args: {
     if (fromI18n) return fromI18n;
   }
   const t = args.fallbackTitle?.trim();
-  return t && t.length > 0 ? t : null;
+  return t && t.length > 0 ? t.substring(0, 60).trim() : null;
+}
+
+export function resolveLocalizedPostDescription(args: {
+  i18n: unknown;
+  fallbackDescription: string | null | undefined;
+  lang: string;
+}): string | null {
+  const locale = normalizePostI18nLocale(args.lang);
+  if (locale) {
+    const fromI18n = readPostDescriptionI18n(args.i18n, locale);
+    if (fromI18n) return fromI18n;
+  }
+  const t = args.fallbackDescription?.trim();
+  return t && t.length > 0 ? t.substring(0, 160).trim() : null;
 }

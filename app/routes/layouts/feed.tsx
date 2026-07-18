@@ -29,7 +29,10 @@ import {
   buildPostOgLocaleMetaTags,
 } from '~/lib/seo/post-meta';
 import { cn, getPostPath, normalizeMetaText } from '~/lib/utils';
-import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
+import {
+  resolveLocalizedPostDescription,
+  resolveLocalizedPostTitle,
+} from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useFullscreenStore } from '~/stores/use-fullscreen-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
@@ -64,18 +67,22 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 
   if (postDetails?.post) {
     const { post } = postDetails;
-    let description = post.previewText ? normalizeMetaText(post.previewText) : '';
-    if (description.startsWith(post.title)) {
-      description = description.substring(post.title.length).trim();
-    }
     const localizedTitle = resolveLocalizedPostTitle({
       i18n: post.i18n,
       fallbackTitle: post.title,
       lang: urlLocale ?? post.lang,
     });
+    let localizedDescription = resolveLocalizedPostDescription({
+      i18n: post.i18n,
+      fallbackDescription: post.previewText,
+      lang: urlLocale ?? post.lang,
+    });
+    if (localizedDescription?.startsWith(localizedTitle)) {
+      localizedDescription = localizedDescription.substring(localizedTitle.length).trim();
+    }
     const title = localizedTitle
-      ? normalizeMetaText(localizedTitle).substring(0, 60)
-      : `${post.author.displayName}: ${description.substring(0, 60)}`;
+      ? normalizeMetaText(localizedTitle)
+      : `${post.author.displayName}: ${localizedDescription.substring(0, 60).trim()}`;
     const pageLang = urlLocale ?? post.lang;
     const canonicalUrl = `https://www.boutlet.io${getPostPath(post)}`;
     const pageUrl = `https://www.boutlet.io${getPostPath(post, urlLocale)}`;
@@ -83,7 +90,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
       { title },
       {
         name: 'description',
-        content: description,
+        content: localizedDescription,
       },
       {
         tagName: 'link',
@@ -101,7 +108,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
       },
       {
         property: 'og:description',
-        content: description,
+        content: localizedDescription,
       },
       {
         property: 'og:image',
@@ -150,7 +157,7 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
       },
       {
         name: 'twitter:description',
-        content: description,
+        content: localizedDescription,
       },
       {
         name: 'twitter:image',

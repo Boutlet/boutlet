@@ -1,10 +1,11 @@
 import type { SafePost } from '~/common/types/data.types';
 import { getHomeAbsoluteUrl, getHomePageUrl } from '~/lib/seo/home-meta';
 import { getAvailablePostLocales } from '~/lib/seo/post-meta';
-import { getPostPath, normalizeMetaText } from '~/lib/utils';
+import { getPostPath } from '~/lib/utils';
 import {
   normalizePostI18nLocale,
   type PostI18nLocale,
+  resolveLocalizedPostDescription,
   resolveLocalizedPostTitle,
 } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 
@@ -38,22 +39,22 @@ export function buildSocialMediaPostingJsonLd({
   publisherName,
   siteOrigin = BOUTLET_SITE_ORIGIN,
 }: BuildSocialMediaPostingJsonLdArgs): Record<string, unknown> {
-  const description = post.contentText
-    ? normalizeMetaText(post.contentText)
-    : post.previewText
-      ? normalizeMetaText(post.previewText)
-      : '';
-
   const localizedTitle = resolveLocalizedPostTitle({
     i18n: post.i18n,
     fallbackTitle: post.title,
     lang,
   });
 
+  const localizedDescription = resolveLocalizedPostDescription({
+    i18n: post.i18n,
+    fallbackDescription: post.previewText,
+    lang,
+  });
+
   const headline =
     localizedTitle ??
-    (description
-      ? `${post.author.displayName}: ${description.substring(0, 60)}`
+    (localizedDescription
+      ? `${post.author.displayName}: ${localizedDescription.substring(0, 60)}`
       : post.author.displayName);
 
   const workType = post.type === 'ARTICLE' ? 'Article' : 'SocialMediaPosting';
@@ -90,7 +91,7 @@ export function buildSocialMediaPostingJsonLd({
     '@type': workType,
     '@id': postUrl,
     headline,
-    description,
+    description: localizedDescription,
     url: postUrl,
     datePublished,
     dateModified,
