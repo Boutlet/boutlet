@@ -262,7 +262,7 @@ export default function UserPostsPage() {
 
   return (
     <div className="flex h-full w-full justify-center">
-      <div className="@container relative bottom-2 flex h-full w-full max-w-142 flex-col gap-5">
+      <div className="@container relative bottom-2 flex h-full w-full max-w-130 flex-col gap-5">
         <UserPostsHeader
           authorData={authorData}
           onEditProfile={handleEditProfileOpen}
