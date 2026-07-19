@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FiMoon, FiSun } from 'react-icons/fi';
 import { MdOutlineChevronLeft, MdOutlineChevronRight } from 'react-icons/md';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { Currency } from '~/common/config';
 import { ToggleGroup, ToggleGroupItem } from '~/components/animate-ui/base/toggle-group';
@@ -33,7 +33,7 @@ type ProfileStep = 'main' | 'language' | 'currency';
 
 export default function Profile() {
   const { t, user } = useRootLoaderData();
-  const [language, setLanguage] = useLanguage();
+  const [language] = useLanguage();
   const [theme, setTheme] = useTheme();
   const [currency, setCurrency] = useCurrency();
 
@@ -267,27 +267,33 @@ export default function Profile() {
           )}
           {step === 'language' && (
             <DropdownMenuGroup>
-              <DropdownMenuCheckMotionItem
-                onClick={() => setLanguage('en')}
-                checked={language === 'en'}
-                className="min-h-10"
-              >
-                <span>English</span>
-              </DropdownMenuCheckMotionItem>
-              <DropdownMenuCheckMotionItem
-                onClick={() => setLanguage('ko')}
-                checked={language === 'ko'}
-                className="min-h-10"
-              >
-                <span>한국어</span>
-              </DropdownMenuCheckMotionItem>
-              <DropdownMenuCheckMotionItem
-                onClick={() => setLanguage('ja')}
-                checked={language === 'ja'}
-                className="min-h-10"
-              >
-                <span>日本語</span>
-              </DropdownMenuCheckMotionItem>
+              <Link to="/en">
+                <DropdownMenuCheckMotionItem
+                  checked={language === 'en'}
+                  aria-label="English"
+                  className="min-h-10"
+                >
+                  <span>English</span>
+                </DropdownMenuCheckMotionItem>
+              </Link>
+              <Link to="/ja">
+                <DropdownMenuCheckMotionItem
+                  checked={language === 'ja'}
+                  aria-label="日本語"
+                  className="min-h-10"
+                >
+                  <span>日本語</span>
+                </DropdownMenuCheckMotionItem>
+              </Link>
+              <Link to="/ko">
+                <DropdownMenuCheckMotionItem
+                  checked={language === 'ko'}
+                  aria-label="한국어"
+                  className="min-h-10"
+                >
+                  <span>한국어</span>
+                </DropdownMenuCheckMotionItem>
+              </Link>
             </DropdownMenuGroup>
           )}
           {step === 'currency' && (
@@ -301,17 +307,17 @@ export default function Profile() {
               </DropdownMenuCheckMotionItem>
               <DropdownMenuCheckMotionItem
                 className="min-h-10"
-                onClick={() => setCurrency(Currency.KRW)}
-                checked={currency === Currency.KRW}
-              >
-                <span>KRW</span>
-              </DropdownMenuCheckMotionItem>
-              <DropdownMenuCheckMotionItem
-                className="min-h-10"
                 onClick={() => setCurrency(Currency.JPY)}
                 checked={currency === Currency.JPY}
               >
                 <span>JPY</span>
+              </DropdownMenuCheckMotionItem>
+              <DropdownMenuCheckMotionItem
+                className="min-h-10"
+                onClick={() => setCurrency(Currency.KRW)}
+                checked={currency === Currency.KRW}
+              >
+                <span>KRW</span>
               </DropdownMenuCheckMotionItem>
             </DropdownMenuGroup>
           )}

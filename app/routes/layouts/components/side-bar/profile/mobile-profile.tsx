@@ -25,7 +25,7 @@ import BookmarkSheet from '../../me/bookmark/bookmark-sheet';
 
 export default function MobileProfile() {
   const { t, user } = useRootLoaderData();
-  const [language, setLanguage] = useLanguage();
+  const [language] = useLanguage();
   const [theme, setTheme] = useTheme();
   const [currency, setCurrency] = useCurrency();
 
@@ -194,7 +194,7 @@ export default function MobileProfile() {
           value={[language]}
           onValueChange={(value) => {
             if (!value[0]) return;
-            setLanguage(value[0]);
+            navigate(`/${value[0]}`);
           }}
         >
           <ToggleGroupItem
