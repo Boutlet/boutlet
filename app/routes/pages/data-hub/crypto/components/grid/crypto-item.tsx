@@ -8,6 +8,7 @@ import { Exchange } from '~/common/constants';
 import FillStar from '~/components/motion/icons/fill-star';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
+import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
@@ -23,7 +24,6 @@ import SideTicker from './side-ticker';
 
 interface CryptoItemProps {
   crypto: CryptoAsset;
-  onClick?: (crypto: CryptoAsset) => void;
   className?: string;
   exchanges: Exchange[];
   isBookmarked?: boolean;
@@ -35,7 +35,6 @@ interface CryptoItemProps {
 
 export default function CryptoItem({
   crypto,
-  onClick,
   className,
   exchanges,
   isBookmarked = false,
@@ -83,7 +82,8 @@ export default function CryptoItem({
     true,
   );
   const [isFilled, setIsFilled] = useState(isBookmarked);
-  const toggleIsFilled = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
+  const toggleIsFilled = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    e.preventDefault();
     e.stopPropagation();
     setIsFilled((prev) => !prev);
     toggleBookmark(crypto.symbol, setIsFilled);
@@ -94,7 +94,6 @@ export default function CryptoItem({
     <CryptoItemContent
       t={t}
       crypto={crypto}
-      onClick={onClick}
       className={className}
       language={language}
       currency={currency}
@@ -130,13 +129,12 @@ export default function CryptoItem({
 interface CryptoItemContentProps {
   t: ReturnType<typeof useCryptoLoaderData>['t'];
   crypto: CryptoAsset;
-  onClick?: (crypto: CryptoAsset) => void;
   className?: string;
   language: Language;
   currency: Currency;
   decimals: number;
   isFilled?: boolean;
-  toggleIsFilled?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  toggleIsFilled?: (e: React.MouseEvent<HTMLElement>) => void;
   fstExchange?: string;
   fstBase?: string;
   fstQuote?: string;
@@ -166,7 +164,6 @@ interface CryptoItemContentProps {
 const CryptoItemContent = memo(function CryptoItemContent({
   t,
   crypto,
-  onClick,
   className,
   language,
   currency,
@@ -200,143 +197,146 @@ const CryptoItemContent = memo(function CryptoItemContent({
         : crypto.nameI18n?.ja || crypto.name || 'Unknown';
 
   return (
-    <Button
-      variant="outline"
-      onClick={() => onClick?.(crypto)}
-      className={cn(
-        'h-[120.83px] w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 @5xl:h-[124.83px] dark:shadow-none',
-        'group relative overflow-hidden rounded-xl bg-muted/40 p-3.5 @5xl:p-4 dark:bg-muted/20',
-        'transform border border-transparent transition-[translate,border-color,background-color,box-shadow] duration-150 dark:border-border/60',
-        'hover:-translate-y-1 hover:border-border hover:bg-muted/20 hover:shadow-lg dark:shadow-none dark:hover:border-ring/50 dark:hover:bg-background',
-        className,
-      )}
-    >
-      <div className="w-full">
-        {/* 즐겨찾기 */}
-        <aside
-          className={cn(
-            'top-1 left-1 rounded-2xl p-0.75',
-            'absolute transition-[opacity,background-color] duration-150',
-            isFilled
-              ? 'd:opacity-100'
-              : 'd:bg-accent d:opacity-0 d:group-hover:opacity-100 d:dark:bg-accent/60',
-          )}
-          onClick={toggleIsFilled}
-        >
-          <FillStar
+    <Link to={{ pathname: `/data-hub/crypto/${crypto.symbol}` }}>
+      <Button
+        variant="outline"
+        className={cn(
+          'h-[120.83px] w-full flex-col items-start justify-start gap-0 rounded-xl shadow-sm shadow-border/70 @5xl:h-[124.83px] dark:shadow-none',
+          'group relative overflow-hidden rounded-xl bg-muted/40 p-3.5 @5xl:p-4 dark:bg-muted/20',
+          'transform border border-transparent transition-[translate,border-color,background-color,box-shadow] duration-150 dark:border-border/60',
+          'hover:-translate-y-1 hover:border-border hover:bg-muted/20 hover:shadow-lg dark:shadow-none dark:hover:border-ring/50 dark:hover:bg-background',
+          className,
+        )}
+      >
+        <div className="w-full">
+          {/* 즐겨찾기 */}
+          <aside
             className={cn(
-              'size-2.5 text-accent-foreground/20 @5xl:size-3 dark:text-accent-foreground/40',
-              {
-                'text-yellow-400/85! dark:text-yellow-500/90!': isFilled,
-              },
+              'top-1 left-1 z-10 rounded-2xl p-0.75',
+              'absolute transition-[opacity,background-color] duration-150',
+              isFilled
+                ? 'd:opacity-100'
+                : 'd:bg-accent d:opacity-0 d:group-hover:opacity-100 d:dark:bg-accent/60',
             )}
-            isFilled={isFilled}
-          />
-        </aside>
-        {/* 이름&심볼, 가격 */}
-        <div className="flex w-full items-start justify-between gap-1">
-          {/* 이름&심볼 */}
-          <div className="flex max-w-3/4 shrink items-center gap-2.5 overflow-hidden">
-            {crypto.logoSvg ? (
-              <SvgRenderer
-                svg={crypto.logoSvg}
-                className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
-              />
-            ) : (
-              <Avatar
-                src={crypto.logo.medium}
-                fallback={crypto.symbol.substring(0, 2)}
-                className="size-8.5! shrink-0"
-              />
-            )}
-            <div className="shrink truncate text-left">
-              <h3
-                className={cn('mb-0.5 truncate text-sm font-medium tracking-tight', {
-                  'tracking-tighter':
-                    language === Language.KO
-                      ? name.length > 6 && name.length < 10
-                      : name.length > 8 && name.length < 12,
-                  'tracking-[-1px]':
-                    language === Language.KO ? name.length >= 10 : name.length >= 12,
-                })}
-              >
-                {name}
-              </h3>
-              <p className="text-xs text-muted-foreground">{crypto.symbol}</p>
+            onClick={toggleIsFilled}
+          >
+            <FillStar
+              className={cn(
+                'size-2.5 text-accent-foreground/20 @5xl:size-3 dark:text-accent-foreground/40',
+                {
+                  'text-yellow-400/85! dark:text-yellow-500/90!': isFilled,
+                },
+              )}
+              isFilled={isFilled}
+            />
+          </aside>
+          {/* 이름&심볼, 가격 */}
+          <div className="flex w-full items-start justify-between gap-1">
+            {/* 이름&심볼 */}
+            <div className="flex max-w-3/4 shrink items-center gap-2.5 overflow-hidden">
+              {crypto.logoSvg ? (
+                <SvgRenderer
+                  svg={crypto.logoSvg}
+                  className="size-8.5 shrink-0 overflow-hidden rounded-full [&>svg]:h-full! [&>svg]:w-full!"
+                />
+              ) : (
+                <Avatar
+                  src={crypto.logo.medium}
+                  fallback={crypto.symbol.substring(0, 2)}
+                  className="size-8.5! shrink-0"
+                />
+              )}
+              <div className="shrink truncate text-left">
+                <h3
+                  className={cn('mb-0.5 truncate text-sm font-medium tracking-tight', {
+                    'tracking-tighter':
+                      language === Language.KO
+                        ? name.length > 6 && name.length < 10
+                        : name.length > 8 && name.length < 12,
+                    'tracking-[-1px]':
+                      language === Language.KO ? name.length >= 10 : name.length >= 12,
+                  })}
+                >
+                  {name}
+                </h3>
+                <p className="text-xs text-muted-foreground">{crypto.symbol}</p>
+              </div>
+            </div>
+            {/* 가격 */}
+            <div className="shrink-0">
+              {(fstLastPrice || crypto) && (
+                <MainTicker
+                  crypto={crypto}
+                  exchange={fstExchange}
+                  quote={fstQuote ?? Currency.USD}
+                  decimals={decimals}
+                  diff={fstDiff ?? 0}
+                  lastPrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
+                  lastPriceChange={
+                    fstLastPriceChange ?? crypto?.stats?.priceChange24h ?? 0
+                  }
+                  lastPriceChangePercent={
+                    fstLastPriceChangePercent ?? crypto?.stats?.priceChangePct24h ?? 0
+                  }
+                />
+              )}
             </div>
           </div>
-          {/* 가격 */}
-          <div className="shrink-0">
-            {(fstLastPrice || crypto) && (
-              <MainTicker
-                crypto={crypto}
-                exchange={fstExchange}
-                quote={fstQuote ?? Currency.USD}
-                decimals={decimals}
-                diff={fstDiff ?? 0}
-                lastPrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
-                lastPriceChange={fstLastPriceChange ?? crypto?.stats?.priceChange24h ?? 0}
-                lastPriceChangePercent={
-                  fstLastPriceChangePercent ?? crypto?.stats?.priceChangePct24h ?? 0
-                }
-              />
+          {/* 하단 */}
+          <div className="mt-4 flex justify-between gap-1 overflow-hidden">
+            {!sndLastPrice && !thdLastPrice && !frtLastPrice && (
+              <p className="mt-1 w-full truncate text-center text-xs text-muted-foreground/30 dark:text-muted-foreground/20">
+                {t.noAdditionalMarket}
+              </p>
+            )}
+            {sndLastPrice && (
+              <div>
+                <SideTicker
+                  language={language}
+                  currency={currency}
+                  exchange={sndExchange}
+                  base={sndBase}
+                  quote={sndQuote}
+                  decimals={decimals}
+                  lastPrice={sndLastPrice}
+                  basePrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
+                  baseQuote={fstQuote ?? 'USDC'}
+                />
+              </div>
+            )}
+            {thdLastPrice && (
+              <div>
+                <SideTicker
+                  language={language}
+                  currency={currency}
+                  exchange={thdExchange}
+                  base={thdBase}
+                  quote={thdQuote}
+                  decimals={decimals}
+                  lastPrice={thdLastPrice}
+                  basePrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
+                  baseQuote={fstQuote ?? 'USDC'}
+                />
+              </div>
+            )}
+            {frtLastPrice && (
+              <div>
+                <SideTicker
+                  language={language}
+                  currency={currency}
+                  exchange={frtExchange}
+                  base={frtBase}
+                  quote={frtQuote}
+                  decimals={decimals}
+                  lastPrice={frtLastPrice}
+                  basePrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
+                  baseQuote={fstQuote ?? 'USDC'}
+                />
+              </div>
             )}
           </div>
         </div>
-        {/* 하단 */}
-        <div className="mt-4 flex justify-between gap-1 overflow-hidden">
-          {!sndLastPrice && !thdLastPrice && !frtLastPrice && (
-            <p className="mt-1 w-full truncate text-center text-xs text-muted-foreground/30 dark:text-muted-foreground/20">
-              {t.noAdditionalMarket}
-            </p>
-          )}
-          {sndLastPrice && (
-            <div>
-              <SideTicker
-                language={language}
-                currency={currency}
-                exchange={sndExchange}
-                base={sndBase}
-                quote={sndQuote}
-                decimals={decimals}
-                lastPrice={sndLastPrice}
-                basePrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
-                baseQuote={fstQuote ?? 'USDC'}
-              />
-            </div>
-          )}
-          {thdLastPrice && (
-            <div>
-              <SideTicker
-                language={language}
-                currency={currency}
-                exchange={thdExchange}
-                base={thdBase}
-                quote={thdQuote}
-                decimals={decimals}
-                lastPrice={thdLastPrice}
-                basePrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
-                baseQuote={fstQuote ?? 'USDC'}
-              />
-            </div>
-          )}
-          {frtLastPrice && (
-            <div>
-              <SideTicker
-                language={language}
-                currency={currency}
-                exchange={frtExchange}
-                base={frtBase}
-                quote={frtQuote}
-                decimals={decimals}
-                lastPrice={frtLastPrice}
-                basePrice={fstLastPrice ?? crypto?.stats?.price ?? 0}
-                baseQuote={fstQuote ?? 'USDC'}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-    </Button>
+      </Button>
+    </Link>
   );
 });

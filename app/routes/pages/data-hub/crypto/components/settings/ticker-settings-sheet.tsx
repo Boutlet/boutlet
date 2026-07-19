@@ -8,7 +8,6 @@ import {
   SheetContent,
   SheetDescription,
   SheetTitle,
-  SheetTrigger,
 } from '~/components/ui/sheet';
 import { useLanguage } from '~/hooks/use-language';
 import { useToast } from '~/hooks/use-toast';
@@ -16,7 +15,6 @@ import { useToast } from '~/hooks/use-toast';
 import { TICKER_EXCHANGES } from '../../data/ticker-exchanges';
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import ExchangesSortGrid from './exchanges-sort-grid';
-import TickerExchanges from './ticker-exchanges';
 
 // TODO: 거래소 선택 옵션
 export const CRYPTO_EXCHANGES = [
@@ -39,6 +37,8 @@ interface Props {
   setOpen: (open: boolean) => void;
   exchanges: Exchange[];
   changeExchanges: (exs: Exchange[]) => void;
+  /** 페이지별로 다른 SheetTrigger */
+  children: React.ReactNode;
 }
 
 export default function TickerSettingsSheet({
@@ -46,6 +46,7 @@ export default function TickerSettingsSheet({
   setOpen,
   exchanges,
   changeExchanges,
+  children,
 }: Props) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
@@ -59,14 +60,14 @@ export default function TickerSettingsSheet({
   );
 
   // 아이템 삭제 및 추가
-  const remove = (exchange: Exchange) => {
+  const remove = (exchange: string) => {
     setExItems((prev) => prev.filter((it) => it.exchange !== exchange));
     setAdditionalItems((prev) => [
       ...prev,
       TICKER_EXCHANGES.find((it) => it.exchange === exchange),
     ]);
   };
-  const add = (exchange: Exchange) => {
+  const add = (exchange: string) => {
     if (exItems.find((it) => it.exchange === exchange)) return;
     if (exItems.length >= CRYPTO_EXCHANGES.length) return;
     const newItem = TICKER_EXCHANGES.find((it) => it.exchange === exchange);
@@ -118,14 +119,7 @@ export default function TickerSettingsSheet({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        render={(props) => (
-          <Button variant="secondary" {...props}>
-            <TickerExchanges exchanges={exchanges} />
-            {t.words.exchanges}
-          </Button>
-        )}
-      />
+      {children}
       <SheetContent className="flex h-full max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] flex-col justify-between gap-5 p-6 t:max-w-120!">
         <div>
           <SheetTitle>{t.exchangeSettings.title}</SheetTitle>

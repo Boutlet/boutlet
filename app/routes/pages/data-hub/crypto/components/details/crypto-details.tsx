@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -8,9 +8,6 @@ import { Exchange, ExchangeType, OrderBy } from '~/common/constants';
 import type { SafePost } from '~/common/types/data.types';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
-import Settings from '~/components/svg/settings.svg?react';
-import { Button } from '~/components/ui/button';
-import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import TradingViewWidget from '~/components/ui/trading-view';
@@ -31,12 +28,12 @@ import { useFeedStore } from '~/stores/use-feed-store';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
+import TickerSettingsIconTrigger from '../settings/ticker-settings-icon-trigger';
 import { CRYPTO_EXCHANGES } from '../settings/ticker-settings-sheet';
 import CryptoChart from './components/crypto-chart';
 import CryptoChartExchange from './components/crypto-chart-exchange';
 import CryptoDesc from './components/crypto-desc';
 import CryptoDexInfo from './components/crypto-dex-info';
-import { CryptoDialog } from './components/crypto-dialog';
 import CryptoInfo from './components/crypto-info';
 import CryptoNews from './components/crypto-news';
 import CryptoResearches from './components/crypto-researches';
@@ -44,12 +41,9 @@ import CryptoStats from './components/crypto-stats';
 import CryptoTicker from './components/crypto-ticker';
 
 interface Props {
-  open: boolean;
-  onClose?: () => void;
-  crypto?: CryptoAsset;
+  crypto: CryptoAsset;
   className?: string;
   exchanges: Exchange[];
-  setSettingsOpen: (open: boolean) => void;
   isBookmarked?: boolean;
   toggleBookmark: (
     base: string,
@@ -58,36 +52,27 @@ interface Props {
 }
 
 export default function CryptoDetails({
-  open,
-  onClose,
   crypto,
   className,
   exchanges,
-  setSettingsOpen,
   isBookmarked,
   toggleBookmark,
 }: Props) {
   return (
-    <CryptoDialog open={open} onClose={onClose} showCloseButton>
-      <div className={cn('@container relative h-full w-full', className)}>
-        {crypto && (
-          <CryptoDetailsContent
-            crypto={crypto}
-            exchanges={exchanges}
-            setSettingsOpen={setSettingsOpen}
-            isBookmarked={isBookmarked}
-            toggleBookmark={toggleBookmark}
-          />
-        )}
-      </div>
-    </CryptoDialog>
+    <div className={cn('@container relative w-full', className)}>
+      <CryptoDetailsContent
+        crypto={crypto}
+        exchanges={exchanges}
+        isBookmarked={isBookmarked}
+        toggleBookmark={toggleBookmark}
+      />
+    </div>
   );
 }
 
 interface CryptoDetailsContentProps {
   crypto: CryptoAsset;
   exchanges: Exchange[];
-  setSettingsOpen: (open: boolean) => void;
   isBookmarked?: boolean;
   toggleBookmark: (
     base: string,
@@ -98,7 +83,6 @@ interface CryptoDetailsContentProps {
 const CryptoDetailsContent = memo(function CryptoDetailsContent({
   crypto,
   exchanges,
-  setSettingsOpen,
   isBookmarked,
   toggleBookmark,
 }: CryptoDetailsContentProps) {
@@ -260,10 +244,6 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   );
   const [cryptoPosts, setCryptoPosts] = useState<SafePost[] | null>(null);
   useEffect(() => {
-    // if (unit === '1d') {
-    //   setCryptoPosts(null);
-    //   return;
-    // }
     let limit = 100;
     switch (unit) {
       case '1d':
@@ -325,40 +305,16 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       .catch(console.error);
   }, [isShowCryptoResearches, crypto, mergeGlobalMaps]);
 
-  // * 레이아웃 변경 감지하여 ScrollArea 강제 리플로우
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!contentRef.current || !viewportRef.current) return;
-    const ro = new ResizeObserver(() => {
-      const v = viewportRef.current!;
-      v.dispatchEvent(new Event('scroll'));
-    });
-    ro.observe(contentRef.current);
-    return () => ro.disconnect();
-  }, []);
-
   // * DEX 여부
   const isDexSupported = useMemo(() => {
     if (['BTC', 'ETH', 'SOL'].includes(crypto.symbol)) {
       return true;
     }
     return false;
-    // return (
-    //   crypto.networks?.some((network) =>
-    //     [
-    //       Network.ETHEREUM,
-    //       Network.BASE,
-    //       Network.ARBITRUM,
-    //       Network.POLYGON,
-    //       Network.SOLANA,
-    //     ].includes(network as Network),
-    //   ) ?? false
-    // );
   }, [crypto.symbol]);
 
   return (
-    <div className="grid h-full w-full grid-cols-1 overflow-hidden @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
+    <div className="grid w-full grid-cols-1 pb-12 @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
       {/* @4xl이상: 좌측 코인기본정보 */}
       <div
         className={cn(
@@ -379,11 +335,8 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
         <CryptoDesc crypto={crypto} />
       </div>
 
-      {/* @4xl미만: 내부스크롤 컨텐츠, @4xl이상: 우측 코인상세정보 */}
-      <ScrollArea
-        ref={viewportRef}
-        className="h-[calc(100dvh-3rem-1px)] px-0 pt-0 pb-12 t:h-[calc(100vh-var(--header-t-h)-6rem)] t:pb-0 d:h-[calc(100vh-var(--header-d-h)-3rem)] @md:px-4 @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24"
-      >
+      {/* @4xl미만: 모바일 컨텐츠, @4xl이상: 우측 코인상세정보 */}
+      <div className="min-w-0 px-0 pt-0 @md:px-4 @2xl:mt-6 @4xl:pr-8 @4xl:pl-0 @8xl:pr-24">
         {/* @4xl미만 코인기본정보 디스플레이 */}
         <div className="mb-8 flex flex-col gap-4 pt-4 @2xl:pt-0 @4xl:hidden">
           <div>
@@ -421,14 +374,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
                 />
                 <Tooltip>
                   <TooltipTrigger>
-                    <Button
-                      size="icon-sm"
-                      variant="outline"
-                      className="size-6.5 text-muted-foreground @2xl:size-8 [&_svg:not([class*='size-'])]:size-4 @2xl:[&_svg:not([class*='size-'])]:size-4"
-                      onClick={() => setSettingsOpen(true)}
-                    >
-                      <Settings />
-                    </Button>
+                    <TickerSettingsIconTrigger />
                   </TooltipTrigger>
                   <TooltipContent>{t.words.settings}</TooltipContent>
                 </Tooltip>
@@ -471,7 +417,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
 
         {/* 리서치 리포트 */}
         {isShowCryptoResearches && (
-          <div ref={contentRef} className="min-w-0">
+          <div className="min-w-0">
             <SmoothFadeIn offsetX={0} replayKey={cryptoResearches?.length}>
               <div className="@container pt-px pb-7.5">
                 <CryptoResearches posts={cryptoResearches} />
@@ -480,22 +426,15 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           </div>
         )}
 
-        {/* @4xl미만 코인스탯 디스플레이 */}
-        {/* <div className="mx-2 mb-8 flex flex-col gap-4 pt-4 @sm:mx-4 @md:mx-0 @2xl:pt-0 @4xl:hidden">
-          {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
-          <CryptoStats crypto={crypto} tickers={tickers} />
-          <CryptoDesc crypto={crypto} className="px-2 @sm:px-0" />
-        </div> */}
-
         {/* 하단 관련 뉴스 */}
-        <div ref={contentRef} className="min-w-0">
+        <div className="min-w-0">
           <SmoothFadeIn offsetX={0} replayKey={cryptoNews?.length}>
             <div className="@container pt-1.5 pb-8">
               <CryptoNews news={cryptoNews} />
             </div>
           </SmoothFadeIn>
         </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 });

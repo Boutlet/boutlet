@@ -1,32 +1,26 @@
 import { Language } from '~/common/config';
-import { OrderBy } from '~/common/constants';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
 import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
-import { cn, formatQuery } from '~/lib/utils';
+import { cn } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import ChangeQuantity from '../elements/markets/change-quantity';
 import FiatValue from '../elements/markets/fiat-value';
 
 interface Props {
-  orderBy: OrderBy;
   crypto: CryptoAsset;
   ticker?: CryptoTicker;
   onClick?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   className?: string;
+  /** @deprecated 상세 경로로 직접 이동하므로 더 이상 사용하지 않음 */
+  orderBy?: unknown;
 }
 
-export default function GlobalStableItem({
-  orderBy,
-  crypto,
-  ticker,
-  onClick,
-  className,
-}: Props) {
+export default function GlobalStableItem({ crypto, ticker, onClick, className }: Props) {
   const [language] = useLanguage();
   const name =
     language === 'en'
@@ -36,17 +30,7 @@ export default function GlobalStableItem({
         : crypto.nameI18n?.ja || crypto.name || 'Unknown';
 
   return (
-    <Link
-      to={{
-        pathname: '/data-hub/crypto',
-        search:
-          '?' +
-          formatQuery({
-            orderBy,
-            symbol: crypto.symbol,
-          }),
-      }}
-    >
+    <Link to={{ pathname: `/data-hub/crypto/${crypto.symbol}` }}>
       <Button
         variant="outline"
         onClick={onClick}

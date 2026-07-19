@@ -1,5 +1,6 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
+import type { Language } from '~/common/config';
 import { getHomeUrlLocale } from '~/lib/seo/home-meta';
 import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 
@@ -66,7 +67,7 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
     t,
     pathName,
     pageName,
-    lang: homeUrlLocale || urlLocale || language,
+    lang: (homeUrlLocale || urlLocale || language) as Language,
     ssrTheme: theme,
     currency,
     cryptoTicker,
