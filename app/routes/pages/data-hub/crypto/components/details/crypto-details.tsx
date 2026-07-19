@@ -134,6 +134,11 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickers]);
+  // 티커 스토어 초기화 전에도 UI가 항상 최소 1개 ticker를 갖도록
+  const displayTickers = useMemo(
+    () => (tickers.length > 0 ? tickers : [fst]),
+    [tickers, fst],
+  );
   const symbolDecimals = useCryptoTickersStore((s) => s.decimalsMap[crypto.symbol]);
   const decimals = useMemo(() => {
     if (symbolDecimals) {
@@ -318,7 +323,9 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
       {/* @4xl이상: 좌측 코인기본정보 */}
       <div
         className={cn(
-          'mt-6 hidden flex-col gap-5 pl-4 @4xl:flex @4xl:w-100 @6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24',
+          'mt-6 hidden flex-col gap-5 pl-4',
+          '@4xl:sticky @4xl:top-[calc((var(--header-d-h)+32px))] @4xl:flex @4xl:w-100 @4xl:self-start',
+          '@6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24',
           { 'gap-4': isDexSupported },
         )}
       >
@@ -328,9 +335,9 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           isBookmarked={isBookmarked}
           toggleBookmark={toggleBookmark}
         />
-        <CryptoTicker crypto={crypto} decimals={decimals} tickers={tickers} />
-        {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={tickers[0]} />}
-        <CryptoStats crypto={crypto} tickers={tickers} />
+        <CryptoTicker crypto={crypto} decimals={decimals} tickers={displayTickers} />
+        {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={displayTickers[0]} />}
+        <CryptoStats crypto={crypto} tickers={displayTickers} />
 
         <CryptoDesc crypto={crypto} />
       </div>
@@ -347,7 +354,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
               toggleBookmark={toggleBookmark}
             />
           </div>
-          <CryptoTicker crypto={crypto} decimals={decimals} tickers={tickers} />
+          <CryptoTicker crypto={crypto} decimals={decimals} tickers={displayTickers} />
         </div>
 
         {/* 차트 및 트레이딩뷰 */}
