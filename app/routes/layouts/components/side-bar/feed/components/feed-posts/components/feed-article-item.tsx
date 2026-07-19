@@ -15,19 +15,17 @@ import { cn } from '~/lib/utils';
 import type { RenderFile } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
-import type { PinScope } from './post-actions/apis/post-pin-api';
 import PostActions from './post-actions/post-actions';
 import PostChannel from './post-actions/post-channel';
-import PostMore from './post-actions/post-more';
 
 interface Props {
   post: SafePost;
   onClick: (post: SafePost) => void;
   onCommentClick: (post: SafePost) => void;
   showChannel?: boolean;
-  canPin?: boolean;
-  pinScope?: PinScope;
-  onPinChange?: () => void;
+  // canPin?: boolean;
+  // pinScope?: PinScope;
+  // onPinChange?: () => void;
   className?: string;
 }
 
@@ -36,9 +34,9 @@ export default function FeedArticleItem({
   onClick,
   onCommentClick,
   showChannel = false,
-  canPin = false,
-  pinScope = 'user',
-  onPinChange,
+  // canPin = false,
+  // pinScope = 'user',
+  // onPinChange,
   className,
 }: Props) {
   const [language] = useLanguage();
@@ -151,13 +149,13 @@ export default function FeedArticleItem({
           {showChannel && post.channel && post.channel.status !== 'DELETED' && (
             <PostChannel post={post} className="shrink-0" />
           )}
-          <PostMore
+          {/* <PostMore
             post={post}
             className="shrink-0"
             canPin={canPin}
             pinScope={pinScope}
             onPinChange={onPinChange}
-          />
+          /> */}
         </div>
       </div>
       <div className="-mt-1.5 w-full px-3.5 @sm:px-4.5 @2xl:px-5 @3xl:px-7 @4xl:px-10">
