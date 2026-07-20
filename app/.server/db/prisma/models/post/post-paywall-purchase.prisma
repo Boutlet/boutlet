@@ -24,7 +24,10 @@ model PostPaywallPurchase {
   settledAt           DateTime?                 @db.Timestamptz(6)
   updatedAt           DateTime                  @updatedAt @db.Timestamptz(6)
   validBefore         DateTime?                 @db.Timestamptz(6)
+  curationPoolId      String?                   @db.VarChar(32)
+  beneficiary         String?                   @db.VarChar(120)
   postPaywallAccesses PostPaywallAccess[]
+  curationPool        PostCurationPool?         @relation(fields: [curationPoolId], references: [id])
   option              PostPaywallOption         @relation(fields: [optionId], references: [id])
   paywall             PostPaywall               @relation(fields: [paywallId], references: [id])
   user                User?                     @relation(fields: [userId], references: [id])
@@ -36,6 +39,7 @@ model PostPaywallPurchase {
   @@index([status, validBefore])
   @@index([payerAddress])
   @@index([postId, status])
+  @@index([curationPoolId, status])
   @@map("post_paywall_purchases")
 }
 

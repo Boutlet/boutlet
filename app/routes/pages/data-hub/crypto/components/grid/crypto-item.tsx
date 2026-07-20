@@ -94,7 +94,10 @@ export default function CryptoItem({
 
   const handleNavigate = useCallback(() => {
     const scrollTop = useRootScrollStore.getState().getScrollTop();
-    useCryptoListStore.getState().setListScroll(scrollTop);
+    const listStore = useCryptoListStore.getState();
+    listStore.setListScroll(scrollTop);
+    listStore.requestRestoreListScroll();
+    listStore.flushListCache?.();
   }, []);
 
   return (

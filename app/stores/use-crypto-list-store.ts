@@ -29,6 +29,8 @@ type CryptoListStore = {
   setCache: (cache: CryptoListCache) => void;
   getCache: (queriesKey: CryptoListQueriesKey) => CryptoListCache | null;
   clearCache: () => void;
+  flushListCache: (() => void) | null;
+  registerFlushListCache: (fn: (() => void) | null) => void;
 };
 
 function normalizeNetworks(networks?: string | string[]) {
@@ -37,7 +39,10 @@ function normalizeNetworks(networks?: string | string[]) {
   return list.slice().sort();
 }
 
-function queriesKeyEquals(a: CryptoListQueriesKey | null, b: CryptoListQueriesKey) {
+export function cryptoListQueriesKeyEquals(
+  a: CryptoListQueriesKey | null,
+  b: CryptoListQueriesKey,
+) {
   if (!a) return false;
   return (
     (a.orderBy ?? '') === (b.orderBy ?? '') &&
@@ -45,6 +50,10 @@ function queriesKeyEquals(a: CryptoListQueriesKey | null, b: CryptoListQueriesKe
     (a.group ?? '') === (b.group ?? '') &&
     normalizeNetworks(a.networks).join(',') === normalizeNetworks(b.networks).join(',')
   );
+}
+
+function queriesKeyEquals(a: CryptoListQueriesKey | null, b: CryptoListQueriesKey) {
+  return cryptoListQueriesKeyEquals(a, b);
 }
 
 export const useCryptoListStore = create<CryptoListStore>((set, get) => ({
@@ -64,4 +73,6 @@ export const useCryptoListStore = create<CryptoListStore>((set, get) => ({
     return cache;
   },
   clearCache: () => set({ cache: null }),
+  flushListCache: null,
+  registerFlushListCache: (fn) => set({ flushListCache: fn }),
 }));

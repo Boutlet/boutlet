@@ -44,7 +44,13 @@ export const cryptoPageLoader = async ({ request }: LoaderFunctionArgs) => {
     quotes: ['USD', 'KRW', 'JPY', 'USDT', 'USDC'],
   });
   const availableResearchAssets = await availableCryptoResearchAssets();
-  return { t, crypto, tickers, availableResearchAssets };
+  return {
+    t,
+    crypto,
+    tickers,
+    availableResearchAssets,
+    listQueryKey: { orderBy, keyword, networks, group },
+  };
 };
 
 export const cryptoDetailsPageLoader = async ({

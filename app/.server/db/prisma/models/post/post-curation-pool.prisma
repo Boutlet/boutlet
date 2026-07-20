@@ -1,7 +1,8 @@
 /// CurationVault.registerPost 온체인 등록 상태 추적.
-/// "첫 paywall 발행 → 백엔드(operator 키)가 registerPost 호출" 흐름의 원장.
-/// 이 레코드가 REGISTERED 가 아니면 해당 포스트의 402 발급을 보류해야 한다 —
-/// 등록 전 결제가 settle 에 도달하면 UnknownPost 로 리버트되는 장애 경로.
+/// GIWA 레일 포스트의 "정산 레지스트리" 원장 — 큐레이션 기능이 아니라
+/// settle 의 creatorOf 조회 전제이므로, GIWA 포스트는 풀 등록이 필수다.
+/// (Base 레일 포스트는 풀 레코드를 생성하지 않는다)
+/// 이 레코드가 REGISTERED 가 아니면 해당 포스트의 402 발급을 보류해야 한다.
 model PostCurationPool {
   id                   String                 @id @default(cuid()) @db.VarChar(32)
   postId               String                 @unique @db.VarChar(32)
@@ -25,11 +26,13 @@ model PostCurationPool {
   totalStakedAtomic    BigInt                 @default(0)
   vaultAddress         String                 @db.VarChar(120)
   windowEndsAt         DateTime?              @db.Timestamptz(6)
+  post                 Post                   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  purchases            PostPaywallPurchase[]
 
   @@index([status, updatedAt])
-  @@index([creatorAddress])
   @@index([caip, vaultAddress, status])
   @@index([status, windowEndsAt])
+  @@index([creatorAddress])
   @@map("post_curation_pools")
 }
 

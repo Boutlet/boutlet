@@ -6,10 +6,10 @@ model PostPaywall {
   description        String?
   preview            Json?
   thumbnailFileId    String?               @db.VarChar(32)
-  structure          Json
+  structure          Json?
   i18nByBlockId      Json?
-  markdown           String
-  contentHash        String                @db.VarChar(64)
+  markdown           String?
+  contentHash        String?               @db.VarChar(64)
   limitedSaleEnabled Boolean               @default(false)
   maxSupply          Int?
   saleEndsAt         DateTime?             @db.Timestamptz(6)
@@ -21,6 +21,7 @@ model PostPaywall {
   createdAt          DateTime              @default(now()) @db.Timestamptz(6)
   updatedAt          DateTime              @updatedAt @db.Timestamptz(6)
   extra              Json?
+  scope              PostPaywallScope      @default(BLOCK)
   accesses           PostPaywallAccess[]
   options            PostPaywallOption[]
   purchases          PostPaywallPurchase[]
@@ -29,6 +30,7 @@ model PostPaywall {
 
   @@unique([postId, key])
   @@index([postId, status])
+  @@index([postId, scope, status])
   @@map("post_paywalls")
 }
 
@@ -37,4 +39,12 @@ enum PostPaywallStatus {
   PAUSED
   ENDED
   DELETED
+}
+
+/// Paywall 적용 범위.
+/// BLOCK: 문서 내 유료 블록 (본문 = structure/markdown)
+/// POST: 포스트 전체 게이트 (본문 = PostDocument, structure/markdown 은 null)
+enum PostPaywallScope {
+  BLOCK
+  POST
 }

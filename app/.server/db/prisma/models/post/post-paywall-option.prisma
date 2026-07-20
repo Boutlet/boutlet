@@ -20,6 +20,8 @@ model PostPaywallOption {
   createdAt        DateTime              @default(now()) @db.Timestamptz(6)
   updatedAt        DateTime              @updatedAt @db.Timestamptz(6)
   extra            Json?
+  beneficiary      String?               @db.VarChar(120)
+  router           String?               @db.VarChar(120)
   paywall          PostPaywall           @relation(fields: [paywallId], references: [id], onDelete: Cascade)
   purchases        PostPaywallPurchase[]
 
