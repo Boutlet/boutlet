@@ -7,7 +7,7 @@ export default function CryptoHeader({ children }: { children: React.ReactNode }
   return (
     <aside
       className={cn(
-        'sticky top-(--header-m-h) z-10 t:top-(--header-t-h) d:top-(--header-d-h)',
+        'd:sticky d:top-(--header-d-h) d:z-10',
         '@container bg-background/95 px-4 py-2 transition-[border-bottom] duration-75 t:py-3 d:bg-background d:shadow-none dark:shadow-none',
         { 'shadow-sm': scrollY > 12, 'd:border-b dark:border-b': scrollY > 12 },
       )}

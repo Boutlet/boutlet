@@ -69,7 +69,7 @@ export default function EvmHeader() {
     <aside
       key={network}
       className={cn(
-        'sticky top-[var(--header-m-h)] z-10 t:top-[var(--header-t-h)] d:top-[var(--header-d-h)]',
+        'd:sticky d:top-(--header-d-h) d:z-10',
         '@container bg-background/95 px-4 py-2 transition-[border-bottom] duration-75 t:py-3 d:bg-background d:shadow-none dark:shadow-none',
         { 'shadow-sm': scrollY > 12, 'd:border-b dark:border-b': scrollY > 12 },
       )}

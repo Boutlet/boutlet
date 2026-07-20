@@ -1,11 +1,9 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import Logo from '~/components/svg/logo.svg?react';
 import { useDesktopQuery } from '~/hooks/use-media-query';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useScrollY } from '~/hooks/use-scroll';
 import { cn } from '~/lib/utils';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
@@ -17,11 +15,11 @@ import Profile from './components/profile';
 const HEADER_SLIDE_EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
 
 export default function Header() {
-  const { pathName } = useRootLoaderData();
-  const scrollY = useScrollY();
+  const location = useLocation();
   const isDesktop = useDesktopQuery();
 
   const SCROLL_THRESHOLD = 4;
+  const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);
   const lastScrollTopRef = useRef(0);
   const rootEl = useRootScrollStore((s) => s.rootEl);
@@ -34,6 +32,12 @@ export default function Header() {
       const scrollTop = rootEl.scrollTop;
       const lastScrollTop = lastScrollTopRef.current;
       const delta = scrollTop - lastScrollTop;
+
+      setScrolled((prev) => {
+        if (scrollTop > SCROLL_THRESHOLD && !prev) return true;
+        if (scrollTop <= SCROLL_THRESHOLD && prev) return false;
+        return prev;
+      });
 
       if (!isDesktop) {
         if (scrollTop <= SCROLL_THRESHOLD) {
@@ -50,7 +54,7 @@ export default function Header() {
     handleScroll();
     rootEl.addEventListener('scroll', handleScroll, { passive: true });
     return () => rootEl.removeEventListener('scroll', handleScroll);
-  }, [rootEl, pathName, isDesktop]);
+  }, [rootEl, location.pathname, isDesktop]);
 
   const headerVisible = isDesktop || visible;
 
@@ -64,12 +68,10 @@ export default function Header() {
         animate={{ y: headerVisible ? '0%' : '-100%' }}
         transition={{ duration: 0.2, ease: HEADER_SLIDE_EASE }}
         className={cn(
-          'relative box-content flex h-full max-w-[100vw] items-center bg-background/95 px-4 t:px-5 d:box-border d:border-b d:bg-background d:shadow-none',
-          'transition-[border-bottom] duration-75',
-          {
-            'bg-background/95! d:bg-background!': scrollY > 8,
-            'pointer-events-none': !headerVisible,
-          },
+          'relative mx-auto flex h-full max-w-[100vw] items-center bg-transparent px-4 t:px-5',
+          'border-b border-transparent bg-background transition-colors duration-200 d:border-border',
+          { 'border-border': scrolled },
+          { 'pointer-events-none': !headerVisible },
         )}
       >
         <div className="flex grow items-center justify-between t:grow-0 t:gap-8">
