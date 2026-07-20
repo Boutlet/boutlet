@@ -62,3 +62,13 @@ export async function accountsUpdateLabel(
     body: JSON.stringify(args),
   });
 }
+
+export async function accountsSetPrimary(accountId: string) {
+  return safeFetch<UserAccountPreview, HandledError>(
+    `/api/accounts/${accountId}/primary`,
+    {
+      method: 'PUT',
+      credentials: 'include',
+    },
+  );
+}

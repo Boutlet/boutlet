@@ -9,6 +9,10 @@
     "EOA": "EOA",
     "SMART_ACCOUNT": "Smart Account"
   },
+  "primaryWallet": "Primary Wallet",
+  "setPrimaryWallet": "Set as Primary Wallet",
+  "setPrimarySuccess": "Primary wallet updated.",
+  "setPrimaryError": "An error occurred while setting the primary wallet.",
   "registerAction": "Register",
   "registerTitle": "Register My Wallet Address",
   "registerDescription1": "External wallet address (EOA) ownership verification and registration to your account. A Web3 wallet app like MetaMask is required.",

@@ -9,6 +9,10 @@
     "EOA": "EOA",
     "SMART_ACCOUNT": "스마트 계정"
   },
+  "primaryWallet": "기본 지갑",
+  "setPrimaryWallet": "기본 지갑으로 설정",
+  "setPrimarySuccess": "기본 지갑으로 설정했습니다.",
+  "setPrimaryError": "기본 지갑 설정 중 오류가 발생했습니다.",
   "registerAction": "등록하기",
   "registerTitle": "내 지갑 주소 등록하기",
   "registerDescription1": "외부 지갑 주소(EOA) 소유권을 확인하여 계정에 등록합니다. MetaMask와 같은 Web3 지갑 앱이 필요합니다.",

@@ -9,6 +9,10 @@
     "EOA": "EOA",
     "SMART_ACCOUNT": "スマート アカウント"
   },
+  "primaryWallet": "プライマリーウォレット",
+  "setPrimaryWallet": "プライマリーウォレットに設定",
+  "setPrimarySuccess": "プライマリーウォレットに設定しました。",
+  "setPrimaryError": "プライマリーウォレットの設定中にエラーが発生しました。",
   "registerAction": "登録",
   "registerTitle": "ウォレットアドレス登録",
   "registerDescription1": "外部ウォレットアドレス(EOA)の所有権を確認し、アカウントに登録します。MetaMaskなどのWeb3ウォレットアプリが必要です。",

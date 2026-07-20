@@ -69,6 +69,14 @@ export default function UserAccountsPage() {
       (prev) => prev?.map((item) => (item.id === account.id ? account : item)) ?? null,
     );
   };
+  const handleSetPrimaryAccount = (account: UserAccountPreview) => {
+    setAccounts(
+      (prev) =>
+        prev?.map((item) =>
+          item.id === account.id ? account : { ...item, isPrimary: false },
+        ) ?? null,
+    );
+  };
 
   const [queries] = useQueries<{ kind?: string }>();
   const emptyMessage = useMemo(() => {
@@ -138,6 +146,7 @@ export default function UserAccountsPage() {
               account={account}
               onEditAccountLabel={handleEditAccountLabel}
               onAccountRemove={handleRemoveAccount}
+              onSetPrimaryAccount={handleSetPrimaryAccount}
             />
           ))}
           {(!accounts || isLoading) && <UserAccountsSkeleton />}
