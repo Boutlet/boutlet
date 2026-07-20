@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
 
 import type { SafeNotification } from '~/common/types/data.types';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useFeedStore } from '~/stores/use-feed-store';
-import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import { NotificationChannelAvatar } from '../notification-avatars';
 import NotificationTextButton from '../notification-text-button';
@@ -22,14 +21,9 @@ export default function ChannelRequestApprovedTemplate({
   const { t } = useRootLoaderData();
   const templateData = notification.templateData as ChannelRequestApprovedTemplateData;
 
-  const { handleTabChange } = useSideBarStore();
-  const { feedChannels, addFeedChannel, setFeedTab } = useFeedStore();
+  const navigate = useNavigate();
   const handleClick = () => {
-    if (!feedChannels.some((channel) => channel.id === channel.id)) {
-      addFeedChannel(templateData.channel as any, true, true);
-    }
-    setFeedTab(templateData.channel.slug, true);
-    handleTabChange(SideBarTab.FEED, true);
+    navigate(`/channels/${templateData.channel.slug}`);
   };
 
   return (

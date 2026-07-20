@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
 
 import type { SafeNotification } from '~/common/types/data.types';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
+import { getPostPath } from '~/lib/utils';
 
 import { NotificationUserAvatar } from '../notification-avatars';
 import NotificationMentionedText from '../notification-mentioned-text';
@@ -19,17 +19,9 @@ export default function CommentMentionedTemplate({ notification, language }: Pro
   const { t } = useRootLoaderData();
   const templateData = notification.templateData as CommentMentionTemplateData;
 
-  const [queries, setQueries] = useQueries<{ post?: string }>();
-  const { handleTabChange } = useSideBarStore();
+  const navigate = useNavigate();
   const handleClick = () => {
-    if (queries.post === templateData.post.id) {
-      handleTabChange(SideBarTab.FEED, true);
-      return;
-    }
-    setQueries((params) => {
-      params.set('post', templateData.post.id);
-      return params;
-    });
+    navigate(getPostPath(notification.post as any));
   };
 
   return (
