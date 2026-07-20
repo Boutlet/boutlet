@@ -21,6 +21,7 @@ model UserLoginAudit {
 enum LoginMethod {
   PASSWORD
   OAUTH
+  EMAIL
 }
 
 enum LoginResult {
