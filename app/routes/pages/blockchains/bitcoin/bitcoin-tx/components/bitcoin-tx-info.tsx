@@ -1,11 +1,11 @@
 import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
 import { MdAccessTime } from 'react-icons/md';
+import { Link } from 'react-router';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';

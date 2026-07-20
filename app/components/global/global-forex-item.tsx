@@ -1,7 +1,8 @@
+import { Link } from 'react-router';
+
 import { OrderBy } from '~/common/constants';
 import { Button } from '~/components/ui/button';
 import ForexAvatar from '~/components/ui/forex-avatar';
-import Link from '~/components/ui/link';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn, formatQuery } from '~/lib/utils';

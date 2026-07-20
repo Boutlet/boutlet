@@ -2,11 +2,11 @@ import { formatUnits, type TransactionResponse } from 'ethers';
 import { useEffect, useState } from 'react';
 import { LuRefreshCw } from 'react-icons/lu';
 import { MdAccessTime } from 'react-icons/md';
+import { Link } from 'react-router';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
@@ -52,7 +52,7 @@ export default function EvmLatestTxs({
   };
 
   // 타임키 (시간 리렌더링용)
-  const [timeKey, setTimeKey] = useState(Date.now());
+  const [timeKey, setTimeKey] = useState(() => Date.now());
   useEffect(() => {
     const interval = setInterval(() => {
       setTimeKey(Date.now());

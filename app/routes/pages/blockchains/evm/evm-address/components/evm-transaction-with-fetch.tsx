@@ -1,13 +1,13 @@
 import { formatUnits, type TransactionResponse } from 'ethers';
 import { useEffect, useMemo, useState } from 'react';
 import { MdAccessTime } from 'react-icons/md';
+import { Link } from 'react-router';
 
 import type { MoralisWalletHistory } from '~/.server/services/moralis/types/moralis-wallet-history';
 import type { Network } from '~/common/network';
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';

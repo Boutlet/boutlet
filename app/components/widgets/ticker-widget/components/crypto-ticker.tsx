@@ -1,10 +1,11 @@
+import { Link } from 'react-router';
+
 import { Language } from '~/common/config';
 import ChangePercent from '~/components/elements/markets/change-percent';
 import ChangeQuantity from '~/components/elements/markets/change-quantity';
 import FiatValue from '~/components/elements/markets/fiat-value';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
 import { cn } from '~/lib/utils';

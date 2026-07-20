@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router';
 
 import { OrderBy } from '~/common/constants';
 import { Button } from '~/components/ui/button';
 import LazyImage from '~/components/ui/lazy-image';
-import Link from '~/components/ui/link';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery } from '~/lib/utils';
 import type { Collectible } from '~/lib/warehouse/types/collectibles/warehouse-collectibles.types';

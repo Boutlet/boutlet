@@ -2,7 +2,7 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useMemo, useState } from 'react';
 import { FaCircleCheck } from 'react-icons/fa6';
-import { useLoaderData } from 'react-router';
+import { Link, useLoaderData } from 'react-router';
 
 import { registerLoader } from '~/.server/controllers/users/register.controller';
 import { ValidityStatus } from '~/common/constants';
@@ -25,7 +25,6 @@ import {
   FieldLabel,
   FieldValidity,
 } from '~/components/ui/field';
-import Link from '~/components/ui/link';
 import MarkDown from '~/components/ui/mark-down';
 import { useLanguage } from '~/hooks/use-language';
 import { useToast } from '~/hooks/use-toast';

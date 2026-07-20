@@ -1,5 +1,6 @@
+import { Link } from 'react-router';
+
 import { Avatar } from '~/components/ui/avatar';
-import Link from '~/components/ui/link';
 import { LinkIconProject } from '~/components/ui/link-icon';
 import {
   Tooltip,

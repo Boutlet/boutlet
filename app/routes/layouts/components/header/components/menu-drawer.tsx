@@ -1,4 +1,5 @@
 import { HiOutlineMenu } from 'react-icons/hi';
+import { Link } from 'react-router';
 
 import {
   Accordion,
@@ -13,7 +14,6 @@ import {
   DrawerContent,
   DrawerTrigger,
 } from '~/components/ui/drawer';
-import Link from '~/components/ui/link';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { formatQuery } from '~/lib/utils';

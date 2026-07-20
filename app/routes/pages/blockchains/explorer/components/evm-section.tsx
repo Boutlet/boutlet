@@ -1,11 +1,11 @@
 import { formatUnits } from 'ethers';
 import { useMemo } from 'react';
 import { FaArrowRight } from 'react-icons/fa';
+import { Link } from 'react-router';
 
 import { Network } from '~/common/network';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';

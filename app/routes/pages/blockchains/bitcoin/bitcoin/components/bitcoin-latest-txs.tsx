@@ -1,9 +1,9 @@
 import type { Block } from '@mempool/mempool.js/lib/interfaces/bitcoin/blocks';
 import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
 import { MdAccessTime } from 'react-icons/md';
+import { Link } from 'react-router';
 
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
-import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';

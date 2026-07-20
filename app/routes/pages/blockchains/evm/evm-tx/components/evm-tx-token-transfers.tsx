@@ -1,9 +1,9 @@
 import { formatUnits } from 'ethers';
 import { Fragment, useEffect } from 'react';
+import { Link } from 'react-router';
 
 import type { Network } from '~/common/network';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
-import Link from '~/components/ui/link';
 import { Skeleton } from '~/components/ui/skeleton';
 import {
   type Erc20TransferEvent,

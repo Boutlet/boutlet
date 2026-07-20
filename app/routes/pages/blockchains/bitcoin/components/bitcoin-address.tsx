@@ -1,6 +1,7 @@
+import { Link } from 'react-router';
+
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import useClipboard from '~/hooks/use-clipboard';
 import { cn, truncateString } from '~/lib/utils';
 

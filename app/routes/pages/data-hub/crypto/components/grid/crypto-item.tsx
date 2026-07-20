@@ -1,6 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { memo, useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { Currency, Language } from '~/common/config';
@@ -8,7 +9,6 @@ import { Exchange } from '~/common/constants';
 import FillStar from '~/components/motion/icons/fill-star';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';

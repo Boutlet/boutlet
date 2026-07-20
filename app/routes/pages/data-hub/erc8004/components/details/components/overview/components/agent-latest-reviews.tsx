@@ -1,12 +1,12 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { Language } from '~/common/config';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
-import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import {
   PreviewCard,

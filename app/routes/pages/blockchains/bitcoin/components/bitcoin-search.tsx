@@ -1,11 +1,9 @@
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { XIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import SearchInput from '~/components/ui/search-input';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useClickAway } from '~/hooks/use-click-away';

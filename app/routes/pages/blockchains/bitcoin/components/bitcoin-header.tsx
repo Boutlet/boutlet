@@ -1,8 +1,8 @@
 import type { FeesRecommended } from '@mempool/mempool.js/lib/interfaces/bitcoin/fees';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 
 import { Currency, Language } from '~/common/config';
-import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import { Separator } from '~/components/ui/separator';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -20,6 +20,7 @@ export default function BitcoinHeader() {
   const [recommendedFee, setRecommendedFee] = useState<FeesRecommended | null>(null);
   const [isLoadingFee, setIsLoadingFee] = useState(true);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsLoadingFee(true);
     if (promiseRecommendedFee && promiseRecommendedFee instanceof Promise) {
       promiseRecommendedFee
@@ -32,7 +33,6 @@ export default function BitcoinHeader() {
           setIsLoadingFee(false);
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promiseRecommendedFee]);
 
   // 가격

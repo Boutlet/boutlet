@@ -3,6 +3,7 @@ import { AiOutlinePicture } from 'react-icons/ai';
 import { HiOutlineChat } from 'react-icons/hi';
 import { IoIosMore } from 'react-icons/io';
 import { IoArrowBackOutline } from 'react-icons/io5';
+import { Link } from 'react-router';
 
 import { LinkName } from '~/common/constants';
 import VerifiedFill from '~/components/svg/verified-fill.svg?react';
@@ -14,7 +15,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
-import Link from '~/components/ui/link';
 import { LinkIcon } from '~/components/ui/link-icon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useQueries from '~/hooks/use-queries';

@@ -1,11 +1,10 @@
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { FiSearch } from 'react-icons/fi';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import Logo from '~/components/svg/logo.svg?react';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import { useLanguage } from '~/hooks/use-language';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { cn } from '~/lib/utils';

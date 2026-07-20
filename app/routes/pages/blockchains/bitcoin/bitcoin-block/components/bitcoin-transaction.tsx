@@ -1,9 +1,9 @@
 import type { Tx } from '@mempool/mempool.js/lib/interfaces/bitcoin/transactions';
 import { MdAccessTime } from 'react-icons/md';
+import { Link } from 'react-router';
 
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
 import { calcSatPerVb, toBtc } from '~/lib/bitcoin/bitcoin';

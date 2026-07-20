@@ -1,7 +1,8 @@
+import { Link } from 'react-router';
+
 import QuoteValue from '~/components/elements/markets/quote-value';
 import { Avatar } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn, formatQuery, toComma } from '~/lib/utils';
 import type { Collection } from '~/lib/warehouse/types/collectibles/warehouse-collections.types';

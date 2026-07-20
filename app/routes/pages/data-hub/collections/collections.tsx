@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { type MetaFunction, useLoaderData } from 'react-router';
+import { Link, type MetaFunction, useLoaderData } from 'react-router';
 
 import { collectionsPageLoader } from '~/.server/controllers/data-hub/collections.controller';
 import { OrderBy } from '~/common/constants';
 import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import useEasyFetcher from '~/hooks/use-easy-fetcher';
 import useQueries from '~/hooks/use-queries';
 import { mergeMeta } from '~/lib/meta';

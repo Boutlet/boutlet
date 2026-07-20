@@ -7,6 +7,7 @@ import {
 } from 'ethers';
 import { useEffect } from 'react';
 import { MdAccessTime } from 'react-icons/md';
+import { Link } from 'react-router';
 
 import { Currency, Language } from '~/common/config';
 import type { Network } from '~/common/network';
@@ -14,7 +15,6 @@ import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in'
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import { QuestionTooltip } from '~/components/ui/question-tooltip';
 import { Skeleton } from '~/components/ui/skeleton';
 import useCalcFiat from '~/hooks/use-calc-fiat';
@@ -40,7 +40,7 @@ export default function EvmTxInfo({ network, tx, receipt, block, className }: Pr
   const [currency] = useCurrency();
   const { copy, isCopied } = useClipboard(1500);
   const gasUsedPercent =
-    ((Number(receipt.gasUsed.toString()) ?? 0) / (Number(tx.gasLimit.toString()) ?? 1)) *
+    ((Number(receipt.gasUsed.toString()) || 0) / (Number(tx.gasLimit.toString()) || 1)) *
     100;
   const txFee = formatUnits(receipt.fee, 'ether');
   const burntFees = formatUnits(

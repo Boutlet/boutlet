@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { IoMdCheckmarkCircleOutline } from 'react-icons/io';
 import { MdOutlineSell } from 'react-icons/md';
+import { Link } from 'react-router';
 
 import type { PaywallBlock } from '~/common/types/post-blocks-v1.types';
 import CopyCheck from '~/components/motion/icons/copy-check';
 import { Button } from '~/components/ui/button';
-import Link from '~/components/ui/link';
 import NetworkIcon from '~/components/ui/network-icon';
 import {
   PreviewCard,
