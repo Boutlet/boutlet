@@ -40,6 +40,11 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         to: '/blockchains/explorer/base',
         desc: 'baseDesc',
       },
+      {
+        name: 'giwaSepolia',
+        to: '/blockchains/explorer/giwa-sepolia',
+        desc: 'giwaSepoliaDesc',
+      },
     ],
   },
 ] as const;

@@ -3,6 +3,7 @@ export enum Network {
   BITCOIN = 'bitcoin',
   ETHEREUM = 'ethereum',
   BASE = 'base', // 이더리움 L2
+  GIWA = 'giwa', // 기와
   GIWA_SEPOLIA = 'giwa-sepolia', // 기와 세폴리아 (테스트넷)
   POLYGON = 'polygon',
   POLYGON_ZK = 'polygon-zkevm', // 폴리곤 zkEVM
