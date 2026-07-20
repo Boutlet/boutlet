@@ -63,5 +63,5 @@ export const useCryptoListStore = create<CryptoListStore>((set, get) => ({
     if (!cache || !queriesKeyEquals(cache.queriesKey, queriesKey)) return null;
     return cache;
   },
-  clearCache: () => set({ cache: null, listScrollTop: 0 }),
+  clearCache: () => set({ cache: null }),
 }));

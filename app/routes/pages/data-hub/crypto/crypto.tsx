@@ -115,25 +115,25 @@ export default function CryptoPage() {
   const shouldRestoreListScroll = useCryptoListStore((s) => s.shouldRestoreListScroll);
 
   // * loader 데이터 적용 (Promise / 이미 resolve된 값 모두 처리)
+  // 캐시 hydrate로 복원한 경우 첫 페이지 loader로 덮어쓰지 않음 (무한스크롤·스크롤 복원 유지)
   useEffect(() => {
+    if (hydratedFromCache.current) return;
+
     let cancelled = false;
     Promise.resolve(promiseCrypto as any)
       .then((data) => {
         if (cancelled || !data?.cryptoList) return;
+        if (hydratedFromCache.current) return;
         const apply = () => {
           setBookmarkCryptoList(data.bookmarkCryptoList.items);
           setCryptoList(data.cryptoList.items);
           setCursor(data.cryptoList.cursor);
           setCryptoInitialized(true);
-          hydratedFromCache.current = false;
         };
-        if (
-          hydratedFromCache.current ||
-          typeof document.startViewTransition !== 'function'
-        ) {
-          apply();
-        } else {
+        if (typeof document.startViewTransition === 'function') {
           document.startViewTransition(apply);
+        } else {
+          apply();
         }
       })
       .catch((error) => console.error(error));
@@ -175,10 +175,12 @@ export default function CryptoPage() {
 
   // * 쿼리 파라미터가 바뀌면 데이터 초기화 (최초 마운트 스킵)
   const isFirstQueriesEffect = useRef(true);
+  const prevQueriesRef = useRef(queries);
   const reset = () => {
     flushSync(() => {
       useCryptoTickersStore.getState().resetCryptoTickers();
       useCryptoListStore.getState().clearCache();
+      useCryptoListStore.getState().clearListScroll();
       hydratedFromCache.current = false;
       setBookmarkCryptoList([]);
       setCryptoList([]);
@@ -194,10 +196,72 @@ export default function CryptoPage() {
   useEffect(() => {
     if (isFirstQueriesEffect.current) {
       isFirstQueriesEffect.current = false;
+      prevQueriesRef.current = queries;
       return;
     }
+
+    const prev = prevQueriesRef.current;
+    prevQueriesRef.current = queries;
+
+    // loader redirect: orderBy 없음 → volume 만 채워진 경우 캐시/리스트를 지우지 않음
+    const onlyDefaultOrderByFilled =
+      !prev.orderBy &&
+      queries.orderBy === OrderBy.VOLUME &&
+      (prev.keyword ?? '') === (queries.keyword ?? '') &&
+      (prev.group ?? '') === (queries.group ?? '') &&
+      String(prev.networks ?? '') === String(queries.networks ?? '');
+    if (onlyDefaultOrderByFilled) {
+      // miss bootstrap이었을 수 있으므로 캐시 재시도
+      const cache = useCryptoListStore.getState().getCache({
+        orderBy: queries.orderBy,
+        keyword: queries.keyword,
+        networks: queries.networks
+          ? Array.isArray(queries.networks)
+            ? queries.networks
+            : [queries.networks]
+          : undefined,
+        group: queries.group,
+      });
+      if (cache && !cryptoInitialized) {
+        hydratedFromCache.current = true;
+        setBookmarkCryptoList(cache.bookmarkCryptoList);
+        setCryptoList(cache.cryptoList);
+        setCursor(cache.cursor);
+        setCryptoInitialized(true);
+      }
+      return;
+    }
+
     reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queries.orderBy, queries.keyword, queries.networks, queries.group]);
+
+  // * queries가 준비된 뒤 캐시 miss였다면 한 번 더 hydrate 시도
+  useLayoutEffect(() => {
+    if (cryptoInitialized || hydratedFromCache.current || !queries.orderBy) return;
+    const cache = useCryptoListStore.getState().getCache({
+      orderBy: queries.orderBy,
+      keyword: queries.keyword,
+      networks: queries.networks
+        ? Array.isArray(queries.networks)
+          ? queries.networks
+          : [queries.networks]
+        : undefined,
+      group: queries.group,
+    });
+    if (!cache) return;
+    hydratedFromCache.current = true;
+    setBookmarkCryptoList(cache.bookmarkCryptoList);
+    setCryptoList(cache.cryptoList);
+    setCursor(cache.cursor);
+    setCryptoInitialized(true);
+  }, [
+    cryptoInitialized,
+    queries.orderBy,
+    queries.keyword,
+    queries.networks,
+    queries.group,
+  ]);
 
   // * 리스트 캐시 동기화
   useEffect(() => {
@@ -335,10 +399,13 @@ export default function CryptoPage() {
   }, [shouldRestoreListScroll, cryptoInitialized]);
 
   // 페이지 벗어날 때 스크롤 저장 + 복원 요청
+  // 클릭 시점에 이미 저장했을 수 있으므로, 언마운트 시 scrollTop===0 이면 덮어쓰지 않음
   useEffect(() => {
     return () => {
       const scrollTop = useRootScrollStore.getState().getScrollTop();
-      useCryptoListStore.getState().setListScroll(scrollTop);
+      if (scrollTop > 0) {
+        useCryptoListStore.getState().setListScroll(scrollTop);
+      }
       useCryptoListStore.getState().requestRestoreListScroll();
     };
   }, []);

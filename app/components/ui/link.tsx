@@ -15,7 +15,7 @@ interface Props extends React.ComponentProps<typeof RRLink> {
   };
 }
 
-export default memo(function Link({ to, ...props }: Props) {
+export default memo(function Link({ to, onClick, ...props }: Props) {
   const location = useLocation();
   const { handleTabChange } = useSideBarStore();
   const isDesktop = useDesktopQuery();
@@ -40,8 +40,9 @@ export default memo(function Link({ to, ...props }: Props) {
         ...to,
         search: finalSearch,
       }}
-      onClick={() => {
+      onClick={(e) => {
         if (!isDesktop) handleTabChange(null, true);
+        onClick?.(e);
       }}
       {...props}
     />

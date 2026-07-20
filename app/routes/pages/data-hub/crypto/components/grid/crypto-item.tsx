@@ -16,6 +16,8 @@ import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tic
 import type { CryptoTickerByMarket } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { cn } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
+import { useCryptoListStore } from '~/stores/use-crypto-list-store';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import useCryptoLoaderData from '../../hooks/use-crypto-loader-data';
 import { collectMarketKeysForSymbolRow, getTickers } from '../../utils/select-ticker';
@@ -90,10 +92,16 @@ export default function CryptoItem({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const handleNavigate = useCallback(() => {
+    const scrollTop = useRootScrollStore.getState().getScrollTop();
+    useCryptoListStore.getState().setListScroll(scrollTop);
+  }, []);
+
   return (
     <CryptoItemContent
       t={t}
       crypto={crypto}
+      onNavigate={handleNavigate}
       className={className}
       language={language}
       currency={currency}
@@ -129,6 +137,7 @@ export default function CryptoItem({
 interface CryptoItemContentProps {
   t: ReturnType<typeof useCryptoLoaderData>['t'];
   crypto: CryptoAsset;
+  onNavigate?: () => void;
   className?: string;
   language: Language;
   currency: Currency;
@@ -164,6 +173,7 @@ interface CryptoItemContentProps {
 const CryptoItemContent = memo(function CryptoItemContent({
   t,
   crypto,
+  onNavigate,
   className,
   language,
   currency,
@@ -197,7 +207,7 @@ const CryptoItemContent = memo(function CryptoItemContent({
         : crypto.nameI18n?.ja || crypto.name || 'Unknown';
 
   return (
-    <Link to={{ pathname: `/data-hub/crypto/${crypto.symbol}` }}>
+    <Link to={{ pathname: `/data-hub/crypto/${crypto.symbol}` }} onClick={onNavigate}>
       <Button
         variant="outline"
         className={cn(

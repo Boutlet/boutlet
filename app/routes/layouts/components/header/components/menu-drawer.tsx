@@ -48,7 +48,10 @@ export default function MenuDrawer() {
           {/* 시장 */}
           <DrawerClose
             render={(props) => (
-              <Link {...props} to={{ pathname: '/data-hub/crypto' }}>
+              <Link
+                {...props}
+                to={{ pathname: '/data-hub/crypto', search: '?orderBy=volume' }}
+              >
                 <p className="m-0 mx-6 border-b py-4 text-base font-medium">
                   {t.navigation.markets}
                 </p>

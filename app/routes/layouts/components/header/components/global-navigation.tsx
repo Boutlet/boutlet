@@ -74,7 +74,12 @@ export default function GlobalNavigation() {
             ) : (
               <NavigationMenuItem className="px-3" key={menu.name}>
                 <Link
-                  to={{ pathname: menu.to }}
+                  to={{
+                    pathname: menu.to,
+                    ...(menu.query && {
+                      search: '?' + formatQuery(menu.query),
+                    }),
+                  }}
                   className={cn(
                     "inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 rounded-md px-4 py-2 text-sm font-medium no-underline transition-[color,box-shadow] outline-none select-none hover:text-accent-foreground focus:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-popup-open:text-accent-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3",
                   )}
