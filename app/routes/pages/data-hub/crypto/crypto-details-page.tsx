@@ -44,14 +44,12 @@ export default function CryptoDetailsPage() {
   useEffect(() => {
     let cancelled = false;
     setInitialTickers([]);
-    if (promiseTickers instanceof Promise) {
-      promiseTickers
-        .then((data) => {
-          if (cancelled) return;
-          setInitialTickers(data.items as WarehouseTicker[]);
-        })
-        .catch((error) => console.error(error));
-    }
+    Promise.resolve(promiseTickers as any)
+      .then((data) => {
+        if (cancelled || !data?.items) return;
+        setInitialTickers(data.items as WarehouseTicker[]);
+      })
+      .catch((error) => console.error(error));
     return () => {
       cancelled = true;
     };

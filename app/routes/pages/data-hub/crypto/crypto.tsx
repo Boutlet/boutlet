@@ -48,6 +48,18 @@ export const shouldRevalidate = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) => {
+  // 상세(/crypto/:symbol) ↔ 목록 이동 시에는 목록 필터가 바뀐 게 아니므로 재검증 생략
+  const isCryptoList = (pathname: string) =>
+    pathname === '/data-hub/crypto' || pathname === '/data-hub/crypto/';
+  const isCryptoDetails = (pathname: string) =>
+    /^\/data-hub\/crypto\/[^/]+$/.test(pathname);
+  if (
+    (isCryptoDetails(currentUrl.pathname) && isCryptoList(nextUrl.pathname)) ||
+    (isCryptoList(currentUrl.pathname) && isCryptoDetails(nextUrl.pathname))
+  ) {
+    return false;
+  }
+
   const paramsToCheck = ['orderBy', 'keyword', 'networks', 'group'];
   return paramsToCheck.some((key) => {
     const currentVal = currentUrl.searchParams.get(key);
@@ -66,16 +78,10 @@ export default function CryptoPage() {
     crypto: promiseCrypto,
     tickers: promiseTickers,
   } = useLoaderData<typeof loader>();
-  const [cryptoInitialized, setCryptoInitialized] = useState(false);
-  const [tickersInitialized, setTickersInitialized] = useState(false);
-  const [initialTickers, setInitialTickers] = useState<WarehouseTicker[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [bookmarkCryptoList, setBookmarkCryptoList] = useState<CryptoAsset[]>([]);
-  const [cryptoList, setCryptoList] = useState<CryptoAsset[]>([]);
   const [queries] = useQueries<{
     orderBy?: OrderBy;
     keyword?: string;
-    networks?: Network[];
+    networks?: Network[] | Network;
     group?: string;
   }>();
 
@@ -85,48 +91,69 @@ export default function CryptoPage() {
     networks: queries.networks,
     group: queries.group,
   };
+
+  // * 캐시에서 즉시 hydrate (상세 → 목록 복귀 시 첫 렌더부터 아이템 표시)
+  const [bootstrap] = useState(() => {
+    const cache = useCryptoListStore.getState().getCache(queriesKey);
+    return {
+      fromCache: !!cache,
+      bookmarkCryptoList: cache?.bookmarkCryptoList ?? [],
+      cryptoList: cache?.cryptoList ?? [],
+      cursor: cache?.cursor ?? null,
+      cryptoInitialized: !!cache,
+    };
+  });
+  const hydratedFromCache = useRef(bootstrap.fromCache);
+  const [cryptoInitialized, setCryptoInitialized] = useState(bootstrap.cryptoInitialized);
+  const [initialTickers, setInitialTickers] = useState<WarehouseTicker[]>([]);
+  const [cursor, setCursor] = useState<string | null>(bootstrap.cursor);
+  const [bookmarkCryptoList, setBookmarkCryptoList] = useState<CryptoAsset[]>(
+    bootstrap.bookmarkCryptoList,
+  );
+  const [cryptoList, setCryptoList] = useState<CryptoAsset[]>(bootstrap.cryptoList);
+  const [loadEpoch, setLoadEpoch] = useState(0);
   const shouldRestoreListScroll = useCryptoListStore((s) => s.shouldRestoreListScroll);
 
-  // * 캐시에서 리스트 복원 (상세 → 목록 복귀)
-  const hydratedFromCache = useRef(false);
-  useLayoutEffect(() => {
-    if (hydratedFromCache.current) return;
-    const cache = useCryptoListStore.getState().getCache(queriesKey);
-    if (!cache) return;
-    hydratedFromCache.current = true;
-    setBookmarkCryptoList(cache.bookmarkCryptoList);
-    setCryptoList(cache.cryptoList);
-    setCursor(cache.cursor);
-    setCryptoInitialized(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // * loader 데이터 적용 (Promise / 이미 resolve된 값 모두 처리)
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(promiseCrypto as any)
+      .then((data) => {
+        if (cancelled || !data?.cryptoList) return;
+        const apply = () => {
+          setBookmarkCryptoList(data.bookmarkCryptoList.items);
+          setCryptoList(data.cryptoList.items);
+          setCursor(data.cryptoList.cursor);
+          setCryptoInitialized(true);
+          hydratedFromCache.current = false;
+        };
+        if (
+          hydratedFromCache.current ||
+          typeof document.startViewTransition !== 'function'
+        ) {
+          apply();
+        } else {
+          document.startViewTransition(apply);
+        }
+      })
+      .catch((error) => console.error(error));
+    return () => {
+      cancelled = true;
+    };
+  }, [promiseCrypto, loadEpoch]);
 
-  // * 초기화
   useEffect(() => {
-    if (hydratedFromCache.current) return;
-    if (promiseCrypto instanceof Promise && !cryptoInitialized) {
-      promiseCrypto
-        .then(({ bookmarkCryptoList, cryptoList }) => {
-          document.startViewTransition(() => {
-            setBookmarkCryptoList(bookmarkCryptoList.items);
-            setCryptoList(cryptoList.items);
-            setCursor(cryptoList.cursor);
-            setCryptoInitialized(true);
-          });
-        })
-        .catch((error) => console.error(error));
-    }
-  }, [promiseCrypto, cryptoInitialized]);
-  useEffect(() => {
-    if (promiseTickers instanceof Promise && !tickersInitialized) {
-      promiseTickers
-        .then((data) => {
-          setInitialTickers(data.items as WarehouseTicker[]);
-          setTickersInitialized(true);
-        })
-        .catch((error) => console.error(error));
-    }
-  }, [promiseTickers, tickersInitialized]);
+    let cancelled = false;
+    Promise.resolve(promiseTickers as any)
+      .then((data) => {
+        if (cancelled || !data?.items) return;
+        setInitialTickers(data.items as WarehouseTicker[]);
+      })
+      .catch((error) => console.error(error));
+    return () => {
+      cancelled = true;
+    };
+  }, [promiseTickers, loadEpoch]);
 
   // * useDirectTickers 대신 프록시 형태 티커 사용
   const { exchanges, changeExchanges, bookmarks, toggleBookmark } =
@@ -158,7 +185,7 @@ export default function CryptoPage() {
       setInitialTickers([]);
       setCursor(null);
       setCryptoInitialized(false);
-      setTickersInitialized(false);
+      setLoadEpoch((n) => n + 1);
     });
     // 스크롤 최상단으로 이동
     const root = document.getElementById('root');
@@ -182,7 +209,11 @@ export default function CryptoPage() {
       queriesKey: {
         orderBy: queries.orderBy,
         keyword: queries.keyword,
-        networks: queries.networks,
+        networks: queries.networks
+          ? Array.isArray(queries.networks)
+            ? queries.networks
+            : [queries.networks]
+          : undefined,
         group: queries.group,
       },
     });
@@ -201,11 +232,16 @@ export default function CryptoPage() {
   const [isLoading, setIsLoading] = useState(false);
   const fetchMoreCrypto = useCallback(() => {
     setIsLoading(true);
+    const networks = !queries.networks
+      ? undefined
+      : Array.isArray(queries.networks)
+        ? [...queries.networks]
+        : [queries.networks];
     cryptoListApi({
       cursor,
       orderBy: queries.orderBy,
       keyword: queries.keyword,
-      networks: queries.networks,
+      networks,
       group: queries.group,
       limit: 40,
     })

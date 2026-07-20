@@ -5,7 +5,7 @@ import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto
 export type CryptoListQueriesKey = {
   orderBy?: string;
   keyword?: string;
-  networks?: string[];
+  networks?: string | string[];
   group?: string;
 };
 
@@ -31,15 +31,19 @@ type CryptoListStore = {
   clearCache: () => void;
 };
 
+function normalizeNetworks(networks?: string | string[]) {
+  if (!networks) return [];
+  const list = Array.isArray(networks) ? networks : [networks];
+  return list.slice().sort();
+}
+
 function queriesKeyEquals(a: CryptoListQueriesKey | null, b: CryptoListQueriesKey) {
   if (!a) return false;
-  const networksA = (a.networks ?? []).slice().sort().join(',');
-  const networksB = (b.networks ?? []).slice().sort().join(',');
   return (
     (a.orderBy ?? '') === (b.orderBy ?? '') &&
     (a.keyword ?? '') === (b.keyword ?? '') &&
     (a.group ?? '') === (b.group ?? '') &&
-    networksA === networksB
+    normalizeNetworks(a.networks).join(',') === normalizeNetworks(b.networks).join(',')
   );
 }
 
