@@ -1,42 +1,27 @@
 import { PostStatus, UserFileAttachmentTargetType } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
-import { collectFileIdsFromStructure } from '~/.server/services/posts/utils/collect-file-ids';
-import type { ChannelPreview } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
-  DraftBundleAttachment,
+  DraftBundleDraft,
   DraftBundleFile,
   DraftBundleLinkPreview,
   DraftBundlePaywall,
+  DraftBundleResult,
   PostPaywallPreview,
 } from '~/lib/api/posts/types/post.types';
 
-import { channelPreviewSelect } from '../channels/channels.service';
+import { buildCodeHtmlsById, parsePostDocumentStructure } from './utils/build-code-htmls';
 import { buildLinkPreviewsById } from './utils/build-link-previews-by-id';
+import { collectFileIdsFromStructure } from './utils/collect-file-ids';
 import { collectLinkPreviewIdsFromStructure } from './utils/collect-link-preview-ids';
+import { postPaywallOptionSelect } from './utils/post-paywall-select';
 
-type LatestDraftBundleDraft = {
-  id: string;
-  channel: ChannelPreview | null;
-  title: string | null;
-  updatedAt: Date;
-  document: {
-    structure: any | null;
-    markdown: string | null;
-  } | null;
-};
-
-export type LatestDraftBundleResult = {
-  draft: LatestDraftBundleDraft | null;
-  filesById: Record<string, DraftBundleFile>;
-  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
-  paywallsByKey: Record<string, DraftBundlePaywall>;
-  attachments: DraftBundleAttachment[];
-};
+export type LatestDraftBundleResult = DraftBundleResult;
 
 export const findLatestPostDraft = async (
   authorId: string,
+  theme: 'light' | 'dark' = 'dark',
 ): Promise<LatestDraftBundleResult> => {
   const draft = await prisma.post.findFirst({
     where: {
@@ -49,19 +34,44 @@ export const findLatestPostDraft = async (
     },
     select: {
       id: true,
-      channel: {
-        select: channelPreviewSelect,
-      },
       title: true,
+      accessMode: true,
+      settlementNetwork: true,
+      settlementCaip: true,
+      settlementChainId: true,
       updatedAt: true,
-      contentText: true,
-      previewText: true,
-      thumbnailFileId: true,
       document: {
         select: {
           structure: true,
           markdown: true,
-          updatedAt: true,
+        },
+      },
+      author: {
+        select: {
+          id: true,
+          kind: true,
+          email: true,
+          displayName: true,
+          handle: true,
+          currentAvatar: {
+            select: { renderCache: true },
+          },
+        },
+      },
+      channel: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          lang: true,
+          i18n: true,
+          status: true,
+          visibility: true,
+          currentAvatar: {
+            select: {
+              renderCache: true,
+            },
+          },
         },
       },
       paywalls: {
@@ -75,6 +85,7 @@ export const findLatestPostDraft = async (
           id: true,
           postId: true,
           key: true,
+          scope: true,
           title: true,
           description: true,
           preview: true,
@@ -86,31 +97,46 @@ export const findLatestPostDraft = async (
           maxSupply: true,
           saleEndsAt: true,
           reserveSeconds: true,
+          freeUnlockEnabled: true,
+          freeUnlockDelaySec: true,
+          freeUnlockAt: true,
           status: true,
           blockCount: true,
           purchaseCount: true,
           lastPurchasedAt: true,
           createdAt: true,
           updatedAt: true,
+          accesses: {
+            where: {
+              userId: authorId,
+            },
+            select: {
+              userId: true,
+              grantType: true,
+              isActive: true,
+              expiresAt: true,
+              revokedAt: true,
+              purchase: {
+                select: {
+                  optionId: true,
+                  network: true,
+                  caip: true,
+                  chainId: true,
+                  tokenSymbol: true,
+                  tokenAddress: true,
+                  tokenDecimals: true,
+                  priceDisplay: true,
+                  priceAtomic: true,
+                  payTo: true,
+                  txHash: true,
+                  createdAt: true,
+                },
+              },
+            },
+          },
           options: {
             orderBy: [{ createdAt: 'asc' }],
-            select: {
-              id: true,
-              paywallId: true,
-              label: true,
-              network: true,
-              caip: true,
-              chainId: true,
-              tokenSymbol: true,
-              tokenAddress: true,
-              tokenDecimals: true,
-              priceDisplay: true,
-              priceAtomic: true,
-              payTo: true,
-              settlementMethod: true,
-              isActive: true,
-              isDefault: true,
-            },
+            select: postPaywallOptionSelect,
           },
         },
       },
@@ -122,6 +148,7 @@ export const findLatestPostDraft = async (
       draft: null,
       filesById: {},
       linkPreviewsById: {},
+      codeHtmlsById: {},
       paywallsByKey: {},
       attachments: [],
     };
@@ -146,7 +173,6 @@ export const findLatestPostDraft = async (
   const fileIds = new Set<string>();
   const linkPreviewIds = new Set<string>();
 
-  // 포스트 본문 구조체에서 파일 ID 수집
   const mainStructure = draft.document?.structure as PostDocumentV1 | null;
   for (const fileId of collectFileIdsFromStructure(mainStructure)) {
     fileIds.add(fileId);
@@ -155,7 +181,6 @@ export const findLatestPostDraft = async (
     linkPreviewIds.add(linkPreviewId);
   }
 
-  // paywall 구조체 및 썸네일에 포함된 파일 ID도 수집
   for (const paywall of draft.paywalls) {
     const structure = paywall.structure as PostDocumentV1 | null;
     for (const fileId of collectFileIdsFromStructure(structure)) {
@@ -169,30 +194,46 @@ export const findLatestPostDraft = async (
     }
   }
 
-  const files =
-    fileIds.size > 0
-      ? await prisma.userFile.findMany({
-          where: {
-            id: {
-              in: [...fileIds],
-            },
-            deletedAt: null,
-          },
-          select: {
-            id: true,
-            mimeType: true,
-            publicUrl: true,
-            renderCache: true,
-            width: true,
-            height: true,
-            blurhash: true,
-            dominantColorHex: true,
-            status: true,
-            durationMs: true,
-            kind: true,
-          },
-        })
-      : [];
+  const files = fileIds.size
+    ? await prisma.userFile.findMany({
+        where: {
+          id: { in: [...fileIds] },
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          mimeType: true,
+          publicUrl: true,
+          renderCache: true,
+          width: true,
+          height: true,
+          blurhash: true,
+          dominantColorHex: true,
+          status: true,
+          durationMs: true,
+          kind: true,
+        },
+      })
+    : [];
+
+  const filesById: Record<string, DraftBundleFile> = Object.fromEntries(
+    files.map((file) => [
+      file.id,
+      {
+        id: file.id,
+        mimeType: file.mimeType,
+        publicUrl: file.publicUrl,
+        renderCache: file.renderCache,
+        width: file.width,
+        height: file.height,
+        blurhash: file.blurhash,
+        dominantColorHex: file.dominantColorHex,
+        status: file.status,
+        durationMs: file.durationMs,
+        kind: file.kind,
+      },
+    ]),
+  );
 
   const linkPreviews = linkPreviewIds.size
     ? await prisma.linkPreview.findMany({
@@ -214,26 +255,25 @@ export const findLatestPostDraft = async (
       })
     : [];
 
-  const linkPreviewsById = buildLinkPreviewsById(linkPreviews);
+  const linkPreviewsById: Record<string, DraftBundleLinkPreview> =
+    buildLinkPreviewsById(linkPreviews);
 
-  const filesById: Record<string, DraftBundleFile> = Object.fromEntries(
-    files.map((file) => [
-      file.id,
-      {
-        id: file.id,
-        mimeType: file.mimeType,
-        publicUrl: file.publicUrl,
-        renderCache: file.renderCache,
-        width: file.width,
-        height: file.height,
-        blurhash: file.blurhash,
-        dominantColorHex: file.dominantColorHex,
-        status: file.status,
-        durationMs: file.durationMs,
-        kind: file.kind,
-      },
-    ]),
-  );
+  const codeHtmlsById: DraftBundleResult['codeHtmlsById'] = {};
+  if (mainStructure?.blocks?.length) {
+    Object.assign(
+      codeHtmlsById,
+      await buildCodeHtmlsById(parsePostDocumentStructure(mainStructure), theme),
+    );
+  }
+  const paywallStructures = draft.paywalls
+    .map((paywall) => paywall.structure as PostDocumentV1 | null)
+    .filter((structure): structure is PostDocumentV1 => structure != null);
+  for (const structure of paywallStructures) {
+    Object.assign(
+      codeHtmlsById,
+      await buildCodeHtmlsById(parsePostDocumentStructure(structure), theme),
+    );
+  }
 
   const paywallsByKey: Record<string, DraftBundlePaywall> = Object.fromEntries(
     draft.paywalls.map((paywall) => [
@@ -242,17 +282,21 @@ export const findLatestPostDraft = async (
         id: paywall.id,
         postId: paywall.postId,
         key: paywall.key,
+        scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
         title: paywall.title,
         description: paywall.description,
         preview: paywall.preview as PostPaywallPreview | null,
         thumbnailFileId: paywall.thumbnailFileId ?? null,
-        structure: paywall.structure as PostDocumentV1,
-        markdown: paywall.markdown,
-        contentHash: paywall.contentHash,
+        structure: (paywall.structure as PostDocumentV1 | null) ?? null,
+        markdown: paywall.markdown ?? null,
+        contentHash: paywall.contentHash ?? null,
         limitedSaleEnabled: paywall.limitedSaleEnabled,
         maxSupply: paywall.maxSupply,
         saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
         reserveSeconds: paywall.reserveSeconds,
+        freeUnlockEnabled: paywall.freeUnlockEnabled,
+        freeUnlockDelaySec: paywall.freeUnlockDelaySec,
+        freeUnlockAt: paywall.freeUnlockAt ? paywall.freeUnlockAt.toISOString() : null,
         status: paywall.status,
         blockCount: paywall.blockCount,
         purchaseCount: paywall.purchaseCount,
@@ -274,18 +318,63 @@ export const findLatestPostDraft = async (
           priceDisplay: option.priceDisplay,
           priceAtomic: option.priceAtomic.toString(),
           payTo: option.payTo,
+          router: option.router ?? null,
+          beneficiary: option.beneficiary ?? null,
           settlementMethod: option.settlementMethod,
           isActive: option.isActive,
           isDefault: option.isDefault,
         })),
+        accesses:
+          paywall.accesses?.map((access) => ({
+            userId: access.userId,
+            grantType: access.grantType,
+            isActive: access.isActive,
+            expiresAt: access.expiresAt ? access.expiresAt.toISOString() : null,
+            revokedAt: access.revokedAt ? access.revokedAt.toISOString() : null,
+            purchase: access.purchase
+              ? {
+                  optionId: access.purchase.optionId,
+                  network: access.purchase.network,
+                  caip: access.purchase.caip,
+                  chainId: access.purchase.chainId,
+                  tokenSymbol: access.purchase.tokenSymbol,
+                  tokenAddress: access.purchase.tokenAddress,
+                  tokenDecimals: access.purchase.tokenDecimals,
+                  priceDisplay: access.purchase.priceDisplay,
+                  priceAtomic: access.purchase.priceAtomic.toString(),
+                  payTo: access.purchase.payTo,
+                  txHash: access.purchase.txHash,
+                  createdAt: access.purchase.createdAt.toISOString(),
+                }
+              : null,
+          })) ?? [],
       },
     ]),
   );
 
+  const draftBundle: DraftBundleDraft = {
+    id: draft.id,
+    title: draft.title,
+    accessMode: draft.accessMode,
+    settlementNetwork: draft.settlementNetwork,
+    settlementCaip: draft.settlementCaip,
+    settlementChainId: draft.settlementChainId,
+    author: draft.author as unknown as DraftBundleDraft['author'],
+    channel: draft.channel as unknown as DraftBundleDraft['channel'],
+    updatedAt: draft.updatedAt.toISOString(),
+    document: draft.document
+      ? {
+          structure: draft.document.structure as PostDocumentV1 | null,
+          markdown: draft.document.markdown,
+        }
+      : null,
+  };
+
   return {
-    draft: draft as any,
+    draft: draftBundle,
     filesById,
     linkPreviewsById,
+    codeHtmlsById,
     paywallsByKey,
     attachments: attachments.map((attachment) => ({
       id: attachment.id,

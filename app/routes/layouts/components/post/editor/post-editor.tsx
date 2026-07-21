@@ -327,7 +327,10 @@ export default function PostEditor({
     if (isFetching || uploadProcess.current || isSaving) return;
     setIsFetching(true);
     try {
-      const response = await publishPost(initialValue.postId!);
+      const response = await publishPost({
+        postId: initialValue.postId!,
+        channelId: channel?.id ?? undefined,
+      });
       if (response.ok === false) {
         const errorMessage = response.data.error?.message || 'Failed to publish post';
         console.error(errorMessage);
@@ -564,7 +567,7 @@ export default function PostEditor({
                   className="mr-1 size-5 rounded-md text-[9px] t:mr-1.5 t:size-5.5 t:text-[12px]"
                 />
               )}
-              <p className="max-w-[50px] truncate overflow-hidden tracking-tighter whitespace-nowrap t:max-w-[130px] t:tracking-tight">
+              <p className="max-w-12.5 truncate overflow-hidden tracking-tighter whitespace-nowrap t:max-w-32.5 t:tracking-tight">
                 {channel.i18n?.name?.[language] || channel.name}
               </p>
               <Button

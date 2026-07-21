@@ -1,13 +1,25 @@
 import type { Prisma } from '@prisma/client';
 
+function buildScheduleUnlockedCondition(now: Date): Prisma.PostPaywallWhereInput {
+  return {
+    freeUnlockEnabled: true,
+    freeUnlockAt: { lte: now },
+  };
+}
+
 export function buildAccessiblePostPaywallWhereInput(args: {
   userId?: string;
+  now?: Date;
 }): Prisma.PostPaywallWhereInput {
-  const { userId } = args;
+  const { userId, now = new Date() } = args;
+  const scheduleUnlocked = buildScheduleUnlockedCondition(now);
 
   if (!userId) {
     return {
-      id: { in: [] },
+      status: {
+        not: 'DELETED',
+      },
+      ...scheduleUnlocked,
     };
   }
 
@@ -27,10 +39,11 @@ export function buildAccessiblePostPaywallWhereInput(args: {
             userId,
             isActive: true,
             revokedAt: null,
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
           },
         },
       },
+      scheduleUnlocked,
     ],
   };
 }
@@ -38,8 +51,9 @@ export function buildAccessiblePostPaywallWhereInput(args: {
 export function buildLockedPostPaywallWhereInput(args: {
   userId?: string;
   postIds: string[];
+  now?: Date;
 }): Prisma.PostPaywallWhereInput {
-  const { userId, postIds } = args;
+  const { userId, postIds, now = new Date() } = args;
 
   if (postIds.length === 0) {
     return {
@@ -52,6 +66,6 @@ export function buildLockedPostPaywallWhereInput(args: {
     status: {
       not: 'DELETED',
     },
-    NOT: buildAccessiblePostPaywallWhereInput({ userId }),
+    NOT: buildAccessiblePostPaywallWhereInput({ userId, now }),
   };
 }

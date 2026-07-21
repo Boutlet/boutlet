@@ -1,19 +1,15 @@
 import type { HandledError } from '~/common/types/common.types';
 import { safeFetch } from '~/lib/fetch';
+import { formatQuery } from '~/lib/utils';
 
 import type {
   DeletePostResult,
   FindPostResult,
+  PublishPostInput,
   PublishPostResult,
+  SavePostDraftInput,
   UpsertPostContentResult,
 } from './types/post.types';
-
-interface SavePostDraftInput {
-  channelId?: string;
-  postId?: string;
-  title?: string;
-  editorDocument: any;
-}
 
 export async function savePostDraft(input: SavePostDraftInput) {
   const response = await safeFetch<UpsertPostContentResult, HandledError>(
@@ -41,9 +37,10 @@ export async function deletePost(postId: string) {
   return response;
 }
 
-export async function publishPost(postId: string) {
+export async function publishPost({ postId, channelId }: PublishPostInput) {
+  const query = formatQuery({ channelId });
   const response = await safeFetch<PublishPostResult, HandledError>(
-    `/api/posts/${postId}`,
+    `/api/posts/${postId}${query ? `?${query}` : ''}`,
     {
       method: 'POST',
       credentials: 'include',
@@ -57,7 +54,7 @@ export async function savePost({
   channelId,
   title,
   editorDocument,
-}: SavePostDraftInput) {
+}: SavePostDraftInput & { postId: string }) {
   const response = await safeFetch<UpsertPostContentResult, HandledError>(
     `/api/posts/${postId}`,
     {

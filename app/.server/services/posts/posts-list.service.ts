@@ -36,6 +36,7 @@ import {
 } from './utils/build-post-paywall-bundle';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPosts } from './utils/collect-link-preview-ids';
+import { maskPremiumPostDocumentIfLocked } from './utils/paywall-free-unlock';
 import {
   lockedPostPaywallSelect,
   postPaywallOptionSelect,
@@ -68,6 +69,7 @@ interface SearchPostsListArgs {
   userId?: string; // 조회하는 유저의 ID
   channelId?: string;
   channelSlug?: string;
+  channelSlugs?: string[];
   bannedChannelSlugs?: string[];
   onlyArticleChannelSlugs?: string[];
   authorId?: string;
@@ -77,7 +79,9 @@ interface SearchPostsListArgs {
   pinScope?: 'user' | 'channel';
   keyword?: string;
   theme?: 'light' | 'dark';
+  /** @web-only root trending feed — not in boutlet-server */
   orderBy?: 'desc' | 'asc' | 'latest-bookmark' | 'reaction-comment-desc';
+  /** @web-only root trending feed — not in boutlet-server */
   recentDays?: number;
   limit?: number;
   cursor?: string | null;
@@ -87,6 +91,7 @@ export const searchPostsList = async ({
   userId,
   channelId,
   channelSlug,
+  channelSlugs,
   bannedChannelSlugs,
   onlyArticleChannelSlugs,
   authorId,
@@ -141,10 +146,101 @@ export const searchPostsList = async ({
     throw new InvalidException('recentDays must be a positive integer');
   }
 
+  if (channelSlugs?.length && (channelId || channelSlug)) {
+    throw new InvalidException(
+      'channelSlugs cannot be used with channelId or channelSlug',
+    );
+  }
+
   // 채널 검증
-  let resolvedChannelId: string | undefined = channelId;
-  let resolvedChannelSlug: string | undefined = channelSlug;
-  if (channelId || channelSlug) {
+  let resolvedChannelIds: string[] | undefined;
+  let resolvedChannelSlug: string | undefined;
+
+  const resolveAccessibleChannels = async (
+    channels: Array<{
+      id: string;
+      status: ChannelStatus;
+      visibility: ChannelVisibility;
+      slug: string;
+    }>,
+    isSingleChannel: boolean,
+  ) => {
+    for (const channel of channels) {
+      if (
+        channel.status !== ChannelStatus.ACTIVE &&
+        channel.status !== ChannelStatus.DELETED
+      ) {
+        throw new ForbiddenException('Inactive channel cannot be used');
+      }
+    }
+
+    const privateChannelIds = channels
+      .filter((channel) => channel.visibility === ChannelVisibility.PRIVATE)
+      .map((channel) => channel.id);
+    const memberChannelIds =
+      userId && privateChannelIds.length
+        ? new Set(
+            (
+              await prisma.channelMember.findMany({
+                where: {
+                  userId,
+                  channelId: { in: privateChannelIds },
+                  status: ChannelMemberStatus.ACTIVE,
+                },
+                select: { channelId: true },
+              })
+            ).map((membership) => membership.channelId),
+          )
+        : new Set<string>();
+
+    if (isSingleChannel) {
+      const channel = channels[0];
+      if (channel.visibility === ChannelVisibility.PRIVATE) {
+        if (!userId) {
+          return null;
+        }
+        if (!memberChannelIds.has(channel.id)) {
+          throw new ForbiddenException('Private channel posts are not accessible');
+        }
+      }
+      return [channel];
+    }
+
+    return channels.filter((channel) => {
+      if (channel.visibility !== ChannelVisibility.PRIVATE) {
+        return true;
+      }
+      return userId ? memberChannelIds.has(channel.id) : false;
+    });
+  };
+
+  if (channelSlugs?.length) {
+    const uniqueSlugs = [...new Set(channelSlugs)];
+    const channels = await prisma.channel.findMany({
+      where: { slug: { in: uniqueSlugs } },
+      select: { id: true, status: true, visibility: true, slug: true },
+    });
+    const foundSlugs = new Set(channels.map((channel) => channel.slug));
+    if (uniqueSlugs.some((slug) => !foundSlugs.has(slug))) {
+      throw new NotFoundException('Channel not found');
+    }
+
+    const accessibleChannels = await resolveAccessibleChannels(
+      channels,
+      uniqueSlugs.length === 1,
+    );
+    if (!accessibleChannels?.length) {
+      return {
+        items: [],
+        cursor: 'NOT_ACCESSIBLE',
+      };
+    }
+
+    resolvedChannelIds = accessibleChannels.map((channel) => channel.id);
+    if (accessibleChannels.length === 1) {
+      resolvedChannelSlug = accessibleChannels[0].slug;
+    }
+  } else if (channelId || channelSlug) {
     const channel = await prisma.channel.findUnique({
       where: channelId ? { id: channelId } : { slug: channelSlug! },
       select: { id: true, status: true, visibility: true, slug: true },
@@ -152,39 +248,22 @@ export const searchPostsList = async ({
     if (!channel) {
       throw new NotFoundException('Channel not found');
     }
-    if (
-      channel.status !== ChannelStatus.ACTIVE &&
-      channel.status !== ChannelStatus.DELETED
-    ) {
-      throw new ForbiddenException('Inactive channel cannot be used');
+
+    const accessibleChannels = await resolveAccessibleChannels([channel], true);
+    if (!accessibleChannels?.length) {
+      return {
+        items: [],
+        cursor: 'NOT_ACCESSIBLE',
+      };
     }
-    if (channel.visibility === ChannelVisibility.PRIVATE) {
-      if (!userId) {
-        return {
-          items: [],
-          cursor: 'NOT_ACCESSIBLE',
-        };
-      }
-      const membership = await prisma.channelMember.findUnique({
-        where: {
-          channelId_userId: {
-            channelId: channel.id,
-            userId,
-          },
-        },
-        select: { status: true },
-      });
-      if (!membership || membership.status !== ChannelMemberStatus.ACTIVE) {
-        throw new ForbiddenException('Private channel posts are not accessible');
-      }
-    }
-    resolvedChannelId = channel.id;
-    resolvedChannelSlug = channel.slug;
+
+    resolvedChannelIds = [accessibleChannels[0].id];
+    resolvedChannelSlug = accessibleChannels[0].slug;
   }
 
-  if (onlyPinned && pinScope === 'channel' && !resolvedChannelId) {
+  if (onlyPinned && pinScope === 'channel' && resolvedChannelIds?.length !== 1) {
     throw new InvalidException(
-      'channelId or channelSlug is required when onlyPinned is true with channel scope',
+      'channelId, channelSlug, or a single channelSlug is required when onlyPinned is true with channel scope',
     );
   }
 
@@ -223,7 +302,7 @@ export const searchPostsList = async ({
           ]
         : []),
       ...(onlyArticleChannelSlugs?.length
-        ? resolvedChannelId
+        ? resolvedChannelIds?.length === 1
           ? resolvedChannelSlug && onlyArticleChannelSlugs.includes(resolvedChannelSlug)
             ? [{ type: PostType.ARTICLE }]
             : []
@@ -244,7 +323,7 @@ export const searchPostsList = async ({
         : []),
     ],
     ...(authorId && { authorId }),
-    ...(resolvedChannelId && { channelId: resolvedChannelId }),
+    ...(resolvedChannelIds?.length && { channelId: { in: resolvedChannelIds } }),
     ...(relatedAssets && { relatedAssets: { hasSome: relatedAssets } }),
     ...(keywordTrimmed && {
       OR: [
@@ -269,10 +348,10 @@ export const searchPostsList = async ({
       }),
     ...(onlyPinned &&
       pinScope === 'channel' &&
-      resolvedChannelId && {
+      resolvedChannelIds?.length === 1 && {
         channelPins: {
           some: {
-            channelId: resolvedChannelId,
+            channelId: resolvedChannelIds[0],
           },
         },
       }),
@@ -320,6 +399,7 @@ export const searchPostsList = async ({
         id: true,
         postId: true,
         key: true,
+        scope: true,
         title: true,
         description: true,
         preview: true,
@@ -331,6 +411,9 @@ export const searchPostsList = async ({
         maxSupply: true,
         saleEndsAt: true,
         reserveSeconds: true,
+        freeUnlockEnabled: true,
+        freeUnlockDelaySec: true,
+        freeUnlockAt: true,
         status: true,
         blockCount: true,
         purchaseCount: true,
@@ -439,7 +522,7 @@ export const searchPostsList = async ({
   } else if (onlyPinned && pinScope === 'channel') {
     const pinnedResult = await searchPrisma(prisma.channelPinnedPost, {
       where: {
-        channelId: resolvedChannelId,
+        channelId: resolvedChannelIds![0],
         post: {
           is: postWhere,
         },
@@ -468,7 +551,9 @@ export const searchPostsList = async ({
     });
   }
 
-  const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId);
+  const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId).map(
+    (post) => maskPremiumPostDocumentIfLocked(post as any),
+  );
   const postIds = filteredItems.map((post) => post.id);
   const lockedPaywalls = postIds.length
     ? await prisma.postPaywall.findMany({
@@ -509,6 +594,7 @@ export const searchPostsList = async ({
 
   return {
     ...result,
+    items: filteredItems,
     filesById,
     linkPreviewsById,
     codeHtmlsByPostId,

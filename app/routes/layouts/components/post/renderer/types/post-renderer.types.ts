@@ -55,10 +55,10 @@ export interface RenderFile {
   mimeType: string | null;
   publicUrl: string | null;
   renderCache: RenderFileCache | null;
-  width: number | null;
-  height: number | null;
-  blurhash: string | null;
-  dominantColorHex: string | null;
+  width?: number | null;
+  height?: number | null;
+  blurhash?: string | null;
+  dominantColorHex?: string | null;
 }
 
 export type RenderFilesById = Record<string, RenderFile>;

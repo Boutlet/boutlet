@@ -25,6 +25,7 @@ import {
 } from './utils/build-post-paywall-bundle';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPost } from './utils/collect-link-preview-ids';
+import { maskPremiumPostDocumentIfLocked } from './utils/paywall-free-unlock';
 import {
   lockedPostPaywallSelect,
   postPaywallOptionSelect,
@@ -88,6 +89,7 @@ export const findPostPortfolioDetails = async ({
           id: true,
           postId: true,
           key: true,
+          scope: true,
           title: true,
           description: true,
           preview: true,
@@ -99,6 +101,9 @@ export const findPostPortfolioDetails = async ({
           maxSupply: true,
           saleEndsAt: true,
           reserveSeconds: true,
+          freeUnlockEnabled: true,
+          freeUnlockDelaySec: true,
+          freeUnlockAt: true,
           status: true,
           blockCount: true,
           purchaseCount: true,
@@ -189,7 +194,9 @@ export const findPostPortfolioDetails = async ({
     }
   }
 
-  const filteredPost = filterAccessiblePaywallsForPost(post as any, userId);
+  const filteredPost = maskPremiumPostDocumentIfLocked(
+    filterAccessiblePaywallsForPost(post as any, userId) as any,
+  );
   const lockedPaywalls = await prisma.postPaywall.findMany({
     where: buildLockedPostPaywallWhereInput({ userId, postIds: [post.id] }),
     orderBy: [{ createdAt: 'asc' }],

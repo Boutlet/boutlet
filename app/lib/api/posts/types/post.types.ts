@@ -1,5 +1,7 @@
 import type {
   LinkPreviewStatus,
+  PostAccessMode,
+  PostPaywallScope,
   UserFileAttachmentRole,
   UserFileKind,
   UserFileStatus,
@@ -7,7 +9,10 @@ import type {
 
 import type { ChannelPreview, SafePost, UserPreview } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import type { RenderCodeHtmlsById } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import type {
+  RenderCodeHtmlsById,
+  RenderFileCache,
+} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 
 export type DraftBundleFile = {
   id: string;
@@ -21,6 +26,13 @@ export type DraftBundleFile = {
   status: UserFileStatus | null;
   durationMs: number | null;
   kind: UserFileKind | null;
+};
+
+export type SignedFile = {
+  id: string;
+  mimeType: string | null;
+  publicUrl: string | null;
+  renderCache: RenderFileCache | null;
 };
 
 export type DraftBundleLinkPreview = {
@@ -57,6 +69,8 @@ export type DraftBundlePaywallOption = {
   priceDisplay: string;
   priceAtomic: string;
   payTo: string;
+  router?: string | null;
+  beneficiary?: string | null;
   settlementMethod: string | null;
   isActive: boolean;
   isDefault: boolean;
@@ -88,17 +102,21 @@ export type DraftBundlePaywall = {
   id: string;
   postId: string;
   key: string;
+  scope: PostPaywallScope;
   title: string | null;
   description: string | null;
   preview: PostPaywallPreview | null;
   thumbnailFileId: string | null;
-  structure: PostDocumentV1;
-  markdown: string;
-  contentHash: string;
+  structure: PostDocumentV1 | null;
+  markdown: string | null;
+  contentHash: string | null;
   limitedSaleEnabled: boolean;
   maxSupply: number | null;
   saleEndsAt: string | null;
   reserveSeconds: number | null;
+  freeUnlockEnabled: boolean;
+  freeUnlockDelaySec: number | null;
+  freeUnlockAt: string | null;
   status: string;
   blockCount: number | null;
   purchaseCount: number;
@@ -169,6 +187,8 @@ export type LockedPaywallOption = {
   priceDisplay: string;
   priceAtomic: string;
   payTo: string;
+  router?: string | null;
+  beneficiary?: string | null;
   settlementMethod: string | null;
   isActive: boolean;
   isDefault: boolean;
@@ -178,6 +198,7 @@ export type LockedPaywall = {
   id: string;
   postId: string;
   key: string;
+  scope: PostPaywallScope;
   title: string | null;
   description: string | null;
   preview: PostPaywallPreview | null;
@@ -186,6 +207,9 @@ export type LockedPaywall = {
   maxSupply: number | null;
   saleEndsAt: string | null;
   reserveSeconds: number | null;
+  freeUnlockEnabled: boolean;
+  freeUnlockDelaySec: number | null;
+  freeUnlockAt: string | null;
   blockCount: number | null;
   purchaseCount: number;
   lastPurchasedAt: string | null;
@@ -195,6 +219,10 @@ export type LockedPaywall = {
 export type DraftBundleDraft = {
   id: string;
   title: string | null;
+  accessMode: PostAccessMode;
+  settlementNetwork: string | null;
+  settlementCaip: string | null;
+  settlementChainId: number | null;
   author: UserPreview | null;
   channel: ChannelPreview | null;
   updatedAt: string;
@@ -229,11 +257,12 @@ export type DeletePostResult = {
   updatedAt: string;
   deletedAt: string | null;
   deletedBy: string | null;
+  wasPublished: boolean;
 };
 
 export type PublishPostResult = {
   post: SafePost | null;
-  filesById: Record<string, DraftBundleFile>;
+  filesById: Record<string, SignedFile>;
   linkPreviewsById: Record<string, DraftBundleLinkPreview>;
   codeHtmlsById: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
@@ -241,8 +270,71 @@ export type PublishPostResult = {
 
 export type FindPostResult = {
   post: SafePost | null;
-  filesById: Record<string, DraftBundleFile>;
+  filesById: Record<string, SignedFile>;
   linkPreviewsById: Record<string, DraftBundleLinkPreview>;
-  codeHtmlsById: RenderCodeHtmlsById;
+  codeHtmlsById?: RenderCodeHtmlsById;
   paywallsByKey: Record<string, DraftBundlePaywall>;
+  lockedPaywallsByKey?: Record<string, LockedPaywall>;
+};
+
+export type PostsListResult = {
+  cursor: string | null;
+  items: SafePost[];
+  filesById: Record<string, SignedFile>;
+  linkPreviewsById: Record<string, DraftBundleLinkPreview>;
+  codeHtmlsByPostId: Record<string, RenderCodeHtmlsById>;
+  paywallsByPostId: Record<string, Record<string, DraftBundlePaywall>>;
+  lockedPaywallsByPostId: Record<string, Record<string, LockedPaywall>>;
+};
+
+/** postDraftSaveSchema body */
+export type SavePostDraftInput = {
+  postId?: string;
+  channelId?: string;
+  title?: string;
+  accessMode?: 'FREE' | 'PREMIUM';
+  premiumPaywall?: {
+    title?: string;
+    description?: string;
+    thumbnailFileId?: string;
+    freeUnlockEnabled?: boolean;
+    freeUnlockDelaySec?: number;
+    options: Array<{
+      id: string;
+      optionLabel?: string;
+      network: string;
+      token: string;
+      price: string;
+      isDefault?: 'true' | 'false';
+    }>;
+  };
+  editorDocument?: Array<Record<string, unknown>>;
+  markdown?: string;
+  categories?: string[];
+  tags?: string[];
+  relatedAssets?: string[];
+};
+
+/** postPublishSchema params + querystring */
+export type PublishPostInput = {
+  postId: string;
+  channelId?: string;
+};
+
+/** postsListSchema querystring */
+export type PostsListArgs = {
+  authorId?: string;
+  channelId?: string;
+  channelSlug?: string;
+  channelSlugs?: string[];
+  bannedChannelSlugs?: string[];
+  onlyArticleChannelSlugs?: string[];
+  relatedAssets?: string[];
+  onlyBookmarked?: boolean;
+  onlyPinned?: boolean;
+  pinScope?: 'user' | 'channel';
+  keyword?: string;
+  orderBy?: 'desc' | 'asc' | 'latest-bookmark';
+  limit?: number;
+  cursor?: string | null;
 };

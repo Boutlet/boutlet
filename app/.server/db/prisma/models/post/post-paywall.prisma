@@ -22,6 +22,9 @@ model PostPaywall {
   updatedAt          DateTime              @updatedAt @db.Timestamptz(6)
   extra              Json?
   scope              PostPaywallScope      @default(BLOCK)
+  freeUnlockEnabled  Boolean               @default(false)
+  freeUnlockDelaySec Int?
+  freeUnlockAt       DateTime?             @db.Timestamptz(6)
   accesses           PostPaywallAccess[]
   options            PostPaywallOption[]
   purchases          PostPaywallPurchase[]
@@ -31,6 +34,7 @@ model PostPaywall {
   @@unique([postId, key])
   @@index([postId, status])
   @@index([postId, scope, status])
+  @@index([freeUnlockAt, status])
   @@map("post_paywalls")
 }
 

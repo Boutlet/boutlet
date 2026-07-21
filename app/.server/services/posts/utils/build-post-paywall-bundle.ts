@@ -7,6 +7,7 @@ import type {
 } from '~/lib/api/posts/types/post.types';
 
 import { collectFileIdsFromStructure } from './collect-file-ids';
+import { isPaywallContentAccessible } from './paywall-free-unlock';
 
 type PostWithPaywalls = {
   id: string;
@@ -18,17 +19,21 @@ type PostWithPaywalls = {
     id: string;
     postId: string;
     key: string;
+    scope?: string;
     title: string | null;
     description: string | null;
     preview: unknown | null;
     thumbnailFileId?: string | null;
-    structure: unknown;
-    markdown: string;
-    contentHash: string;
+    structure: unknown | null;
+    markdown: string | null;
+    contentHash: string | null;
     limitedSaleEnabled: boolean;
     maxSupply: number | null;
     saleEndsAt: Date | null;
     reserveSeconds: number | null;
+    freeUnlockEnabled?: boolean;
+    freeUnlockDelaySec?: number | null;
+    freeUnlockAt?: Date | null;
     status: string;
     blockCount: number | null;
     purchaseCount: number;
@@ -48,6 +53,8 @@ type PostWithPaywalls = {
       priceDisplay: string;
       priceAtomic: bigint;
       payTo: string;
+      router?: string | null;
+      beneficiary?: string | null;
       settlementMethod: string | null;
       isActive: boolean;
       isDefault: boolean;
@@ -82,17 +89,11 @@ function isPaywallAccessible(params: {
   userId?: string;
   now?: Date;
 }) {
-  const { postAuthorId, paywall, userId, now = new Date() } = params;
-
-  if (!userId) return false;
-  if (postAuthorId && postAuthorId === userId) return true;
-
-  return (paywall.accesses ?? []).some((access) => {
-    if (access.userId !== userId) return false;
-    if (!access.isActive) return false;
-    if (access.revokedAt) return false;
-    if (access.expiresAt && access.expiresAt <= now) return false;
-    return true;
+  return isPaywallContentAccessible({
+    postAuthorId: params.postAuthorId,
+    paywall: params.paywall,
+    userId: params.userId,
+    now: params.now,
   });
 }
 
@@ -132,17 +133,21 @@ function toDraftBundlePaywall(
     id: paywall.id,
     postId: paywall.postId,
     key: paywall.key,
+    scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
     title: paywall.title,
     description: paywall.description,
     preview: paywall.preview as PostPaywallPreview | null,
     thumbnailFileId: paywall.thumbnailFileId ?? null,
-    structure: paywall.structure as PostDocumentV1,
-    markdown: paywall.markdown,
-    contentHash: paywall.contentHash,
+    structure: (paywall.structure as PostDocumentV1 | null) ?? null,
+    markdown: paywall.markdown ?? null,
+    contentHash: paywall.contentHash ?? null,
     limitedSaleEnabled: paywall.limitedSaleEnabled,
     maxSupply: paywall.maxSupply,
     saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
     reserveSeconds: paywall.reserveSeconds,
+    freeUnlockEnabled: paywall.freeUnlockEnabled ?? false,
+    freeUnlockDelaySec: paywall.freeUnlockDelaySec ?? null,
+    freeUnlockAt: paywall.freeUnlockAt ? paywall.freeUnlockAt.toISOString() : null,
     status: paywall.status,
     blockCount: paywall.blockCount,
     purchaseCount: paywall.purchaseCount,
@@ -164,6 +169,8 @@ function toDraftBundlePaywall(
       priceDisplay: option.priceDisplay,
       priceAtomic: option.priceAtomic.toString(),
       payTo: option.payTo,
+      router: option.router ?? null,
+      beneficiary: option.beneficiary ?? null,
       settlementMethod: option.settlementMethod,
       isActive: option.isActive,
       isDefault: option.isDefault,
@@ -211,6 +218,8 @@ function toLockedPaywallOption(
     priceDisplay: option.priceDisplay,
     priceAtomic: option.priceAtomic.toString(),
     payTo: option.payTo,
+    router: option.router ?? null,
+    beneficiary: option.beneficiary ?? null,
     settlementMethod: option.settlementMethod,
     isActive: option.isActive,
     isDefault: option.isDefault,
@@ -224,6 +233,7 @@ function toLockedPaywall(
     id: paywall.id,
     postId: paywall.postId,
     key: paywall.key,
+    scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
     title: paywall.title,
     description: paywall.description,
     preview: paywall.preview as PostPaywallPreview | null,
@@ -232,6 +242,9 @@ function toLockedPaywall(
     maxSupply: paywall.maxSupply,
     saleEndsAt: paywall.saleEndsAt ? paywall.saleEndsAt.toISOString() : null,
     reserveSeconds: paywall.reserveSeconds,
+    freeUnlockEnabled: paywall.freeUnlockEnabled ?? false,
+    freeUnlockDelaySec: paywall.freeUnlockDelaySec ?? null,
+    freeUnlockAt: paywall.freeUnlockAt ? paywall.freeUnlockAt.toISOString() : null,
     blockCount: paywall.blockCount,
     purchaseCount: paywall.purchaseCount,
     lastPurchasedAt: paywall.lastPurchasedAt
