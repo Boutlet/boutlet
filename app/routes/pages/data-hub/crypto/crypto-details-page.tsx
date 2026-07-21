@@ -28,7 +28,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
   if (!loaderData?.t) return [];
   const symbol = loaderData.crypto?.symbol;
   const title = symbol
-    ? `${symbol} | ${loaderData.t.meta.title.replace('Crypto | ', '').replace('디지털자산 | ', '').replace('暗号資産 | ', '')}`
+    ? `${symbol} | ${loaderData.t.meta.title.replace('Markets | ', '').replace('시장 | ', '').replace('市場 | ', '')}`
     : loaderData.t.meta.title;
   return mergeMeta({
     t: { ...loaderData.t, meta: { ...loaderData.t.meta, title } },
