@@ -471,7 +471,7 @@ export default function PostEditor({
       {/* 에디터 헤더 — #root 페이지 스크롤 기준 sticky (사이트 헤더 아래) */}
       <div
         className={cn(
-          'z-10 flex items-center justify-between gap-3 border-b bg-background-home px-4 py-3 d:sticky d:top-0 d:border-r d:border-l',
+          'z-10 flex flex-col items-start justify-between gap-2 border-b bg-background-home px-4 py-3 t:flex-row t:items-center t:gap-3 d:sticky d:top-0 d:border-r d:border-l',
         )}
       >
         <div className="flex items-center gap-2.5">
@@ -488,7 +488,7 @@ export default function PostEditor({
                 <LuRefreshCw className="size-3" />
               )}
               {lastSavedAt ? (
-                <p className="hidden t:inline">
+                <p>
                   <span className="mr-1">{t.sideBar.feed.post.draftSaved}</span>
                   <time>{getTimeAgo(lastSavedAt, language)}</time>
                 </p>
@@ -518,7 +518,21 @@ export default function PostEditor({
           )}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* 공개 범위 */}
+          {/* {user && (
+            <Button
+              variant="outline"
+              className="px-2.5 text-[13px] t:px-3.5 t:text-[15px]"
+              onClick={() => {
+                setChannelOpen(true);
+              }}
+              disabled={editMode}
+            >
+              일반
+              <ChevronDownIcon className="size-4 opacity-50" />
+            </Button>
+          )} */}
           {/* 채널 선택 버튼 */}
           {user && !editMode && !channel && (
             <Button

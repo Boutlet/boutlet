@@ -207,7 +207,7 @@ export default function PostPage() {
         )}
       >
         {/* 포스트 해더 */}
-        <div className="relative bottom-[40px] hidden w-full items-center justify-between gap-2 d:flex">
+        <div className="relative bottom-10 hidden w-full items-center justify-between gap-2 d:flex">
           <div className="flex items-center gap-2">
             <Tooltip>
               <TooltipTrigger>
