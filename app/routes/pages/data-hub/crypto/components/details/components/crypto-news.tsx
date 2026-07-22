@@ -22,7 +22,7 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
   const { tab, handleTabChange } = useSideBarStore();
-  const { feedTab, scrollRef, setListScroll } = useFeedStore();
+  const { feedTab, scrollRef, setListScroll, setPost } = useFeedStore();
   const { setNewsDetails } = useCryptoNewsStore();
   const handleClick = (target: News) => {
     if (tab === SideBarTab.FEED && scrollRef.current) {
@@ -30,6 +30,7 @@ export default memo(function CryptoNews({ news }: CryptoNewsProps) {
     } else if (tab !== SideBarTab.FEED) {
       handleTabChange(SideBarTab.FEED);
     }
+    setPost(null);
     setNewsDetails(target);
   };
 

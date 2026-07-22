@@ -1,6 +1,5 @@
 import { data, type LoaderFunctionArgs, redirect } from 'react-router';
 
-import { CRYPTO_NEWS_SLUG } from '~/common/channel';
 import {
   FEED_MAIN_BANNED_CHANNEL_SLUGS,
   FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
@@ -9,11 +8,9 @@ import {
 import { OrderBy } from '~/common/constants';
 import { getHomeUrlLocale } from '~/lib/seo/home-meta';
 import { toSafeJson } from '~/lib/utils';
-import { fetchNews, fetchNewsList } from '~/lib/warehouse/warehouse-news';
 import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 
 import { localize } from '../lib/localization';
-import { parseSearchParams } from '../lib/utils';
 import { findChannelBySlug } from '../services/channels/channel.service';
 import { findChannelsByJoinedMember } from '../services/channels/channels.service';
 import {
@@ -34,10 +31,6 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const { postId, channelSlug, handle, langOrSlug } = params;
   const homeUrlLocale = getHomeUrlLocale(new URL(request.url).pathname);
   const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
-  const { post, news } = parseSearchParams<{
-    post?: string;
-    news?: string;
-  }>(request.url);
   const isRootPath = homeUrlLocale || new URL(request.url).pathname === '/';
   const [userId, { theme }, { sideBar }, { language, setLanguage }] = await Promise.all([
     userIdFromSession(request),
@@ -50,19 +43,17 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const promises = [
     localize(request, 'channel', homeUrlLocale || urlLocale),
     userId ? findChannelsByJoinedMember(userId) : null,
-    postId || post
+    postId
       ? findPostDetails({
-          postId: postId || post,
+          postId,
           userId,
           authorSlug: handle?.replace('@', ''),
           theme,
         })
       : (null as ReturnType<typeof findPostDetails>),
-    news ? fetchNews(news) : (null as ReturnType<typeof fetchNews>),
     channelSlug ? findChannelBySlug(channelSlug, userId) : null,
   ] as const;
-  const [t, joinedChannels, postDetails, newsDetails, channel] =
-    await Promise.all(promises);
+  const [t, joinedChannels, postDetails, channel] = await Promise.all(promises);
 
   if (postId && !postDetails?.post) {
     return redirect('/');
@@ -158,14 +149,6 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
             }
             return null;
           })
-      : null,
-
-    newsDetails: newsDetails || null,
-    newsList: sideBar?.feedChannels?.includes(CRYPTO_NEWS_SLUG)
-      ? fetchNewsList({
-          orderBy: OrderBy.DESC,
-          limit: 40,
-        }).then((result) => toSafeJson(result))
       : null,
 
     notifications: userId
