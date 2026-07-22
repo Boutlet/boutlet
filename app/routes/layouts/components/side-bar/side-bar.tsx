@@ -61,7 +61,7 @@ export default memo(function SideBar({
   isResizing,
   onResize,
 }: Props) {
-  const { t } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const { unreadNotificationsCount } = useNotificationStore();
 
   const { setWritePostOpen, setChannelOpen, setBookmarkOpen } = useSideBarStore();
@@ -227,26 +227,28 @@ export default memo(function SideBar({
                 </Tooltip>
 
                 {/* 북마크 시트 열기 */}
-                <Tooltip>
-                  <TooltipTrigger
-                    render={(props) => (
-                      <Button
-                        {...props}
-                        variant="ghost"
-                        onClick={handleBookmarkSheetOpen}
-                        className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
-                      >
-                        <FillBookmark isFilled={false} className="size-5" />
-                      </Button>
-                    )}
-                  />
-                  <TooltipContent
-                    side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
-                    className="text-sm font-medium"
-                  >
-                    {t.sideBar.tools.bookmarks}
-                  </TooltipContent>
-                </Tooltip>
+                {user && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={(props) => (
+                        <Button
+                          {...props}
+                          variant="ghost"
+                          onClick={handleBookmarkSheetOpen}
+                          className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
+                        >
+                          <FillBookmark isFilled={false} className="size-5" />
+                        </Button>
+                      )}
+                    />
+                    <TooltipContent
+                      side={position === SideBarPosition.RIGHT ? 'left' : 'right'}
+                      className="text-sm font-medium"
+                    >
+                      {t.sideBar.tools.bookmarks}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
 
                 {/* 채널 추가 */}
                 <Tooltip>

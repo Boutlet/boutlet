@@ -72,7 +72,7 @@ export default function SideMenuAccordion({ className }: Props) {
                   className="px-6 text-sm"
                   onClick={() => setLoginOpen(true)}
                 >
-                  {t.header.login.login}
+                  {t.header.login.loginShort}
                 </Button>
               </div>
             )}

@@ -127,7 +127,7 @@ export default function NotificationsPage() {
               className="text-sm"
               onClick={() => setLoginOpen(true)}
             >
-              {t.header.login.login}
+              {t.header.login.loginShort}
             </Button>
           </div>
         )}

@@ -274,7 +274,7 @@ export default function BookmarksPage() {
                 className="text-sm"
                 onClick={() => setLoginOpen(true)}
               >
-                {t.header.login.login}
+                {t.header.login.loginShort}
               </Button>
             </div>
           )}

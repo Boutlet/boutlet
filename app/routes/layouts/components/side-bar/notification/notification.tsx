@@ -124,7 +124,7 @@ export default function Notification({ scrollAreaClassName }: Props) {
                 className="text-sm"
                 onClick={() => setLoginOpen(true)}
               >
-                {t.header.login.login}
+                {t.header.login.loginShort}
               </Button>
             </div>
           )}
