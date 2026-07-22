@@ -30,7 +30,7 @@ export default function CryptoTicker({ crypto, onClick, className }: Props) {
   const isStablecoin = crypto.types?.includes('stable') ? true : false;
 
   return (
-    <Link to={{ pathname: `/data-hub/crypto/${crypto.symbol}` }}>
+    <Link to={{ pathname: `/markets/crypto/${crypto.symbol}` }}>
       <Button
         variant="outline"
         onClick={onClick}

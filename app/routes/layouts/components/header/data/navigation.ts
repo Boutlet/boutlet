@@ -14,7 +14,7 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
   },
   {
     name: 'markets',
-    to: '/data-hub/crypto',
+    to: '/markets/crypto',
     query: { orderBy: 'volume' },
   },
   {

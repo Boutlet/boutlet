@@ -141,6 +141,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
   const showFeedBar = useMemo(() => {
     return (
       location.pathname.startsWith('/data-hub/') ||
+      location.pathname.startsWith('/markets/') ||
       location.pathname.startsWith('/blockchains/')
     );
   }, [location.pathname]);

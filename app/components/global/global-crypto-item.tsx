@@ -29,7 +29,7 @@ export default function GlobalCryptoItem({ crypto, onClick, className }: Props) 
         : crypto.nameI18n?.ja || crypto.name || 'Unknown';
 
   return (
-    <Link to={{ pathname: `/data-hub/crypto/${crypto.symbol}` }}>
+    <Link to={{ pathname: `/markets/crypto/${crypto.symbol}` }}>
       <Button
         variant="outline"
         onClick={onClick}

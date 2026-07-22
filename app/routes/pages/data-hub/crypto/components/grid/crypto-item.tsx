@@ -210,7 +210,7 @@ const CryptoItemContent = memo(function CryptoItemContent({
         : crypto.nameI18n?.ja || crypto.name || 'Unknown';
 
   return (
-    <Link to={{ pathname: `/data-hub/crypto/${crypto.symbol}` }} onClick={onNavigate}>
+    <Link to={{ pathname: `/markets/crypto/${crypto.symbol}` }} onClick={onNavigate}>
       <Button
         variant="outline"
         className={cn(

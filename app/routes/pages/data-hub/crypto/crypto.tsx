@@ -69,9 +69,9 @@ export const shouldRevalidate = ({
 }: ShouldRevalidateFunctionArgs) => {
   // 상세(/crypto/:symbol) ↔ 목록 이동 시에는 목록 필터가 바뀐 게 아니므로 재검증 생략
   const isCryptoList = (pathname: string) =>
-    pathname === '/data-hub/crypto' || pathname === '/data-hub/crypto/';
+    pathname === '/markets/crypto' || pathname === '/markets/crypto/';
   const isCryptoDetails = (pathname: string) =>
-    /^\/data-hub\/crypto\/[^/]+$/.test(pathname);
+    /^\/markets\/crypto\/[^/]+$/.test(pathname);
   if (
     (isCryptoDetails(currentUrl.pathname) && isCryptoList(nextUrl.pathname)) ||
     (isCryptoList(currentUrl.pathname) && isCryptoDetails(nextUrl.pathname))

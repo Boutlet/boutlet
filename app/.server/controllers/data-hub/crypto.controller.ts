@@ -23,12 +23,12 @@ export const cryptoPageLoader = async ({ request }: LoaderFunctionArgs) => {
   const t = await localize(request, 'crypto');
   const { orderBy, keyword, networks, group, symbol } =
     validateSearchParams<CryptoLoader>(request, cryptoLoaderSchema);
-  // 구 ?symbol= 딥링크 → /data-hub/crypto/:symbol
+  // 구 ?symbol= 딥링크 → /markets/crypto/:symbol
   if (symbol) {
-    return redirect(`/data-hub/crypto/${encodeURIComponent(symbol)}`);
+    return redirect(`/markets/crypto/${encodeURIComponent(symbol)}`);
   }
   if (!orderBy) {
-    return redirect('/data-hub/crypto?orderBy=volume');
+    return redirect('/markets/crypto?orderBy=volume');
   }
   const crypto = cryptoWithBookmarks({
     request,
@@ -60,14 +60,14 @@ export const cryptoDetailsPageLoader = async ({
   const t = await localize(request, 'crypto');
   const symbol = params.symbol;
   if (!symbol) {
-    return redirect('/data-hub/crypto?orderBy=volume');
+    return redirect('/markets/crypto?orderBy=volume');
   }
   const [crypto, availableResearchAssets] = await Promise.all([
     fetchCrypto(symbol),
     availableCryptoResearchAssets(),
   ]);
   if (!crypto) {
-    return redirect('/data-hub/crypto?orderBy=volume');
+    return redirect('/markets/crypto?orderBy=volume');
   }
   const tickers = fetchTickersList({
     exchanges: EXCHANGES,
