@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import {
   type MetaFunction,
   type ShouldRevalidateFunctionArgs,
@@ -10,7 +10,9 @@ import { Network } from '~/common/network';
 import useQueries from '~/hooks/use-queries';
 import { useRecentSearches } from '~/hooks/use-recent-search';
 import { mergeMeta } from '~/lib/meta';
+import { scrollToInstantNoRaf } from '~/lib/scroll';
 import { shouldRevalidateBySearchParams } from '~/lib/utils';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import BitcoinSection from './components/bitcoin-section';
 import EvmSection from './components/evm-section';
@@ -43,6 +45,12 @@ export default function ExplorerPage() {
     bitcoinDifficulty: promiseBitcoinDifficulty,
     ethereumApr: promiseEthereumApr,
   } = useLoaderData<typeof loader>();
+
+  // 이전 페이지의 root scrollTop을 인계받지 않도록 첫 paint 전에 초기화한다.
+  useLayoutEffect(() => {
+    const rootEl = useRootScrollStore.getState().getRootEl();
+    if (rootEl) scrollToInstantNoRaf(rootEl, 0);
+  }, []);
 
   const {
     bitcoinBlocks,
@@ -98,7 +106,7 @@ export default function ExplorerPage() {
   return (
     <div className="relative pb-30">
       <div className="flex w-full items-center justify-center px-4 pt-10 md:pt-12 @lg:px-6">
-        <div className="w-full max-w-[700px]">
+        <div className="w-full max-w-175">
           <ExplorerSearch searches={searches} onSubmit={handleSubmitSearch} />
         </div>
       </div>
@@ -140,7 +148,7 @@ export default function ExplorerPage() {
         </div>
       ) : (
         <div className="mt-6 flex w-full items-center justify-center px-4 md:mt-8 @lg:px-6">
-          <div className="w-full max-w-[700px]">
+          <div className="w-full max-w-175">
             <SearchResults searches={searches} />
           </div>
         </div>

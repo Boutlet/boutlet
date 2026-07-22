@@ -23,7 +23,11 @@ import { useCryptoTickersStore } from '~/hooks/use-tickers/stores/use-crypto-tic
 import useCryptoTickers from '~/hooks/use-tickers/use-crypto-tickers';
 import { cryptoListApi } from '~/lib/api/data-hub/crypto/crypto.api';
 import { mergeMeta } from '~/lib/meta';
-import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
+import {
+  restoreScrollWithRetry,
+  scrollToInstant,
+  scrollToInstantNoRaf,
+} from '~/lib/scroll';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 import {
@@ -52,8 +56,7 @@ import { normalizeCryptoListQueriesKey } from './utils/parse-crypto-queries-key'
 import { sortAssetStats } from './utils/utils';
 
 function wantsListRestore() {
-  const listStore = useCryptoListStore.getState();
-  return listStore.shouldRestoreListScroll || listStore.getListScroll() > 0;
+  return useCryptoListStore.getState().shouldRestoreListScroll;
 }
 
 function readRestoreCache(queriesKey: CryptoListQueriesKey) {
@@ -138,13 +141,29 @@ export default function CryptoPage() {
   const shouldRestoreListScroll = useCryptoListStore((s) => s.shouldRestoreListScroll);
   const pendingScrollRestoreRef = useRef<number | null>(null);
 
-  // 마운트 시 저장된 scrollTop 캡처 (Strict Mode remount·flag consume 이후에도 getListScroll 유지)
+  // 복원할 캐시가 있을 때만 저장된 scrollTop을 사용한다.
+  // 일반 진입은 이전 페이지의 root scrollTop을 인계받지 않도록 즉시 0으로 초기화한다.
   useLayoutEffect(() => {
     if (pendingScrollRestoreRef.current != null) return;
-    if (!wantsListRestore()) return;
-    const top = useCryptoListStore.getState().getListScroll();
-    if (top > 0) pendingScrollRestoreRef.current = top;
-  }, []);
+    const listStore = useCryptoListStore.getState();
+    const rootEl = useRootScrollStore.getState().getRootEl();
+
+    if (bootstrap.fromCache) {
+      const top = listStore.getListScroll();
+      if (top > 0) {
+        pendingScrollRestoreRef.current = top;
+        return;
+      }
+
+      if (rootEl) scrollToInstantNoRaf(rootEl, 0);
+      listStore.consumeRestoreListScroll();
+      return;
+    }
+
+    if (rootEl) scrollToInstantNoRaf(rootEl, 0);
+    listStore.clearListScroll();
+    listStore.consumeRestoreListScroll();
+  }, [bootstrap.fromCache]);
 
   const listStateRef = useRef({
     bookmarkCryptoList,
