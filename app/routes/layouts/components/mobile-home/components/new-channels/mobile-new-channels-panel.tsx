@@ -3,7 +3,6 @@ import { startTransition } from 'react';
 import type { ChannelData } from '~/common/types/data.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
@@ -37,14 +36,8 @@ function NewChannelItem({ channel }: { channel: ChannelData }) {
   const [language] = useLanguage();
   const { tab, handleTabChange } = useSideBarStore();
   const { feedChannels, addFeedChannel, feedTab, setFeedTab, setPost } = useFeedStore();
-  const [, setQueries] = useQueries<{ post?: string }>();
 
   const dismissPostDetail = () => {
-    setQueries((params) => {
-      params.delete('post');
-      params.delete('news');
-      return params;
-    });
     setPost(null);
   };
 

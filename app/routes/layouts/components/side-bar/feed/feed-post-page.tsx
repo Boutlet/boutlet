@@ -4,7 +4,6 @@ import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -44,13 +43,7 @@ export default function FeedPostPage({
   const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const { setPost } = useFeedStore();
-  const [, setQueries] = useQueries<{ post?: string }>();
   const handleBack = () => {
-    setQueries((params) => {
-      params.delete('post');
-      params.delete('news');
-      return params;
-    });
     setPost(null);
   };
 

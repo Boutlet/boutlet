@@ -2,7 +2,6 @@ import { IoArrowBackOutline } from 'react-icons/io5';
 
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useCryptoNewsStore } from '~/stores/use-crypto-news-store';
 
@@ -18,13 +17,7 @@ interface Props {
 export default function FeedNewsPage({ scrollRef, scrolled, className }: Props) {
   const { t } = useRootLoaderData();
   const { newsDetails, setNewsDetails } = useCryptoNewsStore();
-  const [, setQueries] = useQueries<{ news?: string }>();
   const handleBack = () => {
-    setQueries((params) => {
-      params.delete('post');
-      params.delete('news');
-      return params;
-    });
     setNewsDetails(null);
   };
 

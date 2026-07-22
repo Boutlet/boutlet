@@ -13,7 +13,6 @@ import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
 import ProfileFill from '~/components/svg/profile-fill.svg?react';
 import { useLanguage } from '~/hooks/use-language';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -46,7 +45,6 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
   const location = useLocation();
   const navigationType = useNavigationType();
   const { post, setPost } = useFeedStore();
-  const [, setQueries] = useQueries<{ post?: string }>();
   const [barVisible, setBarVisible] = useState(true);
   const lastScrollTopRef = useRef(0);
   const rootEl = useRootScrollStore((s) => s.rootEl);
@@ -86,10 +84,6 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
     if (navigationType === 'POP') {
       if (tab === SideBarTab.FEED && post) {
         setPost(null);
-        setQueries((params) => {
-          params.delete('post');
-          return params;
-        });
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
