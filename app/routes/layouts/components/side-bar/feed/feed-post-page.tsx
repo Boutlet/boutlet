@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { IoArrowBackOutline } from 'react-icons/io5';
 
 import { CRYPTO_RESEARCH_SLUG } from '~/common/config';
-import type { ChannelData, SafePost } from '~/common/types/data.types';
+import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import { useLanguage } from '~/hooks/use-language';
@@ -65,7 +65,7 @@ export default function FeedPostPage({
     : null;
 
   const { feedChannels, addFeedChannel, feedTab, setFeedTab } = useFeedStore();
-  const handleClickChannel = (channel: ChannelData) => {
+  const handleClickChannel = (channel: ChannelPreview) => {
     if (!feedChannels.some((c) => c.slug === channel.slug)) {
       addFeedChannel(channel);
     }
