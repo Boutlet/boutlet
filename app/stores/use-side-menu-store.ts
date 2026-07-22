@@ -40,10 +40,6 @@ interface SideMenuStore {
   loginOpen: boolean;
   setLoginOpen: (value: boolean) => void;
 
-  // 포스트 에디터 다이얼로그
-  writePostOpen: boolean;
-  setWritePostOpen: (value: boolean) => void;
-
   // 채널 다이얼로그
   channelOpen: boolean;
   setChannelOpen: (value: boolean) => void;
@@ -111,10 +107,6 @@ export const useSideMenuStore = create<SideMenuStore>((set, get) => ({
   // 로그인 다이얼로그
   loginOpen: false,
   setLoginOpen: (value) => set({ loginOpen: value }),
-
-  // 포스트 에디터 다이얼로그
-  writePostOpen: false,
-  setWritePostOpen: (value) => set({ writePostOpen: value }),
 
   // 채널 다이얼로그
   channelOpen: false,

@@ -1,13 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { type LoaderFunctionArgs, Outlet } from 'react-router';
 
 import { defaultLoader } from '~/.server/controllers/default.controller';
 import { MAX_PANEL_WIDTH, MIN_PANEL_WIDTH } from '~/common/config';
-import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import useFeedSideBar from '~/hooks/use-feed/use-feed-side-bar';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useNotifications from '~/hooks/use-notifications/use-notifications';
-import useQueries from '~/hooks/use-queries';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
@@ -15,17 +12,13 @@ import useStream from '~/hooks/use-stream/use-stream';
 import { buildDefaultJsonLd } from '~/lib/seo/json-ld';
 import { cn } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
-import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
-import { useSideMenuStore } from '~/stores/use-side-menu-store';
+import { SideBarPosition } from '~/stores/use-side-bar-store';
 
 import ChannelDialog from './components/channel/channel-dialog';
 import Header from './components/header/header';
 import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
-import PostEditor from './components/post/editor/post-editor';
-import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import MobileBar from './components/side-bar/mobile-bar';
 import SideBar from './components/side-bar/side-bar';
-import { usePostDraft } from './hooks/use-post-draft';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return defaultLoader(args);
@@ -38,11 +31,8 @@ export default function DefaultLayout() {
     width: storedWidth,
     position,
     toggleTabChange,
-    // handleTabChange,
     handlePositionChange,
     handleWidthChange,
-    writePostOpen,
-    setWritePostOpen,
     channelOpen,
     setChannelOpen,
     bookmarkOpen,
@@ -63,35 +53,7 @@ export default function DefaultLayout() {
 
   useStream();
   useNotifications();
-  const feedStore = useFeedSideBar();
-  const postDraft = usePostDraft();
-  const [_, setQueries] = useQueries<{ post?: string }>();
   const isDesktop = useDesktopQuery();
-
-  // 포스트 작성 에디터 초기값 초안으로 적용
-  const writeEditorInitialValue = useMemo(() => {
-    if (postDraft.draft) {
-      return {
-        postId: postDraft.draft.id,
-        updatedAt: postDraft.draft.updatedAt,
-        structure: (postDraft.draft.document?.structure as PostDocumentV1) || null,
-        filesById: postDraft.filesById,
-        linkPreviewsById: postDraft.linkPreviewsById,
-        paywallsByKey: postDraft.paywallsByKey,
-        attachments: postDraft.attachments,
-      };
-    }
-    return null;
-  }, [postDraft]);
-
-  // sideMenu와 on/off 동기화
-  const { setWritePostOpen: setWritePostOpenSideMenu } = useSideMenuStore();
-  useEffect(() => {
-    if (!writePostOpen) {
-      setWritePostOpenSideMenu(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writePostOpen]);
 
   const jsonLd = buildDefaultJsonLd();
 
@@ -136,49 +98,6 @@ export default function DefaultLayout() {
             onResize={handleMouseDown}
           />
         )}
-
-        {/* 포스트 !작성! 다이얼로그 */}
-        <PostEditorDialog
-          open={writePostOpen}
-          onOpenChange={setWritePostOpen}
-          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
-        >
-          <PostEditor
-            className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            initialValue={writeEditorInitialValue}
-            autoSave
-            onSaved={(data) => {
-              postDraft.setDraft(data.draft);
-              postDraft.setFilesById(data.filesById);
-              postDraft.setLinkPreviewsById(data.linkPreviewsById ?? {});
-              postDraft.setPaywallsByKey(data.paywallsByKey);
-              postDraft.setAttachments(data.attachments);
-            }}
-            onDelete={() => {
-              postDraft.setDraft(null);
-              postDraft.setFilesById({});
-              postDraft.setLinkPreviewsById({});
-              postDraft.setPaywallsByKey({});
-              postDraft.setAttachments([]);
-            }}
-            onPublish={(postId) => {
-              postDraft.setDraft(null);
-              postDraft.setFilesById({});
-              postDraft.setLinkPreviewsById({});
-              postDraft.setPaywallsByKey({});
-              postDraft.setAttachments([]);
-              setWritePostOpen(false);
-              if (tab !== SideBarTab.FEED || feedStore.post) {
-                setQueries(() => {
-                  const params = new URLSearchParams(window.location.search);
-                  params.set('post', postId);
-                  return params;
-                });
-              }
-            }}
-            onClose={() => setWritePostOpen(false)}
-          />
-        </PostEditorDialog>
 
         {/* 채널 다이얼로그 */}
         <ChannelDialog open={channelOpen} onOpenChange={setChannelOpen} />

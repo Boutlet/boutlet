@@ -15,7 +15,7 @@ import { channelUpdate } from '~/lib/api/channels/channel.api';
 import { cn } from '~/lib/utils';
 import { useChannelAvatarUpload } from '~/routes/layouts/components/channel/hooks/use-channel-avatar-upload';
 import EditAvatarDialog from '~/routes/layouts/components/header/components/user-form/edit-avatar-dialog';
-import { useImageUpload } from '~/routes/layouts/components/post/editor/hooks/use-image-upload';
+import { useImageUpload } from '~/routes/pages/compose/editor/hooks/use-image-upload';
 
 import useChannelSettingsLoaderData from '../../hooks/use-channel-settings-loader-data';
 import ChannelSettingsInfoMore from './channel-settings-info-more';

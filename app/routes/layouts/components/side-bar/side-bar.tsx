@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { memo } from 'react';
 import { TfiShiftLeftAlt, TfiShiftRightAlt } from 'react-icons/tfi';
+import { useNavigate } from 'react-router';
 
 import FillBookmark from '~/components/motion/icons/fill-bookmark';
 import AddSquare from '~/components/svg/add-square.svg?react';
@@ -36,6 +37,7 @@ import {
   SideBarTab,
   useSideBarStore,
 } from '~/stores/use-side-bar-store';
+import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 import UserPostsSheet from '../me/user-posts/user-posts-sheet';
 import JoinedChannels from './components/joined-channels';
@@ -62,12 +64,21 @@ export default memo(function SideBar({
   onResize,
 }: Props) {
   const { t, user } = useRootLoaderData();
+  const navigate = useNavigate();
   const { unreadNotificationsCount } = useNotificationStore();
 
-  const { setWritePostOpen, setChannelOpen, setBookmarkOpen } = useSideBarStore();
+  const { setLoginOpen, setChannelOpen, setBookmarkOpen, handleTabChange } =
+    useSideBarStore();
+  const { setLoginOpen: setLoginOpenMenu } = useSideMenuStore();
 
-  const handleNoteDialogOpen = () => {
-    setWritePostOpen(true);
+  const handleWritePost = () => {
+    if (!user) {
+      setLoginOpen(true);
+      setLoginOpenMenu(true);
+      return;
+    }
+    navigate('/compose');
+    handleTabChange(null);
   };
   const handleChannelDialogOpen = () => {
     setChannelOpen(true);
@@ -211,7 +222,7 @@ export default memo(function SideBar({
                       <Button
                         {...props}
                         variant="ghost"
-                        onClick={handleNoteDialogOpen}
+                        onClick={handleWritePost}
                         className="size-10 gap-1.75 text-sm tracking-tight text-accent-foreground/80 hover:text-accent-foreground"
                       >
                         <PenPost className="size-5.5" />

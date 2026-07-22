@@ -1,7 +1,6 @@
 import type { LinkPreviewBlock } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
-
-import { LinkPreviewCard } from '../../editor/components/link-preview/link-preview-card';
+import { LinkPreviewCard } from '~/routes/pages/compose/editor/components/link-preview/link-preview-card';
 
 export function PostLinkPreviewBlock({
   block,
