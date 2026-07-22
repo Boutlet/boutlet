@@ -31,7 +31,7 @@ export default function ChannelDialog({
           e.stopPropagation();
         }}
         className={cn(
-          'max-h-[calc(100dvh-2rem)] min-h-[calc(100dvh-2rem)] max-w-[820px]! min-w-full overflow-hidden px-0 pt-6! pb-4! t:max-h-[calc(100vh-3rem)]! t:min-h-200! t:min-w-200 t:pt-8! t:pb-4!',
+          'max-h-[calc(100dvh-2rem)] min-h-[calc(100dvh-2rem)] max-w-205! min-w-full overflow-hidden px-0 pt-6! pb-4! t:max-h-[calc(100vh-3rem)]! t:min-h-200! t:min-w-200 t:pt-8! t:pb-4!',
           className,
         )}
       >

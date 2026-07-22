@@ -40,7 +40,7 @@ export default function MenuDrawer() {
             render={(props) => (
               <Link {...props} to={{ pathname: '/' }}>
                 <p className="m-0 mx-6 border-b py-4 text-base font-medium">
-                  {t.navigation.home}
+                  {t.navigation.mobileRoot}
                 </p>
               </Link>
             )}

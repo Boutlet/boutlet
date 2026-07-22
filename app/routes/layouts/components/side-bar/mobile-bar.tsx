@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { memo, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigationType } from 'react-router';
+import { useLocation, useNavigationType, useRouteLoaderData } from 'react-router';
 
 import { Language } from '~/common/config';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
@@ -27,49 +27,6 @@ import MobileBarLayout from './components/motion/mobile-bar-layout';
 import Notification from './notification/notification';
 import MobileProfile from './profile/mobile-profile';
 
-const HOME_WIDTH = {
-  members: {
-    [Language.EN]: 94,
-    [Language.KO]: 102,
-    [Language.JA]: 96,
-  },
-  settings: {
-    [Language.EN]: 94,
-    [Language.KO]: 102,
-    [Language.JA]: 96,
-  },
-  crypto: {
-    [Language.EN]: 90,
-    [Language.KO]: 94,
-    [Language.JA]: 94,
-  },
-  erc8004: {
-    [Language.EN]: 94,
-    [Language.KO]: 102,
-    [Language.JA]: 96,
-  },
-  collections: {
-    [Language.EN]: 102,
-    [Language.KO]: 86,
-    [Language.JA]: 102,
-  },
-  collectibles: {
-    [Language.EN]: 98,
-    [Language.KO]: 80,
-    [Language.JA]: 102,
-  },
-  explorer: {
-    [Language.EN]: 90,
-    [Language.KO]: 80,
-    [Language.JA]: 102,
-  },
-  default: {
-    [Language.EN]: 90,
-    [Language.KO]: 80,
-    [Language.JA]: 90,
-  },
-};
-
 const MOBILE_BAR_SLIDE_EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
 const SCROLL_THRESHOLD = 4;
 
@@ -80,6 +37,7 @@ interface Props {
 
 export default memo(function MobileBar({ tab, onTabChange }: Props) {
   const { t, pageName } = useRootLoaderData();
+  const { channel } = useRouteLoaderData('routes/pages/channels/channel-posts');
   const [language] = useLanguage();
 
   // 뒤로가기시 포스트 닫기
@@ -178,8 +136,13 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
         >
           <MobileBarTab
             active={tab === null}
-            activeWidth={HOME_WIDTH[pageName]?.[language] ?? HOME_WIDTH.default[language]}
-            name={t.navigation[pageName] || pageName || t.navigation.mobileRoot}
+            name={
+              channel?.i18n?.name?.[language] ||
+              channel?.name ||
+              t.navigation[pageName] ||
+              pageName ||
+              t.navigation.mobileRoot
+            }
             onClick={() => onTabChange(null)}
           >
             {tab === null ? (
