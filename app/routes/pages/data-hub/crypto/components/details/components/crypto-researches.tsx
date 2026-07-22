@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { useNavigate } from 'react-router';
 
 import type { Language } from '~/common/config';
 import type { SafePost } from '~/common/types/data.types';
@@ -7,9 +8,9 @@ import { Button } from '~/components/ui/button';
 import { DragScroll } from '~/components/ui/drag-scroll';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useLanguage } from '~/hooks/use-language';
-import useQueries from '~/hooks/use-queries';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import { getTimeAgo } from '~/lib/date';
-import { cn } from '~/lib/utils';
+import { cn, getPostPath } from '~/lib/utils';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
@@ -27,10 +28,7 @@ interface CryptoResearchesProps {
 export default memo(function CryptoResearches({ posts }: CryptoResearchesProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
-  const [_, setQueries] = useQueries<{
-    feed?: string;
-  }>();
-  const { tab } = useSideBarStore();
+  const { tab, handleTabChange } = useSideBarStore();
   const {
     feedTab,
     scrollRef,
@@ -41,15 +39,19 @@ export default memo(function CryptoResearches({ posts }: CryptoResearchesProps) 
     paywallsByPostId,
     lockedPaywallsByPostId,
   } = useFeedStore();
+
+  const isDesktop = useDesktopQuery();
+  const navigate = useNavigate();
   const handleClick = (target: SafePost) => {
+    if (!isDesktop) {
+      navigate(getPostPath(target));
+      return;
+    }
     if (tab === SideBarTab.FEED && scrollRef.current) {
       setListScroll(feedTab, scrollRef.current.scrollTop);
+    } else if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED);
     }
-    setQueries((params) => {
-      params.delete('news');
-      params.set('post', target.id);
-      return params;
-    });
     setPost(target);
     addPaywallsByKey(paywallsByPostId[target.id] || {});
     addLockedPaywallsByKey(lockedPaywallsByPostId[target.id] || {});

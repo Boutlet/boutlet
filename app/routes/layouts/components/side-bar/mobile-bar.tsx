@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import { Language } from '~/common/config';
@@ -8,8 +8,6 @@ import Bell from '~/components/svg/bell.svg?react';
 import BellFill from '~/components/svg/bell-fill.svg?react';
 import ChannelsSolid from '~/components/svg/channels-solid.svg?react';
 import ChannelsSolidFill from '~/components/svg/channels-solid-fill.svg?react';
-import Message from '~/components/svg/feed.svg?react';
-import MessageFill from '~/components/svg/feed-fill.svg?react';
 import Home from '~/components/svg/home.svg?react';
 import HomeFill from '~/components/svg/home-fill.svg?react';
 import Profile from '~/components/svg/profile.svg?react';
@@ -26,7 +24,6 @@ import UserPostsSheet from '../me/user-posts/user-posts-sheet';
 import Channels from './channels/channels';
 import MobileBarTab from './components/motion/mobile-bar-button';
 import MobileBarLayout from './components/motion/mobile-bar-layout';
-import Feed from './feed/feed';
 import Notification from './notification/notification';
 import MobileProfile from './profile/mobile-profile';
 
@@ -43,7 +40,7 @@ const HOME_WIDTH = {
   },
   crypto: {
     [Language.EN]: 90,
-    [Language.KO]: 98,
+    [Language.KO]: 94,
     [Language.JA]: 94,
   },
   erc8004: {
@@ -138,20 +135,6 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key, navigationType]);
 
-  const showFeedBar = useMemo(() => {
-    return (
-      location.pathname.startsWith('/data-hub/') ||
-      location.pathname.startsWith('/markets/') ||
-      location.pathname.startsWith('/blockchains/')
-    );
-  }, [location.pathname]);
-
-  useLayoutEffect(() => {
-    if (!showFeedBar && tab === SideBarTab.FEED) {
-      onTabChange(null);
-    }
-  }, [showFeedBar, tab, onTabChange]);
-
   return (
     <div
       className={cn(
@@ -182,8 +165,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
             filterDuration={0.15}
             moveDuration={0.15}
           >
-            {showFeedBar && tab === SideBarTab.FEED && <Feed />}
-            {!showFeedBar && tab === SideBarTab.CHANNELS && <Channels />}
+            {tab === SideBarTab.CHANNELS && <Channels />}
             {tab === SideBarTab.ALERT && (
               <Notification scrollAreaClassName="h-[calc(100dvh-48px)]" />
             )}
@@ -197,7 +179,7 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
           <MobileBarTab
             active={tab === null}
             activeWidth={HOME_WIDTH[pageName]?.[language] ?? HOME_WIDTH.default[language]}
-            name={t.navigation[pageName] || t.navigation.mobileRoot}
+            name={t.navigation[pageName] || pageName || t.navigation.mobileRoot}
             onClick={() => onTabChange(null)}
           >
             {tab === null ? (
@@ -206,34 +188,18 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
               <Home className="h-6 w-6 p-px" />
             )}
           </MobileBarTab>
-          {!showFeedBar && (
-            <MobileBarTab
-              active={tab === SideBarTab.CHANNELS}
-              activeWidth={language === 'en' ? 92 : language === 'ko' ? 76 : 92}
-              name={t.sideBar.channels.tooltip}
-              onClick={() => onTabChange(SideBarTab.CHANNELS)}
-            >
-              {tab === SideBarTab.CHANNELS ? (
-                <ChannelsSolidFill className="h-6 w-6 p-px" />
-              ) : (
-                <ChannelsSolid className="h-6 w-6 p-px" />
-              )}
-            </MobileBarTab>
-          )}
-          {showFeedBar && (
-            <MobileBarTab
-              active={tab === SideBarTab.FEED}
-              activeWidth={language === 'en' ? 84 : language === 'ko' ? 76 : 84}
-              name={t.sideBar.feed.tooltip}
-              onClick={() => onTabChange(SideBarTab.FEED)}
-            >
-              {tab === SideBarTab.FEED ? (
-                <MessageFill className="h-6 w-6 p-px" />
-              ) : (
-                <Message className="h-6 w-6 p-px" />
-              )}
-            </MobileBarTab>
-          )}
+          <MobileBarTab
+            active={tab === SideBarTab.CHANNELS}
+            activeWidth={language === 'en' ? 92 : language === 'ko' ? 76 : 92}
+            name={t.sideBar.channels.tooltip}
+            onClick={() => onTabChange(SideBarTab.CHANNELS)}
+          >
+            {tab === SideBarTab.CHANNELS ? (
+              <ChannelsSolidFill className="h-6 w-6 p-px" />
+            ) : (
+              <ChannelsSolid className="h-6 w-6 p-px" />
+            )}
+          </MobileBarTab>
           <MobileBarTab
             active={tab === SideBarTab.ALERT}
             activeWidth={language === 'en' ? 104 : language === 'ko' ? 78 : 88}

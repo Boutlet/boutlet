@@ -1,7 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useMemo } from 'react';
-import { flushSync } from 'react-dom';
+import { useNavigate } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -11,15 +11,16 @@ import TrendingDown from '~/components/svg/trending-down.svg?react';
 import TrendingUp from '~/components/svg/trending-up.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { useLanguage } from '~/hooks/use-language';
-import useQueries from '~/hooks/use-queries';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
-import { cn } from '~/lib/utils';
+import { cn, getPostPath } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type { PostDocumentI18nByBlockId } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { resolveLocalizedPostTitle } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 import { CryptoMarketImpact } from '~/routes/pages/data-hub/crypto/data/crypto-research-categories';
 import { useFeedStore } from '~/stores/use-feed-store';
+import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
 import type { PostCluster } from '../chart';
 
@@ -31,22 +32,33 @@ interface Props {
 
 export default function PostAvatarPreview({ cluster, close, className }: Props) {
   const [language] = useLanguage();
-  const store = useFeedStore();
-  const [_, setQueries] = useQueries<{
-    feed?: string;
-  }>();
+  const { tab, handleTabChange } = useSideBarStore();
+  const {
+    feedTab,
+    scrollRef,
+    setListScroll,
+    setPost,
+    addPaywallsByKey,
+    addLockedPaywallsByKey,
+    paywallsByPostId,
+    lockedPaywallsByPostId,
+  } = useFeedStore();
 
-  const handleClick = (post: SafePost) => {
-    flushSync(() => {
-      if (store.scrollRef.current) {
-        store.setListScroll(store.feedTab, store.scrollRef.current.scrollTop);
-      }
-      setQueries((params) => {
-        params.delete('news');
-        params.set('post', post.id);
-        return params;
-      });
-    });
+  const isDesktop = useDesktopQuery();
+  const navigate = useNavigate();
+  const handleClick = (target: SafePost) => {
+    if (!isDesktop) {
+      navigate(getPostPath(target));
+      return;
+    }
+    if (tab === SideBarTab.FEED && scrollRef.current) {
+      setListScroll(feedTab, scrollRef.current.scrollTop);
+    } else if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED);
+    }
+    setPost(target);
+    addPaywallsByKey(paywallsByPostId[target.id] || {});
+    addLockedPaywallsByKey(lockedPaywallsByPostId[target.id] || {});
     close();
   };
 
