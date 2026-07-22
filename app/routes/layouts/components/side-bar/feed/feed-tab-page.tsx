@@ -8,7 +8,6 @@ import { FEED, useFeedStore } from '~/stores/use-feed-store';
 
 import FeedChannelSheet from './components/feed-channel-sheet/feed-channel-sheet';
 import FeedHeader from './components/feed-header';
-import FeedNews from './components/feed-news/feed-news';
 import FeedPosts from './components/feed-posts/feed-posts';
 import FeedTabList from './components/feed-tab/feed-tab-list';
 
@@ -118,11 +117,7 @@ export default function FeedTabPage({ scrollRef, scrolled }: Props) {
         filterDuration={0.2}
         opacityDuration={0.14}
       >
-        {feedTab === CRYPTO_NEWS_SLUG ? (
-          <FeedNews scrollRef={scrollRef} />
-        ) : (
-          <FeedPosts scrollRef={scrollRef} />
-        )}
+        <FeedPosts scrollRef={scrollRef} />
       </SmoothFadeIn>
     </Tabs>
   );

@@ -1,7 +1,5 @@
-import { useEffect } from 'react';
 import { IoArrowBackOutline } from 'react-icons/io5';
 
-import { CRYPTO_RESEARCH_SLUG } from '~/common/config';
 import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
@@ -74,13 +72,6 @@ export default function FeedPostPage({
     }
     handleBack();
   };
-
-  useEffect(() => {
-    if (post?.channel?.slug === CRYPTO_RESEARCH_SLUG) {
-      addFeedChannel(post.channel, true, true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [post?.channel?.slug]);
 
   return (
     <div className={className}>
