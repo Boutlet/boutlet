@@ -37,7 +37,9 @@ interface Props {
 
 export default memo(function MobileBar({ tab, onTabChange }: Props) {
   const { t, pageName } = useRootLoaderData();
-  const { channel } = useRouteLoaderData('routes/pages/channels/channel-posts');
+  const channelPostsLoaderData = useRouteLoaderData(
+    'routes/pages/channels/channel-posts',
+  );
   const [language] = useLanguage();
 
   // 뒤로가기시 포스트 닫기
@@ -137,8 +139,8 @@ export default memo(function MobileBar({ tab, onTabChange }: Props) {
           <MobileBarTab
             active={tab === null}
             name={
-              channel?.i18n?.name?.[language] ||
-              channel?.name ||
+              channelPostsLoaderData?.channel?.i18n?.name?.[language] ||
+              channelPostsLoaderData?.channel?.name ||
               t.navigation[pageName] ||
               pageName ||
               t.navigation.mobileRoot
