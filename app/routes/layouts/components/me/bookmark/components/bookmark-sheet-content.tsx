@@ -7,7 +7,6 @@ import { SheetContent, SheetDescription, SheetTitle } from '~/components/ui/shee
 import { useDebounce } from '~/hooks/use-debounce';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { cn } from '~/lib/utils';
@@ -29,7 +28,6 @@ interface Props {
 export default function BookmarkSheetContent({ open, onOpenChange, className }: Props) {
   const { t, user } = useRootLoaderData();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [, setQueries] = useQueries<{ post?: string }>();
   const isDesktop = useDesktopQuery();
 
   const {
@@ -131,11 +129,6 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
   const { handleTabChange } = useSideBarStore();
   const handleClick = (post: SafePost) => {
     onOpenChange(false);
-    setQueries((params) => {
-      params.delete('news');
-      params.set('post', post.id);
-      return params;
-    });
     setPost(post);
     addPaywallsByKey(paywallsByPostId[post.id] || {});
     addLockedPaywallsByKey(lockedPaywallsByPostId[post.id] || {});

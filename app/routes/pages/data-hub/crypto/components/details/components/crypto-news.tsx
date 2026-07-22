@@ -3,7 +3,6 @@ import { memo } from 'react';
 import NewsIcon from '~/components/svg/news.svg?react';
 import { useLanguage } from '~/hooks/use-language';
 import { useMobileQuery } from '~/hooks/use-media-query';
-import useQueries from '~/hooks/use-queries';
 import type { News } from '~/lib/warehouse/types/news/news.types';
 import {
   FeedNewsItem,
@@ -22,21 +21,15 @@ interface CryptoNewsProps {
 export default memo(function CryptoNews({ news }: CryptoNewsProps) {
   const { t } = useCryptoLoaderData();
   const [language] = useLanguage();
-  const [_, setQueries] = useQueries<{
-    feed?: string;
-  }>();
-  const { tab } = useSideBarStore();
+  const { tab, handleTabChange } = useSideBarStore();
   const { feedTab, scrollRef, setListScroll } = useFeedStore();
   const { setNewsDetails } = useCryptoNewsStore();
   const handleClick = (target: News) => {
     if (tab === SideBarTab.FEED && scrollRef.current) {
       setListScroll(feedTab, scrollRef.current.scrollTop);
+    } else if (tab !== SideBarTab.FEED) {
+      handleTabChange(SideBarTab.FEED);
     }
-    setQueries((params) => {
-      params.delete('post');
-      params.set('news', target.id);
-      return params;
-    });
     setNewsDetails(target);
   };
 

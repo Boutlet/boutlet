@@ -15,7 +15,6 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useLanguage } from '~/hooks/use-language';
 import useObserver from '~/hooks/use-observer';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { newsList as newsListApi } from '~/lib/api/posts/news-list.api';
 import { getTimeAgo } from '~/lib/date';
@@ -30,9 +29,6 @@ interface FeedNewsProps {
 
 export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) {
   const [language] = useLanguage();
-  const [, setQueries] = useQueries<{
-    news?: string;
-  }>();
   const { feedTab, feedChannels, scrollRef, setListScroll } = useFeedStore();
   const {
     newsList,
@@ -74,11 +70,6 @@ export default memo(function FeedNews({ scrollRef: _scrollRef }: FeedNewsProps) 
     if (scrollRef.current) {
       setListScroll(feedTab, scrollRef.current.scrollTop);
     }
-    setQueries((params) => {
-      params.delete('post');
-      params.set('news', news.id);
-      return params;
-    });
     setNewsDetails(news);
   };
 
@@ -257,7 +248,7 @@ export const FeedNewsItem = ({
                   {...props}
                 >
                   <Ai className="mt-1 size-3 text-primary d:mt-0 dark:text-primary/65" />
-                  <p className="line-clamp-2 flex-1 truncate pt-0.25 text-[12px] leading-4.5 font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:leading-none @sm:text-[13px] @md:text-[14px]">
+                  <p className="line-clamp-2 flex-1 truncate pt-px text-[12px] leading-4.5 font-normal whitespace-normal text-foreground/80 d:line-clamp-1 d:leading-none @sm:text-[13px] @md:text-[14px]">
                     {summary}
                   </p>
                 </div>

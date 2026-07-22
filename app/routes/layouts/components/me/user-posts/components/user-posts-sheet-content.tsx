@@ -11,7 +11,6 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useDebounce } from '~/hooks/use-debounce';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useObserver from '~/hooks/use-observer';
-import useQueries from '~/hooks/use-queries';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import {
@@ -44,7 +43,6 @@ export default function UserPostsSheetContent({
 }: Props) {
   const { t } = useRootLoaderData();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [, setQueries] = useQueries<{ post?: string }>();
   const isDesktop = useDesktopQuery();
 
   const {
@@ -160,11 +158,6 @@ export default function UserPostsSheetContent({
   const { handleTabChange } = useSideBarStore();
   const handleClick = (post: SafePost) => {
     onOpenChange(false);
-    setQueries((params) => {
-      params.delete('news');
-      params.set('post', post.id);
-      return params;
-    });
     setPost(post);
     addPaywallsByKey(paywallsByPostId[post.id] || {});
     addLockedPaywallsByKey(lockedPaywallsByPostId[post.id] || {});
