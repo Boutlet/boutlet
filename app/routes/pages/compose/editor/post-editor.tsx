@@ -98,6 +98,7 @@ interface Props {
   onSaved?: (result: UpsertPostContentResult) => void;
   onDelete?: () => void;
   onPublish?: (postId: string) => void;
+  onClose?: () => void;
 }
 
 export default function PostEditor({
@@ -108,6 +109,7 @@ export default function PostEditor({
   onSaved,
   onDelete,
   onPublish,
+  onClose,
 }: Props) {
   const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
@@ -240,7 +242,7 @@ export default function PostEditor({
   const { channel, setChannel } = usePostDraftStore();
 
   // * 포스트 초안 저장
-  const [_isEdited, setIsEdited] = useState(false);
+  const [isEdited, setIsEdited] = useState(false);
   const saveDraftInternal = useCallback(async () => {
     if (!editorRef.current || isProcessingRef.current || !user) return;
     setIsSaving(true);
@@ -519,20 +521,21 @@ export default function PostEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* 공개 범위 */}
-          {/* {user && (
+          {editMode && (
             <Button
               variant="outline"
-              className="px-2.5 text-[13px] t:px-3.5 t:text-[15px]"
+              className="px-2.5 text-[13px] t:px-3 t:text-[15px]"
               onClick={() => {
-                setChannelOpen(true);
+                if (isEdited) {
+                  setCancelEditOpen(true);
+                } else {
+                  onClose?.();
+                }
               }}
-              disabled={editMode}
             >
-              일반
-              <ChevronDownIcon className="size-4 opacity-50" />
+              {t.words.cancel}
             </Button>
-          )} */}
+          )}
           {/* 채널 선택 버튼 */}
           {user && !editMode && !channel && (
             <Button
@@ -675,6 +678,7 @@ export default function PostEditor({
         onCancel={() => {
           resetEditor();
           setCancelEditOpen(false);
+          onClose?.();
         }}
       />
 

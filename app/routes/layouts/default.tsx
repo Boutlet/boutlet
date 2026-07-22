@@ -43,10 +43,6 @@ export default function DefaultLayout() {
     handleWidthChange,
     writePostOpen,
     setWritePostOpen,
-    editPostOpen,
-    setEditPostOpen,
-    editPostData,
-    setEditPostData,
     channelOpen,
     setChannelOpen,
     bookmarkOpen,
@@ -88,36 +84,14 @@ export default function DefaultLayout() {
     return null;
   }, [postDraft]);
 
-  // 포스트 수정 에디터 초기값 적용
-  const editEditorInitialValue = useMemo(() => {
-    if (editPostData?.post) {
-      return {
-        postId: editPostData.post.id,
-        updatedAt: editPostData.post.lastEditedAt || editPostData.post.publishedAt,
-        structure: (editPostData.post.document?.structure as PostDocumentV1) || null,
-        filesById: editPostData.filesById,
-        linkPreviewsById: editPostData.linkPreviewsById ?? {},
-        paywallsByKey: editPostData.paywallsByKey,
-        attachments: editPostData.attachments,
-      };
-    }
-    return null;
-  }, [editPostData]);
-
   // sideMenu와 on/off 동기화
-  const {
-    setWritePostOpen: setWritePostOpenSideMenu,
-    setEditPostOpen: setEditPostOpenSideMenu,
-  } = useSideMenuStore();
+  const { setWritePostOpen: setWritePostOpenSideMenu } = useSideMenuStore();
   useEffect(() => {
     if (!writePostOpen) {
       setWritePostOpenSideMenu(false);
     }
-    if (!editPostOpen) {
-      setEditPostOpenSideMenu(false);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [writePostOpen, editPostOpen]);
+  }, [writePostOpen]);
 
   const jsonLd = buildDefaultJsonLd();
 
@@ -203,27 +177,6 @@ export default function DefaultLayout() {
               }
             }}
             onClose={() => setWritePostOpen(false)}
-          />
-        </PostEditorDialog>
-
-        {/* 포스트 ?수정? 다이얼로그 */}
-        <PostEditorDialog
-          open={editPostOpen}
-          className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
-        >
-          <PostEditor
-            className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-            initialValue={editEditorInitialValue as any}
-            autoSave={false}
-            editMode={true}
-            onSaved={() => {
-              setEditPostData(null);
-              setEditPostOpen(false);
-            }}
-            onClose={() => {
-              setEditPostData(null);
-              setEditPostOpen(false);
-            }}
           />
         </PostEditorDialog>
 

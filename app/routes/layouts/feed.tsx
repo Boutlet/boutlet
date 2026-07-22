@@ -7,7 +7,6 @@ import {
 } from 'react-router';
 
 import { feedLoader } from '~/.server/controllers/feed.controller';
-import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useFeed from '~/hooks/use-feed/use-feed';
@@ -44,8 +43,6 @@ import HeaderFeed from './components/header/header-feed';
 import HeaderPost from './components/header/header-post';
 import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
 // import MobileHome from './components/mobile-home/mobile-home';
-import PostEditor from './components/post/editor/post-editor';
-import PostEditorDialog from './components/post/editor/post-editor-dialog';
 import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
 import PostCommentsDialog from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-dialog';
 import PostCommentsDrawer from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-drawer';
@@ -184,10 +181,6 @@ export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
 export default function FeedLayout() {
   const { channelSlug, channel, postDetails, urlLocale } = useFeedLoaderData();
   const {
-    editPostOpen,
-    setEditPostOpen,
-    editPostData,
-    setEditPostData,
     channelOpen,
     setChannelOpen,
     commentDialogOpen,
@@ -203,22 +196,6 @@ export default function FeedLayout() {
   const { post, filesById, codeHtmlsByPostId, paywallsByPostId, lockedPaywallsByPostId } =
     useFeed();
   useNotifications();
-
-  // 포스트 수정 에디터 초기값 적용
-  const editEditorInitialValue = useMemo(() => {
-    if (editPostData?.post) {
-      return {
-        postId: editPostData.post.id,
-        updatedAt: editPostData.post.lastEditedAt || editPostData.post.publishedAt,
-        structure: (editPostData.post.document?.structure as PostDocumentV1) || null,
-        filesById: editPostData.filesById,
-        linkPreviewsById: editPostData.linkPreviewsById ?? {},
-        paywallsByKey: editPostData.paywallsByKey,
-        attachments: editPostData.attachments,
-      };
-    }
-    return null;
-  }, [editPostData]);
 
   // 파일 새로고침 훅
   const {
@@ -252,27 +229,26 @@ export default function FeedLayout() {
     location.pathname === '/ko' ||
     location.pathname === '/ja';
   const isComposePath = location.pathname.startsWith('/compose');
+  const isPostEditPath = /\/posts\/[^/]+\/edit\/?$/.test(location.pathname);
+  const skipSmoothFade = isComposePath || isPostEditPath;
   const replayKey = useMemo(() => {
     if (post) return post.id;
     if (location.pathname.startsWith('/notifications')) return 'notifications';
     if (location.pathname.startsWith('/bookmarks')) return 'bookmarks';
     if (isComposePath) return 'compose';
+    if (isPostEditPath) return 'post-edit';
     if (location.pathname.startsWith('/channels') && channelSlug) return channelSlug;
     return 'feed';
-  }, [post, location.pathname, channelSlug, isComposePath]);
+  }, [post, location.pathname, channelSlug, isComposePath, isPostEditPath]);
 
   // sideBar와 on/off 동기화
-  const { setLoginOpen: setLoginOpenSideBar, setEditPostOpen: setEditPostOpenSideBar } =
-    useSideBarStore();
+  const { setLoginOpen: setLoginOpenSideBar } = useSideBarStore();
   useEffect(() => {
     if (!loginOpen) {
       setLoginOpenSideBar(false);
     }
-    if (!editPostOpen) {
-      setEditPostOpenSideBar(false);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loginOpen, editPostOpen]);
+  }, [loginOpen]);
 
   const isDesktop = useDesktopQuery();
 
@@ -325,8 +301,8 @@ export default function FeedLayout() {
 
           {/* 메인 컨텐츠 */}
           <main className="max-w-dvw grow d:z-2">
-            {/* compose: SmoothFadeIn(transform/filter)가 sticky를 깨서 우회 */}
-            {isComposePath ? (
+            {/* compose/edit: SmoothFadeIn(transform/filter)가 sticky를 깨서 우회 */}
+            {skipSmoothFade ? (
               <div className="h-full w-full">
                 <Outlet />
               </div>
@@ -373,27 +349,6 @@ export default function FeedLayout() {
               post={selectedPost}
             />
           )}
-
-          {/* 포스트 ?수정? 다이얼로그 */}
-          <PostEditorDialog
-            open={editPostOpen}
-            className="max-h-[calc(100dvh-2rem)] min-h-150 min-w-full p-0 t:max-h-[calc(100vh-3rem)]! t:min-w-200"
-          >
-            <PostEditor
-              className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100vh-3rem)]!"
-              initialValue={editEditorInitialValue as any}
-              autoSave={false}
-              editMode={true}
-              onSaved={() => {
-                setEditPostData(null);
-                setEditPostOpen(false);
-              }}
-              onClose={() => {
-                setEditPostData(null);
-                setEditPostOpen(false);
-              }}
-            />
-          </PostEditorDialog>
 
           {/* 채널 다이얼로그 */}
           <ChannelDialog

@@ -378,6 +378,13 @@ export const getPostPath = (
   return lang ? `${base}/${lang}` : base;
 };
 
+// * 포스트 수정 경로
+export const getPostEditPath = (
+  post: Pick<SafePost, 'id'> & { author: { handle: string } },
+) => {
+  return `${getPostPath(post)}/edit`;
+};
+
 // * 메타 텍스트 정규화
 export const normalizeMetaText = (text: string) => {
   return text.replace(/\s+/g, ' ').trim().substring(0, 160).trim();

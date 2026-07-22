@@ -3,7 +3,6 @@ import { create } from 'zustand';
 import type { JoinedChannelPreview } from '~/common/types/data.types';
 import { channelMembersOrder } from '~/lib/api/channels/channel-members.api';
 import { debounce } from '~/lib/utils';
-import type { PostEditDataResponse } from '~/routes/layouts/components/side-bar/feed/components/feed-posts/components/post-actions/apis/types/post-edit-data.types';
 
 // NOTE: prisma enum은 서버사이드에서만 사용 가능하므로 클라이언트 사이드에서 사용할 enum 별도 정의
 export enum SideBarPosition {
@@ -80,10 +79,6 @@ interface SideBarStore {
   // 포스트 에디터 다이얼로그
   writePostOpen: boolean;
   setWritePostOpen: (value: boolean) => void;
-  editPostOpen: boolean;
-  setEditPostOpen: (value: boolean) => void;
-  editPostData: PostEditDataResponse | null;
-  setEditPostData: (editData: PostEditDataResponse | null) => void;
 
   // 채널 다이얼로그
   channelOpen: boolean;
@@ -182,10 +177,6 @@ export const useSideBarStore = create<SideBarStore>((set, get) => ({
   // 포스트 에디터 다이얼로그
   writePostOpen: false,
   setWritePostOpen: (value) => set({ writePostOpen: value }),
-  editPostOpen: false,
-  setEditPostOpen: (value) => set({ editPostOpen: value }),
-  editPostData: null,
-  setEditPostData: (editData) => set({ editPostData: editData }),
 
   // 채널 다이얼로그
   channelOpen: false,

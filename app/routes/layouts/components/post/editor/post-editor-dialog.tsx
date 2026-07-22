@@ -20,24 +20,18 @@ export default function PostEditorDialog({
   children,
 }: Props) {
   const { user } = useRootLoaderData();
-  const {
-    setLoginOpen: setLoginOpenSideBar,
-    setWritePostOpen: setWritePostOpenSideBar,
-    setEditPostOpen: setEditPostOpenSideBar,
-  } = useSideBarStore();
+  const { setLoginOpen: setLoginOpenSideBar, setWritePostOpen: setWritePostOpenSideBar } =
+    useSideBarStore();
   const {
     setLoginOpen: setLoginOpenSideMenu,
     setWritePostOpen: setWritePostOpenSideMenu,
-    setEditPostOpen: setEditPostOpenSideMenu,
   } = useSideMenuStore();
 
   useEffect(() => {
     if (!open || user) return;
     onOpenChange?.(false);
     setWritePostOpenSideBar(false);
-    setEditPostOpenSideBar(false);
     setWritePostOpenSideMenu(false);
-    setEditPostOpenSideMenu(false);
     setLoginOpenSideBar(true);
     setLoginOpenSideMenu(true);
   }, [
@@ -45,9 +39,7 @@ export default function PostEditorDialog({
     user,
     onOpenChange,
     setWritePostOpenSideBar,
-    setEditPostOpenSideBar,
     setWritePostOpenSideMenu,
-    setEditPostOpenSideMenu,
     setLoginOpenSideBar,
     setLoginOpenSideMenu,
   ]);
