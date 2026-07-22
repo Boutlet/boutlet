@@ -28,6 +28,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '~/components/ui/tooltip';
+import useFeedSideBar from '~/hooks/use-feed/use-feed-side-bar';
 import { ResizeHandle } from '~/hooks/use-resizable';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -70,6 +71,8 @@ export default memo(function SideBar({
   const { setLoginOpen, setChannelOpen, setBookmarkOpen, handleTabChange } =
     useSideBarStore();
   const { setLoginOpen: setLoginOpenMenu } = useSideMenuStore();
+
+  useFeedSideBar();
 
   const handleWritePost = () => {
     if (!user) {
