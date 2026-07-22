@@ -24,7 +24,9 @@ export const usePostDraft = () => {
           store.setLinkPreviewsById(data.linkPreviewsById ?? {});
           store.setPaywallsByKey(data.paywallsByKey);
           store.setAttachments(data.attachments);
-          if (data.draft.channel) {
+          // Compose 진입 전에 채널을 명시적으로 선택한 경우에는
+          // 비동기로 복원된 기존 초안의 채널로 덮어쓰지 않는다.
+          if (data.draft.channel && !usePostDraftStore.getState().channel) {
             store.setChannel(data.draft.channel);
           }
         })
