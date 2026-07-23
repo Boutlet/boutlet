@@ -53,7 +53,7 @@ export default function PostArticleItem({
       onClick={() => onClick?.(post)}
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
-        'pb-4 @md:pb-4.5 @lg:pb-4.5',
+        'pb-4 @md:pb-4.5',
         className,
       )}
     >
@@ -158,12 +158,7 @@ export default function PostArticleItem({
       </div>
 
       <div className="mt-2.5 w-full px-4 @md:px-4.5 @lg:mt-3 @lg:px-5 @3xl:mt-3.5">
-        <PostActions
-          post={post}
-          onCommentClick={onCommentClick}
-          size="sm"
-          className={cn('mt-1', { 'mt-0': post.type === 'ARTICLE' })}
-        />
+        <PostActions post={post} onCommentClick={onCommentClick} size="sm" />
       </div>
     </article>
   );

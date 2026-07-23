@@ -1,6 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { Blurhash } from 'react-blurhash';
+import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -13,7 +14,6 @@ import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import { cn } from '~/lib/utils';
 import type { RenderFile } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import PostActions from './post-actions/post-actions';
 import PostChannel from './post-actions/post-channel';
@@ -40,7 +40,6 @@ export default function FeedArticleItem({
   className,
 }: Props) {
   const [language] = useLanguage();
-  const { openUserPostsSheet } = useSideBarStore();
   const title = post.i18n?.title?.[language] ?? post.title;
   const previewText = post.i18n?.previewText?.[language] ?? post.previewText;
 
@@ -56,14 +55,14 @@ export default function FeedArticleItem({
       aria-label="View post details"
       onClick={() => onClick(post)}
       className={cn(
-        'flex h-full w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl @4xl:mx-auto @4xl:w-[800px] dark:shadow-none',
-        'gap-3.5 pb-4 @sm:gap-4 @sm:pb-5 @lg:gap-4.5 @2xl:pb-6 @3xl:gap-5 @3xl:pb-8 @4xl:pb-10',
+        'flex h-full w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl @4xl:mx-auto @4xl:w-200 dark:shadow-none',
+        'pb-4 @md:pb-4.5',
         className,
       )}
     >
       {thumbnail && <FeedArticleThumbnail thumbnail={thumbnail as any} />}
 
-      <div className="flex w-full items-center justify-between gap-3 px-3.5 @sm:px-4.5 @2xl:px-5 @3xl:px-7 @4xl:px-10">
+      <div className="mt-3 flex w-full items-center justify-between gap-3 px-3.5 @sm:px-4.5 @lg:mt-3.5 @2xl:px-5 @3xl:mt-4 @3xl:px-7 @4xl:px-10">
         <div className="z-1">
           {title && (
             <h2 className="line-clamp-2 text-[17px] font-semibold tracking-tight text-foreground @sm:text-[18px] @md:text-[19px]">
@@ -84,40 +83,39 @@ export default function FeedArticleItem({
 
       <div
         className={cn(
-          'mt-0.5 flex w-full items-start justify-between gap-4 px-3.5 @sm:px-4.5 @2xl:px-5 @3xl:px-7 @4xl:px-10',
+          'mt-3.5 flex w-full items-start justify-between gap-4 px-3.5 @sm:px-4.5 @lg:mt-4 @2xl:px-5 @3xl:mt-4.5 @3xl:px-7 @4xl:px-10',
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar
-            src={
-              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
-            }
-            fallback={
-              avatarRenderCache?.original?.blurhash ? (
-                <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-              ) : (
-                <DefaultProfileAvatar handle={post.author.handle} />
-              )
-            }
-            className="size-10 rounded-xl t:size-9"
-            onClick={(e) => {
-              e.stopPropagation();
-              openUserPostsSheet(post.author.handle);
-            }}
-          />
+          <Link to={`/@${post.author.handle}`}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  <DefaultProfileAvatar handle={post.author.handle} />
+                )
+              }
+              className="size-8 rounded-xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </Link>
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <DisplayNameWithIcon
-                displayName={post.author.displayName}
-                kind={post.author.kind}
-                containerClassName="shrink-0"
-                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
-                iconClassName="size-2.5"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openUserPostsSheet(post.author.handle);
-                }}
-              />
+              <Link to={`/@${post.author.handle}`}>
+                <DisplayNameWithIcon
+                  displayName={post.author.displayName}
+                  kind={post.author.kind}
+                  containerClassName="shrink-0"
+                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                  iconClassName="size-2.5"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </Link>
               {post.author.handle && (
                 <p
                   className={cn(
@@ -131,15 +129,15 @@ export default function FeedArticleItem({
                   @{post.author.handle}
                 </p>
               )}
+              <time
+                className={cn(
+                  'text-muted-foreground',
+                  'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
+                )}
+              >
+                {getTimeAgo(post.publishedAt, language)}
+              </time>
             </div>
-            <time
-              className={cn(
-                'text-muted-foreground',
-                'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
-              )}
-            >
-              {getTimeAgo(post.publishedAt, language)}
-            </time>
           </div>
         </div>
         <div className="flex items-center gap-0.5">
@@ -158,13 +156,9 @@ export default function FeedArticleItem({
           /> */}
         </div>
       </div>
-      <div className="-mt-1.5 w-full px-3.5 @sm:px-4.5 @2xl:px-5 @3xl:px-7 @4xl:px-10">
-        <PostActions
-          post={post}
-          onCommentClick={onCommentClick}
-          size="sm"
-          className={cn('mt-1', { 'mt-0': post.type === 'ARTICLE' })}
-        />
+
+      <div className="mt-2.5 w-full px-3.5 @sm:px-4.5 @lg:mt-3 @2xl:px-5 @3xl:mt-3.5 @3xl:px-7 @4xl:px-10">
+        <PostActions post={post} onCommentClick={onCommentClick} size="sm" />
       </div>
     </article>
   );
@@ -184,7 +178,7 @@ function FeedArticleThumbnail({ thumbnail }: { thumbnail: RenderFile }) {
 
   return (
     <div
-      className="max-h-[260px] w-full overflow-hidden rounded-none t:rounded-t-xl"
+      className="max-h-65 w-full overflow-hidden rounded-none t:rounded-t-xl"
       style={wrapperStyle}
     >
       <LazyImage

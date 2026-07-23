@@ -41,6 +41,7 @@ import { useFeedStore } from '~/stores/use-feed-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import PostContent from './components/post-content';
+import PostPremiumPaywall from './components/post-premium-paywall';
 
 export const loader = async (args: LoaderFunctionArgs) => {
   return postPageLoader(args);
@@ -242,7 +243,11 @@ export default function PostPage() {
         </div>
 
         {/* 포스트 내용 */}
-        <PostContent padding={padding} locale={urlLocale} className="pt-4 d:pt-0" />
+        {post.accessMode === 'PREMIUM' ? (
+          <PostPremiumPaywall className={padding.px} />
+        ) : (
+          <PostContent padding={padding} locale={urlLocale} className="pt-4 d:pt-0" />
+        )}
 
         {/* A앵커 */}
         <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>

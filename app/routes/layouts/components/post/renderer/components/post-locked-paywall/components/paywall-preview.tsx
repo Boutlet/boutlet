@@ -2,7 +2,7 @@ import { Blurhash } from 'react-blurhash';
 
 import { Currency } from '~/common/config';
 import { Button } from '~/components/ui/button';
-import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
+// import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
@@ -54,7 +54,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
   const defaultOption =
     lockedPaywall?.options.find((option) => option.isDefault) ??
     lockedPaywall?.options[0];
-  const maxDecimals =
+  const _maxDecimals =
     Number(defaultOption?.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
 
   // 사파리 여부
@@ -114,7 +114,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
               <h4 className="text-[13px] font-medium text-foreground/75">
                 {defaultOption?.tokenSymbol ?? ''}
               </h4>
-              {currency !== Currency.USD && (
+              {/* {currency !== Currency.USD && (
                 <p className="ml-0.75 text-[11px] text-muted-foreground/85">
                   (
                   <FiatDecimalsValue
@@ -128,7 +128,7 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
                   />
                   )
                 </p>
-              )}
+              )} */}
             </div>
           </div>
         </div>

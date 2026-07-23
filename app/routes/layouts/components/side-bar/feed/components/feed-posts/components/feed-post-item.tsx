@@ -1,5 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
+import { Link } from 'react-router';
+
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
@@ -18,7 +20,6 @@ import type {
   RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
-import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import PostActions from './post-actions/post-actions';
 import PostChannel from './post-actions/post-channel';
@@ -57,7 +58,6 @@ export default function FeedPostItem({
   className,
 }: Props) {
   const [language] = useLanguage();
-  const { openUserPostsSheet } = useSideBarStore();
 
   const avatarRenderCache = post.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
@@ -69,43 +69,42 @@ export default function FeedPostItem({
       aria-label="View post details"
       onClick={() => onClick(post)}
       className={cn(
-        'flex h-full w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl @4xl:w-[800px] dark:shadow-none',
-        'gap-3.5 px-3.5 py-4 @sm:gap-4 @sm:px-4.5 @sm:py-5 @lg:gap-4.5 @2xl:px-5 @2xl:py-6 @3xl:gap-5 @3xl:px-7 @3xl:py-8 @4xl:mx-auto @4xl:px-10 @4xl:py-10',
+        'flex h-full w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl @4xl:w-200 dark:shadow-none',
+        'gap-2.5 px-3.5 py-4 @sm:gap-4 @sm:px-4.5 @sm:py-5 @lg:gap-3 @2xl:px-5 @2xl:py-6 @3xl:gap-4 @3xl:px-7 @3xl:py-8 @4xl:mx-auto @4xl:px-10 @4xl:py-10',
         className,
       )}
     >
       <div className={cn('flex w-full items-start justify-between gap-4')}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar
-            src={
-              avatarRenderCache?.derivatives?.md?.url || avatarRenderCache?.original?.url
-            }
-            fallback={
-              avatarRenderCache?.original?.blurhash ? (
-                <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-              ) : (
-                <DefaultProfileAvatar handle={post.author.handle} />
-              )
-            }
-            className="size-10 rounded-xl t:size-9"
-            onClick={(e) => {
-              e.stopPropagation();
-              openUserPostsSheet(post.author.handle);
-            }}
-          />
+          <Link to={`/@${post.author.handle}`}>
+            <Avatar
+              src={
+                avatarRenderCache?.derivatives?.md?.url ||
+                avatarRenderCache?.original?.url
+              }
+              fallback={
+                avatarRenderCache?.original?.blurhash ? (
+                  <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+                ) : (
+                  <DefaultProfileAvatar handle={post.author.handle} />
+                )
+              }
+              className="size-8 rounded-xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </Link>
           <div className="flex shrink flex-col gap-1 overflow-hidden">
             <div className="flex items-baseline gap-1.5">
-              <DisplayNameWithIcon
-                displayName={post.author.displayName}
-                kind={post.author.kind}
-                containerClassName="shrink-0"
-                className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
-                iconClassName="size-2.5"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openUserPostsSheet(post.author.handle);
-                }}
-              />
+              <Link to={`/@${post.author.handle}`}>
+                <DisplayNameWithIcon
+                  displayName={post.author.displayName}
+                  kind={post.author.kind}
+                  containerClassName="shrink-0"
+                  className="text-[15px] tracking-tight t:text-sm @md:tracking-normal"
+                  iconClassName="size-2.5"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </Link>
               {post.author.handle && (
                 <p
                   className={cn(
@@ -119,15 +118,15 @@ export default function FeedPostItem({
                   @{post.author.handle}
                 </p>
               )}
+              <time
+                className={cn(
+                  'text-muted-foreground',
+                  'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
+                )}
+              >
+                {getTimeAgo(post.publishedAt, language)}
+              </time>
             </div>
-            <time
-              className={cn(
-                'text-muted-foreground',
-                'text-[13px] leading-3 text-muted-foreground t:text-[12px]',
-              )}
-            >
-              {getTimeAgo(post.publishedAt, language)}
-            </time>
           </div>
         </div>
         {/* 추가 메뉴 */}
@@ -147,6 +146,7 @@ export default function FeedPostItem({
           /> */}
         </div>
       </div>
+
       <div
         className={cn(
           'flex w-full shrink grow flex-col justify-center overflow-hidden',
@@ -188,12 +188,8 @@ export default function FeedPostItem({
           )}
         </div>
       </div>
-      <PostActions
-        post={post}
-        onCommentClick={onCommentClick}
-        size="sm"
-        className={cn('mt-1', { 'mt-0': post.type === 'ARTICLE' })}
-      />
+
+      <PostActions post={post} onCommentClick={onCommentClick} size="sm" />
     </article>
   );
 }

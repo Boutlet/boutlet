@@ -3,13 +3,16 @@
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
+import { Currency } from '~/common/config';
 import type { ChannelPreview, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import DefaultProfileAvatar from '~/components/elements/users/default-profile-avatar';
 import DisplayNameWithIcon from '~/components/elements/users/displayname-with-icon';
 import EyeCheckIcon from '~/components/svg/eye-check.svg?react';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
+// import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 import LazyImage from '~/components/ui/lazy-image';
+import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import { getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
@@ -44,6 +47,7 @@ export default function PostPremiumItem({
   className,
 }: Props) {
   const [language] = useLanguage();
+  const [currency] = useCurrency();
   const title = post.i18n?.title?.[language] ?? post.title;
   const previewText = post.i18n?.previewText?.[language] ?? post.previewText;
 
@@ -54,6 +58,9 @@ export default function PostPremiumItem({
   const premiumOption =
     premiumPaywall?.options.find((option) => option.isDefault) ??
     premiumPaywall?.options[0];
+
+  const _maxDecimals =
+    Number(premiumOption.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
 
   const avatarRenderCache = post.author?.currentAvatar?.renderCache as
     | AvatarRenderCache
@@ -67,7 +74,7 @@ export default function PostPremiumItem({
       onClick={() => onClick?.(post)}
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
-        'pb-4 @md:pb-4.5 @lg:pb-4.5',
+        'pb-4 @md:pb-4.5',
         className,
       )}
     >
@@ -81,6 +88,21 @@ export default function PostPremiumItem({
           {premiumOption && (
             <span className="text-sm font-medium text-foreground/80">
               {toComma(premiumOption.priceDisplay)} {premiumOption.tokenSymbol}
+              {/* {currency !== Currency.USD && (
+                <span className="ml-1 text-[11px] text-muted-foreground/85">
+                  (
+                  <FiatDecimalsValue
+                    value={Number(premiumOption.priceDisplay)}
+                    quote={premiumOption.tokenSymbol}
+                    className="px-px text-sm text-muted-foreground/85"
+                    symbolClassName="text-[11px]"
+                    valueClassName="text-[13px]"
+                    decimalsClassName="text-[13px]"
+                    maxDecimals={maxDecimals}
+                  />
+                  )
+                </span>
+              )} */}
             </span>
           )}
         </div>
@@ -176,12 +198,7 @@ export default function PostPremiumItem({
       </div>
 
       <div className="mt-2.5 w-full px-4 @md:px-4.5 @lg:mt-3 @lg:px-5 @3xl:mt-3.5">
-        <PostActions
-          post={post}
-          onCommentClick={onCommentClick}
-          size="sm"
-          className={cn('mt-1', { 'mt-0': post.type === 'ARTICLE' })}
-        />
+        <PostActions post={post} onCommentClick={onCommentClick} size="sm" />
       </div>
     </article>
   );

@@ -16,6 +16,7 @@ import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
 import { cn, getPostPath, interpolate } from '~/lib/utils';
 import PostArticleItem from '~/routes/layouts/components/feed/post-article-item';
 import PostItem from '~/routes/layouts/components/feed/post-item';
+import PostPremiumItem from '~/routes/layouts/components/feed/post-premium-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import EditProfileDialog from '~/routes/layouts/components/header/components/user-form/edit-profile-dialog';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
@@ -305,6 +306,15 @@ export default function UserPostsPage() {
               {post.type === 'ARTICLE' && post.thumbnailFile ? (
                 <PostArticleItem
                   post={post}
+                  onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
+                  showChannel={true}
+                />
+              ) : post.accessMode === 'PREMIUM' ? (
+                <PostPremiumItem
+                  post={post}
+                  paywallsByKey={paywallsByPostId[post.id] || {}}
+                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
                   onClick={handleClick}
                   onCommentClick={handleCommentOpen}
                   showChannel={true}

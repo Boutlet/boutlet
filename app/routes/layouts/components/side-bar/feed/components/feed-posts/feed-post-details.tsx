@@ -16,6 +16,7 @@ import type {
   RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+import PostPremiumPaywall from '~/routes/pages/post/components/post-premium-paywall';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import PostActions from './components/post-actions/post-actions';
@@ -145,20 +146,24 @@ export default function FeedPostDetails({
     <div
       className={cn(
         '@container flex h-full w-full flex-col items-start bg-background',
-        'min-h-[calc(100dvh-var(--header-m-h)-49px)] t:min-h-[calc(100vh-var(--header-t-h)-49px)] d:min-h-[calc(100vh-var(--header-d-h)-49px)] @4xl:mx-auto @4xl:w-[800px]',
+        'min-h-[calc(100dvh-var(--header-m-h)-49px)] t:min-h-[calc(100vh-var(--header-t-h)-49px)] d:min-h-[calc(100vh-var(--header-d-h)-49px)] @4xl:mx-auto @4xl:w-200',
         className,
       )}
     >
       {/* 포스트 내용 */}
-      <PostDetailsContent
-        post={post}
-        filesById={filesById}
-        codeHtmlsById={codeHtmlsById}
-        paywallsByKey={paywallsByKey}
-        lockedPaywallsByKey={lockedPaywallsByKey}
-        padding={padding}
-        userPostsType="sheet"
-      />
+      {post.accessMode === 'PREMIUM' ? (
+        <PostPremiumPaywall className={padding.px} />
+      ) : (
+        <PostDetailsContent
+          post={post}
+          filesById={filesById}
+          codeHtmlsById={codeHtmlsById}
+          paywallsByKey={paywallsByKey}
+          lockedPaywallsByKey={lockedPaywallsByKey}
+          padding={padding}
+          userPostsType="link"
+        />
+      )}
 
       {/* A앵커 */}
       <div ref={aAnchorRef} className={cn('mt-4 mb-5 w-full', padding.px)}>

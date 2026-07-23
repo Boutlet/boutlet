@@ -2,7 +2,7 @@ import { Blurhash } from 'react-blurhash';
 
 import { Currency } from '~/common/config';
 import { Button } from '~/components/ui/button';
-import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
+// import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 import LazyImage from '~/components/ui/lazy-image';
 import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -52,7 +52,7 @@ export default function PaywallThumbnail({
   // 기본 결제 옵션
   const defaultOption =
     lockedPaywall.options.find((option) => option.isDefault) ?? lockedPaywall.options[0];
-  const maxDecimals =
+  const _maxDecimals =
     Number(defaultOption.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
 
   return (
@@ -87,7 +87,7 @@ export default function PaywallThumbnail({
               <h4 className="text-[13px] font-medium text-foreground/75">
                 {defaultOption.tokenSymbol}
               </h4>
-              {currency !== Currency.USD && (
+              {/* {currency !== Currency.USD && (
                 <p className="ml-0.75 text-[11px] text-muted-foreground/85">
                   (
                   <FiatDecimalsValue
@@ -101,7 +101,7 @@ export default function PaywallThumbnail({
                   />
                   )
                 </p>
-              )}
+              )} */}
             </div>
           </div>
         </div>

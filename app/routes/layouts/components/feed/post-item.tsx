@@ -136,6 +136,7 @@ export default function PostItem({
           )}
         </div>
       </div>
+
       <div
         className={cn(
           'flex w-full shrink grow flex-col justify-center overflow-hidden',
@@ -178,6 +179,7 @@ export default function PostItem({
           )}
         </div>
       </div>
+
       <PostActions post={post} onCommentClick={onCommentClick} size="sm" />
     </article>
   );
