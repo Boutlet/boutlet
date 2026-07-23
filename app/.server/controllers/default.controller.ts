@@ -16,7 +16,6 @@ import {
   countUnreadNotifications,
   searchNotificationsList,
 } from '../services/notifications/notifications-list.service';
-import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
@@ -31,9 +30,6 @@ export const defaultLoader = async ({ request }: LoaderFunctionArgs) => {
   return {
     joinedChannels,
 
-    postDraft: userId
-      ? findLatestPostDraft(userId).then((data) => toSafeJson(data))
-      : null,
     posts: searchPostsList({
       userId,
       theme,

@@ -1,4 +1,3 @@
-import type { PostAccessMode } from '@prisma/client';
 import { create } from 'zustand';
 
 import { PayableToken } from '~/common/config';
@@ -9,8 +8,8 @@ export interface AccessModeStore {
   open: boolean;
   setOpen: (open: boolean) => void;
 
-  accessMode: PostAccessMode;
-  setAccessMode: (accessMode: PostAccessMode) => void;
+  accessMode: 'FREE' | 'PREMIUM';
+  setAccessMode: (accessMode: 'FREE' | 'PREMIUM') => void;
 
   network: Network;
   setNetwork: (network: Network) => void;

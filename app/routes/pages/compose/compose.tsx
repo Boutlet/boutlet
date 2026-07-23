@@ -7,7 +7,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { mergeMeta } from '~/lib/meta';
 import { cn } from '~/lib/utils';
-import { usePostDraft } from '~/routes/layouts/hooks/use-post-draft';
+import { usePostDraft } from '~/routes/pages/compose/hooks/use-post-draft';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
 const PostEditor = lazy(() => import('./editor/post-editor'));

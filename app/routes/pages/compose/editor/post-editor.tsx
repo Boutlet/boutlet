@@ -72,6 +72,12 @@ import type { PostEditorInitialValue } from './types/post-editor.types';
 import { findPendingMediaBlock, getInitialEditorBlocks } from './utils/post-editor-utils';
 import { isImageFile, isVideoFile } from './utils/upload-utils';
 
+const POST_PAYWALL_KEY = '__post__';
+
+function createPremiumOptionId() {
+  return `pwo_${crypto.randomUUID().replace(/-/g, '')}`;
+}
+
 // * BlockNote 스키마 설정
 const {
   audio,
@@ -241,6 +247,11 @@ export default function PostEditor({
 
   // * 접근 모드 선택
   const accessModeStore = useAccessModeStore();
+  const [premiumOptionId] = useState(
+    () =>
+      initialValue?.paywallsByKey?.[POST_PAYWALL_KEY]?.options[0]?.id ??
+      createPremiumOptionId(),
+  );
 
   // * 채널 선택
   const [channelOpen, setChannelOpen] = useState(false);
@@ -250,11 +261,34 @@ export default function PostEditor({
   const [isEdited, setIsEdited] = useState(false);
   const saveDraftInternal = useCallback(async () => {
     if (!editorRef.current || isProcessingRef.current || !user) return;
+
+    const { accessMode, network, price, token } = accessModeStore;
+    if (
+      accessMode === 'PREMIUM' &&
+      (price === null || !Number.isFinite(price) || price < 0.001)
+    ) {
+      return;
+    }
+
     setIsSaving(true);
     try {
       const response = await savePostDraft({
         channelId: channel?.id ?? undefined,
         postId: initialValue?.postId ?? undefined,
+        accessMode,
+        ...(accessMode === 'PREMIUM' && {
+          premiumPaywall: {
+            options: [
+              {
+                id: premiumOptionId,
+                network,
+                token,
+                price: String(price),
+                isDefault: 'true',
+              },
+            ],
+          },
+        }),
         editorDocument: editorRef.current.document,
       });
       if (response.ok === false) {
@@ -268,7 +302,7 @@ export default function PostEditor({
     } finally {
       setIsSaving(false);
     }
-  }, [initialValue?.postId, onSaved, user, channel]);
+  }, [initialValue?.postId, onSaved, user, channel, accessModeStore, premiumOptionId]);
 
   // isProcessing이 true인 동안은 저장 요청을 보내지 않고, false로 바뀌는 시점에 한 번 저장하도록
   const uploadProcess = useRef(false);
@@ -298,12 +332,19 @@ export default function PostEditor({
     if (!autoSave) return;
     debouncedSave();
   }, editor);
-  // 채널 변경 시 초안 저장
+  // 채널 및 접근 모드 변경 시 초안 저장
   useEffect(() => {
     if (editMode || isFetching) return;
     saveDraftInternal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editMode, channel]);
+  }, [
+    editMode,
+    channel,
+    accessModeStore.accessMode,
+    accessModeStore.network,
+    accessModeStore.price,
+    accessModeStore.token,
+  ]);
 
   // 초안 삭제
   const [deleteDraftOpen, setDeleteDraftOpen] = useState(false);

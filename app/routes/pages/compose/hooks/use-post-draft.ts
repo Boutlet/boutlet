@@ -4,13 +4,11 @@ import { useRouteLoaderData } from 'react-router';
 import type { DraftBundleDraft } from '~/lib/api/posts/types/post.types';
 import { usePostDraftStore } from '~/stores/use-post-draft-store';
 
-import type { loader as defaultLoader } from '../default';
-import type { loader as feedLoader } from '../feed';
+import type { loader } from '../compose';
 
 export const usePostDraft = () => {
-  const feedData = useRouteLoaderData<typeof feedLoader>('routes/layouts/feed');
-  const defaultData = useRouteLoaderData<typeof defaultLoader>('routes/layouts/default');
-  const postDraft = feedData?.postDraft ?? defaultData?.postDraft ?? null;
+  const loaderData = useRouteLoaderData<typeof loader>('routes/pages/compose/compose');
+  const postDraft = loaderData?.postDraft ?? null;
   const store = usePostDraftStore();
 
   const draftInitialized = useRef(false);

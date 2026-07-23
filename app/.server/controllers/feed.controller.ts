@@ -24,7 +24,6 @@ import {
   searchNotificationsList,
 } from '../services/notifications/notifications-list.service';
 import { findPostDetails } from '../services/posts/post-details.service';
-import { findLatestPostDraft } from '../services/posts/post-draft.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
 
 export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
@@ -65,9 +64,6 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
     urlLocale: homeUrlLocale || urlLocale || language,
 
     postDetails: postDetails || null,
-    postDraft: userId
-      ? findLatestPostDraft(userId).then((draft) => toSafeJson(draft))
-      : null,
     posts: isRootPath
       ? searchPostsList({
           userId,
