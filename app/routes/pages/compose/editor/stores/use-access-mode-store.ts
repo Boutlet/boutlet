@@ -19,6 +19,10 @@ export interface AccessModeStore {
 
   token: PayableToken;
   setToken: (token: PayableToken) => void;
+
+  initialize: (
+    settings: Pick<AccessModeStore, 'accessMode' | 'network' | 'price' | 'token'>,
+  ) => void;
 }
 
 export const useAccessModeStore = create<AccessModeStore>((set, _get) => ({
@@ -36,4 +40,6 @@ export const useAccessModeStore = create<AccessModeStore>((set, _get) => ({
 
   token: PayableToken.T_USDC,
   setToken: (token) => set({ token }),
+
+  initialize: (settings) => set(settings),
 }));

@@ -35,6 +35,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LuRefreshCw } from 'react-icons/lu';
 
+import { PayableToken } from '~/common/config';
+import { Network } from '~/common/network';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
@@ -71,8 +73,6 @@ import { useAccessModeStore } from './stores/use-access-mode-store';
 import type { PostEditorInitialValue } from './types/post-editor.types';
 import { findPendingMediaBlock, getInitialEditorBlocks } from './utils/post-editor-utils';
 import { isImageFile, isVideoFile } from './utils/upload-utils';
-
-const POST_PAYWALL_KEY = '__post__';
 
 function createPremiumOptionId() {
   return `pwo_${crypto.randomUUID().replace(/-/g, '')}`;
@@ -247,11 +247,32 @@ export default function PostEditor({
 
   // * 접근 모드 선택
   const accessModeStore = useAccessModeStore();
+  const [isAccessModeInitialized, setIsAccessModeInitialized] = useState(false);
   const [premiumOptionId] = useState(
     () =>
-      initialValue?.paywallsByKey?.[POST_PAYWALL_KEY]?.options[0]?.id ??
+      initialValue?.premiumPaywall?.options.find((option) => option.isDefault)?.id ??
+      initialValue?.premiumPaywall?.options[0]?.id ??
       createPremiumOptionId(),
   );
+  useEffect(() => {
+    const premiumOption =
+      initialValue?.premiumPaywall?.options.find((option) => option.isDefault) ??
+      initialValue?.premiumPaywall?.options[0];
+    const parsedPrice = Number(premiumOption?.priceDisplay);
+
+    accessModeStore.initialize({
+      accessMode: initialValue?.accessMode === 'PREMIUM' ? 'PREMIUM' : 'FREE',
+      network: (premiumOption?.network as Network | undefined) ?? Network.GIWA_SEPOLIA,
+      price:
+        premiumOption && Number.isFinite(parsedPrice) && parsedPrice >= 0.001
+          ? parsedPrice
+          : null,
+      token:
+        (premiumOption?.tokenSymbol as PayableToken | undefined) ?? PayableToken.T_USDC,
+    });
+    setIsAccessModeInitialized(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialValue?.postId]);
 
   // * 채널 선택
   const [channelOpen, setChannelOpen] = useState(false);
@@ -334,11 +355,12 @@ export default function PostEditor({
   }, editor);
   // 채널 및 접근 모드 변경 시 초안 저장
   useEffect(() => {
-    if (editMode || isFetching) return;
+    if (!isAccessModeInitialized || editMode || isFetching) return;
     saveDraftInternal();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     editMode,
+    isAccessModeInitialized,
     channel,
     accessModeStore.accessMode,
     accessModeStore.network,

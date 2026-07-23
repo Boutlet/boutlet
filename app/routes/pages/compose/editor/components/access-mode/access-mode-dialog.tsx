@@ -36,16 +36,22 @@ export default function AccessModeDialog({ open, onOpenChange, className }: Prop
 
   // accessMode 초기화
   useEffect(() => {
-    if (!open) {
-      setTimeout(() => {
-        startTransition(() => {
-          setAccessMode(store.accessMode);
-          setIsSubmitting(false);
-        });
-      }, 150);
+    if (open) {
+      setAccessMode(store.accessMode);
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+
+    const timeout = setTimeout(() => {
+      startTransition(() => {
+        setAccessMode(store.accessMode);
+        setIsSubmitting(false);
+      });
+    }, 150);
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [open, store.accessMode]);
 
   const disabled = !primaryAccount && accessMode === 'PREMIUM';
 

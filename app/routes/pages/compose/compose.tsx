@@ -51,9 +51,16 @@ export default function ComposePage() {
 
   const writeEditorInitialValue = useMemo(() => {
     if (postDraft.draft) {
+      const premiumPaywall =
+        Object.values(postDraft.paywallsByKey).find(
+          (paywall) => paywall.scope === 'POST',
+        ) ?? null;
+
       return {
         postId: postDraft.draft.id,
         updatedAt: postDraft.draft.updatedAt,
+        accessMode: postDraft.draft.accessMode,
+        premiumPaywall,
         structure: (postDraft.draft.document?.structure as PostDocumentV1) || null,
         filesById: postDraft.filesById,
         linkPreviewsById: postDraft.linkPreviewsById,
@@ -84,7 +91,7 @@ export default function ComposePage() {
           'min-h-[calc(100dvh-var(--header-m-h))] t:min-h-[calc(100vh-var(--header-t-h))] d:min-h-[calc(100vh-var(--header-d-h))] @4xl:mx-auto',
         )}
       >
-        {!isClient ? (
+        {!isClient || !postDraft.isInitialized ? (
           <PostEditorPlaceholder className={editorClassName} />
         ) : (
           <Suspense fallback={<PostEditorPlaceholder className={editorClassName} />}>

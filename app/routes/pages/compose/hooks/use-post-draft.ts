@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
 
 import type { DraftBundleDraft } from '~/lib/api/posts/types/post.types';
@@ -10,13 +10,16 @@ export const usePostDraft = () => {
   const loaderData = useRouteLoaderData<typeof loader>('routes/pages/compose/compose');
   const postDraft = loaderData?.postDraft ?? null;
   const store = usePostDraftStore();
+  const [isInitialized, setIsInitialized] = useState(false);
 
   const draftInitialized = useRef(false);
   useEffect(() => {
+    let active = true;
+
     if (postDraft && postDraft instanceof Promise) {
       postDraft
         .then((data) => {
-          if (draftInitialized.current || !data.draft) return;
+          if (!active || draftInitialized.current || !data.draft) return;
           store.setDraft(data.draft as any as DraftBundleDraft);
           store.setFilesById(data.filesById);
           store.setLinkPreviewsById(data.linkPreviewsById ?? {});
@@ -30,11 +33,20 @@ export const usePostDraft = () => {
         })
         .catch((error) => console.error(error))
         .finally(() => {
+          if (!active) return;
           draftInitialized.current = true;
+          setIsInitialized(true);
         });
+    } else {
+      draftInitialized.current = true;
+      setIsInitialized(true);
     }
+
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postDraft]);
 
-  return store;
+  return { ...store, isInitialized };
 };

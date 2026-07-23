@@ -1,6 +1,7 @@
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   DraftBundleAttachment,
+  DraftBundleDraft,
   DraftBundleFile,
   DraftBundleLinkPreview,
   DraftBundlePaywall,
@@ -47,6 +48,8 @@ export interface PostEditorMentionInput {
 export interface PostEditorInitialValue {
   postId?: string | null;
   updatedAt?: string | null;
+  accessMode?: DraftBundleDraft['accessMode'];
+  premiumPaywall?: DraftBundlePaywall | null;
   structure?: PostDocumentV1 | null;
   filesById?: Record<string, DraftBundleFile>;
   linkPreviewsById?: Record<string, DraftBundleLinkPreview>;
