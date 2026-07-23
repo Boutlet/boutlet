@@ -26,6 +26,7 @@ import { getPostPath } from '~/lib/utils';
 import NewPostsButton from '~/routes/layouts/components/feed/new-posts-button';
 import PostArticleItem from '~/routes/layouts/components/feed/post-article-item';
 import PostItem from '~/routes/layouts/components/feed/post-item';
+import PostPremiumItem from '~/routes/layouts/components/feed/post-premium-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import { FEED, useFeedStore } from '~/stores/use-feed-store';
@@ -229,6 +230,15 @@ export default function HomePage() {
               {post.type === 'ARTICLE' && post.thumbnailFile ? (
                 <PostArticleItem
                   post={post}
+                  onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
+                  showChannel={true}
+                />
+              ) : post.accessMode === 'PREMIUM' ? (
+                <PostPremiumItem
+                  post={post}
+                  paywallsByKey={paywallsByPostId[post.id] || {}}
+                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
                   onClick={handleClick}
                   onCommentClick={handleCommentOpen}
                   showChannel={true}

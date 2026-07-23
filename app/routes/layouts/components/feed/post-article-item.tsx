@@ -53,13 +53,13 @@ export default function PostArticleItem({
       onClick={() => onClick?.(post)}
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
-        'gap-3.5 pb-4 @md:pb-4.5 @lg:gap-4 @lg:pb-5 @3xl:gap-5',
+        'pb-4 @md:pb-4.5 @lg:pb-4.5',
         className,
       )}
     >
       {thumbnail && <PostArticleThumbnail thumbnail={thumbnail as any} />}
 
-      <div className="flex w-full items-center justify-between gap-3 px-4 @md:px-4.5 @lg:px-5">
+      <div className="mt-3 flex w-full items-center justify-between gap-3 px-4 @md:px-4.5 @lg:mt-3.5 @lg:px-5 @3xl:mt-4">
         <div className="z-1">
           {title && (
             <h2 className="line-clamp-2 text-[17px] font-semibold tracking-tight text-foreground @sm:text-[18px] @md:text-[19px]">
@@ -67,7 +67,7 @@ export default function PostArticleItem({
             </h2>
           )}
           <p
-            className={cn('mt-1 line-clamp-2 text-[15px] text-foreground/70', {
+            className={cn('mt-0.75 line-clamp-2 text-[15px] text-foreground/70', {
               'line-clamp-4': !title,
             })}
           >
@@ -89,7 +89,7 @@ export default function PostArticleItem({
 
       <div
         className={cn(
-          'mt-0.5 flex w-full items-start justify-between gap-4 px-4 @md:px-4.5 @lg:px-5',
+          'mt-3.5 flex w-full items-start justify-between gap-4 px-4 @md:px-4.5 @lg:mt-4 @lg:px-5 @3xl:mt-4.5',
         )}
       >
         <div className="flex min-w-0 items-center gap-2.5">
@@ -156,7 +156,8 @@ export default function PostArticleItem({
           )}
         </div>
       </div>
-      <div className="-mt-1.5 w-full px-4 @md:px-4.5 @lg:px-5">
+
+      <div className="mt-2.5 w-full px-4 @md:px-4.5 @lg:mt-3 @lg:px-5 @3xl:mt-3.5">
         <PostActions
           post={post}
           onCommentClick={onCommentClick}
@@ -182,7 +183,7 @@ function PostArticleThumbnail({ thumbnail }: { thumbnail: RenderFile }) {
 
   return (
     <div
-      className="max-h-[260px] w-full overflow-hidden rounded-none t:rounded-t-xl"
+      className="max-h-65 w-full overflow-hidden rounded-none t:rounded-t-xl"
       style={wrapperStyle}
     >
       <LazyImage

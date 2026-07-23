@@ -6,7 +6,7 @@ export default function FeedPostSkeleton({ className }: { className?: string }) 
     <article
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start rounded-none bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
-        'gap-3.5 px-4 py-4.5 @md:px-5 @md:py-5.5 @lg:gap-4 @lg:px-5.5 @lg:py-6 @3xl:gap-5',
+        'gap-2.5 px-4 py-4 @md:px-5 @md:pt-5 @md:pb-4 @lg:gap-3 @lg:px-5.5 @lg:pt-5.5 @lg:pb-4.5 @3xl:gap-4',
         className,
       )}
     >

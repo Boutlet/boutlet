@@ -67,7 +67,7 @@ export default function PostItem({
       onClick={() => onClick?.(post)}
       className={cn(
         'flex h-fit w-full cursor-pointer flex-col items-start bg-background shadow-xs t:rounded-xl dark:bg-accent/20 dark:shadow-none',
-        'gap-2.5 px-4 py-4.5 @md:px-5 @md:py-5.5 @lg:gap-3 @lg:px-5.5 @lg:py-6 @3xl:gap-4',
+        'gap-2.5 px-4 py-4 @md:px-5 @md:pt-5 @md:pb-4 @lg:gap-3 @lg:px-5.5 @lg:pt-5.5 @lg:pb-4.5 @3xl:gap-4',
         className,
       )}
     >

@@ -12,7 +12,7 @@ export const composePageLoader = async ({ request }: LoaderFunctionArgs) => {
     getUserPreview(request),
   ]);
 
-  const primaryAccount = await getUserPrimaryAccount(user.id);
+  const primaryAccount = user ? await getUserPrimaryAccount(user.id) : null;
 
   return {
     t,
