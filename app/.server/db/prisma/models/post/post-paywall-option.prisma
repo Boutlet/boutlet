@@ -1,29 +1,35 @@
 model PostPaywallOption {
-  id               String                @id @default(cuid()) @db.VarChar(32)
-  paywallId        String                @db.VarChar(32)
-  label            String?               @db.VarChar(100)
-  network          String                @db.VarChar(64)
-  caip             String                @db.VarChar(128)
-  chainId          Int?
-  tokenSymbol      String                @db.VarChar(20)
-  tokenAddress     String?               @db.VarChar(120)
-  tokenDecimals    Int
-  priceDisplay     String                @db.VarChar(50)
-  priceAtomic      BigInt
-  payTo            String                @db.VarChar(120)
-  settlementMethod String?               @default("x402") @db.VarChar(50)
-  isActive         Boolean               @default(true)
-  isDefault        Boolean               @default(false)
-  purchaseCount    Int                   @default(0)
-  grossAtomic      BigInt?
-  lastPurchasedAt  DateTime?             @db.Timestamptz(6)
-  createdAt        DateTime              @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime              @updatedAt @db.Timestamptz(6)
-  extra            Json?
-  beneficiary      String?               @db.VarChar(120)
-  router           String?               @db.VarChar(120)
-  paywall          PostPaywall           @relation(fields: [paywallId], references: [id], onDelete: Cascade)
-  purchases        PostPaywallPurchase[]
+  id                String                @id @default(cuid()) @db.VarChar(32)
+  paywallId         String                @db.VarChar(32)
+  label             String?               @db.VarChar(100)
+  network           String                @db.VarChar(64)
+  caip              String                @db.VarChar(128)
+  chainId           Int?
+  tokenSymbol       String                @db.VarChar(20)
+  tokenAddress      String?               @db.VarChar(120)
+  tokenDecimals     Int
+  priceDisplay      String                @db.VarChar(50)
+  priceAtomic       BigInt
+  payTo             String                @db.VarChar(120)
+  settlementMethod  String?               @default("x402") @db.VarChar(50)
+  isActive          Boolean               @default(true)
+  isDefault         Boolean               @default(false)
+  purchaseCount     Int                   @default(0)
+  grossAtomic       BigInt?
+  lastPurchasedAt   DateTime?             @db.Timestamptz(6)
+  createdAt         DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @db.Timestamptz(6)
+  extra             Json?
+  beneficiary       String?               @db.VarChar(120)
+  router            String?               @db.VarChar(120)
+  x402Version       Int                   @default(2)
+  scheme            String                @default("boutlet-exact") @db.VarChar(50)
+  authorizationType String                @default("ReceiveWithAuthorization") @db.VarChar(64)
+  nonceScheme       String                @default("boutlet-settlement-v1") @db.VarChar(64)
+  eip712Name        String                @default("USD Coin") @db.VarChar(64)
+  eip712Version     String                @default("2") @db.VarChar(16)
+  paywall           PostPaywall           @relation(fields: [paywallId], references: [id], onDelete: Cascade)
+  purchases         PostPaywallPurchase[]
 
   @@unique([paywallId, network, tokenSymbol, payTo])
   @@index([paywallId, isActive])

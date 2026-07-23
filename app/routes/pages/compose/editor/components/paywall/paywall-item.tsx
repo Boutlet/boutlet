@@ -21,8 +21,8 @@ function createDefaultOptionsJson() {
     {
       id: createOptionId(),
       optionLabel: '',
-      network: Network.BASE,
-      token: PayableToken.USDC,
+      network: Network.GIWA_SEPOLIA,
+      token: PayableToken.T_USDC,
       price: '',
       payTo: '',
       settlementMethod: 'x402',

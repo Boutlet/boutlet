@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { type LoaderFunctionArgs, type MetaFunction, useNavigate } from 'react-router';
 
-import { composePageLoader } from '~/.server/controllers/home/home.controller';
+import { composePageLoader } from '~/.server/controllers/home/compose.controller';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import { Skeleton } from '~/components/ui/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';

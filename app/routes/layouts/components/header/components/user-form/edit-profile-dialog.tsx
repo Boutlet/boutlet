@@ -312,7 +312,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                   <Field
                     className="max-w-full"
                     validationMode="onBlur"
-                    validate={validateName}
+                    validate={validateName as any}
                     name={name}
                     invalid={invalid}
                     touched={isTouched}
@@ -372,7 +372,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                   <Field
                     className="max-w-full"
                     validationMode="onBlur"
-                    validate={validateBio}
+                    validate={validateBio as any}
                     name={name}
                     invalid={invalid}
                     touched={isTouched}

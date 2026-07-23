@@ -30,7 +30,7 @@ import {
   useCreateBlockNote,
   useEditorChange,
 } from '@crispy43/blocknote-react';
-import { Loader, XIcon } from 'lucide-react';
+import { ChevronDownIcon, Loader, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LuRefreshCw } from 'react-icons/lu';
@@ -50,6 +50,7 @@ import UserFormDialog from '~/routes/layouts/components/header/components/user-f
 import { useFeedStore } from '~/stores/use-feed-store';
 import { usePostDraftStore } from '~/stores/use-post-draft-store';
 
+import AccessModeDialog from './components/access-mode/access-mode-dialog';
 import CancelEditPostAlert from './components/cancel-edit-post-alert';
 import ChannelSheet from './components/channel-sheet/channel-sheet';
 import { CodeBlockSpec } from './components/code/code-block';
@@ -66,6 +67,7 @@ import { useLinkPreviewAutodetect } from './hooks/use-link-preview-autodetect';
 import { usePostMentionItems } from './hooks/use-post-mention-items';
 import { useVideoUpload } from './hooks/use-video-upload';
 import { enDictionary, jaDictionary, koDictionary } from './locales/dictionaries';
+import { useAccessModeStore } from './stores/use-access-mode-store';
 import type { PostEditorInitialValue } from './types/post-editor.types';
 import { findPendingMediaBlock, getInitialEditorBlocks } from './utils/post-editor-utils';
 import { isImageFile, isVideoFile } from './utils/upload-utils';
@@ -236,6 +238,9 @@ export default function PostEditor({
     enabled: !!user,
     isBlocked: () => isProcessingRef.current,
   });
+
+  // * 접근 모드 선택
+  const accessModeStore = useAccessModeStore();
 
   // * 채널 선택
   const [channelOpen, setChannelOpen] = useState(false);
@@ -537,6 +542,19 @@ export default function PostEditor({
             </Button>
           )}
           {/* 채널 선택 버튼 */}
+          {user && !editMode && (
+            <Button
+              variant="outline"
+              className="px-2.5 text-[13px] t:px-3.5 t:text-[15px]"
+              onClick={() => {
+                accessModeStore.setOpen(true);
+              }}
+            >
+              {accessModeStore.accessMode === 'FREE' ? '일반' : '프리미엄'}
+              <ChevronDownIcon className="size-4 opacity-50" />
+            </Button>
+          )}
+          {/* 채널 선택 버튼 */}
           {user && !editMode && !channel && (
             <Button
               variant="outline"
@@ -546,6 +564,7 @@ export default function PostEditor({
               }}
             >
               {t.sideBar.feed.post.channelSheet.title}
+              <ChevronDownIcon className="size-4 opacity-50" />
             </Button>
           )}
           {user && !editMode && channel && (
@@ -690,6 +709,12 @@ export default function PostEditor({
         onPublish={() => {
           publish();
         }}
+      />
+
+      {/* 접근 모드 다이얼로그 */}
+      <AccessModeDialog
+        open={accessModeStore.open}
+        onOpenChange={accessModeStore.setOpen}
       />
 
       {/* 채널 선택 다이얼로그 */}

@@ -8,11 +8,10 @@ model PostCurationPool {
   postId               String                 @unique @db.VarChar(32)
   postId32             String                 @db.VarChar(66)
   creatorAddress       String                 @db.VarChar(120)
-  registerTxHash       String?                @db.VarChar(120)
+  firstStakeTxHash     String?                @db.VarChar(120)
   registeredAt         DateTime?              @db.Timestamptz(6)
   failReason           String?                @db.VarChar(200)
-  retryCount           Int                    @default(0)
-  status               PostCurationPoolStatus @default(PENDING)
+  status               PostCurationPoolStatus @default(UNREGISTERED)
   createdAt            DateTime               @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime               @updatedAt @db.Timestamptz(6)
   extra                Json?
@@ -22,21 +21,21 @@ model PostCurationPool {
   curatorAccruedAtomic BigInt                 @default(0)
   lastStakedAt         DateTime?              @db.Timestamptz(6)
   network              String                 @db.VarChar(64)
-  shareEndsAt          DateTime?              @db.Timestamptz(6)
-  totalStakedAtomic    BigInt                 @default(0)
+  totalPrincipalAtomic BigInt                 @default(0)
   vaultAddress         String                 @db.VarChar(120)
-  windowEndsAt         DateTime?              @db.Timestamptz(6)
+  totalWeightAtomic    BigInt                 @default(0)
+  lastSequence         Int                    @default(0)
   post                 Post                   @relation(fields: [postId], references: [id], onDelete: Cascade)
   purchases            PostPaywallPurchase[]
 
   @@index([status, updatedAt])
   @@index([caip, vaultAddress, status])
-  @@index([status, windowEndsAt])
   @@index([creatorAddress])
   @@map("post_curation_pools")
 }
 
 enum PostCurationPoolStatus {
+  UNREGISTERED
   PENDING
   REGISTERED
   FAILED

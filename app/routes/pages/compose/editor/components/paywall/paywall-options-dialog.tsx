@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { getAddress } from 'viem';
 
-import { PayableToken } from '~/common/config';
+import { PayableNetworks, PayableToken } from '~/common/config';
 import { ValidityStatus } from '~/common/constants';
 import { Network } from '~/common/network';
 import { Button } from '~/components/ui/button';
@@ -29,7 +29,6 @@ import type { PaywallOptionItem } from '../../types/paywall-block.types';
 const MAX_OPTIONS = 3;
 
 const PAYABLE_TOKENS = Object.values(PayableToken);
-const NETWORKS = [Network.BASE] as const satisfies readonly Network[];
 
 function createOptionId() {
   return `pwo_${crypto.randomUUID().replace(/-/g, '')}`;
@@ -39,8 +38,8 @@ function createDefaultOption(nextIndex = 0): PaywallOptionItem {
   return {
     id: createOptionId(),
     optionLabel: '',
-    network: Network.BASE,
-    token: PayableToken.USDC,
+    network: Network.GIWA_SEPOLIA,
+    token: PayableToken.T_USDC,
     price: '',
     payTo: '',
     settlementMethod: 'x402',
@@ -303,7 +302,7 @@ export default function PaywallOptionsDialog({
                           <Field
                             className="max-w-full gap-1"
                             validationMode="onBlur"
-                            validate={validatePrice}
+                            validate={validatePrice as any}
                             name={rhfField.name}
                             invalid={fieldState.invalid}
                             touched={fieldState.isTouched}
@@ -455,7 +454,7 @@ export default function PaywallOptionsDialog({
                                 </div>
                               }
                             >
-                              {NETWORKS.map((network) => (
+                              {PayableNetworks.map((network) => (
                                 <SelectItem key={network} value={network}>
                                   <div className="flex items-center gap-2">
                                     <NetworkIcon network={network} className="size-5" />
@@ -492,7 +491,7 @@ export default function PaywallOptionsDialog({
                             className="max-w-full gap-1"
                             name={rhfField.name}
                             validationMode="onBlur"
-                            validate={validateAddress}
+                            validate={validateAddress as any}
                             invalid={fieldState.invalid}
                             touched={fieldState.isTouched}
                             dirty={fieldState.isDirty}

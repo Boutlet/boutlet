@@ -27,12 +27,13 @@ export const NOTIFICATIONS_PAGE_SIZE = 40;
 
 // * x402 결제 토큰
 export enum PayableToken {
-  USDC = 'USDC',
+  T_USDC = 'tUSDC',
+  // USDC = 'USDC',
   // USDT = 'USDT',
 }
 
 // * x402 결제 네트워크
-export const PayableNetworks = [Network.BASE] as const;
+export const PayableNetworks = [Network.GIWA_SEPOLIA] as const;
 
 // * Protected 리소스 TTL
 export const PROTECTED_RESOURCE_TTL_SEC = 900; // 15분
