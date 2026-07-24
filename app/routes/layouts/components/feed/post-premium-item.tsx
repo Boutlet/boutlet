@@ -60,7 +60,11 @@ export default function PostPremiumItem({
     premiumPaywall?.options[0];
 
   const _maxDecimals =
-    Number(premiumOption.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
+    Number(premiumOption?.priceDisplay ?? 0) < 10
+      ? currency === Currency.JPY
+        ? 2
+        : 1
+      : 0;
 
   const avatarRenderCache = post.author?.currentAvatar?.renderCache as
     | AvatarRenderCache

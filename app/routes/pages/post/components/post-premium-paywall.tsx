@@ -103,8 +103,9 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
     setPaymentOption(defaultPaymentOption);
     setTab('payment');
 
+    let paidContent: Awaited<ReturnType<typeof paymentPaywallContent>>;
     try {
-      await paymentPaywallContent({
+      paidContent = await paymentPaywallContent({
         postId: lockedPaywall.postId,
         key: lockedPaywall.key,
         option: defaultPaymentOption,
@@ -115,14 +116,21 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
     }
 
     // PREMIUM 포스트 본문은 paywall 응답에 포함되지 않는다. 마스킹된 상세
-    // 캐시를 제거한 뒤 route loader를 다시 실행해 전체 document를 가져온다.
+    // document는 route loader로 다시 가져오되, 결제 응답의 paywall/options는
+    // 피드 캐시에 즉시 반영해 상세 페이지에서 돌아가도 가격 정보가 유지되게 한다.
     const store = useFeedStore.getState();
     store.setPost(null);
-    store.setPaywallsByKey({});
+    store.addFilesById(paidContent.filesById);
+    store.addCodeHtmlsById(paidContent.codeHtmlsById);
+    store.addCodeHtmlsByPostId({
+      [lockedPaywall.postId]: paidContent.codeHtmlsById,
+    });
+    store.setPaywallsByKey(paidContent.paywallsByKey);
     store.setLockedPaywallsByKey({});
-    store.addPaywallsByPostId({ [lockedPaywall.postId]: {} });
+    store.addPaywallsByPostId({
+      [lockedPaywall.postId]: paidContent.paywallsByKey,
+    });
     store.addLockedPaywallsByPostId({ [lockedPaywall.postId]: {} });
-    store.addCodeHtmlsByPostId({ [lockedPaywall.postId]: {} });
 
     try {
       await revalidator.revalidate();
