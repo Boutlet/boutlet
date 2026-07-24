@@ -56,7 +56,12 @@ export default function PostPage() {
   const [language, setLanguage] = useLanguage();
   const effectiveLang = urlLocale ?? language;
   const { postDetails } = useRouteLoaderData('routes/layouts/feed');
-  const { post } = postDetails;
+  const { post, paywallsByKey } = postDetails;
+  const canAccessPostContent =
+    post.accessMode !== 'PREMIUM' ||
+    Object.values(paywallsByKey ?? {}).some(
+      (paywall) => (paywall as any).scope === 'POST',
+    );
 
   // 다국어 경로 접속 시 language 쿠키 동기화 (loader Set-Cookie + UI revalidation)
   const syncedLocaleRef = useRef<string | null>(null);
@@ -243,10 +248,10 @@ export default function PostPage() {
         </div>
 
         {/* 포스트 내용 */}
-        {post.accessMode === 'PREMIUM' ? (
-          <PostPremiumPaywall className={padding.px} />
-        ) : (
+        {canAccessPostContent ? (
           <PostContent padding={padding} locale={urlLocale} className="pt-4 d:pt-0" />
+        ) : (
+          <PostPremiumPaywall locale={urlLocale} className={padding.px} />
         )}
 
         {/* A앵커 */}
