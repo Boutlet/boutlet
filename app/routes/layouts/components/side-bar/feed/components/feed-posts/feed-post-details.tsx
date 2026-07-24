@@ -16,13 +16,13 @@ import type {
   RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
-import PostPremiumPaywall from '~/routes/pages/post/components/post-premium-paywall';
 import { useFeedStore } from '~/stores/use-feed-store';
 
 import PostActions from './components/post-actions/post-actions';
 import PostComments from './components/post-comments/post-comments';
 import PostWriteComment from './components/post-comments/post-write-comment';
 import PostDetailsContent from './components/post-details/post-details-content';
+import PostDetailsPremiumPaywall from './components/post-details/post-details-premium-paywall';
 
 interface Props {
   post: SafePost;
@@ -142,6 +142,10 @@ export default function FeedPostDetails({
     };
   }, []);
 
+  const canAccessPostContent =
+    post.accessMode !== 'PREMIUM' ||
+    Object.values(paywallsByKey).some((paywall) => paywall.scope === 'POST');
+
   return (
     <div
       className={cn(
@@ -151,9 +155,7 @@ export default function FeedPostDetails({
       )}
     >
       {/* 포스트 내용 */}
-      {post.accessMode === 'PREMIUM' ? (
-        <PostPremiumPaywall className={padding.px} />
-      ) : (
+      {canAccessPostContent ? (
         <PostDetailsContent
           post={post}
           filesById={filesById}
@@ -162,6 +164,13 @@ export default function FeedPostDetails({
           lockedPaywallsByKey={lockedPaywallsByKey}
           padding={padding}
           userPostsType="link"
+        />
+      ) : (
+        <PostDetailsPremiumPaywall
+          post={post}
+          filesById={filesById}
+          lockedPaywallsByKey={lockedPaywallsByKey}
+          className={cn(padding.px, 'mb-8')}
         />
       )}
 

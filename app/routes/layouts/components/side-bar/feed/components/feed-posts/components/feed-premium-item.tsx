@@ -13,6 +13,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import LazyImage from '~/components/ui/lazy-image';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 import type {
@@ -49,6 +50,7 @@ export default function FeedPremiumItem({
   // onPinChange,
   className,
 }: Props) {
+  const { t } = useRootLoaderData();
   const [language] = useLanguage();
   const [currency] = useCurrency();
   const title = post.i18n?.title?.[language] ?? post.title;
@@ -86,10 +88,14 @@ export default function FeedPremiumItem({
     >
       {thumbnail && <FeedArticleThumbnail thumbnail={thumbnail as any} />}
 
-      <div className="mt-2.75 flex w-full items-center gap-2 px-4 @md:px-4.5 @lg:px-5">
+      <div
+        className={cn('mt-2.75 flex w-full items-center gap-2 px-4 @md:px-4.5 @lg:px-5', {
+          'pt-3': !thumbnail,
+        })}
+      >
         <div className="flex items-center gap-2">
           <span className="rounded-sm border border-foreground/25 px-1.5 py-0.5 text-[11px]">
-            프리미엄
+            {t.words.premium}
           </span>
           {premiumOption && (
             <span className="text-sm font-medium text-foreground/80">
