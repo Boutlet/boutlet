@@ -80,7 +80,7 @@ export default function PostPremiumItem({
     >
       {thumbnail && <PostArticleThumbnail thumbnail={thumbnail as any} />}
 
-      <div className="mt-2 flex w-full items-center gap-2 px-4 @md:px-4.5 @lg:px-5">
+      <div className="mt-2.75 flex w-full items-center gap-2 px-4 @md:px-4.5 @lg:px-5">
         <div className="flex items-center gap-2">
           <span className="rounded-sm border border-foreground/25 px-1.5 py-0.5 text-[11px]">
             프리미엄
@@ -108,7 +108,7 @@ export default function PostPremiumItem({
         </div>
       </div>
 
-      <div className="mt-2 flex w-full items-center justify-between gap-3 px-4 @md:px-4.5 @lg:px-5">
+      <div className="mt-1.75 flex w-full items-center justify-between gap-3 px-4 @md:px-4.5 @lg:px-5">
         <div className="z-1">
           {title && (
             <h2 className="line-clamp-2 text-[17px] font-semibold tracking-tight text-foreground @sm:text-[18px] @md:text-[19px]">
@@ -116,7 +116,7 @@ export default function PostPremiumItem({
             </h2>
           )}
           <p
-            className={cn('mt-0.75 line-clamp-2 text-[15px] text-foreground/70', {
+            className={cn('mt-0.5 line-clamp-2 text-[15px] text-foreground/70', {
               'line-clamp-4': !title,
             })}
           >

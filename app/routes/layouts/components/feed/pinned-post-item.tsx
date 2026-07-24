@@ -73,7 +73,7 @@ export default function PinnedPostItem({
       aria-label="View post details"
       onClick={() => onClick?.(post)}
       className={cn(
-        'flex h-full max-h-[140px] min-h-[127px] w-[320px] cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
+        'flex h-full max-h-35 min-h-31.75 w-[320px] cursor-pointer flex-col items-start rounded-xl bg-background shadow-xs dark:bg-accent/20 dark:shadow-none',
         'gap-2 p-4',
         className,
       )}

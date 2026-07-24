@@ -8,18 +8,17 @@ import LazyImage from '~/components/ui/lazy-image';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
-import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
+import { useX402BoutletPayment } from '~/hooks/use-web3/use-x402-boutlet-payment';
 import type { LockedPaywallOption } from '~/lib/api/posts/types/post.types';
-import { cn, debounce } from '~/lib/utils';
-import PaywallOptions from '~/routes/layouts/components/post/renderer/components/post-locked-paywall/components/paywall-options';
-import PaywallPayment from '~/routes/layouts/components/post/renderer/components/post-locked-paywall/components/paywall-payment';
+import { cn, debounce, toComma } from '~/lib/utils';
 import type { PostI18nLocale } from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
 import { useFeedStore } from '~/stores/use-feed-store';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 
 import usePostContentData from '../hooks/use-post-content-data';
+import PaywallPremiumPaywallPayment from './post-premium-paywall-payment';
 
-type PremiumPaywallTab = 'preview' | 'options' | 'payment';
+type PremiumPaywallTab = 'preview' | 'payment';
 
 const PAYWALL_HEIGHT_CLASS_NAME = 'h-110 t:h-128';
 
@@ -35,7 +34,7 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
   const toast = useToast();
   const revalidator = useRevalidator();
   const { setLoginOpen } = useSideBarStore();
-  const { connectWallet, paymentPaywallContent } = useX402Payment();
+  const { connectWallet, paymentPaywallContent } = useX402BoutletPayment();
   const { post, filesById, lockedPaywallsByKey } = usePostContentData();
 
   const [tab, setTab] = useState<PremiumPaywallTab>('preview');
@@ -46,6 +45,8 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
   );
 
   if (!post || !lockedPaywall) return null;
+
+  const defaultPaymentOption = lockedPaywall.options.find((option) => option.isDefault);
 
   const effectiveLocale = locale ?? language;
   const title = post.i18n?.title?.[effectiveLocale] ?? post.title;
@@ -66,11 +67,19 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
     thumbnailRenderCache?.preview ??
     thumbnailRenderCache?.original;
   const thumbnailBlurhash = thumbnailRenderCache?.original?.blurhash;
-  const hasThumbnail = Boolean(thumbnail?.url);
 
-  const handlePayClick = async () => {
+  const handlePayClick = debounce(async () => {
     if (!user) {
       setLoginOpen(true);
+      return;
+    }
+
+    if (!defaultPaymentOption) {
+      toast.add({
+        title: 'Invalid payment option',
+        description: 'The default payment option is not available.',
+        type: 'error',
+      });
       return;
     }
 
@@ -85,35 +94,23 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
         setTab('preview');
         return;
       }
-      setTab('options');
     } catch (error) {
       console.error(error);
-    }
-  };
-
-  const handlePayment = debounce(async (optionId: string) => {
-    const option = lockedPaywall.options.find((item) => item.id === optionId);
-    if (!option) {
-      toast.add({
-        title: 'Invalid payment option',
-        description: 'The selected payment option is not valid.',
-        type: 'error',
-      });
-      setTab('options');
+      setTab('preview');
       return;
     }
 
-    setPaymentOption(option);
+    setPaymentOption(defaultPaymentOption);
     setTab('payment');
 
     try {
       await paymentPaywallContent({
         postId: lockedPaywall.postId,
         key: lockedPaywall.key,
-        option,
+        option: defaultPaymentOption,
       });
     } catch (_) {
-      setTab('options');
+      setTab('preview');
       return;
     }
 
@@ -184,27 +181,25 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
                 <Button
                   variant="primary"
                   size="lg"
-                  className="w-full shrink-0 text-[15px]"
+                  className="h-10.5 w-full shrink-0 justify-between px-5.5"
                   onClick={handlePayClick}
                 >
-                  {t.sideBar.feed.paywall.payToUnlock}
+                  <span className="text-[15px]">
+                    {t.sideBar.feed.paywall.payToUnlock}
+                  </span>
+                  {defaultPaymentOption && (
+                    <span className="text-sm">
+                      {toComma(defaultPaymentOption.priceDisplay)}{' '}
+                      {defaultPaymentOption.tokenSymbol}
+                    </span>
+                  )}
                 </Button>
               </div>
             </div>
           )}
 
-          {tab === 'options' && (
-            <PaywallOptions
-              lockedPaywall={lockedPaywall}
-              onCancel={() => setTab('preview')}
-              onPay={handlePayment}
-              existThumbnail={hasThumbnail}
-              className={cn(PAYWALL_HEIGHT_CLASS_NAME, 'rounded-xl border')}
-            />
-          )}
-
           {tab === 'payment' && (
-            <PaywallPayment
+            <PaywallPremiumPaywallPayment
               option={paymentOption}
               className={cn(PAYWALL_HEIGHT_CLASS_NAME, 'rounded-xl border')}
             />

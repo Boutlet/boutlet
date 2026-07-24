@@ -1,13 +1,14 @@
 import { type Connector, createConfig, type CreateConnectorFn, http } from 'wagmi';
-import { base, mainnet } from 'wagmi/chains';
+import { base, giwaSepolia, mainnet } from 'wagmi/chains';
 import { injected, metaMask } from 'wagmi/connectors';
 
 // 가장 무난한 구성: "MetaMask 전용" + "Injected(기타 지갑 포함)" 둘 다 제공
 export const wagmiConfig = createConfig({
-  chains: [mainnet, base],
+  chains: [mainnet, base, giwaSepolia],
   transports: {
     [mainnet.id]: http('https://ethereum-public.nodies.app'),
     [base.id]: http('https://mainnet.base.org'),
+    [giwaSepolia.id]: http('https://sepolia-rpc.giwa.io'),
     // [baseSepolia.id]: http('https://sepolia.base.org'),
   },
   connectors: [

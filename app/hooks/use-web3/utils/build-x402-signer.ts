@@ -1,6 +1,6 @@
 import type { Address, TypedDataDomain, TypedDataParameter, WalletClient } from 'viem';
 
-type X402EvmSigner = {
+export type X402EvmSigner = {
   address: Address;
   signTypedData: (args: {
     domain: TypedDataDomain;

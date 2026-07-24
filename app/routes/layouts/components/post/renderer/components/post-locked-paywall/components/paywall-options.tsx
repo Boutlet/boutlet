@@ -1,11 +1,11 @@
 import { XIcon } from 'lucide-react';
 
-import { Currency } from '~/common/config';
+// import { Currency } from '~/common/config';
 import { Button } from '~/components/ui/button';
 import CryptoIcon from '~/components/ui/crypto-icon';
-import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
+// import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 import NetworkIcon from '~/components/ui/network-icon';
-import { useCurrency } from '~/hooks/use-currency';
+// import { useCurrency } from '~/hooks/use-currency';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
 import { cn, toComma } from '~/lib/utils';
@@ -27,7 +27,7 @@ export default function PaywallOptions({
   className,
 }: Props) {
   const { t } = useRootLoaderData();
-  const [currency] = useCurrency();
+  // const [currency] = useCurrency();
 
   const totalOptions = lockedPaywall.options.length;
 
@@ -81,7 +81,7 @@ export default function PaywallOptions({
               <span>
                 <span className="text-[14px]">{toComma(option.priceDisplay)}</span>
                 <span className="ml-0.5 text-[13.5px]">{option.tokenSymbol}</span>
-                {currency !== Currency.USD && (
+                {/* {currency !== Currency.USD && (
                   <span className="ml-1.25 text-[12px] text-muted-foreground/85">
                     (
                     <FiatDecimalsValue
@@ -95,7 +95,7 @@ export default function PaywallOptions({
                     />
                     )
                   </span>
-                )}
+                )} */}
               </span>
             </div>
 
