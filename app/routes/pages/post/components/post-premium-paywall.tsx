@@ -205,7 +205,12 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
                 )}
                 {previewText && (
                   <div className="min-h-0 flex-1">
-                    <p className="line-clamp-4 max-h-20 overflow-hidden mask-[linear-gradient(to_bottom,black_55%,transparent_100%)] text-sm leading-5 text-foreground/70 [-webkit-mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]">
+                    <p
+                      className={cn(
+                        'line-clamp-4 max-h-20 overflow-hidden mask-[linear-gradient(to_bottom,black_55%,transparent_100%)] text-sm leading-5 text-foreground/70 [-webkit-mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]',
+                        { 'line-clamp-2': thumbnail?.url },
+                      )}
+                    >
                       {previewText}
                     </p>
                   </div>

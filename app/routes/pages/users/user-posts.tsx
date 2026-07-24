@@ -303,18 +303,18 @@ export default function UserPostsPage() {
         <div className="flex h-full w-full flex-col gap-8">
           {posts?.map((post) => (
             <Link key={post.id} to={getPostPath(post)}>
-              {post.type === 'ARTICLE' && post.thumbnailFile ? (
-                <PostArticleItem
-                  post={post}
-                  onClick={handleClick}
-                  onCommentClick={handleCommentOpen}
-                  showChannel={true}
-                />
-              ) : post.accessMode === 'PREMIUM' ? (
+              {post.accessMode === 'PREMIUM' ? (
                 <PostPremiumItem
                   post={post}
                   paywallsByKey={paywallsByPostId[post.id] || {}}
                   lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                  onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
+                  showChannel={true}
+                />
+              ) : post.type === 'ARTICLE' && post.thumbnailFile ? (
+                <PostArticleItem
+                  post={post}
                   onClick={handleClick}
                   onCommentClick={handleCommentOpen}
                   showChannel={true}

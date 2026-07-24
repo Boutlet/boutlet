@@ -227,18 +227,18 @@ export default function HomePage() {
         <div className="flex h-full w-full flex-col gap-8 pt-4 t:px-1 t:pt-5 d:pt-6">
           {posts?.map((post) => (
             <Link key={post.id} to={getPostPath(post)}>
-              {post.type === 'ARTICLE' && post.thumbnailFile ? (
-                <PostArticleItem
-                  post={post}
-                  onClick={handleClick}
-                  onCommentClick={handleCommentOpen}
-                  showChannel={true}
-                />
-              ) : post.accessMode === 'PREMIUM' ? (
+              {post.accessMode === 'PREMIUM' ? (
                 <PostPremiumItem
                   post={post}
                   paywallsByKey={paywallsByPostId[post.id] || {}}
                   lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                  onClick={handleClick}
+                  onCommentClick={handleCommentOpen}
+                  showChannel={true}
+                />
+              ) : post.type === 'ARTICLE' && post.thumbnailFile ? (
+                <PostArticleItem
+                  post={post}
                   onClick={handleClick}
                   onCommentClick={handleCommentOpen}
                   showChannel={true}
