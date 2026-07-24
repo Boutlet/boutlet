@@ -1,7 +1,10 @@
+/* eslint-disable jsx-a11y/no-static-element-interactions */
+/* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { useRevalidator } from 'react-router';
 
+import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Button } from '~/components/ui/button';
 import LazyImage from '~/components/ui/lazy-image';
@@ -36,6 +39,14 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
   const { setLoginOpen } = useSideBarStore();
   const { connectWallet, paymentPaywallContent } = useX402BoutletPayment();
   const { post, filesById, lockedPaywallsByKey } = usePostContentData();
+
+  // 이미지 풀스크린
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenSrc, setFullscreenSrc] = useState<string | null>(null);
+  const handleImageClick = ({ url }: { url: string }) => {
+    setFullscreenSrc(url);
+    setFullscreen(true);
+  };
 
   const [tab, setTab] = useState<PremiumPaywallTab>('preview');
   const [paymentOption, setPaymentOption] = useState<LockedPaywallOption | null>(null);
@@ -153,7 +164,14 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
         >
           {tab === 'preview' && (
             <div className={cn('flex flex-col', PAYWALL_HEIGHT_CLASS_NAME)}>
-              <div className="h-52 w-full shrink-0 overflow-hidden bg-accent t:h-80">
+              <div
+                className="h-52 w-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-accent t:h-80"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  handleImageClick({ url: thumbnail?.url });
+                }}
+              >
                 {thumbnail?.url ? (
                   <LazyImage
                     src={thumbnail.url}
@@ -214,6 +232,13 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
           )}
         </SmoothFadeIn>
       </div>
+
+      {/* 이미지 풀스크린 */}
+      <ImageFullscreen
+        open={fullscreen}
+        onOpenChange={setFullscreen}
+        src={fullscreenSrc || ''}
+      />
     </div>
   );
 }
