@@ -186,7 +186,7 @@ export default function PostDetailsPremiumPaywall({
             >
               {thumbnail?.url && (
                 <div
-                  className="h-52 w-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-accent t:h-80"
+                  className="h-48 w-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-accent t:h-76 @lg:mx-4 @lg:w-[calc(100%-2rem)] @xl:mx-5 @xl:w-[calc(100%-2.5rem)]"
                   onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();

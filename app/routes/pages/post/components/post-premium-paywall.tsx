@@ -172,7 +172,7 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
             >
               {thumbnail?.url && (
                 <div
-                  className="h-52 w-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-accent t:h-80"
+                  className="h-48 w-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-accent t:h-76 @lg:mx-4 @lg:w-[calc(100%-2rem)] @xl:mx-5 @xl:w-[calc(100%-2.5rem)]"
                   onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
@@ -197,7 +197,7 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
                 </div>
               )}
 
-              <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 @md:p-5">
+              <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 @lg:p-5">
                 {title && (
                   <h1 className="line-clamp-2 shrink-0 text-xl font-semibold tracking-tight">
                     {title}
@@ -246,12 +246,12 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
           )}
         </SmoothFadeIn>
 
-        <div className="space-y-2 px-4 pt-6 text-sm text-muted-foreground @md:px-5">
+        <div className="space-y-2 px-4 pt-6 text-sm text-muted-foreground @lg:px-5">
           <p>{t.sideBar.feed.paywall.premiumContentDescription1}</p>
           <p>{t.sideBar.feed.paywall.premiumContentDescription2}</p>
         </div>
 
-        <div className="mx-4 mt-6 rounded-lg border border-warning-border bg-warning/40 p-4 text-warning-foreground @md:mx-5 dark:bg-warning/20">
+        <div className="mx-4 mt-6 rounded-lg border border-warning-border bg-warning/40 p-4 text-warning-foreground @lg:mx-5 dark:bg-warning/20">
           <p className="text-sm font-medium">{t.sideBar.feed.paywall.testPilot}</p>
           <p className="text-[13px]">{t.sideBar.feed.paywall.testPilotDescription}</p>
         </div>
