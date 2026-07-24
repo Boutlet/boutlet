@@ -242,11 +242,13 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
         </SmoothFadeIn>
 
         <div className="space-y-2 px-4 pt-6 text-sm text-muted-foreground @md:px-5">
-          <p>프리미엄 콘텐츠입니다. 결제하고 전체 내용을 확인해 보세요.</p>
-          <p>
-            결제는 연결된 지갑에서 결제 요청에 서명하면 자동으로 이루어집니다. 별도의
-            송금이나 네트워크 수수료는 필요하지 않습니다.
-          </p>
+          <p>{t.sideBar.feed.paywall.premiumContentDescription1}</p>
+          <p>{t.sideBar.feed.paywall.premiumContentDescription2}</p>
+        </div>
+
+        <div className="mx-4 mt-6 rounded-lg border border-warning-border bg-warning/40 p-4 text-warning-foreground @md:mx-5 dark:bg-warning/20">
+          <p className="text-sm font-medium">{t.sideBar.feed.paywall.testPilot}</p>
+          <p className="text-[13px]">{t.sideBar.feed.paywall.testPilotDescription}</p>
         </div>
       </div>
 

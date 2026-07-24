@@ -90,13 +90,13 @@ export default function AccessModeDialog({ open, onOpenChange, className }: Prop
           e.stopPropagation();
         }}
         className={cn(
-          'max-h-[calc(100dvh-2rem)] min-h-[calc(100dvh-2rem)] min-w-full overflow-hidden px-0 pt-6! pb-4! t:max-h-[calc(100vh-3rem)]! t:min-h-190! t:min-w-110! t:pt-8! t:pb-4!',
+          'max-h-[calc(100dvh-2rem)] min-h-[calc(100dvh-2rem)] min-w-full overflow-y-auto px-0 pt-6! pb-4! t:max-h-[calc(100vh-3rem)]! t:min-h-190! t:min-w-110! t:pt-8! t:pb-4!',
           className,
         )}
       >
         <div className="w-full space-y-6.5 px-6">
           <div>
-            <h2 className="text-lg font-medium">콘텐츠 설정</h2>
+            <h2 className="text-lg font-medium">{t.accessMode.accessMode}</h2>
             <RadioGroup
               aria-labelledby="radio-group-plan"
               className="mt-2 grid grid-cols-1 gap-4"
@@ -105,14 +105,14 @@ export default function AccessModeDialog({ open, onOpenChange, className }: Prop
             >
               <AccessModeRadioItem
                 value="FREE"
-                label="일반"
-                description="본문이 노출되는 일반 콘텐츠입니다. 유로 블록을 사용하면 일부 내용을 유료 콘텐츠로 만들 수 있습니다."
+                label={t.accessMode.standard}
+                description={t.accessMode.standardDescription}
                 isChecked={accessMode === 'FREE'}
               />
               <AccessModeRadioItem
                 value="PREMIUM"
-                label="프리미엄"
-                description="썸네일 이미지와 미리보기만 노출되는 프리미엄 콘텐츠입니다. 본문을 확인하기 위해서는 결제가 필요합니다."
+                label={t.accessMode.premium}
+                description={t.accessMode.premiumDescription}
                 isChecked={accessMode === 'PREMIUM'}
               />
             </RadioGroup>
@@ -120,18 +120,14 @@ export default function AccessModeDialog({ open, onOpenChange, className }: Prop
 
           <div>
             <p className="text-[13px] text-muted-foreground">
-              유료 콘텐츠는 큐레이터가 큐레이트할 수 있습니다. 큐레이트된 콘텐츠는 더 높은
-              순위로 노출되며, 해당 큐레이터에게 결제 매출의 7%가 지급됩니다. 모든
-              결제에는 플랫폼 운영 수수료 3%가 적용됩니다.
+              {t.accessMode.paymentDescription}
             </p>
           </div>
 
           {!primaryAccount && accessMode === 'PREMIUM' && (
             <div className="rounded-lg border border-warning-border bg-warning/40 p-4 text-warning-foreground dark:bg-warning/20">
-              <p className="text-sm font-medium">⚠️ 연결된 지갑 주소가 없습니다.</p>
-              <p className="text-[13px]">
-                유료 콘텐츠를 등록하기 위해서는 정산 받을 지갑 주소를 연결해야 합니다.
-              </p>
+              <p className="text-sm font-medium">{t.accessMode.noWallet}</p>
+              <p className="text-[13px]">{t.accessMode.noWalletDescription}</p>
               <Button
                 type="button"
                 size="sm"
@@ -139,7 +135,7 @@ export default function AccessModeDialog({ open, onOpenChange, className }: Prop
                 className="mt-2"
                 onClick={handleLinkWalletAddress}
               >
-                지갑 주소 연결
+                {t.accessMode.connectWallet}
               </Button>
             </div>
           )}
@@ -147,11 +143,8 @@ export default function AccessModeDialog({ open, onOpenChange, className }: Prop
           {/* 프리미엄 콘텐츠 GIWA Sepolia 시범 운용 안내 */}
           {primaryAccount && accessMode === 'PREMIUM' && (
             <div className="rounded-lg border border-warning-border bg-warning/40 p-4 text-warning-foreground dark:bg-warning/20">
-              <p className="text-sm font-medium">🧪 테스트넷 시범 운영</p>
-              <p className="text-[13px]">
-                프리미엄 콘텐츠 결제는 현재 GIWA Sepolia 테스트넷에서만 지원됩니다. 실제
-                자산이 아닌 테스트 토큰이 사용되며 금전적 가치가 없습니다.
-              </p>
+              <p className="text-sm font-medium">{t.accessMode.testPilot}</p>
+              <p className="text-[13px]">{t.accessMode.testPilotDescription}</p>
             </div>
           )}
 

@@ -40,7 +40,6 @@ import { Network } from '~/common/network';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
 import { useLanguage } from '~/hooks/use-language';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useTheme } from '~/hooks/use-theme';
 import { useToast } from '~/hooks/use-toast';
 import { publishPost, savePost, savePostDraft } from '~/lib/api/posts/post.api';
@@ -52,6 +51,7 @@ import UserFormDialog from '~/routes/layouts/components/header/components/user-f
 import { useFeedStore } from '~/stores/use-feed-store';
 import { usePostDraftStore } from '~/stores/use-post-draft-store';
 
+import useComposeLoaderData from '../hooks/use-compose-loader-data';
 import AccessModeDialog from './components/access-mode/access-mode-dialog';
 import CancelEditPostAlert from './components/cancel-edit-post-alert';
 import ChannelSheet from './components/channel-sheet/channel-sheet';
@@ -119,7 +119,7 @@ export default function PostEditor({
   onPublish,
   onClose,
 }: Props) {
-  const { t, user } = useRootLoaderData();
+  const { t, user } = useComposeLoaderData();
   const [language] = useLanguage();
   const [theme] = useTheme();
   const [loginOpen, setLoginOpen] = useState(false);
@@ -613,7 +613,9 @@ export default function PostEditor({
                 accessModeStore.setOpen(true);
               }}
             >
-              {accessModeStore.accessMode === 'FREE' ? '일반' : '프리미엄'}
+              {accessModeStore.accessMode === 'FREE'
+                ? t.accessMode.standard
+                : t.accessMode.premium}
               <ChevronDownIcon className="size-4 opacity-50" />
             </Button>
           )}

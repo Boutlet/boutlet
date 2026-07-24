@@ -223,7 +223,9 @@ const AccessModePremiumFields = forwardRef<AccessModePremiumFieldsHandle, Props>
             </div>
           </div>
           <div className="space-y-0.5">
-            <p className="text-sm font-medium text-foreground/90">정산 받을 지갑 주소</p>
+            <p className="text-sm font-medium text-foreground/90">
+              {t.accessMode.payoutWallet}
+            </p>
             <div className="flex items-center gap-1.5">
               <p className="text-sm text-muted-foreground">
                 {primaryAccount?.address
