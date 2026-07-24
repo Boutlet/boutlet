@@ -84,7 +84,11 @@ export default function PostPremiumItem({
     >
       {thumbnail && <PostArticleThumbnail thumbnail={thumbnail as any} />}
 
-      <div className="mt-2.75 flex w-full items-center gap-2 px-4 @md:px-4.5 @lg:px-5">
+      <div
+        className={cn('mt-2.75 flex w-full items-center gap-2 px-4 @md:px-4.5 @lg:px-5', {
+          'pt-4': !thumbnail,
+        })}
+      >
         <div className="flex items-center gap-2">
           <span className="rounded-sm border border-foreground/25 px-1.5 py-0.5 text-[11px]">
             프리미엄
@@ -121,7 +125,8 @@ export default function PostPremiumItem({
           )}
           <p
             className={cn('mt-0.5 line-clamp-2 text-[15px] text-foreground/70', {
-              'line-clamp-4': !title,
+              'line-clamp-4': !thumbnail && !title,
+              'line-clamp-3': !thumbnail && title,
             })}
           >
             {previewText.startsWith(title ?? '')

@@ -23,7 +23,8 @@ import PaywallPremiumPaywallPayment from './post-premium-paywall-payment';
 
 type PremiumPaywallTab = 'preview' | 'payment';
 
-const PAYWALL_HEIGHT_CLASS_NAME = 'h-110 t:h-128';
+const THUMBNAIL_HEIGHT_CLASS_NAME = 'h-110 t:h-128';
+const NO_THUMBNAIL_HEIGHT_CLASS_NAME = 'h-52 t:h-64';
 
 interface Props {
   /** URL 다국어 경로 locale (있으면 쿠키 언어보다 우선) */
@@ -163,16 +164,21 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
           replayKey={tab}
         >
           {tab === 'preview' && (
-            <div className={cn('flex flex-col', PAYWALL_HEIGHT_CLASS_NAME)}>
-              <div
-                className="h-52 w-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-accent t:h-80"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  handleImageClick({ url: thumbnail?.url });
-                }}
-              >
-                {thumbnail?.url ? (
+            <div
+              className={cn(
+                'flex flex-col',
+                thumbnail ? THUMBNAIL_HEIGHT_CLASS_NAME : NO_THUMBNAIL_HEIGHT_CLASS_NAME,
+              )}
+            >
+              {thumbnail?.url && (
+                <div
+                  className="h-52 w-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-accent t:h-80"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    handleImageClick({ url: thumbnail?.url });
+                  }}
+                >
                   <LazyImage
                     src={thumbnail.url}
                     alt={title ?? ''}
@@ -188,10 +194,8 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
                     }
                     className="h-full w-full object-cover"
                   />
-                ) : (
-                  <div className="h-full w-full bg-foreground/10" />
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 @md:p-5">
                 {title && (
@@ -200,9 +204,11 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
                   </h1>
                 )}
                 {previewText && (
-                  <p className="line-clamp-3 flex-1 text-sm text-foreground/70">
-                    {previewText}
-                  </p>
+                  <div className="min-h-0 flex-1">
+                    <p className="line-clamp-4 max-h-20 overflow-hidden mask-[linear-gradient(to_bottom,black_55%,transparent_100%)] text-sm leading-5 text-foreground/70 [-webkit-mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]">
+                      {previewText}
+                    </p>
+                  </div>
                 )}
                 <Button
                   variant="primary"
@@ -227,10 +233,21 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
           {tab === 'payment' && (
             <PaywallPremiumPaywallPayment
               option={paymentOption}
-              className={cn(PAYWALL_HEIGHT_CLASS_NAME, 'rounded-xl border')}
+              className={cn(
+                thumbnail ? THUMBNAIL_HEIGHT_CLASS_NAME : NO_THUMBNAIL_HEIGHT_CLASS_NAME,
+                'rounded-xl border',
+              )}
             />
           )}
         </SmoothFadeIn>
+
+        <div className="space-y-2 px-4 pt-6 text-sm text-muted-foreground @md:px-5">
+          <p>프리미엄 콘텐츠입니다. 결제하고 전체 내용을 확인해 보세요.</p>
+          <p>
+            결제는 연결된 지갑에서 결제 요청에 서명하면 자동으로 이루어집니다. 별도의
+            송금이나 네트워크 수수료는 필요하지 않습니다.
+          </p>
+        </div>
       </div>
 
       {/* 이미지 풀스크린 */}

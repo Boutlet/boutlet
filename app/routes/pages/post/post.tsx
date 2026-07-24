@@ -251,7 +251,7 @@ export default function PostPage() {
         {canAccessPostContent ? (
           <PostContent padding={padding} locale={urlLocale} className="pt-4 d:pt-0" />
         ) : (
-          <PostPremiumPaywall locale={urlLocale} className={padding.px} />
+          <PostPremiumPaywall locale={urlLocale} className={cn(padding.px, 'mb-8')} />
         )}
 
         {/* A앵커 */}

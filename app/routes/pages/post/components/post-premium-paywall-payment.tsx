@@ -27,24 +27,25 @@ export default function PaywallPremiumPaywallPayment({ option, className }: Prop
             className="relative top-px size-3.75 rounded-full"
           />
           <span className="font-medium">
-            <span className="text-[18px]">{toComma(option.priceDisplay)}</span>
-            <span className="ml-0.5 text-[17px]">{option.tokenSymbol}</span>
+            <span className="text-[22px]">{toComma(option.priceDisplay)}</span>
+            <span className="ml-1 text-[21px]">{option.tokenSymbol}</span>
           </span>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-base text-muted-foreground">
           {t.sideBar.feed.paywall.paymentProcessing}
         </p>
       </div>
 
       <div className="flex flex-col items-center gap-2.5">
-        <p className="text-sm text-foreground/80">
+        <p className="text-base text-foreground/80">
           {t.sideBar.feed.paywall.signPaymentDisclaimer}
         </p>
-        <p className="flex items-baseline gap-1 text-xs text-foreground/60">
+        <p className="flex items-baseline gap-1.5 text-sm text-foreground/60">
           <span>{t.sideBar.feed.paywall.paymentNetwork}</span>
-          <div className="flex items-baseline gap-0.75">
-            <NetworkIcon network={option.network} className="relative top-px size-3" />
-            <span className="text-xs">{t.networks[option.network]}</span>
+          <div className="flex items-baseline gap-1">
+            <NetworkIcon network={option.network} className="relative top-px size-3.5" />
+            <span className="text-sm">{t.networks[option.network]}</span>
+            <span className="text-sm">{t.networks.testnet}</span>
           </div>
         </p>
       </div>
