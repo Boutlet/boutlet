@@ -3,7 +3,12 @@ import 'dayjs/locale/ja';
 
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import timezone from 'dayjs/plugin/timezone';
+import utc from 'dayjs/plugin/utc';
 dayjs.extend(relativeTime);
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 dayjs.locale('ko', {
   relativeTime: {
@@ -133,4 +138,24 @@ export const getTimeAgo = (
   } finally {
     dayjs.locale(originalLocale);
   }
+};
+
+// * UTC 현재 시간
+export const getNowUtc = () => {
+  return dayjs().utc();
+};
+
+// * 타임존 현재 시간
+export const getNowTz = (tz: string) => {
+  return dayjs().tz(tz);
+};
+
+// * UTC 시간
+export const toUtc = (date: Date | string | number | dayjs.Dayjs) => {
+  return dayjs(date).utc();
+};
+
+// * 타임존 시간
+export const toTz = (date: Date | string | number | dayjs.Dayjs, tz: string) => {
+  return dayjs(date).tz(tz);
 };

@@ -1,5 +1,6 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
+import dayjs from 'dayjs';
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
@@ -14,7 +15,7 @@ import LazyImage from '~/components/ui/lazy-image';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { getTimeAgo } from '~/lib/date';
+import { getNowUtc, getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 import type {
   RenderFile,
@@ -50,7 +51,7 @@ export default function FeedPremiumItem({
   // onPinChange,
   className,
 }: Props) {
-  const { t } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
   const [currency] = useCurrency();
   const title = post.i18n?.title?.[language] ?? post.title;
@@ -97,7 +98,8 @@ export default function FeedPremiumItem({
           <span className="rounded-sm border border-foreground/25 px-1.5 py-0.5 text-[11px]">
             {t.words.premium}
           </span>
-          {premiumOption && !post.document ? (
+          {((post.authorId !== user?.id && premiumOption && !post.document) ||
+            post.authorId === user?.id) && (
             <span className="text-sm font-medium text-foreground/80">
               {toComma(premiumOption.priceDisplay)} {premiumOption.tokenSymbol}
               {/* {currency !== Currency.USD && (
@@ -116,7 +118,12 @@ export default function FeedPremiumItem({
                 </span>
               )} */}
             </span>
-          ) : (
+          )}
+          {((post.authorId !== user?.id && premiumOption && post.document) ||
+            (post.authorId === user?.id &&
+              premiumPaywall.freeUnlockEnabled &&
+              premiumPaywall.freeUnlockAt &&
+              dayjs(premiumPaywall.freeUnlockAt).isBefore(getNowUtc()))) && (
             <span className="text-sm font-medium text-primary/80">
               {t.words.freeToRead}
             </span>

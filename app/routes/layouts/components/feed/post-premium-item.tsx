@@ -1,5 +1,6 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
+import dayjs from 'dayjs';
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
@@ -15,7 +16,7 @@ import LazyImage from '~/components/ui/lazy-image';
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { getTimeAgo } from '~/lib/date';
+import { getNowUtc, getTimeAgo } from '~/lib/date';
 import { cn, toComma } from '~/lib/utils';
 import type {
   RenderFile,
@@ -47,7 +48,7 @@ export default function PostPremiumItem({
   showChannel = false,
   className,
 }: Props) {
-  const { t } = useRootLoaderData();
+  const { t, user } = useRootLoaderData();
   const [language] = useLanguage();
   const [currency] = useCurrency();
   const title = post.i18n?.title?.[language] ?? post.title;
@@ -60,6 +61,10 @@ export default function PostPremiumItem({
   const premiumOption =
     premiumPaywall?.options.find((option) => option.isDefault) ??
     premiumPaywall?.options[0];
+  const isFreeToRead =
+    premiumPaywall.freeUnlockEnabled &&
+    premiumPaywall.freeUnlockAt &&
+    dayjs(premiumPaywall.freeUnlockAt).isBefore(getNowUtc());
 
   const _maxDecimals =
     Number(premiumOption?.priceDisplay ?? 0) < 10
@@ -95,7 +100,7 @@ export default function PostPremiumItem({
           <span className="rounded-sm border border-foreground/25 px-1.5 py-0.5 text-[11px]">
             {t.words.premium}
           </span>
-          {premiumOption && !post.document ? (
+          {!isFreeToRead && (
             <span className="text-sm font-medium text-foreground/80">
               {toComma(premiumOption.priceDisplay)} {premiumOption.tokenSymbol}
               {/* {currency !== Currency.USD && (
@@ -114,10 +119,14 @@ export default function PostPremiumItem({
                 </span>
               )} */}
             </span>
-          ) : (
+          )}
+          {isFreeToRead && (
             <span className="text-sm font-medium text-primary/80">
               {t.words.freeToRead}
             </span>
+          )}
+          {!isFreeToRead && post.authorId !== user?.id && post.document && (
+            <span className="text-xs font-normal text-brand">{t.words.purchased}</span>
           )}
         </div>
       </div>
