@@ -116,6 +116,21 @@ export function buildSocialMediaPostingJsonLd({
     jsonLd.inLanguage = pageLocale;
   }
 
+  if (post.accessMode === 'PREMIUM') {
+    jsonLd.isAccessibleForFree = false;
+  }
+
+  if (post.accessMode === 'BLOCK_PAYWALL') {
+    jsonLd.isAccessibleForFree = false;
+    jsonLd.hasPart = [
+      {
+        '@type': 'WebPageElement',
+        isAccessibleForFree: false,
+        cssSelector: '.paywall-block',
+      },
+    ];
+  }
+
   // 원문 페이지 + 번역 존재 → workTranslation
   if (hasTranslations && !isTranslationPage && originalLocale) {
     jsonLd.workTranslation = available

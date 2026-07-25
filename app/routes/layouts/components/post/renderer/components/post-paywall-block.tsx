@@ -54,7 +54,7 @@ export function PostPaywallBlock({
       <section
         data-paywall-key={paywallBlock.key}
         className={cn(
-          'group/paywall relative',
+          'paywall-block group/paywall relative',
           {
             'relative before:absolute before:h-full before:w-full before:rounded-xl before:border-dashed before:border-primary/60 hover:before:border':
               showPreview,
