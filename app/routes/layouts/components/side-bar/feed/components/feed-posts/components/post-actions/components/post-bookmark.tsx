@@ -18,7 +18,11 @@ interface Props {
 
 export default function PostBookmark({ post, size = 'sm' }: Props) {
   const { t, user } = useRootLoaderData();
-  const bookmarked = Boolean(post.bookmarks?.length);
+
+  const [bookmarked, setBookmarked] = useState(() =>
+    Boolean(post.bookmarks?.length ?? false),
+  );
+
   const {
     findPostById,
     updatePostsEverywhere,
@@ -46,6 +50,7 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
         updatePostsEverywhere([optimisticPost]);
         prependBookmarkFeedPost(optimisticPost);
         invalidateFilteredBookmarkFeeds();
+        setBookmarked(true);
       })
       .catch((error) => console.error(error))
       .finally(() => {
@@ -69,6 +74,7 @@ export default function PostBookmark({ post, size = 'sm' }: Props) {
         updatePostsEverywhere([optimisticPost]);
         removePostFromBookmarkFeeds(post.id);
         invalidateFilteredBookmarkFeeds();
+        setBookmarked(false);
       })
       .catch((error) => console.error(error))
       .finally(() => {
