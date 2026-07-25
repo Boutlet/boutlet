@@ -30,6 +30,7 @@ import {
   lockedPostPaywallSelect,
   postPaywallOptionSelect,
 } from './utils/post-paywall-select';
+import { publicPostScalarSelect } from './utils/post-response-select';
 
 interface FindPostDetailsArgs {
   postId: string;
@@ -46,7 +47,8 @@ export const findPostDetails = async ({
 }: FindPostDetailsArgs) => {
   const post = await prisma.post.findUnique({
     where: { id: postId, status: { not: PostStatus.DELETED } },
-    include: {
+    select: {
+      ...publicPostScalarSelect,
       author: {
         select: {
           id: true,

@@ -41,6 +41,7 @@ import {
   lockedPostPaywallSelect,
   postPaywallOptionSelect,
 } from './utils/post-paywall-select';
+import { publicPostScalarSelect } from './utils/post-response-select';
 
 export const postPreviewSelect = {
   id: true,
@@ -357,7 +358,8 @@ export const searchPostsList = async ({
       }),
   };
 
-  const postInclude = {
+  const postSelect = {
+    ...publicPostScalarSelect,
     author: {
       select: {
         id: true,
@@ -485,7 +487,7 @@ export const searchPostsList = async ({
       } as any,
       include: {
         post: {
-          include: postInclude,
+          select: postSelect,
         },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
@@ -507,7 +509,7 @@ export const searchPostsList = async ({
       } as any,
       include: {
         post: {
-          include: postInclude,
+          select: postSelect,
         },
       },
       orderBy: [{ pinnedAt: 'desc' }, { id: 'asc' }],
@@ -529,7 +531,7 @@ export const searchPostsList = async ({
       } as any,
       include: {
         post: {
-          include: postInclude,
+          select: postSelect,
         },
       },
       orderBy: [{ pinnedAt: 'desc' }, { id: 'asc' }],
@@ -544,7 +546,7 @@ export const searchPostsList = async ({
   } else {
     result = await searchPrisma(prisma.post, {
       where: postWhere,
-      include: postInclude,
+      select: postSelect,
       orderBy: orderByValue as any,
       limit,
       cursor,
