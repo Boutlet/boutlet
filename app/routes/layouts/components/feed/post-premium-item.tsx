@@ -126,7 +126,9 @@ export default function PostPremiumItem({
             </span>
           )}
           {!isFreeToRead && post.authorId !== user?.id && post.document && (
-            <span className="text-xs font-normal text-brand">{t.words.purchased}</span>
+            <span className="rounded-sm bg-brand/10 px-1.5 py-0.5 text-xs font-normal tracking-tight text-brand">
+              {t.words.purchased}
+            </span>
           )}
         </div>
       </div>
