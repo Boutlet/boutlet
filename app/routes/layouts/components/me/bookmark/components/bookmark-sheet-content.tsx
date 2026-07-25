@@ -14,8 +14,10 @@ import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer
 import { useFeedStore } from '~/stores/use-feed-store';
 import { SideBarTab, useSideBarStore } from '~/stores/use-side-bar-store';
 
+import FeedArticleItem from '../../../side-bar/feed/components/feed-posts/components/feed-article-item';
 import FeedPostItem from '../../../side-bar/feed/components/feed-posts/components/feed-post-item';
 import FeedPostSkeleton from '../../../side-bar/feed/components/feed-posts/components/feed-post-skeleton';
+import FeedPremiumItem from '../../../side-bar/feed/components/feed-posts/components/feed-premium-item';
 import PostCommentsDialog from '../../../side-bar/feed/components/feed-posts/components/post-comments/post-comments-dialog';
 import PostCommentsDrawer from '../../../side-bar/feed/components/feed-posts/components/post-comments/post-comments-drawer';
 
@@ -246,22 +248,42 @@ export default function BookmarkSheetContent({ open, onOpenChange, className }: 
           />
         </div>
         <div className="flex flex-col gap-3 pb-1">
-          {activePosts?.map((post) => (
-            <FeedPostItem
-              key={post.id}
-              post={post}
-              filesById={filesById}
-              codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-              paywallsByKey={paywallsByPostId[post.id] || {}}
-              lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-              onClick={handleClick}
-              onCommentClick={handleCommentOpen}
-              onImageClick={handleImageClick}
-              onRefreshFile={refreshFile}
-              showChannel
-              className="rounded-lg t:rounded-xl"
-            />
-          ))}
+          {activePosts?.map((post) =>
+            post.accessMode === 'PREMIUM' ? (
+              <FeedPremiumItem
+                key={post.id}
+                post={post}
+                paywallsByKey={paywallsByPostId[post.id] || {}}
+                lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                onClick={handleClick}
+                onCommentClick={handleCommentOpen}
+                className="rounded-lg t:rounded-xl"
+              />
+            ) : post.type === 'ARTICLE' && post.thumbnailFile ? (
+              <FeedArticleItem
+                key={post.id}
+                post={post}
+                onClick={handleClick}
+                onCommentClick={handleCommentOpen}
+                className="rounded-lg t:rounded-xl"
+              />
+            ) : (
+              <FeedPostItem
+                key={post.id}
+                post={post}
+                filesById={filesById}
+                codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+                paywallsByKey={paywallsByPostId[post.id] || {}}
+                lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                onClick={handleClick}
+                onCommentClick={handleCommentOpen}
+                onImageClick={handleImageClick}
+                onRefreshFile={refreshFile}
+                showChannel
+                className="rounded-lg t:rounded-xl"
+              />
+            ),
+          )}
           {(!activePosts || isLoading) && <FeedPostSkeleton />}
           {activePosts?.length === 0 && !isLoading && (
             <div className="py-10 text-center text-sm text-muted-foreground">

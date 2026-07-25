@@ -16,7 +16,9 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { mergeMeta } from '~/lib/meta';
 import { cn, getPostPath } from '~/lib/utils';
+import PostArticleItem from '~/routes/layouts/components/feed/post-article-item';
 import PostItem from '~/routes/layouts/components/feed/post-item';
+import PostPremiumItem from '~/routes/layouts/components/feed/post-premium-item';
 import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
 import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
 import { useFeedStore } from '~/stores/use-feed-store';
@@ -250,17 +252,33 @@ export default function BookmarksPage() {
           {user &&
             bookmarkPosts?.map((post) => (
               <Link key={post.id} to={getPostPath(post)}>
-                <PostItem
-                  post={post}
-                  filesById={filesById}
-                  codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-                  paywallsByKey={paywallsByPostId[post.id] || {}}
-                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-                  onCommentClick={handleCommentOpen}
-                  onImageClick={handleImageClick}
-                  onRefreshFile={refreshFile}
-                  showChannel={true}
-                />
+                {post.accessMode === 'PREMIUM' ? (
+                  <PostPremiumItem
+                    post={post}
+                    paywallsByKey={paywallsByPostId[post.id] || {}}
+                    lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                    onCommentClick={handleCommentOpen}
+                    showChannel={true}
+                  />
+                ) : post.type === 'ARTICLE' && post.thumbnailFile ? (
+                  <PostArticleItem
+                    post={post}
+                    onCommentClick={handleCommentOpen}
+                    showChannel={true}
+                  />
+                ) : (
+                  <PostItem
+                    post={post}
+                    filesById={filesById}
+                    codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
+                    paywallsByKey={paywallsByPostId[post.id] || {}}
+                    lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
+                    onCommentClick={handleCommentOpen}
+                    onImageClick={handleImageClick}
+                    onRefreshFile={refreshFile}
+                    showChannel={true}
+                  />
+                )}
               </Link>
             ))}
           {!user && (
