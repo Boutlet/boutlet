@@ -97,7 +97,7 @@ export default function FeedPremiumItem({
           <span className="rounded-sm border border-foreground/25 px-1.5 py-0.5 text-[11px]">
             {t.words.premium}
           </span>
-          {premiumOption && (
+          {premiumOption && !post.document ? (
             <span className="text-sm font-medium text-foreground/80">
               {toComma(premiumOption.priceDisplay)} {premiumOption.tokenSymbol}
               {/* {currency !== Currency.USD && (
@@ -115,6 +115,10 @@ export default function FeedPremiumItem({
                   )
                 </span>
               )} */}
+            </span>
+          ) : (
+            <span className="text-sm font-medium text-primary/80">
+              {t.words.freeToRead}
             </span>
           )}
         </div>

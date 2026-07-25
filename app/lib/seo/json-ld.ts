@@ -116,7 +116,7 @@ export function buildSocialMediaPostingJsonLd({
     jsonLd.inLanguage = pageLocale;
   }
 
-  if (post.accessMode === 'PREMIUM') {
+  if (post.accessMode === 'PREMIUM' && !post.document) {
     jsonLd.isAccessibleForFree = false;
   }
 
