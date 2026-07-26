@@ -2,7 +2,7 @@
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import { useState } from 'react';
 import { Blurhash } from 'react-blurhash';
-import { useRevalidator } from 'react-router';
+import { useNavigate, useRevalidator } from 'react-router';
 
 import ImageFullscreen from '~/components/dialogs/image-fullscreen';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
@@ -55,6 +55,12 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
   const lockedPaywall = Object.values(lockedPaywallsByKey).find(
     (paywall) => paywall.scope === 'POST',
   );
+
+  // 테스트 토큰 받기 페이지로 이동
+  const navigate = useNavigate();
+  const handleTestTokenClick = () => {
+    navigate('/faucets/t-usdc');
+  };
 
   if (!post || !lockedPaywall) return null;
 
@@ -251,9 +257,22 @@ export default function PostPremiumPaywall({ locale, className }: Props) {
           <p>{t.sideBar.feed.paywall.premiumContentDescription2}</p>
         </div>
 
+        {/* 테스트 파일럿 안내 */}
         <div className="mx-4 mt-6 rounded-lg border border-warning-border bg-warning/40 p-4 text-warning-foreground @lg:mx-5 dark:bg-warning/20">
           <p className="text-sm font-medium">{t.sideBar.feed.paywall.testPilot}</p>
           <p className="text-[13px]">{t.sideBar.feed.paywall.testPilotDescription}</p>
+
+          <div className="mt-2">
+            <p className="text-[13px]">{t.sideBar.feed.paywall.getFreeTestTokens}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-2.5 dark:bg-background/85 dark:text-foreground/80 dark:hover:bg-background/70"
+              onClick={handleTestTokenClick}
+            >
+              {t.sideBar.feed.paywall.getTestTokens}
+            </Button>
+          </div>
         </div>
       </div>
 

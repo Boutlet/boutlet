@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "Boutlet | Faucet",
+    "description": "A social network for creators and curators. Create content or discover and share posts you love on Boutlet, and turn your activity into onchain earnings!"
+  },
+  "getFeeTestTokens": "Get Free Test Tokens",
+  "description": "Get free test tUSDC to try paying for content. Test tokens have no real-world value.",
+  "needToLogin": "You need to login to claim tokens.",
+  "noWallet": "⚠️ No wallet connected.",
+  "noWalletDescription": "To claim tokens, connect a wallet to receive tokens.",
+  "connectWallet": "Connect Wallet",
+  "claimTokens": "Claim Tokens",
+  "claimed": "Test tokens have been sent.",
+  "transactionHash": "Transaction Hash",
+  "claimSuccess": "500 tUSDC has been sent.",
+  "claimError": "Failed to claim tUSDC. Please try again later.",
+  "receivingWallet": "Receiving Wallet",
+  "amountToReceive": "Amount to Receive",
+  "currentBalance": "Current Balance"
+}

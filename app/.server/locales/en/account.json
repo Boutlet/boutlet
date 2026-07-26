@@ -13,11 +13,11 @@
   "setPrimaryWallet": "Set as Primary Wallet",
   "setPrimarySuccess": "Primary wallet updated.",
   "setPrimaryError": "An error occurred while setting the primary wallet.",
-  "registerAction": "Register",
-  "registerTitle": "Register My Wallet Address",
+  "registerAction": "Connect Wallet",
+  "registerTitle": "Connect Your Wallet Address",
   "registerDescription1": "External wallet address (EOA) ownership verification and registration to your account. A Web3 wallet app like MetaMask is required.",
   "registerDescription2": "Ownership verification is performed through wallet signing and no costs are incurred.",
-  "registerEoa": "Register",
+  "registerEoa": "Connect",
   "removeAddress": "Remove",
   "removeAddressDesc": "Remove the {{address}} wallet address?",
   "removeAddressSuccess": "Wallet address removed successfully.",
@@ -28,6 +28,6 @@
   "editAddressSuccess": "Address name updated.",
   "editAddressError": "An error occurred while updating the address name.",
   "emptyAddress": "No wallet addresses registered yet.",
-  "emptyEoa": "No EOA registered yet.",
+  "emptyEoa": "No EOA connected yet.",
   "emptySmartAccount": "No smart accounts registered yet."
 }

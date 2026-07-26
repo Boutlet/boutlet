@@ -33,7 +33,7 @@ import { CRYPTO_EXCHANGES } from '../settings/ticker-settings-sheet';
 import CryptoChart from './components/crypto-chart';
 import CryptoChartExchange from './components/crypto-chart-exchange';
 import CryptoDesc from './components/crypto-desc';
-import CryptoDexInfo from './components/crypto-dex-info';
+// import CryptoDexInfo from './components/crypto-dex-info';
 import CryptoInfo from './components/crypto-info';
 import CryptoNews from './components/crypto-news';
 import CryptoResearches from './components/crypto-researches';
@@ -311,22 +311,22 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
   }, [isShowCryptoResearches, crypto, mergeGlobalMaps]);
 
   // * DEX 여부
-  const isDexSupported = useMemo(() => {
-    if (['BTC', 'ETH', 'SOL'].includes(crypto.symbol)) {
-      return true;
-    }
-    return false;
-  }, [crypto.symbol]);
+  // const isDexSupported = useMemo(() => {
+  //   if (['BTC', 'ETH', 'SOL'].includes(crypto.symbol)) {
+  //     return true;
+  //   }
+  //   return false;
+  // }, [crypto.symbol]);
 
   return (
     <div className="grid w-full grid-cols-1 pb-12 @4xl:grid-cols-[auto_1fr] @4xl:gap-8 @8xl:gap-14 @9xl:gap-24">
       {/* @4xl이상: 좌측 코인기본정보 */}
       <div
         className={cn(
-          'mt-6 hidden flex-col gap-5 pl-4',
+          'mt-6 hidden flex-col gap-6 pl-4',
           '@4xl:sticky @4xl:top-[calc((var(--header-d-h)+32px))] @4xl:flex @4xl:w-100 @4xl:self-start',
           '@6xl:mt-8 @6xl:w-106 @6xl:pl-8 @8xl:w-126 @8xl:pl-24',
-          { 'gap-4': isDexSupported },
+          // { 'gap-4': isDexSupported },
         )}
       >
         <CryptoInfo
@@ -336,7 +336,7 @@ const CryptoDetailsContent = memo(function CryptoDetailsContent({
           toggleBookmark={toggleBookmark}
         />
         <CryptoTicker crypto={crypto} decimals={decimals} tickers={displayTickers} />
-        {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={displayTickers[0]} />}
+        {/* {isDexSupported && <CryptoDexInfo crypto={crypto} ticker={displayTickers[0]} />} */}
         <CryptoStats crypto={crypto} tickers={displayTickers} />
 
         <CryptoDesc crypto={crypto} />

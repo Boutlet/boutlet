@@ -13,6 +13,7 @@ export type CollectionsJson = typeof import('./en/collections.json');
 export type ExplorerJson = typeof import('./en/explorer.json');
 export type AgentsDiscoverJson = typeof import('./en/agents-discover.json');
 export type AccountJson = typeof import('./en/account.json');
+export type FaucetJson = typeof import('./en/faucet.json');
 
 // TODO: locale 네임스페이스 파일 추가 시, 해당 맵에 추가
 export type NamespaceMap = {
@@ -30,6 +31,7 @@ export type NamespaceMap = {
   explorer: ExplorerJson;
   'agents-discover': AgentsDiscoverJson;
   account: AccountJson;
+  faucet: FaucetJson;
 };
 
 export type Namespace = keyof NamespaceMap;

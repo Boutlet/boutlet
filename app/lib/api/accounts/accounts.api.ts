@@ -38,6 +38,22 @@ export async function accountsVerify(args: AccountsVerifyArgs) {
   });
 }
 
+export interface AccountsFaucetResponse {
+  success: boolean;
+  transaction: string;
+  recipient: string;
+  amount: string;
+  amountAtomic: string;
+  network: string;
+}
+
+export async function accountsFaucet() {
+  return safeFetch<AccountsFaucetResponse, HandledError>('/api/accounts/faucet', {
+    method: 'POST',
+    credentials: 'include',
+  });
+}
+
 export async function accountsDelete(accountId: string) {
   return safeFetch<UserAccountPreview, HandledError>(`/api/accounts/${accountId}`, {
     method: 'DELETE',
