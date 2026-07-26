@@ -55,6 +55,11 @@ export default function MobileProfile() {
     navigate(`/@${user.handle}/accounts`);
     sideBarStore.handleTabChange(null);
   };
+  const handleMyPurchases = () => {
+    if (!user) return sideBarStore.setLoginOpen(true);
+    navigate(`/@${user.handle}/purchases`);
+    sideBarStore.handleTabChange(null);
+  };
 
   // * 프로필 수정 다이얼로그
   const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
@@ -142,6 +147,13 @@ export default function MobileProfile() {
             onClick={handleMyAccounts}
           >
             {t.profile.walletAddressManagement}
+            <MdOutlineChevronRight size={24} className="text-muted-foreground" />
+          </div>
+          <div
+            className="flex h-12 items-center justify-between px-5"
+            onClick={handleMyPurchases}
+          >
+            {t.profile.purchases}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
           </div>
           <div
