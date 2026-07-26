@@ -85,9 +85,9 @@ export default function UserPurchasesPage() {
   const avatarRenderCache = user.currentAvatar?.renderCache;
 
   return (
-    <div className="flex h-full w-full justify-center px-4 pt-10 d:px-0 d:pt-0">
+    <div className="flex h-full w-full justify-center pt-10 d:pt-0">
       <div className="@container relative bottom-5 flex h-full w-full max-w-142 flex-col gap-4 pb-8">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 px-4 d:px-0">
           <Link to={`/@${encodeURIComponent(user.handle)}`}>
             <Avatar
               src={
