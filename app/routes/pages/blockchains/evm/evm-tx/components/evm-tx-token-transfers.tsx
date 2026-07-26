@@ -154,7 +154,7 @@ export default function EvmTxTokenTransfers({
                             <span className="font-medium">{formattedValue}</span>
                             <Link
                               to={{
-                                pathname: `/blockchains/explorer/${network}/tokens/${transfer.contract}`,
+                                pathname: `/blockchains/explorer/${network}/addresses/${transfer.contract}`,
                               }}
                             >
                               <span
@@ -223,7 +223,7 @@ export default function EvmTxTokenTransfers({
                             <span className="font-medium">#{transfer.tokenId}</span>
                             <Link
                               to={{
-                                pathname: `/blockchains/explorer/${network}/tokens/${transfer.contract}`,
+                                pathname: `/blockchains/explorer/${network}/addresses/${transfer.contract}`,
                               }}
                             >
                               <span
