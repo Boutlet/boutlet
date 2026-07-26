@@ -82,7 +82,7 @@ export default function EvmTransactionsInfoScrolling({
           key={walletHistory.length > 0 ? walletHistory[0].hash : 'no-txs'}
         >
           <div className="my-4 space-y-7">
-            {walletHistory.length === 0 && (
+            {network !== 'giwa-sepolia' && walletHistory.length === 0 && (
               <p className="py-8 text-center text-muted-foreground">
                 {t.explorer.noTransactionsYet}
               </p>

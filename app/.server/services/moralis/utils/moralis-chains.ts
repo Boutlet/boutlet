@@ -14,6 +14,8 @@ export const moralisChainFromNetwork = (network: Network): string => {
       return 'optimism';
     case Network.AVALANCHE:
       return 'avalanche';
+    case Network.GIWA_SEPOLIA:
+      return 'giwa-sepolia';
     default:
       throw new Error(`Unsupported network: ${network}`);
   }

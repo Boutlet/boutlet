@@ -48,6 +48,8 @@ export default function EvmAddressPage() {
     walletStats: promiseWalletStats,
     balance,
     code,
+    network,
+    address,
   } = useLoaderData<typeof clientLoader>();
   const [walletHistory, setWalletHistory] = useState<MoralisWalletHistory[] | null>([]);
   const [walletHistoryCursor, setWalletHistoryCursor] = useState<string | null>(null);
@@ -122,6 +124,21 @@ export default function EvmAddressPage() {
           cursor={walletHistoryCursor}
           onCursorChange={(value?: string) => setWalletHistoryCursor(value)}
         />
+      )}
+      {network === 'giwa-sepolia' && (
+        <div className="space-y-2 py-8 text-center">
+          <p className="text-muted-foreground">
+            아직 GIWA Sepolia 테스트넷에서는 주소별 거래내역 조회가 지원되지 않습니다.
+          </p>
+          <a
+            href={`https://sepolia-explorer.giwa.io/address/${address}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+          >
+            공식 GIWA Sepolia 탐색기에서 확인
+          </a>
+        </div>
       )}
     </div>
   );
