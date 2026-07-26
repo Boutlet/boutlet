@@ -1,3 +1,4 @@
+import { PostPaywallPurchaseStatus } from '@prisma/client';
 import type { FromSchema } from 'json-schema-to-ts';
 
 export const updateUserSchema = {
@@ -121,3 +122,77 @@ export const userAccountsLoaderSchema = {
 } as const;
 
 export type UserAccountsLoader = FromSchema<typeof userAccountsLoaderSchema>;
+
+export const paywallPurchasesListQuerySchema = {
+  type: 'object',
+  properties: {
+    network: {
+      type: 'string',
+      description: '결제 네트워크',
+      maxLength: 64,
+    },
+    tokenSymbol: {
+      type: 'string',
+      description: '결제 토큰 심볼',
+      maxLength: 20,
+    },
+    tokenAddress: {
+      type: 'string',
+      description: '결제 토큰 주소',
+      maxLength: 120,
+    },
+    payTo: {
+      type: 'string',
+      description: '결제 수신 주소',
+      maxLength: 120,
+    },
+    beneficiary: {
+      type: 'string',
+      description: '정산 수령자 주소',
+      maxLength: 120,
+    },
+    scheme: {
+      type: 'string',
+      description: '결제 스킴',
+      maxLength: 50,
+    },
+    status: {
+      type: 'string',
+      description: '구매 상태',
+      enum: Object.values(PostPaywallPurchaseStatus),
+      default: PostPaywallPurchaseStatus.COMPLETED,
+    },
+    orderBy: {
+      type: 'string',
+      description: '구매 생성 시각 정렬 순서',
+      enum: ['desc', 'asc'],
+      default: 'desc',
+    },
+    limit: {
+      type: 'integer',
+      description: '가져올 구매 내역 수',
+      minimum: 1,
+      maximum: 100,
+      default: 40,
+    },
+    cursor: {
+      type: 'string',
+      description: '다음 페이지 커서',
+    },
+  },
+  required: [],
+  additionalProperties: false,
+} as const;
+
+export interface PaywallPurchasesListQuery {
+  network?: string;
+  tokenSymbol?: string;
+  tokenAddress?: string;
+  payTo?: string;
+  beneficiary?: string;
+  scheme?: string;
+  status?: PostPaywallPurchaseStatus;
+  orderBy?: 'desc' | 'asc';
+  limit?: number;
+  cursor?: string | null;
+}

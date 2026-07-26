@@ -7,7 +7,7 @@ import {
 } from '~/common/config';
 import { OrderBy } from '~/common/constants';
 import { getHomeUrlLocale } from '~/lib/seo/home-meta';
-import { toSafeJson } from '~/lib/utils';
+import { getPostPath, toSafeJson } from '~/lib/utils';
 import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
 
 import { localize } from '../lib/localization';
@@ -56,6 +56,10 @@ export const feedLoader = async ({ request, params }: LoaderFunctionArgs) => {
 
   if (postId && !postDetails?.post) {
     return redirect('/');
+  }
+  if (postId && !handle) {
+    const authorHandle = postDetails?.post?.author?.handle;
+    return redirect(authorHandle ? getPostPath(postDetails.post) : '/');
   }
 
   const payload = {

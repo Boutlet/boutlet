@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "title": "Purchases | Boutlet",
+    "description": "View the posts you purchased on Boutlet."
+  },
+  "menu": "Purchases",
+  "empty": "You haven't purchased any contents yet.",
+  "untitledPost": "Untitled post",
+  "network": "Network",
+  "paidAt": "Paid at",
+  "loadError": "We couldn't load your purchases."
+}
