@@ -4,7 +4,7 @@ import { LuRefreshCw } from 'react-icons/lu';
 import { MdAccessTime } from 'react-icons/md';
 import { Link } from 'react-router';
 
-import { BlurFadeIn, BlurFadeInContent } from '~/components/motion/blur-fade-in';
+import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -91,7 +91,7 @@ export default function EvmLatestTxs({
           </p>
         </time>
       </div>
-      <BlurFadeIn>
+      <SmoothFadeIn offsetX={0} key={blockTimestamp}>
         {isLoading ? (
           <div className="px-4 py-4.5 @lg:px-6">
             {Array.from({ length: 30 }).map((_, index) => (
@@ -102,7 +102,7 @@ export default function EvmLatestTxs({
             ))}
           </div>
         ) : (
-          <BlurFadeInContent key={blockTimestamp} className="px-4 py-4.5 @lg:px-6">
+          <div className="px-4 py-4.5 @lg:px-6">
             {txs.map((tx) => (
               <div key={tx.hash} className="flex justify-between gap-4 py-2">
                 <Link
@@ -127,9 +127,9 @@ export default function EvmLatestTxs({
                 </div>
               </div>
             ))}
-          </BlurFadeInContent>
+          </div>
         )}
-      </BlurFadeIn>
+      </SmoothFadeIn>
     </section>
   );
 }

@@ -32,9 +32,9 @@ export default function EvmTransactionWithFetch({ txHash, history }: Props) {
   const { copy, isCopied } = useClipboard(1500);
   const [tx, setTx] = useState<TransactionResponse | null>(null);
   useEffect(() => {
-    withEvmProviderRetry(network as Network, evmTransaction, [txHash]).then(
+    withEvmProviderRetry(network as Network, evmTransaction as any, [txHash]).then(
       (fetchedTx) => {
-        setTx(fetchedTx);
+        setTx(fetchedTx as any);
       },
     );
   }, [network, txHash]);
@@ -107,7 +107,7 @@ export default function EvmTransactionWithFetch({ txHash, history }: Props) {
           {/* From */}
           {tx ? (
             <div>
-              <h4 className="mb-3 flex items-center gap-2 text-sm leading-[22px] font-medium text-muted-foreground">
+              <h4 className="mb-3 flex items-center gap-2 text-sm leading-5.5 font-medium text-muted-foreground">
                 {t.explorer.from}
                 <Badge variant={txClassVariant}>
                   {t.evmTxKinds[txClass] ?? t.evmTxKinds.UNKNOWN}
@@ -124,7 +124,7 @@ export default function EvmTransactionWithFetch({ txHash, history }: Props) {
           {/* To */}
           {tx ? (
             <div>
-              <h4 className="mb-3 flex items-center gap-2 text-sm leading-[22px] font-medium text-muted-foreground">
+              <h4 className="mb-3 flex items-center gap-2 text-sm leading-5.5 font-medium text-muted-foreground">
                 {toLabel}
                 {txMethod.kind === 'call' && (
                   <Badge variant="secondary">

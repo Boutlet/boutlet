@@ -91,11 +91,13 @@ export default function EvmTx() {
     if (tx && tx.blockNumber) {
       requestAnimationFrame(() => {
         setBlock(null);
-        withEvmProviderRetry(network, evmGetBlock, [tx.blockNumber]).then((data) => {
-          document.startViewTransition(() => {
-            setBlock(data);
-          });
-        });
+        withEvmProviderRetry(network, evmGetBlock as any, [tx.blockNumber]).then(
+          (data) => {
+            document.startViewTransition(() => {
+              setBlock(data as any);
+            });
+          },
+        );
       });
     }
   }, [network, tx]);

@@ -121,10 +121,10 @@ export default function EvmPage() {
         )}
       </div>
       <div className="flex justify-center">
-        <div className="w-full space-y-5 px-4 py-8 @4xl:max-w-[896px]">
+        <div className="w-full space-y-5 px-4 py-8 @4xl:max-w-4xl">
           {isLoading && (
-            <div className="h-[138px] rounded-lg border px-9 pt-9.5 pb-10">
-              <div className="flex w-[120px] flex-col items-end gap-3">
+            <div className="h-34.5 rounded-lg border px-9 pt-9.5 pb-10">
+              <div className="flex w-30 flex-col items-end gap-3">
                 <Skeleton className="h-4 w-1/3" />
                 <Skeleton className="h-8 w-full" />
               </div>

@@ -8,7 +8,7 @@ export default function EvmBlockInfoSkeleton({ className }: Props) {
   return (
     <div className={className}>
       <Skeleton className="h-7 w-56" />
-      <div className="my-4 flex h-[526px] flex-col gap-1 rounded-xl border p-5 @4xl:h-[306px] @4xl:gap-4">
+      <div className="my-4 flex h-131.5 flex-col gap-1 rounded-xl border p-5 @4xl:h-76.5 @4xl:gap-4">
         <Skeleton className="h-6 w-5/6" />
         <Skeleton className="h-6 w-2/5" />
         <Skeleton className="mt-3 h-6 w-1/5 @4xl:mt-0" />

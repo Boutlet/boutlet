@@ -49,7 +49,7 @@ export default function EvmTransactionsInfoScrolling({
         return;
       }
       document.startViewTransition(() => {
-        setAdditionalHistory((prev) => [...prev, moreHistory.result]);
+        setAdditionalHistory((prev) => [...prev, moreHistory.result as any]);
         onCursorChange(moreHistory.cursor ?? null);
       });
     } catch (error) {
@@ -135,7 +135,7 @@ const AdditionalHistory = ({
 
 export const AdditionalHistorySkeleton = () => {
   return (
-    <div className="my-7 h-[237px] space-y-7">
+    <div className="my-7 h-59.25 space-y-7">
       {Array.from({ length: 1 }).map((_, i) => (
         <div key={i} className="mb-6 grid h-64 grid-cols-1 rounded-xl border">
           <div className="px-5 py-5">

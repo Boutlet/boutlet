@@ -19,7 +19,7 @@ export default function EvmLayout() {
     <div className="@container relative pb-24 t:pb-8">
       <EvmHeader />
       <div className="flex justify-center">
-        <div className="w-full px-4 py-8 @5xl:max-w-[1024px]">
+        <div className="w-full px-4 py-8 @5xl:max-w-5xl">
           <Outlet />
         </div>
       </div>
