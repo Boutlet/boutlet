@@ -64,6 +64,10 @@ export default function FeedPremiumItem({
   const premiumOption =
     premiumPaywall?.options.find((option) => option.isDefault) ??
     premiumPaywall?.options[0];
+  const isFreeToRead =
+    premiumPaywall.freeUnlockEnabled &&
+    premiumPaywall.freeUnlockAt &&
+    dayjs(premiumPaywall.freeUnlockAt).isBefore(getNowUtc());
 
   const _maxDecimals =
     Number(premiumOption?.priceDisplay ?? 0) < 10
@@ -98,8 +102,7 @@ export default function FeedPremiumItem({
           <span className="rounded-sm border border-foreground/25 px-1.5 py-0.5 text-[11px]">
             {t.words.premium}
           </span>
-          {((post.authorId !== user?.id && premiumOption && !post.document) ||
-            post.authorId === user?.id) && (
+          {!isFreeToRead && (
             <span className="text-sm font-medium text-foreground/80">
               {toComma(premiumOption.priceDisplay)} {premiumOption.tokenSymbol}
               {/* {currency !== Currency.USD && (
@@ -119,13 +122,14 @@ export default function FeedPremiumItem({
               )} */}
             </span>
           )}
-          {((post.authorId !== user?.id && premiumOption && post.document) ||
-            (post.authorId === user?.id &&
-              premiumPaywall.freeUnlockEnabled &&
-              premiumPaywall.freeUnlockAt &&
-              dayjs(premiumPaywall.freeUnlockAt).isBefore(getNowUtc()))) && (
+          {isFreeToRead && (
             <span className="text-sm font-medium text-primary/80">
               {t.words.freeToRead}
+            </span>
+          )}
+          {!isFreeToRead && post.authorId !== user?.id && post.document && (
+            <span className="rounded-sm bg-brand/10 px-1.5 py-0.5 text-xs font-normal tracking-tight text-brand">
+              {t.words.purchased}
             </span>
           )}
         </div>
