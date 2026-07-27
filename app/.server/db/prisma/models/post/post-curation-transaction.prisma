@@ -1,0 +1,46 @@
+/// 클라이언트가 제출한 tx hash의 provisional 기록. boutlet-worker가 receipt와
+/// 이벤트의 sender/postId를 검증한 뒤 CONFIRMED/REVERTED를 결정한다.
+model PostCurationTransaction {
+  id              String                          @id @default(cuid()) @db.VarChar(32)
+  poolId          String                          @db.VarChar(32)
+  userId          String?                         @db.VarChar(32)
+  userAccountId   String?                         @db.VarChar(32)
+  authorizationId String?                         @db.VarChar(32)
+  chainId         Int
+  vaultAddress    String                          @db.VarChar(120)
+  curatorAddress  String                          @db.VarChar(120)
+  txHash          String                          @db.VarChar(120)
+  action          PostCurationTransactionAction
+  status          PostCurationTransactionStatus   @default(REPORTED)
+  failureReason   String?                         @db.VarChar(300)
+  blockNumber     BigInt?
+  blockHash       String?                         @db.VarChar(66)
+  confirmedAt     DateTime?                       @db.Timestamptz(6)
+  createdAt       DateTime                        @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime                        @updatedAt @db.Timestamptz(6)
+  userAccount     UserAccount?                    @relation(fields: [userAccountId], references: [id], map: "post_curation_transactions_account_fkey")
+  authorization   PostCurationStakeAuthorization? @relation(fields: [authorizationId], references: [id], map: "post_curation_transactions_authorization_fkey")
+  pool            PostCurationPool                @relation(fields: [poolId], references: [id], onDelete: Cascade, map: "post_curation_transactions_pool_fkey")
+  user            User?                           @relation(fields: [userId], references: [id], map: "post_curation_transactions_user_fkey")
+
+  @@unique([chainId, txHash], map: "post_curation_transactions_chain_tx_key")
+  @@index([poolId, action, status], map: "post_curation_transactions_pool_action_status_idx")
+  @@index([userId, createdAt], map: "post_curation_transactions_user_created_idx")
+  @@index([status, createdAt], map: "post_curation_transactions_status_created_idx")
+  @@map("post_curation_transactions")
+}
+
+enum PostCurationTransactionAction {
+  STAKE
+  CLAIM
+  REQUEST_EXIT
+  FINALIZE_EXIT
+  EMERGENCY_EXIT
+}
+
+enum PostCurationTransactionStatus {
+  REPORTED
+  CONFIRMED
+  REVERTED
+  REORGED
+}

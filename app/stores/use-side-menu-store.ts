@@ -43,6 +43,10 @@ interface SideMenuStore {
   // 채널 다이얼로그
   channelOpen: boolean;
   setChannelOpen: (value: boolean) => void;
+
+  // 큐레이트 다이얼로그
+  curateDialogOpen: boolean;
+  setCurateDialogOpen: (value: boolean) => void;
 }
 
 export const useSideMenuStore = create<SideMenuStore>((set, get) => ({
@@ -111,4 +115,8 @@ export const useSideMenuStore = create<SideMenuStore>((set, get) => ({
   // 채널 다이얼로그
   channelOpen: false,
   setChannelOpen: (value) => set({ channelOpen: value }),
+
+  // 큐레이트 다이얼로그
+  curateDialogOpen: false,
+  setCurateDialogOpen: (value) => set({ curateDialogOpen: value }),
 }));

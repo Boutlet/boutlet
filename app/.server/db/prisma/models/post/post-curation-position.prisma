@@ -1,0 +1,43 @@
+/// 이벤트 인덱서가 유지하는 큐레이터의 온체인 포지션 projection.
+/// API가 트랜잭션 성공 보고만으로 이 행을 확정하지 않는다.
+model PostCurationPosition {
+  id                    String                          @id @default(cuid()) @db.VarChar(32)
+  poolId                String                          @db.VarChar(32)
+  userId                String?                         @db.VarChar(32)
+  userAccountId         String?                         @db.VarChar(32)
+  authorizationId       String?                         @unique @db.VarChar(32)
+  curatorAddress        String                          @db.VarChar(120)
+  amountAtomic          BigInt
+  entryWeightAtomic     BigInt
+  weightAtomic          BigInt
+  pendingRewardsAtomic  BigInt                          @default(0)
+  claimedAtomic         BigInt                          @default(0)
+  sequence              Int
+  status                PostCurationPositionStatus
+  withdrawalAvailableAt DateTime?                       @db.Timestamptz(6)
+  stakeTxHash           String                          @db.VarChar(120)
+  exitRequestedTxHash   String?                         @db.VarChar(120)
+  exitedTxHash          String?                         @db.VarChar(120)
+  lastIndexedBlock      BigInt?
+  createdAt             DateTime                        @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime                        @updatedAt @db.Timestamptz(6)
+  userAccount           UserAccount?                    @relation(fields: [userAccountId], references: [id], map: "post_curation_positions_account_fkey")
+  authorization         PostCurationStakeAuthorization? @relation(fields: [authorizationId], references: [id], map: "post_curation_positions_authorization_fkey")
+  pool                  PostCurationPool                @relation(fields: [poolId], references: [id], onDelete: Cascade, map: "post_curation_positions_pool_fkey")
+  user                  User?                           @relation(fields: [userId], references: [id], map: "post_curation_positions_user_fkey")
+
+  @@unique([poolId, curatorAddress], map: "post_curation_positions_pool_curator_key")
+  @@index([userId, status], map: "post_curation_positions_user_status_idx")
+  @@index([userAccountId, status], map: "post_curation_positions_account_status_idx")
+  @@index([status, withdrawalAvailableAt], map: "post_curation_positions_status_withdrawal_idx")
+  @@index([poolId, sequence, id], map: "post_curation_positions_pool_sequence_id_idx")
+  @@index([poolId, status, sequence, id], map: "post_curation_positions_pool_status_sequence_id_idx")
+  @@map("post_curation_positions")
+}
+
+enum PostCurationPositionStatus {
+  ACTIVE
+  WITHDRAWING
+  EXITED
+  EMERGENCY_EXITED
+}

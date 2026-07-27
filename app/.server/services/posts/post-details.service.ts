@@ -30,7 +30,10 @@ import {
   lockedPostPaywallSelect,
   postPaywallOptionSelect,
 } from './utils/post-paywall-select';
-import { publicPostScalarSelect } from './utils/post-response-select';
+import {
+  postCurationPoolSummarySelect,
+  publicPostScalarSelect,
+} from './utils/post-response-select';
 
 interface FindPostDetailsArgs {
   postId: string;
@@ -81,6 +84,9 @@ export const findPostDetails = async ({
         select: {
           renderCache: true,
         },
+      },
+      curationPool: {
+        select: postCurationPoolSummarySelect,
       },
       document: true,
       paywalls: {

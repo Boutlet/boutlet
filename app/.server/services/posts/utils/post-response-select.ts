@@ -1,5 +1,18 @@
 import type { Prisma } from '@prisma/client';
 
+export const postCurationPoolSummarySelect = {
+  id: true,
+  status: true,
+  contractVersion: true,
+  registeredAt: true,
+  totalPrincipalAtomic: true,
+  totalWeightAtomic: true,
+  activeStakerCount: true,
+  curatorAccruedAtomic: true,
+  curatorClaimedAtomic: true,
+  lastStakedAt: true,
+} as const satisfies Prisma.PostCurationPoolSelect;
+
 /**
  * Public post responses use an allowlist so internal content, moderation, view,
  * and ranking fields are not exposed when the Post model gains new fields.

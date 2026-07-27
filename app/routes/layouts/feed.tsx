@@ -41,11 +41,10 @@ import LoginForm from './components/header/components/user-form/login-form';
 import UserFormDialog from './components/header/components/user-form/user-form-dialog';
 import HeaderFeed from './components/header/header-feed';
 import HeaderPost from './components/header/header-post';
-import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
-// import MobileHome from './components/mobile-home/mobile-home';
 import { useRefreshSignedFiles } from './components/post/renderer/hooks/use-refresh-signed-files';
 import PostCommentsDialog from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-dialog';
 import PostCommentsDrawer from './components/side-bar/feed/components/feed-posts/components/post-comments/post-comments-drawer';
+import PostCurateDialog from './components/side-bar/feed/components/feed-posts/components/post-curate/post-curate-dialog';
 import MobileBar from './components/side-bar/mobile-bar';
 import SideMenu from './components/side-menu/side-menu';
 import SidePanels from './components/side-panels/side-panels';
@@ -186,10 +185,12 @@ export default function FeedLayout() {
     commentDialogOpen,
     setCommentDialogOpen,
     selectedPost,
+    curateDialogOpen,
+    setCurateDialogOpen,
     loginOpen,
     setLoginOpen,
   } = useSideMenu();
-  const { tab, toggleTabChange, bookmarkOpen, setBookmarkOpen } = useSideBar();
+  const { tab, toggleTabChange } = useSideBar();
 
   useShortcuts();
   useStream();
@@ -357,8 +358,12 @@ export default function FeedLayout() {
             type="side-menu"
           />
 
-          {/* 북마크 시트 */}
-          <BookmarkSheet open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
+          {/* 큐레이트 다이얼로그 */}
+          <PostCurateDialog
+            open={curateDialogOpen}
+            onOpenChange={setCurateDialogOpen}
+            post={selectedPost}
+          />
 
           {/* 이미지 풀스크린 */}
           <ImageFullscreen

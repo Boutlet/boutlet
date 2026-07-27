@@ -3,6 +3,7 @@ import { cn } from '~/lib/utils';
 
 import PostBookmark from './components/post-bookmark';
 import PostCommentAction from './components/post-comment-action';
+import PostCurate from './components/post-curate';
 import PostReaction from './components/post-reaction';
 import PostShare from './components/post-share';
 
@@ -37,6 +38,8 @@ export default function PostActions({
         <PostReaction post={post} size={size} />
       </div>
       <div className="flex items-end gap-1 @sm:gap-2.5 @md:gap-3.5 @lg:gap-5">
+        {/* 큐레이트 */}
+        {post.accessMode === 'PREMIUM' && <PostCurate post={post} size={size} />}
         {/* 북마크 */}
         <PostBookmark post={post} size={size} />
         {/* 공유 */}

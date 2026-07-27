@@ -1,0 +1,41 @@
+/// boutlet-worker가 재시작 및 reorg 복구에 사용하는 계약별 cursor.
+model OnchainIndexerCursor {
+  id                     String   @id @default(cuid()) @db.VarChar(32)
+  chainId                Int
+  contractAddress        String   @db.VarChar(120)
+  stream                 String   @db.VarChar(64)
+  nextBlock              BigInt
+  lastProcessedBlock     BigInt?
+  lastProcessedBlockHash String?  @db.VarChar(66)
+  createdAt              DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt              DateTime @updatedAt @db.Timestamptz(6)
+
+  @@unique([chainId, contractAddress, stream], map: "onchain_indexer_cursors_contract_stream_key")
+  @@index([chainId, updatedAt], map: "onchain_indexer_cursors_chain_updated_idx")
+  @@map("onchain_indexer_cursors")
+}
+
+/// 원본 로그를 먼저 영속화한 뒤 도메인 projection을 갱신하기 위한 event ledger.
+model OnchainContractEvent {
+  id               String    @id @default(cuid()) @db.VarChar(32)
+  chainId          Int
+  contractAddress  String    @db.VarChar(120)
+  txHash           String    @db.VarChar(120)
+  logIndex         Int
+  transactionIndex Int?
+  blockNumber      BigInt
+  blockHash        String    @db.VarChar(66)
+  eventName        String    @db.VarChar(100)
+  payload          Json
+  canonical        Boolean   @default(true)
+  confirmedAt      DateTime? @db.Timestamptz(6)
+  processedAt      DateTime? @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  @@unique([chainId, txHash, logIndex], map: "onchain_contract_events_chain_tx_log_key")
+  @@index([chainId, contractAddress, blockNumber], map: "onchain_contract_events_contract_block_idx")
+  @@index([canonical, processedAt], map: "onchain_contract_events_canonical_processed_idx")
+  @@index([blockHash], map: "onchain_contract_events_block_hash_idx")
+  @@map("onchain_contract_events")
+}

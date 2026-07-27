@@ -1,31 +1,43 @@
-/// CurationVault.registerPost 온체인 등록 상태 추적.
-/// GIWA 레일 포스트의 "정산 레지스트리" 원장 — 큐레이션 기능이 아니라
-/// settle 의 creatorOf 조회 전제이므로, GIWA 포스트는 풀 등록이 필수다.
-/// (Base 레일 포스트는 풀 레코드를 생성하지 않는다)
-/// 이 레코드가 REGISTERED 가 아니면 해당 포스트의 402 발급을 보류해야 한다.
+/// 유료 포스트의 오프체인 큐레이션 풀 및 온체인 인덱싱 상태.
+/// 게시 시에는 UNREGISTERED로 생성하고, 첫 CurationVault.stake()가 postId 등록과
+/// stake를 원자적으로 수행한다. 온체인 미등록 상태여도 RevenueRouter 결제는 가능하다.
 model PostCurationPool {
-  id                   String                 @id @default(cuid()) @db.VarChar(32)
-  postId               String                 @unique @db.VarChar(32)
-  postId32             String                 @db.VarChar(66)
-  creatorAddress       String                 @db.VarChar(120)
-  firstStakeTxHash     String?                @db.VarChar(120)
-  registeredAt         DateTime?              @db.Timestamptz(6)
-  failReason           String?                @db.VarChar(200)
-  status               PostCurationPoolStatus @default(UNREGISTERED)
-  createdAt            DateTime               @default(now()) @db.Timestamptz(6)
-  updatedAt            DateTime               @updatedAt @db.Timestamptz(6)
+  id                   String                           @id @default(cuid()) @db.VarChar(32)
+  postId               String                           @unique @db.VarChar(32)
+  postId32             String                           @db.VarChar(66)
+  creatorAddress       String                           @db.VarChar(120)
+  firstStakeTxHash     String?                          @db.VarChar(120)
+  registeredAt         DateTime?                        @db.Timestamptz(6)
+  failReason           String?                          @db.VarChar(200)
+  status               PostCurationPoolStatus           @default(UNREGISTERED)
+  createdAt            DateTime                         @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime                         @updatedAt @db.Timestamptz(6)
   extra                Json?
-  activeStakerCount    Int                    @default(0)
-  caip                 String                 @db.VarChar(128)
+  activeStakerCount    Int                              @default(0)
+  caip                 String                           @db.VarChar(128)
   chainId              Int
-  curatorAccruedAtomic BigInt                 @default(0)
-  lastStakedAt         DateTime?              @db.Timestamptz(6)
-  network              String                 @db.VarChar(64)
-  totalPrincipalAtomic BigInt                 @default(0)
-  vaultAddress         String                 @db.VarChar(120)
-  totalWeightAtomic    BigInt                 @default(0)
-  lastSequence         Int                    @default(0)
-  post                 Post                   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  curatorAccruedAtomic BigInt                           @default(0)
+  lastStakedAt         DateTime?                        @db.Timestamptz(6)
+  network              String                           @db.VarChar(64)
+  totalPrincipalAtomic BigInt                           @default(0)
+  vaultAddress         String                           @db.VarChar(120)
+  totalWeightAtomic    BigInt                           @default(0)
+  lastSequence         Int                              @default(0)
+  routerAddress        String?                          @db.VarChar(120)
+  tokenAddress         String?                          @db.VarChar(120)
+  contractVersion      Int                              @default(2)
+  vaultEip712Version   String                           @default("2") @db.VarChar(16)
+  tokenEip712Name      String                           @default("USD Coin") @db.VarChar(64)
+  tokenEip712Version   String                           @default("2") @db.VarChar(16)
+  tokenDecimals        Int                              @default(6)
+  curatorClaimedAtomic BigInt                           @default(0)
+  lastIndexedBlock     BigInt?
+  lastIndexedBlockHash String?                          @db.VarChar(66)
+  lastReconciledAt     DateTime?                        @db.Timestamptz(6)
+  post                 Post                             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  positions            PostCurationPosition[]
+  stakeAuthorizations  PostCurationStakeAuthorization[]
+  transactions         PostCurationTransaction[]
   purchases            PostPaywallPurchase[]
 
   @@index([status, updatedAt])
@@ -38,6 +50,5 @@ enum PostCurationPoolStatus {
   UNREGISTERED
   PENDING
   REGISTERED
-  FAILED
   STALE
 }

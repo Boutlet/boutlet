@@ -233,7 +233,7 @@ export default function BookmarksPage() {
         {user && (
           <div
             className={cn(
-              'sticky top-0 z-10 rounded-md bg-background-home pt-3.5 transition-shadow duration-75',
+              'top-0 z-10 rounded-md bg-background-home px-4 pt-5 transition-shadow duration-75 t:sticky t:px-0 t:pt-3.5',
               {
                 'shadow-[0_8px_14px_-6px_var(--border)] dark:shadow-[0_14px_20px_-8px_var(--background)]':
                   scrolled,
@@ -248,7 +248,7 @@ export default function BookmarksPage() {
           </div>
         )}
 
-        <div className="flex h-full w-full flex-col gap-8 px-1">
+        <div className="flex h-full w-full flex-col gap-8">
           {user &&
             bookmarkPosts?.map((post) => (
               <Link key={post.id} to={getPostPath(post)}>

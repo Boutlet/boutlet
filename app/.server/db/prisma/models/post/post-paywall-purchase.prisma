@@ -55,10 +55,10 @@ model PostPaywallPurchase {
   @@index([optionId, createdAt])
   @@index([caip, txHash])
   @@index([status, validBefore])
+  @@index([status, challengeExpiresAt])
   @@index([payerAddress])
   @@index([postId, status])
   @@index([curationPoolId, status])
-  @@index([status, challengeExpiresAt])
   @@map("post_paywall_purchases")
 }
 

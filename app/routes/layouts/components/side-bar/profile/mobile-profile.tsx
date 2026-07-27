@@ -60,6 +60,10 @@ export default function MobileProfile() {
     navigate(`/@${user.handle}/purchases`);
     sideBarStore.handleTabChange(null);
   };
+  const handleBookmark = () => {
+    navigate('/bookmarks');
+    sideBarStore.handleTabChange(null);
+  };
 
   // * 프로필 수정 다이얼로그
   const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
@@ -158,7 +162,7 @@ export default function MobileProfile() {
           </div>
           <div
             className="flex h-12 items-center justify-between px-5"
-            onClick={() => sideBarStore.setBookmarkOpen(true)}
+            onClick={handleBookmark}
           >
             {t.sideBar.tools.bookmarks}
             <MdOutlineChevronRight size={24} className="text-muted-foreground" />
