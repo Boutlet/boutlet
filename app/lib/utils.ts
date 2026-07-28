@@ -2,6 +2,7 @@ import Big from 'big.js';
 import { Buffer } from 'buffer';
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { formatUnits } from 'viem';
 
 import { MENTION_MARKUP_RE } from '~/common/regex';
 import type { SafePost } from '~/common/types/data.types';
@@ -389,3 +390,13 @@ export const getPostEditPath = (
 export const normalizeMetaText = (text: string) => {
   return text.replace(/\s+/g, ' ').trim().substring(0, 160).trim();
 };
+
+// * Atomic 포맷팅
+export function formatAtomic(value: string | null | undefined, decimals: number) {
+  if (value == null) return '--';
+  try {
+    return toComma(formatUnits(BigInt(value), decimals), Math.min(decimals, 4));
+  } catch {
+    return '--';
+  }
+}

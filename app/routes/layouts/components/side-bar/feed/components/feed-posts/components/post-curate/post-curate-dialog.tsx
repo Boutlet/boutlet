@@ -2,7 +2,7 @@ import type { PostCurationPositionStatus } from '@prisma/client';
 import { CircleAlert, Loader } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { formatUnits, type Hex, parseUnits } from 'viem';
+import { type Hex, parseUnits } from 'viem';
 
 import type { SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
@@ -41,7 +41,7 @@ import type {
   CurationPositionOrder,
   PostCurationDetails,
 } from '~/lib/api/curation/types/curation.types';
-import { cn, interpolate, toComma, truncateString } from '~/lib/utils';
+import { cn, formatAtomic, interpolate, truncateString } from '~/lib/utils';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
@@ -61,15 +61,6 @@ function responseError(
   fallback: string,
 ) {
   return response.data?.error?.message || fallback;
-}
-
-function formatAtomic(value: string | null | undefined, decimals: number) {
-  if (value == null) return '--';
-  try {
-    return toComma(formatUnits(BigInt(value), decimals), Math.min(decimals, 4));
-  } catch {
-    return '--';
-  }
 }
 
 function formatDate(value: string | null | undefined, locale: string) {
@@ -973,8 +964,9 @@ function PositionItem({
           </span>
         </div>
         <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">
+          #{position.sequence}
+          <span className="mx-1.5">·</span>
           {position.user ? `@${position.user.handle}` : position.curatorAddress}
-          <span className="mx-1.5">·</span>#{position.sequence}
           <span className="mx-1.5">·</span>
           {formatDate(position.createdAt, locale)}
         </p>

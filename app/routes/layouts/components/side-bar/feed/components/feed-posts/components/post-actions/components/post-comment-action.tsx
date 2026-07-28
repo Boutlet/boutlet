@@ -38,7 +38,7 @@ export default function PostCommentAction({ post, onClick, size = 'sm' }: Props)
               />
               {post.commentCount > 0 && (
                 <AnimateNumber
-                  className={cn('text-xs tracking-tight text-muted-foreground', {
+                  className={cn('text-xs tracking-tight', {
                     'text-sm': size === 'md',
                   })}
                   transition={{
