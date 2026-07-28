@@ -2,6 +2,7 @@ import { Loader, XIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CgProfile } from 'react-icons/cg';
 import { FaArrowUpLong } from 'react-icons/fa6';
+import { Link } from 'react-router';
 
 import type { SafeComment, SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -17,7 +18,7 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { getTimeAgo } from '~/lib/date';
-import { cn, debounce, interpolate } from '~/lib/utils';
+import { cn, debounce, getPostPath, interpolate } from '~/lib/utils';
 import PostDocumentRenderer from '~/routes/layouts/components/post/renderer/post-document-renderer';
 import type {
   PostDocumentI18nByBlockId,
@@ -394,7 +395,37 @@ export default function PostCommentsDialog({
       >
         <div className="flex max-h-[calc(100vh-15rem)] min-h-60 flex-col gap-6 overflow-y-auto px-3">
           {/* 포스트 본문 */}
-          {post && (
+          {post.accessMode === 'PREMIUM' && !post?.document?.structure && (
+            <div className="flex flex-col gap-4 px-4">
+              {post.title && (
+                <h1 className="line-clamp-2 shrink-0 text-xl font-semibold tracking-tight">
+                  {post.title}
+                </h1>
+              )}
+              {post.previewText && (
+                <div className="min-h-0 flex-1">
+                  <p
+                    className={cn(
+                      'line-clamp-3 max-h-20 overflow-hidden mask-[linear-gradient(to_bottom,black_55%,transparent_100%)] text-sm leading-5 text-foreground/70 [-webkit-mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]',
+                    )}
+                  >
+                    {post.previewText}
+                  </p>
+                </div>
+              )}
+              <div className="flex flex-col items-center gap-2 py-4">
+                <p className="text-sm text-primary/80">
+                  {t.sideBar.feed.paywall.premiumContentDescription1}
+                </p>
+                <Link to={getPostPath(post)} onClick={() => onOpenChange(false)}>
+                  <Button variant="outline" size="sm">
+                    {t.sideBar.feed.paywall.payToUnlock}
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          )}
+          {post && post?.document?.structure && (
             <div className="flex flex-col gap-4 px-2">
               <div className="flex items-center gap-2.5">
                 <Avatar
