@@ -1,9 +1,10 @@
 import type { PostCurationPositionStatus } from '@prisma/client';
 import { CircleAlert, Loader } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { type Hex, parseUnits } from 'viem';
 
+import { Network } from '~/common/network';
 import type { SafePost } from '~/common/types/data.types';
 import { Button } from '~/components/ui/button';
 import {
@@ -797,9 +798,12 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                   {submittedTxHash && (
                     <div className="rounded-lg border border-info-border bg-info/20 p-3 text-xs leading-relaxed text-info-foreground">
                       {t.curate.submission.stakeSubmitted}
-                      <span className="ml-1 font-mono">
-                        {truncateString(submittedTxHash, 18)}
-                      </span>
+                      <Link
+                        to={`/blockchains/explorer/${Network.GIWA_SEPOLIA}/txs/${submittedTxHash}`}
+                        className="ml-1 cursor-pointer font-mono font-medium hover:underline"
+                      >
+                        {truncateString(submittedTxHash, 24)}
+                      </Link>
                     </div>
                   )}
 

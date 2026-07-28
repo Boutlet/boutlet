@@ -129,6 +129,7 @@ export default function EvmAddressPage() {
         <div className="space-y-2 py-8 text-center">
           <p className="text-muted-foreground">
             아직 GIWA Sepolia 테스트넷에서는 주소별 거래내역 조회가 지원되지 않습니다.
+            다음 공식 탐색기에서 확인해주세요.
           </p>
           <a
             href={`https://sepolia-explorer.giwa.io/address/${address}`}
