@@ -15,7 +15,7 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
   {
     name: 'markets',
     to: '/markets/crypto',
-    query: { orderBy: 'volume' },
+    query: { orderBy: 'market-cap' },
   },
   {
     name: 'blockchains',

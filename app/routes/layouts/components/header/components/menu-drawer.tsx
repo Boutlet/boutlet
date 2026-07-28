@@ -50,7 +50,7 @@ export default function MenuDrawer() {
             render={(props) => (
               <Link
                 {...props}
-                to={{ pathname: '/markets/crypto', search: '?orderBy=volume' }}
+                to={{ pathname: '/markets/crypto', search: '?orderBy=market-cap' }}
               >
                 <p className="m-0 mx-6 border-b py-4 text-base font-medium">
                   {t.navigation.markets}
