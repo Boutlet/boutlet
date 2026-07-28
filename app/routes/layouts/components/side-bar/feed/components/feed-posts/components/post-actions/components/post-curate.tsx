@@ -2,7 +2,6 @@ import type { SafePost } from '~/common/types/data.types';
 import CurateUp from '~/components/svg/curate-up.svg?react';
 import { Button } from '~/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
@@ -11,8 +10,7 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-export default function PostCurate({ post: _post, size = 'sm' }: Props) {
-  const { t, user: _user } = useRootLoaderData();
+export default function PostCurate({ post, size = 'sm' }: Props) {
   const { setCurateDialogOpen } = useSideMenuStore();
 
   return (
@@ -29,6 +27,7 @@ export default function PostCurate({ post: _post, size = 'sm' }: Props) {
             onClick={(e) => {
               e.stopPropagation();
               e.preventDefault();
+              useSideMenuStore.getState().setSelectedPost(post);
               setCurateDialogOpen(true);
             }}
           >
@@ -40,7 +39,7 @@ export default function PostCurate({ post: _post, size = 'sm' }: Props) {
           </Button>
         )}
       />
-      <TooltipContent side="bottom">{t.sideBar.feed.reactions.bookmark}</TooltipContent>
+      <TooltipContent side="bottom">큐레이트</TooltipContent>
     </Tooltip>
   );
 }

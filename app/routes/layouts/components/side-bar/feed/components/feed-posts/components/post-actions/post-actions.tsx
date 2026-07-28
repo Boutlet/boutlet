@@ -39,7 +39,7 @@ export default function PostActions({
       </div>
       <div className="flex items-end gap-1 @sm:gap-2.5 @md:gap-3.5 @lg:gap-5">
         {/* 큐레이트 */}
-        {post.accessMode === 'PREMIUM' && <PostCurate post={post} size={size} />}
+        {post.curationPool && <PostCurate post={post} size={size} />}
         {/* 북마크 */}
         <PostBookmark post={post} size={size} />
         {/* 공유 */}

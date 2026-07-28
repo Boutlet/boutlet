@@ -10,6 +10,7 @@ import type {
   NotificationKind,
   NotificationStatus,
   Post,
+  PostCurationPool,
   PostDocument,
   PostPaywall,
   ReactionKind,
@@ -87,6 +88,22 @@ export type I18n = {
 };
 
 // * Post
+export type PostCurationPoolSummary = ToSafeJson<
+  Pick<
+    PostCurationPool,
+    | 'id'
+    | 'status'
+    | 'contractVersion'
+    | 'registeredAt'
+    | 'totalPrincipalAtomic'
+    | 'totalWeightAtomic'
+    | 'activeStakerCount'
+    | 'curatorAccruedAtomic'
+    | 'curatorClaimedAtomic'
+    | 'lastStakedAt'
+  >
+>;
+
 export type SafePost = ToSafeJson<
   Post & {
     author: UserPreview;
@@ -98,6 +115,7 @@ export type SafePost = ToSafeJson<
     reactions: PostReactionOnlyKind[];
     bookmarks?: PostBookmarkOnlyUserId[];
     paywalls: SafePaywall[];
+    curationPool: PostCurationPoolSummary | null;
   }
 >;
 
