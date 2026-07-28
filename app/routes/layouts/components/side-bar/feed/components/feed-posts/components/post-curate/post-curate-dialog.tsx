@@ -31,6 +31,7 @@ import {
   type CurationPositionOperation,
   useCurationAction,
 } from '~/hooks/use-web3/use-curation-action';
+import { useCurationOnchainState } from '~/hooks/use-web3/use-curation-onchain-state';
 import { useCurationStake } from '~/hooks/use-web3/use-curation-stake';
 import {
   postCurationDetails,
@@ -42,6 +43,7 @@ import type {
   PostCurationDetails,
 } from '~/lib/api/curation/types/curation.types';
 import { cn, formatAtomic, interpolate, truncateString } from '~/lib/utils';
+import { timestampSecondsToIso } from '~/lib/web3/curation';
 import { useSideBarStore } from '~/stores/use-side-bar-store';
 import { useSideMenuStore } from '~/stores/use-side-menu-store';
 
@@ -110,6 +112,15 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
   const [actionSubmission, setActionSubmission] =
     useState<CurationActionSubmission | null>(null);
   const [actionNow, setActionNow] = useState(() => Date.now());
+  const {
+    state: onchainState,
+    isLoading: onchainLoading,
+    error: onchainError,
+    refetch: refetchOnchain,
+  } = useCurationOnchainState({
+    details,
+    enabled: open && Boolean(details?.enabled),
+  });
 
   const positionStatusLabels: Record<PostCurationPositionStatus, string> = {
     ACTIVE: t.curate.positionStatus.active,
@@ -223,13 +234,13 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
     resetAction();
   }, [open, resetAction, resetStake]);
 
-  const decimals = details?.limits?.tokenDecimals ?? details?.pool.tokenDecimals ?? 6;
+  const decimals = onchainState?.limits.tokenDecimals ?? details?.pool.tokenDecimals ?? 6;
   const totalPrincipal =
-    details?.chainPool?.totalPrincipalAtomic ??
+    onchainState?.pool.totalPrincipalAtomic.toString() ??
     details?.pool.totalPrincipalAtomic ??
     post?.curationPool?.totalPrincipalAtomic;
   const activeStakerCount =
-    details?.chainPool?.activeStakerCount ??
+    onchainState?.pool.activeStakerCount.toString() ??
     details?.pool.activeStakerCount ??
     post?.curationPool?.activeStakerCount ??
     0;
@@ -238,12 +249,12 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
     details?.pool.curatorAccruedAtomic ?? post?.curationPool?.curatorAccruedAtomic;
 
   const stakeBounds = useMemo(() => {
-    if (!details?.limits) return null;
+    if (!onchainState) return null;
     return {
-      min: BigInt(details.limits.minStakeAtomic),
-      max: BigInt(details.limits.maxStakePerPositionAtomic),
+      min: onchainState.limits.minStakeAtomic,
+      max: onchainState.limits.maxStakePerPositionAtomic,
     };
-  }, [details?.limits]);
+  }, [onchainState]);
 
   const handleLogin = () => {
     onOpenChange(false);
@@ -315,7 +326,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
         description: t.curate.toast.stakeSubmittedDescription,
         type: 'success',
       });
-      await loadDetails();
+      await Promise.all([loadDetails(), refetchOnchain()]);
     } catch (error) {
       console.error(error);
       toast.add({
@@ -325,18 +336,23 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
     }
   };
 
-  const ownPosition = details?.position?.chain;
+  const ownPosition = onchainState?.position;
   const indexedPosition = details?.position?.indexed;
-  const positionState =
-    ownPosition?.state ??
-    (indexedPosition?.status === 'ACTIVE'
+  const positionState = onchainState
+    ? (ownPosition?.state ?? 'NONE')
+    : indexedPosition?.status === 'ACTIVE'
       ? 'ACTIVE'
       : indexedPosition?.status === 'WITHDRAWING'
         ? 'WITHDRAWING'
-        : 'NONE');
+        : 'NONE';
   const alreadyCurating = positionState === 'ACTIVE' || positionState === 'WITHDRAWING';
+  const hasDisplayedPosition = onchainState
+    ? alreadyCurating
+    : Boolean(details?.position);
   const pendingRewardAtomic =
-    ownPosition?.pendingRewardAtomic ?? indexedPosition?.pendingRewardsAtomic ?? '0';
+    ownPosition?.pendingRewardAtomic.toString() ??
+    indexedPosition?.pendingRewardsAtomic ??
+    '0';
   const hasPendingRewards = useMemo(() => {
     try {
       return BigInt(pendingRewardAtomic) > 0n;
@@ -345,7 +361,11 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
     }
   }, [pendingRewardAtomic]);
   const withdrawalAvailableAt =
-    ownPosition?.withdrawalAvailableAt ?? indexedPosition?.withdrawalAvailableAt ?? null;
+    (ownPosition
+      ? timestampSecondsToIso(ownPosition.withdrawalAvailableAtSeconds)
+      : null) ??
+    indexedPosition?.withdrawalAvailableAt ??
+    null;
   const withdrawalAvailableAtMs = withdrawalAvailableAt
     ? new Date(withdrawalAvailableAt).getTime()
     : null;
@@ -356,8 +376,12 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
       withdrawalAvailableAtMs <= actionNow);
   const stakeDisabled =
     !details?.enabled ||
-    Boolean(details?.limits?.paused) ||
-    alreadyCurating ||
+    !onchainState ||
+    !onchainState.account ||
+    !onchainState.position ||
+    onchainLoading ||
+    onchainState.limits.paused ||
+    positionState !== 'NONE' ||
     isStakePending;
 
   useEffect(() => {
@@ -394,7 +418,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
         description: t.curate.toast.actionSubmittedDescription,
         type: 'success',
       });
-      await Promise.all([loadDetails(), loadPositions()]);
+      await Promise.all([loadDetails(), loadPositions(), refetchOnchain()]);
     } catch (error) {
       console.error(error);
       toast.add({
@@ -520,22 +544,28 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                       tone="danger"
                     />
                   )}
-                  {details?.limits?.paused && (
+                  {onchainError && (
+                    <EmptyNotice
+                      message={t.curate.errors.onchainReadFailed}
+                      tone="danger"
+                    />
+                  )}
+                  {onchainState?.limits.paused && (
                     <EmptyNotice message={t.curate.summary.paused} tone="danger" />
                   )}
 
-                  {details?.position && (
+                  {hasDisplayedPosition && (
                     <div className="rounded-lg border bg-accent/25 p-3.5">
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-xs font-medium text-muted-foreground">
                           {t.curate.position.title}
                         </p>
                         <span className="text-xs font-medium">
-                          {details.position.chain?.state === 'ACTIVE'
+                          {positionState === 'ACTIVE'
                             ? positionStatusLabels.ACTIVE
-                            : details.position.chain?.state === 'WITHDRAWING'
+                            : positionState === 'WITHDRAWING'
                               ? positionStatusLabels.WITHDRAWING
-                              : details.position.indexed?.status
+                              : details?.position?.indexed?.status
                                 ? positionStatusLabels[details.position.indexed.status]
                                 : t.curate.positionStatus.checking}
                         </span>
@@ -545,8 +575,8 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                           {t.curate.position.stake}{' '}
                           <b>
                             {formatAtomic(
-                              details.position.chain?.amountAtomic ??
-                                details.position.indexed?.amountAtomic,
+                              ownPosition?.amountAtomic.toString() ??
+                                details?.position?.indexed?.amountAtomic,
                               decimals,
                             )}{' '}
                             tUSDC
@@ -556,8 +586,8 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                           {t.curate.position.pendingRewards}{' '}
                           <b>
                             {formatAtomic(
-                              details.position.chain?.pendingRewardAtomic ??
-                                details.position.indexed?.pendingRewardsAtomic,
+                              ownPosition?.pendingRewardAtomic.toString() ??
+                                details?.position?.indexed?.pendingRewardsAtomic,
                               decimals,
                             )}{' '}
                             tUSDC
@@ -627,7 +657,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                             </p>
                             <p className="mt-1 text-xs font-semibold">
                               {formatAtomic(
-                                ownPosition?.amountAtomic ??
+                                ownPosition?.amountAtomic.toString() ??
                                   indexedPosition?.amountAtomic,
                                 decimals,
                               )}{' '}
@@ -651,6 +681,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                           variant="primary"
                           disabled={
                             !details?.enabled ||
+                            !onchainState ||
                             !hasPendingRewards ||
                             isActionPending ||
                             Boolean(actionSubmission)
@@ -671,6 +702,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                           variant="outline"
                           disabled={
                             !details?.enabled ||
+                            !onchainState ||
                             isActionPending ||
                             Boolean(actionSubmission) ||
                             !withdrawalReady
@@ -710,7 +742,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                           autoComplete="off"
                           placeholder="0.0"
                           value={stakeAmount}
-                          disabled={isStakePending || alreadyCurating}
+                          disabled={isStakePending || onchainLoading || alreadyCurating}
                           onChange={(event) =>
                             setStakeAmount(
                               event.target.value
@@ -735,21 +767,27 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                     </div>
                   )}
 
-                  {!alreadyCurating && details?.limits && (
+                  {!alreadyCurating && onchainState && (
                     <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                       <span>
                         {interpolate(t.curate.management.availableRange, {
-                          min: formatAtomic(details.limits.minStakeAtomic, decimals),
+                          min: formatAtomic(
+                            onchainState.limits.minStakeAtomic.toString(),
+                            decimals,
+                          ),
                           max: formatAtomic(
-                            details.limits.maxStakePerPositionAtomic,
+                            onchainState.limits.maxStakePerPositionAtomic.toString(),
                             decimals,
                           ),
                         })}
                       </span>
-                      {details.account?.balanceAtomic != null && (
+                      {onchainState.account && (
                         <span>
                           {interpolate(t.curate.management.walletBalance, {
-                            amount: formatAtomic(details.account.balanceAtomic, decimals),
+                            amount: formatAtomic(
+                              onchainState.account.balanceAtomic.toString(),
+                              decimals,
+                            ),
                           })}
                         </span>
                       )}
@@ -798,7 +836,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                           value && setStatusFilter(value as PositionStatusFilter)
                         }
                       >
-                        <SelectTrigger size="sm" className="min-w-27">
+                        <SelectTrigger size="sm" className="min-w-30">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import {
   encodeFunctionData,
   type Hex,
-  parseAbi,
   parseSignature,
   UserRejectedRequestError,
 } from 'viem';
@@ -11,21 +10,29 @@ import {
   useConnect,
   useConnection,
   useConnectors,
+  usePublicClient,
   useSendTransaction,
   useSignTypedData,
   useSwitchChain,
 } from 'wagmi';
+import { giwaSepolia } from 'wagmi/chains';
 
 import {
   createStakeAuthorization,
   reportCurationStakeTransaction,
 } from '~/lib/api/curation/curation.api';
-import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
+import type {
+  PostCurationDetails,
+  StakeAuthorizationResult,
+} from '~/lib/api/curation/types/curation.types';
+import {
+  assertCurationPoolCreator,
+  CURATION_VAULT_ABI,
+  getCurationContractContext,
+  readCurationOnchainState,
+  simulateCurationStake,
+} from '~/lib/web3/curation';
 import { checkConnectors } from '~/lib/web3/wagmi';
-
-const CURATION_VAULT_STAKE_ABI = parseAbi([
-  'function stakeWithPermit(bytes32 postId, address creator, uint256 amount, uint256 deadline, bytes32 nonce, bytes signature, uint256 permitDeadline, uint8 v, bytes32 r, bytes32 s)',
-]);
 
 const STAKE_ATTEMPT_STORAGE_KEY = 'boutlet:curation-stake-attempt';
 
@@ -107,9 +114,52 @@ function storeStakeAttempt(attempt: CurationStakeAttempt | null) {
   }
 }
 
+function assertStakeAuthorization(args: {
+  authorization: StakeAuthorizationResult;
+  amountAtomic: bigint;
+  details: PostCurationDetails;
+  walletAddress: `0x${string}`;
+  blockTimestampSeconds: bigint;
+}) {
+  const { authorization, amountAtomic, details, walletAddress } = args;
+  const context = getCurationContractContext(details);
+  const stakeArgs = authorization.stakeWithPermit.args;
+  const signedStake = authorization.stakeAuthorization.typedData.message;
+
+  if (
+    authorization.network.chainId !== context.chainId ||
+    authorization.contracts.vaultAddress.toLowerCase() !==
+      context.vaultAddress.toLowerCase() ||
+    authorization.contracts.tokenAddress.toLowerCase() !==
+      context.tokenAddress.toLowerCase() ||
+    authorization.directStake.to.toLowerCase() !== context.vaultAddress.toLowerCase() ||
+    authorization.stakeWithPermit.to.toLowerCase() !==
+      context.vaultAddress.toLowerCase() ||
+    authorization.stakeAuthorization.typedData.domain.verifyingContract?.toLowerCase() !==
+      context.vaultAddress.toLowerCase() ||
+    Number(authorization.stakeAuthorization.typedData.domain.chainId) !==
+      context.chainId ||
+    stakeArgs.postId.toLowerCase() !== context.postId.toLowerCase() ||
+    stakeArgs.creator.toLowerCase() !== context.creatorAddress.toLowerCase() ||
+    BigInt(stakeArgs.amount) !== amountAtomic ||
+    signedStake.postId.toLowerCase() !== context.postId.toLowerCase() ||
+    signedStake.creator.toLowerCase() !== context.creatorAddress.toLowerCase() ||
+    signedStake.curator.toLowerCase() !== walletAddress.toLowerCase() ||
+    BigInt(signedStake.amount) !== amountAtomic ||
+    signedStake.nonce.toLowerCase() !== stakeArgs.nonce.toLowerCase() ||
+    authorization.stakeAuthorization.signature.toLowerCase() !==
+      stakeArgs.signature.toLowerCase() ||
+    BigInt(signedStake.deadline) !== BigInt(stakeArgs.deadline) ||
+    BigInt(stakeArgs.deadline) <= args.blockTimestampSeconds
+  ) {
+    throw new Error('큐레이션 Stake authorization 정보가 일치하지 않습니다.');
+  }
+}
+
 export function useCurationStake() {
   const connection = useConnection();
   const connectors = useConnectors();
+  const publicClient = usePublicClient({ chainId: giwaSepolia.id });
   const { mutateAsync: connectAsync } = useConnect();
   const { mutateAsync: switchChainAsync } = useSwitchChain();
   const { mutateAsync: signTypedDataAsync } = useSignTypedData();
@@ -148,7 +198,7 @@ export function useCurationStake() {
         );
       }
       if (walletChainId !== details.network.chainId) {
-        await switchChainAsync({ chainId: details.network.chainId });
+        await switchChainAsync({ chainId: giwaSepolia.id });
       }
       return walletAddress;
     },
@@ -166,7 +216,7 @@ export function useCurationStake() {
     async ({
       postId,
       details,
-      amountAtomic,
+      amountAtomic: amountAtomicInput,
     }: {
       postId: string;
       details: PostCurationDetails;
@@ -175,7 +225,7 @@ export function useCurationStake() {
       if (isPending) {
         throw new Error('이미 큐레이트 트랜잭션을 처리하고 있습니다.');
       }
-      if (!details.enabled || !details.limits || details.limits.paused) {
+      if (!details.enabled) {
         throw new Error(
           details.disabledReason || '현재 이 큐레이션 풀에 스테이크할 수 없습니다.',
         );
@@ -183,16 +233,38 @@ export function useCurationStake() {
       if (!details.account) {
         throw new Error('GIWA Sepolia에 등록된 EOA 지갑이 필요합니다.');
       }
-      if (
-        details.position?.chain?.state === 'ACTIVE' ||
-        details.position?.chain?.state === 'WITHDRAWING'
-      ) {
-        throw new Error('이 지갑은 이미 큐레이션 포지션을 보유하고 있습니다.');
+      if (!publicClient) {
+        throw new Error('GIWA Sepolia 온체인 클라이언트를 초기화하지 못했습니다.');
       }
 
+      const amountAtomic = BigInt(amountAtomicInput);
       setIsPending(true);
       try {
         const walletAddress = await ensureWallet(details);
+        setStep('authorizing');
+
+        const onchain = await readCurationOnchainState(publicClient, details);
+        const context = getCurationContractContext(details);
+        assertCurationPoolCreator(onchain, context.creatorAddress);
+
+        if (!onchain.account || !onchain.position) {
+          throw new Error('큐레이션 지갑의 온체인 상태를 확인할 수 없습니다.');
+        }
+        if (onchain.limits.paused) {
+          throw new Error('현재 큐레이션 스테이킹이 일시 중지되어 있습니다.');
+        }
+        if (
+          amountAtomic < onchain.limits.minStakeAtomic ||
+          amountAtomic > onchain.limits.maxStakePerPositionAtomic
+        ) {
+          throw new Error('스테이크 수량이 온체인 허용 범위를 벗어났습니다.');
+        }
+        if (onchain.position.state !== 'NONE') {
+          throw new Error('이 지갑은 이미 큐레이션 포지션을 보유하고 있습니다.');
+        }
+        if (onchain.account.balanceAtomic < amountAtomic) {
+          throw new Error('스테이크에 필요한 토큰 잔액이 부족합니다.');
+        }
 
         const now = Date.now();
         const previousAttempt = stakeAttemptRef.current ?? readStoredStakeAttempt();
@@ -201,13 +273,13 @@ export function useCurationStake() {
           !stakeAttempt ||
           stakeAttempt.postId !== postId ||
           stakeAttempt.accountId !== details.account.id ||
-          stakeAttempt.amountAtomic !== amountAtomic ||
+          stakeAttempt.amountAtomic !== amountAtomicInput ||
           (stakeAttempt.expiresAt !== null && stakeAttempt.expiresAt <= now)
         ) {
           stakeAttempt = {
             postId,
             accountId: details.account.id,
-            amountAtomic,
+            amountAtomic: amountAtomicInput,
             idempotencyKey: globalThis.crypto.randomUUID(),
             expiresAt: null,
           };
@@ -215,10 +287,9 @@ export function useCurationStake() {
         stakeAttemptRef.current = stakeAttempt;
         storeStakeAttempt(stakeAttempt);
 
-        setStep('authorizing');
         const authorizationResponse = await createStakeAuthorization(postId, {
           accountId: details.account.id,
-          amountAtomic,
+          amountAtomic: amountAtomicInput,
           idempotencyKey: stakeAttempt.idempotencyKey,
         });
         if (authorizationResponse.ok === false) {
@@ -232,6 +303,7 @@ export function useCurationStake() {
           }
           throw error;
         }
+
         const authorization = authorizationResponse.data;
         const expiresAt = new Date(authorization.expiresAt).getTime();
         if (Number.isFinite(expiresAt)) {
@@ -239,29 +311,52 @@ export function useCurationStake() {
           stakeAttemptRef.current = updatedAttempt;
           storeStakeAttempt(updatedAttempt);
         }
-        if (
-          authorization.network.chainId !== details.network.chainId ||
-          authorization.contracts.vaultAddress.toLowerCase() !==
-            details.contracts.vaultAddress.toLowerCase() ||
-          authorization.directStake.to.toLowerCase() !==
-            details.contracts.vaultAddress.toLowerCase() ||
-          authorization.stakeWithPermit.to.toLowerCase() !==
-            details.contracts.vaultAddress.toLowerCase()
-        ) {
-          throw new Error('큐레이션 계약 정보가 상세 조회 결과와 일치하지 않습니다.');
-        }
+        assertStakeAuthorization({
+          authorization,
+          amountAtomic,
+          details,
+          walletAddress,
+          blockTimestampSeconds: onchain.blockTimestampSeconds,
+        });
+
+        const stakeArgs = authorization.stakeWithPermit.args;
+        const commonStakeArgs = [
+          stakeArgs.postId,
+          stakeArgs.creator,
+          amountAtomic,
+          BigInt(stakeArgs.deadline),
+          stakeArgs.nonce,
+          stakeArgs.signature,
+        ] as const;
 
         let data: Hex;
-        if (authorization.directStake.available && authorization.directStake.data) {
-          data = authorization.directStake.data;
+        if (onchain.account.allowanceAtomic >= amountAtomic) {
+          try {
+            await simulateCurationStake(publicClient, {
+              account: walletAddress,
+              vaultAddress: context.vaultAddress,
+              functionName: 'stake',
+              functionArgs: commonStakeArgs,
+            });
+          } catch {
+            throw new Error('Stake 트랜잭션 온체인 시뮬레이션에 실패했습니다.');
+          }
+          data = encodeFunctionData({
+            abi: CURATION_VAULT_ABI,
+            functionName: 'stake',
+            args: commonStakeArgs,
+          });
         } else {
-          const permit = authorization.permit.typedData;
+          const permitTemplate = authorization.permit.template;
           if (
-            permit.message.owner.toLowerCase() !== walletAddress.toLowerCase() ||
-            permit.message.spender.toLowerCase() !==
-              authorization.contracts.vaultAddress.toLowerCase() ||
-            permit.domain.verifyingContract?.toLowerCase() !==
-              authorization.contracts.tokenAddress.toLowerCase()
+            permitTemplate.message.owner.toLowerCase() !== walletAddress.toLowerCase() ||
+            permitTemplate.message.spender.toLowerCase() !==
+              context.vaultAddress.toLowerCase() ||
+            permitTemplate.domain.verifyingContract?.toLowerCase() !==
+              context.tokenAddress.toLowerCase() ||
+            Number(permitTemplate.domain.chainId) !== context.chainId ||
+            BigInt(permitTemplate.message.value) !== amountAtomic ||
+            BigInt(permitTemplate.message.deadline) !== BigInt(stakeArgs.permitDeadline)
           ) {
             throw new Error(
               'Permit 서명 정보의 지갑 또는 토큰 주소가 일치하지 않습니다.',
@@ -271,43 +366,49 @@ export function useCurationStake() {
           setStep('signing-permit');
           const permitSignature = await signTypedDataAsync({
             account: walletAddress,
-            domain: permit.domain,
-            types: permit.types,
-            primaryType: permit.primaryType,
+            domain: permitTemplate.domain,
+            types: permitTemplate.types,
+            primaryType: permitTemplate.primaryType,
             message: {
-              owner: permit.message.owner,
-              spender: permit.message.spender,
-              value: BigInt(permit.message.value),
-              nonce: BigInt(permit.message.nonce),
-              deadline: BigInt(permit.message.deadline),
+              owner: permitTemplate.message.owner,
+              spender: permitTemplate.message.spender,
+              value: amountAtomic,
+              nonce: onchain.account.permitNonce,
+              deadline: BigInt(permitTemplate.message.deadline),
             },
           });
           const signature = parseSignature(permitSignature);
           const v = Number(signature.v ?? BigInt(signature.yParity + 27));
-          const stakeArgs = authorization.stakeWithPermit.args;
+          const permitStakeArgs = [
+            ...commonStakeArgs,
+            BigInt(stakeArgs.permitDeadline),
+            v,
+            signature.r,
+            signature.s,
+          ] as const;
+
+          try {
+            await simulateCurationStake(publicClient, {
+              account: walletAddress,
+              vaultAddress: context.vaultAddress,
+              functionName: 'stakeWithPermit',
+              functionArgs: permitStakeArgs,
+            });
+          } catch {
+            throw new Error('stakeWithPermit 트랜잭션 온체인 시뮬레이션에 실패했습니다.');
+          }
           data = encodeFunctionData({
-            abi: CURATION_VAULT_STAKE_ABI,
+            abi: CURATION_VAULT_ABI,
             functionName: 'stakeWithPermit',
-            args: [
-              stakeArgs.postId,
-              stakeArgs.creator,
-              BigInt(stakeArgs.amount),
-              BigInt(stakeArgs.deadline),
-              stakeArgs.nonce,
-              stakeArgs.signature,
-              BigInt(stakeArgs.permitDeadline),
-              v,
-              signature.r,
-              signature.s,
-            ],
+            args: permitStakeArgs,
           });
         }
 
         setStep('submitting');
         const txHash = await sendTransactionAsync({
           account: walletAddress,
-          chainId: details.network.chainId,
-          to: authorization.directStake.to,
+          chainId: context.chainId,
+          to: context.vaultAddress,
           data,
         });
 
@@ -340,7 +441,7 @@ export function useCurationStake() {
         setIsPending(false);
       }
     },
-    [ensureWallet, isPending, sendTransactionAsync, signTypedDataAsync],
+    [ensureWallet, isPending, publicClient, sendTransactionAsync, signTypedDataAsync],
   );
 
   const reset = useCallback(() => {

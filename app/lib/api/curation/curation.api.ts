@@ -6,7 +6,6 @@ import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
 
 import type {
-  CurationActionPrepareResult,
   CurationPositionOrder,
   CurationPositionsResult,
   CurationTransactionAction,
@@ -89,30 +88,6 @@ export function reportCurationStakeTransaction(
     txHash: input.txHash,
     authorizationId: input.authorizationId,
   });
-}
-
-export function prepareCurationClaim(postId: string, input: { accountId: string }) {
-  return safeFetch<CurationActionPrepareResult, HandledError>(
-    `/api/posts/${postId}/curation/claim/prepare`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(input),
-    },
-  );
-}
-
-export function prepareCurationUnstake(postId: string, input: { accountId: string }) {
-  return safeFetch<CurationActionPrepareResult, HandledError>(
-    `/api/posts/${postId}/curation/unstake/prepare`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(input),
-    },
-  );
 }
 
 export function reportCurationTransaction(

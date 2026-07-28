@@ -67,6 +67,8 @@ export type CurationIndexedPosition = {
 export type PostCurationDetails = {
   enabled: boolean;
   disabledReason: string | null;
+  source: 'INDEXED_DB';
+  requiresClientOnchainReads: boolean;
   post: {
     id: string;
     status: string;
@@ -82,44 +84,20 @@ export type PostCurationDetails = {
     routerAddress: Address | null;
     tokenAddress: Address | null;
   };
-  limits: {
-    minStakeAtomic: string;
-    maxStakePerPositionAtomic: string;
-    withdrawalCooldownSeconds: string;
-    tokenDecimals: number;
-    paused: boolean;
-  } | null;
+  limits: null;
   pool: CurationPoolProjection;
-  chainPool: {
-    creatorAddress: Address;
-    registeredAt: string | null;
-    lastSequence: string;
-    activeStakerCount: string;
-    totalPrincipalAtomic: string;
-    totalWeightAtomic: string;
-    accRewardPerWeight: string;
-    rewardRemainder: string;
-  } | null;
+  chainPool: null;
   account: {
     id: string;
     address: Address;
-    balanceAtomic: string | null;
-    allowanceAtomic: string | null;
-    permitNonce: string | null;
-    isContractAccount: boolean | null;
+    balanceAtomic: null;
+    allowanceAtomic: null;
+    permitNonce: null;
+    isContractAccount: null;
   } | null;
   position: {
     curatorAddress: Address | null;
-    chain: {
-      state: 'NONE' | 'ACTIVE' | 'WITHDRAWING' | 'UNKNOWN';
-      amountAtomic: string;
-      weightAtomic: string;
-      rewardDebtAtomic: string;
-      checkpointedRewardsAtomic: string;
-      sequence: string;
-      pendingRewardAtomic: string;
-      withdrawalAvailableAt: string | null;
-    } | null;
+    chain: null;
     indexed: CurationIndexedPosition | null;
   } | null;
   latestAuthorization: {
@@ -169,7 +147,7 @@ export type CurationPositionsResult = {
   items: CurationPositionListItem[];
 };
 
-type PermitTypedData = {
+export type CurationPermitTypedData = {
   domain: TypedDataDomain & {
     verifyingContract: Address;
   };
@@ -186,7 +164,14 @@ type PermitTypedData = {
   };
 };
 
+type CurationPermitTemplate = Omit<CurationPermitTypedData, 'message'> & {
+  message: Omit<CurationPermitTypedData['message'], 'nonce'> & {
+    nonce: null;
+  };
+};
+
 export type StakeAuthorizationResult = {
+  source: 'DATABASE_AND_SERVER_SIGNATURE';
   authorizationId: string;
   status: string;
   expiresAt: string;
@@ -201,24 +186,47 @@ export type StakeAuthorizationResult = {
     tokenAddress: Address;
   };
   stakeAuthorization: {
-    typedData: unknown;
+    typedData: {
+      domain: TypedDataDomain & {
+        verifyingContract: Address;
+      };
+      types: {
+        Stake: readonly { name: string; type: string }[];
+      };
+      primaryType: 'Stake';
+      message: {
+        postId: Hex;
+        creator: Address;
+        curator: Address;
+        amount: string;
+        deadline: string;
+        nonce: Hex;
+      };
+    };
     signature: Hex;
   };
   token: {
     decimals: number;
-    balanceAtomic: string;
-    allowanceAtomic: string;
-    allowanceSufficient: boolean;
+    eip712Name: string;
+    eip712Version: string;
+    balanceAtomic: null;
+    allowanceAtomic: null;
+    allowanceSufficient: null;
+    permitNonce: null;
   };
   directStake: {
-    available: boolean;
+    availability: 'CLIENT_DETERMINED';
+    available: null;
     to: Address;
     functionName: 'stake';
-    data: Hex | null;
+    data: Hex;
   };
   permit: {
-    required: boolean;
-    typedData: PermitTypedData;
+    requirement: 'CLIENT_DETERMINED';
+    required: null;
+    typedData: null;
+    template: CurationPermitTemplate;
+    note: string;
   };
   stakeWithPermit: {
     to: Address;
@@ -234,6 +242,7 @@ export type StakeAuthorizationResult = {
     };
     note: string;
   };
+  requiresClientOnchainReads: string[];
 };
 
 export type CurationTransactionResult = {
@@ -251,6 +260,7 @@ export type CurationTransactionAction =
   | 'EMERGENCY_EXIT';
 
 export type CurationActionPrepareResult = {
+  source: 'CLIENT_ONCHAIN';
   operation: 'CLAIM' | 'UNSTAKE' | CurationTransactionAction;
   action: Exclude<CurationTransactionAction, 'STAKE'>;
   network: {
@@ -269,6 +279,7 @@ export type CurationActionPrepareResult = {
   };
   simulation: {
     ok: true;
+    blockNumber: string;
     positionState: 'NONE' | 'ACTIVE' | 'WITHDRAWING' | 'UNKNOWN';
     principalAtomic: string;
     pendingRewardAtomic: string;
