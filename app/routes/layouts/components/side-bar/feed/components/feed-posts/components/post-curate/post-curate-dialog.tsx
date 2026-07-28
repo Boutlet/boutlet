@@ -423,6 +423,11 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
     }));
   }, [t]);
 
+  // ? Debug
+  useEffect(() => {
+    // console.log(details);
+  }, [details]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -519,7 +524,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                     <EmptyNotice message={t.curate.summary.paused} tone="danger" />
                   )}
 
-                  {details?.position && (
+                  {/* {details?.position && (
                     <div className="rounded-lg border bg-accent/25 p-3.5">
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-xs font-medium text-muted-foreground">
@@ -560,7 +565,7 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                         </span>
                       </div>
                     </div>
-                  )}
+                  )} */}
                 </section>
 
                 <Separator />
