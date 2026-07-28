@@ -8,6 +8,7 @@ import useNotifications from '~/hooks/use-notifications/use-notifications';
 import { useResizable } from '~/hooks/use-resizable';
 import useShortcuts from '~/hooks/use-shortcuts';
 import useSideBar from '~/hooks/use-side-bar';
+import useSideMenu from '~/hooks/use-side-menu';
 import useStream from '~/hooks/use-stream/use-stream';
 import { buildDefaultJsonLd } from '~/lib/seo/json-ld';
 import { cn } from '~/lib/utils';
@@ -17,6 +18,7 @@ import { SideBarPosition } from '~/stores/use-side-bar-store';
 import ChannelDialog from './components/channel/channel-dialog';
 import Header from './components/header/header';
 import BookmarkSheet from './components/me/bookmark/bookmark-sheet';
+import PostCurateDialog from './components/side-bar/feed/components/feed-posts/components/post-curate/post-curate-dialog';
 import MobileBar from './components/side-bar/mobile-bar';
 import SideBar from './components/side-bar/side-bar';
 
@@ -50,6 +52,8 @@ export default function DefaultLayout() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isResizing]);
+
+  const { selectedPost, curateDialogOpen, setCurateDialogOpen } = useSideMenu();
 
   useStream();
   useNotifications();
@@ -101,6 +105,13 @@ export default function DefaultLayout() {
 
         {/* 채널 다이얼로그 */}
         <ChannelDialog open={channelOpen} onOpenChange={setChannelOpen} />
+
+        {/* 큐레이트 다이얼로그 */}
+        <PostCurateDialog
+          open={curateDialogOpen}
+          onOpenChange={setCurateDialogOpen}
+          post={selectedPost}
+        />
 
         {/* 북마크 시트 */}
         <BookmarkSheet open={bookmarkOpen} onOpenChange={setBookmarkOpen} />
