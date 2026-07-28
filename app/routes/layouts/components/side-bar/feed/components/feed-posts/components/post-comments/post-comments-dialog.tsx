@@ -395,7 +395,7 @@ export default function PostCommentsDialog({
       >
         <div className="flex max-h-[calc(100vh-15rem)] min-h-60 flex-col gap-6 overflow-y-auto px-3">
           {/* 포스트 본문 */}
-          {post.accessMode === 'PREMIUM' && !post?.document?.structure && (
+          {post?.accessMode === 'PREMIUM' && !post?.document?.structure && (
             <div className="flex flex-col gap-4 px-4">
               {post.title && (
                 <h1 className="line-clamp-2 shrink-0 text-xl font-semibold tracking-tight">
