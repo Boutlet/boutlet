@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { SmoothFadeIn } from '~/components/motion/smooth-fade-in';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
-import { useX402Payment } from '~/hooks/use-web3/use-x402-payment';
+import { useX402BoutletPayment } from '~/hooks/use-web3/use-x402-boutlet-payment';
 import type {
   LockedPaywall,
   LockedPaywallOption,
@@ -33,7 +33,7 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
 
   // * 결제 옵션 화면으로
   const { setLoginOpen } = useSideBarStore();
-  const { status, connectWallet, paymentPaywallContent } = useX402Payment();
+  const { status, connectWallet, paymentPaywallContent } = useX402BoutletPayment();
   const handlePayClick = async () => {
     if (!user) {
       setLoginOpen(true);

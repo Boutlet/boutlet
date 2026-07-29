@@ -1,5 +1,6 @@
 import { XIcon } from 'lucide-react';
 
+import { Network } from '~/common/network';
 // import { Currency } from '~/common/config';
 import { Button } from '~/components/ui/button';
 import CryptoIcon from '~/components/ui/crypto-icon';
@@ -102,6 +103,9 @@ export default function PaywallOptions({
             <div className="flex items-center gap-1 text-foreground/80">
               <NetworkIcon network={option.network} className="size-3.5" />
               <span>{t.networks[option.network]}</span>
+              {option.network === Network.GIWA_SEPOLIA && (
+                <span>{t.networks.testnet}</span>
+              )}
             </div>
           </Button>
         ))}

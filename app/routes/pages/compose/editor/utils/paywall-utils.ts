@@ -51,8 +51,8 @@ export function createDefaultOption(): PaywallOptionItem {
   return {
     id: createOptionId(),
     optionLabel: '',
-    network: Network.BASE,
-    token: PayableToken.USDC,
+    network: Network.GIWA_SEPOLIA,
+    token: PayableToken.T_USDC,
     price: '',
     payTo: '',
     settlementMethod: 'x402',
@@ -76,11 +76,13 @@ export function parseOptionsJson(value: unknown): PaywallOptionItem[] {
       id: typeof item?.id === 'string' ? item.id : createOptionId(),
       optionLabel: typeof item?.optionLabel === 'string' ? item.optionLabel : '',
       network:
-        typeof item?.network === 'string' ? (item.network as Network) : Network.BASE,
+        typeof item?.network === 'string'
+          ? (item.network as Network)
+          : Network.GIWA_SEPOLIA,
       token:
         typeof item?.token === 'string'
           ? (item.token as PayableToken)
-          : PayableToken.USDC,
+          : PayableToken.T_USDC,
       price: typeof item?.price === 'string' ? item.price : '1',
       payTo: typeof item?.payTo === 'string' ? item.payTo : '',
       settlementMethod:

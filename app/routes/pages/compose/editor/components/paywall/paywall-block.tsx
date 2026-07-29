@@ -11,7 +11,6 @@ import { Label } from '~/components/ui/label';
 import LazyImage from '~/components/ui/lazy-image';
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { interpolate } from '~/lib/utils';
 
 import { useImageUpload } from '../../hooks/use-image-upload';
 import type {
@@ -187,8 +186,7 @@ export const PaywallBlockSpec = createReactBlockSpec(
       const defaultOption =
         options.find((option) => option.isDefault === 'true') ?? options[0];
       const noOptions = options.some(
-        (option) =>
-          option.price === '' || option.payTo === '' || !option.network || !option.token,
+        (option) => option.price === '' || !option.network || !option.token,
       );
       const duplicateOptionExists = options.some((option) => {
         const sameOptions = options.filter(
@@ -224,15 +222,6 @@ export const PaywallBlockSpec = createReactBlockSpec(
                     <div className="text-[15px] font-semibold text-(--bn-colors-foreground)">
                       <span>{defaultOption.price}</span>
                       <span className="ml-1">{defaultOption.token}</span>
-                      {options.length > 1 && (
-                        <span className="ml-2 text-xs font-medium text-(--bn-colors-muted-foreground)">
-                          (
-                          {interpolate(t.sideBar.feed.paywall.optionsCount, {
-                            count: options.length,
-                          })}
-                          )
-                        </span>
-                      )}
                     </div>
                   )}
                   <div className="mt-0.5 text-xs text-(--bn-colors-muted-foreground)">
