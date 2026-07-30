@@ -820,9 +820,12 @@ export default function PostCurateDialog({ open, onOpenChange, post }: Props) {
                               ? t.curate.submission.requestExit
                               : t.curate.submission.finalizeExit,
                       })}
-                      <span className="ml-1 font-mono">
+                      <Link
+                        to={`/blockchains/explorer/${Network.GIWA_SEPOLIA}/txs/${actionSubmission.txHash}`}
+                        className="ml-1 cursor-pointer font-mono font-medium hover:underline"
+                      >
                         {truncateString(actionSubmission.txHash, 18)}
-                      </span>
+                      </Link>
                     </div>
                   )}
                 </section>
