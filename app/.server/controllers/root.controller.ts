@@ -27,7 +27,7 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
     // 최근 포스팅한 채널 리스트
     searchChannelsList({ limit: 10, orderBy: 'latest-post' }),
     // 인기 포스트
-    searchPostsList({ limit: 10, orderBy: 'reaction-comment-desc', recentDays: 3 }),
+    searchPostsList({ limit: 10, orderBy: 'reaction-comment-desc', recentDays: 7 }),
     // 신규 채널
     searchChannelsList({
       limit: 10,
