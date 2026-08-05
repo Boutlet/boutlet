@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "title": "큐레이션 | 바울렛",
+    "description": "내 큐레이션 포지션과 트랜잭션 내역을 확인하세요."
+  },
+  "menu": "큐레이션",
+  "tabs": {
+    "positions": "내 포지션",
+    "transactions": "큐레이션 내역"
+  },
+  "empty": {
+    "positions": "아직 참여한 큐레이션 포지션이 없습니다.",
+    "transactions": "아직 큐레이션 트랜잭션 내역이 없습니다."
+  },
+  "loadError": "큐레이션 내역을 불러오지 못했습니다.",
+  "labels": {
+    "principal": "스테이크",
+    "pendingRewards": "미정산 수익",
+    "claimed": "정산 완료",
+    "pool": "풀",
+    "wallet": "지갑",
+    "transaction": "트랜잭션",
+    "chain": "체인",
+    "block": "블록",
+    "failureReason": "실패 사유"
+  },
+  "positionStatus": {
+    "ACTIVE": "활성",
+    "WITHDRAWING": "출금 대기",
+    "EXITED": "종료",
+    "EMERGENCY_EXITED": "긴급 종료"
+  },
+  "transactionStatus": {
+    "REPORTED": "확인 중",
+    "CONFIRMED": "확정",
+    "REVERTED": "실패",
+    "REORGED": "재검증 중"
+  },
+  "transactionAction": {
+    "STAKE": "스테이크",
+    "CLAIM": "수익 정산",
+    "REQUEST_EXIT": "언스테이크 요청",
+    "FINALIZE_EXIT": "언스테이크 완료",
+    "EMERGENCY_EXIT": "긴급 종료"
+  }
+}

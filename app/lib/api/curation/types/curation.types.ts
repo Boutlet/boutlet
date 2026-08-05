@@ -259,6 +259,90 @@ export type CurationTransactionAction =
   | 'FINALIZE_EXIT'
   | 'EMERGENCY_EXIT';
 
+export type CurationTransactionStatus = 'REPORTED' | 'CONFIRMED' | 'REVERTED' | 'REORGED';
+
+export type CurationStakeAuthorizationStatus =
+  | 'ISSUED'
+  | 'SUBMITTED'
+  | 'CONFIRMED'
+  | 'EXPIRED'
+  | 'REVERTED'
+  | 'CANCELED'
+  | 'REORGED';
+
+export type CurationTransactionUserAccount = {
+  id: string;
+  userId: string;
+  caip: string;
+  address: Address;
+  kind: 'EOA' | 'SMART_ACCOUNT';
+  isPrimary: boolean;
+  label: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  revokedAt: string | null;
+  extra: unknown;
+};
+
+export type CurationStakeAuthorization = {
+  id: string;
+  poolId: string;
+  userId: string | null;
+  userAccountId: string | null;
+  chainId: number;
+  vaultAddress: Address;
+  curatorAddress: Address;
+  creatorAddress: Address;
+  postId32: Hex;
+  amountAtomic: string;
+  nonce: Hex;
+  deadline: string;
+  signature: Hex;
+  eip712Version: string;
+  idempotencyKey: string;
+  status: CurationStakeAuthorizationStatus;
+  txHash: Hex | null;
+  failureReason: string | null;
+  submittedAt: string | null;
+  confirmedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CurationTransactionListItem = {
+  id: string;
+  poolId: string;
+  userId: string | null;
+  userAccountId: string | null;
+  authorizationId: string | null;
+  chainId: number;
+  vaultAddress: Address;
+  curatorAddress: Address;
+  txHash: Hex;
+  action: CurationTransactionAction;
+  status: CurationTransactionStatus;
+  failureReason: string | null;
+  blockNumber: string | null;
+  blockHash: Hex | null;
+  confirmedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  userAccount: CurationTransactionUserAccount | null;
+  authorization: CurationStakeAuthorization | null;
+};
+
+export type CurationTransactionsResult = {
+  cursor: string | null;
+  items: CurationTransactionListItem[];
+};
+
+export type UserCurationTab = 'positions' | 'transactions';
+
+export type UserCurationListResult =
+  | ({ tab: 'positions' } & CurationPositionsResult)
+  | ({ tab: 'transactions' } & CurationTransactionsResult);
+
 export type CurationActionPrepareResult = {
   source: 'CLIENT_ONCHAIN';
   operation: 'CLAIM' | 'UNSTAKE' | CurationTransactionAction;

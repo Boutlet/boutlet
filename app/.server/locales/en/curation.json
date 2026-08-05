@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "title": "Curations | Boutlet",
+    "description": "View your curation positions and transaction history."
+  },
+  "menu": "Curations",
+  "tabs": {
+    "positions": "My positions",
+    "transactions": "Curation history"
+  },
+  "empty": {
+    "positions": "You don't have any curation positions yet.",
+    "transactions": "You don't have any curation transactions yet."
+  },
+  "loadError": "We couldn't load your curation history.",
+  "labels": {
+    "principal": "Stake",
+    "pendingRewards": "Pending rewards",
+    "claimed": "Claimed",
+    "pool": "Pool",
+    "wallet": "Wallet",
+    "transaction": "Transaction",
+    "chain": "Chain",
+    "block": "Block",
+    "failureReason": "Failure reason"
+  },
+  "positionStatus": {
+    "ACTIVE": "Active",
+    "WITHDRAWING": "Withdrawing",
+    "EXITED": "Exited",
+    "EMERGENCY_EXITED": "Emergency exited"
+  },
+  "transactionStatus": {
+    "REPORTED": "Pending",
+    "CONFIRMED": "Confirmed",
+    "REVERTED": "Reverted",
+    "REORGED": "Revalidating"
+  },
+  "transactionAction": {
+    "STAKE": "Stake",
+    "CLAIM": "Claim rewards",
+    "REQUEST_EXIT": "Request unstake",
+    "FINALIZE_EXIT": "Finalize unstake",
+    "EMERGENCY_EXIT": "Emergency exit"
+  }
+}
