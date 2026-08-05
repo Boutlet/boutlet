@@ -75,6 +75,10 @@ export default function Profile() {
     if (!user) return sideBarStore.setLoginOpen(true);
     navigate(`/@${user.handle}/purchases`);
   };
+  const handleMyCurations = () => {
+    if (!user) return sideBarStore.setLoginOpen(true);
+    navigate(`/@${user.handle}/curations`);
+  };
 
   // * 프로필 수정 다이얼로그
   const [editProfileDialogOpen, setEditProfileDialogOpen] = useState(false);
@@ -170,6 +174,9 @@ export default function Profile() {
                   </DropdownMenuItem>
                   <DropdownMenuItem className="min-h-10 pl-2" onClick={handleMyPurchases}>
                     {t.profile.purchases}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-10 pl-2" onClick={handleMyCurations}>
+                    {t.profile.curations}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               )}
