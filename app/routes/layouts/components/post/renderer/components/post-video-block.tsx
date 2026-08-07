@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { Blurhash } from 'react-blurhash';
 
-import type { VideoBlock } from '~/common/types/post-blocks-v1.types';
+import type { InlineNode, VideoBlock } from '~/common/types/post-blocks-v1.types';
 import { Skeleton } from '~/components/ui/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -82,6 +82,7 @@ export function PostVideoBlock({
   fitWithinMaxHeight = true,
   autoPlayInViewport = true,
   className,
+  captionLocalizedNodes,
   captionPlainText,
 }: {
   block: VideoBlock;
@@ -91,6 +92,7 @@ export function PostVideoBlock({
   fitWithinMaxHeight?: boolean;
   autoPlayInViewport?: boolean;
   className?: string;
+  captionLocalizedNodes?: InlineNode[] | null;
   captionPlainText?: string | null;
 }) {
   const { t } = useRootLoaderData();
@@ -335,9 +337,13 @@ export function PostVideoBlock({
           />
         </div>
 
-        {block.caption?.length || captionPlainText?.trim() ? (
+        {block.caption?.length || captionLocalizedNodes || captionPlainText?.trim() ? (
           <figcaption className="mt-1.5 min-w-0 text-center text-[13px] wrap-break-word text-muted-foreground">
-            <PostInlineRenderer nodes={block.caption} plainText={captionPlainText} />
+            <PostInlineRenderer
+              nodes={block.caption}
+              localizedNodes={captionLocalizedNodes}
+              plainText={captionPlainText}
+            />
           </figcaption>
         ) : null}
       </div>

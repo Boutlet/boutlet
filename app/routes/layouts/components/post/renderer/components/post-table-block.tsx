@@ -7,7 +7,7 @@ import type {
   PostDocumentI18nByBlockId,
   PostI18nLocale,
 } from '../types/post-renderer.types';
-import { readBlockI18nText } from '../utils/post-document-i18n';
+import { resolveInlineI18n } from '../utils/post-inline-i18n';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 const MIN_COLUMN_WIDTH = 80;
@@ -210,10 +210,13 @@ export function PostTableBlock({
               <tr key={rowIndex}>
                 {row.cells.map((cell, cellIndex) => {
                   const cellKey = `row:${rowIndex}:cell:${cellIndex}`;
-                  const cellPlain =
-                    i18nLocale && i18nByBlockId
-                      ? readBlockI18nText(i18nByBlockId, block.id, cellKey, i18nLocale)
-                      : undefined;
+                  const cellI18n = resolveInlineI18n({
+                    i18nByBlockId,
+                    blockId: block.id,
+                    key: cellKey,
+                    locale: i18nLocale,
+                    sourceNodes: cell.content,
+                  });
 
                   return (
                     <td
@@ -228,7 +231,7 @@ export function PostTableBlock({
                         getCellBackgroundColorClass(cell),
                       )}
                     >
-                      <PostInlineRenderer nodes={cell.content} plainText={cellPlain} />
+                      <PostInlineRenderer nodes={cell.content} {...cellI18n} />
                     </td>
                   );
                 })}

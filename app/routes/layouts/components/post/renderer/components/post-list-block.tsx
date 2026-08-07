@@ -5,7 +5,7 @@ import type {
   PostDocumentI18nByBlockId,
   PostI18nLocale,
 } from '../types/post-renderer.types';
-import { readBlockI18nText } from '../utils/post-document-i18n';
+import { resolveInlineI18n } from '../utils/post-inline-i18n';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 function ListItems({
@@ -38,10 +38,13 @@ function ListItems({
       )}
     >
       {items.map((item) => {
-        const itemPlain =
-          i18nLocale && i18nByBlockId
-            ? readBlockI18nText(i18nByBlockId, blockId, `item:${item.id}`, i18nLocale)
-            : undefined;
+        const itemI18n = resolveInlineI18n({
+          i18nByBlockId,
+          blockId,
+          key: `item:${item.id}`,
+          locale: i18nLocale,
+          sourceNodes: item.content,
+        });
 
         return (
           <li key={item.id} className="leading-7">
@@ -54,12 +57,12 @@ function ListItems({
                   className="mt-1"
                 />
                 <span className={cn(item.checked && 'line-through opacity-70')}>
-                  <PostInlineRenderer nodes={item.content} plainText={itemPlain} />
+                  <PostInlineRenderer nodes={item.content} {...itemI18n} />
                 </span>
               </label>
             ) : (
               <span>
-                <PostInlineRenderer nodes={item.content} plainText={itemPlain} />
+                <PostInlineRenderer nodes={item.content} {...itemI18n} />
               </span>
             )}
 

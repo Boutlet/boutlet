@@ -1,4 +1,4 @@
-import type { ParagraphBlock } from '~/common/types/post-blocks-v1.types';
+import type { InlineNode, ParagraphBlock } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 
 import { getTextAlignClass } from '../utils/post-block-utils';
@@ -7,11 +7,13 @@ import { PostInlineRenderer } from './post-inline-renderer';
 export function PostParagraphBlock({
   block,
   className,
+  localizedNodes,
   plainText,
   userPostsType = 'link',
 }: {
   block: ParagraphBlock;
   className?: string;
+  localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
   userPostsType?: 'link' | 'sheet' | 'none';
 }) {
@@ -25,6 +27,7 @@ export function PostParagraphBlock({
     >
       <PostInlineRenderer
         nodes={block.content}
+        localizedNodes={localizedNodes}
         plainText={plainText}
         userPostsType={userPostsType}
       />

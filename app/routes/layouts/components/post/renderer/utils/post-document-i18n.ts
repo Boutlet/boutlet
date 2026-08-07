@@ -2,7 +2,7 @@ export type PostI18nLocale = 'en' | 'ja' | 'ko';
 
 export type PostDocumentI18nByBlockId = Record<
   string,
-  Record<string, Partial<Record<PostI18nLocale, string>>>
+  Record<string, Partial<Record<PostI18nLocale, unknown>>>
 >;
 
 export function normalizePostI18nLocale(lang: string): PostI18nLocale | null {

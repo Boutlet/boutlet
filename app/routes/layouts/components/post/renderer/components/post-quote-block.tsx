@@ -1,4 +1,4 @@
-import type { QuoteBlock } from '~/common/types/post-blocks-v1.types';
+import type { InlineNode, QuoteBlock } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 
 import { PostInlineRenderer } from './post-inline-renderer';
@@ -6,11 +6,13 @@ import { PostInlineRenderer } from './post-inline-renderer';
 export function PostQuoteBlock({
   block,
   className,
+  localizedNodes,
   plainText,
   userPostsType = 'link',
 }: {
   block: QuoteBlock;
   className?: string;
+  localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
   userPostsType?: 'link' | 'sheet' | 'none';
 }) {
@@ -20,6 +22,7 @@ export function PostQuoteBlock({
     >
       <PostInlineRenderer
         nodes={block.content}
+        localizedNodes={localizedNodes}
         plainText={plainText}
         userPostsType={userPostsType}
       />

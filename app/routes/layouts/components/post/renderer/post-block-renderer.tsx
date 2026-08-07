@@ -1,3 +1,5 @@
+import type { InlineNode } from '~/common/types/post-blocks-v1.types';
+
 import { PostCodeBlock } from './components/post-code-block';
 import { PostDividerBlock } from './components/post-divider-block';
 import { PostEmbedBlock } from './components/post-embed-block';
@@ -12,10 +14,8 @@ import { PostQuoteBlock } from './components/post-quote-block';
 import { PostTableBlock } from './components/post-table-block';
 import { PostVideoBlock } from './components/post-video-block';
 import type { PostBlockRendererProps } from './types/post-renderer.types';
-import {
-  readBlockI18nText,
-  resolveEffectiveI18nLocale,
-} from './utils/post-document-i18n';
+import { resolveEffectiveI18nLocale } from './utils/post-document-i18n';
+import { resolveInlineI18n } from './utils/post-inline-i18n';
 
 export function PostBlockRenderer({
   block,
@@ -41,10 +41,22 @@ export function PostBlockRenderer({
 }: PostBlockRendererProps) {
   const effectiveI18nLocale = resolveEffectiveI18nLocale({ postLang, i18nLocale });
 
-  const resolvePlain = (key: string) =>
-    effectiveI18nLocale && i18nByBlockId
-      ? readBlockI18nText(i18nByBlockId, block.id, key, effectiveI18nLocale)
-      : undefined;
+  const resolveInline = (key: string, sourceNodes: InlineNode[]) =>
+    resolveInlineI18n({
+      i18nByBlockId,
+      blockId: block.id,
+      key,
+      locale: effectiveI18nLocale,
+      sourceNodes,
+    });
+
+  const resolveCaption = (sourceNodes: InlineNode[]) => {
+    const { localizedNodes, plainText } = resolveInline('caption', sourceNodes);
+    return {
+      captionLocalizedNodes: localizedNodes,
+      captionPlainText: plainText,
+    };
+  };
 
   switch (block.type) {
     case 'paragraph':
@@ -52,7 +64,7 @@ export function PostBlockRenderer({
         <PostParagraphBlock
           block={block}
           className={className}
-          plainText={resolvePlain('content')}
+          {...resolveInline('content', block.content)}
           userPostsType={userPostsType}
         />
       );
@@ -62,7 +74,7 @@ export function PostBlockRenderer({
         <PostHeadingBlock
           block={block}
           className={className}
-          plainText={resolvePlain('content')}
+          {...resolveInline('content', block.content)}
           userPostsType={userPostsType}
           isFirstDocumentBlock={isFirstDocumentBlock}
           size={headingSize}
@@ -74,7 +86,8 @@ export function PostBlockRenderer({
         <PostQuoteBlock
           block={block}
           className={className}
-          plainText={resolvePlain('content')}
+          {...resolveInline('content', block.content)}
+          userPostsType={userPostsType}
         />
       );
 
@@ -139,7 +152,7 @@ export function PostBlockRenderer({
           onImageFullscreen={onImageFullscreen}
           onRefreshFile={onRefreshFile}
           className={className}
-          captionPlainText={resolvePlain('caption')}
+          {...resolveCaption(block.caption ?? [])}
         />
       );
 
@@ -152,7 +165,7 @@ export function PostBlockRenderer({
           fitWithinMaxHeight={true}
           onRefreshFile={onRefreshFile}
           className={className}
-          captionPlainText={resolvePlain('caption')}
+          {...resolveCaption(block.caption ?? [])}
         />
       );
 

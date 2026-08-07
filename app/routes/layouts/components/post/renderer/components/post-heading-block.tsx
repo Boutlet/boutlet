@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 
-import type { HeadingBlock } from '~/common/types/post-blocks-v1.types';
+import type { HeadingBlock, InlineNode } from '~/common/types/post-blocks-v1.types';
 import { cn } from '~/lib/utils';
 
 import { getTextAlignClass } from '../utils/post-block-utils';
@@ -9,6 +9,7 @@ import { PostInlineRenderer } from './post-inline-renderer';
 export function PostHeadingBlock({
   block,
   className,
+  localizedNodes,
   plainText,
   userPostsType = 'link',
   isFirstDocumentBlock = false,
@@ -16,6 +17,7 @@ export function PostHeadingBlock({
 }: {
   block: HeadingBlock;
   className?: string;
+  localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
   userPostsType?: 'link' | 'sheet' | 'none';
   isFirstDocumentBlock?: boolean;
@@ -75,6 +77,7 @@ export function PostHeadingBlock({
     >
       <PostInlineRenderer
         nodes={block.content}
+        localizedNodes={localizedNodes}
         plainText={plainText}
         userPostsType={userPostsType}
       />

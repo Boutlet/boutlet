@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 
-import type { ImageBlock } from '~/common/types/post-blocks-v1.types';
+import type { ImageBlock, InlineNode } from '~/common/types/post-blocks-v1.types';
 import { Skeleton } from '~/components/ui/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { cn } from '~/lib/utils';
@@ -113,6 +113,7 @@ export function PostImageBlock({
   maxHeight,
   fitWithinMaxHeight = false,
   className,
+  captionLocalizedNodes,
   captionPlainText,
 }: {
   block: ImageBlock;
@@ -122,6 +123,7 @@ export function PostImageBlock({
   maxHeight?: number;
   fitWithinMaxHeight?: boolean;
   className?: string;
+  captionLocalizedNodes?: InlineNode[] | null;
   captionPlainText?: string | null;
 }) {
   const { t } = useRootLoaderData();
@@ -282,9 +284,13 @@ export function PostImageBlock({
         </div>
 
         {/* 이미지 캡션 */}
-        {block.caption?.length || captionPlainText?.trim() ? (
+        {block.caption?.length || captionLocalizedNodes || captionPlainText?.trim() ? (
           <figcaption className="mt-1.5 min-w-0 text-center text-[13px] wrap-break-word text-muted-foreground">
-            <PostInlineRenderer nodes={block.caption} plainText={captionPlainText} />
+            <PostInlineRenderer
+              nodes={block.caption}
+              localizedNodes={captionLocalizedNodes}
+              plainText={captionPlainText}
+            />
           </figcaption>
         ) : null}
       </div>

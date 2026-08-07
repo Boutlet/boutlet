@@ -113,7 +113,7 @@ function renderInlineNode(
           rel="noreferrer noopener"
           className="underline underline-offset-2 hover:opacity-80"
         >
-          <PostInlineRenderer nodes={node.children} />
+          <PostInlineRenderer nodes={node.children} userPostsType={userPostsType} />
         </a>
       );
 
@@ -127,15 +127,27 @@ function renderInlineNode(
 
 export function PostInlineRenderer({
   nodes,
+  localizedNodes,
   plainText,
   userPostsType = 'link',
   className,
 }: {
   nodes?: InlineNode[];
+  localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
   userPostsType?: 'link' | 'sheet' | 'none';
   className?: string;
 }) {
+  if (localizedNodes) {
+    return (
+      <span className={cn(className)}>
+        {localizedNodes.map((node, index) =>
+          renderInlineNode(node, `${node.type}-${index}`, userPostsType),
+        )}
+      </span>
+    );
+  }
+
   const trimmed = typeof plainText === 'string' ? plainText.trim() : '';
   if (trimmed.length > 0) {
     const mergedNodes = applyI18nPlainTextToInlineNodes(nodes, trimmed);

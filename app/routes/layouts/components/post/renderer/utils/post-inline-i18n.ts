@@ -1,4 +1,151 @@
+import Hex from 'crypto-js/enc-hex';
+import SHA256 from 'crypto-js/sha256';
+
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
+
+import type { PostDocumentI18nByBlockId, PostI18nLocale } from './post-document-i18n';
+import { readBlockI18nText } from './post-document-i18n';
+
+const POST_INLINE_I18N_PAYLOAD_VERSION = 1;
+
+export interface LocalizedInlineNodesPayloadV1 {
+  version: typeof POST_INLINE_I18N_PAYLOAD_VERSION;
+  sourceHash: string;
+  nodes: InlineNode[];
+}
+
+export interface ResolvedInlineI18n {
+  localizedNodes?: InlineNode[];
+  plainText?: string;
+}
+
+const stableJsonValue = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(stableJsonValue);
+  if (!value || typeof value !== 'object') return value;
+
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, nested]) => [key, stableJsonValue(nested)]),
+  );
+};
+
+export const inlineNodesSourceHash = (nodes: InlineNode[]): string =>
+  SHA256(JSON.stringify(stableJsonValue(nodes))).toString(Hex);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+const isInlineNode = (value: unknown): value is InlineNode => {
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
+
+  switch (value.type) {
+    case 'text':
+      return typeof value.text === 'string';
+    case 'link':
+      return (
+        typeof value.href === 'string' &&
+        Array.isArray(value.children) &&
+        value.children.every(isInlineNode)
+      );
+    case 'mention':
+      return typeof value.handle === 'string';
+    case 'br':
+      return true;
+    default:
+      return false;
+  }
+};
+
+const isLocalizedInlineNodesPayload = (
+  value: unknown,
+): value is LocalizedInlineNodesPayloadV1 =>
+  isRecord(value) &&
+  value.version === POST_INLINE_I18N_PAYLOAD_VERSION &&
+  typeof value.sourceHash === 'string' &&
+  Array.isArray(value.nodes) &&
+  value.nodes.every(isInlineNode);
+
+const stableJsonEquals = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(stableJsonValue(a)) === JSON.stringify(stableJsonValue(b));
+
+const localizedNodesMatchSourceStructure = (
+  sourceNodes: InlineNode[],
+  localizedNodes: InlineNode[],
+): boolean => {
+  if (sourceNodes.length !== localizedNodes.length) return false;
+
+  return sourceNodes.every((sourceNode, index) => {
+    const localizedNode = localizedNodes[index];
+    if (!localizedNode || localizedNode.type !== sourceNode.type) return false;
+
+    if (sourceNode.type !== 'text' || localizedNode.type !== 'text') {
+      return stableJsonEquals(sourceNode, localizedNode);
+    }
+
+    const { text: sourceText, ...sourceMetadata } = sourceNode;
+    const { text: _localizedText, ...localizedMetadata } = localizedNode;
+    if (!stableJsonEquals(sourceMetadata, localizedMetadata)) return false;
+
+    return sourceNode.marks?.code !== true || localizedNode.text === sourceText;
+  });
+};
+
+const inlineI18nStorageKey = (key: string): string => `$inline:${key}`;
+
+export function readBlockI18nInlineNodes({
+  i18nByBlockId,
+  blockId,
+  key,
+  locale,
+  sourceNodes,
+}: {
+  i18nByBlockId: unknown;
+  blockId: string;
+  key: string;
+  locale: PostI18nLocale;
+  sourceNodes: InlineNode[];
+}): InlineNode[] | undefined {
+  if (!isRecord(i18nByBlockId)) return undefined;
+  const byBlock = i18nByBlockId[blockId];
+  if (!isRecord(byBlock)) return undefined;
+  const byKey = byBlock[inlineI18nStorageKey(key)];
+  if (!isRecord(byKey)) return undefined;
+  const payload = byKey[locale];
+  if (!isLocalizedInlineNodesPayload(payload)) return undefined;
+  if (payload.sourceHash !== inlineNodesSourceHash(sourceNodes)) return undefined;
+  if (!localizedNodesMatchSourceStructure(sourceNodes, payload.nodes)) return undefined;
+  return payload.nodes;
+}
+
+export function resolveInlineI18n({
+  i18nByBlockId,
+  blockId,
+  key,
+  locale,
+  sourceNodes,
+}: {
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  blockId: string;
+  key: string;
+  locale?: PostI18nLocale | null;
+  sourceNodes: InlineNode[];
+}): ResolvedInlineI18n {
+  if (!i18nByBlockId || !locale) return {};
+
+  const localizedNodes = readBlockI18nInlineNodes({
+    i18nByBlockId,
+    blockId,
+    key,
+    locale,
+    sourceNodes,
+  });
+  if (localizedNodes) return { localizedNodes };
+
+  return {
+    plainText: readBlockI18nText(i18nByBlockId, blockId, key, locale),
+  };
+}
 
 function looksLikeUrl(text: string): boolean {
   return /^https?:\/\//i.test(text);
