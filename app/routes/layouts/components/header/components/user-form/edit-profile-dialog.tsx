@@ -12,7 +12,7 @@ import {
   USER_NAME_REGEX,
 } from '~/common/regex';
 import type { HandledError } from '~/common/types/common.types';
-import type { SafeAvatar } from '~/common/types/data.types';
+import type { AuthorPreview, SafeAvatar } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -30,7 +30,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useToast } from '~/hooks/use-toast';
 import { safeFetch } from '~/lib/fetch';
-import { cn, debounce, fetchJson } from '~/lib/utils';
+import { cn, debounce } from '~/lib/utils';
 import { useAvatarUpload } from '~/routes/layouts/components/header/hooks/user-avatar-upload';
 
 import EditAvatarDialog from './edit-avatar-dialog';
@@ -38,14 +38,22 @@ import EditAvatarDialog from './edit-avatar-dialog';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  profileUser?: Pick<AuthorPreview, 'id' | 'displayName' | 'bio' | 'currentAvatar'>;
   className?: string;
 }
 
-export default function EditProfileDialog({ open, onOpenChange, className }: Props) {
+export default function EditProfileDialog({
+  open,
+  onOpenChange,
+  profileUser,
+  className,
+}: Props) {
   const { t, user } = useRootLoaderData();
+  const targetUser = profileUser ?? user;
+  const targetUserId = targetUser?.id;
   const [avatars, setAvatars] = useState<SafeAvatar[] | null>(null);
   const [selectedAvatarId, setSelectedAvatarId] = useState<string | null>(
-    user?.currentAvatar?.id || null,
+    targetUser?.currentAvatar?.id || null,
   );
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -53,13 +61,16 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   const toast = useToast();
   const { revalidate } = useRevalidator();
 
-  // TODO: 수정
   // 아바타 리스트 불러오기
   const fetchAvatars = async () => {
-    const response = await safeFetch<SafeAvatar[], HandledError>('/api/me/avatar', {
-      method: 'GET',
-      credentials: 'include',
-    });
+    if (!targetUserId) return;
+    const response = await safeFetch<SafeAvatar[], HandledError>(
+      `/api/users/${encodeURIComponent(targetUserId)}/avatars`,
+      {
+        method: 'GET',
+        credentials: 'include',
+      },
+    );
     if (response.ok === false) {
       console.error(response.data?.error?.message || 'Failed to fetch avatars');
       setAvatars([]);
@@ -68,13 +79,14 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
     setAvatars(response.data);
   };
   useEffect(() => {
-    if ((open || avatars === null) && user?.id) {
+    if (open && targetUserId) {
+      setAvatars(null);
       requestAnimationFrame(() => {
-        fetchAvatars();
+        void fetchAvatars();
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, targetUserId]);
 
   const onSelectFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -87,7 +99,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   };
 
   const { isUploading, isCompleting, uploadAvatar, completeAvatarUpload } =
-    useAvatarUpload();
+    useAvatarUpload(targetUserId);
 
   const handleUpload = async (croppedAreaPixels: {
     x: number;
@@ -118,21 +130,27 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   // 프로필 수정 제출
   const [isSubmitting, setIsSubmitting] = useState(false);
   const handleSubmit = debounce(async () => {
-    if (isUploading || isCompleting || isSubmitting) return;
+    if (!targetUserId || isUploading || isCompleting || isSubmitting) return;
     setIsSubmitting(true);
     try {
       const values = getValues();
-      const response = await fetchJson<{ message?: string }>('/api/me', {
-        method: 'PUT',
-        credentials: 'include',
-        body: JSON.stringify({
-          avatarId: selectedAvatarId,
-          displayName: values.displayName.trim(),
-          bio: values.bio.trim(),
-        }),
-      });
-      if (response.message) {
-        console.error(response.message);
+      const response = await safeFetch<unknown, HandledError>(
+        `/api/users/${encodeURIComponent(targetUserId)}/profile`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            avatarId: selectedAvatarId,
+            displayName: values.displayName.trim(),
+            bio: values.bio.trim(),
+          }),
+        },
+      );
+      if (response.ok === false) {
+        console.error(response.data?.error?.message || 'Profile update failed');
         return;
       }
       revalidate();
@@ -150,8 +168,8 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
 
   const { control, getValues, reset } = useForm<Pick<User, 'displayName' | 'bio'>>({
     defaultValues: {
-      displayName: user?.displayName || '',
-      bio: user?.bio || '',
+      displayName: targetUser?.displayName || '',
+      bio: targetUser?.bio || '',
     },
   });
 
@@ -191,14 +209,14 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
   // 리셋
   useEffect(() => {
     if (open) {
-      setSelectedAvatarId(user?.currentAvatar?.id || null);
+      setSelectedAvatarId(targetUser?.currentAvatar?.id || null);
       reset({
-        displayName: user?.displayName || '',
-        bio: user?.bio || '',
+        displayName: targetUser?.displayName || '',
+        bio: targetUser?.bio || '',
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, targetUserId]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -276,7 +294,7 @@ export default function EditProfileDialog({ open, onOpenChange, className }: Pro
                         src={
                           renderCache?.derivatives?.lg?.url || renderCache?.original?.url
                         }
-                        alt={user?.displayName || 'User Avatar'}
+                        alt={targetUser?.displayName || 'User Avatar'}
                         fallback={
                           renderCache?.original?.blurhash ? (
                             <AvatarBlurhash hash={renderCache.original.blurhash} />

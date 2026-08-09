@@ -21,7 +21,7 @@ interface CompleteAvatarResponse {
   avatar: SafeAvatar;
 }
 
-export function useAvatarUpload() {
+export function useAvatarUpload(targetUserId?: string) {
   const [isUploading, setIsUploading] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
 
@@ -53,6 +53,7 @@ export function useAvatarUpload() {
             size: file.size,
             extension,
             originalName: file.name,
+            ...(targetUserId && { targetUserId }),
           }),
         },
       );
@@ -118,6 +119,7 @@ export function useAvatarUpload() {
             fileId: params.fileId,
             contentType: params.contentType,
             key: params.key,
+            ...(targetUserId && { targetUserId }),
             crop: {
               x: Math.round(params.crop.x),
               y: Math.round(params.crop.y),

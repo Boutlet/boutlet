@@ -13,6 +13,7 @@ import { cn } from '~/lib/utils';
 
 interface Props {
   onEditProfile: () => void;
+  showWalletManagement?: boolean;
   variant?: 'ghost' | 'outline';
   className?: string;
   iconClassName?: string;
@@ -20,6 +21,7 @@ interface Props {
 
 export default function UserMore({
   onEditProfile,
+  showWalletManagement = true,
   variant = 'outline',
   className,
   iconClassName,
@@ -52,15 +54,17 @@ export default function UserMore({
         >
           {t.profile.editProfileShort}
         </DropdownMenuItem>
-        <DropdownMenuItem
-          className="gap-2.5"
-          onClick={(e) => {
-            e.stopPropagation();
-            navigate(`/@${user.handle}/accounts`);
-          }}
-        >
-          {t.profile.walletAddressManagement}
-        </DropdownMenuItem>
+        {showWalletManagement && (
+          <DropdownMenuItem
+            className="gap-2.5"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/@${user.handle}/accounts`);
+            }}
+          >
+            {t.profile.walletAddressManagement}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

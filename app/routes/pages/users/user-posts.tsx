@@ -347,7 +347,11 @@ export default function UserPostsPage() {
         </div>
       </div>
 
-      <EditProfileDialog open={editProfileOpen} onOpenChange={setEditProfileOpen} />
+      <EditProfileDialog
+        profileUser={authorData}
+        open={editProfileOpen}
+        onOpenChange={setEditProfileOpen}
+      />
 
       <SearchDialog
         title={pageT.search.title}
