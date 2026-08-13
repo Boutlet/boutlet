@@ -19,6 +19,10 @@ import { loadSidebar } from '../services/sidebar/load-side-bar.service';
 import { getUserSessionData } from '../services/users/user.service';
 
 export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
+  const googleAnalyticsMeasurementId =
+    env('GOOGLE_ANALYTICS_ENABLED') === 'true'
+      ? env('GOOGLE_ANALYTICS_MEASUREMENT_ID')
+      : null;
   const homeUrlLocale = getHomeUrlLocale(new URL(request.url).pathname);
   const { langOrSlug } = params;
   const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
@@ -64,6 +68,7 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
   const awsCfDomainUrl = env('AWS_CF_DOMAIN_URL');
   return data({
     // sync 데이터
+    googleAnalyticsMeasurementId,
     t,
     pathName,
     pageName,
