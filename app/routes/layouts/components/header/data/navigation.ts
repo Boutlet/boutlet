@@ -35,11 +35,11 @@ export const NAVIGATION_MENU: NavigationMenuItem[] = [
         to: '/blockchains/explorer/ethereum',
         desc: 'ethereumDesc',
       },
-      {
-        name: 'base',
-        to: '/blockchains/explorer/base',
-        desc: 'baseDesc',
-      },
+      // {
+      //   name: 'base',
+      //   to: '/blockchains/explorer/base',
+      //   desc: 'baseDesc',
+      // },
       {
         name: 'giwaSepolia',
         to: '/blockchains/explorer/giwa-sepolia',
