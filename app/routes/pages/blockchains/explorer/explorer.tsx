@@ -55,7 +55,7 @@ export default function ExplorerPage() {
   const {
     bitcoinBlocks,
     ethereumBlocks,
-    baseBlocks: _baseBlocks,
+    baseBlocks,
     giwaBlocks,
     bitcoinFee,
     bitcoinHashrates,
@@ -134,11 +134,11 @@ export default function ExplorerPage() {
               evmBlocks={ethereumBlocks}
               stakingApr={ethereumApr}
             />
-            {/* <EvmSection
+            <EvmSection
               isLoading={!baseBlocks.length}
               network={Network.BASE}
               evmBlocks={baseBlocks}
-            /> */}
+            />
             <EvmSection
               isLoading={!giwaBlocks.length}
               network={Network.GIWA_SEPOLIA}
