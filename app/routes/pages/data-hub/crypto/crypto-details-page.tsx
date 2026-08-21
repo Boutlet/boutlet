@@ -26,12 +26,32 @@ export const shouldRevalidate = ({
 
 export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
   if (!loaderData?.t) return [];
-  const symbol = loaderData.crypto?.symbol;
-  const title = symbol
-    ? `${symbol} | ${loaderData.t.meta.title.replace('Markets | ', '').replace('시장 | ', '').replace('市場 | ', '')}`
-    : loaderData.t.meta.title;
+
+  const { crypto } = loaderData;
+  const rootLoaderData = matches.find((match) => match.id === 'root')?.loaderData as
+    | { lang?: string }
+    | undefined;
+  const language = rootLoaderData?.lang ?? 'en';
+  const name =
+    language === 'en'
+      ? crypto.name || 'Unknown'
+      : language === 'ko'
+        ? crypto.nameI18n?.ko || crypto.name || 'Unknown'
+        : crypto.nameI18n?.ja || crypto.name || 'Unknown';
+  const description =
+    language === 'en'
+      ? crypto.description
+      : language === 'ko'
+        ? crypto.descriptionI18n?.ko || crypto.description
+        : crypto.descriptionI18n?.ja || crypto.description;
+  const brand = loaderData.t.meta.title.split(' | ').at(-1) ?? 'Boutlet';
+  const title = `${name} | ${brand}`;
+
   return mergeMeta({
-    t: { ...loaderData.t, meta: { ...loaderData.t.meta, title } },
+    t: {
+      ...loaderData.t,
+      meta: { ...loaderData.t.meta, title, description },
+    },
     matches,
   });
 };
