@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
 
 import { PostCodeBlock } from './components/post-code-block';
@@ -15,7 +17,35 @@ import { PostTableBlock } from './components/post-table-block';
 import { PostVideoBlock } from './components/post-video-block';
 import type { PostBlockRendererProps } from './types/post-renderer.types';
 import { resolveEffectiveI18nLocale } from './utils/post-document-i18n';
-import { resolveInlineI18n } from './utils/post-inline-i18n';
+import { type ResolvedInlineI18n, useResolvedInlineI18n } from './utils/post-inline-i18n';
+
+const EMPTY_INLINE_NODES: InlineNode[] = [];
+
+function PostInlineI18nResolver({
+  i18nByBlockId,
+  blockId,
+  i18nKey,
+  locale,
+  sourceNodes,
+  children,
+}: {
+  i18nByBlockId: PostBlockRendererProps['i18nByBlockId'];
+  blockId: string;
+  i18nKey: string;
+  locale: PostBlockRendererProps['i18nLocale'];
+  sourceNodes: InlineNode[];
+  children: (resolved: ResolvedInlineI18n) => ReactNode;
+}) {
+  const resolved = useResolvedInlineI18n({
+    i18nByBlockId,
+    blockId,
+    key: i18nKey,
+    locale,
+    sourceNodes,
+  });
+
+  return children(resolved);
+}
 
 export function PostBlockRenderer({
   block,
@@ -41,55 +71,54 @@ export function PostBlockRenderer({
 }: PostBlockRendererProps) {
   const effectiveI18nLocale = resolveEffectiveI18nLocale({ postLang, i18nLocale });
 
-  const resolveInline = (key: string, sourceNodes: InlineNode[]) =>
-    resolveInlineI18n({
-      i18nByBlockId,
-      blockId: block.id,
-      key,
-      locale: effectiveI18nLocale,
-      sourceNodes,
-    });
-
-  const resolveCaption = (sourceNodes: InlineNode[]) => {
-    const { localizedNodes, plainText } = resolveInline('caption', sourceNodes);
-    return {
-      captionLocalizedNodes: localizedNodes,
-      captionPlainText: plainText,
-    };
-  };
+  const resolveInline = (
+    key: string,
+    sourceNodes: InlineNode[],
+    children: (resolved: ResolvedInlineI18n) => ReactNode,
+  ) => (
+    <PostInlineI18nResolver
+      i18nByBlockId={i18nByBlockId}
+      blockId={block.id}
+      i18nKey={key}
+      locale={effectiveI18nLocale}
+      sourceNodes={sourceNodes}
+    >
+      {children}
+    </PostInlineI18nResolver>
+  );
 
   switch (block.type) {
     case 'paragraph':
-      return (
+      return resolveInline('content', block.content, (resolved) => (
         <PostParagraphBlock
           block={block}
           className={className}
-          {...resolveInline('content', block.content)}
+          {...resolved}
           userPostsType={userPostsType}
         />
-      );
+      ));
 
     case 'heading':
-      return (
+      return resolveInline('content', block.content, (resolved) => (
         <PostHeadingBlock
           block={block}
           className={className}
-          {...resolveInline('content', block.content)}
+          {...resolved}
           userPostsType={userPostsType}
           isFirstDocumentBlock={isFirstDocumentBlock}
           size={headingSize}
         />
-      );
+      ));
 
     case 'quote':
-      return (
+      return resolveInline('content', block.content, (resolved) => (
         <PostQuoteBlock
           block={block}
           className={className}
-          {...resolveInline('content', block.content)}
+          {...resolved}
           userPostsType={userPostsType}
         />
-      );
+      ));
 
     case 'code':
       return (
@@ -143,7 +172,7 @@ export function PostBlockRenderer({
       );
 
     case 'image':
-      return (
+      return resolveInline('caption', block.caption ?? EMPTY_INLINE_NODES, (resolved) => (
         <PostImageBlock
           block={block}
           filesById={filesById}
@@ -152,12 +181,13 @@ export function PostBlockRenderer({
           onImageFullscreen={onImageFullscreen}
           onRefreshFile={onRefreshFile}
           className={className}
-          {...resolveCaption(block.caption ?? [])}
+          captionLocalizedNodes={resolved.localizedNodes}
+          captionPlainText={resolved.plainText}
         />
-      );
+      ));
 
     case 'video':
-      return (
+      return resolveInline('caption', block.caption ?? EMPTY_INLINE_NODES, (resolved) => (
         <PostVideoBlock
           block={block}
           filesById={filesById}
@@ -165,9 +195,10 @@ export function PostBlockRenderer({
           fitWithinMaxHeight={true}
           onRefreshFile={onRefreshFile}
           className={className}
-          {...resolveCaption(block.caption ?? [])}
+          captionLocalizedNodes={resolved.localizedNodes}
+          captionPlainText={resolved.plainText}
         />
-      );
+      ));
 
     case 'paywall':
       return (

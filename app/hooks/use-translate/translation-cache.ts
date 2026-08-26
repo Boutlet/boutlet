@@ -1,7 +1,7 @@
 // translation-cache.ts
-import Hex from 'crypto-js/enc-hex';
-import SHA256 from 'crypto-js/sha256';
 import { type DBSchema, type IDBPDatabase, openDB } from 'idb';
+
+import { sha256Hex } from '~/lib/crypto/sha256';
 
 export type TranslationProvider = 'google' | 'deepl' | 'custom';
 
@@ -66,8 +66,9 @@ export const defaultNormalize = (text: string) =>
     .replace(/[ \t]+/g, ' ')
     .trim();
 
-/** SHA-256 hex key using crypto-js */
-export const makeTranslationCacheKey = (input: string) => SHA256(input).toString(Hex);
+/** 브라우저와 Node.js에서 동일한 SHA-256 hex 키 생성 */
+export const makeTranslationCacheKey = (input: string): Promise<string> =>
+  sha256Hex(input);
 
 /** 간단 LRU Map */
 class LruMap<V> {
@@ -149,7 +150,11 @@ export class TranslationCache {
   }
 
   /** 키 생성: provider + lang pair + normalized text + version */
-  buildKey(params: { sourceLang: string; targetLang: string; text: string }): string {
+  async buildKey(params: {
+    sourceLang: string;
+    targetLang: string;
+    text: string;
+  }): Promise<string> {
     const normalizedText = this.opts.normalize(params.text);
     const input = [
       this.opts.provider,
@@ -172,7 +177,7 @@ export class TranslationCache {
     targetLang: string;
     text: string;
   }): Promise<string | null> {
-    const key = this.buildKey(params);
+    const key = await this.buildKey(params);
 
     // 1) memory
     const mem = this.memory.get(key);
@@ -224,7 +229,7 @@ export class TranslationCache {
     text: string;
     translatedText: string;
   }): Promise<void> {
-    const key = this.buildKey(params);
+    const key = await this.buildKey(params);
     const now = Date.now();
     const expiresAt = this.opts.ttlMs ? now + this.opts.ttlMs : undefined;
 
@@ -265,7 +270,7 @@ export class TranslationCache {
       text: string;
     }) => Promise<string>;
   }): Promise<string> {
-    const key = this.buildKey(params);
+    const key = await this.buildKey(params);
 
     // 1) 캐시 hit
     const cached = await this.get(params);

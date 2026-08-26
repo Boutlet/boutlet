@@ -7,7 +7,7 @@ import type {
   PostDocumentI18nByBlockId,
   PostI18nLocale,
 } from '../types/post-renderer.types';
-import { resolveInlineI18n } from '../utils/post-inline-i18n';
+import { useResolvedInlineI18n } from '../utils/post-inline-i18n';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 const MIN_COLUMN_WIDTH = 80;
@@ -84,6 +84,46 @@ function getCellBackgroundColorClass(cell: TableCell) {
     default:
       return '';
   }
+}
+
+function PostTableCell({
+  block,
+  cell,
+  rowIndex,
+  cellIndex,
+  i18nByBlockId,
+  i18nLocale,
+}: {
+  block: TableBlock;
+  cell: TableCell;
+  rowIndex: number;
+  cellIndex: number;
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  i18nLocale?: PostI18nLocale | null;
+}) {
+  const cellI18n = useResolvedInlineI18n({
+    i18nByBlockId,
+    blockId: block.id,
+    key: `row:${rowIndex}:cell:${cellIndex}`,
+    locale: i18nLocale,
+    sourceNodes: cell.content,
+  });
+
+  return (
+    <td
+      colSpan={cell.props?.colspan ?? 1}
+      rowSpan={cell.props?.rowspan ?? 1}
+      style={{ minWidth: `${getColumnMinWidth(block, cellIndex)}px` }}
+      className={cn(
+        'border border-border px-2 py-2 align-top wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
+        getCellTextAlignClass(cell),
+        getCellTextColorClass(cell),
+        getCellBackgroundColorClass(cell),
+      )}
+    >
+      <PostInlineRenderer nodes={cell.content} {...cellI18n} />
+    </td>
+  );
 }
 
 export function PostTableBlock({
@@ -208,33 +248,17 @@ export function PostTableBlock({
           <tbody>
             {block.rows.map((row, rowIndex) => (
               <tr key={rowIndex}>
-                {row.cells.map((cell, cellIndex) => {
-                  const cellKey = `row:${rowIndex}:cell:${cellIndex}`;
-                  const cellI18n = resolveInlineI18n({
-                    i18nByBlockId,
-                    blockId: block.id,
-                    key: cellKey,
-                    locale: i18nLocale,
-                    sourceNodes: cell.content,
-                  });
-
-                  return (
-                    <td
-                      key={cellIndex}
-                      colSpan={cell.props?.colspan ?? 1}
-                      rowSpan={cell.props?.rowspan ?? 1}
-                      style={{ minWidth: `${getColumnMinWidth(block, cellIndex)}px` }}
-                      className={cn(
-                        'border border-border px-2 py-2 align-top wrap-break-word whitespace-pre-wrap @md:px-2.5 @lg:px-3',
-                        getCellTextAlignClass(cell),
-                        getCellTextColorClass(cell),
-                        getCellBackgroundColorClass(cell),
-                      )}
-                    >
-                      <PostInlineRenderer nodes={cell.content} {...cellI18n} />
-                    </td>
-                  );
-                })}
+                {row.cells.map((cell, cellIndex) => (
+                  <PostTableCell
+                    key={cellIndex}
+                    block={block}
+                    cell={cell}
+                    rowIndex={rowIndex}
+                    cellIndex={cellIndex}
+                    i18nByBlockId={i18nByBlockId}
+                    i18nLocale={i18nLocale}
+                  />
+                ))}
               </tr>
             ))}
           </tbody>

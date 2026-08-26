@@ -1,15 +1,7 @@
-import CryptoJS from 'crypto-js';
 import { JsonRpcProvider } from 'ethers';
 
 import { Network } from '~/common/network';
 import { getEvmRpcUrls, setEvmRpcStatus } from '~/lib/evm/evm-pools';
-
-const { AES, enc } = CryptoJS;
-
-// https://developer.metamask.io/key/settings
-const INFURA_API_KEY =
-  'U2FsdGVkX1/UTzvyJV/DruQ3m6iu6hwYHH0KD+R7/1iRf/wcHqvOM1FIxZXbKHahOFnlq2vUuiq1DURxJ5nLWA==';
-const getKey = () => AES.decrypt(INFURA_API_KEY, 'b5o6urum56').toString(enc.Utf8);
 
 export const EVM_CHAIN_ID: { [key in Network]?: number } = {
   [Network.ETHEREUM]: 1,
@@ -18,9 +10,9 @@ export const EVM_CHAIN_ID: { [key in Network]?: number } = {
 };
 
 export const EVM_RPC_URL: { [key in Network]?: string } = {
-  [Network.ETHEREUM]: `https://mainnet.infura.io/v3/${getKey()}`,
-  [Network.BASE]: `https://base-mainnet.infura.io/v3/${getKey()}`,
-  [Network.GIWA_SEPOLIA]: `https://sepolia-rpc.giwa.io`,
+  [Network.ETHEREUM]: getEvmRpcUrls(Network.ETHEREUM)[0],
+  [Network.BASE]: getEvmRpcUrls(Network.BASE)[0],
+  [Network.GIWA_SEPOLIA]: getEvmRpcUrls(Network.GIWA_SEPOLIA)[0],
 };
 
 export const EVM_PROVIDERS: { [key in Network]?: JsonRpcProvider } = {

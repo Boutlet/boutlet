@@ -5,7 +5,7 @@ import type {
   PostDocumentI18nByBlockId,
   PostI18nLocale,
 } from '../types/post-renderer.types';
-import { resolveInlineI18n } from '../utils/post-inline-i18n';
+import { useResolvedInlineI18n } from '../utils/post-inline-i18n';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 function ListItems({
@@ -37,51 +37,72 @@ function ListItems({
             : 'list-none',
       )}
     >
-      {items.map((item) => {
-        const itemI18n = resolveInlineI18n({
-          i18nByBlockId,
-          blockId,
-          key: `item:${item.id}`,
-          locale: i18nLocale,
-          sourceNodes: item.content,
-        });
-
-        return (
-          <li key={item.id} className="leading-7">
-            {kind === 'check' ? (
-              <label className="flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  checked={!!item.checked}
-                  readOnly
-                  className="mt-1"
-                />
-                <span className={cn(item.checked && 'line-through opacity-70')}>
-                  <PostInlineRenderer nodes={item.content} {...itemI18n} />
-                </span>
-              </label>
-            ) : (
-              <span>
-                <PostInlineRenderer nodes={item.content} {...itemI18n} />
-              </span>
-            )}
-
-            {item.children?.length ? (
-              <div className="mt-1">
-                <ListItems
-                  items={item.children}
-                  kind={kind}
-                  blockId={blockId}
-                  i18nByBlockId={i18nByBlockId}
-                  i18nLocale={i18nLocale}
-                  depth={depth + 1}
-                />
-              </div>
-            ) : null}
-          </li>
-        );
-      })}
+      {items.map((item) => (
+        <PostListItem
+          key={item.id}
+          item={item}
+          kind={kind}
+          blockId={blockId}
+          i18nByBlockId={i18nByBlockId}
+          i18nLocale={i18nLocale}
+          depth={depth}
+        />
+      ))}
     </Wrapper>
+  );
+}
+
+function PostListItem({
+  item,
+  kind,
+  blockId,
+  i18nByBlockId,
+  i18nLocale,
+  depth,
+}: {
+  item: ListItem;
+  kind: ListBlock['kind'];
+  blockId: string;
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  i18nLocale?: PostI18nLocale | null;
+  depth: number;
+}) {
+  const itemI18n = useResolvedInlineI18n({
+    i18nByBlockId,
+    blockId,
+    key: `item:${item.id}`,
+    locale: i18nLocale,
+    sourceNodes: item.content,
+  });
+
+  return (
+    <li className="leading-7">
+      {kind === 'check' ? (
+        <label className="flex items-start gap-2">
+          <input type="checkbox" checked={!!item.checked} readOnly className="mt-1" />
+          <span className={cn(item.checked && 'line-through opacity-70')}>
+            <PostInlineRenderer nodes={item.content} {...itemI18n} />
+          </span>
+        </label>
+      ) : (
+        <span>
+          <PostInlineRenderer nodes={item.content} {...itemI18n} />
+        </span>
+      )}
+
+      {item.children?.length ? (
+        <div className="mt-1">
+          <ListItems
+            items={item.children}
+            kind={kind}
+            blockId={blockId}
+            i18nByBlockId={i18nByBlockId}
+            i18nLocale={i18nLocale}
+            depth={depth + 1}
+          />
+        </div>
+      ) : null}
+    </li>
   );
 }
 

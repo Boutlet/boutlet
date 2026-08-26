@@ -1,7 +1,7 @@
-import Hex from 'crypto-js/enc-hex';
-import SHA256 from 'crypto-js/sha256';
+import { useEffect, useState } from 'react';
 
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
+import { sha256Hex } from '~/lib/crypto/sha256';
 
 import type { PostDocumentI18nByBlockId, PostI18nLocale } from './post-document-i18n';
 import { readBlockI18nText } from './post-document-i18n';
@@ -30,8 +30,8 @@ const stableJsonValue = (value: unknown): unknown => {
   );
 };
 
-export const inlineNodesSourceHash = (nodes: InlineNode[]): string =>
-  SHA256(JSON.stringify(stableJsonValue(nodes))).toString(Hex);
+export const inlineNodesSourceHash = (nodes: InlineNode[]): Promise<string> =>
+  sha256Hex(JSON.stringify(stableJsonValue(nodes)));
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -93,7 +93,7 @@ const localizedNodesMatchSourceStructure = (
 
 const inlineI18nStorageKey = (key: string): string => `$inline:${key}`;
 
-export function readBlockI18nInlineNodes({
+export async function readBlockI18nInlineNodes({
   i18nByBlockId,
   blockId,
   key,
@@ -105,7 +105,7 @@ export function readBlockI18nInlineNodes({
   key: string;
   locale: PostI18nLocale;
   sourceNodes: InlineNode[];
-}): InlineNode[] | undefined {
+}): Promise<InlineNode[] | undefined> {
   if (!isRecord(i18nByBlockId)) return undefined;
   const byBlock = i18nByBlockId[blockId];
   if (!isRecord(byBlock)) return undefined;
@@ -113,12 +113,12 @@ export function readBlockI18nInlineNodes({
   if (!isRecord(byKey)) return undefined;
   const payload = byKey[locale];
   if (!isLocalizedInlineNodesPayload(payload)) return undefined;
-  if (payload.sourceHash !== inlineNodesSourceHash(sourceNodes)) return undefined;
+  if (payload.sourceHash !== (await inlineNodesSourceHash(sourceNodes))) return undefined;
   if (!localizedNodesMatchSourceStructure(sourceNodes, payload.nodes)) return undefined;
   return payload.nodes;
 }
 
-export function resolveInlineI18n({
+export async function resolveInlineI18n({
   i18nByBlockId,
   blockId,
   key,
@@ -130,10 +130,10 @@ export function resolveInlineI18n({
   key: string;
   locale?: PostI18nLocale | null;
   sourceNodes: InlineNode[];
-}): ResolvedInlineI18n {
+}): Promise<ResolvedInlineI18n> {
   if (!i18nByBlockId || !locale) return {};
 
-  const localizedNodes = readBlockI18nInlineNodes({
+  const localizedNodes = await readBlockI18nInlineNodes({
     i18nByBlockId,
     blockId,
     key,
@@ -145,6 +145,102 @@ export function resolveInlineI18n({
   return {
     plainText: readBlockI18nText(i18nByBlockId, blockId, key, locale),
   };
+}
+
+type ResolveInlineI18nParams = {
+  i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  blockId: string;
+  key: string;
+  locale?: PostI18nLocale | null;
+  sourceNodes: InlineNode[];
+};
+
+type ResolvedInlineI18nState = ResolveInlineI18nParams & {
+  value: ResolvedInlineI18n;
+};
+
+const resolvePlainTextFallback = ({
+  i18nByBlockId,
+  blockId,
+  key,
+  locale,
+}: ResolveInlineI18nParams): ResolvedInlineI18n => {
+  if (!i18nByBlockId || !locale) return {};
+  return {
+    plainText: readBlockI18nText(i18nByBlockId, blockId, key, locale),
+  };
+};
+
+/** Web Crypto 검증 완료 전에는 동일한 SSR/클라이언트 plain-text fallback을 반환한다. */
+export function useResolvedInlineI18n({
+  i18nByBlockId,
+  blockId,
+  key,
+  locale,
+  sourceNodes,
+}: ResolveInlineI18nParams): ResolvedInlineI18n {
+  const [resolved, setResolved] = useState<ResolvedInlineI18nState | null>(null);
+  const fallback = resolvePlainTextFallback({
+    i18nByBlockId,
+    blockId,
+    key,
+    locale,
+    sourceNodes,
+  });
+
+  useEffect(() => {
+    if (!i18nByBlockId || !locale) return;
+
+    let active = true;
+    void resolveInlineI18n({
+      i18nByBlockId,
+      blockId,
+      key,
+      locale,
+      sourceNodes,
+    })
+      .then((value) => {
+        if (!active) return;
+        setResolved({
+          i18nByBlockId,
+          blockId,
+          key,
+          locale,
+          sourceNodes,
+          value,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setResolved({
+          i18nByBlockId,
+          blockId,
+          key,
+          locale,
+          sourceNodes,
+          value: resolvePlainTextFallback({
+            i18nByBlockId,
+            blockId,
+            key,
+            locale,
+            sourceNodes,
+          }),
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [i18nByBlockId, blockId, key, locale, sourceNodes]);
+
+  const isCurrent =
+    resolved?.i18nByBlockId === i18nByBlockId &&
+    resolved.blockId === blockId &&
+    resolved.key === key &&
+    resolved.locale === locale &&
+    resolved.sourceNodes === sourceNodes;
+
+  return isCurrent ? resolved.value : fallback;
 }
 
 function looksLikeUrl(text: string): boolean {
