@@ -29,8 +29,8 @@ export const shouldRevalidate = ({
   return !shouldRevalidateBySearchParams(currentUrl, nextUrl, ['post']);
 };
 
-export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
-  return mergeMeta({ t: data.t, matches });
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return mergeMeta({ t: loaderData.t, matches });
 };
 
 export default function ExplorerPage() {

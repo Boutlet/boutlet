@@ -54,10 +54,10 @@ export const loader = async (args: LoaderFunctionArgs) => {
   return feedLoader(args);
 };
 
-export const meta: MetaFunction<typeof loader> = ({ data, location }) => {
-  if (!data) return [];
+export const meta: MetaFunction<typeof loader> = ({ loaderData, location }) => {
+  if (!loaderData) return [];
 
-  const { postDetails, channel, t, urlLocale } = data;
+  const { postDetails, channel, t, urlLocale } = loaderData;
   const isPrivate = postDetails?.post?.channel?.visibility === 'PRIVATE';
 
   if (postDetails?.post) {

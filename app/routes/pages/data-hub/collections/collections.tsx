@@ -21,8 +21,8 @@ import CollectionTicker from './components/collection-ticker';
 
 export const loader = collectionsPageLoader;
 
-export const meta: MetaFunction<typeof loader> = ({ data, matches }) => {
-  return mergeMeta({ t: data.t, matches });
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return mergeMeta({ t: loaderData.t, matches });
 };
 
 export default function CollectionsPage() {
