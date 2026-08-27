@@ -974,7 +974,7 @@ function EmptyNotice({
       className={cn(
         'flex items-start gap-2 rounded-lg bg-secondary/60 p-3 text-xs leading-relaxed text-muted-foreground',
         tone === 'danger' &&
-          'border border-danger-border bg-danger/20 text-danger-foreground',
+          'border border-danger-border bg-danger-soft text-danger-text',
         square && 'rounded-none border-x-0 border-b-0',
       )}
     >

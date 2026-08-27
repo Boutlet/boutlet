@@ -92,7 +92,7 @@ export default function UserCurationTransactionItem({
       </div>
 
       {transaction.failureReason && (
-        <p className="mt-2 rounded-md bg-danger/10 px-2.5 py-2 text-xs text-danger-foreground">
+        <p className="mt-2 rounded-md bg-danger-soft px-2.5 py-2 text-xs text-danger-text">
           {t.labels.failureReason}: {transaction.failureReason}
         </p>
       )}

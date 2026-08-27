@@ -53,7 +53,7 @@ function ToastList() {
               toast.type === 'success' &&
                 'border-success-border bg-success text-success-foreground',
               toast.type === 'error' &&
-                'border-danger-border bg-danger text-danger-foreground',
+                'border-danger-border bg-danger-soft text-danger-text',
               toast.type === 'info' && 'border-info-border bg-info text-info-foreground',
               toast.type === 'warning' &&
                 'border-warning-border bg-warning text-warning-foreground',

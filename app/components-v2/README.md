@@ -1,0 +1,52 @@
+# Boutlet Components V2
+
+Boutlet Components V2 is the new product-owned UI system. Existing components remain in
+`app/components` while screens migrate incrementally to this directory.
+
+## Boundaries
+
+- `styles`: semantic design tokens shared by V2 components.
+- `ui/primitives`: accessible, domain-free components built on Base UI.
+- `ui/patterns`: reusable compositions made only from V2 primitives.
+- Domain models, product hooks, route modules, and legacy UI components must not be imported
+  by V2 primitives.
+- Component variants are defined with `tailwind-variants`.
+
+The dependency direction is:
+
+```text
+Base UI -> V2 primitives -> V2 patterns -> product features
+```
+
+## Color tokens
+
+`styles/tokens.css` is the source of truth for global semantic colors. Product code should
+use its public Tailwind API instead of referencing `--bui-*` variables directly:
+
+```tsx
+<main className="bg-background text-foreground">
+  <section className="border-border bg-surface text-muted-foreground" />
+  <button className="bg-brand text-brand-fg hover:bg-brand-hover active:bg-brand-active" />
+  <aside className="border-danger-border bg-danger-soft text-danger-text" />
+</main>
+```
+
+The `brand`, `neutral`, and `danger` families share these roles: base, `hover`, `active`,
+`fg`, `soft`, `soft-hover`, `text`, `border`, and `ring`. `fg` is content placed on the
+strong base color; `text` is colored content placed on transparent or soft backgrounds.
+Component-only aliases such as `--button-*` stay private to that primitive.
+
+## Button
+
+```tsx
+import { Button } from '~/components-v2/ui/primitives/button';
+
+<Button>Continue</Button>
+<Button appearance="soft" tone="neutral">Cancel</Button>
+<Button appearance="outline" tone="danger">Remove</Button>
+<Button loading>Publishing</Button>
+```
+
+Buttons use `type="button"` by default through Base UI. Use `type="submit"` explicitly for
+form submission. Links that look like buttons must keep link semantics and should not be
+rendered through this component.
