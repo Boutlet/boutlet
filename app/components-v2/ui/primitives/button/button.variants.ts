@@ -1,6 +1,6 @@
 import { tv } from 'tailwind-variants';
 
-const buttonVariants = tv({
+export const buttonVariants = tv({
   slots: {
     base: [
       'relative isolate inline-flex shrink-0 select-none items-center justify-center overflow-hidden border border-transparent',
@@ -119,5 +119,3 @@ const buttonVariants = tv({
     loading: false,
   },
 });
-
-export { buttonVariants };

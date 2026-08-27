@@ -3,12 +3,14 @@ import type { VariantProps } from 'tailwind-variants';
 
 import { buttonVariants } from './button.variants';
 
-type ButtonProps = Omit<BaseButton.Props, 'className'> &
+export type ButtonProps = Omit<BaseButton.Props, 'className' | 'loading'> &
   VariantProps<typeof buttonVariants> & {
     className?: string;
+    // Prevents interaction, preserves focus by default, and displays a centered progress indicator.
+    loading?: boolean;
   };
 
-function Button({
+export function Button({
   appearance,
   tone,
   size,
@@ -28,7 +30,7 @@ function Button({
       data-loading={loading ? '' : undefined}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
-      focusableWhenDisabled={loading || focusableWhenDisabled}
+      focusableWhenDisabled={loading ?? focusableWhenDisabled}
       className={styles.base({ className })}
     >
       <span data-slot="button-content" className={styles.content()}>
@@ -52,6 +54,3 @@ function ButtonSpinner({ className }: { className?: string }) {
     </svg>
   );
 }
-
-export { Button };
-export type { ButtonProps };
