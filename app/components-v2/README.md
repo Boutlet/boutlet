@@ -50,3 +50,34 @@ import { Button } from '~/components-v2/ui/primitives/button';
 Buttons use `type="button"` by default through Base UI. Use `type="submit"` explicitly for
 form submission. Links that look like buttons must keep link semantics and should not be
 rendered through this component.
+
+## Accordion
+
+```tsx
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '~/components-v2/ui/primitives/accordion';
+
+<Accordion defaultValue={['base-ui']}>
+  <AccordionItem value="base-ui">
+    <AccordionHeader>
+      <AccordionTrigger>What is Base UI?</AccordionTrigger>
+    </AccordionHeader>
+    <AccordionPanel>
+      <AccordionContent>
+        Base UI provides accessible, unstyled primitives.
+      </AccordionContent>
+    </AccordionPanel>
+  </AccordionItem>
+</Accordion>;
+```
+
+The wrappers preserve Base UI's controlled and uncontrolled state, `multiple`, item-level
+`onOpenChange`, `render`, state-based `className` and `style`, `keepMounted`, and
+`hiddenUntilFound` APIs. Pass `indicator={null}` to `AccordionTrigger` to remove its default
+indicator, or provide another node to replace it.

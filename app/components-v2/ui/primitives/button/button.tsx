@@ -30,7 +30,7 @@ export function Button({
       data-loading={loading ? '' : undefined}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
-      focusableWhenDisabled={loading ?? focusableWhenDisabled}
+      focusableWhenDisabled={focusableWhenDisabled ?? loading}
       className={styles.base({ className })}
     >
       <span data-slot="button-content" className={styles.content()}>

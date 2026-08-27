@@ -2,7 +2,7 @@
 module.exports = {
   plugins: ['prettier-plugin-tailwindcss'],
   tailwindStylesheet: './app/app.css',
-  tailwindFunctions: ['clsx', 'cva', 'cn'],
+  tailwindFunctions: ['clsx', 'cva', 'tv', 'cn', 'cx'],
   tailwindAttributes: [],
   singleQuote: true,
   semi: true,

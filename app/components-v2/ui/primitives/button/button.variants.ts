@@ -3,7 +3,7 @@ import { tv } from 'tailwind-variants';
 export const buttonVariants = tv({
   slots: {
     base: [
-      'relative isolate inline-flex shrink-0 select-none items-center justify-center overflow-hidden border border-transparent',
+      'relative isolate inline-flex shrink-0 items-center justify-center overflow-hidden border border-transparent select-none',
       'rounded-[0.6875rem] font-semibold tracking-[-0.012em] whitespace-nowrap outline-none',
       'transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-out',
       'active:translate-y-px active:scale-[0.985]',
