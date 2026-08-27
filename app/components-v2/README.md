@@ -6,6 +6,7 @@ Boutlet Components V2 is the new product-owned UI system. Existing components re
 ## Boundaries
 
 - `styles`: semantic design tokens shared by V2 components.
+- `utils`: shared adapters that preserve headless component APIs.
 - `ui/primitives`: accessible, domain-free components built on Base UI.
 - `ui/patterns`: reusable compositions made only from V2 primitives.
 - Domain models, product hooks, route modules, and legacy UI components must not be imported
@@ -81,3 +82,61 @@ The wrappers preserve Base UI's controlled and uncontrolled state, `multiple`, i
 `onOpenChange`, `render`, state-based `className` and `style`, `keepMounted`, and
 `hiddenUntilFound` APIs. Pass `indicator={null}` to `AccordionTrigger` to remove its default
 indicator, or provide another node to replace it.
+
+## Select
+
+```tsx
+import {
+  Select,
+  SelectArrow,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectLabel,
+  SelectList,
+  SelectPopup,
+  SelectPortal,
+  SelectPositioner,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
+  SelectTrigger,
+  SelectValue,
+} from '~/components-v2/ui/primitives/select';
+
+const plans = [
+  { label: 'Starter', value: 'starter' },
+  { label: 'Pro', value: 'pro' },
+  { label: 'Studio', value: 'studio' },
+];
+
+<Select items={plans} defaultValue="pro">
+  <SelectLabel>Plan</SelectLabel>
+  <SelectTrigger>
+    <SelectValue placeholder="Choose a plan" />
+  </SelectTrigger>
+  <SelectPortal>
+    <SelectPositioner>
+      <SelectPopup>
+        <SelectScrollUpArrow />
+        <SelectArrow />
+        <SelectList>
+          {plans.map((plan) => (
+            <SelectItem key={plan.value} value={plan.value}>
+              <SelectItemText>{plan.label}</SelectItemText>
+              <SelectItemIndicator />
+            </SelectItem>
+          ))}
+        </SelectList>
+        <SelectScrollDownArrow />
+      </SelectPopup>
+    </SelectPositioner>
+  </SelectPortal>
+</Select>;
+```
+
+The popup anatomy remains explicit so callers can use Base UI's positioning, backdrop,
+arrow, grouping, multiple selection, transition, `render`, and state-based styling APIs
+without a V2 composition hiding them. `SelectTrigger` provides a default chevron; pass
+`icon={null}` to remove it. Keep `SelectItemText` and `SelectItemIndicator` explicit so an
+item can contain richer content without changing its accessible text. For large,
+filterable datasets, use a Combobox rather than Select.

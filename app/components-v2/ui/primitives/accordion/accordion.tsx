@@ -1,24 +1,12 @@
 import { Accordion as BaseAccordion } from '@base-ui/react/accordion';
 import { ChevronDownIcon } from 'lucide-react';
 import type * as React from 'react';
-import { cn } from 'tailwind-variants';
+
+import { mergeStateClassName } from '~/components-v2/utils/merge-state-class-name';
 
 import { accordionVariants } from './accordion.variants';
 
-type StateClassName<State> = string | ((state: State) => string | undefined);
-
 const styles = accordionVariants();
-
-function mergeStateClassName<State>(
-  baseClassName: string,
-  className: StateClassName<State> | undefined,
-): StateClassName<State> {
-  if (typeof className === 'function') {
-    return (state) => cn(baseClassName, className(state));
-  }
-
-  return cn(baseClassName, className);
-}
 
 export type AccordionProps<Value = unknown> = BaseAccordion.Root.Props<Value>;
 
