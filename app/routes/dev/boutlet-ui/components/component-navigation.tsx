@@ -15,7 +15,7 @@ import { componentCatalog, getComponentPath } from '../component-catalog';
 export function ComponentNavigation() {
   return (
     <nav aria-label="Boutlet UI components">
-      <p className="mb-2 px-2 text-[11px] font-bold tracking-[0.1em] text-subtle-foreground uppercase">
+      <p className="mb-2 px-2 text-[11px] font-bold tracking-widest text-subtle-foreground uppercase">
         Components
       </p>
 
@@ -55,7 +55,7 @@ export function ComponentNavigation() {
                           'hover:bg-neutral-soft/70 hover:text-foreground',
                           'focus-visible:ring-[3px] focus-visible:ring-brand-ring',
                           isActive &&
-                            'bg-brand-soft text-brand-text before:absolute before:top-2 before:bottom-2 before:-left-[0.5625rem] before:w-0.5 before:rounded-full before:bg-brand',
+                            'bg-brand-soft text-brand-text before:absolute before:top-2 before:bottom-2 before:-left-2.25 before:w-0.5 before:rounded-full before:bg-brand',
                         )
                       }
                     >

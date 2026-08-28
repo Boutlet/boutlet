@@ -37,6 +37,64 @@ The `brand`, `neutral`, and `danger` families share these roles: base, `hover`, 
 strong base color; `text` is colored content placed on transparent or soft backgrounds.
 Component-only aliases such as `--button-*` stay private to that primitive.
 
+## Autocomplete
+
+```tsx
+import {
+  Autocomplete,
+  AutocompleteClear,
+  AutocompleteEmpty,
+  AutocompleteInput,
+  AutocompleteInputGroup,
+  AutocompleteItem,
+  AutocompleteList,
+  AutocompletePopup,
+  AutocompletePortal,
+  AutocompletePositioner,
+  AutocompleteTrigger,
+} from '~/components-v2/ui/primitives/autocomplete';
+
+const tags = [
+  { id: 'feature', label: 'Feature' },
+  { id: 'bug', label: 'Bug' },
+  { id: 'docs', label: 'Documentation' },
+];
+
+<Autocomplete items={tags} itemToStringValue={(tag) => tag.label} openOnInputClick>
+  <AutocompleteInputGroup>
+    <AutocompleteInput aria-label="Search tags" placeholder="Search tags" />
+    <AutocompleteClear aria-label="Clear search" />
+    <AutocompleteTrigger aria-label="Show suggestions" />
+  </AutocompleteInputGroup>
+
+  <AutocompletePortal>
+    <AutocompletePositioner sideOffset={6}>
+      <AutocompletePopup>
+        <AutocompleteEmpty>No tags found.</AutocompleteEmpty>
+        <AutocompleteList>
+          {(tag: (typeof tags)[number]) => (
+            <AutocompleteItem key={tag.id} value={tag}>
+              {tag.label}
+            </AutocompleteItem>
+          )}
+        </AutocompleteList>
+      </AutocompletePopup>
+    </AutocompletePositioner>
+  </AutocompletePortal>
+</Autocomplete>;
+```
+
+Autocomplete keeps the input as free-form text; accepting a suggestion completes that
+text but does not create persistent selection state. Use Select for a small closed set and
+Combobox when the selected item itself must be remembered. `AutocompleteInput` shares
+`inputVariants` and `controlSize` with the V2 Input. The explicit anatomy preserves Base
+UI's grouped and grid collections, async `Status`, custom filtering, inline modes,
+positioning, backdrop, arrow, transitions, and `render` APIs. `AutocompleteStatus` and
+`AutocompleteEmpty` should remain mounted so screen readers can announce content changes;
+update their children rather than conditionally mounting the parts. Use
+`useAutocompleteFilter` and `useAutocompleteFilteredItems` for custom filtering and
+collection rendering.
+
 ## Button
 
 ```tsx

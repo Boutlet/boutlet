@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import { AccordionStory } from './stories/accordion.story';
+import { AutocompleteStory } from './stories/autocomplete.story';
 import { ButtonStory } from './stories/button.story';
 import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
@@ -31,6 +32,13 @@ export const componentCatalog = [
         label: 'Accordion',
         description: 'A vertically stacked set of interactive headings and panels.',
         Story: AccordionStory,
+      },
+      {
+        id: 'autocomplete',
+        label: 'Autocomplete',
+        description:
+          'A free-form text input that offers filtered suggestions as you type.',
+        Story: AutocompleteStory,
       },
       {
         id: 'button',

@@ -66,7 +66,7 @@ export function PreviewCanvas({ children, className, ...props }: PreviewCanvasPr
       {...props}
       data-slot="story-preview-canvas"
       className={cn(
-        'relative flex min-h-64 items-center justify-center overflow-visible rounded-[1rem] border border-border bg-surface p-6',
+        'relative flex min-h-64 items-center justify-center overflow-visible rounded-2xl border border-border bg-surface p-6',
         'shadow-[inset_0_1px_0_rgb(255_255_255/0.38),0_18px_50px_-40px_rgb(15_23_42/0.4)]',
         'before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-[radial-gradient(circle_at_1px_1px,var(--bui-border)_1px,transparent_0)] before:bg-size-[18px_18px] before:opacity-25',
         className,
