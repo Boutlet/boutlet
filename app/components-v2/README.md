@@ -180,6 +180,69 @@ Buttons use `type="button"` by default through Base UI. Use `type="submit"` expl
 form submission. Links that look like buttons must keep link semantics and should not be
 rendered through this component.
 
+## Checkbox
+
+```tsx
+import { Checkbox } from '~/components-v2/ui/primitives/checkbox';
+import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+
+<Field name="notifications">
+  <FieldLabel className="flex items-center gap-2.5">
+    <Checkbox defaultChecked />
+    Enable notifications
+  </FieldLabel>
+  <FieldDescription>Receive portfolio and market alerts.</FieldDescription>
+</Field>;
+```
+
+`Checkbox` renders Base UI's wrapping-label-friendly `<span>` control and adjacent hidden
+native input. It supplies a state-aware check/minus indicator by default; pass custom
+children to replace it or `null` to hide it. `checked`, `defaultChecked`,
+`onCheckedChange`, `indeterminate`, `readOnly`, `required`, `inputRef`, form values,
+`render`, and state-based styling remain available. Use `size="sm" | "md" | "lg"` for
+visual sizing. When a sibling label uses `htmlFor`, follow Base UI's native-button pattern
+with `nativeButton` and `render={<button />}` instead of relying on the default span.
+
+## Checkbox Group
+
+```tsx
+import { Checkbox } from '~/components-v2/ui/primitives/checkbox';
+import { CheckboxGroup } from '~/components-v2/ui/primitives/checkbox-group';
+import { Field, FieldItem, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { Fieldset, FieldsetLegend } from '~/components-v2/ui/primitives/fieldset';
+
+const values = ['price', 'portfolio', 'editorial'];
+
+<Field name="alert-signals">
+  <Fieldset render={<CheckboxGroup defaultValue={['price']} allValues={values} />}>
+    <FieldsetLegend>Alert signals</FieldsetLegend>
+
+    <FieldItem>
+      <FieldLabel className="flex items-center gap-2.5">
+        <Checkbox parent />
+        All signals
+      </FieldLabel>
+    </FieldItem>
+
+    {values.map((value) => (
+      <FieldItem key={value}>
+        <FieldLabel className="flex items-center gap-2.5">
+          <Checkbox value={value} />
+          {value}
+        </FieldLabel>
+      </FieldItem>
+    ))}
+  </Fieldset>
+</Field>;
+```
+
+Checkbox Group owns a controlled or uncontrolled `string[]` and synchronizes every nested
+Checkbox by its `value`. `allValues` plus `parent` enables select-all behavior and lets Base
+UI calculate the parent's indeterminate state. Wrapping the group with V2 `Field` and
+rendering it through `Fieldset` supplies the form name, accessible legend, description,
+validation state, and form-library integration. Without `Field`, give the individual
+checkboxes a shared `name` for native form submission.
+
 ## Accordion
 
 ```tsx

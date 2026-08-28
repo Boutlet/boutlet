@@ -3,6 +3,8 @@ import type { ComponentType } from 'react';
 import { AccordionStory } from './stories/accordion.story';
 import { AutocompleteStory } from './stories/autocomplete.story';
 import { ButtonStory } from './stories/button.story';
+import { CheckboxStory } from './stories/checkbox.story';
+import { CheckboxGroupStory } from './stories/checkbox-group.story';
 import { ComboboxStory } from './stories/combobox.story';
 import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
@@ -47,6 +49,19 @@ export const componentCatalog = [
         label: 'Button',
         description: 'An action primitive with Boutlet appearance and tone variants.',
         Story: ButtonStory,
+      },
+      {
+        id: 'checkbox',
+        label: 'Checkbox',
+        description: 'A binary or indeterminate control backed by a native form input.',
+        Story: CheckboxStory,
+      },
+      {
+        id: 'checkbox-group',
+        label: 'Checkbox Group',
+        description:
+          'A shared string-array selection model with optional parent checkbox behavior.',
+        Story: CheckboxGroupStory,
       },
       {
         id: 'combobox',
