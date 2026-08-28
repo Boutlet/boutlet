@@ -163,3 +163,13 @@ The default orientation is `horizontal`. Base UI supplies the separator semantic
 `aria-orientation`, `data-orientation`, `render`, and state-based `className` and `style`
 APIs. A vertical separator stretches across the cross-axis of its flex or grid container;
 set an explicit height with `className` when it is used in another layout context.
+
+## Development workshop
+
+Run the development server and open `/__bui`. The workshop route only exists when
+`NODE_ENV` is `development`; production route manifests exclude it.
+
+The code-based component tree lives in
+`app/routes/dev/boutlet-ui/component-catalog.ts`. Add a route-local story component and
+register it in that catalog to expose a new primitive or pattern. Every story owns its
+typed controls so component-specific props are not forced into a global control model.

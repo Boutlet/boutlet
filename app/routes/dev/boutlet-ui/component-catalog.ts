@@ -1,0 +1,74 @@
+import type { ComponentType } from 'react';
+
+import { AccordionStory } from './stories/accordion.story';
+import { ButtonStory } from './stories/button.story';
+import { SelectStory } from './stories/select.story';
+import { SeparatorStory } from './stories/separator.story';
+
+export type ComponentStoryDefinition = {
+  id: string;
+  label: string;
+  description: string;
+  Story: ComponentType;
+};
+
+export type ComponentGroupDefinition = {
+  id: string;
+  label: string;
+  stories: readonly ComponentStoryDefinition[];
+};
+
+export const componentCatalog = [
+  {
+    id: 'primitives',
+    label: 'Primitives',
+    stories: [
+      {
+        id: 'accordion',
+        label: 'Accordion',
+        description: 'A vertically stacked set of interactive headings and panels.',
+        Story: AccordionStory,
+      },
+      {
+        id: 'button',
+        label: 'Button',
+        description: 'An action primitive with Boutlet appearance and tone variants.',
+        Story: ButtonStory,
+      },
+      {
+        id: 'select',
+        label: 'Select',
+        description: 'An accessible single-selection control built from explicit parts.',
+        Story: SelectStory,
+      },
+      {
+        id: 'separator',
+        label: 'Separator',
+        description: 'A semantic divider for horizontal and vertical content groups.',
+        Story: SeparatorStory,
+      },
+    ],
+  },
+] as const satisfies readonly ComponentGroupDefinition[];
+
+export const defaultComponentGroup = componentCatalog[0];
+export const defaultComponentStory = defaultComponentGroup.stories[0];
+export const defaultComponentPath = getComponentPath(
+  defaultComponentGroup.id,
+  defaultComponentStory.id,
+);
+
+export function getComponentPath(groupId: string, componentId: string) {
+  return `/__bui/${groupId}/${componentId}`;
+}
+
+export function findComponentGroup(groupId: string | undefined) {
+  return componentCatalog.find((group) => group.id === groupId);
+}
+
+export function findComponentStory(
+  group: ComponentGroupDefinition,
+  componentId: string | undefined,
+) {
+  return group.stories.find((story) => story.id === componentId);
+}
