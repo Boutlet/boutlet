@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import { AccordionStory } from './stories/accordion.story';
 import { ButtonStory } from './stories/button.story';
+import { InputStory } from './stories/input.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
 
@@ -34,6 +35,12 @@ export const componentCatalog = [
         label: 'Button',
         description: 'An action primitive with Boutlet appearance and tone variants.',
         Story: ButtonStory,
+      },
+      {
+        id: 'input',
+        label: 'Input',
+        description: 'A native text control with Boutlet field states and sizing.',
+        Story: InputStory,
       },
       {
         id: 'select',

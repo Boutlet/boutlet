@@ -141,6 +141,28 @@ without a V2 composition hiding them. `SelectTrigger` provides a default chevron
 item can contain richer content without changing its accessible text. For large,
 filterable datasets, use a Combobox rather than Select.
 
+## Input
+
+```tsx
+import { Input } from '~/components-v2/ui/primitives/input';
+
+<label htmlFor="display-name" className="grid gap-1.5">
+  <span className="text-xs font-semibold">Display name</span>
+  <Input
+    id="display-name"
+    controlSize="md"
+    placeholder="Enter a display name"
+    onValueChange={(value) => console.log(value)}
+  />
+</label>;
+```
+
+Inputs must have an accessible name through a native `label`, `aria-label`, or Base UI
+Field. `controlSize` controls the visual size without hiding the native numeric `size`
+attribute. The wrapper preserves Base UI's controlled and uncontrolled values,
+`onValueChange`, `render`, ref, Field state attributes, and state-based `className` and
+`style` APIs.
+
 ## Separator
 
 ```tsx
