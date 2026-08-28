@@ -87,13 +87,83 @@ const tags = [
 Autocomplete keeps the input as free-form text; accepting a suggestion completes that
 text but does not create persistent selection state. Use Select for a small closed set and
 Combobox when the selected item itself must be remembered. `AutocompleteInput` shares
-`inputVariants` and `controlSize` with the V2 Input. The explicit anatomy preserves Base
-UI's grouped and grid collections, async `Status`, custom filtering, inline modes,
-positioning, backdrop, arrow, transitions, and `render` APIs. `AutocompleteStatus` and
+`inputVariants` and `controlSize` with the V2 Input. Root's `value` and `onValueChange`
+control that text directly; `AutocompleteValue` exposes the same string through a render
+prop without rendering an extra element. The explicit anatomy preserves Base UI's grouped
+and grid collections, async `Status`, custom filtering, inline modes, positioning,
+backdrop, arrow, transitions, and `render` APIs. `AutocompleteStatus` and
 `AutocompleteEmpty` should remain mounted so screen readers can announce content changes;
 update their children rather than conditionally mounting the parts. Use
 `useAutocompleteFilter` and `useAutocompleteFilteredItems` for custom filtering and
 collection rendering.
+
+## Combobox
+
+```tsx
+import { Field, FieldLabel } from '~/components-v2/ui/primitives/field';
+import {
+  Combobox,
+  ComboboxClear,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxInputGroup,
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxList,
+  ComboboxPopup,
+  ComboboxPortal,
+  ComboboxPositioner,
+  ComboboxTrigger,
+} from '~/components-v2/ui/primitives/combobox';
+
+const markets = [
+  { label: 'Bitcoin', value: 'btc' },
+  { label: 'Ethereum', value: 'eth' },
+  { label: 'Gold', value: 'xau' },
+];
+
+<Field name="market">
+  <FieldLabel>Market</FieldLabel>
+  <Combobox items={markets} defaultValue={markets[0]}>
+    <ComboboxInputGroup>
+      <ComboboxInput placeholder="Search markets" />
+      <ComboboxClear aria-label="Clear selected market" />
+      <ComboboxTrigger aria-label="Show markets" />
+    </ComboboxInputGroup>
+
+    <ComboboxPortal>
+      <ComboboxPositioner sideOffset={6}>
+        <ComboboxPopup>
+          <ComboboxEmpty>No markets found.</ComboboxEmpty>
+          <ComboboxList>
+            {(market: (typeof markets)[number]) => (
+              <ComboboxItem key={market.value} value={market}>
+                {market.label}
+                <ComboboxItemIndicator />
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxPopup>
+      </ComboboxPositioner>
+    </ComboboxPortal>
+  </Combobox>
+</Field>;
+```
+
+Combobox is the filterable counterpart to Select: text entered in the visible input narrows
+a predefined collection, while `value` retains the accepted item. It is not intended for
+free-form search text; use Autocomplete when selecting a suggestion must not create
+persistent selection state.
+
+The generic root preserves single and multiple value inference. Multiple selection uses
+the explicit `ComboboxValue`, `ComboboxChips`, `ComboboxChip`, and
+`ComboboxChipRemove` parts; set `appearance="embedded"` on `ComboboxInput` when it lives
+inside the chips control. `ComboboxInput` otherwise shares V2 Input's `controlSize` API.
+`ComboboxTrigger` defaults to the icon-button presentation used beside an input and also
+supports `appearance="control"` for the input-inside-popup pattern. Keep `ComboboxStatus`
+and `ComboboxEmpty` mounted for reliable screen-reader announcements. Positioning,
+grouped/grid collections, controlled filtering, async and virtualized lists, `render`,
+refs, and state-based styling remain available through the underlying Base UI parts.
 
 ## Button
 

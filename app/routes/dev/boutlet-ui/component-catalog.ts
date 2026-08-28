@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { AccordionStory } from './stories/accordion.story';
 import { AutocompleteStory } from './stories/autocomplete.story';
 import { ButtonStory } from './stories/button.story';
+import { ComboboxStory } from './stories/combobox.story';
 import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
 import { InputStory } from './stories/input.story';
@@ -46,6 +47,13 @@ export const componentCatalog = [
         label: 'Button',
         description: 'An action primitive with Boutlet appearance and tone variants.',
         Story: ButtonStory,
+      },
+      {
+        id: 'combobox',
+        label: 'Combobox',
+        description:
+          'A filterable single or multiple selection control with persistent values.',
+        Story: ComboboxStory,
       },
       {
         id: 'field',

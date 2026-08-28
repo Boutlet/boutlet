@@ -1,4 +1,5 @@
 import { SearchIcon } from 'lucide-react';
+import { useState } from 'react';
 
 import {
   Autocomplete,
@@ -13,6 +14,7 @@ import {
   AutocompletePortal,
   AutocompletePositioner,
   AutocompleteTrigger,
+  AutocompleteValue,
 } from '~/components-v2/ui/primitives/autocomplete';
 import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
 
@@ -27,14 +29,18 @@ const componentOptions: ComponentOption[] = [
   { name: 'Accordion', category: 'Disclosure' },
   { name: 'Autocomplete', category: 'Input' },
   { name: 'Button', category: 'Action' },
+  { name: 'Combobox', category: 'Input' },
   { name: 'Field', category: 'Form' },
   { name: 'Fieldset', category: 'Form' },
   { name: 'Input', category: 'Input' },
+  { name: 'Number Field', category: 'Input' },
   { name: 'Select', category: 'Input' },
   { name: 'Separator', category: 'Layout' },
 ];
 
 export function AutocompleteStory() {
+  const [query, setQuery] = useState('');
+
   return (
     <StorySection
       title="Suggestions"
@@ -46,8 +52,10 @@ export function AutocompleteStory() {
 
           <Autocomplete
             items={componentOptions}
+            value={query}
             itemToStringValue={(item) => item.name}
             openOnInputClick
+            onValueChange={setQuery}
           >
             <AutocompleteInputGroup>
               <SearchIcon
@@ -79,12 +87,16 @@ export function AutocompleteStory() {
                 </AutocompletePopup>
               </AutocompletePositioner>
             </AutocompletePortal>
-          </Autocomplete>
 
-          <FieldDescription>
-            Suggestions help complete the text; they do not create persistent selection
-            state.
-          </FieldDescription>
+            <AutocompleteValue>
+              {(value) => (
+                <FieldDescription>
+                  Free-form value: {value || 'empty'} · Suggestions do not create
+                  selection state.
+                </FieldDescription>
+              )}
+            </AutocompleteValue>
+          </Autocomplete>
         </Field>
       </PreviewCanvas>
     </StorySection>
