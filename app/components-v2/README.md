@@ -290,6 +290,37 @@ rendering it through `Fieldset` supplies the form name, accessible legend, descr
 validation state, and form-library integration. Without `Field`, give the individual
 checkboxes a shared `name` for native form submission.
 
+## Collapsible
+
+```tsx
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '~/components-v2/ui/primitives/collapsible';
+
+<Collapsible defaultOpen>
+  <CollapsibleTrigger>Portfolio risk details</CollapsibleTrigger>
+  <CollapsiblePanel>
+    <CollapsibleContent>
+      Volatility increased while the portfolio became more concentrated.
+    </CollapsibleContent>
+  </CollapsiblePanel>
+</Collapsible>;
+```
+
+Collapsible represents one independent disclosure; use Accordion when several related
+sections need shared keyboard navigation or coordinated open state. Root preserves
+controlled and uncontrolled state, `disabled`, cancellable `onOpenChange` event details,
+`render`, refs, and state-based styling. Panel preserves `keepMounted`,
+`hiddenUntilFound`, the measured `--collapsible-panel-height` and
+`--collapsible-panel-width` variables, and transition state attributes.
+
+`CollapsibleTrigger` includes a decorative indicator by default. Pass `indicator={null}`
+to hide it or provide another node to replace it. `CollapsibleContent` is a BUI layout
+helper for the panel's border, spacing, and typography; it is not required by Base UI.
+
 ## Accordion
 
 ```tsx

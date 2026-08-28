@@ -6,6 +6,7 @@ import { AvatarStory } from './stories/avatar.story';
 import { ButtonStory } from './stories/button.story';
 import { CheckboxStory } from './stories/checkbox.story';
 import { CheckboxGroupStory } from './stories/checkbox-group.story';
+import { CollapsibleStory } from './stories/collapsible.story';
 import { ComboboxStory } from './stories/combobox.story';
 import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
@@ -74,6 +75,12 @@ export const componentCatalog = [
         description:
           'A shared string-array selection model with optional parent checkbox behavior.',
         Story: CheckboxGroupStory,
+      },
+      {
+        id: 'collapsible',
+        label: 'Collapsible',
+        description: 'A single disclosure panel controlled by an accessible trigger.',
+        Story: CollapsibleStory,
       },
       {
         id: 'combobox',
