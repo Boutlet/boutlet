@@ -10,6 +10,7 @@ import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
 import { InputStory } from './stories/input.story';
 import { NumberFieldStory } from './stories/number-field.story';
+import { RadioStory } from './stories/radio.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
 import { SliderStory } from './stories/slider.story';
@@ -97,6 +98,12 @@ export const componentCatalog = [
         label: 'Number Field',
         description: 'A formatted numeric input with stepping and pointer scrubbing.',
         Story: NumberFieldStory,
+      },
+      {
+        id: 'radio',
+        label: 'Radio',
+        description: 'A single-choice group with native form and keyboard behavior.',
+        Story: RadioStory,
       },
       {
         id: 'select',

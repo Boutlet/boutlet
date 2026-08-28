@@ -401,6 +401,45 @@ This is not a prop-compatible replacement for the legacy `NumberInput` based on
 precision. Product-specific arbitrary prefixes, suffixes, or numeric-string behavior
 should be handled by an explicit higher-level pattern rather than added to this primitive.
 
+## Radio
+
+```tsx
+import { Field, FieldItem, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { Fieldset, FieldsetLegend } from '~/components-v2/ui/primitives/fieldset';
+import { Radio, RadioGroup } from '~/components-v2/ui/primitives/radio';
+
+<Field name="delivery">
+  <Fieldset render={<RadioGroup defaultValue="daily" />}>
+    <FieldsetLegend>Alert delivery</FieldsetLegend>
+
+    <FieldItem>
+      <FieldLabel className="flex items-center gap-2.5">
+        <Radio value="instant" />
+        Instant
+      </FieldLabel>
+    </FieldItem>
+    <FieldItem>
+      <FieldLabel className="flex items-center gap-2.5">
+        <Radio value="daily" />
+        Daily digest
+      </FieldLabel>
+    </FieldItem>
+  </Fieldset>
+</Field>;
+```
+
+Radio is always used inside `RadioGroup`. The generic group owns one controlled or
+uncontrolled value and preserves Base UI's roving keyboard focus, hidden native inputs,
+form name, `required`, `readOnly`, `disabled`, and change event details. Compose it through
+V2 `Field` and `Fieldset` for accessible group labeling, descriptions, validation, and
+form-library integration.
+
+`Radio` supplies a state-aware `RadioIndicator` by default; custom children replace it and
+`null` hides it. BUI adds `size="sm" | "md" | "lg"` and
+`tone="brand" | "neutral" | "danger"`. Base UI's generic `value`, `nativeButton`,
+`inputRef`, `render`, refs, and state-based styling remain available. Use `nativeButton`
+with `render={<button />}` for sibling labels using `htmlFor`.
+
 ## Field
 
 ```tsx
