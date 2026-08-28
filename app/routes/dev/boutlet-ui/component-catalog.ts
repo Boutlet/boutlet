@@ -12,6 +12,7 @@ import { InputStory } from './stories/input.story';
 import { NumberFieldStory } from './stories/number-field.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
+import { SliderStory } from './stories/slider.story';
 
 export type ComponentStoryDefinition = {
   id: string;
@@ -107,6 +108,12 @@ export const componentCatalog = [
         label: 'Separator',
         description: 'A semantic divider for horizontal and vertical content groups.',
         Story: SeparatorStory,
+      },
+      {
+        id: 'slider',
+        label: 'Slider',
+        description: 'A single or multi-thumb range input with precise keyboard control.',
+        Story: SliderStory,
       },
     ],
   },

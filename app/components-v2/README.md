@@ -527,6 +527,53 @@ The default orientation is `horizontal`. Base UI supplies the separator semantic
 APIs. A vertical separator stretches across the cross-axis of its flex or grid container;
 set an explicit height with `className` when it is used in another layout context.
 
+## Slider
+
+```tsx
+import {
+  Slider,
+  SliderControl,
+  SliderIndicator,
+  SliderLabel,
+  SliderThumb,
+  SliderTrack,
+  SliderValue,
+} from '~/components-v2/ui/primitives/slider';
+
+<Slider name="volume" defaultValue={40} tone="brand" size="md">
+  <SliderLabel>Volume</SliderLabel>
+  <SliderValue />
+  <SliderControl>
+    <SliderTrack>
+      <SliderIndicator />
+      <SliderThumb />
+    </SliderTrack>
+  </SliderControl>
+</Slider>;
+```
+
+`Slider` preserves Base UI's scalar and array value inference, nested native range input,
+form integration, locale/number formatting, vertical orientation, thumb alignment,
+collision behavior, `onValueChange`, and `onValueCommitted` APIs. Its BUI-only variants
+are `size="sm" | "md" | "lg"` and `tone="brand" | "neutral" | "danger"`.
+
+Range sliders use one explicit thumb per value. Give every thumb its matching numeric
+`index` for stable server rendering and a distinct `aria-label` when the shared label does
+not distinguish the minimum and maximum controls:
+
+```tsx
+<Slider defaultValue={[20, 80]} thumbAlignment="edge">
+  <SliderLabel>Price range</SliderLabel>
+  <SliderControl>
+    <SliderTrack>
+      <SliderIndicator />
+      <SliderThumb index={0} aria-label="Minimum price" />
+      <SliderThumb index={1} aria-label="Maximum price" />
+    </SliderTrack>
+  </SliderControl>
+</Slider>
+```
+
 ## Development workshop
 
 Run the development server and open `/__bui`. The workshop route only exists when
