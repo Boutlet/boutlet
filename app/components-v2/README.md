@@ -383,6 +383,40 @@ payloads, `triggerId`, controlled state, root actions, hover opening, modal beha
 Use `MenuViewport` only when one root changes content between multiple triggers and that
 content should animate.
 
+## Meter
+
+```tsx
+import {
+  Meter,
+  MeterIndicator,
+  MeterLabel,
+  MeterTrack,
+  MeterValue,
+} from '~/components-v2/ui/primitives/meter';
+
+<Meter value={0.64} min={0} max={1} format={{ style: 'percent' }} tone="brand" size="md">
+  <MeterLabel>Portfolio diversification</MeterLabel>
+  <MeterValue />
+  <MeterTrack>
+    <MeterIndicator />
+  </MeterTrack>
+</Meter>;
+```
+
+Meter is a read-only measurement within a known range, such as storage usage, a score, or
+risk exposure. It is not an input like Slider and should not represent task completion;
+use Progress for an operation that is advancing toward completion.
+
+The explicit Root, Label, Value, Track, and Indicator anatomy preserves Base UI's refs,
+`render`, state-based `className` and `style`, `min`, `max`, `locale`, `format`,
+`aria-valuetext`, and `getAriaValueText` APIs. `MeterValue` can use the root formatter or
+accept a render function for visible text such as `42 / 100`. Keep an accessible
+`MeterLabel`, or provide `aria-label` on Meter when no visible label is appropriate.
+
+BUI adds `size="sm" | "md" | "lg"` and
+`tone="brand" | "neutral" | "danger"`. Tone is intentionally independent of the numeric
+value: product logic decides whether a measurement is neutral, emphasized, or dangerous.
+
 ## Accordion
 
 ```tsx

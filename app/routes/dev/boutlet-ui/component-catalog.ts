@@ -13,6 +13,7 @@ import { FieldsetStory } from './stories/fieldset.story';
 import { FormStory } from './stories/form.story';
 import { InputStory } from './stories/input.story';
 import { MenuStory } from './stories/menu.story';
+import { MeterStory } from './stories/meter.story';
 import { NumberFieldStory } from './stories/number-field.story';
 import { RadioStory } from './stories/radio.story';
 import { SelectStory } from './stories/select.story';
@@ -123,6 +124,12 @@ export const componentCatalog = [
         description:
           'An action menu with choices, nested popups, and typed detached triggers.',
         Story: MenuStory,
+      },
+      {
+        id: 'meter',
+        label: 'Meter',
+        description: 'A read-only measurement displayed within a known numeric range.',
+        Story: MeterStory,
       },
       {
         id: 'number-field',
