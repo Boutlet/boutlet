@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import { AccordionStory } from './stories/accordion.story';
 import { AutocompleteStory } from './stories/autocomplete.story';
+import { AvatarStory } from './stories/avatar.story';
 import { ButtonStory } from './stories/button.story';
 import { CheckboxStory } from './stories/checkbox.story';
 import { CheckboxGroupStory } from './stories/checkbox-group.story';
@@ -47,6 +48,13 @@ export const componentCatalog = [
         description:
           'A free-form text input that offers filtered suggestions as you type.',
         Story: AutocompleteStory,
+      },
+      {
+        id: 'avatar',
+        label: 'Avatar',
+        description:
+          'An image, initials, or BlurHash fallback with a shared loading lifecycle.',
+        Story: AvatarStory,
       },
       {
         id: 'button',

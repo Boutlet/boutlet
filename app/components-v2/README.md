@@ -37,6 +37,53 @@ The `brand`, `neutral`, and `danger` families share these roles: base, `hover`, 
 strong base color; `text` is colored content placed on transparent or soft backgrounds.
 Component-only aliases such as `--button-*` stay private to that primitive.
 
+## Avatar
+
+```tsx
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '~/components-v2/ui/primitives/avatar';
+
+<Avatar size="md">
+  <AvatarImage
+    src={user.avatarUrl}
+    alt={`${user.handle}'s profile`}
+    width={80}
+    height={80}
+  />
+  <AvatarFallback delay={200}>{user.initials}</AvatarFallback>
+</Avatar>;
+```
+
+Avatar preserves Base UI's explicit Root/Image/Fallback anatomy. `AvatarImage` is mounted
+when the image has loaded and uses the Base UI transition attributes for a short fade and
+scale entrance. `AvatarFallback` is shown while the source is idle, loading, or has failed;
+use `delay` when a cached image should not briefly flash its fallback. Root, Image, and
+Fallback all preserve refs, `render`, state-based `className` and `style`, while
+`onLoadingStatusChange` exposes `idle | loading | loaded | error`.
+
+The public size scale is `2xs`, `xs`, `sm`, `md`, `lg`, `xl`, and `2xl`, matching the
+existing Boutlet avatar density. Images still need an appropriate `alt`: use descriptive
+text when the avatar carries meaning, or `alt=""` when adjacent text already identifies
+the person.
+
+Boutlet's existing BlurHash placeholder remains available as an optional fallback part:
+
+```tsx
+<Avatar role="img" aria-label={user.handle}>
+  <AvatarImage src={user.avatarUrl} alt="" />
+  <AvatarFallback>
+    <AvatarBlurhash hash={user.avatarBlurhash} />
+  </AvatarFallback>
+</Avatar>
+```
+
+`AvatarBlurhash` is always hidden from assistive technologies because it is visual-only.
+When no readable fallback or adjacent name exists, combine `role="img"` and `aria-label`
+on Avatar while keeping the image's `alt` empty.
+
 ## Autocomplete
 
 ```tsx
