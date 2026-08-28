@@ -8,6 +8,7 @@ import { CheckboxGroupStory } from './stories/checkbox-group.story';
 import { ComboboxStory } from './stories/combobox.story';
 import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
+import { FormStory } from './stories/form.story';
 import { InputStory } from './stories/input.story';
 import { NumberFieldStory } from './stories/number-field.story';
 import { RadioStory } from './stories/radio.story';
@@ -86,6 +87,13 @@ export const componentCatalog = [
         description:
           'A native group of related controls with a shared accessible legend.',
         Story: FieldsetStory,
+      },
+      {
+        id: 'form',
+        label: 'Form',
+        description:
+          'A native form with consolidated validation, submission, and server errors.',
+        Story: FormStory,
       },
       {
         id: 'input',

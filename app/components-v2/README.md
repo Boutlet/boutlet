@@ -543,6 +543,131 @@ disables all nested native controls and propagates Base UI's `data-disabled` sta
 `Field` parts. Both parts preserve Base UI's `render`, ref, state-based `className`, and
 state-based `style` APIs.
 
+## Form
+
+```tsx
+import { Button } from '~/components-v2/ui/primitives/button';
+import {
+  Field,
+  FieldControl,
+  FieldError,
+  FieldLabel,
+} from '~/components-v2/ui/primitives/field';
+import { Form, type FormProps } from '~/components-v2/ui/primitives/form';
+
+type AccountValues = {
+  email: string;
+  username: string;
+};
+
+const [errors, setErrors] = useState<FormProps<AccountValues>['errors']>({});
+
+<Form<AccountValues>
+  errors={errors}
+  validationMode="onBlur"
+  onFormSubmit={async (values) => {
+    const result = await createAccount(values);
+    setErrors(result.errors);
+  }}
+  className="grid gap-4"
+>
+  <Field name="email">
+    <FieldLabel>Email</FieldLabel>
+    <FieldControl type="email" required />
+    <FieldError />
+  </Field>
+
+  <Field name="username">
+    <FieldLabel>Username</FieldLabel>
+    <FieldControl required minLength={3} />
+    <FieldError />
+  </Field>
+
+  <Button type="submit">Create account</Button>
+</Form>;
+```
+
+Form renders Base UI's native `<form>` and intentionally adds no opinionated field layout;
+compose spacing with `className`. It preserves `validationMode`, field-name-keyed `errors`,
+typed `onFormSubmit`, native `onSubmit` and `action`, `actionsRef.validate`, `render`, ref,
+and state-based `className` and `style`. `onFormSubmit` prevents native navigation and
+returns the values registered by nested Base UI Fields. Use native `onSubmit` when the
+consumer needs `FormData`, a framework form action, or an external form library.
+
+Choose one validation owner for a form. Combining Base UI custom validation and an
+external library's validation for the same field can produce competing error and focus
+state.
+
+### React Hook Form
+
+React Hook Form can use BUI `Form` directly. Connect `handleSubmit` to native `onSubmit`,
+then forward the complete Controller contract so React Hook Form remains the source of
+truth. The control ref is required for focusing the first invalid field.
+
+```tsx
+const { control, handleSubmit } = useForm<AccountValues>({
+  defaultValues: { email: '', username: '' },
+});
+
+<Form onSubmit={handleSubmit(saveAccount)}>
+  <Controller
+    name="email"
+    control={control}
+    rules={{ required: 'Email is required.' }}
+    render={({
+      field: { name, ref, value, onBlur, onChange },
+      fieldState: { invalid, isDirty, isTouched, error },
+    }) => (
+      <Field name={name} invalid={invalid} dirty={isDirty} touched={isTouched}>
+        <FieldLabel>Email</FieldLabel>
+        <FieldControl ref={ref} value={value} onBlur={onBlur} onValueChange={onChange} />
+        <FieldError match={invalid}>{error?.message}</FieldError>
+      </Field>
+    )}
+  />
+</Form>;
+```
+
+### TanStack Form
+
+The Base UI handbook recommends a native `<form>` for TanStack Form because TanStack owns
+submission and validation orchestration. BUI Field and control primitives remain fully
+usable inside it; do not add the Base UI `errors`, `onFormSubmit`, or `validationMode`
+pipeline around the same fields.
+
+```tsx
+<form
+  className="w-full min-w-0"
+  onSubmit={(event) => {
+    event.preventDefault();
+    form.handleSubmit();
+  }}
+>
+  <form.Field name="email">
+    {(field) => (
+      <Field
+        name={field.name}
+        invalid={!field.state.meta.isValid}
+        dirty={field.state.meta.isDirty}
+        touched={field.state.meta.isTouched}
+      >
+        <FieldLabel>Email</FieldLabel>
+        <FieldControl
+          value={field.state.value}
+          onBlur={field.handleBlur}
+          onValueChange={field.handleChange}
+        />
+        <FieldError match={!field.state.meta.isValid}>
+          {field.state.meta.errors.join(', ')}
+        </FieldError>
+      </Field>
+    )}
+  </form.Field>
+
+  <Button type="submit">Save</Button>
+</form>
+```
+
 ## Separator
 
 ```tsx
