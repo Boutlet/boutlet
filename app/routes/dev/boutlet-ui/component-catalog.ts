@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { AccordionStory } from './stories/accordion.story';
 import { ButtonStory } from './stories/button.story';
 import { FieldStory } from './stories/field.story';
+import { FieldsetStory } from './stories/fieldset.story';
 import { InputStory } from './stories/input.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
@@ -43,6 +44,13 @@ export const componentCatalog = [
         description:
           'Accessible labeling, description, and validation for form controls.',
         Story: FieldStory,
+      },
+      {
+        id: 'fieldset',
+        label: 'Fieldset',
+        description:
+          'A native group of related controls with a shared accessible legend.',
+        Story: FieldsetStory,
       },
       {
         id: 'input',

@@ -238,6 +238,34 @@ TanStack Form also owns validation state. A Base UI `Form` wrapper is not requir
 </form.Field>
 ```
 
+## Fieldset
+
+```tsx
+import { Field, FieldControl, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { Fieldset, FieldsetLegend } from '~/components-v2/ui/primitives/fieldset';
+
+<Fieldset>
+  <FieldsetLegend>Billing details</FieldsetLegend>
+
+  <Field name="company">
+    <FieldLabel>Company</FieldLabel>
+    <FieldControl placeholder="Enter company name" />
+  </Field>
+
+  <Field name="taxId">
+    <FieldLabel>Tax ID</FieldLabel>
+    <FieldControl placeholder="Enter fiscal number" />
+  </Field>
+</Fieldset>;
+```
+
+`Fieldset` renders a native `<fieldset>` and resets its browser-default border, padding,
+and intrinsic minimum width. `FieldsetLegend` renders a stylable `<div>` whose generated
+ID is connected to the root through `aria-labelledby`. Setting `disabled` on `Fieldset`
+disables all nested native controls and propagates Base UI's `data-disabled` state to V2
+`Field` parts. Both parts preserve Base UI's `render`, ref, state-based `className`, and
+state-based `style` APIs.
+
 ## Separator
 
 ```tsx
