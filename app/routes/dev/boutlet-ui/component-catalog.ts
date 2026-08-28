@@ -13,6 +13,7 @@ import { NumberFieldStory } from './stories/number-field.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
 import { SliderStory } from './stories/slider.story';
+import { SwitchStory } from './stories/switch.story';
 
 export type ComponentStoryDefinition = {
   id: string;
@@ -114,6 +115,12 @@ export const componentCatalog = [
         label: 'Slider',
         description: 'A single or multi-thumb range input with precise keyboard control.',
         Story: SliderStory,
+      },
+      {
+        id: 'switch',
+        label: 'Switch',
+        description: 'An immediate on/off setting control backed by a native form input.',
+        Story: SwitchStory,
       },
     ],
   },

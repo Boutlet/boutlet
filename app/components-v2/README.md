@@ -574,6 +574,32 @@ not distinguish the minimum and maximum controls:
 </Slider>
 ```
 
+## Switch
+
+```tsx
+import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { Switch } from '~/components-v2/ui/primitives/switch';
+
+<Field name="live-prices">
+  <FieldLabel className="flex items-center justify-between gap-4">
+    Live price updates
+    <Switch defaultChecked />
+  </FieldLabel>
+  <FieldDescription>Refresh prices as new trades arrive.</FieldDescription>
+</Field>;
+```
+
+Use Switch for an on/off setting that takes effect immediately; use Checkbox when the
+value is one selection within a form or group. `Switch` renders Base UI's
+wrapping-label-friendly `<span>` control and adjacent hidden native input, and supplies a
+`SwitchThumb` by default. Pass custom children to replace it or `null` to hide it.
+
+`checked`, `defaultChecked`, `onCheckedChange`, `readOnly`, `required`, `inputRef`, form
+values, `render`, refs, and state-based styling remain available. BUI adds
+`size="sm" | "md" | "lg"` and `tone="brand" | "neutral" | "danger"`. For sibling labels
+using `htmlFor`, use Base UI's `nativeButton` with `render={<button />}` rather than the
+default span.
+
 ## Development workshop
 
 Run the development server and open `/__bui`. The workshop route only exists when
