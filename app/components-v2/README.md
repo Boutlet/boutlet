@@ -140,3 +140,26 @@ without a V2 composition hiding them. `SelectTrigger` provides a default chevron
 `icon={null}` to remove it. Keep `SelectItemText` and `SelectItemIndicator` explicit so an
 item can contain richer content without changing its accessible text. For large,
 filterable datasets, use a Combobox rather than Select.
+
+## Separator
+
+```tsx
+import { Separator } from '~/components-v2/ui/primitives/separator';
+
+<section>
+  <p>Overview</p>
+  <Separator className="my-4" />
+  <p>Details</p>
+</section>;
+
+<nav className="flex h-5 items-center gap-3">
+  <a href="/about">About</a>
+  <Separator orientation="vertical" />
+  <a href="/support">Support</a>
+</nav>;
+```
+
+The default orientation is `horizontal`. Base UI supplies the separator semantics,
+`aria-orientation`, `data-orientation`, `render`, and state-based `className` and `style`
+APIs. A vertical separator stretches across the cross-axis of its flex or grid container;
+set an explicit height with `className` when it is used in another layout context.
