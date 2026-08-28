@@ -15,6 +15,7 @@ import { InputStory } from './stories/input.story';
 import { MenuStory } from './stories/menu.story';
 import { MeterStory } from './stories/meter.story';
 import { NumberFieldStory } from './stories/number-field.story';
+import { OTPFieldStory } from './stories/otp-field.story';
 import { RadioStory } from './stories/radio.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
@@ -136,6 +137,13 @@ export const componentCatalog = [
         label: 'Number Field',
         description: 'A formatted numeric input with stepping and pointer scrubbing.',
         Story: NumberFieldStory,
+      },
+      {
+        id: 'otp-field',
+        label: 'OTP Field',
+        description:
+          'A multi-slot verification code input with paste, validation, and form completion behavior.',
+        Story: OTPFieldStory,
       },
       {
         id: 'radio',

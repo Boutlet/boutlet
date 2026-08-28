@@ -417,6 +417,47 @@ BUI adds `size="sm" | "md" | "lg"` and
 `tone="brand" | "neutral" | "danger"`. Tone is intentionally independent of the numeric
 value: product logic decides whether a measurement is neutral, emphasized, or dangerous.
 
+## OTP Field
+
+```tsx
+import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { OTPField, OTPFieldInput } from '~/components-v2/ui/primitives/otp-field';
+
+<Field name="verificationCode">
+  <FieldLabel>Verification code</FieldLabel>
+  <OTPField length={6} required>
+    {Array.from({ length: 6 }, (_, index) => (
+      <OTPFieldInput
+        key={index}
+        aria-label={index === 0 ? undefined : `Digit ${index + 1} of 6`}
+      />
+    ))}
+  </OTPField>
+  <FieldDescription>Enter the code sent to your device.</FieldDescription>
+</Field>;
+```
+
+OTP Field owns one string value while rendering a real input for every character. Base UI
+coordinates typing, arrow and deletion keys, focus movement, native one-time-code
+autocomplete, autofill, paste distribution, hidden form validation, and form submission.
+Do not replace the inputs with visual-only spans or manage each slot as independent state.
+
+Every form control needs an accessible name. When using V2 Field, the first input receives
+the Field label association; provide a positional `aria-label` for every remaining slot.
+With a native label, pass an `id` to OTPField and match it with `htmlFor`. Use
+`aria-describedby` when supporting text lives outside Field.
+
+Root preserves controlled and uncontrolled values, `validationType`, `inputMode`,
+`normalizeValue`, `mask`, `autoSubmit`, `onValueChange`, `onValueInvalid`,
+`onValueComplete`, disabled/read-only/required state, refs, `render`, and state-based
+styling. `validationType` supports `numeric`, `alpha`, `alphanumeric`, and `none`; custom
+normalizers should be idempotent. `autoSubmit` submits the owning form only after all
+slots are complete.
+
+BUI adds `size="sm" | "md" | "lg"`. `OTPFieldGroup` is an optional visual layout helper,
+and `OTPFieldSeparator` preserves the accessible Base UI Separator for codes displayed as
+`123-456`. These parts do not split or alter the root value.
+
 ## Accordion
 
 ```tsx
