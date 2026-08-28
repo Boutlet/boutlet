@@ -5,8 +5,9 @@ export const avatarVariants = tv({
     root: [
       'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full align-middle',
       'border border-border bg-neutral-soft text-neutral-text',
-      'leading-none font-bold tracking-[-0.025em] select-none',
-      'shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_1px_2px_rgb(15_23_42/0.12)]',
+      'leading-none font-bold tracking-tight select-none',
+      '[&:has([data-slot=avatar-image])]:border-0',
+      '[&:has([data-slot=avatar-blurhash])]:border-0',
     ],
     image: [
       'size-full object-cover',

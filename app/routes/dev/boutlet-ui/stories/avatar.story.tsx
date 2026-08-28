@@ -52,7 +52,7 @@ export function AvatarStory() {
           <div className="mx-auto flex w-fit flex-col items-center gap-3">
             <Avatar size={size}>
               <AvatarImage
-                src="/android-chrome-512x512.png"
+                src="/boutlet.png"
                 alt="Boutlet application icon"
                 width={64}
                 height={64}
