@@ -12,6 +12,7 @@ import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
 import { FormStory } from './stories/form.story';
 import { InputStory } from './stories/input.story';
+import { MenuStory } from './stories/menu.story';
 import { NumberFieldStory } from './stories/number-field.story';
 import { RadioStory } from './stories/radio.story';
 import { SelectStory } from './stories/select.story';
@@ -115,6 +116,13 @@ export const componentCatalog = [
         label: 'Input',
         description: 'A native text control with Boutlet field states and sizing.',
         Story: InputStory,
+      },
+      {
+        id: 'menu',
+        label: 'Menu',
+        description:
+          'An action menu with choices, nested popups, and typed detached triggers.',
+        Story: MenuStory,
       },
       {
         id: 'number-field',

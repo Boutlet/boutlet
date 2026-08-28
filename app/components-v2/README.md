@@ -321,6 +321,68 @@ controlled and uncontrolled state, `disabled`, cancellable `onOpenChange` event 
 to hide it or provide another node to replace it. `CollapsibleContent` is a BUI layout
 helper for the panel's border, spacing, and typography; it is not required by Base UI.
 
+## Menu
+
+```tsx
+import {
+  Menu,
+  MenuArrow,
+  MenuItem,
+  MenuPopup,
+  MenuPortal,
+  MenuPositioner,
+  MenuSeparator,
+  MenuShortcut,
+  MenuTrigger,
+} from '~/components-v2/ui/primitives/menu';
+
+<Menu>
+  <MenuTrigger>Portfolio actions</MenuTrigger>
+  <MenuPortal>
+    <MenuPositioner align="start" sideOffset={10}>
+      <MenuPopup>
+        <MenuArrow />
+        <MenuItem>
+          Rename
+          <MenuShortcut>⌘R</MenuShortcut>
+        </MenuItem>
+        <MenuItem>Duplicate</MenuItem>
+        <MenuSeparator />
+        <MenuItem tone="danger">Delete</MenuItem>
+      </MenuPopup>
+    </MenuPositioner>
+  </MenuPortal>
+</Menu>;
+```
+
+Menu preserves Base UI's explicit Root, Trigger, Portal, Backdrop, Positioner, Popup,
+Arrow, Viewport, Group, Item, LinkItem, Separator, Submenu, Checkbox, and Radio anatomy.
+Use it for actions and settings; use `MenuLinkItem` when an item performs navigation. A
+regular item closes on click by default, while link, checkbox, and radio items retain Base
+UI's non-closing defaults. Set `closeOnClick` explicitly when the interaction needs the
+opposite behavior.
+
+`MenuTrigger` defaults to `appearance="control"` and supports `icon` and `unstyled`.
+The unstyled appearance is intended for Base UI's `render` composition with another BUI
+primitive:
+
+```tsx
+<MenuTrigger
+  appearance="unstyled"
+  render={<Button appearance="outline" tone="neutral" />}
+>
+  Actions
+</MenuTrigger>
+```
+
+Checkbox and radio indicators remain explicit children, but their indicator parts supply
+BUI's default check and dot. Submenu triggers supply a chevron that can be replaced with
+`icon` or hidden with `icon={null}`. `createMenuHandle<Payload>()`, generic root/trigger
+payloads, `triggerId`, controlled state, root actions, hover opening, modal behavior,
+`finalFocus`, positioning options, and state-based `className` all pass through unchanged.
+Use `MenuViewport` only when one root changes content between multiple triggers and that
+content should animate.
+
 ## Accordion
 
 ```tsx
