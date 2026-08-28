@@ -163,6 +163,81 @@ attribute. The wrapper preserves Base UI's controlled and uncontrolled values,
 `onValueChange`, `render`, ref, Field state attributes, and state-based `className` and
 `style` APIs.
 
+## Field
+
+```tsx
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '~/components-v2/ui/primitives/field';
+import { Input } from '~/components-v2/ui/primitives/input';
+
+<Field name="email" validationMode="onBlur">
+  <FieldLabel>Email</FieldLabel>
+  <Input type="email" required placeholder="you@example.com" />
+  <FieldDescription>Used for account notifications.</FieldDescription>
+  <FieldError match="valueMissing">Enter your email address.</FieldError>
+  <FieldError match="typeMismatch">Enter a valid email address.</FieldError>
+</Field>;
+```
+
+Any Base UI form control, including the V2 `Input` and `Select`, registers with `Field`
+automatically. `FieldControl` is the native input shortcut and uses the exact same
+`inputVariants` and `controlSize` API as `Input`. `FieldItem` supports individual checkbox
+or radio items, while `FieldValidity` exposes custom validity data through its render prop.
+
+### React Hook Form
+
+Keep React Hook Form as the source of truth and forward every controller binding. In
+particular, forwarding `ref` lets React Hook Form focus an invalid input.
+
+```tsx
+<Controller
+  name="email"
+  control={control}
+  rules={{ required: 'Email is required' }}
+  render={({
+    field: { name, ref, value, onBlur, onChange },
+    fieldState: { invalid, isTouched, isDirty, error },
+  }) => (
+    <Field name={name} invalid={invalid} touched={isTouched} dirty={isDirty}>
+      <FieldLabel>Email</FieldLabel>
+      <Input ref={ref} value={value} onBlur={onBlur} onValueChange={onChange} />
+      <FieldError match={!!error}>{error?.message}</FieldError>
+    </Field>
+  )}
+/>
+```
+
+### TanStack Form
+
+TanStack Form also owns validation state. A Base UI `Form` wrapper is not required.
+
+```tsx
+<form.Field name="email">
+  {(field) => (
+    <Field
+      name={field.name}
+      invalid={!field.state.meta.isValid}
+      touched={field.state.meta.isTouched}
+      dirty={field.state.meta.isDirty}
+    >
+      <FieldLabel>Email</FieldLabel>
+      <Input
+        value={field.state.value}
+        onBlur={field.handleBlur}
+        onValueChange={field.handleChange}
+      />
+      <FieldError match={!field.state.meta.isValid}>
+        {field.state.meta.errors.join(', ')}
+      </FieldError>
+    </Field>
+  )}
+</form.Field>
+```
+
 ## Separator
 
 ```tsx
