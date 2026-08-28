@@ -221,6 +221,53 @@ attribute. The wrapper preserves Base UI's controlled and uncontrolled values,
 `onValueChange`, `render`, ref, Field state attributes, and state-based `className` and
 `style` APIs.
 
+## Number Field
+
+```tsx
+import { Field, FieldLabel } from '~/components-v2/ui/primitives/field';
+import {
+  NumberField,
+  NumberFieldDecrement,
+  NumberFieldGroup,
+  NumberFieldIncrement,
+  NumberFieldInput,
+  NumberFieldScrubArea,
+  NumberFieldScrubAreaCursor,
+} from '~/components-v2/ui/primitives/number-field';
+
+<Field name="amount">
+  <NumberField
+    defaultValue={100}
+    min={0}
+    max={1000}
+    step={10}
+    format={{ style: 'currency', currency: 'USD' }}
+  >
+    <NumberFieldScrubArea>
+      <FieldLabel>Amount</FieldLabel>
+      <NumberFieldScrubAreaCursor />
+    </NumberFieldScrubArea>
+
+    <NumberFieldGroup>
+      <NumberFieldDecrement />
+      <NumberFieldInput />
+      <NumberFieldIncrement />
+    </NumberFieldGroup>
+  </NumberField>
+</Field>;
+```
+
+`NumberFieldInput` shares `inputVariants` and `controlSize` with V2 Input. Root owns the
+raw `number | null` value and supports locale-aware `Intl.NumberFormatOptions`, min/max,
+small/default/large steps, wheel scrubbing, pointer scrubbing, controlled state, and
+separate `onValueChange` and `onValueCommitted` events. All rendered parts preserve Base
+UI's refs, `render`, and state-based styling APIs and integrate with V2 Field state.
+
+This is not a prop-compatible replacement for the legacy `NumberInput` based on
+`react-number-format`. Prefer `format` for currency, percent, units, grouping, and decimal
+precision. Product-specific arbitrary prefixes, suffixes, or numeric-string behavior
+should be handled by an explicit higher-level pattern rather than added to this primitive.
+
 ## Field
 
 ```tsx
