@@ -1139,6 +1139,51 @@ prop overrides the inherited value. `attached={true}` renders a compact segmente
 while `attached={false}` leaves spacing between independent controls. The group does not add a
 separate item abstraction, so standalone and grouped controls use the same Toggle API.
 
+## Tooltip
+
+```tsx
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipPopup,
+  TooltipPortal,
+  TooltipPositioner,
+  TooltipProvider,
+  TooltipTrigger,
+} from '~/components-v2/ui/primitives/tooltip';
+
+<TooltipProvider>
+  <Tooltip>
+    <TooltipTrigger aria-label="Copy address">Copy</TooltipTrigger>
+    <TooltipPortal>
+      <TooltipPositioner>
+        <TooltipPopup>
+          <TooltipArrow />
+          Copy address
+        </TooltipPopup>
+      </TooltipPositioner>
+    </TooltipPortal>
+  </Tooltip>
+</TooltipProvider>;
+```
+
+Tooltip preserves Base UI's controlled and uncontrolled open state, cancellable change
+details, shared Provider delays, hoverable popup option, cursor tracking, imperative actions,
+collision-aware positioning, custom anchors, portals, refs, `render`, and state-based styling.
+`createTooltipHandle<Payload>()` connects detached or multiple triggers to one root while
+keeping payloads typed. `TooltipViewport` enables direction-aware transitions when that shared
+popup changes content.
+
+BUI adds `appearance="solid" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
+`size="sm" | "md"` to `TooltipPopup`; positioning and trigger composition remain independent.
+When animating content between multiple triggers, set the Positioner's width and height from
+`--positioner-width` and `--positioner-height` as shown in the BUI workshop.
+
+Tooltips are supplementary visual labels, not accessible names or containers for essential
+information. Give every trigger an `aria-label` matching the tooltip text. Use inline
+description text or a Popover when touch and screen-reader users must be able to discover the
+content.
+
 ## Development workshop
 
 Run the development server and open `/__bui`. The workshop route only exists when
