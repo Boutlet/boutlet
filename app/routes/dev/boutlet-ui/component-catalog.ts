@@ -18,6 +18,7 @@ import { NumberFieldStory } from './stories/number-field.story';
 import { OTPFieldStory } from './stories/otp-field.story';
 import { ProgressStory } from './stories/progress.story';
 import { RadioStory } from './stories/radio.story';
+import { ScrollAreaStory } from './stories/scroll-area.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
 import { SliderStory } from './stories/slider.story';
@@ -158,6 +159,13 @@ export const componentCatalog = [
         label: 'Radio',
         description: 'A single-choice group with native form and keyboard behavior.',
         Story: RadioStory,
+      },
+      {
+        id: 'scroll-area',
+        label: 'Scroll Area',
+        description:
+          'A native scroll container with custom overlay scrollbars and overflow-aware edge fades.',
+        Story: ScrollAreaStory,
       },
       {
         id: 'select',

@@ -919,6 +919,45 @@ pipeline around the same fields.
 </form>
 ```
 
+## Scroll Area
+
+```tsx
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from '~/components-v2/ui/primitives/scroll-area';
+
+<ScrollArea className="h-64 w-80" size="md" tone="neutral">
+  <ScrollAreaViewport fade="vertical">
+    <ScrollAreaContent>{/* scrollable content */}</ScrollAreaContent>
+  </ScrollAreaViewport>
+  <ScrollAreaScrollbar>
+    <ScrollAreaThumb />
+  </ScrollAreaScrollbar>
+</ScrollArea>;
+```
+
+Scroll Area keeps the viewport as a native browser scroll container while replacing only the
+visual scrollbar. Keyboard scrolling, touch momentum, wheel chaining at an edge, programmatic
+scrolling, RTL offsets, focusability, and browser accessibility behavior remain managed by Base
+UI. `ScrollAreaContent` also observes size changes so thumb geometry stays synchronized with
+dynamic content.
+
+All six Base UI parts remain explicit. Add a second `ScrollAreaScrollbar` with
+`orientation="horizontal"` for horizontal overflow, and include `ScrollAreaCorner` when both
+axes are present. Root preserves `overflowEdgeThreshold`, refs, `render`, state-based
+`className` and `style`, overflow data attributes, and corner CSS variables. Scrollbar preserves
+`keepMounted`; Viewport exposes the overflow-distance CSS variables used by edge fades.
+
+BUI adds `size="sm" | "md" | "lg"` and `tone="neutral" | "brand"` to Root. Scrollbar adds
+`visibility="auto" | "scroll" | "always"`; `auto` appears while the area is hovered or its
+axis is scrolling. Viewport adds `fade="none" | "vertical" | "horizontal"`, driven by Base
+UI's live overflow distances. Horizontal fade follows logical start/end edges in both LTR and
+RTL. Class names can still override every default independently.
+
 ## Separator
 
 ```tsx
