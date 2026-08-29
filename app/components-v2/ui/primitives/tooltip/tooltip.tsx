@@ -119,12 +119,12 @@ export function TooltipArrow({ children, className, ...props }: TooltipArrowProp
         <svg
           data-slot="tooltip-arrow-shape"
           aria-hidden="true"
-          width="16"
-          height="8"
-          viewBox="0 0 16 8"
+          width="12"
+          height="6"
+          viewBox="0 0 12 6"
           fill="currentColor"
         >
-          <path d="M0 8 6.6 1.4a2 2 0 0 1 2.8 0L16 8Z" />
+          <path d="M0 6 4.95 1.05a1.5 1.5 0 0 1 2.1 0L12 6Z" />
         </svg>
       ) : (
         children
