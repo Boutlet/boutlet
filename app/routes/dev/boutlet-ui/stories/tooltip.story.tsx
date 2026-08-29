@@ -6,6 +6,7 @@ import {
   createTooltipHandle,
   Tooltip,
   TooltipArrow,
+  TooltipContent,
   TooltipPopup,
   type TooltipPopupProps,
   TooltipPortal,
@@ -126,14 +127,9 @@ export function TooltipStory() {
               >
                 <CopyIcon aria-hidden="true" />
               </TooltipTrigger>
-              <TooltipPortal>
-                <TooltipPositioner side={side}>
-                  <TooltipPopup appearance={appearance} size={size} tone={tone}>
-                    <TooltipArrow />
-                    Copy wallet address
-                  </TooltipPopup>
-                </TooltipPositioner>
-              </TooltipPortal>
+              <TooltipContent appearance={appearance} side={side} size={size} tone={tone}>
+                Copy wallet address
+              </TooltipContent>
             </Tooltip>
 
             <span className="text-xs font-semibold text-muted-foreground">{status}</span>
@@ -161,14 +157,7 @@ export function TooltipStory() {
               >
                 <BellIcon aria-hidden="true" />
               </TooltipTrigger>
-              <TooltipPortal>
-                <TooltipPositioner>
-                  <TooltipPopup>
-                    <TooltipArrow />
-                    Price alerts
-                  </TooltipPopup>
-                </TooltipPositioner>
-              </TooltipPortal>
+              <TooltipContent>Price alerts</TooltipContent>
             </Tooltip>
 
             <Tooltip>
@@ -185,14 +174,9 @@ export function TooltipStory() {
               >
                 <InfoIcon aria-hidden="true" />
               </TooltipTrigger>
-              <TooltipPortal>
-                <TooltipPositioner>
-                  <TooltipPopup appearance="soft" tone="brand">
-                    <TooltipArrow />
-                    Market details
-                  </TooltipPopup>
-                </TooltipPositioner>
-              </TooltipPortal>
+              <TooltipContent appearance="soft" tone="brand">
+                Market details
+              </TooltipContent>
             </Tooltip>
 
             <Tooltip>
@@ -209,14 +193,7 @@ export function TooltipStory() {
               >
                 <Trash2Icon aria-hidden="true" />
               </TooltipTrigger>
-              <TooltipPortal>
-                <TooltipPositioner>
-                  <TooltipPopup tone="danger">
-                    <TooltipArrow />
-                    Remove from watchlist
-                  </TooltipPopup>
-                </TooltipPositioner>
-              </TooltipPortal>
+              <TooltipContent tone="danger">Remove from watchlist</TooltipContent>
             </Tooltip>
           </div>
         </PreviewCanvas>

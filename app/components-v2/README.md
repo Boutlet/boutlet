@@ -1144,10 +1144,7 @@ separate item abstraction, so standalone and grouped controls use the same Toggl
 ```tsx
 import {
   Tooltip,
-  TooltipArrow,
-  TooltipPopup,
-  TooltipPortal,
-  TooltipPositioner,
+  TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from '~/components-v2/ui/primitives/tooltip';
@@ -1155,14 +1152,7 @@ import {
 <TooltipProvider>
   <Tooltip>
     <TooltipTrigger aria-label="Copy address">Copy</TooltipTrigger>
-    <TooltipPortal>
-      <TooltipPositioner>
-        <TooltipPopup>
-          <TooltipArrow />
-          Copy address
-        </TooltipPopup>
-      </TooltipPositioner>
-    </TooltipPortal>
+    <TooltipContent side="top">Copy address</TooltipContent>
   </Tooltip>
 </TooltipProvider>;
 ```
@@ -1176,6 +1166,10 @@ popup changes content.
 
 BUI adds `appearance="solid" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
 `size="sm" | "md"` to `TooltipPopup`; positioning and trigger composition remain independent.
+`TooltipContent` combines Portal, Positioner, Popup, and the correctly positioned default Arrow
+for common cases. It accepts `side`, `align`, their offsets, `container`, custom `arrow`, and
+advanced `portalProps` or `positionerProps`; use the explicit parts when arranging custom popup
+content or `TooltipViewport`.
 When animating content between multiple triggers, set the Positioner's width and height from
 `--positioner-width` and `--positioner-height` as shown in the BUI workshop.
 

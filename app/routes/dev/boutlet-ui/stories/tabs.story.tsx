@@ -174,7 +174,7 @@ export function TabsStory() {
                     <p className="text-[0.6875rem] font-bold tracking-[0.08em] text-brand-text uppercase">
                       {panel.eyebrow}
                     </p>
-                    <h3 className="mt-2 text-xl font-black tracking-[-0.025em] text-foreground">
+                    <h3 className="mt-2 text-xl font-black tracking-tight text-foreground">
                       {panel.title}
                     </h3>
                     <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">

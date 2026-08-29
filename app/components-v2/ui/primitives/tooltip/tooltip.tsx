@@ -148,3 +148,50 @@ export function TooltipViewport({ className, ...props }: TooltipViewportProps) {
     />
   );
 }
+
+export type TooltipContentProps = TooltipPopupProps & {
+  /** Replaces the default arrow. Pass `null` to hide it. */
+  arrow?: React.ReactNode;
+  arrowProps?: Omit<TooltipArrowProps, 'children'>;
+  container?: TooltipPortalProps['container'];
+  align?: TooltipPositionerProps['align'];
+  alignOffset?: TooltipPositionerProps['alignOffset'];
+  side?: TooltipPositionerProps['side'];
+  sideOffset?: TooltipPositionerProps['sideOffset'];
+  portalProps?: Omit<TooltipPortalProps, 'children' | 'container'>;
+  positionerProps?: Omit<
+    TooltipPositionerProps,
+    'align' | 'alignOffset' | 'children' | 'side' | 'sideOffset'
+  >;
+};
+
+export function TooltipContent({
+  align,
+  alignOffset,
+  arrow,
+  arrowProps,
+  children,
+  container,
+  portalProps,
+  positionerProps,
+  side,
+  sideOffset,
+  ...popupProps
+}: TooltipContentProps) {
+  return (
+    <TooltipPortal {...portalProps} container={container}>
+      <TooltipPositioner
+        {...positionerProps}
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
+        sideOffset={sideOffset}
+      >
+        <TooltipPopup {...popupProps}>
+          {children}
+          {arrow === undefined ? <TooltipArrow {...arrowProps} /> : arrow}
+        </TooltipPopup>
+      </TooltipPositioner>
+    </TooltipPortal>
+  );
+}
