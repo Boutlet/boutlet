@@ -1093,6 +1093,52 @@ list border, indicator axis, and keyboard direction. For long horizontal lists, 
 `TabsList` as V2 `ScrollAreaViewport` and place it inside `ScrollArea`; the element remains both
 the semantic tab list and native scroll viewport.
 
+## Toggle
+
+```tsx
+import { Toggle } from '~/components-v2/ui/primitives/toggle';
+
+<Toggle aria-label="Favorite market" defaultPressed appearance="ghost" tone="brand">
+  <HeartIcon />
+</Toggle>;
+```
+
+Toggle is a two-state action button and exposes its state through `aria-pressed` and
+`data-pressed`. Controlled `pressed`, uncontrolled `defaultPressed`, `onPressedChange`,
+disabled state, `nativeButton`, refs, `render`, and state-based `className` and `style` remain
+Base UI APIs. The render function receives the current pressed state and can swap icons or
+content without duplicating state.
+
+BUI adds `appearance="ghost" | "soft" | "outline"`,
+`size="xs" | "sm" | "md" | "lg"`, and
+`tone="brand" | "neutral" | "danger"`. Icon-only toggles require an `aria-label`. Toggle is
+an immediate UI control rather than a native form value; use Checkbox or Switch when the state
+must participate in form submission.
+
+## Toggle Group
+
+```tsx
+import { Toggle } from '~/components-v2/ui/primitives/toggle';
+import { ToggleGroup } from '~/components-v2/ui/primitives/toggle-group';
+
+<ToggleGroup defaultValue={['left']} aria-label="Text alignment">
+  <Toggle value="left" aria-label="Align left" />
+  <Toggle value="center" aria-label="Align center" />
+  <Toggle value="right" aria-label="Align right" />
+</ToggleGroup>;
+```
+
+Toggle Group owns a typed string-array value even in single-selection mode. Set `multiple` for
+independent selections. Controlled and uncontrolled values, cancellable change details,
+horizontal or vertical orientation, `loopFocus`, Home and End navigation, disabled state,
+generic value inference, refs, `render`, and state-based styling remain available. A Toggle
+inside the group should always have an explicit unique `value`.
+
+Group-level appearance, size, and tone are inherited by child Toggles; an individual Toggle
+prop overrides the inherited value. `attached={true}` renders a compact segmented container,
+while `attached={false}` leaves spacing between independent controls. The group does not add a
+separate item abstraction, so standalone and grouped controls use the same Toggle API.
+
 ## Development workshop
 
 Run the development server and open `/__bui`. The workshop route only exists when

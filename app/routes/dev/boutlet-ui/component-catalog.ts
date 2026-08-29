@@ -24,6 +24,8 @@ import { SeparatorStory } from './stories/separator.story';
 import { SliderStory } from './stories/slider.story';
 import { SwitchStory } from './stories/switch.story';
 import { TabsStory } from './stories/tabs.story';
+import { ToggleStory } from './stories/toggle.story';
+import { ToggleGroupStory } from './stories/toggle-group.story';
 
 export type ComponentStoryDefinition = {
   id: string;
@@ -198,6 +200,20 @@ export const componentCatalog = [
         description:
           'A keyboard-navigable set of related panels with animated indicators and content.',
         Story: TabsStory,
+      },
+      {
+        id: 'toggle',
+        label: 'Toggle',
+        description:
+          'A controlled or uncontrolled two-state button with an accessible pressed state.',
+        Story: ToggleStory,
+      },
+      {
+        id: 'toggle-group',
+        label: 'Toggle Group',
+        description:
+          'A single or multiple selection group with shared styling and roving keyboard focus.',
+        Story: ToggleGroupStory,
       },
     ],
   },

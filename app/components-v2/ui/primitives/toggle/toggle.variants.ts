@@ -1,0 +1,105 @@
+import { tv } from 'tailwind-variants';
+
+export const toggleVariants = tv({
+  base: [
+    'relative inline-flex shrink-0 cursor-default items-center justify-center gap-(--toggle-gap)',
+    'h-(--toggle-height) min-w-(--toggle-height) rounded-[0.625rem] border border-transparent px-(--toggle-padding-x)',
+    'text-[length:var(--toggle-font-size)] leading-none font-semibold tracking-[-0.008em] whitespace-nowrap text-(--toggle-text)',
+    'outline-none select-none',
+    'transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-out',
+    'hover:not-data-disabled:bg-(--toggle-soft-hover)',
+    'active:not-data-disabled:scale-[0.97]',
+    'focus-visible:z-1 focus-visible:ring-[3px] focus-visible:ring-(--toggle-ring)',
+    'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-42',
+    '[&_svg]:pointer-events-none [&_svg]:size-(--toggle-icon-size) [&_svg]:shrink-0',
+    'group-data-[attached=true]/toggle-group:rounded-[0.5rem]',
+    'motion-reduce:transition-none',
+  ],
+  variants: {
+    appearance: {
+      soft: [
+        'bg-(--toggle-soft)',
+        'shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]',
+        'data-pressed:bg-(--toggle-fill) data-pressed:text-(--toggle-fg)',
+        'data-pressed:hover:not-data-disabled:bg-(--toggle-fill-hover)',
+      ],
+      outline: [
+        'border-(--toggle-border) bg-transparent',
+        'data-pressed:border-(--toggle-fill) data-pressed:bg-(--toggle-soft) data-pressed:text-(--toggle-text)',
+        'data-pressed:hover:not-data-disabled:bg-(--toggle-soft-hover)',
+      ],
+      ghost: [
+        'bg-transparent',
+        'data-pressed:bg-(--toggle-soft) data-pressed:text-(--toggle-text)',
+        'data-pressed:hover:not-data-disabled:bg-(--toggle-soft-hover)',
+      ],
+    },
+    tone: {
+      brand: [
+        '[--toggle-fill:var(--bui-brand)]',
+        '[--toggle-fill-hover:var(--bui-brand-hover)]',
+        '[--toggle-fg:var(--bui-brand-fg)]',
+        '[--toggle-soft:var(--bui-brand-soft)]',
+        '[--toggle-soft-hover:var(--bui-brand-soft-hover)]',
+        '[--toggle-text:var(--bui-brand-text)]',
+        '[--toggle-border:var(--bui-brand-border)]',
+        '[--toggle-ring:var(--bui-brand-ring)]',
+      ],
+      neutral: [
+        '[--toggle-fill:var(--bui-neutral)]',
+        '[--toggle-fill-hover:var(--bui-neutral-hover)]',
+        '[--toggle-fg:var(--bui-neutral-fg)]',
+        '[--toggle-soft:var(--bui-neutral-soft)]',
+        '[--toggle-soft-hover:var(--bui-neutral-soft-hover)]',
+        '[--toggle-text:var(--bui-neutral-text)]',
+        '[--toggle-border:var(--bui-neutral-border)]',
+        '[--toggle-ring:var(--bui-neutral-ring)]',
+      ],
+      danger: [
+        '[--toggle-fill:var(--bui-danger)]',
+        '[--toggle-fill-hover:var(--bui-danger-hover)]',
+        '[--toggle-fg:var(--bui-danger-fg)]',
+        '[--toggle-soft:var(--bui-danger-soft)]',
+        '[--toggle-soft-hover:var(--bui-danger-soft-hover)]',
+        '[--toggle-text:var(--bui-danger-text)]',
+        '[--toggle-border:var(--bui-danger-border)]',
+        '[--toggle-ring:var(--bui-danger-ring)]',
+      ],
+    },
+    size: {
+      xs: [
+        '[--toggle-font-size:0.6875rem]',
+        '[--toggle-gap:0.3125rem]',
+        '[--toggle-height:1.75rem]',
+        '[--toggle-icon-size:0.875rem]',
+        '[--toggle-padding-x:0.5rem]',
+      ],
+      sm: [
+        '[--toggle-font-size:0.75rem]',
+        '[--toggle-gap:0.375rem]',
+        '[--toggle-height:2rem]',
+        '[--toggle-icon-size:0.9375rem]',
+        '[--toggle-padding-x:0.625rem]',
+      ],
+      md: [
+        '[--toggle-font-size:0.8125rem]',
+        '[--toggle-gap:0.5rem]',
+        '[--toggle-height:2.25rem]',
+        '[--toggle-icon-size:1rem]',
+        '[--toggle-padding-x:0.75rem]',
+      ],
+      lg: [
+        '[--toggle-font-size:0.875rem]',
+        '[--toggle-gap:0.5rem]',
+        '[--toggle-height:2.75rem]',
+        '[--toggle-icon-size:1.125rem]',
+        '[--toggle-padding-x:1rem]',
+      ],
+    },
+  },
+  defaultVariants: {
+    appearance: 'ghost',
+    tone: 'neutral',
+    size: 'md',
+  },
+});
