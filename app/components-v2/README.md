@@ -417,6 +417,42 @@ BUI adds `size="sm" | "md" | "lg"` and
 `tone="brand" | "neutral" | "danger"`. Tone is intentionally independent of the numeric
 value: product logic decides whether a measurement is neutral, emphasized, or dangerous.
 
+## Progress
+
+```tsx
+import {
+  Progress,
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressTrack,
+  ProgressValue,
+} from '~/components-v2/ui/primitives/progress';
+
+<Progress value={64} tone="brand" size="md">
+  <ProgressLabel>Export account data</ProgressLabel>
+  <ProgressValue />
+  <ProgressTrack>
+    <ProgressIndicator />
+  </ProgressTrack>
+</Progress>;
+```
+
+Progress communicates the completion status of a task. Use a finite `value` for a known
+amount of work and `value={null}` when the duration cannot yet be estimated. Unlike Meter,
+Progress can be indeterminate and represents an operation moving toward completion rather
+than a read-only measurement such as capacity or risk.
+
+The explicit Root, Label, Value, Track, and Indicator anatomy preserves Base UI's refs,
+`render`, state-based `className` and `style`, `min`, `max`, `locale`, `format`,
+`aria-valuetext`, and `getAriaValueText` APIs. The root exposes `data-indeterminate`,
+`data-progressing`, or `data-complete`; every part receives the same status. Keep a visible
+`ProgressLabel`, or provide `aria-label` on Progress when the label must be visually hidden.
+
+`ProgressValue` uses Base UI's formatted percentage by default and accepts a render function
+for custom visible text. Indeterminate progress uses a travelling indicator and falls back to
+a static fill when reduced motion is requested. BUI adds `size="sm" | "md" | "lg"` and
+`tone="brand" | "neutral" | "danger"` without changing the accessible numeric model.
+
 ## OTP Field
 
 ```tsx

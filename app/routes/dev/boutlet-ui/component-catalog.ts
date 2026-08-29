@@ -16,6 +16,7 @@ import { MenuStory } from './stories/menu.story';
 import { MeterStory } from './stories/meter.story';
 import { NumberFieldStory } from './stories/number-field.story';
 import { OTPFieldStory } from './stories/otp-field.story';
+import { ProgressStory } from './stories/progress.story';
 import { RadioStory } from './stories/radio.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
@@ -144,6 +145,13 @@ export const componentCatalog = [
         description:
           'A multi-slot verification code input with paste, validation, and form completion behavior.',
         Story: OTPFieldStory,
+      },
+      {
+        id: 'progress',
+        label: 'Progress',
+        description:
+          'A determinate or indeterminate task completion indicator with accessible value text.',
+        Story: ProgressStory,
       },
       {
         id: 'radio',

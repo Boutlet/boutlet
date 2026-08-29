@@ -143,3 +143,12 @@
   --color-danger-border: var(--bui-danger-border);
   --color-danger-ring: var(--bui-danger-ring);
 }
+
+@keyframes bui-progress-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
