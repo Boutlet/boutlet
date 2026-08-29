@@ -1054,6 +1054,45 @@ values, `render`, refs, and state-based styling remain available. BUI adds
 using `htmlFor`, use Base UI's `nativeButton` with `render={<button />}` rather than the
 default span.
 
+## Tabs
+
+```tsx
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from '~/components-v2/ui/primitives/tabs';
+
+<Tabs defaultValue="overview" appearance="pill" size="md" tone="brand">
+  <TabsList>
+    <TabsTab value="overview">Overview</TabsTab>
+    <TabsTab value="activity">Activity</TabsTab>
+    <TabsIndicator />
+  </TabsList>
+  <TabsPanel value="overview">Workspace overview</TabsPanel>
+  <TabsPanel value="activity">Recent activity</TabsPanel>
+</Tabs>;
+```
+
+Tabs preserves Base UI's controlled and uncontrolled values, automatic fallback reasons,
+horizontal and vertical orientation, RTL-aware navigation, `activateOnFocus`, `loopFocus`,
+disabled tabs, refs, `render`, state-based styling, and panel `keepMounted` transitions. Use
+`nativeButton={false}` with `render={<a />}` when a tab must render as a link.
+
+Indicator remains an explicit child of `TabsList`. This keeps custom indicators and Base UI's
+`renderBeforeHydration` option available, and exposes `--active-tab-left`,
+`--active-tab-top`, `--active-tab-width`, and `--active-tab-height` for complete geometry
+control. Panel transitions use `data-starting-style`, `data-ending-style`, and
+`data-activation-direction`, with directional movement removed under reduced-motion settings.
+
+BUI adds `appearance="pill" | "underline"`, `size="sm" | "md" | "lg"`, and
+`tone="brand" | "neutral"` to Root. Vertical orientation automatically changes the root flow,
+list border, indicator axis, and keyboard direction. For long horizontal lists, render
+`TabsList` as V2 `ScrollAreaViewport` and place it inside `ScrollArea`; the element remains both
+the semantic tab list and native scroll viewport.
+
 ## Development workshop
 
 Run the development server and open `/__bui`. The workshop route only exists when

@@ -1,0 +1,131 @@
+import { tv } from 'tailwind-variants';
+
+export const tabsVariants = tv({
+  slots: {
+    root: [
+      'group/tabs flex min-w-0 gap-(--tabs-root-gap)',
+      'data-[orientation=horizontal]:flex-col',
+      'data-[orientation=vertical]:flex-row data-[orientation=vertical]:items-start',
+    ],
+    list: [
+      'relative z-0 flex w-max max-w-full shrink-0 items-center text-muted-foreground',
+      'data-[orientation=horizontal]:flex-row',
+      'data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
+      'group-data-[appearance=pill]/tabs:gap-1 group-data-[appearance=pill]/tabs:rounded-[0.75rem]',
+      'group-data-[appearance=pill]/tabs:bg-neutral-soft group-data-[appearance=pill]/tabs:p-(--tabs-list-padding)',
+      'group-data-[appearance=underline]/tabs:gap-1',
+      'group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:border-b group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:border-border',
+      'group-data-[appearance=underline]/tabs:data-[orientation=vertical]:border-e group-data-[appearance=underline]/tabs:data-[orientation=vertical]:border-border',
+    ],
+    tab: [
+      'relative z-1 inline-flex h-(--tabs-tab-height) shrink-0 cursor-default items-center justify-center gap-2',
+      'rounded-[0.5625rem] px-(--tabs-tab-padding-x)',
+      'text-[length:var(--tabs-font-size)] leading-none font-semibold tracking-[-0.008em] whitespace-nowrap',
+      'text-muted-foreground outline-none select-none',
+      'transition-[color,background-color,box-shadow] duration-150 ease-out',
+      'hover:bg-neutral-soft-hover/70 hover:text-foreground',
+      'focus-visible:ring-[3px] focus-visible:ring-(--tabs-ring)',
+      'data-active:text-(--tabs-active-text)',
+      'data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-disabled:opacity-40',
+      'data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start',
+      '[&_svg]:pointer-events-none [&_svg]:size-(--tabs-icon-size) [&_svg]:shrink-0',
+      'group-data-[appearance=underline]/tabs:rounded-[0.5rem]',
+      'motion-reduce:transition-none',
+    ],
+    indicator: [
+      'pointer-events-none absolute top-0 left-0 z-0',
+      'h-(--active-tab-height) w-(--active-tab-width)',
+      'translate-x-(--active-tab-left) translate-y-(--active-tab-top)',
+      'transition-[width,height,translate,background-color,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+      'group-data-[appearance=pill]/tabs:rounded-[0.5625rem]',
+      'group-data-[appearance=pill]/tabs:border group-data-[appearance=pill]/tabs:border-(--tabs-indicator-border)',
+      'group-data-[appearance=pill]/tabs:bg-(--tabs-indicator-bg)',
+      'group-data-[appearance=pill]/tabs:shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_1px_3px_rgb(15_23_42/0.14)]',
+      'group-data-[appearance=underline]/tabs:rounded-full group-data-[appearance=underline]/tabs:bg-(--tabs-accent)',
+      'group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:top-auto group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:bottom-[-1px]',
+      'group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:h-0.5 group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:translate-y-0',
+      'group-data-[appearance=underline]/tabs:data-[orientation=vertical]:start-auto group-data-[appearance=underline]/tabs:data-[orientation=vertical]:end-[-1px]',
+      'group-data-[appearance=underline]/tabs:data-[orientation=vertical]:w-0.5 group-data-[appearance=underline]/tabs:data-[orientation=vertical]:translate-x-0',
+      'motion-reduce:transition-none',
+    ],
+    panel: [
+      'col-start-1 row-start-1 w-full min-w-0 rounded-[0.75rem] text-sm text-foreground outline-none',
+      'focus-visible:z-1 focus-visible:ring-[3px] focus-visible:ring-brand-ring',
+      'transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+      'data-ending-style:opacity-0 data-starting-style:opacity-0',
+      'motion-safe:data-starting-style:data-[activation-direction=left]:-translate-x-3',
+      'motion-safe:data-starting-style:data-[activation-direction=right]:translate-x-3',
+      'motion-safe:data-ending-style:data-[activation-direction=left]:translate-x-3',
+      'motion-safe:data-ending-style:data-[activation-direction=right]:-translate-x-3',
+      'motion-safe:data-starting-style:data-[activation-direction=up]:-translate-y-3',
+      'motion-safe:data-starting-style:data-[activation-direction=down]:translate-y-3',
+      'motion-safe:data-ending-style:data-[activation-direction=up]:translate-y-3',
+      'motion-safe:data-ending-style:data-[activation-direction=down]:-translate-y-3',
+      'motion-reduce:transition-none',
+      "[&[hidden]:not([hidden='until-found'])]:hidden",
+    ],
+  },
+  variants: {
+    appearance: {
+      pill: {},
+      underline: {},
+    },
+    tone: {
+      brand: {
+        root: [
+          '[--tabs-accent:var(--bui-brand)]',
+          '[--tabs-active-text:var(--bui-brand-text)]',
+          '[--tabs-indicator-bg:var(--bui-surface-raised)]',
+          '[--tabs-indicator-border:var(--bui-brand-border)]',
+          '[--tabs-ring:var(--bui-brand-ring)]',
+        ],
+      },
+      neutral: {
+        root: [
+          '[--tabs-accent:var(--bui-neutral)]',
+          '[--tabs-active-text:var(--bui-fg)]',
+          '[--tabs-indicator-bg:var(--bui-surface-raised)]',
+          '[--tabs-indicator-border:var(--bui-border-strong)]',
+          '[--tabs-ring:var(--bui-neutral-ring)]',
+        ],
+      },
+    },
+    size: {
+      sm: {
+        root: [
+          '[--tabs-font-size:0.75rem]',
+          '[--tabs-icon-size:0.875rem]',
+          '[--tabs-list-padding:0.1875rem]',
+          '[--tabs-root-gap:0.5rem]',
+          '[--tabs-tab-height:1.875rem]',
+          '[--tabs-tab-padding-x:0.625rem]',
+        ],
+      },
+      md: {
+        root: [
+          '[--tabs-font-size:0.8125rem]',
+          '[--tabs-icon-size:1rem]',
+          '[--tabs-list-padding:0.25rem]',
+          '[--tabs-root-gap:0.75rem]',
+          '[--tabs-tab-height:2.25rem]',
+          '[--tabs-tab-padding-x:0.875rem]',
+        ],
+      },
+      lg: {
+        root: [
+          '[--tabs-font-size:0.875rem]',
+          '[--tabs-icon-size:1.0625rem]',
+          '[--tabs-list-padding:0.25rem]',
+          '[--tabs-root-gap:1rem]',
+          '[--tabs-tab-height:2.75rem]',
+          '[--tabs-tab-padding-x:1rem]',
+        ],
+      },
+    },
+  },
+  defaultVariants: {
+    appearance: 'pill',
+    tone: 'brand',
+    size: 'md',
+  },
+});

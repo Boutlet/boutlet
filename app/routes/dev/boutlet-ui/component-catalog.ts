@@ -23,6 +23,7 @@ import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
 import { SliderStory } from './stories/slider.story';
 import { SwitchStory } from './stories/switch.story';
+import { TabsStory } from './stories/tabs.story';
 
 export type ComponentStoryDefinition = {
   id: string;
@@ -190,6 +191,13 @@ export const componentCatalog = [
         label: 'Switch',
         description: 'An immediate on/off setting control backed by a native form input.',
         Story: SwitchStory,
+      },
+      {
+        id: 'tabs',
+        label: 'Tabs',
+        description:
+          'A keyboard-navigable set of related panels with animated indicators and content.',
+        Story: TabsStory,
       },
     ],
   },
