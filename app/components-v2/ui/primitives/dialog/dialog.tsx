@@ -94,19 +94,13 @@ export type DialogPopupState = BaseDialog.Popup.State;
 export type DialogPopupProps = BaseDialog.Popup.Props &
   VariantProps<typeof dialogVariants>;
 
-export function DialogPopup({
-  appearance,
-  className,
-  size,
-  tone,
-  ...props
-}: DialogPopupProps) {
+export function DialogPopup({ appearance, className, size, ...props }: DialogPopupProps) {
   return (
     <BaseDialog.Popup
       {...props}
       data-slot="dialog-popup"
       className={mergeStateClassName<BaseDialog.Popup.State>(
-        dialogVariants({ appearance, size, tone }).popup(),
+        dialogVariants({ appearance, size }).popup(),
         className,
       )}
     />

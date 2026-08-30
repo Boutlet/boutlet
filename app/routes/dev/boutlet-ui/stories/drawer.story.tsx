@@ -43,8 +43,6 @@ import { StorySelectControl } from '../components/story-select-control';
 
 type DrawerAppearance = NonNullable<DrawerPopupProps['appearance']>;
 type DrawerDirection = NonNullable<DrawerProps['swipeDirection']>;
-type DrawerSize = NonNullable<DrawerPopupProps['size']>;
-type DrawerTone = NonNullable<DrawerPopupProps['tone']>;
 
 type WorkspacePayload = {
   members: number;
@@ -66,18 +64,6 @@ const directionOptions = [
   { label: 'Left', value: 'left' },
 ] as const satisfies readonly { label: string; value: DrawerDirection }[];
 
-const toneOptions = [
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Brand', value: 'brand' },
-  { label: 'Danger', value: 'danger' },
-] as const satisfies readonly { label: string; value: DrawerTone }[];
-
-const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
-] as const satisfies readonly { label: string; value: DrawerSize }[];
-
 const workspaces = [
   { id: 'portfolio', members: 8, name: 'Portfolio' },
   { id: 'research', members: 14, name: 'Market research' },
@@ -86,8 +72,6 @@ const workspaces = [
 export function DrawerStory() {
   const [appearance, setAppearance] = useState<DrawerAppearance>('raised');
   const [direction, setDirection] = useState<DrawerDirection>('down');
-  const [size, setSize] = useState<DrawerSize>('md');
-  const [tone, setTone] = useState<DrawerTone>('neutral');
   const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint | null>(snapPoints[0]);
   const [snapStatus, setSnapStatus] = useState('Compact snap point');
   const [workspaceStatus, setWorkspaceStatus] = useState('No workspace selected');
@@ -96,7 +80,7 @@ export function DrawerStory() {
     <>
       <StorySection
         title="Directional drawer"
-        description="Position follows Base UI's swipeDirection. Drag the grip or panel toward its edge to dismiss while appearance, tone, and responsive dimensions remain BUI variants."
+        description="Position follows Base UI's swipeDirection. Drag the grip or panel toward its edge to dismiss while appearance and direction-aware percentage dimensions remain BUI styling."
       >
         <StoryControls>
           <StorySelectControl<DrawerDirection>
@@ -111,18 +95,6 @@ export function DrawerStory() {
             value={appearance}
             onValueChange={setAppearance}
           />
-          <StorySelectControl<DrawerTone>
-            label="Tone"
-            options={toneOptions}
-            value={tone}
-            onValueChange={setTone}
-          />
-          <StorySelectControl<DrawerSize>
-            label="Size"
-            options={sizeOptions}
-            value={size}
-            onValueChange={setSize}
-          />
         </StoryControls>
 
         <PreviewCanvas>
@@ -133,7 +105,7 @@ export function DrawerStory() {
                 Open {directionOptions.find((item) => item.value === direction)?.label}
               </DrawerTrigger>
 
-              <DrawerPanel appearance={appearance} size={size} tone={tone}>
+              <DrawerPanel appearance={appearance}>
                 <DrawerContent>
                   <DrawerHeader>
                     <DrawerTitle>Portfolio activity</DrawerTitle>
@@ -190,7 +162,7 @@ export function DrawerStory() {
               </DrawerTrigger>
 
               <DrawerVirtualKeyboardProvider>
-                <DrawerPanel className="h-[calc(100dvh-1rem)]" size="lg" tone="brand">
+                <DrawerPanel className="h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)]">
                   <DrawerContent className="overflow-hidden">
                     <DrawerHeader className="border-b border-border pb-4">
                       <DrawerTitle>Allocation review</DrawerTitle>
@@ -260,7 +232,7 @@ export function DrawerStory() {
                 <Layers3Icon aria-hidden="true" />
                 Open drawer stack
               </DrawerTrigger>
-              <DrawerPanel tone="brand">
+              <DrawerPanel>
                 <DrawerContent>
                   <DrawerHeader>
                     <DrawerTitle>Account</DrawerTitle>
@@ -282,7 +254,7 @@ export function DrawerStory() {
                         <SlidersHorizontalIcon aria-hidden="true" />
                         Security details
                       </DrawerTrigger>
-                      <DrawerPanel appearance="soft" size="sm" tone="brand">
+                      <DrawerPanel appearance="soft">
                         <DrawerContent>
                           <DrawerHeader>
                             <DrawerTitle>Security details</DrawerTitle>
@@ -338,7 +310,7 @@ export function DrawerStory() {
                 <DrawerPortal>
                   <DrawerBackdrop />
                   <DrawerViewport>
-                    <DrawerPopup appearance="soft" size="sm">
+                    <DrawerPopup appearance="soft">
                       <DrawerGrip />
                       <DrawerCloseButton />
                       <DrawerContent>

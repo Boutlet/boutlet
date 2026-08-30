@@ -119,7 +119,7 @@ import {
   <DialogTrigger appearance="soft" tone="brand">
     Edit portfolio note
   </DialogTrigger>
-  <DialogContent tone="brand">
+  <DialogContent>
     <DialogHeader>
       <DialogTitle>Portfolio note</DialogTitle>
       <DialogDescription>Add context for your collaborators.</DialogDescription>
@@ -148,11 +148,12 @@ another visible close control, and use `portalProps`, `backdropProps`, `viewport
 `closeButtonProps` to configure generated parts. For custom anatomy, compose `DialogPortal`,
 `DialogBackdrop`, `DialogViewport`, `DialogPopup`, and `DialogCloseButton` directly.
 
-Popup supports `appearance="raised" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
-`size="sm" | "md" | "lg" | "full"`. Trigger and text Close parts share the V2 Button variant
-language while retaining Base UI refs, `render`, state-based `className`, and native button
-semantics. `createDialogHandle<Payload>()` connects detached or multiple triggers to a shared
-Root and keeps each trigger payload typed.
+Popup supports `appearance="raised" | "soft"` and `size="sm" | "md" | "lg" | "full"`.
+Tone is intentionally reserved for Alert Dialog; general Dialog surfaces use the shared neutral
+surface and focus tokens. Trigger and text Close parts still share the V2 Button appearance,
+tone, and size language while retaining Base UI refs, `render`, state-based `className`, and
+native button semantics. `createDialogHandle<Payload>()` connects detached or multiple triggers
+to a shared Root and keeps each trigger payload typed.
 
 Nested dialogs use Base UI's `data-nested-dialog-open` and `--nested-dialogs` state to translate,
 scale, and dim the parent Popup. Base UI omits a nested child's Backdrop by default; pass
@@ -179,7 +180,7 @@ import {
   <DrawerTrigger appearance="soft" tone="brand">
     Open activity
   </DrawerTrigger>
-  <DrawerPanel tone="brand">
+  <DrawerPanel>
     <DrawerContent>
       <DrawerHeader>
         <DrawerTitle>Portfolio activity</DrawerTitle>
@@ -209,9 +210,11 @@ Viewport + Popup; it adds a directional grip and accessible icon close button by
 generated parts through `portalProps`, `backdropProps`, `viewportProps`, `gripProps`, and
 `closeButtonProps`, or compose every part explicitly.
 
-Popup supports `appearance="raised" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
-`size="sm" | "md" | "lg"`. Trigger and text Close parts use V2 Button variants. All wrappers
-retain Base UI refs, `render`, state-based `className` and `style`, controlled state,
+Popup supports only `appearance="raised" | "soft"`. Tone is reserved for Alert Dialog, and
+Drawer dimensions are determined by direction: top and bottom drawers span the viewport width
+with an 80dvh maximum, while side drawers use responsive viewport percentages. Trigger and text
+Close parts still use the complete V2 Button variants. All wrappers retain Base UI refs,
+`render`, state-based `className` and `style`, controlled state,
 `modal={true | false | 'trap-focus'}`, pointer dismissal, `actionsRef`, focus targets, animation
 callbacks, and cancellable change reasons including `swipe`.
 

@@ -31,7 +31,6 @@ import { StorySelectControl } from '../components/story-select-control';
 
 type DialogAppearance = NonNullable<DialogPopupProps['appearance']>;
 type DialogSize = NonNullable<DialogPopupProps['size']>;
-type DialogTone = NonNullable<DialogPopupProps['tone']>;
 
 type WorkspacePayload = {
   name: string;
@@ -44,12 +43,6 @@ const appearanceOptions = [
   { label: 'Raised', value: 'raised' },
   { label: 'Soft', value: 'soft' },
 ] as const satisfies readonly { label: string; value: DialogAppearance }[];
-
-const toneOptions = [
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Brand', value: 'brand' },
-  { label: 'Danger', value: 'danger' },
-] as const satisfies readonly { label: string; value: DialogTone }[];
 
 const sizeOptions = [
   { label: 'Small', value: 'sm' },
@@ -66,7 +59,6 @@ const workspaces = [
 export function DialogStory() {
   const [appearance, setAppearance] = useState<DialogAppearance>('raised');
   const [size, setSize] = useState<DialogSize>('md');
-  const [tone, setTone] = useState<DialogTone>('neutral');
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('Track the next rebalance window.');
   const [status, setStatus] = useState('No changes saved');
@@ -84,12 +76,6 @@ export function DialogStory() {
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
-          />
-          <StorySelectControl<DialogTone>
-            label="Tone"
-            options={toneOptions}
-            value={tone}
-            onValueChange={setTone}
           />
           <StorySelectControl<DialogSize>
             label="Size"
@@ -113,7 +99,7 @@ export function DialogStory() {
                 Edit portfolio note
               </DialogTrigger>
 
-              <DialogContent appearance={appearance} size={size} tone={tone}>
+              <DialogContent appearance={appearance} size={size}>
                 <DialogHeader>
                   <DialogTitle>Portfolio note</DialogTitle>
                   <DialogDescription>
@@ -172,7 +158,7 @@ export function DialogStory() {
                 Notification settings
               </DialogTrigger>
 
-              <DialogContent size="md" tone="brand">
+              <DialogContent size="md">
                 <DialogHeader>
                   <DialogTitle>Notification settings</DialogTitle>
                   <DialogDescription>
@@ -195,7 +181,7 @@ export function DialogStory() {
                       <Settings2Icon aria-hidden="true" />
                       Customize
                     </DialogTrigger>
-                    <DialogContent appearance="soft" size="sm" tone="brand">
+                    <DialogContent appearance="soft" size="sm">
                       <DialogHeader>
                         <DialogTitle>Customize digest</DialogTitle>
                         <DialogDescription>

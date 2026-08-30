@@ -105,19 +105,13 @@ export type DrawerPopupState = BaseDrawer.Popup.State;
 export type DrawerPopupProps = BaseDrawer.Popup.Props &
   VariantProps<typeof drawerVariants>;
 
-export function DrawerPopup({
-  appearance,
-  className,
-  size,
-  tone,
-  ...props
-}: DrawerPopupProps) {
+export function DrawerPopup({ appearance, className, ...props }: DrawerPopupProps) {
   return (
     <BaseDrawer.Popup
       {...props}
       data-slot="drawer-popup"
       className={mergeStateClassName<BaseDrawer.Popup.State>(
-        drawerVariants({ appearance, size, tone }).popup(),
+        drawerVariants({ appearance }).popup(),
         className,
       )}
     />

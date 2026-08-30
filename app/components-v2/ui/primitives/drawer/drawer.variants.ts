@@ -25,29 +25,31 @@ export const drawerVariants = tv({
       'data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]',
       'data-nested-drawer-open:scale-[calc(1-0.035*var(--nested-drawers))]',
       'data-nested-drawer-open:after:opacity-100',
-      'focus-visible:ring-[3px] focus-visible:ring-(--drawer-ring)',
+      'focus-visible:ring-[3px] focus-visible:ring-ring',
       'motion-reduce:transition-none motion-reduce:after:transition-none',
 
       'data-[swipe-direction=down]:inset-x-0 data-[swipe-direction=down]:bottom-0 data-[swipe-direction=down]:origin-bottom',
-      'data-[swipe-direction=down]:max-h-[calc(100dvh-1rem)] data-[swipe-direction=down]:rounded-t-[1.5rem]',
+      'data-[swipe-direction=down]:max-h-[80dvh] data-[swipe-direction=down]:rounded-t-[1.5rem]',
       'data-[swipe-direction=down]:[transform:translate3d(0,calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px)),0)]',
       'data-starting-style:data-[swipe-direction=down]:[transform:translate3d(0,calc(100%_+_2px),0)]',
       'data-ending-style:data-[swipe-direction=down]:[transform:translate3d(0,calc(100%_+_2px),0)]',
 
       'data-[swipe-direction=up]:inset-x-0 data-[swipe-direction=up]:top-0 data-[swipe-direction=up]:origin-top',
-      'data-[swipe-direction=up]:max-h-[calc(100dvh-1rem)] data-[swipe-direction=up]:rounded-b-[1.5rem]',
+      'data-[swipe-direction=up]:max-h-[80dvh] data-[swipe-direction=up]:rounded-b-[1.5rem]',
       'data-[swipe-direction=up]:[transform:translate3d(0,calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px)),0)]',
       'data-starting-style:data-[swipe-direction=up]:[transform:translate3d(0,calc(-100%_-_2px),0)]',
       'data-ending-style:data-[swipe-direction=up]:[transform:translate3d(0,calc(-100%_-_2px),0)]',
 
       'data-[swipe-direction=right]:inset-y-0 data-[swipe-direction=right]:right-0 data-[swipe-direction=right]:origin-right',
-      'data-[swipe-direction=right]:max-w-[calc(100vw-1rem)] data-[swipe-direction=right]:rounded-l-[1.5rem]',
+      'data-[swipe-direction=right]:w-4/5 data-[swipe-direction=right]:max-w-[calc(100vw-1rem)] data-[swipe-direction=right]:rounded-l-[1.5rem]',
+      't:data-[swipe-direction=right]:w-1/2 d:data-[swipe-direction=right]:w-2/5',
       'data-[swipe-direction=right]:[transform:translate3d(var(--drawer-swipe-movement-x,0px),0,0)]',
       'data-starting-style:data-[swipe-direction=right]:[transform:translate3d(calc(100%_+_2px),0,0)]',
       'data-ending-style:data-[swipe-direction=right]:[transform:translate3d(calc(100%_+_2px),0,0)]',
 
       'data-[swipe-direction=left]:inset-y-0 data-[swipe-direction=left]:left-0 data-[swipe-direction=left]:origin-left',
-      'data-[swipe-direction=left]:max-w-[calc(100vw-1rem)] data-[swipe-direction=left]:rounded-r-[1.5rem]',
+      'data-[swipe-direction=left]:w-4/5 data-[swipe-direction=left]:max-w-[calc(100vw-1rem)] data-[swipe-direction=left]:rounded-r-[1.5rem]',
+      't:data-[swipe-direction=left]:w-1/2 d:data-[swipe-direction=left]:w-2/5',
       'data-[swipe-direction=left]:[transform:translate3d(var(--drawer-swipe-movement-x,0px),0,0)]',
       'data-starting-style:data-[swipe-direction=left]:[transform:translate3d(calc(-100%_-_2px),0,0)]',
       'data-ending-style:data-[swipe-direction=left]:[transform:translate3d(calc(-100%_-_2px),0,0)]',
@@ -86,7 +88,7 @@ export const drawerVariants = tv({
       'border border-transparent bg-transparent text-muted-foreground outline-none',
       'transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out',
       'hover:bg-neutral-soft hover:text-foreground active:scale-[0.96] active:bg-neutral-soft-hover',
-      'focus-visible:ring-[3px] focus-visible:ring-(--drawer-ring)',
+      'focus-visible:ring-[3px] focus-visible:ring-ring',
       'data-disabled:pointer-events-none data-disabled:opacity-45',
       '[&_svg]:size-4 [&_svg]:shrink-0',
     ],
@@ -119,41 +121,8 @@ export const drawerVariants = tv({
         ],
       },
     },
-    tone: {
-      neutral: {
-        popup: '[--drawer-ring:var(--bui-neutral-ring)]',
-      },
-      brand: {
-        popup: '[--drawer-ring:var(--bui-brand-ring)]',
-      },
-      danger: {
-        popup: '[--drawer-ring:var(--bui-danger-ring)]',
-      },
-    },
-    size: {
-      sm: {
-        popup: [
-          'data-[swipe-direction=down]:max-h-[50dvh] data-[swipe-direction=up]:max-h-[50dvh]',
-          'data-[swipe-direction=left]:w-80 data-[swipe-direction=right]:w-80',
-        ],
-      },
-      md: {
-        popup: [
-          'data-[swipe-direction=down]:max-h-[75dvh] data-[swipe-direction=up]:max-h-[75dvh]',
-          'data-[swipe-direction=left]:w-104 data-[swipe-direction=right]:w-104',
-        ],
-      },
-      lg: {
-        popup: [
-          'data-[swipe-direction=down]:max-h-[calc(100dvh-1rem)] data-[swipe-direction=up]:max-h-[calc(100dvh-1rem)]',
-          'data-[swipe-direction=left]:w-136 data-[swipe-direction=right]:w-136',
-        ],
-      },
-    },
   },
   defaultVariants: {
     appearance: 'raised',
-    tone: 'neutral',
-    size: 'md',
   },
 });
