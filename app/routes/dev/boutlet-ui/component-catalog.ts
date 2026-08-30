@@ -10,6 +10,7 @@ import { CheckboxGroupStory } from './stories/checkbox-group.story';
 import { CollapsibleStory } from './stories/collapsible.story';
 import { ComboboxStory } from './stories/combobox.story';
 import { DialogStory } from './stories/dialog.story';
+import { DrawerStory } from './stories/drawer.story';
 import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
 import { FormStory } from './stories/form.story';
@@ -115,6 +116,13 @@ export const componentCatalog = [
         description:
           'A modal or non-modal popup with composable content, focus management, and typed detached triggers.',
         Story: DialogStory,
+      },
+      {
+        id: 'drawer',
+        label: 'Drawer',
+        description:
+          'A directional edge panel with swipe gestures, snap points, nested stacking, and keyboard awareness.',
+        Story: DrawerStory,
       },
       {
         id: 'field',

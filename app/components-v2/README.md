@@ -159,6 +159,86 @@ scale, and dim the parent Popup. Base UI omits a nested child's Backdrop by defa
 `forceRender` only when a distinct nested backdrop is intentional. V2 Dialog does not use the
 legacy `.nested-dialogs` utility class.
 
+## Drawer
+
+```tsx
+import {
+  Drawer,
+  DrawerBody,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerPanel,
+  DrawerTitle,
+  DrawerTrigger,
+} from '~/components-v2/ui/primitives/drawer';
+
+<Drawer swipeDirection="down">
+  <DrawerTrigger appearance="soft" tone="brand">
+    Open activity
+  </DrawerTrigger>
+  <DrawerPanel tone="brand">
+    <DrawerContent>
+      <DrawerHeader>
+        <DrawerTitle>Portfolio activity</DrawerTitle>
+        <DrawerDescription>Swipe down or use a close control.</DrawerDescription>
+      </DrawerHeader>
+      <DrawerBody>{/* Scrollable drawer content */}</DrawerBody>
+      <DrawerFooter>
+        <DrawerClose appearance="outline" tone="neutral">
+          Close
+        </DrawerClose>
+      </DrawerFooter>
+    </DrawerContent>
+  </DrawerPanel>
+</Drawer>;
+```
+
+Drawer extends Dialog with swipe-to-dismiss gestures, snap points, edge swipe opening, nested
+stacking, and optional virtual-keyboard handling. Use Dialog for a panel that only needs a
+positioned open/close animation. `swipeDirection="down" | "up" | "right" | "left"` is both
+the dismissal direction and the BUI panel position: down is a bottom sheet, up is a top sheet,
+right is a right-side panel, and left is a left-side panel.
+
+Base UI's `DrawerContent` remains a distinct primitive because it coordinates text selection
+with swipe gestures. `DrawerPanel` is the BUI convenience composition for Portal + Backdrop +
+Viewport + Popup; it adds a directional grip and accessible icon close button by default. Use
+`showGrip={false}` or `showCloseButton={false}` when a design supplies alternatives, configure
+generated parts through `portalProps`, `backdropProps`, `viewportProps`, `gripProps`, and
+`closeButtonProps`, or compose every part explicitly.
+
+Popup supports `appearance="raised" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
+`size="sm" | "md" | "lg"`. Trigger and text Close parts use V2 Button variants. All wrappers
+retain Base UI refs, `render`, state-based `className` and `style`, controlled state,
+`modal={true | false | 'trap-focus'}`, pointer dismissal, `actionsRef`, focus targets, animation
+callbacks, and cancellable change reasons including `swipe`.
+
+For a snap-point bottom sheet, pass fractions, pixel values, or `px`/`rem` strings and give the
+Popup enough height for its expanded state:
+
+```tsx
+const snapPoints = ['18rem', 1];
+
+<Drawer snapPoints={snapPoints} defaultSnapPoint={snapPoints[0]}>
+  <DrawerPanel className="h-[calc(100dvh-1rem)]">
+    <DrawerContent>{/* ... */}</DrawerContent>
+  </DrawerPanel>
+</Drawer>;
+```
+
+Use `DrawerVirtualKeyboardProvider` around the portal composition for a form-heavy bottom sheet.
+The provider exposes `--drawer-keyboard-inset`; BUI Footer uses a `0px` fallback automatically.
+Add `data-base-ui-swipe-ignore` to controls that must never initiate a swipe. `DrawerSwipeArea`
+provides an optional fixed edge target for swipe-to-open behavior.
+
+Nested drawers react to `data-nested-drawer-open`, `data-nested-drawer-swiping`, and
+`--nested-drawers`; child backdrops are omitted unless `forceRender` is set. For a global indent
+effect, wrap the relevant app surface with `DrawerProvider`, place `DrawerIndentBackground`
+before `DrawerIndent`, and render Drawer roots inside the Indent. Detached triggers remain
+available through `createDrawerHandle<Payload>()`.
+
 ## Avatar
 
 ```tsx
