@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import { AccordionStory } from './stories/accordion.story';
+import { AlertDialogStory } from './stories/alert-dialog.story';
 import { AutocompleteStory } from './stories/autocomplete.story';
 import { AvatarStory } from './stories/avatar.story';
 import { ButtonStory } from './stories/button.story';
@@ -24,6 +25,7 @@ import { SeparatorStory } from './stories/separator.story';
 import { SliderStory } from './stories/slider.story';
 import { SwitchStory } from './stories/switch.story';
 import { TabsStory } from './stories/tabs.story';
+import { TextAreaStory } from './stories/text-area.story';
 import { ToggleStory } from './stories/toggle.story';
 import { ToggleGroupStory } from './stories/toggle-group.story';
 import { ToolbarStory } from './stories/toolbar.story';
@@ -52,6 +54,13 @@ export const componentCatalog = [
         label: 'Accordion',
         description: 'A vertically stacked set of interactive headings and panels.',
         Story: AccordionStory,
+      },
+      {
+        id: 'alert-dialog',
+        label: 'Alert Dialog',
+        description:
+          'A modal confirmation that requires an explicit response before proceeding.',
+        Story: AlertDialogStory,
       },
       {
         id: 'autocomplete',
@@ -202,6 +211,13 @@ export const componentCatalog = [
         description:
           'A keyboard-navigable set of related panels with animated indicators and content.',
         Story: TabsStory,
+      },
+      {
+        id: 'text-area',
+        label: 'Text Area',
+        description:
+          'A native multiline text control with Input styling and Base UI Field integration.',
+        Story: TextAreaStory,
       },
       {
         id: 'toggle',

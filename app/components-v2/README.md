@@ -37,6 +37,69 @@ The `brand`, `neutral`, and `danger` families share these roles: base, `hover`, 
 strong base color; `text` is colored content placed on transparent or soft backgrounds.
 Component-only aliases such as `--button-*` stay private to that primitive.
 
+## Alert Dialog
+
+```tsx
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogHeading,
+  AlertDialogIcon,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '~/components-v2/ui/primitives/alert-dialog';
+
+<AlertDialog>
+  <AlertDialogTrigger appearance="soft" tone="danger">
+    Discard draft
+  </AlertDialogTrigger>
+  <AlertDialogContent tone="danger">
+    <AlertDialogHeader>
+      <AlertDialogIcon />
+      <AlertDialogHeading>
+        <AlertDialogTitle>Discard this draft?</AlertDialogTitle>
+        <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
+      </AlertDialogHeading>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogClose appearance="outline" tone="neutral">
+        Cancel
+      </AlertDialogClose>
+      <AlertDialogClose tone="danger">Discard</AlertDialogClose>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>;
+```
+
+Alert Dialog is for a blocking decision, not general modal content. Base UI always makes it
+modal and prevents pointer dismissal, while Escape and an explicit `AlertDialogClose` request
+closure. Put the safe action first so it receives initial focus; use Popup's `initialFocus`
+when a different focus target is intentional. `onOpenChange` keeps its cancellable details and
+reason (`trigger-press`, `escape-key`, `close-press`, and others), and Popup preserves
+`initialFocus` and `finalFocus`.
+
+`AlertDialogContent` is the common Portal + Backdrop + Viewport + Popup composition. Its
+`portalProps`, `backdropProps`, and `viewportProps` expose configuration for the generated
+parts; use `AlertDialogPortal`, `AlertDialogBackdrop`, `AlertDialogViewport`, and
+`AlertDialogPopup` directly for custom anatomy. Popup adds
+`appearance="raised" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
+`size="sm" | "md" | "lg"`. Trigger and Close share the V2 Button appearance, tone, and size
+language without removing Base UI's `render`, refs, or state-based class names.
+
+`createAlertDialogHandle<Payload>()` connects detached or multiple triggers and passes typed
+payloads to the Root render function. Root also preserves controlled state, `actionsRef`,
+trigger association, animation-complete callbacks, and focus restoration.
+
+When Alert Dialog is nested inside another Base UI dialog, Base UI supplies
+`--nested-dialogs` and `data-nested-dialog-open` to the parent popup. The V2 popup variants
+use those values for stack translation, scale, and dimming; they do not use the legacy
+`.nested-dialogs` utility class. A nested child backdrop is omitted by Base UI unless its
+`forceRender` prop is enabled.
+
 ## Avatar
 
 ```tsx
@@ -604,6 +667,38 @@ Field. `controlSize` controls the visual size without hiding the native numeric 
 attribute. The wrapper preserves Base UI's controlled and uncontrolled values,
 `onValueChange`, `render`, ref, Field state attributes, and state-based `className` and
 `style` APIs.
+
+## Text Area
+
+```tsx
+import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { TextArea } from '~/components-v2/ui/primitives/text-area';
+
+<Field name="bio">
+  <FieldLabel>Profile bio</FieldLabel>
+  <TextArea
+    controlSize="md"
+    resize="vertical"
+    rows={4}
+    maxLength={240}
+    placeholder="Share what you are building"
+    onValueChange={(value) => console.log(value)}
+  />
+  <FieldDescription>Up to 240 characters.</FieldDescription>
+</Field>;
+```
+
+Text Area uses a native `<textarea>` because Base UI does not provide a dedicated primitive.
+It renders that element through `Field.Control`, matching Input's controlled `value`,
+uncontrolled `defaultValue`, `onValueChange`, Field registration, validation, state data
+attributes, and ref behavior. Native textarea attributes and events—including `rows`, `wrap`,
+`minLength`, `maxLength`, `onChange`, and form submission—remain available.
+
+`controlSize="sm" | "md" | "lg"` reuses `inputVariants` for the same surface, border,
+focus, invalid, disabled, and read-only language while applying multiline padding and minimum
+height. `resize="vertical" | "horizontal" | "both" | "none"` controls only the CSS resize
+behavior and defaults to `vertical`. Every Text Area needs an accessible name through a native
+label, `aria-label`, or V2 Field.
 
 ## Number Field
 

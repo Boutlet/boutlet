@@ -319,6 +319,8 @@ body {
     }
   }
 
+  /* Legacy modal nesting. V2 uses component-scoped Base UI data attributes and
+     --nested-dialogs, so it intentionally never applies this utility class. */
   .nested-dialogs {
     transition: 0.3s !important;
     &[data-slot='dialog-content'],
