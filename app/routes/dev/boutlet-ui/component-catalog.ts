@@ -19,6 +19,7 @@ import { MenuStory } from './stories/menu.story';
 import { MeterStory } from './stories/meter.story';
 import { NumberFieldStory } from './stories/number-field.story';
 import { OTPFieldStory } from './stories/otp-field.story';
+import { PopoverStory } from './stories/popover.story';
 import { ProgressStory } from './stories/progress.story';
 import { RadioStory } from './stories/radio.story';
 import { ScrollAreaStory } from './stories/scroll-area.story';
@@ -176,6 +177,13 @@ export const componentCatalog = [
         description:
           'A multi-slot verification code input with paste, validation, and form completion behavior.',
         Story: OTPFieldStory,
+      },
+      {
+        id: 'popover',
+        label: 'Popover',
+        description:
+          'An anchored interactive surface with modal behavior, hover opening, and typed detached triggers.',
+        Story: PopoverStory,
       },
       {
         id: 'progress',

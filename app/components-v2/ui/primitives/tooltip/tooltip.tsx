@@ -122,9 +122,15 @@ export function TooltipArrow({ children, className, ...props }: TooltipArrowProp
           width="12"
           height="6"
           viewBox="0 0 12 6"
-          fill="currentColor"
+          fill="none"
         >
-          <path d="M0 6 4.95 1.05a1.5 1.5 0 0 1 2.1 0L12 6Z" />
+          <path d="M0 6 4.95 1.05a1.5 1.5 0 0 1 2.1 0L12 6Z" fill="currentColor" />
+          <path
+            d="M0 6 4.95 1.05a1.5 1.5 0 0 1 2.1 0L12 6"
+            stroke="var(--tooltip-outline)"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       ) : (
         children

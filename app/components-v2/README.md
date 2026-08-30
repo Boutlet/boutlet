@@ -699,6 +699,52 @@ BUI adds `size="sm" | "md" | "lg"`. `OTPFieldGroup` is an optional visual layout
 and `OTPFieldSeparator` preserves the accessible Base UI Separator for codes displayed as
 `123-456`. These parts do not split or alter the root value.
 
+## Popover
+
+```tsx
+import {
+  Popover,
+  PopoverCloseButton,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '~/components-v2/ui/primitives/popover';
+
+<Popover>
+  <PopoverTrigger appearance="soft" tone="brand">
+    Notifications
+  </PopoverTrigger>
+  <PopoverContent side="bottom" appearance="raised">
+    <PopoverCloseButton />
+    <PopoverHeader>
+      <PopoverTitle>Notifications</PopoverTitle>
+      <PopoverDescription>You are all caught up.</PopoverDescription>
+    </PopoverHeader>
+  </PopoverContent>
+</Popover>;
+```
+
+Popover preserves Base UI's controlled and uncontrolled state, cancellable change details,
+imperative actions, `modal` and `modal="trap-focus"` behavior, focus restoration, hover
+opening, collision-aware positioning, custom anchors, portals, refs, `render`, and state-based
+styling. `createPopoverHandle<Payload>()` connects detached or multiple triggers to one root
+without losing payload types, and `PopoverViewport` enables direction-aware transitions when
+that shared popup changes content.
+
+`PopoverContent` is the common-case composition of Portal, Positioner, Popup, and the default
+12×6 Arrow. It accepts `side`, `align`, their offsets, `container`, a custom `arrow`, and
+advanced `portalProps` or `positionerProps`; pass `arrow={null}` to hide the arrow. Popup
+surfaces use `appearance="raised" | "soft"`. They intentionally do not expose a semantic
+`tone`, while Trigger and Close retain the standard Button variants.
+
+For modal popovers, compose `PopoverPortal`, `PopoverBackdrop`, `PopoverPositioner`, and
+`PopoverPopup` explicitly and render `PopoverClose` or `PopoverCloseButton` inside the Popup.
+Base UI uses the presence of Close to enable focus trapping for `modal={true}`, and it gives
+touch screen-reader users a way to leave `modal="trap-focus"`. Keep Backdrop explicit because
+ordinary non-modal popovers must not intercept interaction with the page.
+
 ## Accordion
 
 ```tsx
