@@ -77,7 +77,7 @@ export default function BoutletUIPage() {
       </header>
 
       <div className="grid min-h-[calc(100dvh-4rem)] t:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="border-b border-border bg-surface px-3 py-4 t:sticky t:top-16 t:h-[calc(100dvh-4rem)] t:overflow-y-auto t:border-r t:border-b-0 t:px-4 t:py-5">
+        <aside className="scroll-stable border-b border-border bg-surface px-3 py-4 t:sticky t:top-16 t:h-[calc(100dvh-4rem)] t:overflow-y-auto t:border-r t:border-b-0 t:px-4 t:py-5">
           <ComponentNavigation />
         </aside>
 
