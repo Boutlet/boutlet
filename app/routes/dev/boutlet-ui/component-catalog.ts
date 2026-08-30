@@ -30,6 +30,7 @@ import { SliderStory } from './stories/slider.story';
 import { SwitchStory } from './stories/switch.story';
 import { TabsStory } from './stories/tabs.story';
 import { TextAreaStory } from './stories/text-area.story';
+import { ToastStory } from './stories/toast.story';
 import { ToggleStory } from './stories/toggle.story';
 import { ToggleGroupStory } from './stories/toggle-group.story';
 import { ToolbarStory } from './stories/toolbar.story';
@@ -250,6 +251,13 @@ export const componentCatalog = [
         description:
           'A native multiline text control with Input styling and Base UI Field integration.',
         Story: TextAreaStory,
+      },
+      {
+        id: 'toast',
+        label: 'Toast',
+        description:
+          'Stacked or anchored notifications with a global manager, actions, updates, and swipe dismissal.',
+        Story: ToastStory,
       },
       {
         id: 'toggle',

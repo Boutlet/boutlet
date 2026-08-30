@@ -1495,6 +1495,58 @@ Link supports `plain` and `ghost`.
 Give each toolbar an accessible label. In a horizontal toolbar, use no more than one text input
 and place it last because Left and Right Arrow otherwise conflict with text-cursor navigation.
 
+## Toast
+
+```tsx
+import { ToastProvider, useToast } from '~/components-v2/ui/primitives/toast';
+
+function SaveButton() {
+  const toast = useToast();
+
+  return (
+    <button
+      onClick={() =>
+        toast.add({
+          title: 'Portfolio saved',
+          description: 'Your allocation changes are now live.',
+          appearance: 'soft',
+          tone: 'brand',
+          size: 'md',
+        })
+      }
+    >
+      Save
+    </button>
+  );
+}
+
+<ToastProvider limit={5} timeout={5000}>
+  <SaveButton />
+</ToastProvider>;
+```
+
+The existing `~/hooks/use-toast` implementation remains valid in Base UI 1.7:
+`Toast.createToastManager()` and `Toast.useToastManager` are still the official global-manager
+and reactive hook APIs. V2 `ToastProvider` uses that same exported manager by default, so the
+root provider can move to V2 without changing existing `useToast` call sites. Import the V2
+`useToast` when new calls need top-level `appearance`, `tone`, `size`, or `icon` options. The V2
+hook stores these fields under `toast.data.bui` and otherwise preserves Base UI's data and
+manager contract. The exported `toast` helper provides the same typed API outside React. Set
+`useGlobalManager={false}` to retain Base UI's provider-local manager behavior when isolation is
+preferred.
+
+Toast preserves Base UI's Provider, Portal, Viewport, Root, Content, Title, Description, Close,
+Action, Positioner, and Arrow parts, plus add, update, close, promise, deduplication by `id`,
+timeouts, priority announcements, limits, F6 focus navigation, swipe dismissal, actions, and
+custom data. `layout="stacked"` is the default; use a separate Provider and manager with
+`layout="anchored"` for feedback positioned against an element.
+
+BUI currently provides `appearance="solid" | "soft" | "outline"`,
+`tone="neutral" | "brand" | "danger"`, and `size="sm" | "md" | "lg"`. Base UI's free-form
+`type` remains untouched but is not yet mapped to a visual tone. This leaves the variant and
+metadata structure ready for a following step to add `loading`, `info`, `success`, `warning`,
+and `error` tone/icon policies without changing the manager API.
+
 ## Tooltip
 
 ```tsx
