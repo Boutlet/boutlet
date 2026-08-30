@@ -9,6 +9,7 @@ import { CheckboxStory } from './stories/checkbox.story';
 import { CheckboxGroupStory } from './stories/checkbox-group.story';
 import { CollapsibleStory } from './stories/collapsible.story';
 import { ComboboxStory } from './stories/combobox.story';
+import { DialogStory } from './stories/dialog.story';
 import { FieldStory } from './stories/field.story';
 import { FieldsetStory } from './stories/fieldset.story';
 import { FormStory } from './stories/form.story';
@@ -107,6 +108,13 @@ export const componentCatalog = [
         description:
           'A filterable single or multiple selection control with persistent values.',
         Story: ComboboxStory,
+      },
+      {
+        id: 'dialog',
+        label: 'Dialog',
+        description:
+          'A modal or non-modal popup with composable content, focus management, and typed detached triggers.',
+        Story: DialogStory,
       },
       {
         id: 'field',

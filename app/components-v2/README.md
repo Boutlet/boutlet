@@ -100,6 +100,65 @@ use those values for stack translation, scale, and dimming; they do not use the 
 `.nested-dialogs` utility class. A nested child backdrop is omitted by Base UI unless its
 `forceRender` prop is enabled.
 
+## Dialog
+
+```tsx
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '~/components-v2/ui/primitives/dialog';
+
+<Dialog>
+  <DialogTrigger appearance="soft" tone="brand">
+    Edit portfolio note
+  </DialogTrigger>
+  <DialogContent tone="brand">
+    <DialogHeader>
+      <DialogTitle>Portfolio note</DialogTitle>
+      <DialogDescription>Add context for your collaborators.</DialogDescription>
+    </DialogHeader>
+    <DialogBody>{/* Form or general modal content */}</DialogBody>
+    <DialogFooter>
+      <DialogClose appearance="outline" tone="neutral">
+        Cancel
+      </DialogClose>
+      <DialogClose>Save</DialogClose>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>;
+```
+
+Dialog is for general modal content and dismissible tasks. Use Alert Dialog when the user must
+make an explicit, blocking decision. Base UI Dialog preserves controlled and uncontrolled state,
+`modal={true | false | 'trap-focus'}`, pointer dismissal, cancellable `onOpenChange` details,
+animation-complete callbacks, `actionsRef`, and Popup's `initialFocus` and `finalFocus` options.
+When modal focus is trapped, keep a `DialogClose` or the default icon close button inside the
+Popup so touch screen readers can escape it.
+
+`DialogContent` is the common Portal + Backdrop + Viewport + Popup composition and adds an
+accessible icon close button by default. Use `showCloseButton={false}` when the design supplies
+another visible close control, and use `portalProps`, `backdropProps`, `viewportProps`, and
+`closeButtonProps` to configure generated parts. For custom anatomy, compose `DialogPortal`,
+`DialogBackdrop`, `DialogViewport`, `DialogPopup`, and `DialogCloseButton` directly.
+
+Popup supports `appearance="raised" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
+`size="sm" | "md" | "lg" | "full"`. Trigger and text Close parts share the V2 Button variant
+language while retaining Base UI refs, `render`, state-based `className`, and native button
+semantics. `createDialogHandle<Payload>()` connects detached or multiple triggers to a shared
+Root and keeps each trigger payload typed.
+
+Nested dialogs use Base UI's `data-nested-dialog-open` and `--nested-dialogs` state to translate,
+scale, and dim the parent Popup. Base UI omits a nested child's Backdrop by default; pass
+`forceRender` only when a distinct nested backdrop is intentional. V2 Dialog does not use the
+legacy `.nested-dialogs` utility class.
+
 ## Avatar
 
 ```tsx
