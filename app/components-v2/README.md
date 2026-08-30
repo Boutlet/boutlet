@@ -1139,6 +1139,42 @@ prop overrides the inherited value. `attached={true}` renders a compact segmente
 while `attached={false}` leaves spacing between independent controls. The group does not add a
 separate item abstraction, so standalone and grouped controls use the same Toggle API.
 
+## Toolbar
+
+```tsx
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarGroup,
+  ToolbarSeparator,
+} from '~/components-v2/ui/primitives/toolbar';
+
+<Toolbar aria-label="Editor tools" appearance="raised" tone="brand">
+  <ToolbarGroup aria-label="History">
+    <ToolbarButton aria-label="Undo">Undo</ToolbarButton>
+    <ToolbarButton aria-label="Redo">Redo</ToolbarButton>
+  </ToolbarGroup>
+  <ToolbarSeparator />
+  <ToolbarButton aria-label="More actions">More</ToolbarButton>
+</Toolbar>;
+```
+
+Toolbar preserves Base UI's roving focus, horizontal and vertical navigation, `loopFocus`,
+disabled and focusable-when-disabled behavior, automatic perpendicular separators, refs,
+`render`, and state-based `className` and `style`. `ToolbarButton` can render Toggle, Menu,
+Select, Dialog, and other popup triggers; for Tooltip, render `ToolbarButton` through
+`TooltipTrigger`. `ToolbarInput` can render a Number Field input, and `ToolbarLink` participates
+in the same keyboard sequence.
+
+BUI adds `appearance="raised" | "soft" | "plain"`,
+`size="sm" | "md" | "lg"`, and `tone="neutral" | "brand" | "danger"` to Root. Size and tone
+are inherited by Button, Input, and Link and can be overridden locally. Buttons add
+`appearance="ghost" | "soft" | "outline"`; Input supports `outline`, `soft`, and `ghost`;
+Link supports `plain` and `ghost`.
+
+Give each toolbar an accessible label. In a horizontal toolbar, use no more than one text input
+and place it last because Left and Right Arrow otherwise conflict with text-cursor navigation.
+
 ## Tooltip
 
 ```tsx

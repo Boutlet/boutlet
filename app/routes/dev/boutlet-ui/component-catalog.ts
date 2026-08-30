@@ -26,6 +26,7 @@ import { SwitchStory } from './stories/switch.story';
 import { TabsStory } from './stories/tabs.story';
 import { ToggleStory } from './stories/toggle.story';
 import { ToggleGroupStory } from './stories/toggle-group.story';
+import { ToolbarStory } from './stories/toolbar.story';
 import { TooltipStory } from './stories/tooltip.story';
 
 export type ComponentStoryDefinition = {
@@ -215,6 +216,13 @@ export const componentCatalog = [
         description:
           'A single or multiple selection group with shared styling and roving keyboard focus.',
         Story: ToggleGroupStory,
+      },
+      {
+        id: 'toolbar',
+        label: 'Toolbar',
+        description:
+          'A directional composite of buttons, toggles, links, popup triggers, and optional inputs.',
+        Story: ToolbarStory,
       },
       {
         id: 'tooltip',
