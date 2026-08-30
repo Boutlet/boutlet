@@ -20,6 +20,7 @@ import { MeterStory } from './stories/meter.story';
 import { NumberFieldStory } from './stories/number-field.story';
 import { OTPFieldStory } from './stories/otp-field.story';
 import { PopoverStory } from './stories/popover.story';
+import { PreviewCardStory } from './stories/preview-card.story';
 import { ProgressStory } from './stories/progress.story';
 import { RadioStory } from './stories/radio.story';
 import { ScrollAreaStory } from './stories/scroll-area.story';
@@ -184,6 +185,13 @@ export const componentCatalog = [
         description:
           'An anchored interactive surface with modal behavior, hover opening, and typed detached triggers.',
         Story: PopoverStory,
+      },
+      {
+        id: 'preview-card',
+        label: 'Preview Card',
+        description:
+          'A sighted-user enhancement that previews a link destination on hover or focus.',
+        Story: PreviewCardStory,
       },
       {
         id: 'progress',

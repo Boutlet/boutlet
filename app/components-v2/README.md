@@ -745,6 +745,43 @@ Base UI uses the presence of Close to enable focus trapping for `modal={true}`, 
 touch screen-reader users a way to leave `modal="trap-focus"`. Keep Backdrop explicit because
 ordinary non-modal popovers must not intercept interaction with the page.
 
+## Preview Card
+
+```tsx
+import {
+  PreviewCard,
+  PreviewCardContent,
+  PreviewCardTrigger,
+} from '~/components-v2/ui/primitives/preview-card';
+
+<PreviewCard>
+  <PreviewCardTrigger href="/markets/bitcoin">Bitcoin</PreviewCardTrigger>
+  <PreviewCardContent side="top" appearance="raised">
+    <strong>Bitcoin</strong>
+    <p>Market details available on the linked page.</p>
+  </PreviewCardContent>
+</PreviewCard>;
+```
+
+Preview Card preserves Base UI's controlled and uncontrolled state, cancellable change
+details, imperative actions, per-trigger `delay` and `closeDelay`, collision-aware positioning,
+custom anchors, portals, Backdrop, refs, `render`, and state-based styling.
+`createPreviewCardHandle<Payload>()` connects detached or multiple links to one root without
+losing payload types, while `PreviewCardViewport` enables direction-aware content and size
+transitions between active links.
+
+`PreviewCardContent` combines Portal, Positioner, Popup, and the default 12×6 Arrow. It accepts
+`side`, `align`, their offsets, `container`, a custom `arrow`, and advanced `portalProps` or
+`positionerProps`; pass `arrow={null}` to hide the arrow. Popup surfaces use
+`appearance="raised" | "soft"` and intentionally do not expose a semantic `tone`. Use the
+explicit parts when adding Backdrop or arranging an animated Viewport.
+
+The Trigger remains a real `<a>` element and should have an actual `href`. Preview Card is only
+a visual enhancement for sighted mouse and keyboard users: its content must reflect information
+available at the link destination. Do not place unique, essential information or required
+controls only inside the popup. Use Popover when the floating content itself must be discoverable
+and interactive across input and assistive-technology modes.
+
 ## Accordion
 
 ```tsx
