@@ -51,6 +51,12 @@ export const progressVariants = tv({
           '[--progress-soft:var(--bui-danger-soft)]',
         ],
       },
+      warning: {
+        root: [
+          '[--progress-fill:var(--bui-warning)]',
+          '[--progress-soft:var(--bui-warning-soft)]',
+        ],
+      },
     },
     size: {
       sm: {

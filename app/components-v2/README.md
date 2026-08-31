@@ -619,8 +619,9 @@ accept a render function for visible text such as `42 / 100`. Keep an accessible
 `MeterLabel`, or provide `aria-label` on Meter when no visible label is appropriate.
 
 BUI adds `size="sm" | "md" | "lg"` and
-`tone="brand" | "neutral" | "danger"`. Tone is intentionally independent of the numeric
-value: product logic decides whether a measurement is neutral, emphasized, or dangerous.
+`tone="brand" | "neutral" | "warning" | "danger"`. Tone is intentionally independent of
+the numeric value: product logic decides whether a measurement is neutral, emphasized,
+warning, or dangerous.
 
 ## Progress
 
@@ -656,7 +657,8 @@ The explicit Root, Label, Value, Track, and Indicator anatomy preserves Base UI'
 `ProgressValue` uses Base UI's formatted percentage by default and accepts a render function
 for custom visible text. Indeterminate progress uses a travelling indicator and falls back to
 a static fill when reduced motion is requested. BUI adds `size="sm" | "md" | "lg"` and
-`tone="brand" | "neutral" | "danger"` without changing the accessible numeric model.
+`tone="brand" | "neutral" | "warning" | "danger"` without changing the accessible numeric
+model.
 
 ## OTP Field
 
@@ -1329,7 +1331,8 @@ import {
 `Slider` preserves Base UI's scalar and array value inference, nested native range input,
 form integration, locale/number formatting, vertical orientation, thumb alignment,
 collision behavior, `onValueChange`, and `onValueCommitted` APIs. Its BUI-only variants
-are `size="sm" | "md" | "lg"` and `tone="brand" | "neutral" | "danger"`.
+are `size="sm" | "md" | "lg"` and
+`tone="brand" | "neutral" | "warning" | "danger"`.
 
 Range sliders use one explicit thumb per value. Give every thumb its matching numeric
 `index` for stable server rendering and a distinct `aria-label` when the shared label does
@@ -1542,10 +1545,11 @@ custom data. `layout="stacked"` is the default; use a separate Provider and mana
 `layout="anchored"` for feedback positioned against an element.
 
 BUI currently provides `appearance="solid" | "soft" | "outline"`,
-`tone="neutral" | "brand" | "danger"`, and `size="sm" | "md" | "lg"`. Base UI's free-form
-`type` remains untouched but is not yet mapped to a visual tone. This leaves the variant and
-metadata structure ready for a following step to add `loading`, `info`, `success`, `warning`,
-and `error` tone/icon policies without changing the manager API.
+`tone="neutral" | "brand" | "warning" | "danger"`, and `size="sm" | "md" | "lg"`. Base UI's
+free-form `type` remains untouched but is not yet mapped to a visual tone. This leaves the
+variant and metadata structure ready for a following step to add `loading`, `info`, `success`,
+and `error` tone/icon policies without changing the manager API. A Base UI `type="warning"`
+is not yet automatically mapped to `tone="warning"`.
 
 ## Tooltip
 
@@ -1572,8 +1576,9 @@ collision-aware positioning, custom anchors, portals, refs, `render`, and state-
 keeping payloads typed. `TooltipViewport` enables direction-aware transitions when that shared
 popup changes content.
 
-BUI adds `appearance="solid" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
-`size="sm" | "md"` to `TooltipPopup`; positioning and trigger composition remain independent.
+BUI adds `appearance="solid" | "soft"`,
+`tone="neutral" | "brand" | "warning" | "danger"`, and `size="sm" | "md"` to
+`TooltipPopup`; positioning and trigger composition remain independent.
 `TooltipContent` combines Portal, Positioner, Popup, and the correctly positioned default Arrow
 for common cases. It accepts `side`, `align`, their offsets, `container`, custom `arrow`, and
 advanced `portalProps` or `positionerProps`; use the explicit parts when arranging custom popup

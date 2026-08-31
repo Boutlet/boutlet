@@ -32,6 +32,7 @@ const appearanceOptions = [
 const toneOptions = [
   { label: 'Neutral', value: 'neutral' },
   { label: 'Brand', value: 'brand' },
+  { label: 'Warning', value: 'warning' },
   { label: 'Danger', value: 'danger' },
 ] as const satisfies readonly { label: string; value: ToastTone }[];
 

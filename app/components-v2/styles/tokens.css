@@ -48,6 +48,17 @@
   --bui-danger-text: oklch(0.5 0.18 24);
   --bui-danger-border: oklch(0.79 0.1 24);
   --bui-danger-ring: oklch(0.62 0.18 24 / 40%);
+
+  /* Boutlet UI: warning feedback, derived from app.css's 80° warning palette. */
+  --bui-warning: oklch(0.82 0.17 80);
+  --bui-warning-hover: oklch(0.78 0.175 80);
+  --bui-warning-active: oklch(0.74 0.17 80);
+  --bui-warning-fg: oklch(0.24 0.055 80);
+  --bui-warning-soft: oklch(0.985 0.04 80);
+  --bui-warning-soft-hover: oklch(0.95 0.065 80);
+  --bui-warning-text: oklch(0.52 0.17 80);
+  --bui-warning-border: oklch(0.9 0.065 80);
+  --bui-warning-ring: oklch(0.77 0.16 80 / 42%);
 }
 
 .dark {
@@ -94,6 +105,16 @@
   --bui-danger-text: oklch(0.79 0.13 24);
   --bui-danger-border: oklch(0.5 0.12 24);
   --bui-danger-ring: oklch(0.68 0.17 24 / 42%);
+
+  --bui-warning: oklch(0.7 0.17 80);
+  --bui-warning-hover: oklch(0.76 0.16 80);
+  --bui-warning-active: oklch(0.65 0.17 80);
+  --bui-warning-fg: oklch(0.19 0.04 80);
+  --bui-warning-soft: oklch(0.33 0.08 80);
+  --bui-warning-soft-hover: oklch(0.39 0.095 80);
+  --bui-warning-text: oklch(0.9 0.11 80);
+  --bui-warning-border: oklch(0.58 0.11 80);
+  --bui-warning-ring: oklch(0.74 0.16 80 / 42%);
 }
 
 /* Public Tailwind color API. Keep component-local aliases out of this layer. */

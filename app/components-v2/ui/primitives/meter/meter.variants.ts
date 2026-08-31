@@ -44,6 +44,12 @@ export const meterVariants = tv({
           '[--meter-soft:var(--bui-danger-soft)]',
         ],
       },
+      warning: {
+        root: [
+          '[--meter-fill:var(--bui-warning)]',
+          '[--meter-soft:var(--bui-warning-soft)]',
+        ],
+      },
     },
     size: {
       sm: {

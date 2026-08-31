@@ -91,6 +91,15 @@ export const tooltipVariants = tv({
           '[--tooltip-border:var(--bui-danger-border)]',
         ],
       },
+      warning: {
+        popup: [
+          '[--tooltip-fill:var(--bui-warning)]',
+          '[--tooltip-fill-fg:var(--bui-warning-fg)]',
+          '[--tooltip-soft:var(--bui-warning-soft)]',
+          '[--tooltip-text:var(--bui-warning-text)]',
+          '[--tooltip-border:var(--bui-warning-border)]',
+        ],
+      },
     },
     size: {
       sm: {

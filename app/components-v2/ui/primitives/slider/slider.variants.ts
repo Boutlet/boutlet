@@ -81,6 +81,15 @@ export const sliderVariants = tv({
           '[--slider-ring:var(--bui-danger-ring)]',
         ],
       },
+      warning: {
+        root: [
+          '[--slider-fill:var(--bui-warning)]',
+          '[--slider-fill-hover:var(--bui-warning-hover)]',
+          '[--slider-soft:var(--bui-warning-soft)]',
+          '[--slider-border:var(--bui-warning-border)]',
+          '[--slider-ring:var(--bui-warning-ring)]',
+        ],
+      },
     },
     size: {
       sm: {

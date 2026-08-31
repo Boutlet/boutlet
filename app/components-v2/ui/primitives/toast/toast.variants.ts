@@ -145,6 +145,14 @@ export const toastVariants = tv({
           '[--toast-ring:var(--bui-danger-ring)]',
         ],
       },
+      warning: {
+        root: [
+          '[--toast-fill-hover:var(--bui-warning-hover)] [--toast-fill:var(--bui-warning)]',
+          '[--toast-fill-fg:var(--bui-warning-fg)] [--toast-soft:var(--bui-warning-soft)]',
+          '[--toast-text:var(--bui-warning-text)] [--toast-tone-border:var(--bui-warning-border)]',
+          '[--toast-ring:var(--bui-warning-ring)]',
+        ],
+      },
     },
     size: {
       sm: {
