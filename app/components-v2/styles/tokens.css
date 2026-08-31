@@ -194,3 +194,24 @@
     transform: translateX(250%);
   }
 }
+
+/* Alternating names restart the animation when a toast is upserted by id. */
+@keyframes bui-toast-pulse-even {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.035;
+  }
+}
+
+@keyframes bui-toast-pulse-odd {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.035;
+  }
+}

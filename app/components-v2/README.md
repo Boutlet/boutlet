@@ -1544,6 +1544,12 @@ timeouts, priority announcements, limits, F6 focus navigation, swipe dismissal, 
 custom data. `layout="stacked"` is the default; use a separate Provider and manager with
 `layout="anchored"` for feedback positioned against an element.
 
+Stacked toasts combine opacity with a bottom-up transform when entering and return below the
+viewport when closing normally. Swipe dismissal continues in the gesture direction, while
+reduced-motion preferences keep the transition minimal. Passing `actionProps` adds actions such
+as Undo. Adding the same `id` updates the mounted toast, resets its timeout, and uses Base UI's
+incrementing `updateKey` to replay a short pulse without creating a duplicate.
+
 BUI currently provides `appearance="solid" | "soft" | "outline"`,
 `tone="neutral" | "brand" | "success" | "warning" | "danger"`, and
 `size="sm" | "md" | "lg"`. Base UI's free-form `type` remains available. A

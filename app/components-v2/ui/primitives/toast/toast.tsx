@@ -129,6 +129,12 @@ export function ToastRoot({
   const resolvedAppearance = appearance ?? visual?.appearance;
   const resolvedSize = size ?? visual?.size;
   const resolvedTone = tone ?? visual?.tone ?? getToastTypeTone(toast.type);
+  const updateAnimationClassName =
+    toast.updateKey > 0
+      ? toast.updateKey % 2 === 0
+        ? 'animate-[bui-toast-pulse-even_280ms_ease] motion-reduce:animate-none'
+        : 'animate-[bui-toast-pulse-odd_280ms_ease] motion-reduce:animate-none'
+      : undefined;
 
   return (
     <BaseToast.Root
@@ -145,7 +151,7 @@ export function ToastRoot({
           layout,
           size: resolvedSize,
           tone: resolvedTone,
-        }).root(),
+        }).root({ className: updateAnimationClassName }),
         className,
       )}
     />

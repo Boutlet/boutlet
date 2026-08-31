@@ -21,7 +21,9 @@ type ToastSize = NonNullable<ToastRootProps['size']>;
 type ToastTone = NonNullable<ToastRootProps['tone']>;
 
 const stackedStoryManager = createToastManager();
+const deduplicatedStoryManager = createToastManager();
 const anchoredStoryManager = createToastManager();
+const deduplicatedToastId = 'bui-deduplicated-save';
 
 const appearanceOptions = [
   { label: 'Solid', value: 'solid' },
@@ -145,6 +147,24 @@ function AnchoredToastControl() {
   );
 }
 
+function DeduplicatedToastControl() {
+  const toast = useToast();
+  const updateCountRef = useRef(0);
+
+  function saveDraft() {
+    updateCountRef.current += 1;
+    toast.add({
+      id: deduplicatedToastId,
+      title: 'Draft saved',
+      description: `The same toast has been upserted ${updateCountRef.current} time${updateCountRef.current === 1 ? '' : 's'}.`,
+      appearance: 'soft',
+      tone: 'brand',
+    });
+  }
+
+  return <Button onClick={saveDraft}>Save same draft</Button>;
+}
+
 export function ToastStory() {
   const [appearance, setAppearance] = useState<ToastAppearance>('soft');
   const [tone, setTone] = useState<ToastTone>('neutral');
@@ -180,6 +200,19 @@ export function ToastStory() {
         <PreviewCanvas>
           <ToastProvider toastManager={stackedStoryManager} limit={4} timeout={5000}>
             <StackedToastControls appearance={appearance} tone={tone} size={size} />
+          </ToastProvider>
+        </PreviewCanvas>
+      </StorySection>
+
+      <StorySection
+        title="Deduplicated toast"
+        description="Adding the same id updates the existing toast in place, resets its timeout, and alternates pulse animation names from updateKey without remounting it."
+      >
+        <PreviewCanvas>
+          <ToastProvider toastManager={deduplicatedStoryManager} limit={2} timeout={5000}>
+            <div className="mx-auto w-fit">
+              <DeduplicatedToastControl />
+            </div>
           </ToastProvider>
         </PreviewCanvas>
       </StorySection>
