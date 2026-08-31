@@ -32,6 +32,7 @@ const appearanceOptions = [
 const toneOptions = [
   { label: 'Neutral', value: 'neutral' },
   { label: 'Brand', value: 'brand' },
+  { label: 'Success', value: 'success' },
   { label: 'Warning', value: 'warning' },
   { label: 'Danger', value: 'danger' },
 ] as const satisfies readonly { label: string; value: ToastTone }[];
@@ -90,9 +91,22 @@ function StackedToastControls({ appearance, size, tone }: StackedToastControlsPr
     }, 1000);
   }
 
+  function addSuccessToast() {
+    toast.add({
+      type: 'success',
+      title: 'Order completed',
+      description: 'The transaction was confirmed successfully.',
+      appearance,
+      size,
+    });
+  }
+
   return (
     <div className="mx-auto flex flex-wrap justify-center gap-2">
       <Button onClick={addToast}>Create toast</Button>
+      <Button appearance="soft" tone="neutral" onClick={addSuccessToast}>
+        Type success
+      </Button>
       <Button appearance="outline" tone="neutral" onClick={addUpdatingToast}>
         Update lifecycle
       </Button>

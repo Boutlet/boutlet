@@ -1,5 +1,5 @@
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import { XIcon } from 'lucide-react';
+import { CircleCheckIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
 import type { VariantProps } from 'tailwind-variants';
 
@@ -17,6 +17,15 @@ const styles = toastVariants();
 
 type ToastVariantProps = VariantProps<typeof toastVariants>;
 type ToastSizeProps = Pick<ToastVariantProps, 'size'>;
+type ToastTone = NonNullable<ToastVariantProps['tone']>;
+
+function getToastTypeTone(type: ToastObject['type']): ToastTone | undefined {
+  return type === 'success' ? 'success' : undefined;
+}
+
+function getToastTypeIcon(type: ToastObject['type']) {
+  return type === 'success' ? <CircleCheckIcon aria-hidden="true" /> : undefined;
+}
 
 export type ToastProviderState = BaseToast.Provider.State;
 export type ToastProviderProps = BaseToast.Provider.Props &
@@ -119,7 +128,7 @@ export function ToastRoot({
   const visual = toast.data?.bui;
   const resolvedAppearance = appearance ?? visual?.appearance;
   const resolvedSize = size ?? visual?.size;
-  const resolvedTone = tone ?? visual?.tone;
+  const resolvedTone = tone ?? visual?.tone ?? getToastTypeTone(toast.type);
 
   return (
     <BaseToast.Root
@@ -336,7 +345,10 @@ export function ToastList({
     const visual = toast.data?.bui;
     const resolvedAppearance = visual?.appearance ?? appearance;
     const resolvedSize = visual?.size ?? size;
-    const resolvedTone = visual?.tone ?? tone;
+    const resolvedTone = visual?.tone ?? getToastTypeTone(toast.type) ?? tone;
+    const hasExplicitIcon =
+      visual !== undefined && Object.prototype.hasOwnProperty.call(visual, 'icon');
+    const resolvedIcon = hasExplicitIcon ? visual.icon : getToastTypeIcon(toast.type);
     const actionProps = toast.actionProps;
     const actionClassName = actionProps?.className;
     const actionChildren = actionProps?.children;
@@ -351,7 +363,7 @@ export function ToastList({
       >
         {layout === 'anchored' && <ToastArrow />}
         <ToastContent size={resolvedSize}>
-          {visual?.icon && <ToastIcon size={resolvedSize}>{visual.icon}</ToastIcon>}
+          {resolvedIcon && <ToastIcon size={resolvedSize}>{resolvedIcon}</ToastIcon>}
           <ToastText size={resolvedSize}>
             <ToastTitle size={resolvedSize} />
             <ToastDescription size={resolvedSize} />

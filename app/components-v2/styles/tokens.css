@@ -59,6 +59,17 @@
   --bui-warning-text: oklch(0.52 0.17 80);
   --bui-warning-border: oklch(0.9 0.065 80);
   --bui-warning-ring: oklch(0.77 0.16 80 / 42%);
+
+  /* Boutlet UI: successful operation feedback, derived from app.css. */
+  --bui-success: oklch(0.74 0.17 150);
+  --bui-success-hover: oklch(0.69 0.17 150);
+  --bui-success-active: oklch(0.65 0.16 150);
+  --bui-success-fg: oklch(0.16 0.035 150);
+  --bui-success-soft: oklch(0.98 0.045 150);
+  --bui-success-soft-hover: oklch(0.95 0.065 150);
+  --bui-success-text: oklch(0.49 0.17 150);
+  --bui-success-border: oklch(0.887 0.055 150);
+  --bui-success-ring: oklch(0.67 0.16 150 / 42%);
 }
 
 .dark {
@@ -115,6 +126,16 @@
   --bui-warning-text: oklch(0.9 0.11 80);
   --bui-warning-border: oklch(0.58 0.11 80);
   --bui-warning-ring: oklch(0.74 0.16 80 / 42%);
+
+  --bui-success: oklch(0.68 0.16 150);
+  --bui-success-hover: oklch(0.74 0.15 150);
+  --bui-success-active: oklch(0.63 0.16 150);
+  --bui-success-fg: oklch(0.16 0.035 150);
+  --bui-success-soft: oklch(0.35 0.08 150);
+  --bui-success-soft-hover: oklch(0.41 0.095 150);
+  --bui-success-text: oklch(0.84 0.12 150);
+  --bui-success-border: oklch(0.51 0.1 150);
+  --bui-success-ring: oklch(0.7 0.15 150 / 42%);
 }
 
 /* Public Tailwind color API. Keep component-local aliases out of this layer. */

@@ -1545,11 +1545,13 @@ custom data. `layout="stacked"` is the default; use a separate Provider and mana
 `layout="anchored"` for feedback positioned against an element.
 
 BUI currently provides `appearance="solid" | "soft" | "outline"`,
-`tone="neutral" | "brand" | "warning" | "danger"`, and `size="sm" | "md" | "lg"`. Base UI's
-free-form `type` remains untouched but is not yet mapped to a visual tone. This leaves the
-variant and metadata structure ready for a following step to add `loading`, `info`, `success`,
-and `error` tone/icon policies without changing the manager API. A Base UI `type="warning"`
-is not yet automatically mapped to `tone="warning"`.
+`tone="neutral" | "brand" | "success" | "warning" | "danger"`, and
+`size="sm" | "md" | "lg"`. Base UI's free-form `type` remains available. A
+`type="success"` toast automatically uses the success tone and default check icon unless an
+explicit `tone` or `icon` is supplied. This also styles the success state produced by
+`toast.promise()`. Other status types are not yet mapped automatically; `loading`, `info`, and
+`error` tone/icon policies can be added without changing the manager API. In particular,
+`type="warning"` is not yet automatically mapped to `tone="warning"`.
 
 ## Tooltip
 

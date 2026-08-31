@@ -153,6 +153,14 @@ export const toastVariants = tv({
           '[--toast-ring:var(--bui-warning-ring)]',
         ],
       },
+      success: {
+        root: [
+          '[--toast-fill-hover:var(--bui-success-hover)] [--toast-fill:var(--bui-success)]',
+          '[--toast-fill-fg:var(--bui-success-fg)] [--toast-soft:var(--bui-success-soft)]',
+          '[--toast-text:var(--bui-success-text)] [--toast-tone-border:var(--bui-success-border)]',
+          '[--toast-ring:var(--bui-success-ring)]',
+        ],
+      },
     },
     size: {
       sm: {
