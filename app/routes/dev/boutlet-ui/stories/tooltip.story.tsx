@@ -1,7 +1,7 @@
 import { BellIcon, CopyIcon, InfoIcon, LineChartIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   createTooltipHandle,
   Tooltip,
@@ -14,7 +14,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
   TooltipViewport,
-} from '~/components-v2/ui/primitives/tooltip';
+} from '~/components/ui/primitives/tooltip';
 
 import {
   PreviewCanvas,

@@ -9,7 +9,7 @@ import {
   SliderThumb,
   SliderTrack,
   SliderValue,
-} from '~/components-v2/ui/primitives/slider';
+} from '~/components/ui/primitives/slider';
 
 import {
   PreviewCanvas,

@@ -1,7 +1,7 @@
 import { MinusIcon, PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   Meter,
   MeterIndicator,
@@ -9,7 +9,7 @@ import {
   type MeterProps,
   MeterTrack,
   MeterValue,
-} from '~/components-v2/ui/primitives/meter';
+} from '~/components/ui/primitives/meter';
 
 import {
   PreviewCanvas,

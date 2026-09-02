@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { Checkbox } from '~/components-v2/ui/primitives/checkbox';
-import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { Checkbox } from '~/components/ui/primitives/checkbox';
+import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

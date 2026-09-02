@@ -1,14 +1,14 @@
 import { RotateCcwIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '~/components-v2/ui/primitives/field';
-import { Form } from '~/components-v2/ui/primitives/form';
+} from '~/components/ui/primitives/field';
+import { Form } from '~/components/ui/primitives/form';
 import {
   OTPField,
   OTPFieldGroup,
@@ -16,7 +16,7 @@ import {
   type OTPFieldProps,
   OTPFieldSeparator,
   type OTPFieldValidationType,
-} from '~/components-v2/ui/primitives/otp-field';
+} from '~/components/ui/primitives/otp-field';
 
 import {
   PreviewCanvas,

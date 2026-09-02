@@ -8,7 +8,7 @@ import {
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
-} from '~/components-v2/ui/primitives/accordion';
+} from '~/components/ui/primitives/accordion';
 
 import { componentCatalog, getComponentPath } from '../component-catalog';
 

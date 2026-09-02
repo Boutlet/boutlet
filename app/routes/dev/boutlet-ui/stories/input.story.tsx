@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Input, type InputProps } from '~/components-v2/ui/primitives/input';
+import { Input, type InputProps } from '~/components/ui/primitives/input';
 
 import {
   PreviewCanvas,

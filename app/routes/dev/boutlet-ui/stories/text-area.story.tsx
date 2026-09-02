@@ -5,8 +5,8 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '~/components-v2/ui/primitives/field';
-import { TextArea, type TextAreaProps } from '~/components-v2/ui/primitives/text-area';
+} from '~/components/ui/primitives/field';
+import { TextArea, type TextAreaProps } from '~/components/ui/primitives/text-area';
 
 import {
   PreviewCanvas,

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
 import {
   NumberField,
   NumberFieldDecrement,
@@ -9,7 +9,7 @@ import {
   NumberFieldInput,
   NumberFieldScrubArea,
   NumberFieldScrubAreaCursor,
-} from '~/components-v2/ui/primitives/number-field';
+} from '~/components/ui/primitives/number-field';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

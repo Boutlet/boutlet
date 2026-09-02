@@ -5,7 +5,7 @@ import {
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
-} from '~/components-v2/ui/primitives/accordion';
+} from '~/components/ui/primitives/accordion';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

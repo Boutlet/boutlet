@@ -15,7 +15,7 @@ import {
   SelectScrollUpArrow,
   SelectTrigger,
   SelectValue,
-} from '~/components-v2/ui/primitives/select';
+} from '~/components/ui/primitives/select';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

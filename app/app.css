@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import './components-v2/styles/tokens.css';
+@import './components/styles/tokens.css';
 
 @custom-variant dark (&:is(.dark *));
 

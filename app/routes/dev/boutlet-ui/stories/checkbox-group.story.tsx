@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
-import { Checkbox } from '~/components-v2/ui/primitives/checkbox';
-import { CheckboxGroup } from '~/components-v2/ui/primitives/checkbox-group';
+import { Checkbox } from '~/components/ui/primitives/checkbox';
+import { CheckboxGroup } from '~/components/ui/primitives/checkbox-group';
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldItem,
   FieldLabel,
-} from '~/components-v2/ui/primitives/field';
-import { Fieldset, FieldsetLegend } from '~/components-v2/ui/primitives/fieldset';
+} from '~/components/ui/primitives/field';
+import { Fieldset, FieldsetLegend } from '~/components/ui/primitives/fieldset';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

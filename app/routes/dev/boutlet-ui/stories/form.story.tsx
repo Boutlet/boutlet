@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   Field,
   FieldControl,
   FieldDescription,
   FieldError,
   FieldLabel,
-} from '~/components-v2/ui/primitives/field';
-import { Form, type FormProps } from '~/components-v2/ui/primitives/form';
+} from '~/components/ui/primitives/field';
+import { Form, type FormProps } from '~/components/ui/primitives/form';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

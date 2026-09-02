@@ -20,9 +20,9 @@ import {
   MenuPortal,
   MenuPositioner,
   MenuTrigger,
-} from '~/components-v2/ui/primitives/menu';
-import { Toggle } from '~/components-v2/ui/primitives/toggle';
-import { ToggleGroup } from '~/components-v2/ui/primitives/toggle-group';
+} from '~/components/ui/primitives/menu';
+import { Toggle } from '~/components/ui/primitives/toggle';
+import { ToggleGroup } from '~/components/ui/primitives/toggle-group';
 import {
   Toolbar,
   ToolbarButton,
@@ -31,13 +31,13 @@ import {
   ToolbarLink,
   type ToolbarProps,
   ToolbarSeparator,
-} from '~/components-v2/ui/primitives/toolbar';
+} from '~/components/ui/primitives/toolbar';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '~/components-v2/ui/primitives/tooltip';
+} from '~/components/ui/primitives/tooltip';
 
 import {
   PreviewCanvas,

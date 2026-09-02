@@ -13,11 +13,11 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-import { Toggle } from '~/components-v2/ui/primitives/toggle';
+import { Toggle } from '~/components/ui/primitives/toggle';
 import {
   ToggleGroup,
   type ToggleGroupProps,
-} from '~/components-v2/ui/primitives/toggle-group';
+} from '~/components/ui/primitives/toggle-group';
 
 import {
   PreviewCanvas,

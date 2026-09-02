@@ -1,7 +1,7 @@
 import { BellIcon, BookmarkIcon, HeartIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { Toggle, type ToggleProps } from '~/components-v2/ui/primitives/toggle';
+import { Toggle, type ToggleProps } from '~/components/ui/primitives/toggle';
 
 import {
   PreviewCanvas,

@@ -5,9 +5,9 @@ import {
   FieldDescription,
   FieldItem,
   FieldLabel,
-} from '~/components-v2/ui/primitives/field';
-import { Fieldset, FieldsetLegend } from '~/components-v2/ui/primitives/fieldset';
-import { Radio, RadioGroup, type RadioProps } from '~/components-v2/ui/primitives/radio';
+} from '~/components/ui/primitives/field';
+import { Fieldset, FieldsetLegend } from '~/components/ui/primitives/fieldset';
+import { Radio, RadioGroup, type RadioProps } from '~/components/ui/primitives/radio';
 
 import {
   PreviewCanvas,

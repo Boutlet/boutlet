@@ -35,7 +35,7 @@ import {
   MenuSubmenuTrigger,
   MenuTrigger,
   MenuViewport,
-} from '~/components-v2/ui/primitives/menu';
+} from '~/components/ui/primitives/menu';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

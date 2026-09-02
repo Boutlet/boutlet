@@ -6,7 +6,7 @@ import {
   ScrollAreaScrollbar,
   ScrollAreaThumb,
   ScrollAreaViewport,
-} from '~/components-v2/ui/primitives/scroll-area';
+} from '~/components/ui/primitives/scroll-area';
 import {
   Tabs,
   TabsIndicator,
@@ -14,7 +14,7 @@ import {
   TabsPanel,
   type TabsProps,
   TabsTab,
-} from '~/components-v2/ui/primitives/tabs';
+} from '~/components/ui/primitives/tabs';
 
 import {
   PreviewCanvas,

@@ -12,7 +12,7 @@ import {
   PreviewCardPositioner,
   PreviewCardTrigger,
   PreviewCardViewport,
-} from '~/components-v2/ui/primitives/preview-card';
+} from '~/components/ui/primitives/preview-card';
 
 import {
   PreviewCanvas,

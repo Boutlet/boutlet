@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   createDrawerHandle,
   Drawer,
@@ -31,8 +31,8 @@ import {
   DrawerTrigger,
   DrawerViewport,
   DrawerVirtualKeyboardProvider,
-} from '~/components-v2/ui/primitives/drawer';
-import { Input } from '~/components-v2/ui/primitives/input';
+} from '~/components/ui/primitives/drawer';
+import { Input } from '~/components/ui/primitives/input';
 
 import {
   PreviewCanvas,

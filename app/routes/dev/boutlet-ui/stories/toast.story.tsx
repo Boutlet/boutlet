@@ -1,13 +1,13 @@
 import { BellIcon, CheckIcon, CopyIcon, RefreshCwIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   createToastManager,
   ToastProvider,
   type ToastRootProps,
   useToast,
-} from '~/components-v2/ui/primitives/toast';
+} from '~/components/ui/primitives/toast';
 
 import {
   PreviewCanvas,

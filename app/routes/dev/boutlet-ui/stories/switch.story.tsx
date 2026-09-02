@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
-import { Switch, type SwitchProps } from '~/components-v2/ui/primitives/switch';
+import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
+import { Switch, type SwitchProps } from '~/components/ui/primitives/switch';
 
 import {
   PreviewCanvas,

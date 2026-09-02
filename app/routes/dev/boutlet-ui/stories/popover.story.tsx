@@ -1,7 +1,7 @@
 import { BellIcon, ChartNoAxesCombinedIcon, InfoIcon, Settings2Icon } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   createPopoverHandle,
   Popover,
@@ -21,7 +21,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
   PopoverViewport,
-} from '~/components-v2/ui/primitives/popover';
+} from '~/components/ui/primitives/popover';
 
 import {
   PreviewCanvas,

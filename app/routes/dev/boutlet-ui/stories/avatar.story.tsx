@@ -8,7 +8,7 @@ import {
   AvatarImage,
   type AvatarProps,
   type ImageLoadingStatus,
-} from '~/components-v2/ui/primitives/avatar';
+} from '~/components/ui/primitives/avatar';
 
 import {
   PreviewCanvas,

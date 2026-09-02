@@ -15,8 +15,8 @@ import {
   AutocompletePositioner,
   AutocompleteTrigger,
   AutocompleteValue,
-} from '~/components-v2/ui/primitives/autocomplete';
-import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+} from '~/components/ui/primitives/autocomplete';
+import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

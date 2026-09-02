@@ -19,8 +19,8 @@ import {
   ComboboxPositioner,
   ComboboxTrigger,
   ComboboxValue,
-} from '~/components-v2/ui/primitives/combobox';
-import { Field, FieldDescription, FieldLabel } from '~/components-v2/ui/primitives/field';
+} from '~/components/ui/primitives/combobox';
+import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

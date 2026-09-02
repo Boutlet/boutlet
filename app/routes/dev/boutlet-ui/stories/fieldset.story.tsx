@@ -1,13 +1,13 @@
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   Field,
   FieldControl,
   FieldDescription,
   FieldLabel,
-} from '~/components-v2/ui/primitives/field';
-import { Fieldset, FieldsetLegend } from '~/components-v2/ui/primitives/fieldset';
+} from '~/components/ui/primitives/field';
+import { Fieldset, FieldsetLegend } from '~/components/ui/primitives/fieldset';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

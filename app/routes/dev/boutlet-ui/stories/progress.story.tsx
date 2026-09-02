@@ -1,7 +1,7 @@
 import { MinusIcon, PlusIcon, RotateCcwIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   Progress,
   ProgressIndicator,
@@ -9,7 +9,7 @@ import {
   type ProgressProps,
   ProgressTrack,
   ProgressValue,
-} from '~/components-v2/ui/primitives/progress';
+} from '~/components/ui/primitives/progress';
 
 import {
   PreviewCanvas,

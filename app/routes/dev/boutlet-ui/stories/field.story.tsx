@@ -7,8 +7,8 @@ import {
   FieldError,
   FieldLabel,
   FieldValidity,
-} from '~/components-v2/ui/primitives/field';
-import { Input } from '~/components-v2/ui/primitives/input';
+} from '~/components/ui/primitives/field';
+import { Input } from '~/components/ui/primitives/input';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

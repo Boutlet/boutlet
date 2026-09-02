@@ -1,7 +1,7 @@
 import { BellRingIcon, FolderOpenIcon, PencilIcon, Settings2Icon } from 'lucide-react';
 import { useState } from 'react';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import {
   createDialogHandle,
   Dialog,
@@ -19,8 +19,8 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogViewport,
-} from '~/components-v2/ui/primitives/dialog';
-import { TextArea } from '~/components-v2/ui/primitives/text-area';
+} from '~/components/ui/primitives/dialog';
+import { TextArea } from '~/components/ui/primitives/text-area';
 
 import {
   PreviewCanvas,

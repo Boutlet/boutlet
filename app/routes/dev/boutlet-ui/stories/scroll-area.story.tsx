@@ -10,7 +10,7 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
   type ScrollAreaViewportProps,
-} from '~/components-v2/ui/primitives/scroll-area';
+} from '~/components/ui/primitives/scroll-area';
 
 import {
   PreviewCanvas,

@@ -1,4 +1,4 @@
-import { Separator } from '~/components-v2/ui/primitives/separator';
+import { Separator } from '~/components/ui/primitives/separator';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

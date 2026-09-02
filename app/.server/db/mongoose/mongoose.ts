@@ -2,13 +2,6 @@ import type { Schema } from 'mongoose';
 import mongoose from 'mongoose';
 
 import { env } from '~/.server/lib/utils';
-import type { ToJson } from '~/common/types';
-
-declare module 'mongoose' {
-  interface Document {
-    toJSON(): ToJson<this>;
-  }
-}
 
 const MONGODB_URI = env('MONGODB_URI');
 
@@ -21,21 +14,16 @@ const connectionOptions = {
 
 // TODO: DB에 따라 enum 설정
 export enum MongoDB {
-  Warehouse = 'warehouse',
-  Social = 'social',
+  WAREHOUSE = 'warehouse',
 }
 
 // TODO: 기본 DB 설정
-const DEFAULT_DB = MongoDB.Warehouse;
+const DEFAULT_DB = MongoDB.WAREHOUSE;
 
 // * Mongoose Connections
 export const connections = {
-  [MongoDB.Warehouse]: mongoose.createConnection(
-    `${MONGODB_URI}/${MongoDB.Warehouse}`,
-    connectionOptions,
-  ),
-  [MongoDB.Social]: mongoose.createConnection(
-    `${MONGODB_URI}/${MongoDB.Social}`,
+  [MongoDB.WAREHOUSE]: mongoose.createConnection(
+    `${MONGODB_URI}/${MongoDB.WAREHOUSE}`,
     connectionOptions,
   ),
 };

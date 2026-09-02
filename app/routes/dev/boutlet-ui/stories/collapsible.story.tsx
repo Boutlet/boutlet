@@ -6,7 +6,7 @@ import {
   CollapsibleContent,
   CollapsiblePanel,
   CollapsibleTrigger,
-} from '~/components-v2/ui/primitives/collapsible';
+} from '~/components/ui/primitives/collapsible';
 
 import { PreviewCanvas, StorySection } from '../components/component-preview';
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Button, type ButtonProps } from '~/components-v2/ui/primitives/button';
+import { Button, type ButtonProps } from '~/components/ui/primitives/button';
 
 import {
   PreviewCanvas,

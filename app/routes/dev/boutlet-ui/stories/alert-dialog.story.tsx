@@ -20,9 +20,9 @@ import {
   alertDialogVariants,
   AlertDialogViewport,
   createAlertDialogHandle,
-} from '~/components-v2/ui/primitives/alert-dialog';
-import { Button } from '~/components-v2/ui/primitives/button';
-import { TextArea } from '~/components-v2/ui/primitives/text-area';
+} from '~/components/ui/primitives/alert-dialog';
+import { Button } from '~/components/ui/primitives/button';
+import { TextArea } from '~/components/ui/primitives/text-area';
 
 import {
   PreviewCanvas,
