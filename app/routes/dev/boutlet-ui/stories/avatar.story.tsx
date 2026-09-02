@@ -4,8 +4,6 @@ import { useState } from 'react';
 import {
   Avatar,
   AvatarBlurhash,
-  AvatarFallback,
-  AvatarImage,
   type AvatarProps,
   type ImageLoadingStatus,
 } from '~/components/ui/primitives/avatar';
@@ -50,16 +48,16 @@ export function AvatarStory() {
 
         <PreviewCanvas>
           <div className="mx-auto flex w-fit flex-col items-center gap-3">
-            <Avatar size={size}>
-              <AvatarImage
-                src="/boutlet.png"
-                alt="Boutlet application icon"
-                width={64}
-                height={64}
-                onLoadingStatusChange={setLoadingStatus}
-              />
-              <AvatarFallback delay={150}>B</AvatarFallback>
-            </Avatar>
+            <Avatar
+              size={size}
+              src="/boutlet.png"
+              alt="Boutlet application icon"
+              width={64}
+              height={64}
+              delay={150}
+              fallback="B"
+              onLoadingStatusChange={setLoadingStatus}
+            />
             <span className="rounded-full bg-neutral-soft px-2.5 py-1 text-[11px] font-semibold text-neutral-text">
               {loadingStatus}
             </span>
@@ -73,23 +71,25 @@ export function AvatarStory() {
       >
         <PreviewCanvas>
           <div className="mx-auto flex flex-wrap items-center justify-center gap-5">
-            <Avatar size="lg">
-              <AvatarFallback>SJ</AvatarFallback>
-            </Avatar>
+            <Avatar size="lg" fallback="SJ" />
 
-            <Avatar size="lg" role="img" aria-label="Profile image unavailable">
-              <AvatarImage src="/__bui/missing-avatar.png" alt="" />
-              <AvatarFallback>
-                <UserRoundIcon aria-hidden="true" className="size-5" />
-              </AvatarFallback>
-            </Avatar>
+            <Avatar
+              size="lg"
+              role="img"
+              aria-label="Profile image unavailable"
+              src="/__bui/missing-avatar.png"
+              alt=""
+              fallback={<UserRoundIcon aria-hidden="true" className="size-5" />}
+            />
 
-            <Avatar size="lg" role="img" aria-label="BlurHash profile placeholder">
-              <AvatarImage src="/__bui/missing-blurhash-avatar.png" alt="" />
-              <AvatarFallback>
-                <AvatarBlurhash hash="LKO2?U%2Tw=w]~RBVZRi};RPxuwH" />
-              </AvatarFallback>
-            </Avatar>
+            <Avatar
+              size="lg"
+              role="img"
+              aria-label="BlurHash profile placeholder"
+              src="/__bui/missing-blurhash-avatar.png"
+              alt=""
+              fallback={<AvatarBlurhash hash="LKO2?U%2Tw=w]~RBVZRi};RPxuwH" />}
+            />
           </div>
         </PreviewCanvas>
       </StorySection>
@@ -101,9 +101,7 @@ export function AvatarStory() {
         <PreviewCanvas>
           <div className="mx-auto flex flex-wrap items-end justify-center gap-3">
             {sizeOptions.map((option) => (
-              <Avatar key={option.value} size={option.value}>
-                <AvatarFallback>BU</AvatarFallback>
-              </Avatar>
+              <Avatar key={option.value} size={option.value} fallback="BU" />
             ))}
           </div>
         </PreviewCanvas>

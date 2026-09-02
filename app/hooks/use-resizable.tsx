@@ -1,7 +1,6 @@
 import { GripVertical } from 'lucide-react';
 import { type MouseEventHandler, useCallback, useEffect, useRef, useState } from 'react';
-
-import { cn } from '~/lib/utils';
+import { cn } from 'tailwind-variants';
 
 export const useResizable = (
   baseWidth: number,

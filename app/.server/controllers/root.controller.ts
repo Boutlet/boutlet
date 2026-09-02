@@ -1,21 +1,17 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
 import type { Language } from '~/common/config';
-import { getHomeUrlLocale } from '~/lib/seo/home-meta';
-import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
+import { normalizeLocale } from '~/lib/utils';
 
 import { localize } from '../lib/localization';
 import { env } from '../lib/utils';
 import { searchChannelsList } from '../services/channels/channels-list.service';
 import {
-  cryptoTickerCookie,
   currencyCookie,
   languageCookie,
   themeCookie,
 } from '../services/cookies/cookie.service';
-import { getAllExchangeRates } from '../services/exchanges/tickers.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
-import { loadSidebar } from '../services/sidebar/load-side-bar.service';
 import { getUserSessionData } from '../services/users/user.service';
 
 export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
@@ -23,9 +19,8 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
     env('GOOGLE_ANALYTICS_ENABLED') === 'true'
       ? env('GOOGLE_ANALYTICS_MEASUREMENT_ID')
       : null;
-  const homeUrlLocale = getHomeUrlLocale(new URL(request.url).pathname);
   const { langOrSlug } = params;
-  const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
+  const urlLocale = normalizeLocale(langOrSlug ?? '');
   // rootInit
   const rootInitPromises = Promise.all([
     // 최근 포스팅한 채널 리스트
@@ -41,25 +36,12 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
     }),
   ]);
   // sync 데이터
-  const [
-    t,
-    { language },
-    { theme },
-    { currency },
-    { cryptoTicker },
-    { sideBar, feedChannels, selectedFeedChannel },
-    user,
-    rates,
-    rootInit,
-  ] = await Promise.all([
-    localize(request, 'common', homeUrlLocale || urlLocale),
+  const [t, { language }, { theme }, { currency }, user, rootInit] = await Promise.all([
+    localize(request, 'common', urlLocale),
     languageCookie(request),
     themeCookie(request),
     currencyCookie(request),
-    cryptoTickerCookie(request),
-    loadSidebar(request),
     getUserSessionData(request),
-    getAllExchangeRates(),
     rootInitPromises,
   ]);
   const pathName = new URL(request.url).pathname;
@@ -72,15 +54,10 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
     t,
     pathName,
     pageName,
-    lang: (homeUrlLocale || urlLocale || language) as Language,
+    lang: (urlLocale || language) as Language,
     ssrTheme: theme,
     currency,
-    cryptoTicker,
-    sideBar,
-    feedChannels,
-    selectedFeedChannel,
     user,
-    rates,
     rootInit,
     awsCfDomainUrl,
     cookie: request.headers.get('cookie') ?? '',

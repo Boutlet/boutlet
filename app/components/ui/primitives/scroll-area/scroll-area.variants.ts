@@ -65,8 +65,8 @@ export const scrollAreaVariants = tv({
 export const scrollAreaViewportVariants = tv({
   base: [
     'size-full overscroll-contain rounded-[inherit] outline-none',
-    'focus-visible:ring-[2px] focus-visible:ring-brand-ring focus-visible:ring-inset',
-    'transition-[box-shadow] duration-150 ease-out motion-reduce:transition-none',
+    'focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-inset',
+    'transition-shadow duration-150 ease-out motion-reduce:transition-none',
     '[--scroll-area-fade-size:2.5rem]',
   ],
   variants: {

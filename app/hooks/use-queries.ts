@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { type URLSearchParamsInit, useSearchParams } from 'react-router';
 
-export default function useQueries<T>(defaultInit?: URLSearchParamsInit) {
+export function useQueries<T>(defaultInit?: URLSearchParamsInit) {
   const [searchParams, setSearchParams] = useSearchParams(defaultInit);
   const params = useMemo<T>(() => {
     const result: Record<string, string | string[]> = {};

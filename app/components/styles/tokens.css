@@ -195,6 +195,12 @@
   }
 }
 
+@keyframes bui-skeleton-shimmer {
+  100% {
+    transform: translateX(200%);
+  }
+}
+
 /* Alternating names restart the animation when a toast is upserted by id. */
 @keyframes bui-toast-pulse-even {
   0%,

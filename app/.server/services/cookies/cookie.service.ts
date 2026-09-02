@@ -1,19 +1,9 @@
 import * as cookie from 'cookie';
-import { createCookie } from 'react-router';
 
-import {
-  Currency,
-  DEFAULT_CURRENCY,
-  DEFAULT_SIDE_PANEL_WIDTH,
-  Language,
-} from '~/common/config';
-import { Exchange } from '~/common/constants';
-import type { ChartMode } from '~/components/motion/chart/chart';
+import { Currency, DEFAULT_CURRENCY, Language } from '~/common/config';
 import { isCurrency } from '~/hooks/use-currency';
 import { isLanguage } from '~/hooks/use-language';
 import { isTheme, type Theme } from '~/hooks/use-theme';
-import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
-import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
 import { getAcceptLanguage } from '../../lib/localization';
 import { env } from '../../lib/utils';
@@ -77,8 +67,6 @@ export const currencyCookie = async (request: Request) => {
     const lang = getAcceptLanguage(request);
     if (lang === Language.KO) {
       value = Currency.KRW;
-    } else if (lang === Language.JA) {
-      value = Currency.JPY;
     } else {
       value = DEFAULT_CURRENCY;
     }
@@ -88,121 +76,6 @@ export const currencyCookie = async (request: Request) => {
     setCurrency: (newValue: string) => {
       const signedValue = signCookie(newValue, env('SESSION_SECRET'));
       return cookie.serialize('currency', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365,
-      });
-    },
-  };
-};
-
-// * 사이드바 설정 쿠키
-interface SideBarCookieValue {
-  tab: SideBarTab | null;
-  width: number;
-  position: SideBarPosition;
-  feedChannels: string[];
-  selectedFeedChannel: string | null;
-}
-
-export const sideBarCookie = async (request: Request) => {
-  const sideBarCookie = createCookie('side-bar', {
-    secure: true,
-    sameSite: 'lax',
-    httpOnly: true,
-    path: '/',
-    maxAge: 60 * 60 * 24 * 365,
-  });
-  const value = ((await sideBarCookie.parse(
-    request.headers.get('Cookie'),
-  )) as SideBarCookieValue) ?? {
-    tab: SideBarTab.FEED, // 피드 기본 탭
-    width: DEFAULT_SIDE_PANEL_WIDTH,
-    position: SideBarPosition.RIGHT,
-    feedChannels: [],
-    selectedFeedChannel: null,
-  };
-  return {
-    sideBar: value,
-    setSideBar: (newValue: {
-      tab?: SideBarTab | null;
-      width?: number;
-      position?: SideBarPosition;
-      feedChannels?: string[];
-      selectedFeedChannel?: string | null;
-    }) => {
-      return sideBarCookie.serialize({
-        ...value,
-        ...newValue,
-      } as SideBarCookieValue);
-    },
-  };
-};
-
-// * 마켓 티커 설정 쿠키
-interface CryptoTickerCookieValue {
-  exchanges?: Exchange[];
-  bookmarks?: string[]; // 즐겨찾기 심볼
-  chartUnit?: CommonCandleUnit;
-  mode?: ChartMode;
-}
-
-export const cryptoTickerCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.cryptoTicker;
-  let value: CryptoTickerCookieValue | null = null;
-  if (signedValue) {
-    value = JSON.parse(verifySignedCookie(signedValue, env('SESSION_SECRET')));
-  } else {
-    const lang = getAcceptLanguage(request);
-    if (lang === Language.KO) {
-      value = {
-        exchanges: [
-          Exchange.UPBIT,
-          Exchange.COINBASE,
-          Exchange.BINANCE,
-          Exchange.BITHUMB,
-          Exchange.BITBANK,
-          Exchange.KRAKEN,
-          Exchange.OKX,
-        ],
-      };
-    } else if (lang === Language.JA) {
-      value = {
-        exchanges: [
-          Exchange.BITBANK,
-          Exchange.COINBASE,
-          Exchange.BINANCE,
-          Exchange.UPBIT,
-          Exchange.KRAKEN,
-          Exchange.OKX,
-          Exchange.BITHUMB,
-        ],
-      };
-    } else {
-      value = {
-        exchanges: [
-          Exchange.COINBASE,
-          Exchange.BINANCE,
-          Exchange.UPBIT,
-          Exchange.KRAKEN,
-          Exchange.BITBANK,
-          Exchange.OKX,
-          Exchange.BITHUMB,
-        ],
-      };
-    }
-  }
-  return {
-    cryptoTicker: value,
-    setCryptoTicker: (newValue: CryptoTickerCookieValue) => {
-      const signedValue = signCookie(
-        JSON.stringify({ ...value, ...newValue }),
-        env('SESSION_SECRET'),
-      );
-      return cookie.serialize('cryptoTicker', signedValue, {
         secure: env('NODE_ENV') === 'production',
         sameSite: 'lax',
         httpOnly: true,

@@ -26,6 +26,7 @@ import { RadioStory } from './stories/radio.story';
 import { ScrollAreaStory } from './stories/scroll-area.story';
 import { SelectStory } from './stories/select.story';
 import { SeparatorStory } from './stories/separator.story';
+import { SkeletonStory } from './stories/skeleton.story';
 import { SliderStory } from './stories/slider.story';
 import { SwitchStory } from './stories/switch.story';
 import { TabsStory } from './stories/tabs.story';
@@ -225,6 +226,13 @@ export const componentCatalog = [
         label: 'Separator',
         description: 'A semantic divider for horizontal and vertical content groups.',
         Story: SeparatorStory,
+      },
+      {
+        id: 'skeleton',
+        label: 'Skeleton',
+        description:
+          'A decorative loading placeholder with Boutlet surfaces, shape, and motion treatments.',
+        Story: SkeletonStory,
       },
       {
         id: 'slider',

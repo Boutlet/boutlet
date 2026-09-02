@@ -37,7 +37,9 @@ The `brand`, `neutral`, and `danger` families share these roles: base, `hover`, 
 strong base color; `text` is colored content placed on transparent or soft backgrounds.
 Component-only aliases such as `--button-*` stay private to that primitive.
 
-## Alert Dialog
+## Primitives
+
+### Alert Dialog
 
 ```tsx
 import {
@@ -100,7 +102,7 @@ use those values for stack translation, scale, and dimming; they do not use the 
 `.nested-dialogs` utility class. A nested child backdrop is omitted by Base UI unless its
 `forceRender` prop is enabled.
 
-## Dialog
+### Dialog
 
 ```tsx
 import {
@@ -160,7 +162,7 @@ scale, and dim the parent Popup. Base UI omits a nested child's Backdrop by defa
 `forceRender` only when a distinct nested backdrop is intentional. V2 Dialog does not use the
 legacy `.nested-dialogs` utility class.
 
-## Drawer
+### Drawer
 
 ```tsx
 import {
@@ -242,27 +244,46 @@ effect, wrap the relevant app surface with `DrawerProvider`, place `DrawerIndent
 before `DrawerIndent`, and render Drawer roots inside the Indent. Detached triggers remain
 available through `createDrawerHandle<Payload>()`.
 
-## Avatar
+### Avatar
 
 ```tsx
-import { Avatar, AvatarFallback, AvatarImage } from '~/components/ui/primitives/avatar';
+import { Avatar } from '~/components/ui/primitives/avatar';
 
-<Avatar size="md">
-  <AvatarImage
-    src={user.avatarUrl}
-    alt={`${user.handle}'s profile`}
-    width={80}
-    height={80}
-  />
-  <AvatarFallback delay={200}>{user.initials}</AvatarFallback>
-</Avatar>;
+<Avatar
+  size="md"
+  src={user.avatarUrl}
+  alt={`${user.handle}'s profile`}
+  width={80}
+  height={80}
+  delay={200}
+  fallback={user.initials}
+/>;
 ```
 
-Avatar preserves Base UI's explicit Root/Image/Fallback anatomy. `AvatarImage` is mounted
-when the image has loaded and uses the Base UI transition attributes for a short fade and
-scale entrance. `AvatarFallback` is shown while the source is idle, loading, or has failed;
-use `delay` when a cached image should not briefly flash its fallback. Root, Image, and
-Fallback all preserve refs, `render`, state-based `className` and `style`, while
+`Avatar` is the convenient composition of `AvatarRoot`, `AvatarImage`, and `AvatarFallback`.
+It accepts the common image props, fallback content, fallback delay, and
+`onLoadingStatusChange` directly. Use `imageProps` and `fallbackProps` when one of the generated
+parts needs a ref, state-based class name, render override, or another advanced Base UI prop.
+The image uses Base UI transition attributes for a short fade and scale entrance, while the
+fallback is shown when the source is idle, loading, or has failed. Use `delay` when a cached
+image should not briefly flash its fallback.
+
+The explicit anatomy remains available when the generated structure is not sufficient:
+
+```tsx
+import {
+  AvatarFallback,
+  AvatarImage,
+  AvatarRoot,
+} from '~/components/ui/primitives/avatar';
+
+<AvatarRoot size="md">
+  <AvatarImage src={user.avatarUrl} alt="" />
+  <AvatarFallback>{user.initials}</AvatarFallback>
+</AvatarRoot>;
+```
+
+Root, Image, and Fallback preserve refs, `render`, state-based `className` and `style`.
 `onLoadingStatusChange` exposes `idle | loading | loaded | error`.
 
 The public size scale is `2xs`, `xs`, `sm`, `md`, `lg`, `xl`, and `2xl`, matching the
@@ -273,19 +294,20 @@ the person.
 Boutlet's existing BlurHash placeholder remains available as an optional fallback part:
 
 ```tsx
-<Avatar role="img" aria-label={user.handle}>
-  <AvatarImage src={user.avatarUrl} alt="" />
-  <AvatarFallback>
-    <AvatarBlurhash hash={user.avatarBlurhash} />
-  </AvatarFallback>
-</Avatar>
+<Avatar
+  role="img"
+  aria-label={user.handle}
+  src={user.avatarUrl}
+  alt=""
+  fallback={<AvatarBlurhash hash={user.avatarBlurhash} />}
+/>
 ```
 
 `AvatarBlurhash` is always hidden from assistive technologies because it is visual-only.
 When no readable fallback or adjacent name exists, combine `role="img"` and `aria-label`
 on Avatar while keeping the image's `alt` empty.
 
-## Autocomplete
+### Autocomplete
 
 ```tsx
 import {
@@ -345,7 +367,7 @@ update their children rather than conditionally mounting the parts. Use
 `useAutocompleteFilter` and `useAutocompleteFilteredItems` for custom filtering and
 collection rendering.
 
-## Combobox
+### Combobox
 
 ```tsx
 import { Field, FieldLabel } from '~/components/ui/primitives/field';
@@ -413,7 +435,7 @@ and `ComboboxEmpty` mounted for reliable screen-reader announcements. Positionin
 grouped/grid collections, controlled filtering, async and virtualized lists, `render`,
 refs, and state-based styling remain available through the underlying Base UI parts.
 
-## Button
+### Button
 
 ```tsx
 import { Button } from '~/components/ui/primitives/button';
@@ -428,7 +450,7 @@ Buttons use `type="button"` by default through Base UI. Use `type="submit"` expl
 form submission. Links that look like buttons must keep link semantics and should not be
 rendered through this component.
 
-## Checkbox
+### Checkbox
 
 ```tsx
 import { Checkbox } from '~/components/ui/primitives/checkbox';
@@ -451,7 +473,7 @@ children to replace it or `null` to hide it. `checked`, `defaultChecked`,
 visual sizing. When a sibling label uses `htmlFor`, follow Base UI's native-button pattern
 with `nativeButton` and `render={<button />}` instead of relying on the default span.
 
-## Checkbox Group
+### Checkbox Group
 
 ```tsx
 import { Checkbox } from '~/components/ui/primitives/checkbox';
@@ -491,7 +513,7 @@ rendering it through `Fieldset` supplies the form name, accessible legend, descr
 validation state, and form-library integration. Without `Field`, give the individual
 checkboxes a shared `name` for native form submission.
 
-## Collapsible
+### Collapsible
 
 ```tsx
 import {
@@ -522,7 +544,7 @@ controlled and uncontrolled state, `disabled`, cancellable `onOpenChange` event 
 to hide it or provide another node to replace it. `CollapsibleContent` is a BUI layout
 helper for the panel's border, spacing, and typography; it is not required by Base UI.
 
-## Menu
+### Menu
 
 ```tsx
 import {
@@ -584,7 +606,7 @@ payloads, `triggerId`, controlled state, root actions, hover opening, modal beha
 Use `MenuViewport` only when one root changes content between multiple triggers and that
 content should animate.
 
-## Meter
+### Meter
 
 ```tsx
 import {
@@ -619,7 +641,7 @@ BUI adds `size="sm" | "md" | "lg"` and
 the numeric value: product logic decides whether a measurement is neutral, emphasized,
 warning, or dangerous.
 
-## Progress
+### Progress
 
 ```tsx
 import {
@@ -656,7 +678,7 @@ a static fill when reduced motion is requested. BUI adds `size="sm" | "md" | "lg
 `tone="brand" | "neutral" | "warning" | "danger"` without changing the accessible numeric
 model.
 
-## OTP Field
+### OTP Field
 
 ```tsx
 import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
@@ -697,7 +719,7 @@ BUI adds `size="sm" | "md" | "lg"`. `OTPFieldGroup` is an optional visual layout
 and `OTPFieldSeparator` preserves the accessible Base UI Separator for codes displayed as
 `123-456`. These parts do not split or alter the root value.
 
-## Popover
+### Popover
 
 ```tsx
 import {
@@ -743,7 +765,7 @@ Base UI uses the presence of Close to enable focus trapping for `modal={true}`, 
 touch screen-reader users a way to leave `modal="trap-focus"`. Keep Backdrop explicit because
 ordinary non-modal popovers must not intercept interaction with the page.
 
-## Preview Card
+### Preview Card
 
 ```tsx
 import {
@@ -780,7 +802,7 @@ available at the link destination. Do not place unique, essential information or
 controls only inside the popup. Use Popover when the floating content itself must be discoverable
 and interactive across input and assistive-technology modes.
 
-## Accordion
+### Accordion
 
 ```tsx
 import {
@@ -811,7 +833,7 @@ The wrappers preserve Base UI's controlled and uncontrolled state, `multiple`, i
 `hiddenUntilFound` APIs. Pass `indicator={null}` to `AccordionTrigger` to remove its default
 indicator, or provide another node to replace it.
 
-## Select
+### Select
 
 ```tsx
 import {
@@ -869,7 +891,7 @@ without a V2 composition hiding them. `SelectTrigger` provides a default chevron
 item can contain richer content without changing its accessible text. For large,
 filterable datasets, use a Combobox rather than Select.
 
-## Input
+### Input
 
 ```tsx
 import { Input } from '~/components/ui/primitives/input';
@@ -891,7 +913,7 @@ attribute. The wrapper preserves Base UI's controlled and uncontrolled values,
 `onValueChange`, `render`, ref, Field state attributes, and state-based `className` and
 `style` APIs.
 
-## Text Area
+### Text Area
 
 ```tsx
 import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
@@ -923,7 +945,7 @@ height. `resize="vertical" | "horizontal" | "both" | "none"` controls only the C
 behavior and defaults to `vertical`. Every Text Area needs an accessible name through a native
 label, `aria-label`, or V2 Field.
 
-## Number Field
+### Number Field
 
 ```tsx
 import { Field, FieldLabel } from '~/components/ui/primitives/field';
@@ -970,7 +992,7 @@ This is not a prop-compatible replacement for the legacy `NumberInput` based on
 precision. Product-specific arbitrary prefixes, suffixes, or numeric-string behavior
 should be handled by an explicit higher-level pattern rather than added to this primitive.
 
-## Radio
+### Radio
 
 ```tsx
 import { Field, FieldItem, FieldLabel } from '~/components/ui/primitives/field';
@@ -1009,7 +1031,7 @@ form-library integration.
 `inputRef`, `render`, refs, and state-based styling remain available. Use `nativeButton`
 with `render={<button />}` for sibling labels using `htmlFor`.
 
-## Field
+### Field
 
 ```tsx
 import {
@@ -1034,7 +1056,7 @@ automatically. `FieldControl` is the native input shortcut and uses the exact sa
 `inputVariants` and `controlSize` API as `Input`. `FieldItem` supports individual checkbox
 or radio items, while `FieldValidity` exposes custom validity data through its render prop.
 
-### React Hook Form
+#### React Hook Form
 
 Keep React Hook Form as the source of truth and forward every controller binding. In
 particular, forwarding `ref` lets React Hook Form focus an invalid input.
@@ -1057,7 +1079,7 @@ particular, forwarding `ref` lets React Hook Form focus an invalid input.
 />
 ```
 
-### TanStack Form
+#### TanStack Form
 
 TanStack Form also owns validation state. A Base UI `Form` wrapper is not required.
 
@@ -1084,7 +1106,7 @@ TanStack Form also owns validation state. A Base UI `Form` wrapper is not requir
 </form.Field>
 ```
 
-## Fieldset
+### Fieldset
 
 ```tsx
 import { Field, FieldControl, FieldLabel } from '~/components/ui/primitives/field';
@@ -1112,7 +1134,7 @@ disables all nested native controls and propagates Base UI's `data-disabled` sta
 `Field` parts. Both parts preserve Base UI's `render`, ref, state-based `className`, and
 state-based `style` APIs.
 
-## Form
+### Form
 
 ```tsx
 import { Button } from '~/components/ui/primitives/button';
@@ -1167,7 +1189,7 @@ Choose one validation owner for a form. Combining Base UI custom validation and 
 external library's validation for the same field can produce competing error and focus
 state.
 
-### React Hook Form
+#### React Hook Form
 
 React Hook Form can use BUI `Form` directly. Connect `handleSubmit` to native `onSubmit`,
 then forward the complete Controller contract so React Hook Form remains the source of
@@ -1197,7 +1219,7 @@ const { control, handleSubmit } = useForm<AccountValues>({
 </Form>;
 ```
 
-### TanStack Form
+#### TanStack Form
 
 The Base UI handbook recommends a native `<form>` for TanStack Form because TanStack owns
 submission and validation orchestration. BUI Field and control primitives remain fully
@@ -1237,7 +1259,7 @@ pipeline around the same fields.
 </form>
 ```
 
-## Scroll Area
+### Scroll Area
 
 ```tsx
 import {
@@ -1276,7 +1298,7 @@ axis is scrolling. Viewport adds `fade="none" | "vertical" | "horizontal"`, driv
 UI's live overflow distances. Horizontal fade follows logical start/end edges in both LTR and
 RTL. Class names can still override every default independently.
 
-## Separator
+### Separator
 
 ```tsx
 import { Separator } from '~/components/ui/primitives/separator';
@@ -1299,7 +1321,34 @@ The default orientation is `horizontal`. Base UI supplies the separator semantic
 APIs. A vertical separator stretches across the cross-axis of its flex or grid container;
 set an explicit height with `className` when it is used in another layout context.
 
-## Slider
+### Skeleton
+
+```tsx
+import { Skeleton } from '~/components/ui/primitives/skeleton';
+
+<div aria-busy="true" className="flex gap-3">
+  <span className="sr-only" role="status">
+    Loading profile
+  </span>
+  <Skeleton className="size-10" radius="full" />
+  <div className="flex-1 space-y-2">
+    <Skeleton className="h-4 w-2/5" />
+    <Skeleton className="h-3 w-full" />
+  </div>
+</div>;
+```
+
+Skeleton is a decorative native `div` and defaults to `aria-hidden="true"`. Put loading
+semantics such as `aria-busy`, a live status, or an accessible label on the region whose
+content is loading rather than announcing every placeholder. Width and height remain owned by
+the surrounding layout through `className`.
+
+BUI uses the shared `muted` surface instead of the legacy `accent` color. It provides
+`motion="shimmer" | "pulse" | "none"` and
+`radius="none" | "sm" | "md" | "lg" | "full"`; shimmer and pulse automatically stop when
+reduced motion is preferred. `shimmer` and `md` are the defaults.
+
+### Slider
 
 ```tsx
 import {
@@ -1347,7 +1396,7 @@ not distinguish the minimum and maximum controls:
 </Slider>
 ```
 
-## Switch
+### Switch
 
 ```tsx
 import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
@@ -1373,7 +1422,7 @@ values, `render`, refs, and state-based styling remain available. BUI adds
 using `htmlFor`, use Base UI's `nativeButton` with `render={<button />}` rather than the
 default span.
 
-## Tabs
+### Tabs
 
 ```tsx
 import {
@@ -1412,7 +1461,7 @@ list border, indicator axis, and keyboard direction. For long horizontal lists, 
 `TabsList` as V2 `ScrollAreaViewport` and place it inside `ScrollArea`; the element remains both
 the semantic tab list and native scroll viewport.
 
-## Toggle
+### Toggle
 
 ```tsx
 import { Toggle } from '~/components/ui/primitives/toggle';
@@ -1434,7 +1483,7 @@ BUI adds `appearance="ghost" | "soft" | "outline"`,
 an immediate UI control rather than a native form value; use Checkbox or Switch when the state
 must participate in form submission.
 
-## Toggle Group
+### Toggle Group
 
 ```tsx
 import { Toggle } from '~/components/ui/primitives/toggle';
@@ -1458,7 +1507,7 @@ prop overrides the inherited value. `attached={true}` renders a compact segmente
 while `attached={false}` leaves spacing between independent controls. The group does not add a
 separate item abstraction, so standalone and grouped controls use the same Toggle API.
 
-## Toolbar
+### Toolbar
 
 ```tsx
 import {
@@ -1494,7 +1543,7 @@ Link supports `plain` and `ghost`.
 Give each toolbar an accessible label. In a horizontal toolbar, use no more than one text input
 and place it last because Left and Right Arrow otherwise conflict with text-cursor navigation.
 
-## Toast
+### Toast
 
 ```tsx
 import { ToastProvider, useToast } from '~/components/ui/primitives/toast';
@@ -1555,7 +1604,7 @@ explicit `tone` or `icon` is supplied. This also styles the success state produc
 `error` tone/icon policies can be added without changing the manager API. In particular,
 `type="warning"` is not yet automatically mapped to `tone="warning"`.
 
-## Tooltip
+### Tooltip
 
 ```tsx
 import {
@@ -1594,6 +1643,34 @@ Tooltips are supplementary visual labels, not accessible names or containers for
 information. Give every trigger an `aria-label` matching the tooltip text. Use inline
 description text or a Popover when touch and screen-reader users must be able to discover the
 content.
+
+## Patterns
+
+### Lazy Image
+
+```tsx
+import { LazyImage } from '~/components/ui/patterns/lazy-image';
+
+<LazyImage
+  src={image.url}
+  srcSet={image.srcSet}
+  sizes="(max-width: 768px) 100vw, 720px"
+  alt={image.alt}
+  placeholder={<Blurhash hash={image.blurhash} width="100%" height="100%" />}
+  refreshUrl={() => refreshSignedUrl(image.id)}
+  className="aspect-video w-full rounded-lg"
+  imageClassName="h-full w-full object-cover"
+/>;
+```
+
+Lazy Image belongs to `ui/patterns`, not `ui/primitives`: it composes the native image
+element, Skeleton, loading transitions, and expired-URL recovery into a reusable behavior.
+It preserves native image props such as `srcSet`, `sizes`, `loading`, `decoding`, refs, and
+load/error handlers. Its `data-status` is `loading`, `refreshing`, `loaded`, or `error`;
+`onStatusChange` exposes the same lifecycle to product code. URL refresh is attempted once by
+default and can either return a replacement URL or update the controlled `src` in the parent.
+Use `placeholder` for a BlurHash or custom loading preview and `errorFallback` for a terminal
+failure state.
 
 ## Development workshop
 
