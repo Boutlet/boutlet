@@ -8,6 +8,11 @@ export enum Language {
   KO = 'ko',
   // JA = 'ja',
 }
+export const OG_LOCALES: Record<Language, string> = {
+  [Language.EN]: 'en_US',
+  [Language.KO]: 'ko_KR',
+  // [Language.JA]: 'ja_JP',
+};
 
 // * 통화 설정
 export enum Currency {
