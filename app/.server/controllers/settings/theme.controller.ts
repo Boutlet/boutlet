@@ -15,7 +15,10 @@ export const themeAction = async ({ request }: ActionFunctionArgs) => {
         if (!isTheme(theme)) {
           const t = await localizedError(request);
           throw new InvalidException(
-            interpolate(t.invalid, { path: t.words.theme, value: theme }),
+            interpolate(t.error.validation.invalid, {
+              path: t.fields.theme,
+              value: theme,
+            }),
           );
         }
         const { setTheme } = await themeCookie(request);
