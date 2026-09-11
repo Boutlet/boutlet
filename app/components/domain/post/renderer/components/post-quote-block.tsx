@@ -2,6 +2,7 @@ import { cn } from 'tailwind-variants';
 
 import type { InlineNode, QuoteBlock } from '~/common/types/post-blocks-v1.types';
 
+import { getTextAlignClass } from '../utils/post-block-utils';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 export function PostQuoteBlock({
@@ -15,11 +16,15 @@ export function PostQuoteBlock({
   className?: string;
   localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
-  userPostsType?: 'link' | 'sheet' | 'none';
+  userPostsType?: 'link' | 'none';
 }) {
   return (
     <blockquote
-      className={cn('border-l-4 border-border pl-4 text-foreground/70', className)}
+      className={cn(
+        'border-l-4 border-border-strong pl-4 leading-relaxed text-muted-foreground',
+        getTextAlignClass(block.props),
+        className,
+      )}
     >
       <PostInlineRenderer
         nodes={block.content}

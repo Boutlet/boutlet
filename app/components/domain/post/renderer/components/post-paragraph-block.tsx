@@ -16,12 +16,12 @@ export function PostParagraphBlock({
   className?: string;
   localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
-  userPostsType?: 'link' | 'sheet' | 'none';
+  userPostsType?: 'link' | 'none';
 }) {
   return (
     <p
       className={cn(
-        'min-h-4 leading-normal text-foreground/90',
+        'min-h-4 leading-relaxed text-foreground',
         getTextAlignClass(block.props),
         className,
       )}

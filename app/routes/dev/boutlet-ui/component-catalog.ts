@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import { postComponentGroup } from './post-catalog';
 import { AccordionStory } from './stories/accordion.story';
 import { AlertDialogStory } from './stories/alert-dialog.story';
 import { AutocompleteStory } from './stories/autocomplete.story';
@@ -297,6 +298,7 @@ export const componentCatalog = [
       },
     ],
   },
+  postComponentGroup,
 ] as const satisfies readonly ComponentGroupDefinition[];
 
 export const defaultComponentGroup = componentCatalog[0];

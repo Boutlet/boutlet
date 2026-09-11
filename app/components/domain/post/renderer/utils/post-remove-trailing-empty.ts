@@ -1,9 +1,7 @@
-import type { InlineNode, ParagraphBlock } from '~/common/types/post-blocks-v1.types';
+import type { InlineNode, PostBlock } from '~/common/types/post-blocks-v1.types';
 
-import type { PostDocumentRendererProps } from '../types/post-renderer.types';
-
-function inlineNodesToPlainText(nodes?: InlineNode[]) {
-  return (nodes ?? [])
+function inlineNodesToPlainText(nodes: InlineNode[]): string {
+  return nodes
     .map((node) => {
       switch (node.type) {
         case 'text':
@@ -21,31 +19,19 @@ function inlineNodesToPlainText(nodes?: InlineNode[]) {
     .join('');
 }
 
-function isEmptyParagraphBlock(block: unknown): block is ParagraphBlock {
-  if (
-    !block ||
-    typeof block !== 'object' ||
-    !('type' in block) ||
-    !('content' in block) ||
-    (block as ParagraphBlock).type !== 'paragraph'
-  ) {
-    return false;
+export function removeTrailingEmptyParagraph(blocks: PostBlock[]): PostBlock[] {
+  let end = blocks.length;
+  while (end > 0) {
+    const block = blocks[end - 1];
+    if (
+      block.type !== 'paragraph' ||
+      inlineNodesToPlainText(block.content)
+        .replace(/\u00A0/g, ' ')
+        .trim().length > 0
+    ) {
+      break;
+    }
+    end -= 1;
   }
-
-  const text = inlineNodesToPlainText((block as ParagraphBlock).content)
-    .replace(/\u00A0/g, ' ')
-    .trim();
-
-  return text.length === 0;
-}
-
-export function removeTrailingEmptyParagraph(
-  blocks: PostDocumentRendererProps['document']['blocks'],
-) {
-  if (!blocks.length) return blocks;
-
-  const last = blocks[blocks.length - 1];
-  if (!isEmptyParagraphBlock(last)) return blocks;
-
-  return blocks.slice(0, -1);
+  return end === blocks.length ? blocks : blocks.slice(0, end);
 }

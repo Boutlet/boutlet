@@ -3,12 +3,16 @@ import type { CSSProperties } from 'react';
 import { LuExternalLink } from 'react-icons/lu';
 import { cn } from 'tailwind-variants';
 
-import type { LinkPreviewStatus } from '~/common/types/post-blocks-v1.types';
+import type {
+  LinkPreviewImage,
+  LinkPreviewStatus,
+} from '~/common/types/post-blocks-v1.types';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 
 import { parseLinkPreviewImageJson } from '../../utils/link-preview-utils';
+import { getPostLinkHref } from '../../utils/post-link-url';
 
 export type LinkPreviewCardData = {
   url: string;
@@ -17,6 +21,7 @@ export type LinkPreviewCardData = {
   siteName?: string;
   faviconUrl?: string;
   imageJson?: string;
+  image?: LinkPreviewImage;
   status?: LinkPreviewStatus;
 };
 
@@ -47,22 +52,23 @@ export function LinkPreviewCard({
   onClick?: (url: string) => void;
 }) {
   const status = data.status ?? 'success';
-  const image = parseLinkPreviewImageJson(data.imageJson);
+  const image = data.image ?? parseLinkPreviewImageJson(data.imageJson);
+  const href = getPostLinkHref(data.url);
   const displayTitle = data.title?.trim() || data.url;
   const displaySiteName = data.siteName?.trim() || getHostname(data.url);
 
-  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.stopPropagation();
     onClick?.(data.url);
-    openLink(data.url);
   };
 
   if (status === 'pending') {
     return (
       <div
+        role="status"
+        aria-label="링크 미리보기를 불러오고 있습니다"
         className={cn(
-          'overflow-hidden rounded-lg border border-(--bn-colors-border) bg-(--bn-colors-bg-option-card)',
+          'overflow-hidden rounded-lg border border-border bg-surface',
           className,
         )}
       >
@@ -78,11 +84,13 @@ export function LinkPreviewCard({
   }
 
   return (
-    <button
-      type="button"
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
       onClick={handleClick}
       className={cn(
-        'relative block w-full cursor-pointer overflow-hidden rounded-lg border bg-muted/40 text-left transition-colors',
+        'relative block w-full cursor-pointer overflow-hidden rounded-xl border border-border bg-surface text-left transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-brand-ring',
         className,
       )}
     >
@@ -109,13 +117,16 @@ export function LinkPreviewCard({
           {data.faviconUrl ? (
             <Avatar
               src={data.faviconUrl}
+              alt=""
               fallback={displaySiteName?.substring(0, 2)}
               className="size-4 rounded-sm text-[9px]"
             />
           ) : null}
           <span className="truncate">{displaySiteName}</span>
           {status === 'failed' || status === 'blocked' ? (
-            <span className="shrink-0 uppercase">{status}</span>
+            <span className="shrink-0">
+              {status === 'blocked' ? '미리보기 제한' : '미리보기 없음'}
+            </span>
           ) : null}
         </div>
 
@@ -133,7 +144,7 @@ export function LinkPreviewCard({
           ) : null}
         </div>
       </div>
-    </button>
+    </a>
   );
 }
 

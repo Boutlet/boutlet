@@ -1,10 +1,33 @@
 import type { JSX } from 'react';
-import { cn } from 'tailwind-variants';
+import { cn, tv } from 'tailwind-variants';
 
 import type { HeadingBlock, InlineNode } from '~/common/types/post-blocks-v1.types';
 
 import { getTextAlignClass } from '../utils/post-block-utils';
 import { PostInlineRenderer } from './post-inline-renderer';
+
+const headingVariants = tv({
+  base: 'leading-normal font-semibold tracking-tight text-foreground',
+  variants: {
+    level: {
+      1: 'mt-6 mb-2.5 text-3xl font-bold',
+      2: 'mt-5 mb-2 text-2xl font-bold',
+      3: 'mt-4 mb-1.5 text-xl',
+      4: 'mt-3 mb-1 text-lg',
+      5: 'mt-2 mb-0.5 text-base',
+      6: 'text-sm',
+    },
+    size: { normal: '', feed: '' },
+  },
+  compoundVariants: [
+    { size: 'feed', level: 1, class: 'mt-1.5 mb-1 text-[21px]' },
+    { size: 'feed', level: 2, class: 'mt-1 mb-0.75 text-[19px]' },
+    { size: 'feed', level: 3, class: 'mt-0.75 mb-0.5 text-[18px]' },
+    { size: 'feed', level: 4, class: 'mt-px mb-0 text-[16px]' },
+    { size: 'feed', level: 5, class: 'mt-0 mb-0 text-[15px]' },
+    { size: 'feed', level: 6, class: 'text-[14px]' },
+  ],
+});
 
 export function PostHeadingBlock({
   block,
@@ -14,63 +37,25 @@ export function PostHeadingBlock({
   userPostsType = 'link',
   isFirstDocumentBlock = false,
   size = 'normal',
+  measurement = false,
 }: {
   block: HeadingBlock;
   className?: string;
   localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
-  userPostsType?: 'link' | 'sheet' | 'none';
+  userPostsType?: 'link' | 'none';
   isFirstDocumentBlock?: boolean;
   size?: 'normal' | 'feed';
+  measurement?: boolean;
 }) {
   const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
 
-  const sizeClassMap: Record<HeadingBlock['level'], string> = {
-    1: 'text-3xl font-bold tracking-tight leading-normal text-foreground/95',
-    2: 'text-2xl font-bold tracking-tight leading-normal text-foreground/95',
-    3: 'text-xl font-semibold tracking-tight leading-normal text-foreground/95',
-    4: 'text-lg font-semibold tracking-tight leading-normal text-foreground/95',
-    5: 'text-base font-semibold leading-normal text-foreground/95',
-    6: 'text-sm font-semibold leading-normal text-foreground/95',
-  };
-
-  const feedSizeClassMap: Record<HeadingBlock['level'], string> = {
-    1: 'text-[21px] font-bold tracking-tight leading-normal text-foreground/95',
-    2: 'text-[19px] font-bold tracking-tight leading-normal text-foreground/95',
-    3: 'text-[18px] font-semibold tracking-tight leading-normal text-foreground/95',
-    4: 'text-[16px] font-semibold tracking-tight leading-normal text-foreground/95',
-    5: 'text-[15px] font-semibold leading-normal text-foreground/95',
-    6: 'text-[14px] font-semibold leading-normal text-foreground/95',
-  };
-
-  const sizeClass = size === 'feed' ? feedSizeClassMap : sizeClassMap;
-
-  const marginTopClassMap: Record<HeadingBlock['level'], string> = {
-    1: 'mt-6 mb-2.5',
-    2: 'mt-5 mb-2',
-    3: 'mt-4 mb-1.5',
-    4: 'mt-3 mb-1',
-    5: 'mt-2 mb-0.5',
-    6: '',
-  };
-
-  const feedMarginTopClassMap: Record<HeadingBlock['level'], string> = {
-    1: 'mt-1.5 mb-1',
-    2: 'mt-1 mb-0.75',
-    3: 'mt-0.75 mb-0.5',
-    4: 'mt-px',
-    5: '',
-    6: '',
-  };
-
-  const marginTopClass = size === 'feed' ? feedMarginTopClassMap : marginTopClassMap;
-
   return (
     <Tag
-      id={block.anchorId || block.id}
+      id={measurement ? undefined : block.anchorId || block.id}
       className={cn(
-        sizeClass[block.level],
-        isFirstDocumentBlock ? 'mt-0' : marginTopClass[block.level],
+        headingVariants({ level: block.level, size }),
+        isFirstDocumentBlock && 'mt-0',
         getTextAlignClass(block.props),
         className,
       )}

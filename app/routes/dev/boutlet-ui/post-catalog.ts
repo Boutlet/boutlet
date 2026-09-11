@@ -1,0 +1,119 @@
+import type { ComponentGroupDefinition } from './component-catalog';
+import {
+  PostCodeStory,
+  PostEmbedStory,
+  PostHtmlStory,
+  PostTableStory,
+} from './stories/post/content.story';
+import { PostDocumentStory } from './stories/post/document.story';
+import {
+  PostImageStory,
+  PostLinkPreviewStory,
+  PostVideoStory,
+} from './stories/post/media.story';
+import {
+  PostChecklistStory,
+  PostDividerStory,
+  PostHeadingStory,
+  PostInlineStory,
+  PostListStory,
+  PostParagraphStory,
+  PostQuoteStory,
+} from './stories/post/text.story';
+
+export const postComponentGroup = {
+  id: 'post',
+  label: 'Post',
+  stories: [
+    {
+      id: 'heading',
+      label: 'Heading',
+      description: '제목 단계, 정렬과 본문 밀도를 확인합니다.',
+      Story: PostHeadingStory,
+    },
+    {
+      id: 'paragraph',
+      label: 'Paragraph',
+      description: '본문의 줄바꿈, 정렬과 빈 문단을 확인합니다.',
+      Story: PostParagraphStory,
+    },
+    {
+      id: 'inline',
+      label: 'Inline',
+      description: '텍스트 강조, 링크, 멘션과 색상을 확인합니다.',
+      Story: PostInlineStory,
+    },
+    {
+      id: 'list',
+      label: 'List',
+      description: '글머리표와 번호 목록의 중첩 구조를 확인합니다.',
+      Story: PostListStory,
+    },
+    {
+      id: 'checklist',
+      label: 'Checklist',
+      description: '저장된 체크 상태를 표시하는 읽기 전용 목록입니다.',
+      Story: PostChecklistStory,
+    },
+    {
+      id: 'quote',
+      label: 'Quote',
+      description: '인용문과 출처를 표시합니다.',
+      Story: PostQuoteStory,
+    },
+    {
+      id: 'divider',
+      label: 'Divider',
+      description: '본문의 내용을 나누는 구분선입니다.',
+      Story: PostDividerStory,
+    },
+    {
+      id: 'code',
+      label: 'Code',
+      description: '코드의 표시, 복사와 높이 제한을 확인합니다.',
+      Story: PostCodeStory,
+    },
+    {
+      id: 'table',
+      label: 'Table',
+      description: '표의 셀, 가로 스크롤과 높이 제한을 확인합니다.',
+      Story: PostTableStory,
+    },
+    {
+      id: 'image',
+      label: 'Image',
+      description: '이미지, 캡션, 확대와 로딩 상태를 확인합니다.',
+      Story: PostImageStory,
+    },
+    {
+      id: 'video',
+      label: 'Video',
+      description: '영상의 재생, 처리 중 상태와 오류를 확인합니다.',
+      Story: PostVideoStory,
+    },
+    {
+      id: 'link-preview',
+      label: 'Link Preview',
+      description: '링크 카드의 메타 정보와 상태를 확인합니다.',
+      Story: PostLinkPreviewStory,
+    },
+    {
+      id: 'embed',
+      label: 'Embed',
+      description: '삽입 콘텐츠와 링크 대체 표시를 확인합니다.',
+      Story: PostEmbedStory,
+    },
+    {
+      id: 'html',
+      label: 'HTML',
+      description: '허용한 HTML 서식으로 저장된 본문을 표시합니다.',
+      Story: PostHtmlStory,
+    },
+    {
+      id: 'document',
+      label: 'Document',
+      description: '여러 블록을 조합한 문서와 피드 미리보기를 확인합니다.',
+      Story: PostDocumentStory,
+    },
+  ],
+} as const satisfies ComponentGroupDefinition;

@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import type { CodeBlock } from '~/common/types/post-blocks-v1.types';
@@ -10,112 +9,82 @@ import {
   TooltipTrigger,
 } from '~/components/ui/primitives/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 
-const DEFAULT_CLAMP_MAX_HEIGHT = 240;
+import { type PostBlockClip, PostBlockScrollArea } from './post-block-scroll-area';
+
+function CopyCodeButton({ code }: { code: string }) {
+  const { copy, isCopied } = useClipboard(1500);
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            appearance="ghost"
+            tone="neutral"
+            size="xs"
+            aria-label={isCopied ? '코드를 복사했습니다' : '코드 복사'}
+            className="size-7 p-0"
+            onClick={(event) => {
+              event.stopPropagation();
+              event.preventDefault();
+              void copy(code);
+            }}
+          >
+            <CopyCheck isCopied={isCopied} />
+          </Button>
+        }
+      />
+      <TooltipContent>{isCopied ? '복사했습니다' : '복사'}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function PostCodeBlock({
   block,
   codeHtmlsById,
   className,
-  clampEnabled = false,
-  clampMaxHeight = DEFAULT_CLAMP_MAX_HEIGHT,
+  clip,
+  measurement = false,
 }: {
   block: CodeBlock;
   codeHtmlsById?: Record<string, string>;
   className?: string;
-  clampEnabled?: boolean;
-  clampMaxHeight?: number;
+  clip?: PostBlockClip;
+  measurement?: boolean;
 }) {
-  const { t } = useRootLoaderData();
-  const { copy, isCopied } = useClipboard(1500);
   const highlightedHtml = codeHtmlsById?.[block.id];
-
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [isOverflowing, setIsOverflowing] = useState(false);
-
-  useLayoutEffect(() => {
-    const el = wrapRef.current;
-    if (!el || !clampEnabled) {
-      requestAnimationFrame(() => {
-        setIsOverflowing(false);
-      });
-      return;
-    }
-    const checkOverflow = () => {
-      setIsOverflowing(el.scrollHeight > clampMaxHeight);
-    };
-    checkOverflow();
-    const resizeObserver = new ResizeObserver(() => {
-      checkOverflow();
-    });
-    resizeObserver.observe(el);
-    const pre = el.querySelector('pre');
-    if (pre) {
-      resizeObserver.observe(pre);
-    }
-    return () => {
-      resizeObserver.disconnect();
-    };
-  }, [clampEnabled, clampMaxHeight, block.code, highlightedHtml]);
-
-  const shouldClamp = clampEnabled && isOverflowing;
 
   return (
     <figure
       className={cn(
-        'relative my-3 overflow-hidden rounded-lg border bg-[rgb(247,248,248)] dark:bg-[rgb(31,35,53)]',
+        'my-3 overflow-hidden rounded-xl border border-border bg-surface text-foreground',
         className,
       )}
     >
-      {(block.language || block.filename) && (
-        <figcaption className="absolute z-1 flex w-full items-start justify-between px-4 py-2 text-[13.5px] text-muted-foreground">
-          <span className="pt-0.5 select-none">{block.language || ''}</span>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  className="relative left-0.5 text-muted-foreground hover:bg-muted/90 hover:text-foreground/90"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    copy(block.code);
-                  }}
-                >
-                  <CopyCheck isCopied={isCopied} />
-                </Button>
-              }
-            />
-            <TooltipContent>{t.words.copy}</TooltipContent>
-          </Tooltip>
-        </figcaption>
-      )}
-
-      <div
-        ref={wrapRef}
-        className={cn('relative overflow-x-auto', {
-          'overflow-y-hidden mask-[linear-gradient(to_bottom,black,black_35%,transparent)]':
-            shouldClamp,
-        })}
-        style={
-          shouldClamp
-            ? {
-                maxHeight: `${clampMaxHeight}px`,
-              }
-            : undefined
+      <PostBlockScrollArea
+        clip={clip}
+        label="코드"
+        measurement={measurement}
+        header={
+          <div className="flex h-10 min-w-0 items-center justify-between gap-3 border-b border-border px-3 text-xs text-muted-foreground">
+            <span className="min-w-0 truncate">
+              {block.filename || block.language || '코드'}
+            </span>
+            {!measurement && <CopyCodeButton code={block.code} />}
+          </div>
         }
       >
         {highlightedHtml ? (
           <div
-            className="post-code-block-shiki bg-transparent pt-5 font-normal"
+            className="post-code-block-shiki font-normal [&_pre]:overflow-visible"
             dangerouslySetInnerHTML={{ __html: highlightedHtml }}
           />
         ) : (
-          <pre className="mt-5 overflow-x-auto bg-white p-4 text-sm dark:bg-[rgb(31,35,53)]">
+          <pre className="m-0 min-w-max p-4 font-mono text-[13.5px] leading-[1.65]">
             <code>{block.code}</code>
           </pre>
         )}
-      </div>
+      </PostBlockScrollArea>
     </figure>
   );
 }

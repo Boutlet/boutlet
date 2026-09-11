@@ -1672,6 +1672,58 @@ default and can either return a replacement URL or update the controlled `src` i
 Use `placeholder` for a BlurHash or custom loading preview and `errorFallback` for a terminal
 failure state.
 
+## Post renderer
+
+Post renderer는 저장된 `PostDocumentV1` 문서를 읽는 도메인 컴포넌트입니다.
+`ui/primitives`의 상호작용 컴포넌트와 공개 시맨틱 색상 토큰을 사용하며,
+제목·본문·목록·표 같은 문서 구조는 의미에 맞는 HTML 요소를 유지합니다.
+
+```tsx
+import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-document-renderer';
+
+<PostDocumentRenderer
+  document={document}
+  assets={{ filesById, codeHtmlsById }}
+  presentation={{ variant: 'feed', mentionMode: 'link' }}
+  media={{
+    maxHeight: 360,
+    linkPreviewMaxHeight: 180,
+    onImageFullscreen: ({ url, fileId }) => openImage({ url, fileId }),
+    onRefreshFile: (fileId) => refreshFile(fileId),
+  }}
+  clamp={{
+    lines: 8,
+    showExpand: true,
+    blockMaxHeight: { table: 180, code: 180 },
+  }}
+/>;
+```
+
+옵션은 역할에 따라 묶습니다. `assets`는 파일 및 강조 처리된 코드 HTML,
+`media`는 미디어 표시와 외부 동작, `presentation`은 `article` 또는 `feed`
+표시와 멘션의 `link` 또는 `none` 모드를 설정합니다. 콜백에서 파일 URL을 갱신했다면
+새 `assets.filesById`를 전달해 화면에 반영합니다. 렌더러가 파일 API나 전역 스토어를
+직접 호출하지 않습니다.
+
+`clamp`를 생략하거나 `false`로 전달하면 전체 문서를 표시합니다. `clamp.lines`는
+텍스트 줄과 미디어 블록 비용을 합산한 미리보기 예산이며 기본값은 5입니다.
+`blockMaxHeight`로 코드와 표의 높이를 조정할 수 있고, 기본값은 각각 240px입니다.
+`showExpand: false`는 펼치기 버튼을 숨깁니다. 문서의 블록 ID가 바뀌면 펼친 상태는
+초기화됩니다. 같은 블록 ID를 재사용하는 별도 문서는 React `key`로 구분합니다. 상위 화면에서 본문 폭을 바꾸거나 미디어가 로드된 경우에는 실제 높이를
+다시 측정합니다.
+
+기존 게시물 번역 데이터가 필요하면
+`translation={{ byBlockId, postLang, locale }}`을 전달합니다. `locale`을 생략하면
+원문을 표시합니다. 현재 사용자의 선호 언어는 호출부에서 결정해 전달하며,
+렌더러는 root loader나 언어 훅에서 자동으로 가져오지 않습니다.
+버튼과 상태 메시지는 한국어 리터럴을 사용합니다.
+HTML/Embed의 임의 HTML은 서버에서 안전한 로딩 표시를 반환하고, hydration 후
+브라우저에서 DOMPurify로 정화한 본문을 표시합니다.
+
+개별 블록은 `PostBlockRenderer`에 `block`과 동일한 옵션 그룹을 전달해 표시합니다.
+체크리스트는 `ListBlock.kind: 'check'`와 각 항목의 `checked`를 읽기 전용으로
+표시합니다. Paywall 동작과 editor는 별도 영역이며 이번 렌더러 개편의 대상이 아닙니다.
+
 ## Development workshop
 
 Run the development server and open `/__bui`. The workshop route only exists when
@@ -1681,3 +1733,13 @@ The code-based component tree lives in
 `app/routes/dev/boutlet-ui/component-catalog.ts`. Add a route-local story component and
 register it in that catalog to expose a new primitive or pattern. Every story owns its
 typed controls so component-specific props are not forced into a global control model.
+
+`Primitives` 아래의 `Post` 메뉴에서 개별 블록과 전체 문서를 확인할 수 있습니다.
+`/__bui/post/heading`, `/__bui/post/image`, `/__bui/post/document`처럼 직접 접근합니다.
+Post 스토리는 `stories/post`의 타입이 지정된 로컬 fixture를 사용합니다.
+`public/__bui/fixtures`의 SVG와 생성 영상으로 미디어를 확인하고, 이미지 URL 갱신은
+스토리 콜백과 갱신 완료 버튼으로 재현합니다. 외부 미디어 및 파일 API를 호출하지 않습니다.
+Document 스토리에서는 폭·테마·미리보기 줄 수를 바꾸고, 문서 교체 후 펼친 상태의
+초기화를 확인할 수 있습니다.
+
+Run the renderer regression tests with `yarn test:post-renderer`. The tests cover mixed-block clamp planning, nested checklist height bounds, document normalization, SSR output, content-translation validation, and media metadata fallbacks.

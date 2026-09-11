@@ -1,10 +1,7 @@
-import type {
-  PaywallBlock,
-  PostBlock,
-  PostDocumentV1,
-} from '~/common/types/post-blocks-v1.types';
+import type { PostBlock, PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 
 import type { RenderPaywallsByKey, RenderUnit } from '../types/post-renderer.types';
+import { removeTrailingEmptyParagraph } from './post-remove-trailing-empty';
 
 export function buildRenderUnits(params: {
   document: PostDocumentV1;
@@ -14,7 +11,7 @@ export function buildRenderUnits(params: {
 
   const units: RenderUnit[] = [];
 
-  for (const block of document.blocks ?? []) {
+  for (const block of removeTrailingEmptyParagraph(document.blocks ?? [])) {
     if (block.type !== 'paywall') {
       units.push({
         kind: 'block',
@@ -24,11 +21,12 @@ export function buildRenderUnits(params: {
       continue;
     }
 
-    const paywallBlock = block as PaywallBlock;
+    const paywallBlock = block;
     const paywall = paywallsByKey?.[paywallBlock.key];
-    const children = paywall?.structure?.blocks ?? [];
+    const sourceChildren = paywall?.structure?.blocks ?? [];
+    const children = removeTrailingEmptyParagraph(sourceChildren);
 
-    if (paywall && children.length > 0) {
+    if (paywall && sourceChildren.length > 0) {
       units.push({
         kind: 'paywall-group',
         id: paywallBlock.id,

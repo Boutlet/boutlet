@@ -23,7 +23,7 @@ export function PostLinkPreviewBlock({
           description: block.description,
           siteName: block.siteName,
           faviconUrl: block.faviconUrl,
-          imageJson: block.image ? JSON.stringify(block.image) : '',
+          image: block.image,
           status: block.status ?? 'success',
         }}
       />

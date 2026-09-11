@@ -12,7 +12,7 @@ import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   RenderCodeHtmlsById,
   RenderFileCache,
-} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+} from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 
 export type DraftBundleFile = {
   id: string;

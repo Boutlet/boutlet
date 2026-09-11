@@ -9,7 +9,7 @@ import { PostImageBlock } from './components/post-image-block';
 import { PostLinkPreviewBlock } from './components/post-link-preview-block';
 import { PostListBlock } from './components/post-list-block';
 import { PostParagraphBlock } from './components/post-paragraph-block';
-import { PostPaywallBlock } from './components/post-paywall-block';
+import { PostPaywallBoundary } from './components/post-paywall-boundary';
 import { PostQuoteBlock } from './components/post-quote-block';
 import { PostTableBlock } from './components/post-table-block';
 import { PostVideoBlock } from './components/post-video-block';
@@ -21,26 +21,26 @@ const EMPTY_INLINE_NODES: InlineNode[] = [];
 
 export function PostBlockRenderer({
   block,
-  filesById,
-  codeHtmlsById,
-  paywallsByKey,
-  lockedPaywallsByKey,
-  imageMaxHeight,
-  linkPreviewImageMaxHeight,
-  clampEnabled,
-  clampTableMaxHeight,
-  clampCodeMaxHeight,
-  onImageFullscreen,
-  onRefreshFile,
+  assets,
+  media,
+  translation,
+  presentation,
+  paywall,
   className,
-  paidPreviewClassName,
-  i18nByBlockId,
-  i18nLocale,
-  postLang,
-  userPostsType = 'link',
+  clip,
+  measurement = false,
   isFirstDocumentBlock = false,
-  headingSize = 'normal',
 }: PostBlockRendererProps) {
+  const { filesById, codeHtmlsById } = assets ?? {};
+  const {
+    maxHeight: imageMaxHeight,
+    linkPreviewMaxHeight: linkPreviewImageMaxHeight,
+    onImageFullscreen,
+    onRefreshFile,
+  } = media ?? {};
+  const { byBlockId: i18nByBlockId, locale: i18nLocale, postLang } = translation ?? {};
+  const userPostsType = measurement ? 'none' : (presentation?.mentionMode ?? 'link');
+  const headingSize = presentation?.variant === 'feed' ? 'feed' : 'normal';
   const effectiveI18nLocale = resolveEffectiveI18nLocale({ postLang, i18nLocale });
   const contentNodes =
     block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote'
@@ -85,6 +85,7 @@ export function PostBlockRenderer({
           userPostsType={userPostsType}
           isFirstDocumentBlock={isFirstDocumentBlock}
           size={headingSize}
+          measurement={measurement}
         />
       );
 
@@ -104,8 +105,8 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           codeHtmlsById={codeHtmlsById}
-          clampEnabled={clampEnabled}
-          clampMaxHeight={clampCodeMaxHeight}
+          clip={clip}
+          measurement={measurement}
         />
       );
 
@@ -119,6 +120,7 @@ export function PostBlockRenderer({
           className={className}
           i18nByBlockId={i18nByBlockId}
           i18nLocale={effectiveI18nLocale}
+          userPostsType={userPostsType}
         />
       );
 
@@ -126,11 +128,12 @@ export function PostBlockRenderer({
       return (
         <PostTableBlock
           block={block}
+          measurement={measurement}
           className={className}
-          clampEnabled={clampEnabled}
-          clampMaxHeight={clampTableMaxHeight}
+          clip={clip}
           i18nByBlockId={i18nByBlockId}
           i18nLocale={effectiveI18nLocale}
+          userPostsType={userPostsType}
         />
       );
 
@@ -161,6 +164,7 @@ export function PostBlockRenderer({
           className={className}
           captionLocalizedNodes={captionI18n.localizedNodes}
           captionPlainText={captionI18n.plainText}
+          userPostsType={userPostsType}
         />
       );
 
@@ -175,22 +179,26 @@ export function PostBlockRenderer({
           className={className}
           captionLocalizedNodes={captionI18n.localizedNodes}
           captionPlainText={captionI18n.plainText}
+          userPostsType={userPostsType}
         />
       );
 
     case 'paywall':
       return (
-        <PostPaywallBlock
+        <PostPaywallBoundary
           paywallBlock={block}
-          paywall={paywallsByKey?.[block.key]}
-          lockedPaywall={lockedPaywallsByKey?.[block.key]}
+          paywall={paywall?.byKey?.[block.key]}
+          lockedPaywall={paywall?.lockedByKey?.[block.key]}
           filesById={filesById}
           className={className}
-          paidPreviewClassName={paidPreviewClassName}
+          paidPreviewClassName={paywall?.previewClassName}
         />
       );
 
-    default:
-      return null;
+    default: {
+      const unsupported: never = block;
+      void unsupported;
+      return <p className="text-sm text-muted-foreground">지원하지 않는 콘텐츠입니다.</p>;
+    }
   }
 }

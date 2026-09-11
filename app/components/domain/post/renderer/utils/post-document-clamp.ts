@@ -2,44 +2,70 @@ import type { CSSProperties } from 'react';
 
 import type { PostBlock } from '~/common/types/post-blocks-v1.types';
 
-export type ClampPlanItem = {
-  blockId: string;
-  mode: 'full' | 'partial';
-  clampLines?: number;
-};
+import type { PostClampOptions } from '../types/post-renderer.types';
 
-export type ClampBlockWeights = Partial<Record<PostBlock['type'], number>>;
+export type ClampPlanItem =
+  | { blockId: string; mode: 'full' }
+  | { blockId: string; mode: 'lines'; lines: number }
+  | { blockId: string; mode: 'height'; maxHeight: number }
+  | { blockId: string; mode: 'hidden' };
 
 export type MeasuredBlockMeta = {
   textLines?: number;
-  tableOverflowing?: boolean;
-  codeOverflowing?: boolean;
+  contentHeight?: number;
 };
 
 export type MeasuredBlockMetaMap = Map<string, MeasuredBlockMeta>;
 
-// 각 블록 유형별 클램프 계산 라인 사이즈
-const DEFAULT_BLOCK_LINE_WEIGHTS: ClampBlockWeights = {
-  image: 3,
-  paywall: 3,
-  video: 3,
-  embed: 3,
-  linkPreview: 3,
-  table: 3,
+export type ResolvedPostClampOptions = {
+  lines: number;
+  blockMaxHeight: { table: number; code: number };
+  showExpand: boolean;
 };
 
+export const CLAMP_BASE_LINE_PX = 24;
+const DEFAULT_LINE_LIMIT = 5;
+const DEFAULT_BLOCK_MAX_HEIGHT = 240;
+const ATOMIC_BLOCK_COST = 3;
+
+function positiveNumber(value: number | undefined, fallback: number) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : fallback;
+}
+
+export function resolveClampOptions(
+  options?: false | PostClampOptions,
+): ResolvedPostClampOptions {
+  const value = options || undefined;
+  return {
+    lines:
+      typeof value?.lines === 'number' && Number.isFinite(value.lines)
+        ? Math.max(0, Math.floor(value.lines))
+        : DEFAULT_LINE_LIMIT,
+    blockMaxHeight: {
+      table: positiveNumber(value?.blockMaxHeight?.table, DEFAULT_BLOCK_MAX_HEIGHT),
+      code: positiveNumber(value?.blockMaxHeight?.code, DEFAULT_BLOCK_MAX_HEIGHT),
+    },
+    showExpand: value?.showExpand ?? true,
+  };
+}
+
 export function isTextClampableBlock(block: PostBlock) {
-  switch (block.type) {
-    case 'paragraph':
-    case 'heading':
-    case 'quote':
-    case 'list':
-    case 'html':
-    case 'embed':
-      return true;
-    default:
-      return false;
-  }
+  return (
+    block.type === 'paragraph' ||
+    block.type === 'heading' ||
+    block.type === 'quote' ||
+    block.type === 'list'
+  );
+}
+
+export function isClampMeasureTarget(block: PostBlock) {
+  return isTextClampableBlock(block) || block.type === 'table' || block.type === 'code';
+}
+
+export function getCodeLineCount(code: string) {
+  return Math.max(1, code.split(/\r?\n/).length);
 }
 
 export function getLineClampStyle(lines: number): CSSProperties {
@@ -47,161 +73,95 @@ export function getLineClampStyle(lines: number): CSSProperties {
     display: '-webkit-box',
     WebkitBoxOrient: 'vertical',
     WebkitLineClamp: lines,
+    // Nested lists/flex rows do not reliably participate in WebKit line clamping.
+    maxHeight: lines * CLAMP_BASE_LINE_PX,
     overflow: 'hidden',
   };
 }
 
-export function mergeBlockWeights(custom?: ClampBlockWeights): ClampBlockWeights {
-  return {
-    ...DEFAULT_BLOCK_LINE_WEIGHTS,
-    ...custom,
-  };
-}
-
-/** DOM 측정 전 첫 paint용 보수적 block meta (layout shift 방지) */
-export function buildEstimatedBlockMeta(
+/** A text block costs at least one line, so blocks beyond this prefix cannot be visible. */
+export function getMeasurementBlocks(
   blocks: PostBlock[],
-  blockLineWeights: ClampBlockWeights,
-): MeasuredBlockMetaMap {
-  const meta = new Map<string, MeasuredBlockMeta>();
+  lineLimit: number,
+): PostBlock[] {
+  const candidates: PostBlock[] = [];
+  let remaining = Math.max(0, Math.floor(lineLimit));
 
   for (const block of blocks) {
-    if (block.type === 'table') {
-      meta.set(block.id, { tableOverflowing: false, textLines: 1 });
-      continue;
-    }
-    if (block.type === 'code') {
-      meta.set(block.id, { codeOverflowing: false, textLines: 1 });
-      continue;
-    }
-    if (!isTextClampableBlock(block)) continue;
+    if (remaining <= 0) break;
+    if (block.type === 'divider') continue;
 
-    const weightedCost = blockLineWeights[block.type];
-    meta.set(block.id, {
-      textLines: typeof weightedCost === 'number' ? weightedCost : 1,
-    });
+    // Include a boundary table/code block: height clipping can show it even if its cost is too high.
+    if (isClampMeasureTarget(block)) candidates.push(block);
+    remaining -= isTextClampableBlock(block)
+      ? 1
+      : block.type === 'code'
+        ? getCodeLineCount(block.code)
+        : ATOMIC_BLOCK_COST;
   }
 
-  return meta;
+  return candidates;
 }
 
-export function buildClampPlan(params: {
+export function buildClampPlan({
+  blocks,
+  measuredBlockMeta = new Map(),
+  options,
+}: {
   blocks: PostBlock[];
-  measuredBlockMeta: MeasuredBlockMetaMap;
-  textLineLimit: number;
-  blockLineWeights: ClampBlockWeights;
+  measuredBlockMeta?: ReadonlyMap<string, MeasuredBlockMeta>;
+  options?: PostClampOptions;
 }) {
-  const { blocks, measuredBlockMeta, textLineLimit, blockLineWeights } = params;
-
-  let remaining = textLineLimit;
+  const resolved = resolveClampOptions(options);
   const plan: ClampPlanItem[] = [];
+  let remaining = resolved.lines;
+  let stopped = false;
   let hasHidden = false;
 
   for (const block of blocks) {
+    if (stopped || remaining <= 0) {
+      plan.push({ blockId: block.id, mode: 'hidden' });
+      hasHidden = true;
+      stopped = true;
+      continue;
+    }
+
     if (block.type === 'divider') {
-      if (remaining > 0) {
-        plan.push({
-          blockId: block.id,
-          mode: 'full',
-        });
-      } else {
-        hasHidden = true;
-      }
+      plan.push({ blockId: block.id, mode: 'full' });
       continue;
     }
 
     const meta = measuredBlockMeta.get(block.id);
-
-    if (block.type === 'table') {
-      const isOverflowing = meta?.tableOverflowing === true;
-      const measuredCost = meta?.textLines ?? 1;
-      const weightedCost = blockLineWeights.table;
-      const tableCost = typeof weightedCost === 'number' ? weightedCost : measuredCost;
-
-      if (isOverflowing) {
-        if (remaining > 0) {
-          plan.push({
-            blockId: block.id,
-            mode: 'full',
-          });
-        }
+    if (block.type === 'table' || block.type === 'code') {
+      const maxHeight = resolved.blockMaxHeight[block.type];
+      if ((meta?.contentHeight ?? 0) > maxHeight) {
+        plan.push({ blockId: block.id, mode: 'height', maxHeight });
         hasHidden = true;
-        break;
-      }
-
-      if (tableCost <= remaining) {
-        plan.push({
-          blockId: block.id,
-          mode: 'full',
-        });
-        remaining -= tableCost;
+        stopped = true;
         continue;
       }
-
-      hasHidden = true;
-      break;
     }
 
-    if (block.type === 'code') {
-      const isOverflowing = meta?.codeOverflowing === true;
-      const measuredCost = meta?.textLines ?? 1;
-      const weightedCost = blockLineWeights.code;
-      const codeCost = typeof weightedCost === 'number' ? weightedCost : measuredCost;
-
-      if (isOverflowing) {
-        if (remaining > 0) {
-          plan.push({
-            blockId: block.id,
-            mode: 'full',
-          });
-        }
-        hasHidden = true;
-        break;
-      }
-
-      if (codeCost <= remaining) {
-        plan.push({
-          blockId: block.id,
-          mode: 'full',
-        });
-        remaining -= codeCost;
-        continue;
-      }
-
-      hasHidden = true;
-      break;
-    }
-
-    const weightedCost = blockLineWeights[block.type];
-    const cost = typeof weightedCost === 'number' ? weightedCost : (meta?.textLines ?? 1);
+    const cost = isTextClampableBlock(block)
+      ? Math.max(1, Math.ceil(meta?.textLines ?? 1))
+      : block.type === 'code'
+        ? getCodeLineCount(block.code)
+        : ATOMIC_BLOCK_COST;
 
     if (cost <= remaining) {
-      plan.push({
-        blockId: block.id,
-        mode: 'full',
-      });
+      plan.push({ blockId: block.id, mode: 'full' });
       remaining -= cost;
       continue;
     }
 
-    if (remaining > 0 && isTextClampableBlock(block)) {
-      plan.push({
-        blockId: block.id,
-        mode: 'partial',
-        clampLines: remaining,
-      });
-    }
-
+    plan.push(
+      isTextClampableBlock(block)
+        ? { blockId: block.id, mode: 'lines', lines: remaining }
+        : { blockId: block.id, mode: 'hidden' },
+    );
     hasHidden = true;
-    break;
+    stopped = true;
   }
 
-  if (!hasHidden && plan.length < blocks.length) {
-    hasHidden = true;
-  }
-
-  return {
-    plan,
-    hasHidden,
-  };
+  return { plan, hasHidden };
 }

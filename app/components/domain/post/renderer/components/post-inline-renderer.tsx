@@ -1,38 +1,21 @@
-/* eslint-disable jsx-a11y/no-static-element-interactions */
-/* eslint-disable jsx-a11y/click-events-have-key-events */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
 
+import {
+  getContentBackgroundColor,
+  getContentTextColor,
+} from '../utils/post-content-colors';
 import { applyI18nPlainTextToInlineNodes } from '../utils/post-inline-i18n';
+import { getPostLinkHref } from '../utils/post-link-url';
 
 function textStyleToClassName(node: Extract<InlineNode, { type: 'text' }>): string {
-  return cn({
-    ...(node.style?.textColor && {
-      'text-gray-400 dark:text-gray-400': node.style.textColor === 'gray',
-      'text-amber-900 dark:text-amber-600': node.style.textColor === 'brown',
-      'text-red-600 dark:text-red-400': node.style.textColor === 'red',
-      'text-orange-500 dark:text-orange-300': node.style.textColor === 'orange',
-      'text-yellow-500 dark:text-yellow-200': node.style.textColor === 'yellow',
-      'text-green-600 dark:text-green-400': node.style.textColor === 'green',
-      'text-blue-600 dark:text-blue-400': node.style.textColor === 'blue',
-      'text-purple-600 dark:text-purple-400': node.style.textColor === 'purple',
-      'text-pink-500 dark:text-pink-400': node.style.textColor === 'pink',
-    }),
-    ...(node.style?.backgroundColor && {
-      'bg-gray-400 dark:bg-gray-400': node.style.backgroundColor === 'gray',
-      'bg-amber-900 dark:bg-amber-600': node.style.backgroundColor === 'brown',
-      'bg-red-600 dark:bg-red-400': node.style.backgroundColor === 'red',
-      'bg-orange-500 dark:bg-orange-300': node.style.backgroundColor === 'orange',
-      'bg-yellow-500 dark:bg-yellow-200': node.style.backgroundColor === 'yellow',
-      'bg-green-600 dark:bg-green-400': node.style.backgroundColor === 'green',
-      'bg-blue-600 dark:bg-blue-400': node.style.backgroundColor === 'blue',
-      'bg-purple-600 dark:bg-purple-400': node.style.backgroundColor === 'purple',
-      'bg-pink-500 dark:bg-pink-400': node.style.backgroundColor === 'pink',
-    }),
-  });
+  return cn(
+    getContentTextColor(node.style?.textColor),
+    getContentBackgroundColor(node.style?.backgroundColor),
+  );
 }
 
 export function renderInlinePlainTextWithLineBreaks(text: string): ReactNode {
@@ -48,14 +31,18 @@ export function renderInlinePlainTextWithLineBreaks(text: string): ReactNode {
 function renderInlineNode(
   node: InlineNode,
   key: React.Key,
-  userPostsType: 'link' | 'sheet' | 'none' = 'link',
+  userPostsType: 'link' | 'none' = 'link',
 ): ReactNode {
   switch (node.type) {
     case 'text': {
       let content: ReactNode = renderInlinePlainTextWithLineBreaks(node.text);
 
       if (node.marks?.code) {
-        content = <code className="inline-code">{content}</code>;
+        content = (
+          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.875em] text-neutral-text">
+            {content}
+          </code>
+        );
       }
       if (node.marks?.bold) content = <strong>{content}</strong>;
       if (node.marks?.italic) content = <em>{content}</em>;
@@ -71,10 +58,9 @@ function renderInlineNode(
 
     case 'mention':
       return userPostsType === 'link' ? (
-        <Link to={`/@${node.handle}`}>
+        <Link key={key} to={`/@${node.handle}`}>
           <span
-            key={key}
-            className="cursor-pointer font-semibold text-brand hover:underline"
+            className="font-semibold text-brand-text hover:underline"
             data-mention-user-id={node.userId}
             data-mention-handle={node.handle}
           >
@@ -84,34 +70,37 @@ function renderInlineNode(
       ) : (
         <span
           key={key}
-          className={cn('font-semibold text-brand', {
-            'cursor-pointer hover:underline': userPostsType !== 'none',
-          })}
+          className="font-semibold text-brand-text"
           data-mention-user-id={node.userId}
           data-mention-handle={node.handle}
-          onClick={(e) => {
-            if (userPostsType === 'none') return;
-            e.stopPropagation();
-            // openUserPostsSheet(node.handle);
-          }}
         >
           @{node.handle}
         </span>
       );
 
-    case 'link':
+    case 'link': {
+      const href = getPostLinkHref(node.href);
+      if (!href)
+        return (
+          <PostInlineRenderer
+            key={key}
+            nodes={node.children}
+            userPostsType={userPostsType}
+          />
+        );
       return (
         <a
           key={key}
-          href={node.href}
+          href={href}
           title={node.title}
           target="_blank"
           rel="noreferrer noopener"
-          className="underline underline-offset-2 hover:opacity-80"
+          className="text-brand-text underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-brand-ring"
         >
           <PostInlineRenderer nodes={node.children} userPostsType={userPostsType} />
         </a>
       );
+    }
 
     case 'br':
       return <br key={key} />;
@@ -131,7 +120,7 @@ export function PostInlineRenderer({
   nodes?: InlineNode[];
   localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
-  userPostsType?: 'link' | 'sheet' | 'none';
+  userPostsType?: 'link' | 'none';
   className?: string;
 }) {
   if (localizedNodes) {

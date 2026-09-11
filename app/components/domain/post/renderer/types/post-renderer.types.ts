@@ -6,65 +6,86 @@ import type {
 } from '~/common/types/post-blocks-v1.types';
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 
-import type { ClampBlockWeights } from '../utils/post-document-clamp';
 import type {
   PostDocumentI18nByBlockId,
   PostI18nLocale,
 } from '../utils/post-document-i18n';
+import type {
+  RenderCodeHtmlsById,
+  RenderFilesById,
+} from './post-renderer-resources.types';
 
 export type { PostDocumentI18nByBlockId, PostI18nLocale };
+export type * from './post-renderer-resources.types';
 
-export interface RenderFileVariant {
-  key?: string | null;
-  url?: string | null;
-  mimeType?: string | null;
-  bytes?: number | null;
-  width?: number | null;
-  height?: number | null;
-}
-
-export interface RenderFileCache {
-  version?: number;
-  original?: {
-    key?: string | null;
-    url?: string | null;
-    mimeType?: string | null;
-    bytes?: number | null;
-    width?: number | null;
-    height?: number | null;
-    blurhash?: string | null;
-    dominantColorHex?: string | null;
-  } | null;
-  imageVariants?: {
-    small?: RenderFileVariant | null;
-    medium?: RenderFileVariant | null;
-    large?: RenderFileVariant | null;
-    xlarge?: RenderFileVariant | null;
-  } | null;
-  preview?: RenderFileVariant | null;
-  thumbnail?: {
-    sm?: RenderFileVariant | null;
-    md?: RenderFileVariant | null;
-    lg?: RenderFileVariant | null;
-  } | null;
-  video?: any;
-}
-
-export interface RenderFile {
-  id: string;
-  mimeType: string | null;
-  publicUrl: string | null;
-  renderCache: RenderFileCache | null;
-  width?: number | null;
-  height?: number | null;
-  blurhash?: string | null;
-  dominantColorHex?: string | null;
-}
-
-export type RenderFilesById = Record<string, RenderFile>;
-export type RenderCodeHtmlsById = Record<string, string>;
 export type RenderPaywallsByKey = Record<string, DraftBundlePaywall>;
 export type RenderLockedPaywallsByKey = Record<string, LockedPaywall>;
+
+export interface PostRenderAssets {
+  filesById?: RenderFilesById;
+  codeHtmlsById?: RenderCodeHtmlsById;
+}
+
+export interface PostMediaOptions {
+  maxHeight?: number;
+  linkPreviewMaxHeight?: number;
+  onImageFullscreen?: (image: { url: string; fileId: string }) => void;
+  /** Update assets.filesById after refreshing the signed URL. */
+  onRefreshFile?: (fileId: string) => Promise<void> | void;
+}
+
+export interface PostContentTranslation {
+  byBlockId?: PostDocumentI18nByBlockId | null;
+  postLang?: string | null;
+  /** Explicit content locale. Omit to show the original document. */
+  locale?: PostI18nLocale | null;
+}
+
+export interface PostPresentationOptions {
+  variant?: 'article' | 'feed';
+  mentionMode?: 'link' | 'none';
+}
+
+export interface PostClampOptions {
+  /** A mixed-content line budget, not a fixed pixel height. Defaults to 5. */
+  lines?: number;
+  blockMaxHeight?: {
+    table?: number;
+    code?: number;
+  };
+  showExpand?: boolean;
+}
+
+/** Existing Paywall data, forwarded without changing its access or payment behavior. */
+export interface ExistingPaywallOptions {
+  byKey?: RenderPaywallsByKey;
+  lockedByKey?: RenderLockedPaywallsByKey;
+  previewClassName?: string;
+}
+
+export interface PostRenderOptions {
+  assets?: PostRenderAssets;
+  media?: PostMediaOptions;
+  translation?: PostContentTranslation;
+  presentation?: PostPresentationOptions;
+  paywall?: ExistingPaywallOptions;
+}
+
+export interface PostBlockRendererProps extends PostRenderOptions {
+  block: PostBlock;
+  className?: string;
+  isFirstDocumentBlock?: boolean;
+  /** Internal: only pure text/code/table bodies are mounted for clamp measurement. */
+  measurement?: boolean;
+  clip?: { maxHeight: number };
+}
+
+export interface PostDocumentRendererProps extends PostRenderOptions {
+  document: PostDocumentV1;
+  clamp?: false | PostClampOptions;
+  /** Applied only to the document root. */
+  className?: string;
+}
 
 export type RenderUnit =
   | {
@@ -79,57 +100,6 @@ export type RenderUnit =
       paywall: DraftBundlePaywall;
       children: PostBlock[];
     };
-
-export interface PostBlockRendererProps {
-  block: PostBlock;
-  filesById?: RenderFilesById;
-  codeHtmlsById?: RenderCodeHtmlsById;
-  paywallsByKey?: RenderPaywallsByKey;
-  lockedPaywallsByKey?: RenderLockedPaywallsByKey;
-  imageMaxHeight?: number;
-  linkPreviewImageMaxHeight?: number;
-  clampEnabled?: boolean;
-  clampTableMaxHeight?: number;
-  clampCodeMaxHeight?: number;
-  onImageFullscreen?: ({ url, fileId }: { url: string; fileId: string }) => void;
-  onRefreshFile?: (fileId: string) => Promise<void> | void;
-  className?: string;
-  paidPreviewClassName?: string;
-  i18nByBlockId?: PostDocumentI18nByBlockId | null;
-  i18nLocale?: PostI18nLocale | null;
-  postLang?: string | null;
-  userPostsType?: 'link' | 'sheet' | 'none';
-  isFirstDocumentBlock?: boolean;
-  headingSize?: 'normal' | 'feed';
-}
-
-export interface PostDocumentRendererProps {
-  document: PostDocumentV1;
-  i18nByBlockId?: PostDocumentI18nByBlockId | null;
-  postLang?: string | null;
-  /** URL 등에서 지정한 locale (있으면 쿠키 언어보다 우선) */
-  locale?: PostI18nLocale | null;
-  filesById?: RenderFilesById;
-  codeHtmlsById?: RenderCodeHtmlsById;
-  paywallsByKey?: RenderPaywallsByKey;
-  lockedPaywallsByKey?: RenderLockedPaywallsByKey;
-  imageMaxHeight?: number;
-  linkPreviewImageMaxHeight?: number;
-  onImageFullscreen?: ({ url, fileId }: { url: string; fileId: string }) => void;
-  onRefreshFile?: (fileId: string) => Promise<void> | void;
-  clampEnabled?: boolean;
-  clampTextLines?: number;
-  clampBaseLinePx?: number;
-  clampBlockLineWeights?: ClampBlockWeights;
-  clampTableMaxHeight?: number;
-  clampCodeMaxHeight?: number;
-  clampLoadingPulse?: boolean;
-  showExpand?: boolean;
-  userPostsType?: 'link' | 'sheet' | 'none';
-  className?: string;
-  paidPreviewClassName?: string;
-  headingSize?: 'normal' | 'feed';
-}
 
 export interface InlineRendererProps {
   nodes?: InlineNode[];
