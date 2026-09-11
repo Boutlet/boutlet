@@ -37,6 +37,7 @@ export function AlertDialogTrigger<Payload = unknown>({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: AlertDialogTriggerProps<Payload>) {
   return (
@@ -44,7 +45,7 @@ export function AlertDialogTrigger<Payload = unknown>({
       {...props}
       data-slot="alert-dialog-trigger"
       className={mergeStateClassName<BaseAlertDialog.Trigger.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />
@@ -239,6 +240,7 @@ export function AlertDialogClose({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: AlertDialogCloseProps) {
   return (
@@ -246,7 +248,7 @@ export function AlertDialogClose({
       {...props}
       data-slot="alert-dialog-close"
       className={mergeStateClassName<BaseAlertDialog.Close.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />

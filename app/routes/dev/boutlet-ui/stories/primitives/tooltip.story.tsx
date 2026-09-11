@@ -117,14 +117,7 @@ export function TooltipStory() {
             >
               <TooltipTrigger
                 aria-label="Copy wallet address"
-                render={
-                  <Button
-                    appearance="ghost"
-                    tone="neutral"
-                    size="sm"
-                    className="w-8 px-0"
-                  />
-                }
+                render={<Button appearance="ghost" tone="neutral" size="sm" iconOnly />}
               >
                 <CopyIcon aria-hidden="true" />
               </TooltipTrigger>
@@ -147,14 +140,7 @@ export function TooltipStory() {
             <Tooltip>
               <TooltipTrigger
                 aria-label="Price alerts"
-                render={
-                  <Button
-                    appearance="ghost"
-                    tone="neutral"
-                    size="sm"
-                    className="w-8 px-0"
-                  />
-                }
+                render={<Button appearance="ghost" tone="neutral" size="sm" iconOnly />}
               >
                 <BellIcon aria-hidden="true" />
               </TooltipTrigger>
@@ -164,14 +150,7 @@ export function TooltipStory() {
             <Tooltip>
               <TooltipTrigger
                 aria-label="Market details"
-                render={
-                  <Button
-                    appearance="ghost"
-                    tone="brand"
-                    size="sm"
-                    className="w-8 px-0"
-                  />
-                }
+                render={<Button appearance="ghost" tone="brand" size="sm" iconOnly />}
               >
                 <InfoIcon aria-hidden="true" />
               </TooltipTrigger>
@@ -183,14 +162,7 @@ export function TooltipStory() {
             <Tooltip>
               <TooltipTrigger
                 aria-label="Remove from watchlist"
-                render={
-                  <Button
-                    appearance="ghost"
-                    tone="danger"
-                    size="sm"
-                    className="w-8 px-0"
-                  />
-                }
+                render={<Button appearance="ghost" tone="danger" size="sm" iconOnly />}
               >
                 <Trash2Icon aria-hidden="true" />
               </TooltipTrigger>

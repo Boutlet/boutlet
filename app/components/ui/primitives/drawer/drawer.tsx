@@ -48,6 +48,7 @@ export function DrawerTrigger<Payload = unknown>({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: DrawerTriggerProps<Payload>) {
   return (
@@ -55,7 +56,7 @@ export function DrawerTrigger<Payload = unknown>({
       {...props}
       data-slot="drawer-trigger"
       className={mergeStateClassName<BaseDrawer.Trigger.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />
@@ -250,6 +251,7 @@ export function DrawerClose({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: DrawerCloseProps) {
   return (
@@ -257,7 +259,7 @@ export function DrawerClose({
       {...props}
       data-slot="drawer-close"
       className={mergeStateClassName<BaseDrawer.Close.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />

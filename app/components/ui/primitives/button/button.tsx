@@ -14,6 +14,7 @@ export function Button({
   appearance,
   tone,
   size,
+  iconOnly = false,
   loading = false,
   className,
   children,
@@ -21,12 +22,13 @@ export function Button({
   focusableWhenDisabled,
   ...props
 }: ButtonProps) {
-  const styles = buttonVariants({ appearance, tone, size, loading });
+  const styles = buttonVariants({ appearance, tone, size, iconOnly, loading });
 
   return (
     <BaseButton
       {...props}
       data-slot="button"
+      data-icon-only={iconOnly ? '' : undefined}
       data-loading={loading ? '' : undefined}
       aria-busy={loading || undefined}
       disabled={disabled || loading}

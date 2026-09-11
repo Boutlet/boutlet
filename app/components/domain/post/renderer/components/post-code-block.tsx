@@ -23,8 +23,8 @@ function CopyCodeButton({ code }: { code: string }) {
             appearance="ghost"
             tone="neutral"
             size="xs"
+            iconOnly
             aria-label={isCopied ? '코드를 복사했습니다' : '코드 복사'}
-            className="size-7 p-0"
             onClick={(event) => {
               event.stopPropagation();
               event.preventDefault();

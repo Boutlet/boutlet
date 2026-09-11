@@ -3,13 +3,15 @@ import { tv } from 'tailwind-variants';
 export const buttonVariants = tv({
   slots: {
     base: [
-      'relative isolate inline-flex shrink-0 items-center justify-center overflow-hidden border border-transparent select-none',
+      'relative isolate inline-flex h-(--button-size) shrink-0 items-center justify-center overflow-hidden border border-transparent select-none',
       'rounded-[0.6875rem] font-semibold tracking-[-0.012em] whitespace-nowrap outline-none',
       'transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 ease-out',
       'active:translate-y-px active:scale-[0.985]',
       'focus-visible:ring-[3px] focus-visible:ring-(--button-ring)',
       'data-disabled:pointer-events-none data-disabled:opacity-45 data-[loading]:cursor-wait',
-      '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-(--button-icon-size)',
+      '[&_svg]:pointer-events-none [&_svg]:block [&_svg]:shrink-0',
+      // Defaults must yield to explicit size-*, w-*, h-* and wrapper-relative SVG sizes.
+      '[:where(&)_svg]:size-(--button-icon-size)',
     ],
     content:
       'inline-flex min-w-0 items-center justify-center gap-[inherit] transition-opacity',
@@ -87,20 +89,26 @@ export const buttonVariants = tv({
     },
     size: {
       xs: {
-        base: 'h-7 gap-1.5 px-2.5 text-xs [--button-icon-size:0.875rem]',
+        base: 'gap-1.5 px-2.5 text-xs [--button-icon-size:0.875rem] [--button-size:1.75rem]',
         spinner: 'size-3.5',
       },
       sm: {
-        base: 'h-8 gap-1.5 px-3 text-xs [--button-icon-size:0.9375rem]',
+        base: 'gap-1.5 px-3 text-xs [--button-icon-size:0.9375rem] [--button-size:2rem]',
         spinner: 'size-3.5',
       },
       md: {
-        base: 'h-9 gap-2 px-4 text-sm [--button-icon-size:1rem]',
+        base: 'gap-2 px-4 text-sm [--button-icon-size:1rem] [--button-size:2.25rem]',
         spinner: 'size-4',
       },
       lg: {
-        base: 'h-11 gap-2 px-5 text-sm [--button-icon-size:1.125rem]',
+        base: 'gap-2 px-5 text-sm [--button-icon-size:1.125rem] [--button-size:2.75rem]',
         spinner: 'size-4.5',
+      },
+    },
+    iconOnly: {
+      true: {
+        base: 'w-(--button-size) gap-0 p-0',
+        content: 'shrink-0 leading-none',
       },
     },
     loading: {
@@ -116,6 +124,7 @@ export const buttonVariants = tv({
     appearance: 'solid',
     tone: 'brand',
     size: 'md',
+    iconOnly: false,
     loading: false,
   },
 });

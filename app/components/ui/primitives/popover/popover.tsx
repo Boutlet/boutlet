@@ -37,6 +37,7 @@ export function PopoverTrigger<Payload = unknown>({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: PopoverTriggerProps<Payload>) {
   return (
@@ -44,7 +45,7 @@ export function PopoverTrigger<Payload = unknown>({
       {...props}
       data-slot="popover-trigger"
       className={mergeStateClassName<BasePopover.Trigger.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />
@@ -273,6 +274,7 @@ export function PopoverClose({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: PopoverCloseProps) {
   return (
@@ -280,7 +282,7 @@ export function PopoverClose({
       {...props}
       data-slot="popover-close"
       className={mergeStateClassName<BasePopover.Close.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />

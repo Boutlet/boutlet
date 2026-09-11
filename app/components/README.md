@@ -444,11 +444,23 @@ import { Button } from '~/components/ui/primitives/button';
 <Button appearance="soft" tone="neutral">Cancel</Button>
 <Button appearance="outline" tone="danger">Remove</Button>
 <Button loading>Publishing</Button>
+<Button iconOnly appearance="ghost" tone="neutral" size="sm" aria-label="닫기">
+  <XIcon />
+</Button>
 ```
 
 Buttons use `type="button"` by default through Base UI. Use `type="submit"` explicitly for
 form submission. Links that look like buttons must keep link semantics and should not be
 rendered through this component.
+
+Use `iconOnly` for an icon without visible text and provide an accessible name with
+`aria-label` or `aria-labelledby`. It keeps the same `appearance`, `tone`, and
+`size="xs" | "sm" | "md" | "lg"` API and makes the button square (28/32/36/44px).
+SVGs use the size-specific default unless they declare their own `size-*`, `w-*`,
+`h-*`, or inline dimensions. This also preserves `h-full w-full` icons inside animated
+wrappers. Icons beside text need no extra prop; the content slot handles their spacing
+and alignment. Dialog, Alert Dialog, Drawer, and Popover Trigger/Close parts share
+`iconOnly` through the same button variants.
 
 ### Checkbox
 

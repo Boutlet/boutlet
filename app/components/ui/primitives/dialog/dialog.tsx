@@ -37,6 +37,7 @@ export function DialogTrigger<Payload = unknown>({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: DialogTriggerProps<Payload>) {
   return (
@@ -44,7 +45,7 @@ export function DialogTrigger<Payload = unknown>({
       {...props}
       data-slot="dialog-trigger"
       className={mergeStateClassName<BaseDialog.Trigger.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />
@@ -203,6 +204,7 @@ export function DialogClose({
   className,
   size,
   tone,
+  iconOnly,
   ...props
 }: DialogCloseProps) {
   return (
@@ -210,7 +212,7 @@ export function DialogClose({
       {...props}
       data-slot="dialog-close"
       className={mergeStateClassName<BaseDialog.Close.State>(
-        buttonVariants({ appearance, size, tone }).base(),
+        buttonVariants({ appearance, size, tone, iconOnly }).base(),
         className,
       )}
     />
