@@ -1,6 +1,7 @@
 import { type LoaderFunctionArgs, redirect, useLocation, useParams } from 'react-router';
 
 import { PageSeo } from '~/components/page-seo';
+import Logo from '~/components/svg/logo-icon.svg?react';
 
 import {
   defaultComponentPath,
@@ -59,9 +60,7 @@ export default function BoutletUIPage() {
       <div className="min-h-dvh bg-background text-foreground">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur-xl t:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-[0.625rem] bg-brand text-sm font-black text-brand-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_5px_16px_-8px_var(--bui-brand)]">
-              B
-            </div>
+            <Logo className="size-10 shrink-0 text-sm text-brand" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold tracking-[-0.02em]">Boutlet UI</p>
               <p className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
