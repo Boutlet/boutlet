@@ -26,6 +26,7 @@ export type {
   PopoverState,
   PopoverTitleProps,
   PopoverTitleState,
+  PopoverTriggerHighlightOptions,
   PopoverTriggerProps,
   PopoverTriggerState,
   PopoverViewportProps,

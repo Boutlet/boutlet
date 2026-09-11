@@ -778,9 +778,12 @@ touch screen-reader users a way to leave `modal="trap-focus"`. Keep Backdrop exp
 ordinary non-modal popovers must not intercept interaction with the page.
 
 For tutorial-style guidance, use `<PopoverBackdrop highlightTrigger />` inside the same
-Popover as the Popup. This optional boolean defaults to `false`. It leaves a rounded cutout
-around the active Trigger, including 4px of padding, so the actual button and Popup stay
-clear while the rest of the page is dimmed and blurred. The original Trigger stays in place
+Popover as the Popup. This option accepts `boolean | PopoverTriggerHighlightOptions` and
+defaults to `false`. Passing `true` or `{}` uses 4px of padding; `{ padding: 0 }` fits the
+Trigger's bounds and rounded corners, while `{ padding: 8 }` leaves more space. Padding is
+measured in CSS pixels; negative values clamp to zero and non-finite values use the 4px
+default. The rounded cutout keeps the actual button and Popup clear while the rest of the
+page is dimmed and blurred. The original Trigger stays in place
 and remains clickable; it is not cloned, reparented, or elevated through ancestor stacking
 contexts. The option does not change Base UI's modal, focus, or dismissal behavior.
 

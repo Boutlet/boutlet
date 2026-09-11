@@ -54,6 +54,15 @@ const sideOptions = [
   { label: '왼쪽', value: 'left' },
 ] as const satisfies readonly { label: string; value: PopoverSide }[];
 
+const highlightPaddingOptions = [
+  { label: '버튼에 맞춤 (0px)', value: '0' },
+  { label: '좁게 (2px)', value: '2' },
+  { label: '기본 (4px)', value: '4' },
+  { label: '넓게 (8px)', value: '8' },
+] as const;
+
+type HighlightPadding = (typeof highlightPaddingOptions)[number]['value'];
+
 const markets = [
   {
     id: 'btc',
@@ -80,6 +89,7 @@ export function PopoverStory() {
   const [side, setSide] = useState<PopoverSide>('bottom');
   const [open, setOpen] = useState(false);
   const [highlightTrigger, setHighlightTrigger] = useState(true);
+  const [highlightPadding, setHighlightPadding] = useState<HighlightPadding>('4');
   const [status, setStatus] = useState('팝오버 닫힘');
 
   return (
@@ -182,7 +192,7 @@ export function PopoverStory() {
 
       <StorySection
         title="모달 구성 요소"
-        description="버튼 함께 강조를 켜면 Backdrop이 활성 버튼 영역을 비워, 버튼과 사용 안내가 함께 선명하게 보입니다. 끄면 일반 모달 배경으로 표시합니다. 바깥 영역의 조작 제한과 닫기 동작은 유지됩니다."
+        description="버튼 함께 강조를 켜면 Backdrop이 활성 버튼 영역을 비워, 버튼과 사용 안내가 함께 선명하게 보입니다. 강조 여백을 0px로 선택하면 버튼에 맞추고, 더 큰 값을 선택하면 주변에 여유를 둡니다. 끄면 일반 모달 배경으로 표시합니다. 바깥 영역의 조작 제한과 닫기 동작은 유지됩니다."
       >
         <StoryControls>
           <label htmlFor="popover-highlight-trigger" className="text-sm font-semibold">
@@ -193,6 +203,12 @@ export function PopoverStory() {
             checked={highlightTrigger}
             onCheckedChange={setHighlightTrigger}
           />
+          <StorySelectControl<HighlightPadding>
+            label="강조 여백"
+            options={highlightPaddingOptions}
+            value={highlightPadding}
+            onValueChange={setHighlightPadding}
+          />
         </StoryControls>
         <PreviewCanvas>
           <div className="mx-auto w-fit">
@@ -202,7 +218,11 @@ export function PopoverStory() {
                 빠른 설정
               </PopoverTrigger>
               <PopoverPortal>
-                <PopoverBackdrop highlightTrigger={highlightTrigger} />
+                <PopoverBackdrop
+                  highlightTrigger={
+                    highlightTrigger ? { padding: Number(highlightPadding) } : false
+                  }
+                />
                 <PopoverPositioner side="top" sideOffset={10}>
                   <PopoverPopup appearance="raised">
                     <PopoverArrow />

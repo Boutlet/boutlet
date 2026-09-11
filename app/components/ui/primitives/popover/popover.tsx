@@ -74,9 +74,14 @@ export function PopoverPortal({ className, ...props }: PopoverPortalProps) {
 }
 
 export type PopoverBackdropState = BasePopover.Backdrop.State;
+export type PopoverTriggerHighlightOptions = {
+  /** Extra space around the trigger in CSS pixels. Zero fits its bounds. @default 4 */
+  padding?: number;
+};
+
 export type PopoverBackdropProps = BasePopover.Backdrop.Props & {
   /** Keeps the active trigger clear through a rounded cutout in the backdrop. @default false */
-  highlightTrigger?: boolean;
+  highlightTrigger?: boolean | PopoverTriggerHighlightOptions;
 };
 
 export function PopoverBackdrop({
@@ -89,10 +94,13 @@ export function PopoverBackdrop({
   const spotlight = React.useContext(PopoverSpotlightContext);
   const [backdrop, setBackdrop] = React.useState<HTMLElement | null>(null);
   const mergedRef = usePopoverElementRef(ref, setBackdrop);
+  const padding =
+    typeof highlightTrigger === 'object' ? (highlightTrigger.padding ?? 4) : 4;
   const clipPath = usePopoverSpotlight(
     backdrop,
     spotlight?.popup ?? null,
-    highlightTrigger,
+    Boolean(highlightTrigger),
+    Number.isFinite(padding) ? Math.max(0, padding) : 4,
   );
 
   return (

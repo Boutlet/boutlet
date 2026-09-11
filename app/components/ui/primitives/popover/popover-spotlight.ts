@@ -46,16 +46,16 @@ export function getPopoverSpotlightClipPath(
   if (right <= left || bottom <= top) return undefined;
 
   const r = Math.max(0, Math.min(radius, (right - left) / 2, (bottom - top) / 2));
-  return `path(evenodd, "M0 0H${width}V${height}H0Z M${left + r} ${top}H${right - r}Q${right} ${top} ${right} ${top + r}V${bottom - r}Q${right} ${bottom} ${right - r} ${bottom}H${left + r}Q${left} ${bottom} ${left} ${bottom - r}V${top + r}Q${left} ${top} ${left + r} ${top}Z")`;
+  return `path(evenodd, "M0 0H${width}V${height}H0Z M${left + r} ${top}H${right - r}A${r} ${r} 0 0 1 ${right} ${top + r}V${bottom - r}A${r} ${r} 0 0 1 ${right - r} ${bottom}H${left + r}A${r} ${r} 0 0 1 ${left} ${bottom - r}V${top + r}A${r} ${r} 0 0 1 ${left + r} ${top}Z")`;
 }
 
-function getVisibleTriggerRect(trigger: Element, view: Window): Rect {
+function getVisibleTriggerRect(trigger: Element, view: Window, padding: number): Rect {
   const bounds = trigger.getBoundingClientRect();
   const rect = {
-    left: bounds.left - 4,
-    top: bounds.top - 4,
-    right: bounds.right + 4,
-    bottom: bounds.bottom + 4,
+    left: bounds.left - padding,
+    top: bounds.top - padding,
+    right: bounds.right + padding,
+    bottom: bounds.bottom + padding,
   };
 
   // A trigger inside an overflow container must not reveal content beyond that container.
@@ -85,6 +85,7 @@ export function usePopoverSpotlight(
   backdrop: HTMLElement | null,
   popup: HTMLElement | null,
   enabled: boolean,
+  padding = 4,
 ) {
   const [clipPath, setClipPath] = React.useState<string>();
 
@@ -115,7 +116,7 @@ export function usePopoverSpotlight(
       let nextPath: string | undefined;
       if (trigger && trigger.getClientRects().length > 0) {
         const bounds = backdrop.getBoundingClientRect();
-        const rect = getVisibleTriggerRect(trigger, view);
+        const rect = getVisibleTriggerRect(trigger, view, padding);
         const scaleX = bounds.width / backdrop.offsetWidth || 1;
         const scaleY = bounds.height / backdrop.offsetHeight || 1;
         const corner = view.getComputedStyle(trigger).borderTopLeftRadius;
@@ -132,7 +133,7 @@ export function usePopoverSpotlight(
             right: (rect.right - bounds.left) / scaleX,
             bottom: (rect.bottom - bounds.top) / scaleY,
           },
-          radius + 4,
+          radius + padding,
         );
       }
       if (nextPath !== previousPath) {
@@ -152,7 +153,7 @@ export function usePopoverSpotlight(
       view.cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [backdrop, enabled, popup]);
+  }, [backdrop, enabled, padding, popup]);
 
   return enabled && popup ? clipPath : undefined;
 }
