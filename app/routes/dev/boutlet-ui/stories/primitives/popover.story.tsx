@@ -22,6 +22,7 @@ import {
   PopoverTrigger,
   PopoverViewport,
 } from '~/components/ui/primitives/popover';
+import { Switch } from '~/components/ui/primitives/switch';
 
 import {
   PreviewCanvas,
@@ -78,6 +79,7 @@ export function PopoverStory() {
   const [appearance, setAppearance] = useState<PopoverAppearance>('raised');
   const [side, setSide] = useState<PopoverSide>('bottom');
   const [open, setOpen] = useState(false);
+  const [highlightTrigger, setHighlightTrigger] = useState(true);
   const [status, setStatus] = useState('팝오버 닫힘');
 
   return (
@@ -180,8 +182,18 @@ export function PopoverStory() {
 
       <StorySection
         title="모달 구성 요소"
-        description="모달 팝오버에는 Backdrop과 Close를 직접 추가할 수 있습니다. 두 요소를 포함하면 Base UI의 포커스 제한과 터치 스크린 리더의 닫기 동작을 유지할 수 있습니다."
+        description="버튼 함께 강조를 켜면 Backdrop이 활성 버튼 영역을 비워, 버튼과 사용 안내가 함께 선명하게 보입니다. 끄면 일반 모달 배경으로 표시합니다. 바깥 영역의 조작 제한과 닫기 동작은 유지됩니다."
       >
+        <StoryControls>
+          <label htmlFor="popover-highlight-trigger" className="text-sm font-semibold">
+            버튼 함께 강조
+          </label>
+          <Switch
+            id="popover-highlight-trigger"
+            checked={highlightTrigger}
+            onCheckedChange={setHighlightTrigger}
+          />
+        </StoryControls>
         <PreviewCanvas>
           <div className="mx-auto w-fit">
             <Popover modal>
@@ -190,7 +202,7 @@ export function PopoverStory() {
                 빠른 설정
               </PopoverTrigger>
               <PopoverPortal>
-                <PopoverBackdrop />
+                <PopoverBackdrop highlightTrigger={highlightTrigger} />
                 <PopoverPositioner side="top" sideOffset={10}>
                   <PopoverPopup appearance="raised">
                     <PopoverArrow />
@@ -198,7 +210,9 @@ export function PopoverStory() {
                     <PopoverHeader>
                       <PopoverTitle>빠른 설정</PopoverTitle>
                       <PopoverDescription>
-                        이 팝오버가 열린 동안에는 바깥 영역을 조작할 수 없습니다.
+                        {highlightTrigger
+                          ? '이 버튼에서 알림과 화면 표시를 설정할 수 있습니다. 강조된 버튼을 다시 누르거나 완료를 눌러 안내를 닫으세요.'
+                          : '이 팝오버가 열린 동안에는 바깥 영역을 조작할 수 없습니다.'}
                       </PopoverDescription>
                     </PopoverHeader>
                     <PopoverFooter>

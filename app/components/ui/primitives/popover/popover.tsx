@@ -1,12 +1,17 @@
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import { XIcon } from 'lucide-react';
-import type * as React from 'react';
+import * as React from 'react';
 import type { VariantProps } from 'tailwind-variants';
 
 import { buttonVariants } from '~/components/ui/primitives/button';
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
 
 import { popoverVariants } from './popover.variants';
+import {
+  PopoverSpotlightContext,
+  usePopoverElementRef,
+  usePopoverSpotlight,
+} from './popover-spotlight';
 
 const styles = popoverVariants();
 
@@ -25,7 +30,14 @@ export type PopoverProps<Payload = unknown> = BasePopover.Root.Props<Payload>;
 export function Popover<Payload = unknown>(
   props: PopoverProps<Payload>,
 ): React.JSX.Element {
-  return <BasePopover.Root<Payload> {...props} />;
+  const [popup, setPopup] = React.useState<HTMLElement | null>(null);
+  const spotlight = React.useMemo(() => ({ popup, setPopup }), [popup]);
+
+  return (
+    <PopoverSpotlightContext.Provider value={spotlight}>
+      <BasePopover.Root<Payload> {...props} />
+    </PopoverSpotlightContext.Provider>
+  );
 }
 
 export type PopoverTriggerState = BasePopover.Trigger.State;
@@ -62,13 +74,36 @@ export function PopoverPortal({ className, ...props }: PopoverPortalProps) {
 }
 
 export type PopoverBackdropState = BasePopover.Backdrop.State;
-export type PopoverBackdropProps = BasePopover.Backdrop.Props;
+export type PopoverBackdropProps = BasePopover.Backdrop.Props & {
+  /** Keeps the active trigger clear through a rounded cutout in the backdrop. @default false */
+  highlightTrigger?: boolean;
+};
 
-export function PopoverBackdrop({ className, ...props }: PopoverBackdropProps) {
+export function PopoverBackdrop({
+  className,
+  highlightTrigger = false,
+  ref,
+  style,
+  ...props
+}: PopoverBackdropProps) {
+  const spotlight = React.useContext(PopoverSpotlightContext);
+  const [backdrop, setBackdrop] = React.useState<HTMLElement | null>(null);
+  const mergedRef = usePopoverElementRef(ref, setBackdrop);
+  const clipPath = usePopoverSpotlight(
+    backdrop,
+    spotlight?.popup ?? null,
+    highlightTrigger,
+  );
+
   return (
     <BasePopover.Backdrop
       {...props}
       data-slot="popover-backdrop"
+      ref={mergedRef}
+      style={(state) => {
+        const callerStyle = typeof style === 'function' ? style(state) : style;
+        return clipPath ? { ...callerStyle, clipPath } : callerStyle;
+      }}
       className={mergeStateClassName<BasePopover.Backdrop.State>(
         styles.backdrop(),
         className,
@@ -102,11 +137,20 @@ export type PopoverPopupState = BasePopover.Popup.State;
 export type PopoverPopupProps = BasePopover.Popup.Props &
   VariantProps<typeof popoverVariants>;
 
-export function PopoverPopup({ appearance, className, ...props }: PopoverPopupProps) {
+export function PopoverPopup({
+  appearance,
+  className,
+  ref,
+  ...props
+}: PopoverPopupProps) {
+  const spotlight = React.useContext(PopoverSpotlightContext);
+  const mergedRef = usePopoverElementRef(ref, spotlight?.setPopup);
+
   return (
     <BasePopover.Popup
       {...props}
       data-slot="popover-popup"
+      ref={mergedRef}
       data-appearance={appearance ?? 'raised'}
       className={mergeStateClassName<BasePopover.Popup.State>(
         popoverVariants({ appearance }).popup(),

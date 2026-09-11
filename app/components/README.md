@@ -777,6 +777,21 @@ Base UI uses the presence of Close to enable focus trapping for `modal={true}`, 
 touch screen-reader users a way to leave `modal="trap-focus"`. Keep Backdrop explicit because
 ordinary non-modal popovers must not intercept interaction with the page.
 
+For tutorial-style guidance, use `<PopoverBackdrop highlightTrigger />` inside the same
+Popover as the Popup. This optional boolean defaults to `false`. It leaves a rounded cutout
+around the active Trigger, including 4px of padding, so the actual button and Popup stay
+clear while the rest of the page is dimmed and blurred. The original Trigger stays in place
+and remains clickable; it is not cloned, reparented, or elevated through ancestor stacking
+contexts. The option does not change Base UI's modal, focus, or dismissal behavior.
+
+The cutout follows the active Trigger's public `aria-controls`/`aria-expanded` association,
+including detached handles, controlled `triggerId`, and initially open popovers. Position
+tracking runs only while highlighting an open Popup, accounts for scroll/overflow clipping,
+and updates the path only when its geometry changes. If no visible associated Trigger is
+available, the regular full Backdrop remains. Custom `render` elements must forward the Base
+UI props/ref, including the Popup ID and Trigger ARIA attributes. Use the normal full-screen
+Backdrop geometry; a custom `clipPath` is superseded while highlighting is active.
+
 ### Preview Card
 
 ```tsx
