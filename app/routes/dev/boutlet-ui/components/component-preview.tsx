@@ -84,7 +84,7 @@ export function StoryControls({ children, className, ...props }: StoryControlsPr
     <div
       {...props}
       className={cn(
-        'mb-4 grid gap-3 rounded-[0.875rem] border border-border bg-surface px-4 py-3 t:grid-cols-[repeat(auto-fit,minmax(10rem,13rem))]',
+        'mb-4 grid grid-cols-2 items-center gap-4 rounded-[0.875rem] border border-border bg-surface px-4 py-3 d:grid-cols-4 x:grid-cols-6',
         className,
       )}
     >
