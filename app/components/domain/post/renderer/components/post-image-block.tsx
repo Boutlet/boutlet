@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { cn } from 'tailwind-variants';
 
@@ -8,6 +8,7 @@ import { Button } from '~/components/ui/primitives/button';
 
 import type { RenderFilesById } from '../types/post-renderer.types';
 import { resolvePostImage, resolvePostMediaLayout } from '../utils/post-media';
+import { PostImageLightbox } from './post-image-lightbox';
 import { PostInlineRenderer } from './post-inline-renderer';
 
 type PostImageBlockProps = {
@@ -42,6 +43,8 @@ function PostImageAsset({
   fullscreenUrl?: string;
 }) {
   const [status, setStatus] = useState<LazyImageStatus>('loading');
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   return (
     <>
       <LazyImage
@@ -70,8 +73,9 @@ function PostImageAsset({
         >
           이미지를 불러올 수 없습니다
         </div>
-      ) : fullscreenUrl && onImageFullscreen ? (
+      ) : fullscreenUrl ? (
         <Button
+          ref={triggerRef}
           appearance="ghost"
           tone="neutral"
           aria-label={block.alt ? `${block.alt} 이미지 확대` : '이미지 확대'}
@@ -79,10 +83,23 @@ function PostImageAsset({
           onClick={(event) => {
             event.stopPropagation();
             event.preventDefault();
-            onImageFullscreen({ url: fullscreenUrl, fileId: block.fileId });
+            if (onImageFullscreen) {
+              onImageFullscreen({ url: fullscreenUrl, fileId: block.fileId });
+            } else {
+              setFullscreenOpen(true);
+            }
           }}
         />
       ) : null}
+      {fullscreenUrl && !onImageFullscreen && (
+        <PostImageLightbox
+          src={fullscreenUrl}
+          alt={block.alt ?? ''}
+          open={fullscreenOpen}
+          onOpenChange={setFullscreenOpen}
+          returnFocus={triggerRef}
+        />
+      )}
     </>
   );
 }

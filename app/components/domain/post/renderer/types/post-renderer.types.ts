@@ -29,6 +29,7 @@ export interface PostRenderAssets {
 export interface PostMediaOptions {
   maxHeight?: number;
   linkPreviewMaxHeight?: number;
+  /** Overrides the built-in image lightbox when provided. */
   onImageFullscreen?: (image: { url: string; fileId: string }) => void;
   /** Update assets.filesById after refreshing the signed URL. */
   onRefreshFile?: (fileId: string) => Promise<void> | void;

@@ -3,14 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ImageBlock, LinkPreviewStatus } from '~/common/types/post-blocks-v1.types';
 import { PostBlockRenderer } from '~/components/domain/post/renderer/post-block-renderer';
 import type { RenderFilesById } from '~/components/domain/post/renderer/types/post-renderer.types';
-import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '~/components/ui/primitives/dialog';
 
 import {
   PreviewCanvas,
@@ -18,7 +11,7 @@ import {
   StorySection,
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
-import { filesById, image, IMAGE_URL, linkPreview, video } from './fixtures';
+import { filesById, image, linkPreview, video } from './fixtures';
 
 type ImageState = 'ready' | 'missing' | 'error' | 'refresh';
 type ImageAlignment = NonNullable<ImageBlock['align']>;
@@ -43,7 +36,6 @@ export function PostImageStory() {
   const [maxHeight, setMaxHeight] = useState('360');
   const [recovered, setRecovered] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [fullscreen, setFullscreen] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const finishRefresh = useRef<(() => void) | null>(null);
 
@@ -76,94 +68,74 @@ export function PostImageStory() {
         : withFileUrl(image.fileId, '/__bui/fixtures/missing-image.svg');
 
   return (
-    <>
-      <StorySection
-        title="이미지와 캡션"
-        description="로컬 이미지를 사용합니다. 갱신 예시는 실패 후 로딩 상태를 유지하며, 갱신 완료를 누르면 정상 이미지로 바뀝니다."
-      >
-        <StoryControls>
-          <StorySelectControl<ImageState>
-            label="이미지 상태"
-            options={[
-              { label: '정상', value: 'ready' },
-              { label: '파일 없음', value: 'missing' },
-              { label: '불러오기 실패', value: 'error' },
-              { label: 'URL 갱신', value: 'refresh' },
-            ]}
-            value={state}
-            onValueChange={selectState}
-          />
-          <StorySelectControl<ImageAlignment>
-            label="정렬"
-            options={[
-              { label: '전체 폭', value: 'stretch' },
-              { label: '왼쪽', value: 'left' },
-              { label: '가운데', value: 'center' },
-              { label: '오른쪽', value: 'right' },
-            ]}
-            value={alignment}
-            onValueChange={setAlignment}
-          />
-          <StorySelectControl
-            label="최대 높이"
-            options={['180', '360', '540'].map((value) => ({
-              label: `${value}px`,
-              value,
-            }))}
-            value={maxHeight}
-            onValueChange={setMaxHeight}
-          />
-          {state === 'refresh' && (
-            <Button appearance="soft" disabled={!refreshing} onClick={completeRefresh}>
-              갱신 완료
-            </Button>
-          )}
-          <Button appearance="outline" tone="neutral" onClick={() => selectState(state)}>
-            다시 보기
+    <StorySection
+      title="이미지와 캡션"
+      description="로컬 이미지를 사용합니다. 갱신 예시는 실패 후 로딩 상태를 유지하며, 갱신 완료를 누르면 정상 이미지로 바뀝니다."
+    >
+      <StoryControls>
+        <StorySelectControl<ImageState>
+          label="이미지 상태"
+          options={[
+            { label: '정상', value: 'ready' },
+            { label: '파일 없음', value: 'missing' },
+            { label: '불러오기 실패', value: 'error' },
+            { label: 'URL 갱신', value: 'refresh' },
+          ]}
+          value={state}
+          onValueChange={selectState}
+        />
+        <StorySelectControl<ImageAlignment>
+          label="정렬"
+          options={[
+            { label: '전체 폭', value: 'stretch' },
+            { label: '왼쪽', value: 'left' },
+            { label: '가운데', value: 'center' },
+            { label: '오른쪽', value: 'right' },
+          ]}
+          value={alignment}
+          onValueChange={setAlignment}
+        />
+        <StorySelectControl
+          label="최대 높이"
+          options={['180', '360', '540'].map((value) => ({
+            label: `${value}px`,
+            value,
+          }))}
+          value={maxHeight}
+          onValueChange={setMaxHeight}
+        />
+        {state === 'refresh' && (
+          <Button appearance="soft" disabled={!refreshing} onClick={completeRefresh}>
+            갱신 완료
           </Button>
-        </StoryControls>
-        <p className="mb-3 text-sm text-muted-foreground" role="status">
-          {refreshing
-            ? '새 이미지 URL을 기다리는 중입니다.'
-            : recovered
-              ? 'URL 갱신 후 이미지가 복구되었습니다.'
-              : '이미지를 누르면 크게 볼 수 있습니다.'}
-        </p>
-        <PreviewCanvas>
-          <PostBlockRenderer
-            key={attempt}
-            block={{
-              ...image,
-              align: alignment,
-              props: { width: alignment === 'stretch' ? 960 : 420 },
-            }}
-            assets={{ filesById: storyFiles }}
-            media={{
-              maxHeight: Number(maxHeight),
-              onRefreshFile: state === 'refresh' ? refreshFile : undefined,
-              onImageFullscreen: ({ url }) => setFullscreen(url),
-            }}
-          />
-        </PreviewCanvas>
-      </StorySection>
-      <Dialog
-        open={fullscreen !== null}
-        onOpenChange={(open) => {
-          if (!open) setFullscreen(null);
-        }}
-      >
-        <DialogContent size="lg" closeButtonProps={{ 'aria-label': '닫기' }}>
-          <DialogHeader>
-            <DialogTitle>이미지 크게 보기</DialogTitle>
-          </DialogHeader>
-          <LazyImage
-            src={fullscreen ?? IMAGE_URL}
-            alt={image.alt ?? ''}
-            imageClassName="h-auto w-full"
-          />
-        </DialogContent>
-      </Dialog>
-    </>
+        )}
+        <Button appearance="outline" tone="neutral" onClick={() => selectState(state)}>
+          다시 보기
+        </Button>
+      </StoryControls>
+      <p className="mb-3 text-sm text-muted-foreground" role="status">
+        {refreshing
+          ? '새 이미지 URL을 기다리는 중입니다.'
+          : recovered
+            ? 'URL 갱신 후 이미지가 복구되었습니다.'
+            : '이미지를 누르면 크게 볼 수 있습니다.'}
+      </p>
+      <PreviewCanvas>
+        <PostBlockRenderer
+          key={attempt}
+          block={{
+            ...image,
+            align: alignment,
+            props: { width: alignment === 'stretch' ? 960 : 420 },
+          }}
+          assets={{ filesById: storyFiles }}
+          media={{
+            maxHeight: Number(maxHeight),
+            onRefreshFile: state === 'refresh' ? refreshFile : undefined,
+          }}
+        />
+      </PreviewCanvas>
+    </StorySection>
   );
 }
 

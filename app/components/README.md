@@ -1705,6 +1705,11 @@ import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-doc
 새 `assets.filesById`를 전달해 화면에 반영합니다. 렌더러가 파일 API나 전역 스토어를
 직접 호출하지 않습니다.
 
+이미지를 클릭하면 기본 확대 뷰어가 원본 이미지를 어두운 Backdrop 위에 표시합니다.
+이미지는 원본 크기를 유지하며 화면보다 큰 경우에만 비율을 유지해 축소합니다.
+우측 상단 X 버튼, Escape 또는 이미지 바깥 영역을 눌러 닫을 수 있습니다.
+`media.onImageFullscreen`을 전달하면 기본 뷰어 대신 해당 콜백을 실행합니다.
+
 `clamp`를 생략하거나 `false`로 전달하면 전체 문서를 표시합니다. `clamp.lines`는
 텍스트 줄과 미디어 블록 비용을 합산한 미리보기 예산이며 기본값은 5입니다.
 `blockMaxHeight`로 코드와 표의 높이를 조정할 수 있고, 기본값은 각각 240px입니다.
