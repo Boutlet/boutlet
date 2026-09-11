@@ -133,6 +133,7 @@ function PostVideoAsset({
         aria-label="게시물 동영상"
         aria-busy={(!loaded && !failed) || undefined}
         controls={block.controls ?? true}
+        controlsList="nodownload"
         autoPlay={!autoPlayInViewport && !!block.autoplay}
         loop={block.loop}
         muted={autoPlayInViewport ? true : (block.muted ?? !!block.autoplay)}
