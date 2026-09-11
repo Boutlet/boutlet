@@ -105,6 +105,7 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           codeHtmlsById={codeHtmlsById}
+          highlight={presentation?.codeHighlight !== 'plain'}
           clip={clip}
           measurement={measurement}
         />

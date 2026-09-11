@@ -1710,6 +1710,25 @@ import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-doc
 우측 상단 X 버튼, Escape 또는 이미지 바깥 영역을 눌러 닫을 수 있습니다.
 `media.onImageFullscreen`을 전달하면 기본 뷰어 대신 해당 콜백을 실행합니다.
 
+코드 강조는 `presentation.codeHighlight: 'auto'`가 기본입니다. 신뢰할 수 있는
+서버 하이라이터가 만든 `assets.codeHtmlsById`가 있으면 즉시 표시합니다. 결과가 없는
+코드는 원문으로 SSR한 뒤, 화면에 보일 때만 하나의 브라우저 Worker에서 순차적으로
+강조합니다. 측정용 숨겨진 블록은 Worker 작업을 시작하지 않습니다.
+`presentation.codeHighlight: 'plain'`은 서버 결과가 있어도 원문만 표시합니다.
+
+서버와 Worker는 `app/lib/shiki`의 언어 목록, JavaScript ES2018 정규식 엔진,
+`one-light`/`tokyo-night` 듀얼 테마를 공유합니다. 테마는 CSS 변수로 전환하므로 다시
+강조하지 않습니다. 원문과 강조 HTML의 폰트·줄 높이를 동일하게 유지하며 복사는 항상
+전체 원문을 사용합니다. 기존 `buildCodeHtmlsById` 반환 형식은 유지하고, 선택적 단일
+테마 인자는 호환을 위해 받지만 결과는 항상 두 테마를 포함합니다.
+
+서버 결과 캐시는 프로세스별 최대 128개/8 MiB이며 동일한 진행 요청도 공유합니다.
+브라우저는 최대 32개/100만 문자(원문 키 포함)를 재사용하고 대기 작업은 16개로
+제한합니다. 언어 미지정·미지원, 50,000자/1,000줄/한 줄 2,000자 한도 초과,
+Worker 로딩 실패 또는 8초 작업 제한 초과 시 원문을 유지합니다. 타임아웃은 해당
+작업만 중단하며, Worker 생성·로딩 오류는 같은 페이지에서 반복 재시도하지 않습니다.
+Shiki·문법·테마·엔진 설정 변경 시 `CODE_HIGHLIGHT_VERSION`도 갱신합니다.
+
 `clamp`를 생략하거나 `false`로 전달하면 전체 문서를 표시합니다. `clamp.lines`는
 텍스트 줄과 미디어 블록 비용을 합산한 미리보기 예산이며 기본값은 5입니다.
 `blockMaxHeight`로 코드와 표의 높이를 조정할 수 있고, 기본값은 각각 240px입니다.
@@ -1746,5 +1765,11 @@ Post 스토리는 `stories/post`의 타입이 지정된 로컬 fixture를 사용
 스토리 콜백과 갱신 완료 버튼으로 재현합니다. 외부 미디어 및 파일 API를 호출하지 않습니다.
 Document 스토리에서는 폭·테마·미리보기 줄 수를 바꾸고, 문서 교체 후 펼친 상태의
 초기화를 확인할 수 있습니다.
+
+Code 스토리(`/__bui/post/code`)에서는 서버 생성 결과·브라우저 Worker·일반 텍스트를
+같은 언어와 길이로 비교하고 테마·폭·높이 제한을 변경할 수 있습니다. 서버 예시는
+실제 공통 하이라이터로 만든 정적 fixture입니다. 설정을 변경하면
+`yarn fixtures:code-highlight`로 다시 생성하고 `yarn test:code-highlight`로 언어,
+캐시, Worker 스케줄링과 서버 builder 회귀를 확인합니다.
 
 Run the renderer regression tests with `yarn test:post-renderer`. The tests cover mixed-block clamp planning, nested checklist height bounds, document normalization, SSR output, content-translation validation, and media metadata fallbacks.

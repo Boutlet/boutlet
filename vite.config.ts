@@ -6,6 +6,8 @@ import svgr from 'vite-plugin-svgr';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
 export default defineConfig({
+  // Highlight workers load language grammars as separate ES modules.
+  worker: { format: 'es' },
   plugins: [
     tailwindcss(),
     reactRouter(),

@@ -211,6 +211,15 @@ body {
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
   }
+  /* Keep code and every token monospace despite the global font override above. */
+  .post-code-content,
+  .post-code-content pre,
+  .post-code-content code,
+  .post-code-content span {
+    font-family: var(--font-mono) !important;
+    font-style: normal !important;
+    font-weight: 400 !important;
+  }
   body {
     @apply bg-background text-foreground;
     background-color: var(--background);
@@ -487,20 +496,34 @@ body {
     border-radius: 4rem !important;
   }
 
-  /* CodeBlock */
-  .post-code-block-shiki pre.shiki {
+  /* Plain, server and worker code share metrics so highlighting never changes clamp. */
+  .post-code-content pre {
     margin: 0;
     padding: 1rem;
-    overflow-x: auto;
+    min-width: max-content;
+    overflow: visible;
     font-size: 13.5px;
     line-height: 1.65;
     background: transparent !important;
     border-radius: 0;
+    white-space: pre;
+    overflow-wrap: normal;
+    tab-size: 2;
   }
 
-  .post-code-block-shiki code {
-    font-family:
-      'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace !important;
+  .post-code-content code {
+    display: block;
+    min-height: 1lh;
+  }
+
+  .post-code-content .shiki,
+  .post-code-content .shiki span {
+    color: var(--shiki-light, var(--color-foreground));
+  }
+
+  .dark .post-code-content .shiki,
+  .dark .post-code-content .shiki span {
+    color: var(--shiki-dark, var(--color-foreground));
   }
 
   .inline-code {

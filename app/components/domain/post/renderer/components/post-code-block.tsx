@@ -10,6 +10,7 @@ import {
 } from '~/components/ui/primitives/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 
+import { usePostCodeHighlight } from '../hooks/use-post-code-highlight';
 import { type PostBlockClip, PostBlockScrollArea } from './post-block-scroll-area';
 
 function CopyCodeButton({ code }: { code: string }) {
@@ -45,14 +46,22 @@ export function PostCodeBlock({
   className,
   clip,
   measurement = false,
+  highlight = true,
 }: {
   block: CodeBlock;
   codeHtmlsById?: Record<string, string>;
   className?: string;
   clip?: PostBlockClip;
   measurement?: boolean;
+  highlight?: boolean;
 }) {
-  const highlightedHtml = codeHtmlsById?.[block.id];
+  const { contentRef, html, source } = usePostCodeHighlight({
+    code: block.code,
+    language: block.language,
+    serverHtml: codeHtmlsById?.[block.id],
+    enabled: highlight,
+    measurement,
+  });
 
   return (
     <figure
@@ -74,16 +83,19 @@ export function PostCodeBlock({
           </div>
         }
       >
-        {highlightedHtml ? (
-          <div
-            className="post-code-block-shiki font-normal [&_pre]:overflow-visible"
-            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-          />
-        ) : (
-          <pre className="m-0 min-w-max p-4 font-mono text-[13.5px] leading-[1.65]">
-            <code>{block.code}</code>
-          </pre>
-        )}
+        <div
+          ref={contentRef}
+          className="post-code-content"
+          data-highlight-source={source}
+        >
+          {html ? (
+            <div dangerouslySetInnerHTML={{ __html: html }} />
+          ) : (
+            <pre>
+              <code>{block.code}</code>
+            </pre>
+          )}
+        </div>
       </PostBlockScrollArea>
     </figure>
   );

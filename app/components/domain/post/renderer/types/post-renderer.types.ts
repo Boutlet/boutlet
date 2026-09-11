@@ -45,6 +45,8 @@ export interface PostContentTranslation {
 export interface PostPresentationOptions {
   variant?: 'article' | 'feed';
   mentionMode?: 'link' | 'none';
+  /** Auto uses server HTML first, then visible-only browser highlighting. */
+  codeHighlight?: 'auto' | 'plain';
 }
 
 export interface PostClampOptions {
