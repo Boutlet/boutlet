@@ -72,6 +72,15 @@ export const sliderVariants = tv({
           '[--slider-ring:var(--bui-neutral-ring)]',
         ],
       },
+      success: {
+        root: [
+          '[--slider-fill:var(--bui-success)]',
+          '[--slider-fill-hover:var(--bui-success-hover)]',
+          '[--slider-soft:var(--bui-success-soft)]',
+          '[--slider-border:var(--bui-success-border)]',
+          '[--slider-ring:var(--bui-success-ring)]',
+        ],
+      },
       danger: {
         root: [
           '[--slider-fill:var(--bui-danger)]',

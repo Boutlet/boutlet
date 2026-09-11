@@ -88,7 +88,7 @@ reason (`trigger-press`, `escape-key`, `close-press`, and others), and Popup pre
 `portalProps`, `backdropProps`, and `viewportProps` expose configuration for the generated
 parts; use `AlertDialogPortal`, `AlertDialogBackdrop`, `AlertDialogViewport`, and
 `AlertDialogPopup` directly for custom anatomy. Popup adds
-`appearance="raised" | "soft"`, `tone="neutral" | "brand" | "danger"`, and
+`appearance="raised" | "soft"`, `tone="neutral" | "brand" | "success" | "danger"`, and
 `size="sm" | "md" | "lg"`. Trigger and Close share the V2 Button appearance, tone, and size
 language without removing Base UI's `render`, refs, or state-based class names.
 
@@ -649,9 +649,9 @@ accept a render function for visible text such as `42 / 100`. Keep an accessible
 `MeterLabel`, or provide `aria-label` on Meter when no visible label is appropriate.
 
 BUI adds `size="sm" | "md" | "lg"` and
-`tone="brand" | "neutral" | "warning" | "danger"`. Tone is intentionally independent of
+`tone="brand" | "neutral" | "success" | "warning" | "danger"`. Tone is intentionally independent of
 the numeric value: product logic decides whether a measurement is neutral, emphasized,
-warning, or dangerous.
+successful, warning, or dangerous.
 
 ### Progress
 
@@ -687,7 +687,7 @@ The explicit Root, Label, Value, Track, and Indicator anatomy preserves Base UI'
 `ProgressValue` uses Base UI's formatted percentage by default and accepts a render function
 for custom visible text. Indeterminate progress uses a travelling indicator and falls back to
 a static fill when reduced motion is requested. BUI adds `size="sm" | "md" | "lg"` and
-`tone="brand" | "neutral" | "warning" | "danger"` without changing the accessible numeric
+`tone="brand" | "neutral" | "success" | "warning" | "danger"` without changing the accessible numeric
 model.
 
 ### OTP Field
@@ -1407,7 +1407,7 @@ import {
 form integration, locale/number formatting, vertical orientation, thumb alignment,
 collision behavior, `onValueChange`, and `onValueCommitted` APIs. Its BUI-only variants
 are `size="sm" | "md" | "lg"` and
-`tone="brand" | "neutral" | "warning" | "danger"`.
+`tone="brand" | "neutral" | "success" | "warning" | "danger"`.
 
 Range sliders use one explicit thumb per value. Give every thumb its matching numeric
 `index` for stable server rendering and a distinct `aria-label` when the shared label does

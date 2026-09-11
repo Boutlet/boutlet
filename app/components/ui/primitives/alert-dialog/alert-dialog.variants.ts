@@ -67,6 +67,15 @@ export const alertDialogVariants = tv({
           '[--alert-dialog-ring:var(--bui-neutral-ring)]',
         ],
       },
+      success: {
+        popup: [
+          '[--alert-dialog-accent:var(--bui-success)]',
+          '[--alert-dialog-soft:var(--bui-success-soft)]',
+          '[--alert-dialog-text:var(--bui-success-text)]',
+          '[--alert-dialog-border:var(--bui-success-border)]',
+          '[--alert-dialog-ring:var(--bui-success-ring)]',
+        ],
+      },
       brand: {
         popup: [
           '[--alert-dialog-accent:var(--bui-brand)]',

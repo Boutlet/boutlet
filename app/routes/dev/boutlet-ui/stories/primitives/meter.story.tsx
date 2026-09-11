@@ -30,6 +30,7 @@ const sizeOptions = [
 const toneOptions = [
   { label: '브랜드', value: 'brand' },
   { label: '중립', value: 'neutral' },
+  { label: '성공', value: 'success' },
   { label: '주의', value: 'warning' },
   { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: MeterTone }[];

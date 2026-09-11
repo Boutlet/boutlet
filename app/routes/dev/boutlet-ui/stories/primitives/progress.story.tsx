@@ -30,6 +30,7 @@ const sizeOptions = [
 const toneOptions = [
   { label: '브랜드', value: 'brand' },
   { label: '중립', value: 'neutral' },
+  { label: '성공', value: 'success' },
   { label: '주의', value: 'warning' },
   { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: ProgressTone }[];
@@ -139,7 +140,7 @@ export function ProgressStory() {
               </ProgressTrack>
             </Progress>
 
-            <Progress value={100} tone="brand">
+            <Progress value={100} tone="success">
               <ProgressLabel>가져오기 완료</ProgressLabel>
               <ProgressValue>{() => '완료'}</ProgressValue>
               <ProgressTrack>

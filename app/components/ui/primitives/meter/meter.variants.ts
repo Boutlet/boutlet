@@ -38,6 +38,12 @@ export const meterVariants = tv({
           '[--meter-soft:var(--bui-neutral-soft)]',
         ],
       },
+      success: {
+        root: [
+          '[--meter-fill:var(--bui-success)]',
+          '[--meter-soft:var(--bui-success-soft)]',
+        ],
+      },
       danger: {
         root: [
           '[--meter-fill:var(--bui-danger)]',

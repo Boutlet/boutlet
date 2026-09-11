@@ -45,6 +45,12 @@ export const progressVariants = tv({
           '[--progress-soft:var(--bui-neutral-soft)]',
         ],
       },
+      success: {
+        root: [
+          '[--progress-fill:var(--bui-success)]',
+          '[--progress-soft:var(--bui-success-soft)]',
+        ],
+      },
       danger: {
         root: [
           '[--progress-fill:var(--bui-danger)]',
