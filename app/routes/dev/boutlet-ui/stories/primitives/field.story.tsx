@@ -21,31 +21,29 @@ export function FieldStory() {
   return (
     <>
       <StorySection
-        title="Native validation"
-        description="FieldControl shares Input's visual variants while Base UI associates the label, description, and native validation errors."
+        title="기본 유효성 검사"
+        description="FieldControl은 Input과 같은 스타일 옵션을 사용합니다. Base UI가 레이블, 설명, 기본 유효성 검사 오류를 입력 요소에 연결합니다."
       >
         <PreviewCanvas>
           <Field name="handle" validationMode="onBlur" className="mx-auto max-w-sm">
-            <FieldLabel>Boutlet handle</FieldLabel>
+            <FieldLabel>Boutlet 사용자 이름</FieldLabel>
             <FieldControl
               required
               minLength={3}
               value={handle}
-              placeholder="e.g. boutlet-studio"
+              placeholder="예: boutlet-studio"
               onValueChange={setHandle}
             />
             <FieldDescription>
-              Use at least three characters. Validation runs when the control loses focus.
+              3자 이상 입력하세요. 입력창에서 포커스가 벗어나면 유효성을 검사합니다.
             </FieldDescription>
-            <FieldError match="valueMissing">Enter a handle.</FieldError>
-            <FieldError match="tooShort">
-              The handle must contain at least three characters.
-            </FieldError>
+            <FieldError match="valueMissing">사용자 이름을 입력하세요.</FieldError>
+            <FieldError match="tooShort">사용자 이름은 3자 이상이어야 합니다.</FieldError>
             <FieldValidity>
               {({ validity, value }) =>
                 value && validity.valid ? (
                   <span className="text-xs font-medium text-brand-text">
-                    This handle is ready.
+                    사용할 수 있는 사용자 이름입니다.
                   </span>
                 ) : null
               }
@@ -55,8 +53,8 @@ export function FieldStory() {
       </StorySection>
 
       <StorySection
-        title="Externally controlled state"
-        description="Form libraries keep ownership of value, touched, dirty, and invalid state; Field only reflects it."
+        title="외부에서 제어하는 상태"
+        description="폼 라이브러리가 입력값과 방문·변경·오류 상태를 관리하고, Field는 해당 상태를 화면에 반영합니다."
       >
         <PreviewCanvas>
           <Field
@@ -66,7 +64,7 @@ export function FieldStory() {
             dirty={email !== 'hello@boutlet.com'}
             className="mx-auto max-w-sm"
           >
-            <FieldLabel>Email</FieldLabel>
+            <FieldLabel>이메일</FieldLabel>
             <Input
               value={email}
               placeholder="you@example.com"
@@ -74,9 +72,9 @@ export function FieldStory() {
               onValueChange={setEmail}
             />
             <FieldDescription>
-              This mirrors the state contract used by React Hook Form and TanStack Form.
+              React Hook Form과 TanStack Form에서 사용하는 상태 연결 방식을 재현합니다.
             </FieldDescription>
-            <FieldError match={emailInvalid}>Enter a valid email address.</FieldError>
+            <FieldError match={emailInvalid}>올바른 이메일 주소를 입력하세요.</FieldError>
           </Field>
         </PreviewCanvas>
       </StorySection>

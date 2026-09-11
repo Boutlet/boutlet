@@ -15,7 +15,7 @@ export function ComponentPreview({ group, story }: ComponentPreviewProps) {
   const Story = story.Story;
 
   return (
-    <article className="mx-auto w-full max-w-6xl">
+    <article lang="ko" className="mx-auto w-full max-w-6xl">
       <header className="mb-8 border-b border-border pb-6">
         <p className="mb-2 text-xs font-bold tracking-[0.08em] text-brand-text uppercase">
           {group.label}

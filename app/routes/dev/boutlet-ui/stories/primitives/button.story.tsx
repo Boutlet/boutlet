@@ -16,23 +16,23 @@ type ButtonTone = NonNullable<ButtonProps['tone']>;
 type ButtonSize = NonNullable<ButtonProps['size']>;
 
 const appearanceOptions = [
-  { label: 'Solid', value: 'solid' },
-  { label: 'Soft', value: 'soft' },
-  { label: 'Outline', value: 'outline' },
-  { label: 'Ghost', value: 'ghost' },
+  { label: '채움', value: 'solid' },
+  { label: '옅은 배경', value: 'soft' },
+  { label: '테두리', value: 'outline' },
+  { label: '배경 없음', value: 'ghost' },
 ] as const satisfies readonly { label: string; value: ButtonAppearance }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Danger', value: 'danger' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: ButtonTone }[];
 
 const sizeOptions = [
-  { label: 'XS · 28px', value: 'xs' },
-  { label: 'SM · 32px', value: 'sm' },
-  { label: 'MD · 36px', value: 'md' },
-  { label: 'LG · 44px', value: 'lg' },
+  { label: '아주 작게 · 28px', value: 'xs' },
+  { label: '작게 · 32px', value: 'sm' },
+  { label: '보통 · 36px', value: 'md' },
+  { label: '크게 · 44px', value: 'lg' },
 ] as const satisfies readonly { label: string; value: ButtonSize }[];
 
 export function ButtonStory() {
@@ -44,24 +44,24 @@ export function ButtonStory() {
   return (
     <>
       <StorySection
-        title="Playground"
-        description="Change the public variant props and inspect the resulting component."
+        title="직접 조작하기"
+        description="공개된 스타일 옵션을 바꾸며 컴포넌트의 표시 결과를 확인해 보세요."
       >
         <StoryControls>
           <StorySelectControl<ButtonAppearance>
-            label="Appearance"
+            label="표현 방식"
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
           />
           <StorySelectControl<ButtonTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
           />
           <StorySelectControl<ButtonSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
@@ -71,7 +71,7 @@ export function ButtonStory() {
         <PreviewCanvas>
           <div className="flex min-h-28 flex-wrap items-center justify-center gap-3">
             <Button appearance={appearance} tone={tone} size={size}>
-              Continue
+              계속
             </Button>
             <Button appearance={appearance} tone={tone} size={size}>
               <Plus aria-hidden="true" />
@@ -95,18 +95,18 @@ export function ButtonStory() {
       </StorySection>
 
       <StorySection
-        title="States"
-        description="Disabled and loading behavior use the same selected appearance and tone."
+        title="상태별 예시"
+        description="선택한 표현 방식과 색상이 비활성·로딩 상태에도 동일하게 적용됩니다."
       >
         <div className="flex flex-wrap gap-3 rounded-[0.875rem] border border-border bg-surface p-4">
           <Button appearance={appearance} tone={tone} size={size}>
-            Default
+            기본
           </Button>
           <Button appearance={appearance} tone={tone} size={size} disabled>
-            Disabled
+            비활성
           </Button>
           <Button appearance={appearance} tone={tone} size={size} loading>
-            Loading
+            로딩 중
           </Button>
           <Button
             appearance={appearance}

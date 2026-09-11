@@ -34,27 +34,27 @@ type ToggleGroupTone = NonNullable<ToggleGroupProps['tone']>;
 type ToggleGroupAttachment = 'attached' | 'detached';
 
 const appearanceOptions = [
-  { label: 'Ghost', value: 'ghost' },
-  { label: 'Soft', value: 'soft' },
-  { label: 'Outline', value: 'outline' },
+  { label: '배경 없음', value: 'ghost' },
+  { label: '옅은 배경', value: 'soft' },
+  { label: '테두리', value: 'outline' },
 ] as const satisfies readonly { label: string; value: ToggleGroupAppearance }[];
 
 const sizeOptions = [
-  { label: 'Extra small', value: 'xs' },
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '아주 작게', value: 'xs' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: ToggleGroupSize }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Danger', value: 'danger' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: ToggleGroupTone }[];
 
 const attachmentOptions = [
-  { label: 'Attached', value: 'attached' },
-  { label: 'Detached', value: 'detached' },
+  { label: '붙여 배치', value: 'attached' },
+  { label: '간격을 두고 배치', value: 'detached' },
 ] as const satisfies readonly { label: string; value: ToggleGroupAttachment }[];
 
 export function ToggleGroupStory() {
@@ -68,30 +68,30 @@ export function ToggleGroupStory() {
   return (
     <>
       <StorySection
-        title="Single selection"
-        description="The group value is always a string array. Without multiple, pressing one value clears the previous value; pressing it again may leave the group empty."
+        title="단일 선택"
+        description="그룹의 값은 항상 문자열 배열입니다. multiple이 없으면 새 항목을 누를 때 이전 선택이 해제되고, 같은 항목을 다시 누르면 선택이 없어질 수 있습니다."
       >
         <StoryControls>
           <StorySelectControl<ToggleGroupAppearance>
-            label="Appearance"
+            label="표현 방식"
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
           />
           <StorySelectControl<ToggleGroupSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<ToggleGroupTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
           />
           <StorySelectControl<ToggleGroupAttachment>
-            label="Layout"
+            label="배치"
             options={attachmentOptions}
             value={attachment}
             onValueChange={setAttachment}
@@ -101,7 +101,7 @@ export function ToggleGroupStory() {
         <PreviewCanvas>
           <div className="mx-auto grid w-fit justify-items-center gap-4">
             <ToggleGroup<Alignment>
-              aria-label="Text alignment"
+              aria-label="텍스트 정렬"
               value={alignment}
               appearance={appearance}
               size={size}
@@ -109,67 +109,67 @@ export function ToggleGroupStory() {
               attached={attachment === 'attached'}
               onValueChange={setAlignment}
             >
-              <Toggle aria-label="Align left" value="left">
+              <Toggle aria-label="왼쪽 정렬" value="left">
                 <AlignLeftIcon aria-hidden="true" />
               </Toggle>
-              <Toggle aria-label="Align center" value="center">
+              <Toggle aria-label="가운데 정렬" value="center">
                 <AlignCenterIcon aria-hidden="true" />
               </Toggle>
-              <Toggle aria-label="Align right" value="right">
+              <Toggle aria-label="오른쪽 정렬" value="right">
                 <AlignRightIcon aria-hidden="true" />
               </Toggle>
-              <Toggle aria-label="Justify text" value="justify">
+              <Toggle aria-label="양쪽 정렬" value="justify">
                 <AlignJustifyIcon aria-hidden="true" />
               </Toggle>
             </ToggleGroup>
             <span className="text-xs font-semibold text-muted-foreground">
-              Selected: {alignment[0] ?? 'none'}
+              선택한 항목: {alignment[0] ?? '없음'}
             </span>
           </div>
         </PreviewCanvas>
       </StorySection>
 
       <StorySection
-        title="Multiple selection"
-        description="multiple allows independent pressed states while the group continues to own one typed string-array value."
+        title="여러 항목 선택"
+        description="multiple을 사용하면 각 항목을 독립적으로 선택할 수 있습니다. 그룹은 선택한 값을 하나의 문자열 배열로 관리합니다."
       >
         <PreviewCanvas>
           <div className="mx-auto grid w-fit justify-items-center gap-4">
             <ToggleGroup<TextFormat>
-              aria-label="Text formatting"
+              aria-label="텍스트 서식"
               multiple
               value={formats}
               appearance="soft"
               tone="neutral"
               onValueChange={setFormats}
             >
-              <Toggle aria-label="Bold" value="bold">
+              <Toggle aria-label="굵게" value="bold">
                 <BoldIcon aria-hidden="true" />
               </Toggle>
-              <Toggle aria-label="Italic" value="italic">
+              <Toggle aria-label="기울임" value="italic">
                 <ItalicIcon aria-hidden="true" />
               </Toggle>
-              <Toggle aria-label="Underline" value="underline">
+              <Toggle aria-label="밑줄" value="underline">
                 <UnderlineIcon aria-hidden="true" />
               </Toggle>
-              <Toggle aria-label="Strikethrough" value="strike">
+              <Toggle aria-label="취소선" value="strike">
                 <StrikethroughIcon aria-hidden="true" />
               </Toggle>
             </ToggleGroup>
             <span className="max-w-64 text-center text-xs font-semibold text-muted-foreground">
-              Active: {formats.length ? formats.join(', ') : 'none'}
+              활성 항목: {formats.length ? formats.join(', ') : '없음'}
             </span>
           </div>
         </PreviewCanvas>
       </StorySection>
 
       <StorySection
-        title="Vertical navigation"
-        description="Orientation changes the roving-focus arrow axis. Home and End remain available, and disabled items are skipped."
+        title="세로 탐색"
+        description="배치 방향에 따라 방향키 탐색 축이 바뀝니다. Home과 End 키를 사용할 수 있으며, 비활성 항목은 건너뜁니다."
       >
         <PreviewCanvas>
           <ToggleGroup
-            aria-label="Content layout"
+            aria-label="콘텐츠 배치"
             defaultValue={['list']}
             orientation="vertical"
             appearance="outline"
@@ -178,18 +178,17 @@ export function ToggleGroupStory() {
           >
             <Toggle value="list">
               <ListIcon aria-hidden="true" />
-              List
+              목록
             </Toggle>
             <Toggle value="grid">
               <Grid2X2Icon aria-hidden="true" />
-              Grid
+              격자
             </Toggle>
             <Toggle value="rows">
-              <Rows3Icon aria-hidden="true" />
-              Rows
+              <Rows3Icon aria-hidden="true" />행
             </Toggle>
             <Toggle value="compact" disabled>
-              Compact
+              촘촘하게
             </Toggle>
           </ToggleGroup>
         </PreviewCanvas>

@@ -444,7 +444,7 @@ import { Button } from '~/components/ui/primitives/button';
 <Button appearance="soft" tone="neutral">Cancel</Button>
 <Button appearance="outline" tone="danger">Remove</Button>
 <Button loading>Publishing</Button>
-<Button iconOnly appearance="ghost" tone="neutral" size="sm" aria-label="닫기">
+<Button iconOnly appearance="ghost" tone="neutral" size="sm" aria-label="Close">
   <XIcon />
 </Button>
 ```
@@ -1686,9 +1686,10 @@ failure state.
 
 ## Post renderer
 
-Post renderer는 저장된 `PostDocumentV1` 문서를 읽는 도메인 컴포넌트입니다.
-`ui/primitives`의 상호작용 컴포넌트와 공개 시맨틱 색상 토큰을 사용하며,
-제목·본문·목록·표 같은 문서 구조는 의미에 맞는 HTML 요소를 유지합니다.
+The Post renderer is a domain component that reads stored `PostDocumentV1` documents.
+It uses interactive components from `ui/primitives` and public semantic color tokens,
+while preserving semantic HTML for document structures such as headings, paragraphs,
+lists, and tables.
 
 ```tsx
 import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-document-renderer';
@@ -1711,54 +1712,57 @@ import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-doc
 />;
 ```
 
-옵션은 역할에 따라 묶습니다. `assets`는 파일 및 강조 처리된 코드 HTML,
-`media`는 미디어 표시와 외부 동작, `presentation`은 `article` 또는 `feed`
-표시와 멘션의 `link` 또는 `none` 모드를 설정합니다. 콜백에서 파일 URL을 갱신했다면
-새 `assets.filesById`를 전달해 화면에 반영합니다. 렌더러가 파일 API나 전역 스토어를
-직접 호출하지 않습니다.
+Options are grouped by responsibility. `assets` contains files and highlighted code
+HTML. `media` controls media presentation and external callbacks. `presentation`
+selects the `article` or `feed` layout and the `link` or `none` mention mode. When a
+callback refreshes file URLs, pass updated `assets.filesById` to reflect the changes.
+The renderer does not call file APIs or global stores directly.
 
-이미지를 클릭하면 기본 확대 뷰어가 원본 이미지를 어두운 Backdrop 위에 표시합니다.
-이미지는 원본 크기를 유지하며 화면보다 큰 경우에만 비율을 유지해 축소합니다.
-우측 상단 X 버튼, Escape 또는 이미지 바깥 영역을 눌러 닫을 수 있습니다.
-`media.onImageFullscreen`을 전달하면 기본 뷰어 대신 해당 콜백을 실행합니다.
+Clicking an image opens the built-in viewer over a dark backdrop. The viewer preserves
+the image's natural size and scales it down proportionally only when it exceeds the
+viewport. Close it with the top-right X button, Escape, or a click outside the image.
+Providing `media.onImageFullscreen` invokes that callback instead of the built-in viewer.
 
-코드 강조는 `presentation.codeHighlight: 'auto'`가 기본입니다. 신뢰할 수 있는
-서버 하이라이터가 만든 `assets.codeHtmlsById`가 있으면 즉시 표시합니다. 결과가 없는
-코드는 원문으로 SSR한 뒤, 화면에 보일 때만 하나의 브라우저 Worker에서 순차적으로
-강조합니다. 측정용 숨겨진 블록은 Worker 작업을 시작하지 않습니다.
-`presentation.codeHighlight: 'plain'`은 서버 결과가 있어도 원문만 표시합니다.
+Code highlighting defaults to `presentation.codeHighlight: 'auto'`. HTML supplied through
+`assets.codeHtmlsById` by the trusted server highlighter is displayed immediately. Without
+server HTML, the renderer outputs plain code during SSR, then highlights visible blocks
+sequentially in a single browser Worker. Hidden measurement blocks never start Worker
+jobs. `presentation.codeHighlight: 'plain'` displays plain code even when server HTML exists.
 
-서버와 Worker는 `app/lib/shiki`의 언어 목록, JavaScript ES2018 정규식 엔진,
-`one-light`/`tokyo-night` 듀얼 테마를 공유합니다. 테마는 CSS 변수로 전환하므로 다시
-강조하지 않습니다. 원문과 강조 HTML의 폰트·줄 높이를 동일하게 유지하며 복사는 항상
-전체 원문을 사용합니다. 기존 `buildCodeHtmlsById` 반환 형식은 유지하고, 선택적 단일
-테마 인자는 호환을 위해 받지만 결과는 항상 두 테마를 포함합니다.
+The server and Worker share the language registry in `app/lib/shiki`, the JavaScript
+ES2018 regex engine, and the `one-light`/`tokyo-night` dual themes. CSS variables switch
+the theme without re-highlighting. Plain code and highlighted HTML share font metrics and
+line height, and the copy action always uses the full original source. The existing
+`buildCodeHtmlsById` return shape remains unchanged. Its optional single-theme argument
+is accepted for compatibility, but the result always includes both themes.
 
-서버 결과 캐시는 프로세스별 최대 128개/8 MiB이며 동일한 진행 요청도 공유합니다.
-브라우저는 최대 32개/100만 문자(원문 키 포함)를 재사용하고 대기 작업은 16개로
-제한합니다. 언어 미지정·미지원, 50,000자/1,000줄/한 줄 2,000자 한도 초과,
-Worker 로딩 실패 또는 8초 작업 제한 초과 시 원문을 유지합니다. 타임아웃은 해당
-작업만 중단하며, Worker 생성·로딩 오류는 같은 페이지에서 반복 재시도하지 않습니다.
-Shiki·문법·테마·엔진 설정 변경 시 `CODE_HIGHLIGHT_VERSION`도 갱신합니다.
+The server keeps a process-local result cache of up to 128 entries/8 MiB and shares
+identical in-flight requests. The browser reuses up to 32 entries/1,000,000 characters,
+including source keys, and limits queued jobs to 16. Missing or unsupported languages,
+code exceeding 50,000 characters, 1,000 lines, or 2,000 characters per line, Worker loading
+failures, and jobs exceeding the 8-second deadline all fall back to plain code. A timeout
+stops only the affected job; Worker creation or loading failures disable repeated retries
+for the current page. Bump `CODE_HIGHLIGHT_VERSION` when changing Shiki, grammars, themes,
+or engine settings.
 
-`clamp`를 생략하거나 `false`로 전달하면 전체 문서를 표시합니다. `clamp.lines`는
-텍스트 줄과 미디어 블록 비용을 합산한 미리보기 예산이며 기본값은 5입니다.
-`blockMaxHeight`로 코드와 표의 높이를 조정할 수 있고, 기본값은 각각 240px입니다.
-`showExpand: false`는 펼치기 버튼을 숨깁니다. 문서의 블록 ID가 바뀌면 펼친 상태는
-초기화됩니다. 같은 블록 ID를 재사용하는 별도 문서는 React `key`로 구분합니다. 상위 화면에서 본문 폭을 바꾸거나 미디어가 로드된 경우에는 실제 높이를
-다시 측정합니다.
+Omit `clamp` or pass `false` to display the full document. `clamp.lines` is the preview
+budget combining text lines and media block costs; its default is 5. `blockMaxHeight`
+limits code and table heights, with a default of 240px for each. `showExpand: false`
+hides the expand button. Changes to the document's block IDs reset the expanded state.
+Use a React `key` to distinguish separate documents that reuse the same block IDs. The
+renderer remeasures actual heights when the parent changes the content width or media loads.
 
-기존 게시물 번역 데이터가 필요하면
-`translation={{ byBlockId, postLang, locale }}`을 전달합니다. `locale`을 생략하면
-원문을 표시합니다. 현재 사용자의 선호 언어는 호출부에서 결정해 전달하며,
-렌더러는 root loader나 언어 훅에서 자동으로 가져오지 않습니다.
-버튼과 상태 메시지는 한국어 리터럴을 사용합니다.
-HTML/Embed의 임의 HTML은 서버에서 안전한 로딩 표시를 반환하고, hydration 후
-브라우저에서 DOMPurify로 정화한 본문을 표시합니다.
+To display existing post translations, pass
+`translation={{ byBlockId, postLang, locale }}`. Omitting `locale` displays the original
+content. The caller chooses and supplies the user's preferred language; the renderer
+does not read it automatically from the root loader or a locale hook. Buttons and status
+messages currently use Korean literals. For arbitrary HTML/Embed content, SSR returns a
+safe loading placeholder, and the browser renders DOMPurify-sanitized content after hydration.
 
-개별 블록은 `PostBlockRenderer`에 `block`과 동일한 옵션 그룹을 전달해 표시합니다.
-체크리스트는 `ListBlock.kind: 'check'`와 각 항목의 `checked`를 읽기 전용으로
-표시합니다. Paywall 동작과 editor는 별도 영역이며 이번 렌더러 개편의 대상이 아닙니다.
+Render individual blocks with `PostBlockRenderer`, passing `block` and the same option
+groups. Checklists read `ListBlock.kind: 'check'` and each item's `checked` value and display
+them as read-only. Paywall behavior and the editor are separate areas outside the scope
+of this renderer redesign.
 
 ## Development workshop
 
@@ -1769,19 +1773,26 @@ The code-based component tree lives in
 `app/routes/dev/boutlet-ui/component-catalog.ts`. Add a route-local story component and
 register it in that catalog to expose a new primitive or pattern. Every story owns its
 typed controls so component-specific props are not forced into a global control model.
+Keep this README in English. Write workshop story descriptions, control labels, example
+content, feedback, and accessible labels in Korean for developers and stakeholders.
+Component names, API identifiers, navigation labels, and the workshop header may remain
+in English. Primitive stories live in `stories/primitives`; Post stories live in `stories/post`.
 
-`Primitives` 아래의 `Post` 메뉴에서 개별 블록과 전체 문서를 확인할 수 있습니다.
-`/__bui/post/heading`, `/__bui/post/image`, `/__bui/post/document`처럼 직접 접근합니다.
-Post 스토리는 `stories/post`의 타입이 지정된 로컬 fixture를 사용합니다.
-`public/__bui/fixtures`의 SVG와 생성 영상으로 미디어를 확인하고, 이미지 URL 갱신은
-스토리 콜백과 갱신 완료 버튼으로 재현합니다. 외부 미디어 및 파일 API를 호출하지 않습니다.
-Document 스토리에서는 폭·테마·미리보기 줄 수를 바꾸고, 문서 교체 후 펼친 상태의
-초기화를 확인할 수 있습니다.
+The `Post` menu below `Primitives` exposes individual blocks and complete documents.
+Open routes such as `/__bui/post/heading`, `/__bui/post/image`, or `/__bui/post/document`
+directly. Post stories use typed local fixtures from `stories/post`. Media examples use
+SVGs and generated video from `public/__bui/fixtures`. Story callbacks and the refresh
+completion button simulate image URL renewal without calling external media or file APIs.
+The Document story lets you change width, theme, and preview line count, and verify that
+switching documents resets the expanded state.
 
-Code 스토리(`/__bui/post/code`)에서는 서버 생성 결과·브라우저 Worker·일반 텍스트를
-같은 언어와 길이로 비교하고 테마·폭·높이 제한을 변경할 수 있습니다. 서버 예시는
-실제 공통 하이라이터로 만든 정적 fixture입니다. 설정을 변경하면
-`yarn fixtures:code-highlight`로 다시 생성하고 `yarn test:code-highlight`로 언어,
-캐시, Worker 스케줄링과 서버 builder 회귀를 확인합니다.
+The Code story (`/__bui/post/code`) compares server-generated HTML, browser Worker
+highlighting, and plain text for the same language and source length. It also provides
+theme, width, and height-limit controls. Server examples are static fixtures generated by
+the actual shared highlighter. After changing its configuration, regenerate them with
+`yarn fixtures:code-highlight`. Run `yarn test:code-highlight` to check language handling,
+cache behavior, Worker scheduling, and server builder regressions.
 
-Run the renderer regression tests with `yarn test:post-renderer`. The tests cover mixed-block clamp planning, nested checklist height bounds, document normalization, SSR output, content-translation validation, and media metadata fallbacks.
+Run the renderer regression tests with `yarn test:post-renderer`. The tests cover
+mixed-block clamp planning, nested checklist height bounds, document normalization,
+SSR output, content-translation validation, and media metadata fallbacks.

@@ -25,35 +25,35 @@ type ScrollbarVisibility = NonNullable<ScrollAreaScrollbarProps['visibility']>;
 type ScrollAreaFade = NonNullable<ScrollAreaViewportProps['fade']>;
 
 const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: ScrollAreaSize }[];
 
 const toneOptions = [
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Brand', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '브랜드', value: 'brand' },
 ] as const satisfies readonly { label: string; value: ScrollAreaTone }[];
 
 const visibilityOptions = [
-  { label: 'Auto', value: 'auto' },
-  { label: 'While scrolling', value: 'scroll' },
-  { label: 'Always', value: 'always' },
+  { label: '자동', value: 'auto' },
+  { label: '스크롤 중에만', value: 'scroll' },
+  { label: '항상', value: 'always' },
 ] as const satisfies readonly { label: string; value: ScrollbarVisibility }[];
 
 const fadeOptions = [
-  { label: 'None', value: 'none' },
-  { label: 'Vertical', value: 'vertical' },
+  { label: '없음', value: 'none' },
+  { label: '세로', value: 'vertical' },
 ] as const satisfies readonly { label: string; value: ScrollAreaFade }[];
 
 const activity = [
-  ['Portfolio synced', 'All tracked wallets are up to date.'],
-  ['Price alert triggered', 'BTC moved above the configured threshold.'],
-  ['Collection indexed', '124 new assets were added to the collection.'],
-  ['Account connected', 'A read-only Ethereum account was added.'],
-  ['Report prepared', 'The weekly performance report is ready.'],
-  ['Watchlist updated', 'Three markets were added to your watchlist.'],
-  ['Security review', 'No unusual account activity was found.'],
+  ['포트폴리오 동기화 완료', '추적 중인 모든 지갑이 최신 상태입니다.'],
+  ['가격 알림 발생', 'BTC가 설정한 기준 가격을 넘었습니다.'],
+  ['컬렉션 정리 완료', '컬렉션에 새 자산 124개가 추가되었습니다.'],
+  ['계정 연결 완료', '읽기 전용 이더리움 계정이 추가되었습니다.'],
+  ['보고서 준비 완료', '주간 수익률 보고서가 준비되었습니다.'],
+  ['관심 목록 업데이트', '관심 목록에 시장 3개가 추가되었습니다.'],
+  ['보안 점검', '의심스러운 계정 활동이 발견되지 않았습니다.'],
 ] as const;
 
 const markets = [
@@ -74,30 +74,30 @@ export function ScrollAreaStory() {
   return (
     <>
       <StorySection
-        title="Vertical native scrolling"
-        description="The viewport remains a native scroll container. BUI styles only its focus treatment, overlay scrollbar, thumb, and optional edge fade."
+        title="기본 세로 스크롤"
+        description="뷰포트는 브라우저의 기본 스크롤 동작을 유지합니다. BUI는 포커스 표시, 겹쳐 표시하는 스크롤바, 손잡이와 가장자리 흐림 효과에 스타일을 적용합니다."
       >
         <StoryControls>
           <StorySelectControl<ScrollAreaSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<ScrollAreaTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
           />
           <StorySelectControl<ScrollbarVisibility>
-            label="Scrollbar"
+            label="스크롤바 표시"
             options={visibilityOptions}
             value={visibility}
             onValueChange={setVisibility}
           />
           <StorySelectControl<ScrollAreaFade>
-            label="Edge fade"
+            label="가장자리 흐림"
             options={fadeOptions}
             value={fade}
             onValueChange={setFade}
@@ -125,7 +125,7 @@ export function ScrollAreaStory() {
                       />
                       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
                       <time className="ml-auto text-[0.6875rem] font-medium text-muted-foreground">
-                        {index + 1}h
+                        {index + 1}시간 전
                       </time>
                     </div>
                     <p className="mt-1 pl-3.5 text-xs leading-5 text-muted-foreground">
@@ -143,8 +143,8 @@ export function ScrollAreaStory() {
       </StorySection>
 
       <StorySection
-        title="Horizontal content"
-        description="Horizontal overflow uses the same native viewport and thumb behavior, including RTL-aware positioning and edge fade."
+        title="가로로 긴 콘텐츠"
+        description="가로로 넘치는 내용에도 같은 기본 뷰포트와 손잡이 동작을 사용합니다. 오른쪽에서 왼쪽으로 읽는 방향과 가장자리 흐림도 지원합니다."
       >
         <PreviewCanvas>
           <ScrollArea
@@ -186,8 +186,8 @@ export function ScrollAreaStory() {
       </StorySection>
 
       <StorySection
-        title="Both axes and corner"
-        description="Render one scrollbar per axis and add Corner so their tracks never overlap. Scrollbar parts stay independently configurable."
+        title="가로·세로 스크롤과 모서리"
+        description="방향마다 스크롤바를 하나씩 추가하고 Corner로 두 스크롤바가 겹치지 않도록 합니다. 각 스크롤바는 독립적으로 설정할 수 있습니다."
       >
         <PreviewCanvas>
           <ScrollArea className="mx-auto h-80 w-full max-w-xl border border-border bg-surface-raised">

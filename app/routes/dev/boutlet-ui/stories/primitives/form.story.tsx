@@ -40,28 +40,28 @@ export function FormStory() {
   return (
     <>
       <StorySection
-        title="Base UI validation"
-        description="Form consolidates Field validation, focuses the first invalid control, and maps server errors back by field name."
+        title="Base UI 유효성 검사"
+        description="Form이 Field의 유효성 검사를 통합하고 첫 오류 항목으로 포커스를 이동합니다. 서버 오류는 필드 이름에 맞춰 표시합니다."
       >
         <PreviewCanvas>
           <Form<AccessRequestValues>
-            aria-label="Request Boutlet access"
+            aria-label="Boutlet 이용 신청"
             errors={serverErrors}
             validationMode="onBlur"
             className="mx-auto grid max-w-md gap-4"
             onFormSubmit={(values) => {
               if (values.inviteCode.toUpperCase() !== 'BOUTLET') {
-                setServerErrors({ inviteCode: 'The invite code could not be verified.' });
+                setServerErrors({ inviteCode: '초대 코드를 확인할 수 없습니다.' });
                 setAccessResult('');
                 return;
               }
 
               setServerErrors({});
-              setAccessResult(`Access requested for ${values.email}`);
+              setAccessResult(`이용 신청 완료: ${values.email}`);
             }}
           >
             <Field name="email">
-              <FieldLabel>Work email</FieldLabel>
+              <FieldLabel>업무용 이메일</FieldLabel>
               <FieldControl
                 type="email"
                 required
@@ -69,18 +69,20 @@ export function FormStory() {
                 autoComplete="email"
               />
               <FieldDescription>
-                We will send the workspace invitation here.
+                이 주소로 워크스페이스 초대장을 보냅니다.
               </FieldDescription>
-              <FieldError />
+              <FieldError>올바른 이메일 주소를 입력하세요.</FieldError>
             </Field>
 
             <Field name="inviteCode">
-              <FieldLabel>Invite code</FieldLabel>
+              <FieldLabel>초대 코드</FieldLabel>
               <FieldControl required defaultValue="BOUTLET" autoComplete="off" />
-              <FieldError />
+              <FieldError>
+                {serverErrors.inviteCode ?? '초대 코드를 입력하세요.'}
+              </FieldError>
             </Field>
 
-            <Button type="submit">Request access</Button>
+            <Button type="submit">이용 신청</Button>
             <p aria-live="polite" className="min-h-5 text-xs font-medium text-brand-text">
               {accessResult}
             </p>
@@ -89,31 +91,31 @@ export function FormStory() {
       </StorySection>
 
       <StorySection
-        title="React Hook Form"
-        description="React Hook Form owns value and validation state; BUI Form forwards the native submit event while Field reflects the controller state."
+        title="React Hook Form 연동"
+        description="React Hook Form이 입력값과 유효성 검사 상태를 관리합니다. BUI Form은 기본 제출 이벤트를 전달하고 Field는 Controller의 상태를 반영합니다."
       >
         <PreviewCanvas>
           <Form
-            aria-label="Update public profile"
+            aria-label="공개 프로필 수정"
             className="mx-auto grid max-w-md gap-4"
             onSubmit={handleSubmit(async (values) => {
               await new Promise((resolve) => setTimeout(resolve, 250));
-              setProfileResult(`Saved @${values.handle}`);
+              setProfileResult(`저장 완료: @${values.handle}`);
             })}
           >
             <Controller
               name="handle"
               control={control}
               rules={{
-                required: 'Enter a handle.',
-                minLength: { value: 3, message: 'Use at least three characters.' },
+                required: '사용자 이름을 입력하세요.',
+                minLength: { value: 3, message: '3자 이상 입력하세요.' },
               }}
               render={({
                 field: { name, ref, value, onBlur, onChange },
                 fieldState: { invalid, isDirty, isTouched, error },
               }) => (
                 <Field name={name} invalid={invalid} dirty={isDirty} touched={isTouched}>
-                  <FieldLabel>Public handle</FieldLabel>
+                  <FieldLabel>공개 사용자 이름</FieldLabel>
                   <FieldControl
                     ref={ref}
                     value={value}
@@ -127,7 +129,7 @@ export function FormStory() {
             />
 
             <Button type="submit" loading={isSubmitting}>
-              Save profile
+              프로필 저장
             </Button>
             <p aria-live="polite" className="min-h-5 text-xs font-medium text-brand-text">
               {profileResult}

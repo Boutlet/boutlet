@@ -10,8 +10,8 @@ export function CheckboxStory() {
 
   return (
     <StorySection
-      title="Controlled and semantic states"
-      description="The visible control stays connected to Base UI's hidden native input and Field state."
+      title="선택 상태와 의미별 표시"
+      description="화면의 체크박스는 Base UI의 숨겨진 기본 입력 요소 및 Field 상태와 연결됩니다."
     >
       <PreviewCanvas>
         <div className="mx-auto grid w-full max-w-sm gap-5">
@@ -19,14 +19,14 @@ export function CheckboxStory() {
             <FieldLabel className="flex w-full cursor-pointer items-start gap-3 text-sm">
               <Checkbox checked={notifications} onCheckedChange={setNotifications} />
               <span className="grid gap-0.5">
-                <span>Market notifications</span>
+                <span>시장 알림</span>
                 <span className="text-xs font-normal text-muted-foreground">
-                  Receive important price and portfolio alerts.
+                  주요 가격 변동과 포트폴리오 알림을 받습니다.
                 </span>
               </span>
             </FieldLabel>
             <FieldDescription className="ml-7">
-              Current value: {notifications ? 'checked' : 'unchecked'}
+              현재 값: {notifications ? '선택됨' : '선택 안 됨'}
             </FieldDescription>
           </Field>
 
@@ -34,19 +34,19 @@ export function CheckboxStory() {
             <Field name="small-checkbox">
               <FieldLabel className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
                 <Checkbox size="sm" defaultChecked />
-                Small checked
+                작은 크기 · 선택됨
               </FieldLabel>
             </Field>
             <Field name="mixed-checkbox">
               <FieldLabel className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground">
                 <Checkbox indeterminate />
-                Indeterminate
+                부분 선택
               </FieldLabel>
             </Field>
             <Field name="disabled-checkbox" disabled>
               <FieldLabel className="flex cursor-not-allowed items-center gap-2.5 text-xs font-medium text-muted-foreground">
                 <Checkbox defaultChecked />
-                Disabled checked
+                비활성 · 선택됨
               </FieldLabel>
             </Field>
           </div>

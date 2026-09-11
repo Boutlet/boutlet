@@ -20,9 +20,9 @@ import {
 import { PreviewCanvas, StorySection } from '../../components/component-preview';
 
 const densityOptions = [
-  { label: 'Comfortable', value: 'comfortable' },
-  { label: 'Compact', value: 'compact' },
-  { label: 'Spacious', value: 'spacious' },
+  { label: '기본 간격', value: 'comfortable' },
+  { label: '좁은 간격', value: 'compact' },
+  { label: '넓은 간격', value: 'spacious' },
 ] as const;
 
 type Density = (typeof densityOptions)[number]['value'];
@@ -32,8 +32,8 @@ export function SelectStory() {
 
   return (
     <StorySection
-      title="Interactive example"
-      description="The popup uses the complete Portal, Positioner, Popup, List, and Item anatomy."
+      title="동작 예시"
+      description="Portal, Positioner, Popup, List, Item을 조합한 팝업 예시입니다."
     >
       <PreviewCanvas>
         <div className="mx-auto w-full max-w-64">
@@ -42,9 +42,9 @@ export function SelectStory() {
             value={density}
             onValueChange={setDensity}
           >
-            <SelectLabel>Interface density</SelectLabel>
+            <SelectLabel>화면 간격</SelectLabel>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Choose a density" />
+              <SelectValue placeholder="간격을 선택하세요" />
             </SelectTrigger>
             <SelectPortal>
               <SelectPositioner alignItemWithTrigger={false} sideOffset={8}>
@@ -59,7 +59,7 @@ export function SelectStory() {
                       </SelectItem>
                     ))}
                     <SelectItem value="unavailable" disabled>
-                      <SelectItemText>Unavailable option</SelectItemText>
+                      <SelectItemText>선택할 수 없는 항목</SelectItemText>
                       <SelectItemIndicator />
                     </SelectItem>
                   </SelectList>

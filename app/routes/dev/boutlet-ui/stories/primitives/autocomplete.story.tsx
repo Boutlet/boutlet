@@ -26,16 +26,16 @@ type ComponentOption = {
 };
 
 const componentOptions: ComponentOption[] = [
-  { name: 'Accordion', category: 'Disclosure' },
-  { name: 'Autocomplete', category: 'Input' },
-  { name: 'Button', category: 'Action' },
-  { name: 'Combobox', category: 'Input' },
-  { name: 'Field', category: 'Form' },
-  { name: 'Fieldset', category: 'Form' },
-  { name: 'Input', category: 'Input' },
-  { name: 'Number Field', category: 'Input' },
-  { name: 'Select', category: 'Input' },
-  { name: 'Separator', category: 'Layout' },
+  { name: 'Accordion', category: '펼치기' },
+  { name: 'Autocomplete', category: '입력' },
+  { name: 'Button', category: '동작' },
+  { name: 'Combobox', category: '입력' },
+  { name: 'Field', category: '폼' },
+  { name: 'Fieldset', category: '폼' },
+  { name: 'Input', category: '입력' },
+  { name: 'Number Field', category: '입력' },
+  { name: 'Select', category: '입력' },
+  { name: 'Separator', category: '배치' },
 ];
 
 export function AutocompleteStory() {
@@ -43,12 +43,12 @@ export function AutocompleteStory() {
 
   return (
     <StorySection
-      title="Suggestions"
-      description="Type a free-form value or accept a matching component suggestion with pointer or keyboard navigation."
+      title="자동 완성 제안"
+      description="원하는 값을 직접 입력하거나, 마우스와 키보드로 검색 결과에서 컴포넌트를 선택해 보세요."
     >
       <PreviewCanvas>
         <Field name="component-search" className="mx-auto max-w-sm">
-          <FieldLabel>Find a component</FieldLabel>
+          <FieldLabel>컴포넌트 찾기</FieldLabel>
 
           <Autocomplete
             items={componentOptions}
@@ -62,16 +62,16 @@ export function AutocompleteStory() {
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 z-1 size-4 -translate-y-1/2 text-muted-foreground"
               />
-              <AutocompleteInput className="pl-9" placeholder="e.g. Field" />
-              <AutocompleteClear aria-label="Clear search" />
-              <AutocompleteTrigger aria-label="Show suggestions" />
+              <AutocompleteInput className="pl-9" placeholder="예: Field" />
+              <AutocompleteClear aria-label="검색어 지우기" />
+              <AutocompleteTrigger aria-label="추천 항목 보기" />
             </AutocompleteInputGroup>
 
             <AutocompletePortal>
               <AutocompletePositioner sideOffset={6}>
                 <AutocompletePopup>
                   <AutocompleteArrow />
-                  <AutocompleteEmpty>No components found.</AutocompleteEmpty>
+                  <AutocompleteEmpty>일치하는 컴포넌트가 없습니다.</AutocompleteEmpty>
                   <AutocompleteList>
                     {(item: ComponentOption) => (
                       <AutocompleteItem key={item.name} value={item}>
@@ -91,8 +91,8 @@ export function AutocompleteStory() {
             <AutocompleteValue>
               {(value) => (
                 <FieldDescription>
-                  Free-form value: {value || 'empty'} · Suggestions do not create
-                  selection state.
+                  입력한 값: {value || '없음'} · 추천 항목을 골라도 별도의 선택 상태를
+                  만들지 않습니다.
                 </FieldDescription>
               )}
             </AutocompleteValue>

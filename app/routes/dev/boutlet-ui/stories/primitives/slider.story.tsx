@@ -22,16 +22,16 @@ type SliderSize = NonNullable<SliderProps<number>['size']>;
 type SliderTone = NonNullable<SliderProps<number>['tone']>;
 
 const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: SliderSize }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Warning', value: 'warning' },
-  { label: 'Danger', value: 'danger' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '주의', value: 'warning' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: SliderTone }[];
 
 export function SliderStory() {
@@ -39,23 +39,23 @@ export function SliderStory() {
   const [range, setRange] = useState<[number, number]>([20, 72]);
   const [size, setSize] = useState<SliderSize>('md');
   const [tone, setTone] = useState<SliderTone>('brand');
-  const [commitReason, setCommitReason] = useState('none');
+  const [commitReason, setCommitReason] = useState('변경 없음');
 
   return (
     <>
       <StorySection
-        title="Single value"
-        description="Drag the thumb or use the arrow, Page Up, and Page Down keys. Commit events fire after an interaction finishes."
+        title="단일 값"
+        description="손잡이를 끌거나 방향키, Page Up, Page Down 키를 사용해 보세요. 조작이 끝나면 값 확정 이벤트가 발생합니다."
       >
         <StoryControls>
           <StorySelectControl<SliderSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<SliderTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
@@ -72,7 +72,7 @@ export function SliderStory() {
             onValueCommitted={(_, details) => setCommitReason(details.reason)}
             className="mx-auto max-w-md"
           >
-            <SliderLabel>Notification volume</SliderLabel>
+            <SliderLabel>알림 음량</SliderLabel>
             <SliderValue />
             <SliderControl>
               <SliderTrack>
@@ -83,15 +83,15 @@ export function SliderStory() {
           </Slider>
 
           <p className="mx-auto mt-4 max-w-md text-right text-xs text-muted-foreground">
-            Last commit:{' '}
+            마지막 확정 값:{' '}
             <span className="font-semibold text-foreground">{commitReason}</span>
           </p>
         </PreviewCanvas>
       </StorySection>
 
       <StorySection
-        title="Range value"
-        description="Each value has an explicit thumb index for stable server rendering and its own accessible name."
+        title="범위 값"
+        description="각 값에 손잡이 순서를 지정해 서버 렌더링을 안정적으로 유지하며, 손잡이마다 접근성 이름을 제공합니다."
       >
         <PreviewCanvas>
           <Slider
@@ -105,13 +105,13 @@ export function SliderStory() {
             onValueChange={setRange}
             className="mx-auto max-w-md"
           >
-            <SliderLabel>Portfolio allocation range</SliderLabel>
+            <SliderLabel>포트폴리오 배분 범위</SliderLabel>
             <SliderValue>{(formattedValues) => formattedValues.join(' – ')}</SliderValue>
             <SliderControl>
               <SliderTrack>
                 <SliderIndicator />
-                <SliderThumb index={0} aria-label="Minimum allocation" />
-                <SliderThumb index={1} aria-label="Maximum allocation" />
+                <SliderThumb index={0} aria-label="최소 배분" />
+                <SliderThumb index={1} aria-label="최대 배분" />
               </SliderTrack>
             </SliderControl>
           </Slider>

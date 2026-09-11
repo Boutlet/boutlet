@@ -13,17 +13,17 @@ type SkeletonMotion = NonNullable<SkeletonProps['motion']>;
 type SkeletonRadius = NonNullable<SkeletonProps['radius']>;
 
 const motionOptions = [
-  { label: 'Shimmer', value: 'shimmer' },
-  { label: 'Pulse', value: 'pulse' },
-  { label: 'None', value: 'none' },
+  { label: '빛이 지나가는 효과', value: 'shimmer' },
+  { label: '깜빡임', value: 'pulse' },
+  { label: '없음', value: 'none' },
 ] as const satisfies readonly { label: string; value: SkeletonMotion }[];
 
 const radiusOptions = [
-  { label: 'None', value: 'none' },
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
-  { label: 'Full', value: 'full' },
+  { label: '없음', value: 'none' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
+  { label: '완전히 둥글게', value: 'full' },
 ] as const satisfies readonly { label: string; value: SkeletonRadius }[];
 
 export function SkeletonStory() {
@@ -32,18 +32,18 @@ export function SkeletonStory() {
 
   return (
     <StorySection
-      title="Content placeholders"
-      description="Skeleton dimensions remain layout-owned, while BUI supplies neutral surfaces, shape, and reduced-motion-safe loading treatments."
+      title="콘텐츠 로딩 표시"
+      description="Skeleton의 크기는 사용하는 화면에서 정합니다. BUI는 중립 배경, 모양, 동작 줄이기 설정을 고려한 로딩 효과를 제공합니다."
     >
       <StoryControls>
         <StorySelectControl<SkeletonMotion>
-          label="Motion"
+          label="애니메이션"
           options={motionOptions}
           value={motion}
           onValueChange={setMotion}
         />
         <StorySelectControl<SkeletonRadius>
-          label="Radius"
+          label="모서리 둥글기"
           options={radiusOptions}
           value={radius}
           onValueChange={setRadius}
@@ -56,7 +56,7 @@ export function SkeletonStory() {
           className="mx-auto flex w-full max-w-lg gap-4 rounded-[0.875rem] border border-border bg-surface-raised p-5"
         >
           <span className="sr-only" role="status">
-            Loading account activity
+            계정 활동을 불러오는 중
           </span>
           <Skeleton className="size-12 shrink-0" motion={motion} radius="full" />
           <div className="min-w-0 flex-1 space-y-3">

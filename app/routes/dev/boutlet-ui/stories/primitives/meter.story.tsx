@@ -22,16 +22,16 @@ type MeterSize = NonNullable<MeterProps['size']>;
 type MeterTone = NonNullable<MeterProps['tone']>;
 
 const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: MeterSize }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Warning', value: 'warning' },
-  { label: 'Danger', value: 'danger' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '주의', value: 'warning' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: MeterTone }[];
 
 const storageMaximum = 128;
@@ -45,18 +45,18 @@ export function MeterStory() {
   return (
     <>
       <StorySection
-        title="Measured value"
-        description="Meter is read-only. The controls only change its value so the indicator transition, formatting, size, and tone can be inspected."
+        title="측정값"
+        description="Meter는 읽기 전용입니다. 아래 조작 버튼으로 값을 바꾸며 표시 막대의 전환, 숫자 형식, 크기와 색상을 확인해 보세요."
       >
         <StoryControls>
           <StorySelectControl<MeterSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<MeterTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
@@ -70,11 +70,9 @@ export function MeterStory() {
               max={storageMaximum}
               size={size}
               tone={tone}
-              getAriaValueText={(_, value) =>
-                `${value} of ${storageMaximum} gigabytes used`
-              }
+              getAriaValueText={(_, value) => `${storageMaximum}GB 중 ${value}GB 사용`}
             >
-              <MeterLabel>Storage used</MeterLabel>
+              <MeterLabel>저장 공간 사용량</MeterLabel>
               <MeterValue>
                 {(formattedValue) => `${formattedValue} / ${storageMaximum} GB`}
               </MeterValue>
@@ -94,7 +92,7 @@ export function MeterStory() {
                 }
               >
                 <MinusIcon aria-hidden="true" />
-                Release
+                사용량 줄이기
               </Button>
               <Button
                 appearance="soft"
@@ -106,7 +104,7 @@ export function MeterStory() {
                 }
               >
                 <PlusIcon aria-hidden="true" />
-                Use storage
+                사용량 늘리기
               </Button>
             </div>
           </div>
@@ -114,13 +112,13 @@ export function MeterStory() {
       </StorySection>
 
       <StorySection
-        title="Formatting and semantic tones"
-        description="The value range and number formatting remain independent from the visual tone chosen by product logic."
+        title="값 표시 형식과 의미별 색상"
+        description="값의 범위와 숫자 형식은 제품에서 선택한 표시 색상과 별도로 설정할 수 있습니다."
       >
         <PreviewCanvas>
           <div className="mx-auto grid w-full max-w-md gap-7">
             <Meter value={0.72} max={1} tone="brand" format={{ style: 'percent' }}>
-              <MeterLabel>Portfolio diversification</MeterLabel>
+              <MeterLabel>포트폴리오 분산도</MeterLabel>
               <MeterValue />
               <MeterTrack>
                 <MeterIndicator />
@@ -128,7 +126,7 @@ export function MeterStory() {
             </Meter>
 
             <Meter value={45} tone="neutral">
-              <MeterLabel>Available liquidity</MeterLabel>
+              <MeterLabel>사용 가능한 유동성</MeterLabel>
               <MeterValue>{(formattedValue) => `${formattedValue}%`}</MeterValue>
               <MeterTrack>
                 <MeterIndicator />
@@ -138,11 +136,9 @@ export function MeterStory() {
             <Meter
               value={86}
               tone="danger"
-              getAriaValueText={(formattedValue) =>
-                `${formattedValue} out of 100 risk exposure`
-              }
+              getAriaValueText={(formattedValue) => `${formattedValue} / 100 위험 노출도`}
             >
-              <MeterLabel>Risk exposure</MeterLabel>
+              <MeterLabel>위험 노출도</MeterLabel>
               <MeterValue>{(formattedValue) => `${formattedValue} / 100`}</MeterValue>
               <MeterTrack>
                 <MeterIndicator />

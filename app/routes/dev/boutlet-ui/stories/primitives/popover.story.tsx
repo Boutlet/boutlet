@@ -42,15 +42,15 @@ type MarketPopoverPayload = {
 const marketPopoverHandle = createPopoverHandle<MarketPopoverPayload>();
 
 const appearanceOptions = [
-  { label: 'Raised', value: 'raised' },
-  { label: 'Soft', value: 'soft' },
+  { label: '입체 배경', value: 'raised' },
+  { label: '옅은 배경', value: 'soft' },
 ] as const satisfies readonly { label: string; value: PopoverAppearance }[];
 
 const sideOptions = [
-  { label: 'Top', value: 'top' },
-  { label: 'Right', value: 'right' },
-  { label: 'Bottom', value: 'bottom' },
-  { label: 'Left', value: 'left' },
+  { label: '위쪽', value: 'top' },
+  { label: '오른쪽', value: 'right' },
+  { label: '아래쪽', value: 'bottom' },
+  { label: '왼쪽', value: 'left' },
 ] as const satisfies readonly { label: string; value: PopoverSide }[];
 
 const markets = [
@@ -58,19 +58,19 @@ const markets = [
     id: 'btc',
     symbol: 'BTC',
     change: '+2.8%',
-    note: 'Spot volume is expanding with price.',
+    note: '가격 상승과 함께 현물 거래량이 증가하고 있습니다.',
   },
   {
     id: 'eth',
     symbol: 'ETH',
     change: '+1.4%',
-    note: 'Staking deposits remain above the 30-day average.',
+    note: '스테이킹 예치량이 30일 평균을 웃돌고 있습니다.',
   },
   {
     id: 'sol',
     symbol: 'SOL',
     change: '-0.6%',
-    note: 'Short-term momentum cooled after the last session.',
+    note: '이전 거래 이후 단기 상승세가 둔화되었습니다.',
   },
 ] as const;
 
@@ -78,23 +78,23 @@ export function PopoverStory() {
   const [appearance, setAppearance] = useState<PopoverAppearance>('raised');
   const [side, setSide] = useState<PopoverSide>('bottom');
   const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState('Popover closed');
+  const [status, setStatus] = useState('팝오버 닫힘');
 
   return (
     <>
       <StorySection
-        title="Anchored content"
-        description="Content combines Portal, collision-aware Positioner, Popup, and a 12×6 Arrow while controlled state and change reasons remain available."
+        title="기준 요소에 연결된 콘텐츠"
+        description="Content는 Portal, 화면 경계를 고려하는 Positioner, Popup, 12×6 크기의 Arrow를 조합합니다. 열림 상태와 변경 이유도 확인할 수 있습니다."
       >
         <StoryControls>
           <StorySelectControl<PopoverAppearance>
-            label="Appearance"
+            label="표현 방식"
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
           />
           <StorySelectControl<PopoverSide>
-            label="Side"
+            label="표시 방향"
             options={sideOptions}
             value={side}
             onValueChange={setSide}
@@ -107,35 +107,35 @@ export function PopoverStory() {
               open={open}
               onOpenChange={(nextOpen, details) => {
                 setOpen(nextOpen);
-                setStatus(`${nextOpen ? 'Opened' : 'Closed'} · ${details.reason}`);
+                setStatus(`${nextOpen ? '열림' : '닫힘'} · ${details.reason}`);
               }}
             >
               <PopoverTrigger appearance="soft" tone="brand">
                 <BellIcon aria-hidden="true" />
-                Notifications
+                알림
               </PopoverTrigger>
 
               <PopoverContent appearance={appearance} side={side} align="center">
-                <PopoverCloseButton />
+                <PopoverCloseButton label="닫기" />
                 <PopoverHeader>
-                  <PopoverTitle>Market notifications</PopoverTitle>
+                  <PopoverTitle>시장 알림</PopoverTitle>
                   <PopoverDescription>
-                    Two alerts need your attention today.
+                    오늘 확인할 알림이 2개 있습니다.
                   </PopoverDescription>
                 </PopoverHeader>
                 <PopoverBody className="grid gap-2">
                   <div className="rounded-[0.6875rem] bg-brand-soft px-3 py-2 text-brand-text">
-                    BTC crossed your weekly target.
+                    BTC가 주간 목표 가격을 넘었습니다.
                   </div>
                   <div className="rounded-[0.6875rem] bg-neutral-soft px-3 py-2">
-                    Portfolio drift reached 4.2%.
+                    포트폴리오의 목표 비중과 실제 비중 차이가 4.2%에 도달했습니다.
                   </div>
                 </PopoverBody>
                 <PopoverFooter>
                   <PopoverClose appearance="ghost" tone="neutral" size="sm">
-                    Dismiss
+                    닫기
                   </PopoverClose>
-                  <Button size="sm">Review alerts</Button>
+                  <Button size="sm">알림 확인</Button>
                 </PopoverFooter>
               </PopoverContent>
             </Popover>
@@ -146,8 +146,8 @@ export function PopoverStory() {
       </StorySection>
 
       <StorySection
-        title="Hover opening"
-        description="A Popover can opt into hover opening while remaining interactive. Delay and closeDelay are trigger-level Base UI behaviors, not visual timers owned by BUI."
+        title="마우스를 올려 열기"
+        description="마우스를 올렸을 때 팝오버가 열리도록 설정할 수 있으며, 안쪽 콘텐츠도 조작할 수 있습니다. 열기·닫기 지연은 Base UI Trigger의 delay와 closeDelay로 설정합니다."
       >
         <PreviewCanvas>
           <div className="mx-auto w-fit">
@@ -160,17 +160,17 @@ export function PopoverStory() {
                 closeDelay={180}
               >
                 <InfoIcon aria-hidden="true" />
-                Allocation health
+                자산 배분 상태
               </PopoverTrigger>
               <PopoverContent appearance="soft" side="top" initialFocus={false}>
                 <PopoverHeader className="pr-0">
-                  <PopoverTitle>Healthy allocation</PopoverTitle>
+                  <PopoverTitle>안정적인 자산 배분</PopoverTitle>
                   <PopoverDescription>
-                    Your current mix remains inside every target range.
+                    현재 자산 비중이 모두 목표 범위 안에 있습니다.
                   </PopoverDescription>
                 </PopoverHeader>
                 <PopoverBody className="text-xs text-muted-foreground">
-                  Last evaluated 4 minutes ago.
+                  4분 전에 확인했습니다.
                 </PopoverBody>
               </PopoverContent>
             </Popover>
@@ -179,30 +179,30 @@ export function PopoverStory() {
       </StorySection>
 
       <StorySection
-        title="Modal anatomy"
-        description="Modal Popovers can explicitly add Backdrop and Close. Keeping these parts visible in the anatomy preserves Base UI's focus-trap and touch screen-reader escape contract."
+        title="모달 구성 요소"
+        description="모달 팝오버에는 Backdrop과 Close를 직접 추가할 수 있습니다. 두 요소를 포함하면 Base UI의 포커스 제한과 터치 스크린 리더의 닫기 동작을 유지할 수 있습니다."
       >
         <PreviewCanvas>
           <div className="mx-auto w-fit">
             <Popover modal>
               <PopoverTrigger appearance="outline" tone="neutral">
                 <Settings2Icon aria-hidden="true" />
-                Quick settings
+                빠른 설정
               </PopoverTrigger>
               <PopoverPortal>
                 <PopoverBackdrop />
                 <PopoverPositioner side="top" sideOffset={10}>
                   <PopoverPopup appearance="raised">
                     <PopoverArrow />
-                    <PopoverCloseButton />
+                    <PopoverCloseButton label="닫기" />
                     <PopoverHeader>
-                      <PopoverTitle>Quick settings</PopoverTitle>
+                      <PopoverTitle>빠른 설정</PopoverTitle>
                       <PopoverDescription>
-                        This anchored surface limits outside interaction while open.
+                        이 팝오버가 열린 동안에는 바깥 영역을 조작할 수 없습니다.
                       </PopoverDescription>
                     </PopoverHeader>
                     <PopoverFooter>
-                      <PopoverClose>Done</PopoverClose>
+                      <PopoverClose>완료</PopoverClose>
                     </PopoverFooter>
                   </PopoverPopup>
                 </PopoverPositioner>
@@ -213,8 +213,8 @@ export function PopoverStory() {
       </StorySection>
 
       <StorySection
-        title="Detached triggers and typed payload"
-        description="Several external triggers share one Popover through a typed handle. Viewport animates content changes when another trigger becomes active."
+        title="외부 열기 버튼과 타입이 지정된 데이터"
+        description="여러 외부 버튼이 타입이 지정된 handle로 하나의 Popover를 공유합니다. 활성 버튼이 바뀌면 Viewport가 내용 전환 효과를 보여줍니다."
       >
         <PreviewCanvas>
           <div className="mx-auto flex flex-wrap items-center justify-center gap-2">
@@ -243,13 +243,13 @@ export function PopoverStory() {
                   <PopoverPositioner side="top">
                     <PopoverPopup appearance="soft">
                       <PopoverArrow />
-                      <PopoverCloseButton />
+                      <PopoverCloseButton label="닫기" />
                       <PopoverViewport>
                         <div className="grid gap-3">
                           <PopoverHeader>
-                            <PopoverTitle>{payload?.symbol ?? 'Market'}</PopoverTitle>
+                            <PopoverTitle>{payload?.symbol ?? '시장'}</PopoverTitle>
                             <PopoverDescription>
-                              Session change · {payload?.change ?? '—'}
+                              현재 세션 변동 · {payload?.change ?? '—'}
                             </PopoverDescription>
                           </PopoverHeader>
                           <PopoverBody>{payload?.note}</PopoverBody>

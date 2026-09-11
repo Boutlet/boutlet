@@ -19,18 +19,18 @@ import { StorySelectControl } from '../../components/story-select-control';
 const deliveryOptions = [
   {
     value: 'instant',
-    label: 'Instant',
-    description: 'Send each important market event as it happens.',
+    label: '즉시 알림',
+    description: '중요한 시장 소식이 생기면 바로 알려줍니다.',
   },
   {
     value: 'daily',
-    label: 'Daily digest',
-    description: 'Bundle the day’s market and portfolio activity.',
+    label: '일일 요약',
+    description: '하루 동안의 시장 소식과 포트폴리오 활동을 모아 전합니다.',
   },
   {
     value: 'weekly',
-    label: 'Weekly outlook',
-    description: 'Receive one curated briefing every Monday.',
+    label: '주간 전망',
+    description: '매주 월요일 주요 소식을 정리한 브리핑을 받습니다.',
   },
 ] as const;
 
@@ -39,15 +39,15 @@ type RadioSize = NonNullable<RadioProps<DeliveryValue>['size']>;
 type RadioTone = NonNullable<RadioProps<DeliveryValue>['tone']>;
 
 const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: RadioSize }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Danger', value: 'danger' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: RadioTone }[];
 
 export function RadioStory() {
@@ -57,18 +57,18 @@ export function RadioStory() {
 
   return (
     <StorySection
-      title="Controlled group"
-      description="Arrow keys move selection within the group while Tab enters or leaves it as a single form control."
+      title="선택 상태 제어"
+      description="방향키로 그룹 안의 선택을 바꿉니다. Tab 키는 그룹을 하나의 입력 요소로 취급해 진입하거나 벗어납니다."
     >
       <StoryControls>
         <StorySelectControl<RadioSize>
-          label="Size"
+          label="크기"
           options={sizeOptions}
           value={size}
           onValueChange={setSize}
         />
         <StorySelectControl<RadioTone>
-          label="Tone"
+          label="색상"
           options={toneOptions}
           value={tone}
           onValueChange={setTone}
@@ -82,9 +82,9 @@ export function RadioStory() {
               <RadioGroup<DeliveryValue> value={delivery} onValueChange={setDelivery} />
             }
           >
-            <FieldsetLegend>Alert delivery</FieldsetLegend>
+            <FieldsetLegend>알림 수신 주기</FieldsetLegend>
             <FieldDescription>
-              Choose one schedule for non-critical Boutlet notifications.
+              긴급하지 않은 Boutlet 알림을 받아 볼 주기를 선택하세요.
             </FieldDescription>
 
             <div className="grid gap-2">
@@ -105,7 +105,7 @@ export function RadioStory() {
           </Fieldset>
 
           <div className="flex items-center justify-between rounded-[0.6875rem] border border-border bg-surface-raised px-3 py-2 text-xs">
-            <span className="text-muted-foreground">Selected value</span>
+            <span className="text-muted-foreground">선택한 값</span>
             <span className="font-semibold text-foreground">{delivery}</span>
           </div>
         </Field>

@@ -14,15 +14,15 @@ type SwitchSize = NonNullable<SwitchProps['size']>;
 type SwitchTone = NonNullable<SwitchProps['tone']>;
 
 const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: SwitchSize }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Danger', value: 'danger' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: SwitchTone }[];
 
 export function SwitchStory() {
@@ -33,18 +33,18 @@ export function SwitchStory() {
   return (
     <>
       <StorySection
-        title="Controlled setting"
-        description="Switches represent settings that take effect immediately rather than choices waiting for form submission."
+        title="설정 상태 제어"
+        description="스위치는 폼 제출 없이 변경 즉시 적용되는 설정을 표현합니다."
       >
         <StoryControls>
           <StorySelectControl<SwitchSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<SwitchTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
@@ -55,9 +55,9 @@ export function SwitchStory() {
           <Field name="live-prices" className="mx-auto max-w-sm">
             <FieldLabel className="flex w-full cursor-pointer items-center justify-between gap-6 rounded-[0.75rem] border border-border bg-surface-raised p-4">
               <span className="grid gap-0.5">
-                <span>Live price updates</span>
+                <span>실시간 가격 업데이트</span>
                 <span className="text-xs font-normal text-muted-foreground">
-                  Refresh market prices as new trades arrive.
+                  새 거래가 발생하면 시장 가격을 갱신합니다.
                 </span>
               </span>
               <Switch
@@ -67,40 +67,38 @@ export function SwitchStory() {
                 onCheckedChange={setLivePrices}
               />
             </FieldLabel>
-            <FieldDescription>
-              Current state: {livePrices ? 'enabled' : 'disabled'}
-            </FieldDescription>
+            <FieldDescription>현재 상태: {livePrices ? '켜짐' : '꺼짐'}</FieldDescription>
           </Field>
         </PreviewCanvas>
       </StorySection>
 
       <StorySection
-        title="States"
-        description="Readonly preserves focus and form semantics, while disabled removes interaction."
+        title="상태별 예시"
+        description="읽기 전용 상태는 포커스와 폼 의미를 유지합니다. 비활성 상태에서는 조작할 수 없습니다."
       >
         <PreviewCanvas>
           <div className="mx-auto grid w-full max-w-sm gap-3 rounded-[0.75rem] border border-border bg-surface-raised p-4">
             <Field name="switch-unchecked">
               <FieldLabel className="flex cursor-pointer items-center justify-between gap-4 text-sm">
-                Unchecked
+                선택 안 됨
                 <Switch size={size} tone={tone} />
               </FieldLabel>
             </Field>
             <Field name="switch-checked">
               <FieldLabel className="flex cursor-pointer items-center justify-between gap-4 text-sm">
-                Checked
+                선택됨
                 <Switch defaultChecked size={size} tone={tone} />
               </FieldLabel>
             </Field>
             <Field name="switch-readonly">
               <FieldLabel className="flex cursor-default items-center justify-between gap-4 text-sm">
-                Readonly
+                읽기 전용
                 <Switch readOnly defaultChecked size={size} tone={tone} />
               </FieldLabel>
             </Field>
             <Field name="switch-disabled" disabled>
               <FieldLabel className="flex cursor-not-allowed items-center justify-between gap-4 text-sm text-muted-foreground">
-                Disabled
+                비활성
                 <Switch defaultChecked size={size} tone={tone} />
               </FieldLabel>
             </Field>

@@ -35,22 +35,22 @@ type AssetPreviewPayload = {
 const assetPreviewHandle = createPreviewCardHandle<AssetPreviewPayload>();
 
 const appearanceOptions = [
-  { label: 'Raised', value: 'raised' },
-  { label: 'Soft', value: 'soft' },
+  { label: '입체 배경', value: 'raised' },
+  { label: '옅은 배경', value: 'soft' },
 ] as const satisfies readonly { label: string; value: PreviewCardAppearance }[];
 
 const sideOptions = [
-  { label: 'Top', value: 'top' },
-  { label: 'Right', value: 'right' },
-  { label: 'Bottom', value: 'bottom' },
-  { label: 'Left', value: 'left' },
+  { label: '위쪽', value: 'top' },
+  { label: '오른쪽', value: 'right' },
+  { label: '아래쪽', value: 'bottom' },
+  { label: '왼쪽', value: 'left' },
 ] as const satisfies readonly { label: string; value: PreviewCardSide }[];
 
 const assets = [
   {
     id: 'btc',
     symbol: 'BTC',
-    name: 'Bitcoin',
+    name: '비트코인',
     price: '$108,420',
     change: '+2.8%',
     positive: true,
@@ -59,7 +59,7 @@ const assets = [
   {
     id: 'eth',
     symbol: 'ETH',
-    name: 'Ethereum',
+    name: '이더리움',
     price: '$4,320',
     change: '+1.4%',
     positive: true,
@@ -68,7 +68,7 @@ const assets = [
   {
     id: 'sol',
     symbol: 'SOL',
-    name: 'Solana',
+    name: '솔라나',
     price: '$198.40',
     change: '-0.6%',
     positive: false,
@@ -79,23 +79,23 @@ const assets = [
 export function PreviewCardStory() {
   const [appearance, setAppearance] = useState<PreviewCardAppearance>('raised');
   const [side, setSide] = useState<PreviewCardSide>('top');
-  const [status, setStatus] = useState('Preview closed');
+  const [status, setStatus] = useState('미리보기 닫힘');
 
   return (
     <>
       <StorySection
-        title="Destination preview"
-        description="Hover or focus the real link. The card previews information that remains available at the destination and preserves Base UI's controlled change details."
+        title="링크 대상 미리보기"
+        description="링크에 마우스를 올리거나 포커스를 이동해 보세요. 링크 대상에서 확인할 정보를 카드로 미리 보여주며, Base UI의 상태 변경 정보도 유지합니다."
       >
         <StoryControls>
           <StorySelectControl<PreviewCardAppearance>
-            label="Appearance"
+            label="표현 방식"
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
           />
           <StorySelectControl<PreviewCardSide>
-            label="Side"
+            label="표시 방향"
             options={sideOptions}
             value={side}
             onValueChange={setSide}
@@ -106,19 +106,19 @@ export function PreviewCardStory() {
           <div className="mx-auto grid max-w-xl justify-items-center gap-4 text-center">
             <PreviewCard
               onOpenChange={(open, details) => {
-                setStatus(`${open ? 'Opened' : 'Closed'} · ${details.reason}`);
+                setStatus(`${open ? '열림' : '닫힘'} · ${details.reason}`);
               }}
             >
               <p className="text-sm leading-6 text-muted-foreground">
-                Review the latest market structure for{' '}
+                포트폴리오를 수정하기 전에{' '}
                 <PreviewCardTrigger
                   href="https://bitcoin.org/"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Bitcoin
+                  비트코인
                 </PreviewCardTrigger>{' '}
-                before updating this portfolio.
+                의 최신 시장 흐름을 확인하세요.
               </p>
 
               <PreviewCardContent appearance={appearance} side={side} align="center">
@@ -128,8 +128,8 @@ export function PreviewCardStory() {
                       <ChartNoAxesCombinedIcon aria-hidden="true" className="size-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-bold text-brand-text">Bitcoin</p>
-                      <p className="text-xs text-brand-text/75">BTC · Digital asset</p>
+                      <p className="font-bold text-brand-text">비트코인</p>
+                      <p className="text-xs text-brand-text/75">BTC · 디지털 자산</p>
                     </div>
                   </div>
                   <ExternalLinkIcon
@@ -143,8 +143,8 @@ export function PreviewCardStory() {
                     <span className="text-xs font-bold text-brand-text">+2.8%</span>
                   </div>
                   <p className="text-sm leading-5 text-muted-foreground">
-                    The original decentralized network and the largest allocation in this
-                    portfolio.
+                    탈중앙화 네트워크의 시작이며, 이 포트폴리오에서 가장 큰 비중을
+                    차지하는 자산입니다.
                   </p>
                 </div>
               </PreviewCardContent>
@@ -156,8 +156,8 @@ export function PreviewCardStory() {
       </StorySection>
 
       <StorySection
-        title="Detached triggers and typed payload"
-        description="Several links share one card through a typed handle. Positioner and Viewport animate the popup's size and content as the active link changes."
+        title="외부 열기 버튼과 타입이 지정된 데이터"
+        description="여러 링크가 타입이 지정된 handle로 카드 하나를 공유합니다. 활성 링크가 바뀌면 Positioner와 Viewport가 팝업의 크기와 내용을 전환합니다."
       >
         <PreviewCanvas>
           <div className="mx-auto flex flex-wrap items-baseline justify-center gap-x-4 gap-y-2">
@@ -195,7 +195,7 @@ export function PreviewCardStory() {
                             <div>
                               <p className="text-sm font-bold">{payload?.name}</p>
                               <p className="text-xs text-muted-foreground">
-                                {payload?.symbol} market preview
+                                {payload?.symbol} 시장 미리보기
                               </p>
                             </div>
                             <ChartNoAxesCombinedIcon

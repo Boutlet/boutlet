@@ -30,55 +30,52 @@ type ActivationMode = 'automatic' | 'manual';
 type WorkspaceTab = 'account' | 'overview' | 'projects';
 
 const appearanceOptions = [
-  { label: 'Pill', value: 'pill' },
-  { label: 'Underline', value: 'underline' },
+  { label: '둥근 배경', value: 'pill' },
+  { label: '밑줄', value: 'underline' },
 ] as const satisfies readonly { label: string; value: TabsAppearance }[];
 
 const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: TabsSize }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
 ] as const satisfies readonly { label: string; value: TabsTone }[];
 
 const activationOptions = [
-  { label: 'Manual', value: 'manual' },
-  { label: 'Automatic', value: 'automatic' },
+  { label: '수동', value: 'manual' },
+  { label: '자동', value: 'automatic' },
 ] as const satisfies readonly { label: string; value: ActivationMode }[];
 
 const workspacePanels = {
   overview: {
-    eyebrow: 'Workspace pulse',
-    title: 'Everything important, at a glance',
-    description:
-      'Review recent activity, portfolio movement, and saved market signals from one place.',
+    eyebrow: '워크스페이스 현황',
+    title: '중요한 소식을 한눈에',
+    description: '최근 활동, 포트폴리오 변화, 저장한 시장 정보를 한곳에서 확인하세요.',
   },
   projects: {
-    eyebrow: 'Active projects',
-    title: 'Three reports are in progress',
-    description:
-      'Track research collections and weekly market reports shared with your workspace.',
+    eyebrow: '진행 중인 프로젝트',
+    title: '보고서 3개를 작성 중입니다',
+    description: '워크스페이스에서 공유한 조사 자료와 주간 시장 보고서를 확인하세요.',
   },
   account: {
-    eyebrow: 'Account preferences',
-    title: 'Your profile is up to date',
-    description:
-      'Manage connected accounts, security settings, notifications, and display preferences.',
+    eyebrow: '계정 설정',
+    title: '프로필이 최신 상태입니다',
+    description: '연결된 계정, 보안, 알림, 화면 표시 설정을 관리하세요.',
   },
 } as const;
 
 const overflowTabs = [
-  ['market', 'Market', 'Live market summaries and watchlist movement.'],
-  ['portfolio', 'Portfolio', 'Allocation, performance, and account balances.'],
-  ['activity', 'Activity', 'Transactions and workspace events.'],
-  ['collectibles', 'Collectibles', 'Indexed collections and recent assets.'],
-  ['alerts', 'Alerts', 'Saved price and activity notifications.'],
-  ['reports', 'Reports', 'Scheduled and exported market reports.'],
-  ['settings', 'Settings', 'Workspace behavior and visibility preferences.'],
+  ['market', '시장', '실시간 시장 요약과 관심 목록의 변화입니다.'],
+  ['portfolio', '포트폴리오', '자산 배분, 수익률, 계정 잔액입니다.'],
+  ['activity', '활동', '거래 내역과 워크스페이스 활동입니다.'],
+  ['collectibles', '수집품', '정리된 컬렉션과 최근 자산입니다.'],
+  ['alerts', '알림', '저장한 가격·활동 알림입니다.'],
+  ['reports', '보고서', '예약하거나 내보낸 시장 보고서입니다.'],
+  ['settings', '설정', '워크스페이스 동작과 공개 범위 설정입니다.'],
 ] as const;
 
 export function TabsStory() {
@@ -87,35 +84,35 @@ export function TabsStory() {
   const [size, setSize] = useState<TabsSize>('md');
   const [tone, setTone] = useState<TabsTone>('brand');
   const [activationMode, setActivationMode] = useState<ActivationMode>('manual');
-  const [changeReason, setChangeReason] = useState('Waiting for interaction');
+  const [changeReason, setChangeReason] = useState('조작 대기 중');
 
   return (
     <>
       <StorySection
-        title="Appearance and activation"
-        description="Arrow keys always move focus. Manual mode activates with Enter or Space, while automatic mode activates as focus moves."
+        title="표현 방식과 활성화"
+        description="방향키는 포커스를 이동합니다. 수동 모드에서는 Enter나 Space로 탭을 선택하고, 자동 모드에서는 포커스 이동과 함께 탭이 선택됩니다."
       >
         <StoryControls>
           <StorySelectControl<TabsAppearance>
-            label="Appearance"
+            label="표현 방식"
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
           />
           <StorySelectControl<TabsSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<TabsTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
           />
           <StorySelectControl<ActivationMode>
-            label="Activation"
+            label="활성화 방식"
             options={activationOptions}
             value={activationMode}
             onValueChange={setActivationMode}
@@ -132,7 +129,7 @@ export function TabsStory() {
             onValueChange={(nextValue, details) => {
               setValue(nextValue as WorkspaceTab);
               setChangeReason(
-                `${details.reason} · ${details.activationDirection} activation`,
+                `${details.reason} · ${details.activationDirection} 활성화`,
               );
             }}
           >
@@ -140,15 +137,15 @@ export function TabsStory() {
               <TabsList activateOnFocus={activationMode === 'automatic'}>
                 <TabsTab value="overview">
                   <LayoutDashboardIcon aria-hidden="true" />
-                  Overview
+                  개요
                 </TabsTab>
                 <TabsTab value="projects">
                   <FolderIcon aria-hidden="true" />
-                  Projects
+                  프로젝트
                 </TabsTab>
                 <TabsTab value="account">
                   <UserIcon aria-hidden="true" />
-                  Account
+                  계정
                 </TabsTab>
                 <TabsIndicator />
               </TabsList>
@@ -189,8 +186,8 @@ export function TabsStory() {
       </StorySection>
 
       <StorySection
-        title="Vertical orientation"
-        description="Orientation changes the arrow-key axis, root flow, indicator geometry, and panel activation direction without a separate side-tabs component."
+        title="세로 배치"
+        description="배치 방향에 따라 방향키 탐색, 루트 배치, 선택 표시와 패널 전환 방향이 함께 바뀝니다. 별도의 세로 탭 컴포넌트는 필요하지 않습니다."
       >
         <PreviewCanvas>
           <Tabs
@@ -201,36 +198,36 @@ export function TabsStory() {
             tone="neutral"
           >
             <TabsList activateOnFocus>
-              <TabsTab value="profile">Profile</TabsTab>
-              <TabsTab value="security">Security</TabsTab>
-              <TabsTab value="notifications">Notifications</TabsTab>
+              <TabsTab value="profile">프로필</TabsTab>
+              <TabsTab value="security">보안</TabsTab>
+              <TabsTab value="notifications">알림</TabsTab>
               <TabsTab value="billing" disabled>
-                Billing
+                결제
               </TabsTab>
               <TabsIndicator />
             </TabsList>
 
             <div className="relative grid min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-surface-raised">
               <TabsPanel value="profile" keepMounted className="p-6">
-                <h3 className="font-bold text-foreground">Public profile</h3>
+                <h3 className="font-bold text-foreground">공개 프로필</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Control the identity and information shown across Boutlet.
+                  Boutlet에 표시할 사용자 정보와 프로필을 관리하세요.
                 </p>
               </TabsPanel>
               <TabsPanel value="security" keepMounted className="p-6">
-                <h3 className="font-bold text-foreground">Account security</h3>
+                <h3 className="font-bold text-foreground">계정 보안</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Review active sessions, recovery methods, and connected accounts.
+                  로그인 세션, 복구 방법, 연결된 계정을 확인하세요.
                 </p>
               </TabsPanel>
               <TabsPanel value="notifications" keepMounted className="p-6">
-                <h3 className="font-bold text-foreground">Notification channels</h3>
+                <h3 className="font-bold text-foreground">알림 수신 방법</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Choose when market alerts and workspace updates should reach you.
+                  시장 알림과 워크스페이스 소식을 받을 시점을 선택하세요.
                 </p>
               </TabsPanel>
               <TabsPanel value="billing" keepMounted className="p-6">
-                Billing settings are unavailable for this workspace.
+                이 워크스페이스에서는 결제 설정을 사용할 수 없습니다.
               </TabsPanel>
             </div>
           </Tabs>
@@ -238,8 +235,8 @@ export function TabsStory() {
       </StorySection>
 
       <StorySection
-        title="Scrollable tab list"
-        description="Tabs.List can render as ScrollArea.Viewport, preserving the tablist semantics while exposing native horizontal overflow and the custom scrollbar."
+        title="스크롤 가능한 탭 목록"
+        description="Tabs.List를 ScrollArea.Viewport로 렌더링하면 탭 목록의 의미를 유지하면서 가로 스크롤과 맞춤 스크롤바를 사용할 수 있습니다."
       >
         <PreviewCanvas>
           <Tabs

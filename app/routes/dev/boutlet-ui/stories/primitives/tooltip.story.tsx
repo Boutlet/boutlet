@@ -36,33 +36,33 @@ type MarketTooltipPayload = {
 const marketTooltipHandle = createTooltipHandle<MarketTooltipPayload>();
 
 const appearanceOptions = [
-  { label: 'Solid', value: 'solid' },
-  { label: 'Soft', value: 'soft' },
+  { label: '채움', value: 'solid' },
+  { label: '옅은 배경', value: 'soft' },
 ] as const satisfies readonly { label: string; value: TooltipAppearance }[];
 
 const sizeOptions = [
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
 ] as const satisfies readonly { label: string; value: TooltipSize }[];
 
 const toneOptions = [
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Brand', value: 'brand' },
-  { label: 'Warning', value: 'warning' },
-  { label: 'Danger', value: 'danger' },
+  { label: '중립', value: 'neutral' },
+  { label: '브랜드', value: 'brand' },
+  { label: '주의', value: 'warning' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: TooltipTone }[];
 
 const sideOptions = [
-  { label: 'Top', value: 'top' },
-  { label: 'Right', value: 'right' },
-  { label: 'Bottom', value: 'bottom' },
-  { label: 'Left', value: 'left' },
+  { label: '위쪽', value: 'top' },
+  { label: '오른쪽', value: 'right' },
+  { label: '아래쪽', value: 'bottom' },
+  { label: '왼쪽', value: 'left' },
 ] as const satisfies readonly { label: string; value: TooltipSide }[];
 
 const marketTooltips = [
-  { id: 'btc', symbol: 'BTC', summary: 'Bitcoin market overview' },
-  { id: 'eth', symbol: 'ETH', summary: 'Ethereum activity and gas' },
-  { id: 'sol', symbol: 'SOL', summary: 'Solana network performance' },
+  { id: 'btc', symbol: 'BTC', summary: '비트코인 시장 개요' },
+  { id: 'eth', symbol: 'ETH', summary: '이더리움 활동과 가스비' },
+  { id: 'sol', symbol: 'SOL', summary: '솔라나 네트워크 성능' },
 ] as const;
 
 export function TooltipStory() {
@@ -71,35 +71,35 @@ export function TooltipStory() {
   const [tone, setTone] = useState<TooltipTone>('neutral');
   const [side, setSide] = useState<TooltipSide>('top');
   const [open, setOpen] = useState(false);
-  const [status, setStatus] = useState('Tooltip closed');
+  const [status, setStatus] = useState('툴팁 닫힘');
 
   return (
     <TooltipProvider>
       <StorySection
-        title="Controlled label"
-        description="Hover or focus the trigger. The trigger keeps its own accessible name while the tooltip provides a supplementary visual label."
+        title="툴팁 표시 제어"
+        description="버튼에 마우스를 올리거나 포커스를 이동해 보세요. 버튼의 접근성 이름을 유지하면서 툴팁으로 보조 설명을 제공합니다."
       >
         <StoryControls>
           <StorySelectControl<TooltipAppearance>
-            label="Appearance"
+            label="표현 방식"
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
           />
           <StorySelectControl<TooltipTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
           />
           <StorySelectControl<TooltipSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<TooltipSide>
-            label="Side"
+            label="표시 방향"
             options={sideOptions}
             value={side}
             onValueChange={setSide}
@@ -112,17 +112,17 @@ export function TooltipStory() {
               open={open}
               onOpenChange={(nextOpen, details) => {
                 setOpen(nextOpen);
-                setStatus(`${nextOpen ? 'Opened' : 'Closed'} · ${details.reason}`);
+                setStatus(`${nextOpen ? '열림' : '닫힘'} · ${details.reason}`);
               }}
             >
               <TooltipTrigger
-                aria-label="Copy wallet address"
+                aria-label="지갑 주소 복사"
                 render={<Button appearance="ghost" tone="neutral" size="sm" iconOnly />}
               >
                 <CopyIcon aria-hidden="true" />
               </TooltipTrigger>
               <TooltipContent appearance={appearance} side={side} size={size} tone={tone}>
-                Copy wallet address
+                지갑 주소 복사
               </TooltipContent>
             </Tooltip>
 
@@ -132,49 +132,49 @@ export function TooltipStory() {
       </StorySection>
 
       <StorySection
-        title="Provider delay and visual tones"
-        description="The provider shares hover timing so moving across adjacent controls can reveal their labels without repeating the initial delay."
+        title="표시 지연 공유와 색상"
+        description="Provider가 마우스 반응 시간을 공유하므로, 인접한 버튼 사이를 이동할 때 첫 표시 지연을 반복하지 않고 설명을 보여줍니다."
       >
         <PreviewCanvas>
           <div className="mx-auto flex w-fit items-center gap-2 rounded-[0.875rem] border border-border bg-surface-raised p-1.5">
             <Tooltip>
               <TooltipTrigger
-                aria-label="Price alerts"
+                aria-label="가격 알림"
                 render={<Button appearance="ghost" tone="neutral" size="sm" iconOnly />}
               >
                 <BellIcon aria-hidden="true" />
               </TooltipTrigger>
-              <TooltipContent>Price alerts</TooltipContent>
+              <TooltipContent>가격 알림</TooltipContent>
             </Tooltip>
 
             <Tooltip>
               <TooltipTrigger
-                aria-label="Market details"
+                aria-label="시장 상세 정보"
                 render={<Button appearance="ghost" tone="brand" size="sm" iconOnly />}
               >
                 <InfoIcon aria-hidden="true" />
               </TooltipTrigger>
               <TooltipContent appearance="soft" tone="brand">
-                Market details
+                시장 상세 정보
               </TooltipContent>
             </Tooltip>
 
             <Tooltip>
               <TooltipTrigger
-                aria-label="Remove from watchlist"
+                aria-label="관심 목록에서 제거"
                 render={<Button appearance="ghost" tone="danger" size="sm" iconOnly />}
               >
                 <Trash2Icon aria-hidden="true" />
               </TooltipTrigger>
-              <TooltipContent tone="danger">Remove from watchlist</TooltipContent>
+              <TooltipContent tone="danger">관심 목록에서 제거</TooltipContent>
             </Tooltip>
           </div>
         </PreviewCanvas>
       </StorySection>
 
       <StorySection
-        title="Detached triggers and payload"
-        description="One typed handle connects several external triggers to a shared popup. Viewport animates content changes between active triggers."
+        title="외부 열기 버튼과 전달 데이터"
+        description="타입이 지정된 handle 하나로 여러 외부 버튼을 팝업 하나에 연결합니다. 활성 버튼이 바뀌면 Viewport가 내용 전환 효과를 보여줍니다."
       >
         <PreviewCanvas>
           <div className="mx-auto flex flex-wrap items-center justify-center gap-2">
@@ -182,7 +182,7 @@ export function TooltipStory() {
               <TooltipTrigger
                 key={market.id}
                 id={`market-tooltip-${market.id}`}
-                aria-label={`${market.symbol} market summary`}
+                aria-label={`${market.symbol} 시장 요약`}
                 handle={marketTooltipHandle}
                 payload={{ symbol: market.symbol, summary: market.summary }}
                 render={<Button appearance="outline" tone="neutral" size="sm" />}

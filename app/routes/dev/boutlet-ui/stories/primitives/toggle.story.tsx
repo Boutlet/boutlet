@@ -15,22 +15,22 @@ type ToggleSize = NonNullable<ToggleProps['size']>;
 type ToggleTone = NonNullable<ToggleProps['tone']>;
 
 const appearanceOptions = [
-  { label: 'Ghost', value: 'ghost' },
-  { label: 'Soft', value: 'soft' },
-  { label: 'Outline', value: 'outline' },
+  { label: '배경 없음', value: 'ghost' },
+  { label: '옅은 배경', value: 'soft' },
+  { label: '테두리', value: 'outline' },
 ] as const satisfies readonly { label: string; value: ToggleAppearance }[];
 
 const sizeOptions = [
-  { label: 'Extra small', value: 'xs' },
-  { label: 'Small', value: 'sm' },
-  { label: 'Medium', value: 'md' },
-  { label: 'Large', value: 'lg' },
+  { label: '아주 작게', value: 'xs' },
+  { label: '작게', value: 'sm' },
+  { label: '보통', value: 'md' },
+  { label: '크게', value: 'lg' },
 ] as const satisfies readonly { label: string; value: ToggleSize }[];
 
 const toneOptions = [
-  { label: 'Brand', value: 'brand' },
-  { label: 'Neutral', value: 'neutral' },
-  { label: 'Danger', value: 'danger' },
+  { label: '브랜드', value: 'brand' },
+  { label: '중립', value: 'neutral' },
+  { label: '위험', value: 'danger' },
 ] as const satisfies readonly { label: string; value: ToggleTone }[];
 
 export function ToggleStory() {
@@ -38,29 +38,29 @@ export function ToggleStory() {
   const [appearance, setAppearance] = useState<ToggleAppearance>('ghost');
   const [size, setSize] = useState<ToggleSize>('md');
   const [tone, setTone] = useState<ToggleTone>('brand');
-  const [status, setStatus] = useState('Not favorited');
+  const [status, setStatus] = useState('관심 항목으로 등록하지 않았습니다');
 
   return (
     <>
       <StorySection
-        title="Controlled two-state button"
-        description="Toggle exposes a boolean pressed state and aria-pressed. Its render function can replace the visual content from the current Base UI state."
+        title="켜짐·꺼짐 상태를 제어하는 버튼"
+        description="Toggle은 눌림 여부를 불리언 값과 aria-pressed로 제공합니다. render 함수에서 현재 Base UI 상태에 따라 표시 내용을 바꿀 수 있습니다."
       >
         <StoryControls>
           <StorySelectControl<ToggleAppearance>
-            label="Appearance"
+            label="표현 방식"
             options={appearanceOptions}
             value={appearance}
             onValueChange={setAppearance}
           />
           <StorySelectControl<ToggleSize>
-            label="Size"
+            label="크기"
             options={sizeOptions}
             value={size}
             onValueChange={setSize}
           />
           <StorySelectControl<ToggleTone>
-            label="Tone"
+            label="색상"
             options={toneOptions}
             value={tone}
             onValueChange={setTone}
@@ -70,7 +70,7 @@ export function ToggleStory() {
         <PreviewCanvas>
           <div className="mx-auto grid w-fit justify-items-center gap-4">
             <Toggle
-              aria-label="Favorite market"
+              aria-label="관심 시장"
               pressed={pressed}
               appearance={appearance}
               size={size}
@@ -78,7 +78,7 @@ export function ToggleStory() {
               onPressedChange={(nextPressed, details) => {
                 setPressed(nextPressed);
                 setStatus(
-                  `${nextPressed ? 'Favorited' : 'Not favorited'} · ${details.reason}`,
+                  `${nextPressed ? '관심 항목으로 등록했습니다' : '관심 항목으로 등록하지 않았습니다'} · ${details.reason}`,
                 );
               }}
               render={(buttonProps, state) => (
@@ -87,7 +87,7 @@ export function ToggleStory() {
                     aria-hidden="true"
                     fill={state.pressed ? 'currentColor' : 'none'}
                   />
-                  Favorite
+                  관심 등록
                 </button>
               )}
             />
@@ -102,8 +102,8 @@ export function ToggleStory() {
       </StorySection>
 
       <StorySection
-        title="Appearance and state"
-        description="Icon-only toggles need an accessible label. Pressed styling remains distinct across ghost, soft, and outline appearances."
+        title="표현 방식과 상태"
+        description="아이콘만 있는 토글에는 접근성 이름이 필요합니다. 배경 없음, 옅은 배경, 테두리 방식 모두 눌림 상태를 구분해 표시합니다."
       >
         <PreviewCanvas>
           <div className="mx-auto grid gap-6">
@@ -113,14 +113,14 @@ export function ToggleStory() {
                   {option.label}
                 </span>
                 <Toggle
-                  aria-label={`Bookmark with ${option.label} appearance`}
+                  aria-label={`북마크 · ${option.label} 표현 방식`}
                   appearance={option.value}
                   tone="brand"
                 >
                   <BookmarkIcon aria-hidden="true" />
                 </Toggle>
                 <Toggle
-                  aria-label={`Pressed bookmark with ${option.label} appearance`}
+                  aria-label={`선택된 북마크 · ${option.label} 표현 방식`}
                   appearance={option.value}
                   tone="brand"
                   defaultPressed
@@ -128,7 +128,7 @@ export function ToggleStory() {
                   <BookmarkIcon aria-hidden="true" fill="currentColor" />
                 </Toggle>
                 <Toggle
-                  aria-label={`Disabled notification with ${option.label} appearance`}
+                  aria-label={`비활성 알림 · ${option.label} 표현 방식`}
                   appearance={option.value}
                   tone="neutral"
                   disabled
