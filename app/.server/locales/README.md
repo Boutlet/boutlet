@@ -29,6 +29,18 @@ en/
 multiple namespaces:
 
 ```ts
-await localize(request, 'error');
-await localize(request, ['error'] as const);
+const ctx = getRequestContext(context);
+await ctx.localize('error');
+await ctx.localize(['error'] as const);
 ```
+
+Import `getRequestContext` from `~/.server/lib/request-context` in route loaders
+and actions. The root middleware creates the context for every server request.
+It resolves the language using the URL `langOrSlug`, language cookie, and
+`Accept-Language` (in that order). All namespace calls reuse those request values.
+Dictionary loading and merging are cached by language and normalized namespace
+set across requests, including in-flight work. Treat returned dictionaries as
+read-only. Failed loads can be retried by a later call.
+
+Non-router code with an explicit language can use `loadLocale(language, namespaces)`
+from `~/.server/lib/localization`; it does not read cookies or headers.

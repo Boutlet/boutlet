@@ -29,6 +29,13 @@ export const getUserSessionData = async (
 ): Promise<UserSessionData | null> => {
   const userId = await userIdFromSession(request);
   if (!userId) return null;
+  return getUserSessionDataById(userId);
+};
+
+// RequestContext shares the surrounding session/user lookup across route handlers.
+export const getUserSessionDataById = async (
+  userId: string,
+): Promise<UserSessionData | null> => {
   const user = (await prisma.user.findUnique({
     where: {
       id: userId,

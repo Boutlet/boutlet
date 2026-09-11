@@ -1,19 +1,19 @@
 import type { ActionFunctionArgs } from 'react-router';
 
 import { InvalidException, MethodNotAllowedException } from '~/.server/lib/exceptions';
-import { localizedError } from '~/.server/lib/localization';
+import { getRequestContext } from '~/.server/lib/request-context';
 import { handleServerError } from '~/.server/lib/utils';
-import { themeCookie } from '~/.server/services/cookies/cookie.service';
 import { isTheme, Theme } from '~/hooks/use-theme';
 import { interpolate } from '~/lib/utils';
 
-export const themeAction = async ({ request }: ActionFunctionArgs) => {
+export const themeAction = async ({ request, context }: ActionFunctionArgs) => {
   try {
     switch (request.method) {
       case 'POST': {
+        const ctx = getRequestContext(context);
         const { theme } = (await request.json()) as { theme: Theme };
         if (!isTheme(theme)) {
-          const t = await localizedError(request);
+          const t = await ctx.localize('error');
           throw new InvalidException(
             interpolate(t.error.validation.invalid, {
               path: t.fields.theme,
@@ -21,10 +21,9 @@ export const themeAction = async ({ request }: ActionFunctionArgs) => {
             }),
           );
         }
-        const { setTheme } = await themeCookie(request);
         return new Response(null, {
           status: 204,
-          headers: { 'Set-Cookie': setTheme(theme) },
+          headers: { 'Set-Cookie': ctx.setTheme(theme) },
         });
       }
 

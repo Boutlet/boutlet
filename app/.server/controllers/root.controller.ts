@@ -1,26 +1,16 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
-import type { Language } from '~/common/config';
-import { normalizeLocale } from '~/lib/utils';
-
-import { localize } from '../lib/localization';
+import { getRequestContext } from '../lib/request-context';
 import { env } from '../lib/utils';
 import { searchChannelsList } from '../services/channels/channels-list.service';
-import {
-  currencyCookie,
-  languageCookie,
-  themeCookie,
-} from '../services/cookies/cookie.service';
 import { searchPostsList } from '../services/posts/posts-list.service';
-import { getUserSessionData } from '../services/users/user.service';
 
-export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
+export const rootLoader = async ({ request, context }: LoaderFunctionArgs) => {
+  const ctx = getRequestContext(context);
   const googleAnalyticsMeasurementId =
     env('GOOGLE_ANALYTICS_ENABLED') === 'true'
       ? env('GOOGLE_ANALYTICS_MEASUREMENT_ID')
       : null;
-  const { langOrSlug } = params;
-  const urlLocale = normalizeLocale(langOrSlug ?? '');
   // rootInit
   const rootInitPromises = Promise.all([
     // 최근 포스팅한 채널 리스트
@@ -36,12 +26,9 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
     }),
   ]);
   // sync 데이터
-  const [t, { language }, { theme }, { currency }, user, rootInit] = await Promise.all([
-    localize(request, 'common', urlLocale),
-    languageCookie(request),
-    themeCookie(request),
-    currencyCookie(request),
-    getUserSessionData(request),
+  const [t, user, rootInit] = await Promise.all([
+    ctx.localize('common'),
+    ctx.getUser(),
     rootInitPromises,
   ]);
   const pathName = new URL(request.url).pathname;
@@ -54,9 +41,9 @@ export const rootLoader = async ({ request, params }: LoaderFunctionArgs) => {
     t,
     pathName,
     pageName,
-    lang: (urlLocale || language) as Language,
-    ssrTheme: theme,
-    currency,
+    lang: ctx.getLanguage(),
+    ssrTheme: ctx.getTheme(),
+    currency: ctx.getCurrency(),
     user,
     rootInit,
     awsCfDomainUrl,
