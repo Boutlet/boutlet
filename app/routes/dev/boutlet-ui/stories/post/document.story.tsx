@@ -10,7 +10,6 @@ import {
   StorySection,
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
-import { ThemeToggle } from '../../components/theme-toggle';
 import {
   checklistDocument,
   codeDocument,
@@ -99,9 +98,6 @@ export function PostDocumentStory() {
         >
           펼치기 버튼: {showExpand ? '표시' : '숨김'}
         </Button>
-        <div className="flex items-center">
-          <ThemeToggle />
-        </div>
       </StoryControls>
       <PreviewCanvas>
         <div className="mx-auto max-w-full" style={{ width: Number(width) }}>

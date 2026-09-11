@@ -9,7 +9,6 @@ import {
   StorySection,
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
-import { ThemeToggle } from '../../components/theme-toggle';
 import {
   type CodeSampleLanguage,
   type CodeSampleLength,
@@ -110,10 +109,6 @@ export function PostCodeStory() {
           >
             높이 제한: {clipped ? '사용' : '사용 안 함'}
           </Button>
-          <div className="grid content-start gap-2">
-            <span className="text-xs font-medium text-muted-foreground">테마</span>
-            <ThemeToggle />
-          </div>
         </StoryControls>
         <p className="mb-3 text-sm leading-6 text-muted-foreground">
           {mode === 'server'
