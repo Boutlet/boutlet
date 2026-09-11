@@ -16,6 +16,10 @@
   --bui-border-strong: oklch(0.78 0.014 263);
   --bui-focus: oklch(0.7 0.12 193 / 45%);
 
+  /* Boutlet UI: chart price direction, independent of feedback tones */
+  --bui-positive: oklch(0.68 0.18 150);
+  --bui-negative: oklch(0.65 0.18 20);
+
   /* Boutlet UI: brand actions */
   --bui-brand: oklch(0.74 0.14 193);
   --bui-brand-hover: oklch(0.69 0.14 193);
@@ -49,7 +53,7 @@
   --bui-danger-border: oklch(0.79 0.1 24);
   --bui-danger-ring: oklch(0.62 0.18 24 / 40%);
 
-  /* Boutlet UI: warning feedback, derived from app.css's 80° warning palette. */
+  /* Boutlet UI: warning feedback */
   --bui-warning: oklch(0.82 0.17 80);
   --bui-warning-hover: oklch(0.78 0.175 80);
   --bui-warning-active: oklch(0.74 0.17 80);
@@ -60,7 +64,7 @@
   --bui-warning-border: oklch(0.9 0.065 80);
   --bui-warning-ring: oklch(0.77 0.16 80 / 42%);
 
-  /* Boutlet UI: successful operation feedback, derived from app.css. */
+  /* Boutlet UI: successful operation feedback */
   --bui-success: oklch(0.74 0.17 150);
   --bui-success-hover: oklch(0.69 0.17 150);
   --bui-success-active: oklch(0.65 0.16 150);
@@ -86,6 +90,9 @@
   --bui-border: oklch(0.31 0.01 263);
   --bui-border-strong: oklch(0.42 0.018 263);
   --bui-focus: oklch(0.78 0.12 191 / 42%);
+
+  --bui-positive: oklch(0.7921 0.1501 165.02);
+  --bui-negative: oklch(0.6732 0.2143 24.47);
 
   --bui-brand: oklch(0.78 0.13 191);
   --bui-brand-hover: oklch(0.83 0.12 191);
@@ -154,6 +161,9 @@
   --color-border-strong: var(--bui-border-strong);
   --color-focus: var(--bui-focus);
   --color-ring: var(--bui-focus);
+
+  --color-positive: var(--bui-positive);
+  --color-negative: var(--bui-negative);
 
   --color-brand: var(--bui-brand);
   --color-brand-hover: var(--bui-brand-hover);
