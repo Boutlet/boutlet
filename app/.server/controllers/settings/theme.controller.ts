@@ -2,7 +2,7 @@ import type { ActionFunctionArgs } from 'react-router';
 
 import { InvalidException, MethodNotAllowedException } from '~/.server/lib/exceptions';
 import { getRequestContext } from '~/.server/lib/request-context';
-import { handleServerError } from '~/.server/lib/utils';
+import { handleControllerError } from '~/.server/services/logs/error-log.service';
 import { isTheme, Theme } from '~/hooks/use-theme';
 import { interpolate } from '~/lib/utils';
 
@@ -32,6 +32,11 @@ export const themeAction = async ({ request, context }: ActionFunctionArgs) => {
       }
     }
   } catch (error) {
-    return handleServerError(error);
+    return handleControllerError(error, {
+      request,
+      context,
+      kind: 'action',
+      operation: 'settings.themeAction',
+    });
   }
 };

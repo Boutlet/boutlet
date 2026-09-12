@@ -2,8 +2,9 @@ import { type ActionFunctionArgs } from 'react-router';
 
 import { MethodNotAllowedException } from '~/.server/lib/exceptions';
 import { getRequestContext } from '~/.server/lib/request-context';
-import { handleServerError, toJson, validateFormData } from '~/.server/lib/utils';
+import { toJson, validateFormData } from '~/.server/lib/utils';
 import { type UpdateLanguage, updateLanguageSchema } from '~/.server/schemas/language';
+import { handleControllerError } from '~/.server/services/logs/error-log.service';
 import type { Language } from '~/common/config';
 
 export const languageAction = async ({ request, context }: ActionFunctionArgs) => {
@@ -26,6 +27,11 @@ export const languageAction = async ({ request, context }: ActionFunctionArgs) =
       }
     }
   } catch (error) {
-    return handleServerError(error);
+    return handleControllerError(error, {
+      request,
+      context,
+      kind: 'action',
+      operation: 'settings.languageAction',
+    });
   }
 };

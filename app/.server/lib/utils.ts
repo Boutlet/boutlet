@@ -124,7 +124,6 @@ export const handleServerError = (error: unknown): DataWithResponseInit<HandledE
       { status: error.status },
     );
   } else if (error instanceof Error) {
-    console.error(error);
     return data(
       {
         error: {
@@ -134,7 +133,6 @@ export const handleServerError = (error: unknown): DataWithResponseInit<HandledE
       { status: 500 },
     );
   } else {
-    console.error(error);
     return data(
       {
         error: {
