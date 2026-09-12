@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-types */
 import { Model, type PipelineStage, Types } from 'mongoose';
 
 import type { Lean } from '~/common/types';
@@ -25,7 +24,7 @@ const MAX_LIMIT = 1000;
 
 // * Mongoose 커서 기반 검색
 export const searchMongoose = async <T>(
-  model: Model<T, {}, {}, {}, T, any>,
+  model: Model<T, any, any, any, T, any>,
   searchOptions?: SearchOptions,
 ): Promise<SearchResult<Lean<T>>> => {
   // 입력 검증
