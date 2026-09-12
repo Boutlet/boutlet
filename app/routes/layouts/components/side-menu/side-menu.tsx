@@ -11,9 +11,9 @@ export default function SideMenu() {
       <a
         href="/"
         aria-label="Boutlet 홈으로 이동"
-        className="inline-flex w-fit shrink-0 items-center rounded-lg px-3 py-2 text-foreground transition-opacity outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex w-fit shrink-0 items-center rounded-lg px-3 py-2 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <Logo aria-hidden="true" focusable="false" className="h-8 w-auto" />
+        <Logo aria-hidden="true" focusable="false" className="h-7 w-auto" />
       </a>
 
       <SideMenuNavigation />
