@@ -1,15 +1,18 @@
 import { Outlet } from 'react-router';
 
-import Header from './components/headers/header';
+import SideMenu from './components/side-menu/side-menu';
+import SidePanel from './components/side-panel/side-panel';
 
 export default function DefaultLayout() {
   return (
-    <div className="flex min-h-full flex-col">
-      <Header />
+    <div className="grid min-h-full grid-cols-1 d:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+      <SideMenu />
 
-      <main className="relative min-w-0 flex-1">
+      <main className="relative min-w-0 p-4 t:p-6">
         <Outlet />
       </main>
+
+      <SidePanel />
     </div>
   );
 }
