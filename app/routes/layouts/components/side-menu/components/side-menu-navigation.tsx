@@ -1,0 +1,37 @@
+import {
+  ActivityIcon,
+  BookmarkIcon,
+  ChannelIcon,
+  ExploreIcon,
+  HomeIcon,
+  LeaderboardIcon,
+} from '~/components/icons';
+
+import SideMenuItem from './side-menu-item';
+
+const navigationItems = [
+  { id: 'home', label: '홈', icon: HomeIcon },
+  { id: 'explore', label: '탐색', icon: ExploreIcon },
+  { id: 'leaderboard', label: '리더보드', icon: LeaderboardIcon },
+  { id: 'channels', label: '채널', icon: ChannelIcon },
+  { id: 'activity', label: '내 활동', icon: ActivityIcon },
+  { id: 'bookmarks', label: '북마크', icon: BookmarkIcon },
+] as const;
+
+export default function SideMenuNavigation() {
+  return (
+    <nav aria-label="주 메뉴" className="shrink-0">
+      <ul className="flex flex-col gap-2">
+        {navigationItems.map((item) => (
+          <li key={item.id}>
+            <SideMenuItem
+              icon={item.icon}
+              label={item.label}
+              isActive={item.id === 'home'}
+            />
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
