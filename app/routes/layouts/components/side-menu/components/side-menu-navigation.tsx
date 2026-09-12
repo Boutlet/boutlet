@@ -21,7 +21,7 @@ const navigationItems = [
 export default function SideMenuNavigation() {
   return (
     <nav aria-label="주 메뉴" className="shrink-0">
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-1">
         {navigationItems.map((item) => (
           <li key={item.id}>
             <SideMenuItem
