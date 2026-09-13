@@ -36,6 +36,25 @@ describe('list scroll restoration', () => {
     );
   });
 
+  it('captures the visually first Masonry item even when DOM order differs between lanes', () => {
+    const result = captureListScrollSnapshot(
+      {
+        scrollTop: 900,
+        viewportTop: 100,
+        viewportHeight: 600,
+        items: [
+          { id: 'not-visible', top: -200, bottom: 100 },
+          { id: 'later-in-left-lane', top: 240, bottom: 620 },
+          { id: 'top-in-right-lane', top: 60, bottom: 220 },
+          { id: 'same-top-next-lane', top: 60, bottom: 380 },
+        ],
+      },
+      1000,
+    );
+    assert.equal(result.anchorId, 'top-in-right-lane');
+    assert.equal(result.anchorOffset, -40);
+  });
+
   it('keeps the visible item in place after items are inserted or resized above it', () => {
     const target = getListScrollTarget(snapshot, {
       scrollTop: 900,
@@ -45,6 +64,33 @@ describe('list scroll restoration', () => {
       anchorTop: 260,
     });
     assert.equal(target, 1100);
+  });
+
+  it('restores an unmounted virtual anchor from its absolute item offset', () => {
+    assert.equal(
+      getListScrollTarget(snapshot, {
+        scrollTop: 0,
+        viewportTop: 100,
+        viewportHeight: 600,
+        scrollHeight: 3000,
+        anchorScrollOffset: 1060,
+      }),
+      1100,
+    );
+  });
+
+  it('prefers measured DOM geometry to a virtual estimate once the anchor mounts', () => {
+    assert.equal(
+      getListScrollTarget(snapshot, {
+        scrollTop: 900,
+        viewportTop: 100,
+        viewportHeight: 600,
+        scrollHeight: 3000,
+        anchorTop: 260,
+        anchorScrollOffset: 1500,
+      }),
+      1100,
+    );
   });
 
   it('falls back to absolute scroll when the anchor is removed and clamps short lists', () => {
@@ -83,6 +129,16 @@ describe('list scroll restoration', () => {
     store.clearScope('alice');
     assert.equal(store.get(keys[0], 1001), undefined);
     assert.deepEqual(store.get(keys[3], 1001), snapshot);
+  });
+
+  it('separates layout snapshots without requiring a different data query key', () => {
+    const single = createListScrollKey('alice', 'entry-a', 'home', 'list');
+    const masonry = createListScrollKey('alice', 'entry-a', 'home', 'masonry');
+    assert.notEqual(single, masonry);
+    assert.equal(
+      createListScrollKey('alice', 'entry-a', 'home'),
+      JSON.stringify(['alice', 'entry-a', 'home']),
+    );
   });
 
   it('expires snapshots and bounds memory without evicting recently saved entries', () => {

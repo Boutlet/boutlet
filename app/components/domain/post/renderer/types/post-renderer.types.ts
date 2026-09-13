@@ -57,6 +57,10 @@ export interface PostClampOptions {
     code?: number;
   };
   showExpand?: boolean;
+  /** Controlled expansion. Keep this outside virtual rows to restore it on remount. */
+  expanded?: boolean;
+  /** Called when the document requests expansion, including keyboard focus. */
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 /** Existing Paywall data, forwarded without changing its access or payment behavior. */

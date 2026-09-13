@@ -1,5 +1,5 @@
 import { hashKey, type QueryKey } from '@tanstack/react-query';
-import { useLayoutEffect, useRef } from 'react';
+import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import {
@@ -21,11 +21,21 @@ function scrollInstantly(element: HTMLElement, top: number) {
   element.style.scrollBehavior = previousBehavior;
 }
 
+export type ListVirtualScrollAdapter = {
+  /** Item start measured from the scroll element's content origin. */
+  getItemOffset: (id: string) => number | null;
+  /** Notify after virtual positions change without a container resize. */
+  subscribe?: (listener: () => void) => () => void;
+};
+
 type ListScrollOptions = {
   queryKey: QueryKey;
   scopeKey: string;
   ready: boolean;
   itemCount: number;
+  /** Keep view geometry separate while sharing the same list data cache. */
+  viewKey?: string;
+  virtualizerRef?: RefObject<ListVirtualScrollAdapter | null>;
 };
 
 /** Attach listRef to the list and data-list-item-id to each stable item wrapper. */
@@ -34,6 +44,8 @@ export function useListScrollRestoration({
   scopeKey,
   ready,
   itemCount,
+  viewKey,
+  virtualizerRef,
 }: ListScrollOptions) {
   const listRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<{ refresh: (ready: boolean, count: number) => void }>(
@@ -44,7 +56,7 @@ export function useListScrollRestoration({
   const rootEl = useRootScrollStore((state) => state.rootEl);
   const { key: entryKey } = useLocation();
   const navigationType = useNavigationType();
-  const snapshotKey = createListScrollKey(scopeKey, entryKey, hashKey(queryKey));
+  const snapshotKey = createListScrollKey(scopeKey, entryKey, hashKey(queryKey), viewKey);
 
   useLayoutEffect(() => {
     if (!rootEl) return;
@@ -67,6 +79,8 @@ export function useListScrollRestoration({
     let previousCount = 0;
     let restoreTarget: ListScrollSnapshot | undefined;
     let resizeObserver: ResizeObserver | undefined;
+    let subscribedVirtualizer: ListVirtualScrollAdapter | null = null;
+    let unsubscribeVirtualizer: (() => void) | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let animationFrame = 0;
 
@@ -109,6 +123,9 @@ export function useListScrollRestoration({
         scrollHeight: rootEl.scrollHeight,
         viewportHeight: rootEl.clientHeight,
         anchorTop: anchor?.getBoundingClientRect().top,
+        anchorScrollOffset: snapshot.anchorId
+          ? (virtualizerRef?.current?.getItemOffset(snapshot.anchorId) ?? undefined)
+          : undefined,
       });
       if (Math.abs(rootEl.scrollTop - target) > 1) scrollInstantly(rootEl, target);
     };
@@ -121,22 +138,35 @@ export function useListScrollRestoration({
       cancelAnimationFrame(animationFrame);
     };
 
+    const onGeometryChange = () => {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = requestAnimationFrame(() => {
+        if (restoreTarget) align(restoreTarget);
+        else remember();
+      });
+    };
+
+    const subscribeToVirtualizer = () => {
+      const adapter = virtualizerRef?.current ?? null;
+      if (adapter === subscribedVirtualizer) return;
+      unsubscribeVirtualizer?.();
+      subscribedVirtualizer = adapter;
+      // A scroll event can precede the newly visible virtual range's commit.
+      // Capture after that commit, while allowing parent layout effects to
+      // retain the previous anchor first when items were inserted above it.
+      unsubscribeVirtualizer = adapter?.subscribe?.(onGeometryChange);
+    };
+
     const startRestoring = (snapshot: ListScrollSnapshot) => {
       stopRestoring();
       restoreTarget = snapshot;
       align(snapshot);
-      const retry = () => {
-        cancelAnimationFrame(animationFrame);
-        animationFrame = requestAnimationFrame(() => {
-          if (restoreTarget) align(restoreTarget);
-        });
-      };
       if (typeof ResizeObserver !== 'undefined' && listRef.current) {
-        resizeObserver = new ResizeObserver(retry);
+        resizeObserver = new ResizeObserver(onGeometryChange);
         resizeObserver.observe(listRef.current);
         resizeObserver.observe(rootEl);
       }
-      retry();
+      onGeometryChange();
       timeoutId = setTimeout(() => {
         stopRestoring();
         remember();
@@ -159,6 +189,7 @@ export function useListScrollRestoration({
     // replacement's geometry from cleanup and overwrite this history entry.
     controllerRef.current = {
       refresh(isReady, count) {
+        subscribeToVirtualizer();
         if (!isReady || !listRef.current?.isConnected || !ownsScroll()) return;
         if (!initialized) {
           initialized = true;
@@ -182,6 +213,7 @@ export function useListScrollRestoration({
     if (navigationType !== 'POP' || sameEntryChanged) scrollInstantly(rootEl, 0);
 
     return () => {
+      unsubscribeVirtualizer?.();
       stopRestoring();
       for (const name of inputEvents) rootEl.removeEventListener(name, onUserInput, true);
       document.removeEventListener('keydown', onUserInput, true);
@@ -191,7 +223,7 @@ export function useListScrollRestoration({
         controllerRef.current = null;
       }
     };
-  }, [entryKey, navigationType, rootEl, scopeKey, snapshotKey]);
+  }, [entryKey, navigationType, rootEl, scopeKey, snapshotKey, virtualizerRef]);
 
   useLayoutEffect(() => {
     controllerRef.current?.refresh(ready, itemCount);

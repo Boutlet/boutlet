@@ -1,8 +1,12 @@
 import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import {
+  VirtualMasonry,
+  type VirtualMasonryHandle,
+} from '~/components/data/virtual-masonry';
 import { PostDocumentRenderer } from '~/components/domain/post/renderer';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
@@ -17,21 +21,41 @@ import {
   type HomePostsScope,
 } from '~/lib/posts/home-posts.types';
 import { homePostsOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
-export function HomePostsSkeleton() {
+import type { HomeFeedLayout } from './home-feed-toolbar';
+import { useHomeFeedView } from './use-home-feed-view';
+
+export function HomePostsSkeleton({ layout = 'masonry' }: { layout?: HomeFeedLayout }) {
   return (
-    <div role="status" aria-label="포스트 불러오는 중" className="flex flex-col gap-4">
-      {Array.from({ length: 6 }, (_, index) => (
-        <div
-          key={index}
-          aria-hidden="true"
-          className="space-y-4 rounded-2xl border border-border-subtle p-5"
-        >
-          <Skeleton className="h-10 w-40" />
-          <Skeleton className="h-5 w-3/4" />
-          <Skeleton className="h-20 w-full" />
-        </div>
-      ))}
+    <div
+      role="status"
+      aria-label="포스트 불러오는 중"
+      className={`@container mx-auto w-full ${layout === 'list' ? 'max-w-3xl' : ''}`}
+    >
+      <div
+        className={
+          layout === 'masonry'
+            ? 'grid grid-cols-1 items-start gap-4 @min-[616px]:grid-cols-2 @min-[932px]:grid-cols-3'
+            : 'flex flex-col gap-4'
+        }
+      >
+        {Array.from({ length: 6 }, (_, index) => (
+          <div
+            key={index}
+            aria-hidden="true"
+            className="space-y-4 rounded-2xl border border-border-subtle p-5"
+          >
+            <Skeleton className="h-10 w-40" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton
+              className={
+                layout === 'masonry' && index % 2 === 0 ? 'h-40 w-full' : 'h-24 w-full'
+              }
+            />
+          </div>
+        ))}
+      </div>
       <span className="sr-only">포스트를 불러오고 있습니다.</span>
     </div>
   );
@@ -85,18 +109,19 @@ function PostItem({
   post,
   resources,
   refreshFiles,
+  expanded,
+  onExpandedChange,
 }: {
   post: SafePost;
   resources: HomePostsPage['resources'];
   refreshFiles: () => Promise<void>;
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
 }) {
   const author = post.author;
   const document = post.document?.structure as unknown as PostDocumentV1 | null;
   return (
-    <article
-      data-list-item-id={post.id}
-      className="min-w-0 space-y-4 rounded-2xl border border-border-subtle p-5"
-    >
+    <article className="min-w-0 space-y-4 rounded-2xl border border-border-subtle p-5">
       <div className="flex items-center gap-3">
         <Avatar
           size="sm"
@@ -122,7 +147,7 @@ function PostItem({
         <PostDocumentRenderer
           document={document}
           presentation={{ variant: 'feed' }}
-          clamp={{ lines: 7 }}
+          clamp={{ lines: 7, expanded, onExpandedChange }}
           assets={{
             filesById: resources.filesById,
             codeHtmlsById: resources.codeHtmlsByPostId[post.id],
@@ -145,12 +170,18 @@ function PostItem({
 export default function HomePostsList({
   scope,
   reload,
+  layout,
 }: {
   scope: HomePostsScope;
   reload: () => void;
+  layout: HomeFeedLayout;
 }) {
   const client = useQueryClient();
   const query = useInfiniteQuery(homePostsOptions(client, scope));
+  const scrollElement = useRootScrollStore((state) => state.rootEl);
+  const virtualizerRef = useRef<VirtualMasonryHandle>(null);
+  const expandedPosts = useHomeFeedView((state) => state.expandedPosts);
+  const setPostExpanded = useHomeFeedView((state) => state.setPostExpanded);
   const items = useMemo(
     () => (query.data ? uniqueListItems(query.data) : []),
     [query.data],
@@ -160,6 +191,8 @@ export default function HomePostsList({
     ready: Boolean(query.data),
     itemCount: items.length,
     scopeKey: hashKey([scope.viewerId]),
+    viewKey: layout,
+    virtualizerRef,
   });
   const { fetchNextPage } = query;
   const loadMore = useCallback(
@@ -184,6 +217,21 @@ export default function HomePostsList({
     }
     return result;
   }, [query.data]);
+  const renderPost = useCallback(
+    (post: SafePost) => {
+      const expansionKey = JSON.stringify([scope.viewerId, post.id, post.updatedAt]);
+      return (
+        <PostItem
+          post={post}
+          resources={resources}
+          refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
+          expanded={expandedPosts.has(expansionKey)}
+          onExpandedChange={(expanded) => setPostExpanded(expansionKey, expanded)}
+        />
+      );
+    },
+    [client, scope, resources, expandedPosts, setPostExpanded],
+  );
   // Authentication mismatches must not leave protected cached content on screen.
   if (query.error instanceof ListScopeChangedError)
     return <HomePostsError retry={reload} />;
@@ -196,24 +244,33 @@ export default function HomePostsList({
         loading={query.isFetching}
       />
     ) : (
-      <HomePostsSkeleton />
+      <HomePostsSkeleton layout={layout} />
     );
 
   return (
-    <div ref={listRef} className="flex flex-col gap-4" aria-label="홈 포스트 목록">
+    <div
+      ref={listRef}
+      className={`mx-auto flex w-full flex-col gap-4 ${layout === 'list' ? 'max-w-3xl' : ''}`}
+      aria-label="홈 포스트 목록"
+    >
       {items.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
           아직 표시할 포스트가 없습니다.
         </p>
       ) : (
-        items.map((post) => (
-          <PostItem
-            key={post.id}
-            post={post}
-            resources={resources}
-            refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
-          />
-        ))
+        <VirtualMasonry
+          items={items}
+          getItemKey={getPostKey}
+          renderItem={renderPost}
+          scrollElement={scrollElement}
+          columns={layout === 'list' ? 1 : undefined}
+          minColumnWidth={300}
+          maxColumns={3}
+          gap={16}
+          estimateSize={450}
+          virtualizerRef={virtualizerRef}
+          cacheKey={hashKey([homePostsKey(scope), layout])}
+        />
       )}
       {query.isRefetchError && (
         <div role="alert" className="text-sm text-muted-foreground">
@@ -253,4 +310,8 @@ export default function HomePostsList({
       </div>
     </div>
   );
+}
+
+function getPostKey(post: SafePost) {
+  return post.id;
 }

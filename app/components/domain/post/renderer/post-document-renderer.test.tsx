@@ -44,6 +44,36 @@ describe('post document server rendering', () => {
     assert.doesNotMatch(markup, /본문_[2-6]/);
   });
 
+  it('restores an expanded virtual row without emitting a collapsed preview or measurement tree', () => {
+    let expansionChanges = 0;
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer
+        document={document}
+        clamp={{
+          lines: 2,
+          expanded: true,
+          onExpandedChange: () => {
+            expansionChanges += 1;
+          },
+        }}
+      />,
+    );
+    assert.equal((markup.match(/data-post-block-id=/g) ?? []).length, 7);
+    assert.match(markup, /data-expanded="true"/);
+    assert.match(markup, /본문_6/);
+    assert.doesNotMatch(markup, /post-measurements|aria-busy|max-height|펼치기/);
+    assert.equal(expansionChanges, 0);
+  });
+
+  it('keeps a controlled collapsed row within its initial line budget', () => {
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer document={document} clamp={{ lines: 2, expanded: false }} />,
+    );
+    assert.equal((markup.match(/data-post-block-id=/g) ?? []).length, 2);
+    assert.match(markup, /max-height:48px;overflow:hidden/);
+    assert.doesNotMatch(markup, /data-expanded|본문_[2-6]/);
+  });
+
   it('normalizes fractional and invalid initial budgets consistently with the clamp planner', () => {
     const fractional = renderToStaticMarkup(
       <PostDocumentRenderer document={document} clamp={{ lines: 2.8 }} />,

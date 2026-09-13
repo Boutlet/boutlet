@@ -19,11 +19,13 @@ import { getQueryClient } from '~/lib/query-client';
 import type { loader as rootLoader } from '~/root';
 
 import type { Route } from './+types/home';
+import { HomeFeedToolbar } from './components/home-feed-toolbar';
 import HomePostsList, {
   HomePostsError,
   HomePostsInitialError,
   HomePostsSkeleton,
 } from './components/home-posts-list';
+import { useHomeFeedView } from './components/use-home-feed-view';
 
 export const loader = (args: Route.LoaderArgs) => homeLoader(args);
 
@@ -55,6 +57,8 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
   const client = useQueryClient();
+  const layout = useHomeFeedView((state) => state.layout);
+  const setLayout = useHomeFeedView((state) => state.setLayout);
   const root = useRouteLoaderData<typeof rootLoader>('root');
   const revalidator = useRevalidator();
   const reload = useCallback(() => {
@@ -71,26 +75,24 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   }, [matchesViewer, revalidator.state, reload]);
   const generation = 'generation' in loaderData ? loaderData.generation : undefined;
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">홈</h1>
-      </div>
+    <section aria-label="홈 피드" className="mx-auto w-full space-y-6">
+      <HomeFeedToolbar layout={layout} onLayoutChange={setLayout} />
       {matchesViewer ? (
         <StreamedInfiniteListBoundary
           key={JSON.stringify(scope)}
           queryKey={homePostsKey(scope)}
           page={loaderData.posts}
           generation={generation}
-          fallback={<HomePostsSkeleton />}
+          fallback={<HomePostsSkeleton layout={layout} />}
           staleElement={
             <HomePostsError retry={reload} loading={revalidator.state !== 'idle'} />
           }
           errorElement={<HomePostsInitialError scope={scope} reload={reload} />}
         >
-          <HomePostsList scope={scope} reload={reload} />
+          <HomePostsList scope={scope} reload={reload} layout={layout} />
         </StreamedInfiniteListBoundary>
       ) : (
-        <HomePostsSkeleton />
+        <HomePostsSkeleton layout={layout} />
       )}
     </section>
   );

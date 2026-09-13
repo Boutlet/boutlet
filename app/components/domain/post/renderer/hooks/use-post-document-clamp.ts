@@ -51,12 +51,17 @@ export function usePostDocumentClamp({
   const nodesRef = useRef(new Map<string, HTMLDivElement>());
   const observerRef = useRef<ResizeObserver | null>(null);
   const scheduleRef = useRef<(() => void) | null>(null);
-  const expanded = expandedDocumentKey === documentKey;
+  const controlledExpanded = options ? options.expanded : undefined;
+  const onExpandedChange = options ? options.onExpandedChange : undefined;
+  const expanded = controlledExpanded ?? expandedDocumentKey === documentKey;
   const shouldClamp = !!options && !expanded;
   const { lines, blockMaxHeight } = resolveClampOptions(options);
   const tableMaxHeight = blockMaxHeight.table;
   const codeMaxHeight = blockMaxHeight.code;
-  const expand = useCallback(() => setExpandedDocumentKey(documentKey), [documentKey]);
+  const expand = useCallback(() => {
+    if (controlledExpanded === undefined) setExpandedDocumentKey(documentKey);
+    onExpandedChange?.(true);
+  }, [controlledExpanded, documentKey, onExpandedChange]);
 
   useLayoutEffect(() => {
     // Forget the previous document even when the next one never needs DOM measurement.

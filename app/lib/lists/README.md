@@ -21,6 +21,14 @@
 
 초기 seed는 데이터가 없을 때만 반영합니다. 서버 fetchedAt이 더 최신이어도 기존 여러 페이지나 낙관적 수정을 교체하지 않습니다. 이미 캐시가 있으면 invalidateQueries/refetch를 명시적으로 사용해 갱신합니다. 자동 focus/reconnect/mount refetch를 꺼서 복원 직후 목록이 재정렬되는 일을 막았습니다. SSR 외부에서 사전 prefetch를 추가한다면 그 캐시도 클라이언트에 hydration 데이터로 전달해야 합니다.
 
+## 가상화된 Masonry / 단일 열 목록
+
+`~/components/data/virtual-masonry`는 데이터 타입에 종속되지 않는 표시 컴포넌트입니다. `items`, `getItemKey`, `renderItem`, 기존 `rootEl`을 전달합니다. `columns={1}`이면 단일 열, 생략하면 컨테이너 너비에 따라 최대 3열로 배치합니다. 카드 높이는 실제 DOM을 측정하며, 추가 페이지는 기존 Fastify API와 sentinel을 통해 아래로 이어 붙입니다. 상세 옵션은 해당 컴포넌트의 README를 참고합니다.
+
+`useListScrollRestoration`에 `viewKey`와 `virtualizerRef`를 함께 전달하면 화면 밖 항목도 가상 위치를 통해 찾을 수 있습니다. 뷰 전환은 상단에서 시작하고 SPA 뒤로가기는 저장된 카드와 상대 위치를 기준으로 복원합니다. 측정 캐시는 높이를 재사용하며, 열 배치 자체를 영구 저장하지는 않습니다. 열 수나 카드 내용이 달라지면 주변 배치가 달라질 수 있습니다.
+
+홈의 레이아웃 선택과 카드 펼침 상태는 `useHomeFeedView`에서 메모리에 보관합니다. 카드별 상태는 가상화된 아이템 내부에만 두면 스크롤 후 사라지므로 안정적인 ID로 목록 바깥에 저장합니다. 데이터와 낙관적 업데이트는 계속 TanStack Query가 관리합니다. 문서를 새로 불러오면 Masonry가 기본이며, 추천/최신 버튼은 아직 정렬 요청을 수행하지 않습니다.
+
 ## 변경 API
 
 ```ts

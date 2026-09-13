@@ -13,8 +13,11 @@ export function createListScrollKey(
   scopeKey: string,
   entryKey: string,
   queryHash: string,
+  viewKey?: string,
 ) {
-  return JSON.stringify([scopeKey, entryKey, queryHash]);
+  const key = [scopeKey, entryKey, queryHash];
+  if (viewKey) key.push(viewKey);
+  return JSON.stringify(key);
 }
 
 export function captureListScrollSnapshot(
@@ -26,11 +29,13 @@ export function captureListScrollSnapshot(
   },
   now = Date.now(),
 ): ListScrollSnapshot {
-  const anchor = geometry.items.find(
-    (item) =>
+  // Masonry DOM order can differ from vertical order across lanes.
+  const anchor = geometry.items.reduce<ListItemGeometry | undefined>((first, item) => {
+    const visible =
       item.bottom > geometry.viewportTop &&
-      item.top < geometry.viewportTop + geometry.viewportHeight,
-  );
+      item.top < geometry.viewportTop + geometry.viewportHeight;
+    return visible && (!first || item.top < first.top) ? item : first;
+  }, undefined);
 
   return {
     scrollTop: Math.max(0, geometry.scrollTop),
@@ -48,15 +53,19 @@ export function getListScrollTarget(
     scrollHeight: number;
     viewportHeight: number;
     anchorTop?: number;
+    /** Absolute offset in the scroll element, available even for an unmounted item. */
+    anchorScrollOffset?: number;
   },
 ) {
   const desired =
-    geometry.anchorTop == null
-      ? snapshot.scrollTop
-      : geometry.scrollTop +
+    geometry.anchorTop != null
+      ? geometry.scrollTop +
         geometry.anchorTop -
         geometry.viewportTop -
-        snapshot.anchorOffset;
+        snapshot.anchorOffset
+      : geometry.anchorScrollOffset != null
+        ? geometry.anchorScrollOffset - snapshot.anchorOffset
+        : snapshot.scrollTop;
 
   return Math.max(0, Math.min(desired, geometry.scrollHeight - geometry.viewportHeight));
 }
