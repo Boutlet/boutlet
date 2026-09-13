@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useFetcher } from 'react-router';
 
 // * theme
 export enum Theme {
@@ -146,6 +147,7 @@ export function ThemeProvider({
   });
 
   const mountRun = useRef(false);
+  const { submit: submitTheme } = useFetcher();
 
   const broadcastThemeChange = useBroadcastChannel('themes', (e) => {
     ensureCorrectTransition(() => {
@@ -160,15 +162,15 @@ export function ThemeProvider({
     }
     if (!theme) return;
 
-    fetch(`${themeAction}`, {
-      method: 'POST',
-      body: JSON.stringify({ theme }),
-    });
+    submitTheme(
+      { theme },
+      { method: 'POST', action: themeAction, encType: 'application/json' },
+    );
 
     ensureCorrectTransition(() => {
       broadcastThemeChange(theme);
     });
-  }, [broadcastThemeChange, theme, themeAction, ensureCorrectTransition]);
+  }, [broadcastThemeChange, theme, themeAction, ensureCorrectTransition, submitTheme]);
 
   useEffect(() => {
     const handleChange = (ev: MediaQueryListEvent) => {

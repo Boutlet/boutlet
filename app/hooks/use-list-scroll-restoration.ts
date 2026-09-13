@@ -1,0 +1,201 @@
+import { hashKey, type QueryKey } from '@tanstack/react-query';
+import { useLayoutEffect, useRef } from 'react';
+import { useLocation, useNavigationType } from 'react-router';
+
+import {
+  captureListScrollSnapshot,
+  createListScrollKey,
+  getListScrollTarget,
+  type ListScrollSnapshot,
+  listScrollSnapshots,
+} from '~/lib/lists/list-scroll-snapshot';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
+
+const RESTORE_WINDOW_MS = 2000;
+const scrollOwners = new WeakMap<HTMLElement, object>();
+
+function scrollInstantly(element: HTMLElement, top: number) {
+  const previousBehavior = element.style.scrollBehavior;
+  element.style.scrollBehavior = 'auto';
+  element.scrollTop = top;
+  element.style.scrollBehavior = previousBehavior;
+}
+
+type ListScrollOptions = {
+  queryKey: QueryKey;
+  scopeKey: string;
+  ready: boolean;
+  itemCount: number;
+};
+
+/** Attach listRef to the list and data-list-item-id to each stable item wrapper. */
+export function useListScrollRestoration({
+  queryKey,
+  scopeKey,
+  ready,
+  itemCount,
+}: ListScrollOptions) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const controllerRef = useRef<{ refresh: (ready: boolean, count: number) => void }>(
+    null,
+  );
+  const previousScopeRef = useRef<string>(null);
+  const previousEntryRef = useRef<{ entryKey: string; snapshotKey: string }>(null);
+  const rootEl = useRootScrollStore((state) => state.rootEl);
+  const { key: entryKey } = useLocation();
+  const navigationType = useNavigationType();
+  const snapshotKey = createListScrollKey(scopeKey, entryKey, hashKey(queryKey));
+
+  useLayoutEffect(() => {
+    if (!rootEl) return;
+    if (previousScopeRef.current && previousScopeRef.current !== scopeKey) {
+      listScrollSnapshots.clearScope(previousScopeRef.current);
+    }
+    previousScopeRef.current = scopeKey;
+
+    const sameEntryChanged =
+      previousEntryRef.current?.entryKey === entryKey &&
+      previousEntryRef.current.snapshotKey !== snapshotKey;
+    previousEntryRef.current = { entryKey, snapshotKey };
+
+    const owner = {};
+    scrollOwners.set(rootEl, owner);
+    const saved = listScrollSnapshots.get(snapshotKey);
+    let lastSnapshot = saved;
+    let initialized = false;
+    let interacted = false;
+    let previousCount = 0;
+    let restoreTarget: ListScrollSnapshot | undefined;
+    let resizeObserver: ResizeObserver | undefined;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    let animationFrame = 0;
+
+    const ownsScroll = () => scrollOwners.get(rootEl) === owner;
+    const viewportTop = () => rootEl.getBoundingClientRect().top + rootEl.clientTop;
+    const items = () =>
+      Array.from(
+        listRef.current?.querySelectorAll<HTMLElement>('[data-list-item-id]') ?? [],
+      );
+
+    const remember = () => {
+      if (
+        !ownsScroll() ||
+        !initialized ||
+        restoreTarget ||
+        !listRef.current?.isConnected
+      ) {
+        return;
+      }
+      lastSnapshot = captureListScrollSnapshot({
+        scrollTop: rootEl.scrollTop,
+        viewportTop: viewportTop(),
+        viewportHeight: rootEl.clientHeight,
+        items: items().map((item) => {
+          const rect = item.getBoundingClientRect();
+          return { id: item.dataset.listItemId!, top: rect.top, bottom: rect.bottom };
+        }),
+      });
+      listScrollSnapshots.set(snapshotKey, scopeKey, lastSnapshot);
+    };
+
+    const align = (snapshot: ListScrollSnapshot) => {
+      if (!ownsScroll() || !listRef.current?.isConnected) return;
+      const anchor = snapshot.anchorId
+        ? items().find((item) => item.dataset.listItemId === snapshot.anchorId)
+        : undefined;
+      const target = getListScrollTarget(snapshot, {
+        scrollTop: rootEl.scrollTop,
+        viewportTop: viewportTop(),
+        scrollHeight: rootEl.scrollHeight,
+        viewportHeight: rootEl.clientHeight,
+        anchorTop: anchor?.getBoundingClientRect().top,
+      });
+      if (Math.abs(rootEl.scrollTop - target) > 1) scrollInstantly(rootEl, target);
+    };
+
+    const stopRestoring = () => {
+      restoreTarget = undefined;
+      resizeObserver?.disconnect();
+      resizeObserver = undefined;
+      clearTimeout(timeoutId);
+      cancelAnimationFrame(animationFrame);
+    };
+
+    const startRestoring = (snapshot: ListScrollSnapshot) => {
+      stopRestoring();
+      restoreTarget = snapshot;
+      align(snapshot);
+      const retry = () => {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = requestAnimationFrame(() => {
+          if (restoreTarget) align(restoreTarget);
+        });
+      };
+      if (typeof ResizeObserver !== 'undefined' && listRef.current) {
+        resizeObserver = new ResizeObserver(retry);
+        resizeObserver.observe(listRef.current);
+        resizeObserver.observe(rootEl);
+      }
+      retry();
+      timeoutId = setTimeout(() => {
+        stopRestoring();
+        remember();
+      }, RESTORE_WINDOW_MS);
+    };
+
+    const onUserInput = () => {
+      interacted = true;
+      stopRestoring();
+      remember();
+    };
+    const inputEvents = ['wheel', 'touchstart', 'pointerdown'] as const;
+    for (const name of inputEvents) {
+      rootEl.addEventListener(name, onUserInput, { passive: true, capture: true });
+    }
+    document.addEventListener('keydown', onUserInput, true);
+    rootEl.addEventListener('scroll', remember, { passive: true });
+
+    // The old page can already be gone by cleanup. Save during scroll, never read its
+    // replacement's geometry from cleanup and overwrite this history entry.
+    controllerRef.current = {
+      refresh(isReady, count) {
+        if (!isReady || !listRef.current?.isConnected || !ownsScroll()) return;
+        if (!initialized) {
+          initialized = true;
+          if (navigationType === 'POP' && !sameEntryChanged && saved && !interacted) {
+            startRestoring(saved);
+          } else {
+            if (!interacted) scrollInstantly(rootEl, 0);
+            remember();
+          }
+        } else if (restoreTarget) {
+          align(restoreTarget);
+        } else if (count !== previousCount && lastSnapshot && rootEl.scrollTop > 0) {
+          // Insertions/removals above the viewport retain the current visible item.
+          align(lastSnapshot);
+          remember();
+        }
+        previousCount = count;
+      },
+    };
+
+    if (navigationType !== 'POP' || sameEntryChanged) scrollInstantly(rootEl, 0);
+
+    return () => {
+      stopRestoring();
+      for (const name of inputEvents) rootEl.removeEventListener(name, onUserInput, true);
+      document.removeEventListener('keydown', onUserInput, true);
+      rootEl.removeEventListener('scroll', remember);
+      if (ownsScroll()) {
+        scrollOwners.delete(rootEl);
+        controllerRef.current = null;
+      }
+    };
+  }, [entryKey, navigationType, rootEl, scopeKey, snapshotKey]);
+
+  useLayoutEffect(() => {
+    controllerRef.current?.refresh(ready, itemCount);
+  }, [itemCount, navigationType, ready, rootEl, scopeKey, snapshotKey]);
+
+  return listRef;
+}

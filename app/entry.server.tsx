@@ -7,6 +7,7 @@ import { renderToPipeableStream } from 'react-dom/server';
 import type { EntryContext, RouterContextProvider } from 'react-router';
 import { ServerRouter } from 'react-router';
 
+import { LIST_STREAM_TIMEOUT_MS } from './.server/lib/create-streamed-list';
 import { reportControllerError } from './.server/services/logs/error-log.service';
 
 export function handleError(
@@ -21,7 +22,7 @@ export function handleError(
   });
 }
 
-export const streamTimeout = 5_000;
+export const streamTimeout = LIST_STREAM_TIMEOUT_MS;
 
 export default function handleRequest(
   request: Request,
@@ -83,6 +84,8 @@ export default function handleRequest(
           );
         },
         onShellError(error: unknown) {
+          clearTimeout(timeoutId);
+          timeoutId = undefined;
           reject(error);
         },
         onError(error: unknown) {

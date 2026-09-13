@@ -1,0 +1,219 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { describe, it, type TestContext } from 'node:test';
+
+import type { SafePost } from '~/common/types/data.types';
+import type { SignedFile } from '~/lib/api/posts/types/post.types';
+import { resetListSession, setListSession } from '~/lib/lists/list-session';
+import type { InfiniteListData } from '~/lib/lists/types';
+import { createQueryClient } from '~/lib/query-client';
+
+import { fetchHomePostsPage, ListScopeChangedError } from './home-posts.api';
+import {
+  homePostsKey,
+  type HomePostsPage,
+  type HomePostsScope,
+} from './home-posts.types';
+import { homePostsOptions, refreshCachedPostFiles } from './home-posts-cache';
+
+type Data = InfiniteListData<SafePost, HomePostsPage['resources']>;
+const scope: HomePostsScope = { viewerId: 'viewer-a', language: 'ko', theme: 'dark' };
+const key = homePostsKey(scope);
+const file = (id: string, signature: string): SignedFile => ({
+  id,
+  mimeType: 'image/png',
+  publicUrl: null,
+  renderCache: {
+    original: { url: `https://media.example/${id}?signature=${signature}` },
+  },
+});
+function page(postId: string, nextCursor: string | null = null): HomePostsPage {
+  return {
+    // This cache-only fixture intentionally omits post fields the cache never reads.
+    items: [{ id: postId, title: postId } as SafePost],
+    nextCursor,
+    resources: {
+      filesById: {
+        image: file('image', 'expired'),
+        unchanged: file('unchanged', 'valid'),
+      },
+      linkPreviewsById: {},
+      codeHtmlsByPostId: {},
+      paywallsByPostId: {},
+      lockedPaywallsByPostId: {},
+    },
+    fetchedAt: 123,
+  };
+}
+function deferred<Value>() {
+  let resolve!: (value: Value) => void;
+  const promise = new Promise<Value>((yes) => {
+    resolve = yes;
+  });
+  return { promise, resolve };
+}
+function setup(t: TestContext) {
+  const client = createQueryClient();
+  setListSession(client, scope);
+  t.after(() => client.clear());
+  const original: Data = {
+    pages: [page('first', 'next'), page('second')],
+    pageParams: [null, 'next'],
+  };
+  client.setQueryData(key, original);
+  return { client, read: () => client.getQueryData<Data>(key)! };
+}
+
+describe('home post requests and signed file cache', () => {
+  it('shares concurrent refreshes and changes resources across matching pages only', async (t) => {
+    const { client, read } = setup(t);
+    const otherFilter = ['lists', 'posts', scope, { orderBy: 'popular' }];
+    const otherScope = homePostsKey({ ...scope, viewerId: 'viewer-b' });
+    client.setQueryData(otherFilter, { pages: [page('popular')], pageParams: [null] });
+    client.setQueryData(otherScope, { pages: [page('private')], pageParams: [null] });
+    const otherBefore = client.getQueryData(otherScope);
+    const before = read();
+    const response = deferred<Response>();
+    const fetch = t.mock.method(
+      globalThis,
+      'fetch',
+      async (..._args: Parameters<typeof globalThis.fetch>) => response.promise,
+    );
+    const first = refreshCachedPostFiles(client, scope, 'first');
+    const concurrent = refreshCachedPostFiles(client, scope, 'first');
+    assert.equal(fetch.mock.callCount(), 1);
+    const renewed = file('image', 'renewed');
+    response.resolve(Response.json({ scope, filesById: { image: renewed } }));
+    await Promise.all([first, concurrent]);
+    const after = read();
+    assert.equal(after.pageParams, before.pageParams);
+    assert.equal(after.pages.length, before.pages.length);
+    for (let index = 0; index < after.pages.length; index++) {
+      assert.equal(after.pages[index].items, before.pages[index].items);
+      assert.equal(after.pages[index].items[0], before.pages[index].items[0]);
+      assert.equal(after.pages[index].nextCursor, before.pages[index].nextCursor);
+      assert.equal(after.pages[index].fetchedAt, before.pages[index].fetchedAt);
+      assert.deepEqual(after.pages[index].resources.filesById.image, renewed);
+      assert.equal(
+        after.pages[index].resources.filesById.unchanged,
+        before.pages[index].resources.filesById.unchanged,
+      );
+      assert.equal(
+        after.pages[index].resources.codeHtmlsByPostId,
+        before.pages[index].resources.codeHtmlsByPostId,
+      );
+    }
+    assert.deepEqual(
+      client.getQueryData<Data>(otherFilter)!.pages[0].resources.filesById.image,
+      renewed,
+    );
+    assert.equal(client.getQueryData(otherScope), otherBefore);
+    await refreshCachedPostFiles(client, scope, 'first');
+    assert.equal(
+      fetch.mock.callCount(),
+      1,
+      'a fresh signature can be reused for 30 seconds',
+    );
+  });
+
+  it('does not recreate a removed list when a file refresh finishes', async (t) => {
+    const { client } = setup(t);
+    const response = deferred<Response>();
+    t.mock.method(
+      globalThis,
+      'fetch',
+      async (..._args: Parameters<typeof globalThis.fetch>) => response.promise,
+    );
+    const refreshing = refreshCachedPostFiles(client, scope, 'first');
+    client.removeQueries({ queryKey: key, exact: true });
+    response.resolve(
+      Response.json({ scope, filesById: { image: file('image', 'late') } }),
+    );
+    await refreshing;
+    assert.equal(client.getQueryData(key), undefined);
+  });
+
+  it('ignores a file response after a session reset, including a newly seeded same-key list', async (t) => {
+    const { client, read } = setup(t);
+    const response = deferred<Response>();
+    t.mock.method(
+      globalThis,
+      'fetch',
+      async (..._args: Parameters<typeof globalThis.fetch>) => response.promise,
+    );
+    const refreshing = refreshCachedPostFiles(client, scope, 'first');
+    const settled = refreshing.catch(() => undefined);
+    const removedFilesQuery = client.getQueryCache().find({
+      queryKey: ['lists', 'post-files', scope, 'first'],
+      exact: true,
+    });
+    // A late completion may schedule GC on the already removed Query instance.
+    t.after(() => removedFilesQuery?.destroy());
+    resetListSession(client, false);
+    setListSession(client, scope);
+    client.setQueryData<Data>(key, { pages: [page('new-session')], pageParams: [null] });
+    const fresh = read();
+    response.resolve(
+      Response.json({ scope, filesById: { image: file('image', 'old-session') } }),
+    );
+    await settled;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(read(), fresh);
+    assert.equal(read().pages[0].items[0].id, 'new-session');
+    assert.deepEqual(read().pages[0].resources.filesById.image, file('image', 'expired'));
+  });
+
+  it('rejects HTTP 409 and successful responses belonging to another scope', async (t) => {
+    const fetch = t.mock.method(
+      globalThis,
+      'fetch',
+      async () => new Response(null, { status: 409 }),
+    );
+    const signal = new AbortController().signal;
+    await assert.rejects(fetchHomePostsPage(scope, null, signal), ListScopeChangedError);
+    fetch.mock.mockImplementation(async () =>
+      Response.json({
+        scope: { ...scope, viewerId: 'another-viewer' },
+        page: page('private'),
+      }),
+    );
+    await assert.rejects(fetchHomePostsPage(scope, null, signal), ListScopeChangedError);
+  });
+
+  it('passes cursor and credentials while rejecting a page resolved after generation reset', async (t) => {
+    const { client } = setup(t);
+    const response = deferred<Response>();
+    const fetch = t.mock.method(
+      globalThis,
+      'fetch',
+      async (..._args: Parameters<typeof globalThis.fetch>) => response.promise,
+    );
+    const options = homePostsOptions(client, scope);
+    assert.equal(typeof options.queryFn, 'function');
+    if (typeof options.queryFn !== 'function') assert.fail('missing query function');
+    const request = Promise.resolve(
+      options.queryFn({
+        client,
+        queryKey: options.queryKey,
+        pageParam: 'cursor with spaces',
+        direction: 'forward',
+        signal: new AbortController().signal,
+        meta: undefined,
+      }),
+    );
+    const [url, init] = fetch.mock.calls[0].arguments;
+    assert.equal(
+      new URL(String(url), 'https://boutlet.example').searchParams.get('cursor'),
+      'cursor with spaces',
+    );
+    assert.equal(init?.credentials, 'include');
+    assert.equal(init?.cache, 'no-store');
+    assert.equal(
+      new Headers(init?.headers).get('X-Boutlet-List-Scope'),
+      JSON.stringify(scope),
+    );
+    resetListSession(client, false);
+    response.resolve(Response.json({ scope, page: page('late') }));
+    await assert.rejects(request, ListScopeChangedError);
+  });
+});
