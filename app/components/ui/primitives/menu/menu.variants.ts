@@ -15,7 +15,7 @@ export const menuVariants = tv({
       'motion-reduce:transition-none',
     ],
     popup: [
-      'relative max-w-(--available-width) min-w-48 p-1.5',
+      'relative max-w-(--available-width) min-w-48 p-1.5 outline-none',
       'max-h-(--available-height) scroll-py-1.5 overflow-y-auto overscroll-contain',
       'rounded-[0.8125rem] border border-border bg-surface-raised text-foreground',
       'origin-(--transform-origin) shadow-[0_16px_42px_-14px_rgb(15_23_42/0.28),0_4px_12px_-6px_rgb(15_23_42/0.16)]',

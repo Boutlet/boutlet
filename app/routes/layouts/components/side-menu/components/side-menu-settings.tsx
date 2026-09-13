@@ -1,5 +1,7 @@
+import type { ComponentType } from 'react';
+
 import { Currency, Language } from '~/common/config';
-import { SettingsIcon } from '~/components/icons';
+import { MoonIcon, SettingsIcon, SunIcon } from '~/components/icons';
 import {
   Menu,
   MenuGroup,
@@ -20,8 +22,8 @@ import { Theme, useTheme } from '~/hooks/use-theme';
 import SideMenuItem from './side-menu-item';
 
 const themeOptions = [
-  { value: Theme.light, label: '라이트' },
-  { value: Theme.dark, label: '다크' },
+  { value: Theme.light, label: '라이트', icon: SunIcon },
+  { value: Theme.dark, label: '다크', icon: MoonIcon },
 ];
 
 const languageLabels: Record<Language, string> = {
@@ -40,7 +42,11 @@ const currencyOptions = Object.values(Currency).map((value) => ({
 type SettingSubmenuProps<Value extends string> = {
   label: string;
   value: Value | null;
-  options: readonly { value: Value; label: string }[];
+  options: readonly {
+    value: Value;
+    label: string;
+    icon?: ComponentType<{ className?: string }>;
+  }[];
   onValueChange: (value: Value) => void;
   isLoading?: boolean;
 };
@@ -52,12 +58,16 @@ function SettingSubmenu<Value extends string>({
   onValueChange,
   isLoading = false,
 }: SettingSubmenuProps<Value>) {
+  const selectedOption = options.find((option) => option.value === value);
+  const SelectedIcon = selectedOption?.icon;
+
   return (
     <MenuSubmenu>
       <MenuSubmenuTrigger openOnHover>
         <span className="flex-1">{label}</span>
-        <span className="text-xs text-muted-foreground">
-          {options.find((option) => option.value === value)?.label}
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          {SelectedIcon && <SelectedIcon className="size-3.5!" />}
+          {selectedOption?.label}
         </span>
       </MenuSubmenuTrigger>
       <MenuPortal>
@@ -69,16 +79,19 @@ function SettingSubmenu<Value extends string>({
               value={value}
               onValueChange={onValueChange}
             >
-              {options.map((option) => (
-                <MenuRadioItem
-                  key={option.value}
-                  value={option.value}
-                  disabled={isLoading}
-                >
-                  <MenuRadioItemIndicator />
-                  {option.label}
-                </MenuRadioItem>
-              ))}
+              {options.map(
+                ({ value: optionValue, label: optionLabel, icon: OptionIcon }) => (
+                  <MenuRadioItem
+                    key={optionValue}
+                    value={optionValue}
+                    disabled={isLoading}
+                  >
+                    <MenuRadioItemIndicator />
+                    {OptionIcon && <OptionIcon className="size-4" />}
+                    {optionLabel}
+                  </MenuRadioItem>
+                ),
+              )}
             </MenuRadioGroup>
           </MenuPopup>
         </MenuPositioner>
@@ -93,11 +106,12 @@ export default function SideMenuSettings() {
   const [currency, setCurrency, isCurrencyLoading] = useCurrency();
 
   return (
-    <Menu>
+    <Menu highlightItemOnHover={false}>
       <MenuTrigger
         appearance="unstyled"
         render={<SideMenuItem icon={SettingsIcon} label="설정" />}
         className="data-popup-open:bg-muted/60 data-popup-open:text-foreground"
+        openOnHover
       />
       <MenuPortal>
         <MenuPositioner side="top" align="start" sideOffset={8}>
