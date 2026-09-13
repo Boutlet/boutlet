@@ -4,6 +4,7 @@ import Logo from '~/components/svg/logo.svg?react';
 import SideMenuItem from './components/side-menu-item';
 import SideMenuNavigation from './components/side-menu-navigation';
 import SideMenuProfile from './components/side-menu-profile';
+import SideMenuSettings from './components/side-menu-settings';
 
 export default function SideMenu() {
   return (
@@ -22,7 +23,10 @@ export default function SideMenu() {
       <SideMenuNavigation />
 
       <div className="mt-auto flex shrink-0 flex-col gap-3">
-        <SideMenuItem icon={NotificationIcon} label="알림" />
+        <div className="flex flex-col gap-1">
+          <SideMenuSettings />
+          <SideMenuItem icon={NotificationIcon} label="알림" />
+        </div>
         <SideMenuProfile />
       </div>
     </aside>
