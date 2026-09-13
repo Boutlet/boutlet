@@ -323,6 +323,7 @@ export type PublishPostInput = {
 
 /** postsListSchema querystring */
 export type PostsListArgs = {
+  excludeBlockedUsers?: boolean;
   authorId?: string;
   channelId?: string;
   channelSlug?: string;

@@ -24,6 +24,7 @@ export function StreamedInfiniteListBoundary<Item, Resources>({
   generation,
   fallback,
   errorElement,
+  staleElement = errorElement,
   children,
 }: {
   queryKey: QueryKey;
@@ -31,6 +32,7 @@ export function StreamedInfiniteListBoundary<Item, Resources>({
   generation?: number;
   fallback: ReactNode;
   errorElement: ReactNode;
+  staleElement?: ReactNode;
   children: ReactNode;
 }) {
   // Observe even when a cached list wins or this render is abandoned.
@@ -53,7 +55,7 @@ export function StreamedInfiniteListBoundary<Item, Resources>({
   // No cache is prefetched outside this boundary on the initial document.
   // If a caller adds SSR prefetching, its cache must also be sent for hydration.
   const cached = useSyncExternalStore(subscribe, snapshot, snapshot);
-  if (!isListGenerationCurrent(client, expectedGeneration)) return errorElement;
+  if (!isListGenerationCurrent(client, expectedGeneration)) return staleElement;
   if (cached) return children;
   if (!page) return errorElement;
 
@@ -65,7 +67,7 @@ export function StreamedInfiniteListBoundary<Item, Resources>({
             queryKey={queryKey}
             page={resolved}
             generation={expectedGeneration}
-            fallback={errorElement}
+            fallback={staleElement}
           >
             {children}
           </Seed>

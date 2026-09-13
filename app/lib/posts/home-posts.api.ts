@@ -1,10 +1,15 @@
-import { hashKey } from '@tanstack/react-query';
+import { postsList } from '~/lib/api/posts/posts-list.api';
+import { type FetchJsonResult, safeFetch } from '~/lib/fetch';
 
-import type {
-  HomePostsFilesResponse,
-  HomePostsPage,
-  HomePostsResponse,
-  HomePostsScope,
+import { isRecord, toHomePostsPage } from './home-posts.dto';
+import {
+  HOME_POSTS_QUERY,
+  HOME_POSTS_SCOPE_HEADER,
+  type HomePostsFilesResponse,
+  type HomePostsMeta,
+  type HomePostsPage,
+  type HomePostsScope,
+  isSameHomePostsScope,
 } from './home-posts.types';
 
 export class ListScopeChangedError extends Error {
@@ -14,25 +19,45 @@ export class ListScopeChangedError extends Error {
   }
 }
 
-async function request<T extends { scope: HomePostsScope }>(
-  url: string,
-  scope: HomePostsScope,
-  options: RequestInit,
-): Promise<T> {
-  const timeout = AbortSignal.timeout(12_000);
-  const response = await fetch(url, {
-    ...options,
-    signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+function requestOptions(scope: HomePostsScope, signal: AbortSignal): RequestInit {
+  return {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
     credentials: 'include',
     cache: 'no-store',
-    headers: { ...options.headers, 'X-Boutlet-List-Scope': JSON.stringify(scope) },
-  });
-  if (response.status === 409) throw new ListScopeChangedError();
-  if (!response.ok)
-    throw new Error(`목록 요청을 완료하지 못했습니다. (${response.status})`);
-  const result = (await response.json()) as T;
-  if (hashKey([result.scope]) !== hashKey([scope])) throw new ListScopeChangedError();
-  return result;
+    headers: { [HOME_POSTS_SCOPE_HEADER]: JSON.stringify(scope) },
+  };
+}
+
+function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope) {
+  if (response.ok === false) {
+    if (
+      response.status === 409 &&
+      isRecord(response.data) &&
+      response.data.code === 'LIST_SCOPE_CHANGED'
+    ) {
+      throw new ListScopeChangedError();
+    }
+    if (response.cause) throw response.cause;
+    throw new Error(`목록 요청을 완료하지 못했습니다. (${response.status ?? 'network'})`);
+  }
+  const result = response.data;
+  if (!isRecord(result) || !isRecord(result.meta) || !isRecord(result.meta.scope)) {
+    throw new TypeError('포스트 목록 응답 메타데이터가 올바르지 않습니다.');
+  }
+  const { meta } = result;
+  const actual = meta.scope as Record<string, unknown>;
+  if (
+    !(actual.viewerId === null || typeof actual.viewerId === 'string') ||
+    typeof actual.language !== 'string' ||
+    !['light', 'dark'].includes(String(actual.theme)) ||
+    typeof meta.fetchedAt !== 'number' ||
+    !Number.isFinite(meta.fetchedAt) ||
+    meta.fetchedAt < 0
+  )
+    throw new TypeError('포스트 목록 응답 메타데이터가 올바르지 않습니다.');
+  if (!isSameHomePostsScope(actual as HomePostsScope, scope))
+    throw new ListScopeChangedError();
+  return { result, meta: meta as HomePostsMeta };
 }
 
 export async function fetchHomePostsPage(
@@ -40,31 +65,35 @@ export async function fetchHomePostsPage(
   cursor: string | null,
   signal: AbortSignal,
 ): Promise<HomePostsPage> {
-  const search = new URLSearchParams();
-  if (cursor) search.set('cursor', cursor);
-  const { page } = await request<HomePostsResponse>(`/api/home/posts?${search}`, scope, {
-    signal,
-  });
-  if (
-    !page ||
-    !Array.isArray(page.items) ||
-    !page.resources ||
-    !Number.isFinite(page.fetchedAt)
-  ) {
-    throw new Error('포스트 목록 응답 형식이 올바르지 않습니다.');
-  }
-  return page;
+  signal.throwIfAborted();
+  const response = await postsList(
+    { ...HOME_POSTS_QUERY, ...(cursor && { cursor }) },
+    requestOptions(scope, signal),
+  );
+  signal.throwIfAborted();
+  const { result, meta } = readResponse(response, scope);
+  return toHomePostsPage(result, meta.fetchedAt);
 }
 
 export async function refreshHomePostFiles(
   scope: HomePostsScope,
   postId: string,
   signal: AbortSignal,
-) {
-  return request<HomePostsFilesResponse>('/api/home/posts/files', scope, {
+): Promise<HomePostsFilesResponse> {
+  signal.throwIfAborted();
+  const options = requestOptions(scope, signal);
+  const response = await safeFetch('/api/posts/files/refresh', {
+    ...options,
     method: 'POST',
-    signal,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { ...options.headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({ postIds: [postId] }),
   });
+  signal.throwIfAborted();
+  const { result, meta } = readResponse(response, scope);
+  if (!isRecord(result.filesById))
+    throw new TypeError('파일 응답 형식이 올바르지 않습니다.');
+  return {
+    scope: meta.scope,
+    filesById: result.filesById as HomePostsFilesResponse['filesById'],
+  };
 }

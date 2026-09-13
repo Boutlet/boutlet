@@ -45,6 +45,14 @@ function page(postId: string, nextCursor: string | null = null): HomePostsPage {
     fetchedAt: 123,
   };
 }
+function restPage(value: HomePostsPage, responseScope: HomePostsScope = scope) {
+  return {
+    items: value.items,
+    cursor: value.nextCursor,
+    ...value.resources,
+    meta: { scope: responseScope, fetchedAt: value.fetchedAt },
+  };
+}
 function deferred<Value>() {
   let resolve!: (value: Value) => void;
   const promise = new Promise<Value>((yes) => {
@@ -83,7 +91,9 @@ describe('home post requests and signed file cache', () => {
     const concurrent = refreshCachedPostFiles(client, scope, 'first');
     assert.equal(fetch.mock.callCount(), 1);
     const renewed = file('image', 'renewed');
-    response.resolve(Response.json({ scope, filesById: { image: renewed } }));
+    response.resolve(
+      Response.json({ meta: { scope, fetchedAt: 123 }, filesById: { image: renewed } }),
+    );
     await Promise.all([first, concurrent]);
     const after = read();
     assert.equal(after.pageParams, before.pageParams);
@@ -127,7 +137,10 @@ describe('home post requests and signed file cache', () => {
     const refreshing = refreshCachedPostFiles(client, scope, 'first');
     client.removeQueries({ queryKey: key, exact: true });
     response.resolve(
-      Response.json({ scope, filesById: { image: file('image', 'late') } }),
+      Response.json({
+        meta: { scope, fetchedAt: 123 },
+        filesById: { image: file('image', 'late') },
+      }),
     );
     await refreshing;
     assert.equal(client.getQueryData(key), undefined);
@@ -154,7 +167,10 @@ describe('home post requests and signed file cache', () => {
     client.setQueryData<Data>(key, { pages: [page('new-session')], pageParams: [null] });
     const fresh = read();
     response.resolve(
-      Response.json({ scope, filesById: { image: file('image', 'old-session') } }),
+      Response.json({
+        meta: { scope, fetchedAt: 123 },
+        filesById: { image: file('image', 'old-session') },
+      }),
     );
     await settled;
     await new Promise<void>((resolve) => setImmediate(resolve));
@@ -164,18 +180,13 @@ describe('home post requests and signed file cache', () => {
   });
 
   it('rejects HTTP 409 and successful responses belonging to another scope', async (t) => {
-    const fetch = t.mock.method(
-      globalThis,
-      'fetch',
-      async () => new Response(null, { status: 409 }),
+    const fetch = t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ code: 'LIST_SCOPE_CHANGED', scope }, { status: 409 }),
     );
     const signal = new AbortController().signal;
     await assert.rejects(fetchHomePostsPage(scope, null, signal), ListScopeChangedError);
     fetch.mock.mockImplementation(async () =>
-      Response.json({
-        scope: { ...scope, viewerId: 'another-viewer' },
-        page: page('private'),
-      }),
+      Response.json(restPage(page('private'), { ...scope, viewerId: 'another-viewer' })),
     );
     await assert.rejects(fetchHomePostsPage(scope, null, signal), ListScopeChangedError);
   });
@@ -206,6 +217,11 @@ describe('home post requests and signed file cache', () => {
       new URL(String(url), 'https://boutlet.example').searchParams.get('cursor'),
       'cursor with spaces',
     );
+    const urlParts = new URL(String(url), 'https://boutlet.example');
+    assert.equal(urlParts.pathname, '/api/posts');
+    assert.equal(urlParts.searchParams.get('limit'), '20');
+    assert.equal(urlParts.searchParams.get('orderBy'), 'desc');
+    assert.equal(urlParts.searchParams.get('excludeBlockedUsers'), 'true');
     assert.equal(init?.credentials, 'include');
     assert.equal(init?.cache, 'no-store');
     assert.equal(
@@ -213,7 +229,7 @@ describe('home post requests and signed file cache', () => {
       JSON.stringify(scope),
     );
     resetListSession(client, false);
-    response.resolve(Response.json({ scope, page: page('late') }));
+    response.resolve(Response.json(restPage(page('late'))));
     await assert.rejects(request, ListScopeChangedError);
   });
 });

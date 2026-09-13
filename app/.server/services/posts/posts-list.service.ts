@@ -21,6 +21,7 @@ import {
   buildAccessiblePostPaywallWhereInput,
   buildLockedPostPaywallWhereInput,
 } from './utils/build-accessible-post-paywall-filter';
+import { buildBlockedAuthorFilter } from './utils/build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from './utils/build-channel-post-access-filter';
 import {
   buildMergedCodeHtmlsByDocuments,
@@ -77,6 +78,7 @@ interface SearchPostsListArgs {
   bannedChannelSlugs?: string[];
   onlyArticleChannelSlugs?: string[];
   authorId?: string;
+  excludeBlockedUsers?: boolean; // 기본 true, 사용자 페이지에서는 false
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
   onlyPinned?: boolean;
@@ -99,6 +101,7 @@ export const searchPostsList = async ({
   bannedChannelSlugs,
   onlyArticleChannelSlugs,
   authorId,
+  excludeBlockedUsers = true,
   relatedAssets,
   onlyBookmarked,
   onlyPinned,
@@ -294,6 +297,7 @@ export const searchPostsList = async ({
         }
       : { not: null },
     AND: [
+      buildBlockedAuthorFilter(userId, excludeBlockedUsers),
       buildChannelPostAccessFilter({ userId, accessibleChannelIds }),
       ...(bannedChannelSlugs?.length
         ? [

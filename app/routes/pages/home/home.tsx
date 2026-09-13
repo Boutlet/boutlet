@@ -21,6 +21,7 @@ import type { loader as rootLoader } from '~/root';
 import type { Route } from './+types/home';
 import HomePostsList, {
   HomePostsError,
+  HomePostsInitialError,
   HomePostsSkeleton,
 } from './components/home-posts-list';
 
@@ -81,9 +82,10 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           page={loaderData.posts}
           generation={generation}
           fallback={<HomePostsSkeleton />}
-          errorElement={
+          staleElement={
             <HomePostsError retry={reload} loading={revalidator.state !== 'idle'} />
           }
+          errorElement={<HomePostsInitialError scope={scope} reload={reload} />}
         >
           <HomePostsList scope={scope} reload={reload} />
         </StreamedInfiniteListBoundary>

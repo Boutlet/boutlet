@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 
 import {
+  InfiniteQueryObserver,
   QueryClient,
   QueryClientProvider,
   useInfiniteQuery,
@@ -16,6 +17,12 @@ import { MemoryRouter } from 'react-router';
 import { createInfiniteListOptions } from '~/lib/lists/infinite-list';
 import { getListSession, resetListSession } from '~/lib/lists/list-session';
 import type { InfiniteListData, ListPage } from '~/lib/lists/types';
+import {
+  homePostsKey,
+  type HomePostsPage,
+  type HomePostsScope,
+} from '~/lib/posts/home-posts.types';
+import { homePostsOptions } from '~/lib/posts/home-posts-cache';
 
 import { StreamedInfiniteListBoundary } from './streamed-infinite-list-boundary';
 
@@ -89,6 +96,7 @@ function renderList(
   client: QueryClient,
   initialPage: Promise<Page>,
   generation?: number,
+  staleElement?: ReactNode,
 ) {
   let fetches = 0;
   const options = createInfiniteListOptions<Item, Record<string, never>>({
@@ -119,6 +127,7 @@ function renderList(
             generation={generation}
             fallback={<p>WAITING_FOR_LIST</p>}
             errorElement={<p>INITIAL_LIST_ERROR</p>}
+            staleElement={staleElement}
           >
             <Items />
           </StreamedInfiniteListBoundary>
@@ -323,6 +332,151 @@ describe('streamed infinite list server rendering', () => {
       assert.match(html, /STILL_CACHED_AFTER_REJECTION/);
       assert.doesNotMatch(html, /INITIAL_LIST_ERROR/);
       assert.equal(client.getQueryData(queryKey), existing);
+    },
+  );
+
+  it(
+    'uses the stale-session fallback before a cache hit from another generation',
+    { timeout: 3000 },
+    async (t) => {
+      const client = new QueryClient();
+      const oldGeneration = getListSession(client).generation;
+      resetListSession(client, false);
+      const current = { pages: [page('CURRENT_GENERATION_ITEM')], pageParams: [null] };
+      client.setQueryData(queryKey, current);
+      const result = renderList(
+        client,
+        deferred<Page>().promise,
+        oldGeneration,
+        <p>RELOAD_SESSION</p>,
+      );
+      t.after(() => {
+        result.abort();
+        client.clear();
+      });
+      const html = await result.complete;
+      assert.match(html, /RELOAD_SESSION/);
+      assert.doesNotMatch(html, /INITIAL_LIST_ERROR|CURRENT_GENERATION_ITEM/);
+      assert.equal(client.getQueryData(queryKey), current);
+      assert.equal(result.fetches(), 0);
+    },
+  );
+
+  it(
+    'uses the distinct stale-session fallback when a late Seed meets a newer cached generation',
+    { timeout: 3000 },
+    async (t) => {
+      const client = new QueryClient();
+      const initial = deferred<Page>();
+      const result = renderList(
+        client,
+        initial.promise,
+        getListSession(client).generation,
+        <p>RELOAD_SESSION</p>,
+      );
+      t.after(() => {
+        result.abort();
+        client.clear();
+      });
+      await result.shell;
+      resetListSession(client, false);
+      const current = { pages: [page('CURRENT_GENERATION_ITEM')], pageParams: [null] };
+      client.setQueryData(queryKey, current);
+      initial.resolve(page('STALE_STREAM_ITEM'));
+      const html = await result.complete;
+      assert.match(html, /RELOAD_SESSION/);
+      assert.doesNotMatch(
+        html,
+        /INITIAL_LIST_ERROR|STALE_STREAM_ITEM|CURRENT_GENERATION_ITEM/,
+      );
+      assert.equal(client.getQueryData(queryKey), current);
+      assert.equal(result.fetches(), 0);
+    },
+  );
+
+  it(
+    'recovers a rejected initial Promise through an idle observer REST retry and the shared cache',
+    { timeout: 3000 },
+    async (t) => {
+      const client = new QueryClient();
+      const scope: HomePostsScope = { viewerId: null, language: 'ko', theme: 'dark' };
+      const key = homePostsKey(scope);
+      const initial = deferred<HomePostsPage>();
+      const options = homePostsOptions(client, scope);
+      const fetch = t.mock.method(
+        globalThis,
+        'fetch',
+        async (input: string | URL | Request) => {
+          const url = new URL(String(input), 'https://boutlet.example');
+          assert.equal(url.pathname, '/api/posts');
+          assert.equal(url.searchParams.get('cursor'), null);
+          return Response.json({
+            items: [{ id: 'REST_RECOVERED_ITEM' }],
+            cursor: null,
+            filesById: {},
+            meta: { scope, fetchedAt: 123 },
+          });
+        },
+      );
+      function Items() {
+        const query = useInfiniteQuery(options);
+        return (
+          <p>
+            {query.data?.pages
+              .flatMap((part) => part.items.map((item) => item.id))
+              .join(',')}
+          </p>
+        );
+      }
+      const renderHome = () =>
+        stream(
+          <MemoryRouter>
+            <QueryClientProvider client={client}>
+              <StreamedInfiniteListBoundary
+                queryKey={key}
+                page={initial.promise}
+                fallback={<p>WAITING_FOR_LIST</p>}
+                errorElement={<p>REST_RETRY_AVAILABLE</p>}
+              >
+                <Items />
+              </StreamedInfiniteListBoundary>
+            </QueryClientProvider>
+          </MemoryRouter>,
+        );
+      const failed = renderHome();
+      t.after(() => {
+        failed.abort();
+        client.clear();
+      });
+      await failed.shell;
+      initial.reject(new Error('initial stream failed'));
+      assert.match(await failed.complete, /REST_RETRY_AVAILABLE/);
+      assert.equal(client.getQueryData(key), undefined);
+      assert.equal(fetch.mock.callCount(), 0);
+
+      // HomePostsInitialError uses the same disabled observer options. Mounting it
+      // must not fetch automatically; the explicit user retry fills InfiniteData.
+      const observer = new InfiniteQueryObserver(client, { ...options, enabled: false });
+      const unsubscribe = observer.subscribe(() => undefined);
+      t.after(unsubscribe);
+      assert.equal(fetch.mock.callCount(), 0);
+      const retry = observer.refetch();
+      assert.equal(observer.getCurrentResult().isFetching, true);
+      const recovered = await retry;
+      assert.equal(recovered.isSuccess, true);
+      assert.deepEqual(recovered.data?.pageParams, [null]);
+      assert.equal(recovered.data?.pages[0].items[0].id, 'REST_RECOVERED_ITEM');
+      assert.equal(recovered.data?.pages[0].fetchedAt, 123);
+      assert.equal(client.getQueryData(key), recovered.data);
+
+      // The original loader Promise is still rejected. Cached data must take
+      // precedence when React renders the boundary again after Query notification.
+      const rendered = renderHome();
+      t.after(rendered.abort);
+      const html = await rendered.complete;
+      assert.match(html, /REST_RECOVERED_ITEM/);
+      assert.doesNotMatch(html, /REST_RETRY_AVAILABLE|WAITING_FOR_LIST/);
+      assert.equal(fetch.mock.callCount(), 1);
     },
   );
 });

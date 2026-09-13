@@ -57,6 +57,30 @@ export function HomePostsError({
   );
 }
 
+/** Mount an idle observer only after the initial stream fails. Retry uses Fastify. */
+export function HomePostsInitialError({
+  scope,
+  reload,
+}: {
+  scope: HomePostsScope;
+  reload: () => void;
+}) {
+  const client = useQueryClient();
+  const query = useInfiniteQuery({ ...homePostsOptions(client, scope), enabled: false });
+  return (
+    <HomePostsError
+      retry={
+        query.error instanceof ListScopeChangedError
+          ? reload
+          : () => {
+              void query.refetch();
+            }
+      }
+      loading={query.isFetching}
+    />
+  );
+}
+
 function PostItem({
   post,
   resources,
@@ -91,7 +115,9 @@ function PostItem({
           )}
         </div>
       </div>
-      {post.title && <h2 className="text-lg font-semibold break-words">{post.title}</h2>}
+      {post.title && (
+        <h2 className="text-lg font-semibold wrap-break-word">{post.title}</h2>
+      )}
       {document?.version === 1 && Array.isArray(document.blocks) ? (
         <PostDocumentRenderer
           document={document}
@@ -162,7 +188,16 @@ export default function HomePostsList({
   if (query.error instanceof ListScopeChangedError)
     return <HomePostsError retry={reload} />;
   if (!query.data)
-    return query.isError ? <HomePostsError retry={reload} /> : <HomePostsSkeleton />;
+    return query.isError ? (
+      <HomePostsError
+        retry={() => {
+          void query.refetch();
+        }}
+        loading={query.isFetching}
+      />
+    ) : (
+      <HomePostsSkeleton />
+    );
 
   return (
     <div ref={listRef} className="flex flex-col gap-4" aria-label="홈 포스트 목록">
