@@ -2,7 +2,7 @@ import { useRouteLoaderData } from 'react-router';
 
 import { Currency } from '~/common/config';
 import type { loader } from '~/root';
-import type { action } from '~/routes/apis/language';
+import type { action } from '~/routes/apis/currency';
 
 import useEasyFetcher from './use-easy-fetcher';
 
