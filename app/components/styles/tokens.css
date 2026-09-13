@@ -12,6 +12,7 @@
   --bui-fg-inverse: oklch(0.985 0 0);
 
   /* Boutlet UI: global boundaries and focus */
+  --bui-border-subtle: oklch(0.94 0.005 263);
   --bui-border: oklch(0.875 0.01 286);
   --bui-border-strong: oklch(0.78 0.014 263);
   --bui-focus: oklch(0.7 0.12 193 / 45%);
@@ -87,6 +88,7 @@
   --bui-fg-subtle: oklch(0.5 0.018 263);
   --bui-fg-inverse: oklch(0.18 0.018 263);
 
+  --bui-border-subtle: oklch(0.25 0.014 263);
   --bui-border: oklch(0.31 0.01 263);
   --bui-border-strong: oklch(0.42 0.018 263);
   --bui-focus: oklch(0.78 0.12 191 / 42%);
@@ -157,6 +159,7 @@
   --color-subtle-foreground: var(--bui-fg-subtle);
   --color-inverse-foreground: var(--bui-fg-inverse);
 
+  --color-border-subtle: var(--bui-border-subtle);
   --color-border: var(--bui-border);
   --color-border-strong: var(--bui-border-strong);
   --color-focus: var(--bui-focus);
