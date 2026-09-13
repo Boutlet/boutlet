@@ -2,14 +2,10 @@ import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query
 import { useCallback, useMemo, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import {
   VirtualMasonry,
   type VirtualMasonryHandle,
 } from '~/components/data/virtual-masonry';
-import { PostDocumentRenderer } from '~/components/domain/post/renderer';
-import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
@@ -25,6 +21,7 @@ import { homePostsOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { HomeFeedLayout } from './home-feed-toolbar';
+import PostItem from './post-item';
 import { useHomeFeedView } from './use-home-feed-view';
 
 export function HomePostsSkeleton({ layout = 'masonry' }: { layout?: HomeFeedLayout }) {
@@ -106,84 +103,6 @@ export function HomePostsInitialError({
   );
 }
 
-function PostItem({
-  post,
-  resources,
-  refreshFiles,
-  expanded,
-  onExpandedChange,
-}: {
-  post: SafePost;
-  resources: HomePostsPage['resources'];
-  refreshFiles: () => Promise<void>;
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
-}) {
-  const author = post.author;
-  const avatarRenderCache = author?.currentAvatar?.renderCache as
-    | AvatarRenderCache
-    | null
-    | undefined;
-  const document = post.document?.structure as unknown as PostDocumentV1 | null;
-  return (
-    <article className="min-w-0 space-y-4 rounded-2xl border border-border-subtle p-5">
-      <div className="flex items-center gap-3">
-        <Avatar
-          size="sm"
-          src={
-            avatarRenderCache?.derivatives?.md?.url ||
-            avatarRenderCache?.original?.url ||
-            undefined
-          }
-          alt=""
-          fallback={
-            avatarRenderCache?.original?.blurhash ? (
-              <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-            ) : (
-              (author?.displayName?.slice(0, 1) ?? '?')
-            )
-          }
-          aria-hidden="true"
-        />
-        <div className="min-w-0 text-sm">
-          <p className="truncate font-medium">
-            {author?.displayName ?? '사용자'}
-            <span className="ml-2 font-normal text-muted-foreground">
-              {author?.handle ? `@${author.handle}` : ''}
-            </span>
-          </p>
-          {post.channel && (
-            <p className="truncate text-xs text-muted-foreground">{post.channel.name}</p>
-          )}
-        </div>
-      </div>
-      {post.title && (
-        <h2 className="text-lg font-semibold wrap-break-word">{post.title}</h2>
-      )}
-      {document?.version === 1 && Array.isArray(document.blocks) ? (
-        <PostDocumentRenderer
-          document={document}
-          presentation={{ variant: 'feed' }}
-          clamp={{ lines: 7, expanded, onExpandedChange }}
-          assets={{
-            filesById: resources.filesById,
-            codeHtmlsById: resources.codeHtmlsByPostId[post.id],
-          }}
-          media={{ onRefreshFile: refreshFiles }}
-          paywall={{
-            byKey: resources.paywallsByPostId[post.id],
-            lockedByKey: resources.lockedPaywallsByPostId[post.id],
-          }}
-        />
-      ) : (
-        post.previewText && (
-          <p className="line-clamp-5 text-sm leading-relaxed">{post.previewText}</p>
-        )
-      )}
-    </article>
-  );
-}
-
 export default function HomePostsList({
   scope,
   reload,
@@ -240,6 +159,7 @@ export default function HomePostsList({
       return (
         <PostItem
           post={post}
+          language={scope.language}
           resources={resources}
           refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
           expanded={expandedPosts.has(expansionKey)}
