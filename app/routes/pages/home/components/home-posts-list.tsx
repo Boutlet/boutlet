@@ -3,12 +3,13 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import {
   VirtualMasonry,
   type VirtualMasonryHandle,
 } from '~/components/data/virtual-masonry';
 import { PostDocumentRenderer } from '~/components/domain/post/renderer';
-import { Avatar } from '~/components/ui/primitives/avatar';
+import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
@@ -119,13 +120,29 @@ function PostItem({
   onExpandedChange: (expanded: boolean) => void;
 }) {
   const author = post.author;
+  const avatarRenderCache = author?.currentAvatar?.renderCache as
+    | AvatarRenderCache
+    | null
+    | undefined;
   const document = post.document?.structure as unknown as PostDocumentV1 | null;
   return (
     <article className="min-w-0 space-y-4 rounded-2xl border border-border-subtle p-5">
       <div className="flex items-center gap-3">
         <Avatar
           size="sm"
-          fallback={author?.displayName?.slice(0, 1) ?? '?'}
+          src={
+            avatarRenderCache?.derivatives?.md?.url ||
+            avatarRenderCache?.original?.url ||
+            undefined
+          }
+          alt=""
+          fallback={
+            avatarRenderCache?.original?.blurhash ? (
+              <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+            ) : (
+              (author?.displayName?.slice(0, 1) ?? '?')
+            )
+          }
           aria-hidden="true"
         />
         <div className="min-w-0 text-sm">
