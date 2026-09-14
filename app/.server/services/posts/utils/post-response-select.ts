@@ -44,6 +44,7 @@ export const publicPostScalarSelect = {
   repostCount: true,
   commentCount: true,
   viewCount: true,
+  readCount: true,
   publishedAt: true,
   createdAt: true,
   updatedAt: true,

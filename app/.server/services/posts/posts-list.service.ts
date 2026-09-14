@@ -367,7 +367,6 @@ export const searchPostsList = async ({
 
   const postSelect = {
     ...publicPostScalarSelect,
-    readCount: true,
     author: {
       select: {
         id: true,
