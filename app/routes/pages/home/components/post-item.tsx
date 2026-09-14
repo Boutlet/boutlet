@@ -6,6 +6,8 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { getTimeAgo } from '~/lib/date';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
 
+import PostItemActions from './post-item-actions';
+
 export default function PostItem({
   post,
   language,
@@ -99,6 +101,7 @@ export default function PostItem({
           <p className="line-clamp-5 text-sm leading-relaxed">{post.previewText}</p>
         )
       )}
+      <PostItemActions post={post} />
     </article>
   );
 }

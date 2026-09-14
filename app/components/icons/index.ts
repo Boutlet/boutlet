@@ -1,6 +1,7 @@
 export { ActivityIcon } from './activity-icon';
 export { BookmarkIcon } from './bookmark-icon';
 export { ChannelIcon } from './channel-icon';
+export { CommentIcon } from './comment-icon';
 export { ExploreIcon } from './explore-icon';
 export { HomeIcon } from './home-icon';
 export { Icon, type IconProps } from './icon';
@@ -9,5 +10,7 @@ export { ListIcon } from './list-icon';
 export { MasonryIcon } from './masonry-icon';
 export { MoonIcon } from './moon-icon';
 export { NotificationIcon } from './notification-icon';
+export { ReactionIcon } from './reaction-icon';
 export { SettingsIcon } from './settings-icon';
 export { SunIcon } from './sun-icon';
+export { ViewIcon } from './view-icon';

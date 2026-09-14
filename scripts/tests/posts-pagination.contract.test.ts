@@ -97,6 +97,32 @@ describe('WebApp initial page → Fastify continuation contract', () => {
     }
   }
 
+  it('initial and subsequent pages expose readership counts without impression or ranking data', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 8, 13) });
+    const web = loadPostsService(webRoot, 'web');
+    const server = loadPostsService(serverRoot, 'server');
+    const expectedCounts = new Map<string, number>();
+    for (const source of [web, server]) {
+      for (const [index, post] of source.rows.entries()) {
+        post.readCount = 2_400 + index;
+        post.viewCount = 99_000 + index;
+        post.hotScore = 12.5;
+        expectedCounts.set(post.id, post.readCount);
+      }
+    }
+
+    const args = { orderBy: 'desc', limit: 20 };
+    const initial = await web.search(args);
+    assert.ok(initial.cursor);
+    const next = await server.search({ ...args, cursor: initial.cursor });
+    assert.ok(next.items.length > 0);
+    for (const post of [...initial.items, ...next.items]) {
+      assert.equal(post.readCount, expectedCounts.get(post.id));
+      assert.ok(!('viewCount' in post), 'Impression counts remain internal');
+      assert.ok(!('hotScore' in post), 'Ranking scores remain internal');
+    }
+  });
+
   it('a deleted boundary row and a newly inserted head row do not disturb continuation', async (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 8, 13) });
     const web = loadPostsService(webRoot, 'web');
