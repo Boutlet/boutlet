@@ -18,6 +18,7 @@ import {
   type HomePostsScope,
 } from '~/lib/posts/home-posts.types';
 import { homePostsOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
+import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { HomeFeedLayout } from './home-feed-toolbar';
@@ -115,6 +116,7 @@ export default function HomePostsList({
   const client = useQueryClient();
   const query = useInfiniteQuery(homePostsOptions(client, scope));
   const scrollElement = useRootScrollStore((state) => state.rootEl);
+  const { viewStore, registerExposure } = usePostViews(scrollElement);
   const virtualizerRef = useRef<VirtualMasonryHandle>(null);
   const expandedPosts = useHomeFeedView((state) => state.expandedPosts);
   const setPostExpanded = useHomeFeedView((state) => state.setPostExpanded);
@@ -159,6 +161,8 @@ export default function HomePostsList({
       return (
         <PostItem
           post={post}
+          viewStore={viewStore}
+          registerExposure={registerExposure}
           language={scope.language}
           resources={resources}
           refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
@@ -167,7 +171,15 @@ export default function HomePostsList({
         />
       );
     },
-    [client, scope, resources, expandedPosts, setPostExpanded],
+    [
+      client,
+      scope,
+      resources,
+      expandedPosts,
+      setPostExpanded,
+      viewStore,
+      registerExposure,
+    ],
   );
   // Authentication mismatches must not leave protected cached content on screen.
   if (query.error instanceof ListScopeChangedError)

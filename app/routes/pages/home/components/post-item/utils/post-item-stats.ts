@@ -1,5 +1,10 @@
 import type { ReactionKind } from '@prisma/client';
 
+export {
+  formatCount as formatPostCount,
+  normalizeCount as normalizePostCount,
+} from '~/lib/numbers/format-count';
+
 const MAX_TOP_REACTIONS = 2;
 
 const REACTION_META = {
@@ -17,19 +22,6 @@ const REACTION_META = {
 } as const satisfies Record<ReactionKind, { emoji: string; label: string }>;
 
 const REACTION_ORDER = Object.keys(REACTION_META) as ReactionKind[];
-const compactCount = new Intl.NumberFormat('en', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
-
-export function normalizePostCount(count: number | null | undefined) {
-  return Number.isFinite(count) && count! > 0 ? Math.floor(count!) : 0;
-}
-
-export function formatPostCount(count: number | null | undefined) {
-  return compactCount.format(normalizePostCount(count)).toLowerCase();
-}
-
 /** Count all supplied reactions; use a fixed tie order, independent of API row order. */
 export function getTopPostReactions(
   reactions: readonly { kind: ReactionKind }[] | null | undefined,

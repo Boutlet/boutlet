@@ -43,6 +43,7 @@ export const publicPostScalarSelect = {
   bookmarkCount: true,
   repostCount: true,
   commentCount: true,
+  viewCount: true,
   publishedAt: true,
   createdAt: true,
   updatedAt: true,

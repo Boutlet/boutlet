@@ -1,5 +1,7 @@
 import { isServer, type QueryClient } from '@tanstack/react-query';
 
+import { resetPostViews } from '~/lib/posts/views/post-view-store';
+
 export type ListSession = {
   viewerId: string | null;
   language: string;
@@ -17,6 +19,7 @@ export const LIST_SESSION_CHANNEL = 'boutlet:list-session';
 /** Call after authentication changes, before navigating to a cached list. */
 export function resetListSession(client: QueryClient, broadcast = true) {
   const previous = getListSession(client);
+  resetPostViews(client);
   states.set(client, { session: undefined, generation: previous.generation + 1 });
   void client.cancelQueries({ queryKey: ['lists'] });
   client.removeQueries({ queryKey: ['lists'] });

@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from 'react';
+
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -5,8 +7,10 @@ import { PostDocumentRenderer } from '~/components/domain/post/renderer';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { getTimeAgo } from '~/lib/date';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
+import type { PostViewStore } from '~/lib/posts/views/post-view-store';
+import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
-import PostItemActions from './components/post-item-actions';
+import PostItemViewActions from './components/post-item-view-actions';
 
 export default function PostItem({
   post,
@@ -15,14 +19,26 @@ export default function PostItem({
   refreshFiles,
   expanded,
   onExpandedChange,
+  viewStore,
+  registerExposure,
 }: {
   post: SafePost;
+  viewStore?: PostViewStore;
+  registerExposure?: RegisterPostExposure;
   language: string;
   resources: HomePostsPage['resources'];
   refreshFiles: () => Promise<void>;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
 }) {
+  const articleRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const article = articleRef.current;
+    if (!article || !viewStore || !registerExposure) return;
+    return registerExposure(article, () => {
+      viewStore.expose(post.id, post.viewCount);
+    });
+  }, [post.id, post.viewCount, viewStore, registerExposure]);
   const author = post.author;
   const avatarRenderCache = author?.currentAvatar?.renderCache as
     | AvatarRenderCache
@@ -30,7 +46,10 @@ export default function PostItem({
     | undefined;
   const document = post.document?.structure as unknown as PostDocumentV1 | null;
   return (
-    <article className="min-w-0 space-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-5">
+    <article
+      ref={articleRef}
+      className="min-w-0 space-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-5"
+    >
       <div className="flex items-center gap-3">
         <Avatar
           size="sm"
@@ -78,9 +97,9 @@ export default function PostItem({
           )}
         </div>
       </div>
-      {post.title && (
+      {/* {post.title && (
         <h2 className="text-lg font-semibold wrap-break-word">{post.title}</h2>
-      )}
+      )} */}
       {document?.version === 1 && Array.isArray(document.blocks) ? (
         <PostDocumentRenderer
           document={document}
@@ -101,7 +120,7 @@ export default function PostItem({
           <p className="line-clamp-5 text-sm leading-relaxed">{post.previewText}</p>
         )
       )}
-      <PostItemActions post={post} />
+      <PostItemViewActions post={post} language={language} store={viewStore} />
     </article>
   );
 }

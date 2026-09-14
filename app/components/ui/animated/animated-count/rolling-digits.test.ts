@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { formatCount } from '~/lib/numbers/format-count';
+
 import { getRollingCountParts } from './rolling-digits';
 
 describe('rolling count digit planning', () => {
@@ -127,4 +129,25 @@ describe('rolling count digit planning', () => {
       );
     }
   });
+});
+
+it('animates only a changed displayed digit in localized compact counts', () => {
+  for (const language of ['en', 'ko']) {
+    const before = formatCount(41_000, language);
+    const unchanged = formatCount(41_001, language);
+    assert.equal(before, unchanged);
+    assert.ok(getRollingCountParts(before, unchanged, 1).every((part) => !part.digits));
+  }
+  assert.deepEqual(getRollingCountParts('4.1만', '4.2만', 1), [
+    { text: '4' },
+    { text: '.' },
+    { text: '2', digits: ['1', '2'] },
+    { text: '만' },
+  ]);
+  assert.deepEqual(getRollingCountParts('4.2만', '4.1만', -1), [
+    { text: '4' },
+    { text: '.' },
+    { text: '1', digits: ['2', '1'] },
+    { text: '만' },
+  ]);
 });
