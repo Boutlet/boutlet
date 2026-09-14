@@ -3,14 +3,14 @@ import type { ReactionKind } from '@prisma/client';
 const MAX_TOP_REACTIONS = 2;
 
 const REACTION_META = {
-  LIKE: { emoji: '👍', label: '좋아요' },
-  LOVE: { emoji: '❤️', label: '사랑해요' },
+  LIKE: { emoji: '👍', label: '마음에 들어요' },
+  LOVE: { emoji: '❤️', label: '좋아요' },
   LAUGH: { emoji: '😂', label: '웃겨요' },
   WOW: { emoji: '😮', label: '놀라워요' },
   SAD: { emoji: '😢', label: '슬퍼요' },
   PARTY: { emoji: '🥳', label: '축하해요' },
   ANGRY: { emoji: '😡', label: '화나요' },
-  FIRE: { emoji: '🔥', label: '뜨거워요' },
+  FIRE: { emoji: '🔥', label: '핫해요' },
   EYES: { emoji: '👀', label: '관심 있어요' },
   CHECKED: { emoji: '☑️', label: '확인했어요' },
   ROCKET: { emoji: '🚀', label: '응원해요' },

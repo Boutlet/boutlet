@@ -1,5 +1,6 @@
 import type { SafePost } from '~/common/types/data.types';
 import { BookmarkIcon, CommentIcon, ReactionIcon, ViewIcon } from '~/components/icons';
+import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button } from '~/components/ui/primitives/button';
 
 import {
@@ -51,7 +52,12 @@ export default function PostItemActions({ post }: PostItemActionsProps) {
             title={commentLabel}
           >
             <CommentIcon />
-            {commentCount > 0 && <span>{formatPostCount(commentCount)}</span>}
+            <AnimatedCount
+              value={commentCount}
+              formatValue={formatPostCount}
+              hideZero
+              aria-hidden="true"
+            />
           </Button>
           <Button
             type="button"
@@ -82,7 +88,12 @@ export default function PostItemActions({ post }: PostItemActionsProps) {
             ) : (
               <ReactionIcon />
             )}
-            {reactionCount > 0 && <span>{formatPostCount(reactionCount)}</span>}
+            <AnimatedCount
+              value={reactionCount}
+              formatValue={formatPostCount}
+              hideZero
+              aria-hidden="true"
+            />
           </Button>
           <Button
             type="button"
@@ -94,7 +105,11 @@ export default function PostItemActions({ post }: PostItemActionsProps) {
             title={readLabel}
           >
             <ViewIcon />
-            <span>{formatPostCount(readCount)}</span>
+            <AnimatedCount
+              value={readCount}
+              formatValue={formatPostCount}
+              aria-hidden="true"
+            />
           </Button>
         </div>
         <Button
@@ -107,7 +122,12 @@ export default function PostItemActions({ post }: PostItemActionsProps) {
           title={bookmarkLabel}
         >
           <BookmarkIcon />
-          {bookmarkCount > 0 && <span>{formatPostCount(bookmarkCount)}</span>}
+          <AnimatedCount
+            value={bookmarkCount}
+            formatValue={formatPostCount}
+            hideZero
+            aria-hidden="true"
+          />
         </Button>
       </div>
     </div>
