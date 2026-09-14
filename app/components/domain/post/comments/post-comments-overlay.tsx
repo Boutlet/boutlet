@@ -201,6 +201,7 @@ function OverlayContent({
   return (
     <Shell
       open={open}
+      expanded={expanded}
       onOpenChange={onOpenChange}
       finalFocus={finalFocus}
       titleRef={titleRef}

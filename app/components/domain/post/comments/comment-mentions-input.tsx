@@ -84,15 +84,30 @@ export function CommentMentionsInput({
     },
     [searchUsers],
   );
-  useLayoutEffect(() => {
+  const resizeToContent = useCallback(() => {
     const input = inputRef.current;
-    if (!input || !container.current) return;
-    container.current.style.setProperty('--comment-input-height', '36px');
-    container.current.style.setProperty(
+    const wrapper = container.current;
+    if (!input || !wrapper) return;
+    // Reset before measuring so deleting text can shrink the composer too.
+    wrapper.style.setProperty('--comment-input-height', '32px');
+    wrapper.style.setProperty(
       '--comment-input-height',
-      `${Math.min(144, Math.max(36, input.scrollHeight))}px`,
+      `${Math.min(128, Math.max(32, input.scrollHeight))}px`,
     );
-  }, [value, inputRef]);
+  }, [inputRef]);
+  useLayoutEffect(resizeToContent, [value, resizeToContent]);
+  useLayoutEffect(() => {
+    const wrapper = container.current;
+    if (!wrapper) return;
+    let width = wrapper.getBoundingClientRect().width;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry || entry.contentRect.width === width) return;
+      width = entry.contentRect.width;
+      resizeToContent();
+    });
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, [resizeToContent]);
   const handleKeyDown = (
     event: KeyboardEvent<HTMLTextAreaElement> | KeyboardEvent<HTMLInputElement>,
   ) => {
@@ -133,27 +148,29 @@ export function CommentMentionsInput({
         }}
         onKeyDown={handleKeyDown}
         disabled={disabled}
-        placeholder="댓글을 남겨보세요. @로 사용자를 언급할 수 있어요."
+        placeholder="댓글을 남겨보세요."
+        rows={1}
         aria-label="댓글 내용"
         a11ySuggestionsListLabel="멘션할 사용자 선택"
         allowSuggestionsAboveCursor
         forceSuggestionsAboveCursor
         style={{
           control: {
-            height: 'var(--comment-input-height, 36px)',
-            minHeight: 36,
+            height: 'var(--comment-input-height, 32px)',
+            minHeight: 32,
             fontSize: 16,
             lineHeight: '24px',
           },
           input: {
             height: '100%',
-            padding: 0,
+            boxSizing: 'border-box',
+            padding: '4px 0',
             margin: 0,
             border: 0,
             outline: 0,
             resize: 'none',
             backgroundColor: 'transparent',
-            color: 'transparent',
+            color: 'var(--bui-fg)',
             caretColor: 'var(--bui-fg)',
             fontFamily: 'inherit',
             fontSize: 16,
@@ -163,9 +180,10 @@ export function CommentMentionsInput({
           },
           highlighter: {
             height: '100%',
-            padding: 0,
+            boxSizing: 'border-box',
+            padding: '4px 0',
             border: 0,
-            color: 'var(--bui-fg)',
+            color: 'transparent',
             fontFamily: 'inherit',
             fontSize: 16,
             lineHeight: '24px',
@@ -194,7 +212,14 @@ export function CommentMentionsInput({
           displayTransform={(id) => `@${id}`}
           data={search}
           appendSpaceOnAdd
-          style={{ color: 'var(--bui-brand-text)' }}
+          // react-mentions hides ordinary highlighter text; the textarea renders
+          // glyphs while this layer only marks mentions behind them.
+          style={{
+            color: 'transparent',
+            backgroundColor: 'var(--bui-brand-soft)',
+            borderRadius: 3,
+            fontWeight: 'inherit',
+          }}
           renderSuggestion={(suggestion, _search, _display, _index, focused) => {
             const author = authors.current.get(String(suggestion.id)) ?? null;
             return (

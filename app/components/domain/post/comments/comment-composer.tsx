@@ -72,12 +72,17 @@ export function CommentComposer({
         void submit();
       }}
       className={cn(
-        'relative rounded-xl border border-border-subtle bg-surface-raised p-3',
+        'relative rounded-xl border border-border bg-surface-raised p-2',
+        'shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_1px_2px_rgb(15_23_42/0.08)]',
+        'transition-[color,background-color,border-color,box-shadow] duration-150 ease-out',
+        'hover:not-focus-within:border-border-strong',
+        'focus-within:border-brand-border focus-within:ring-[3px] focus-within:ring-brand-ring',
+        'motion-reduce:transition-none',
         className,
       )}
     >
       {mode.type !== 'create' && (
-        <div className="mb-3 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
+        <div className="mb-2 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
           <p className="truncate text-xs text-muted-foreground">
             {mode.type === 'edit'
               ? '댓글 수정 중'
@@ -95,8 +100,8 @@ export function CommentComposer({
           </Button>
         </div>
       )}
-      <div className="flex items-start gap-2.5">
-        <CommentAvatar author={viewer} small />
+      <div className="flex items-end gap-2.5">
+        <CommentAvatar author={viewer} />
         {viewer ? (
           <CommentMentionsInput
             value={draft}
@@ -113,33 +118,35 @@ export function CommentComposer({
           <Button
             appearance="ghost"
             tone="neutral"
-            className="h-auto min-h-9 w-full justify-start px-0 text-left text-sm font-normal whitespace-normal"
+            className="h-auto min-h-8 min-w-0 flex-1 justify-start px-0 text-left text-sm font-normal whitespace-normal"
             onClick={requireLogin}
           >
             로그인하고 댓글을 남겨보세요.
           </Button>
         )}
-      </div>
-      <div className="mt-2 flex items-center justify-end gap-3">
-        <span
-          className={cn(
-            'text-[11px] text-muted-foreground tabular-nums',
-            length > COMMENT_MAX_LENGTH && 'text-danger-text',
-          )}
-          aria-label={`${length}자, 최대 ${COMMENT_MAX_LENGTH}자`}
-        >
-          {length}/{COMMENT_MAX_LENGTH}
-        </span>
-        <Button
-          type="submit"
-          size="sm"
-          iconOnly
-          disabled={disabled}
-          loading={submitting}
-          aria-label={mode.type === 'edit' ? '댓글 수정 저장' : '댓글 보내기'}
-        >
-          <ArrowUp />
-        </Button>
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          <span
+            className={cn(
+              length < COMMENT_MAX_LENGTH - 80
+                ? 'sr-only'
+                : 'text-[10px] leading-3 text-muted-foreground tabular-nums',
+              length > COMMENT_MAX_LENGTH && 'text-danger-text',
+            )}
+            aria-label={`${length}자, 최대 ${COMMENT_MAX_LENGTH}자`}
+          >
+            {length}/{COMMENT_MAX_LENGTH}
+          </span>
+          <Button
+            type="submit"
+            size="sm"
+            iconOnly
+            disabled={disabled}
+            loading={submitting}
+            aria-label={mode.type === 'edit' ? '댓글 수정 저장' : '댓글 보내기'}
+          >
+            <ArrowUp />
+          </Button>
+        </div>
       </div>
       {length > COMMENT_MAX_LENGTH && (
         <p role="status" className="mt-2 text-xs text-danger-text">

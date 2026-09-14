@@ -66,15 +66,6 @@ export default function PostItem({
       }
       className="min-w-0 space-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-5"
     >
-      {onOpenComments && (
-        <button
-          type="button"
-          className="sr-only focus:not-sr-only"
-          onClick={(event) => onOpenComments(event.currentTarget)}
-        >
-          포스트와 댓글 보기
-        </button>
-      )}
       <PostItemContent
         post={post}
         language={language}

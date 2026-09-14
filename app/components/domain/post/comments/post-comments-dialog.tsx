@@ -1,9 +1,11 @@
 import type { ReactNode, RefObject } from 'react';
 
-import { Dialog, DialogContent } from '~/components/ui/primitives/dialog';
+import { Dialog, DialogContent, DialogTitle } from '~/components/ui/primitives/dialog';
 
 export type CommentsShellProps = {
   open: boolean;
+  /** Desktop content can use more viewport height after expanding the post. */
+  expanded?: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
   composer: ReactNode;
@@ -13,6 +15,7 @@ export type CommentsShellProps = {
 };
 export function PostCommentsDialog({
   open,
+  expanded = false,
   onOpenChange,
   children,
   composer,
@@ -24,20 +27,23 @@ export function PostCommentsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        className="h-[min(860px,88dvh)] gap-0 p-0 t:p-0"
+        className={`h-auto min-h-[min(360px,76dvh)] max-w-126 gap-0 p-0 transition-[max-height,translate,scale,opacity,box-shadow] duration-200 t:p-0 ${
+          expanded ? 'max-h-[min(860px,calc(100dvh-3rem))]' : 'max-h-[min(640px,76dvh)]'
+        }`}
         initialFocus={titleRef}
         finalFocus={finalFocus}
         closeButtonProps={{ label: '댓글 닫기', className: 'right-1.5 top-1.5' }}
       >
+        <DialogTitle ref={titleRef} tabIndex={-1} className="sr-only">
+          포스트와 댓글
+        </DialogTitle>
         <div
           ref={scrollRef}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5"
         >
           {children}
         </div>
-        <div className="shrink-0 border-t border-border-subtle bg-surface-raised p-4">
-          {composer}
-        </div>
+        <div className="shrink-0 border-t bg-surface-raised p-3">{composer}</div>
       </DialogContent>
     </Dialog>
   );
