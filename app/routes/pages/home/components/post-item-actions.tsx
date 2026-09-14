@@ -29,8 +29,7 @@ export default function PostItemActions({ post }: PostItemActionsProps) {
     commentCount > 0 ? `댓글 ${commentCount.toLocaleString('en')}개` : '댓글';
   const reactionLabel =
     reactionCount > 0 ? `반응 ${reactionCount.toLocaleString('en')}개` : '반응 추가';
-  const readLabel =
-    readCount > 0 ? `조회수 ${readCount.toLocaleString('en')}회` : '조회수';
+  const readLabel = `조회수 ${readCount.toLocaleString('en')}회`;
   const bookmarkLabel =
     bookmarkCount > 0 ? `북마크 ${bookmarkCount.toLocaleString('en')}개` : '북마크';
 
@@ -95,7 +94,7 @@ export default function PostItemActions({ post }: PostItemActionsProps) {
             title={readLabel}
           >
             <ViewIcon />
-            {readCount > 0 && <span>{formatPostCount(readCount)}</span>}
+            <span>{formatPostCount(readCount)}</span>
           </Button>
         </div>
         <Button
