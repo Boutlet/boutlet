@@ -35,6 +35,7 @@ import {
   collectLockedThumbnailFileIdsFromPaywalls,
   filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
+import { buildPostReactionSummaries } from './utils/build-post-reaction-summaries';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPosts } from './utils/collect-link-preview-ids';
 import { maskPremiumPostDocumentIfLocked } from './utils/paywall-free-unlock';
@@ -468,12 +469,6 @@ export const searchPostsList = async ({
         },
       },
     },
-    reactions: {
-      select: {
-        userId: true,
-        kind: true,
-      },
-    },
     ...(userId && {
       bookmarks: {
         where: {
@@ -567,13 +562,16 @@ export const searchPostsList = async ({
     (post) => maskPremiumPostDocumentIfLocked(post as any),
   );
   const postIds = filteredItems.map((post) => post.id);
-  const lockedPaywalls = postIds.length
-    ? await prisma.postPaywall.findMany({
-        where: buildLockedPostPaywallWhereInput({ userId, postIds }),
-        orderBy: [{ createdAt: 'asc' }],
-        select: lockedPostPaywallSelect,
-      })
-    : [];
+  const [lockedPaywalls, reactionSummaries] = await Promise.all([
+    postIds.length
+      ? prisma.postPaywall.findMany({
+          where: buildLockedPostPaywallWhereInput({ userId, postIds }),
+          orderBy: [{ createdAt: 'asc' }],
+          select: lockedPostPaywallSelect,
+        })
+      : Promise.resolve([]),
+    buildPostReactionSummaries(prisma, postIds, userId),
+  ]);
   const accessibleFileIds = collectAllAccessibleFileIdsFromPosts(filteredItems as any);
   const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
   const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
@@ -606,7 +604,16 @@ export const searchPostsList = async ({
 
   return {
     ...result,
-    items: filteredItems,
+    items: filteredItems.map((post) => {
+      const reactionSummary = reactionSummaries.get(post.id)!;
+      return {
+        ...post,
+        reactionSummary,
+        reactionCount: reactionSummary.total,
+        // Older consumers still accept this field; feed clients use the summary.
+        reactions: [],
+      };
+    }),
     filesById,
     linkPreviewsById,
     codeHtmlsByPostId,

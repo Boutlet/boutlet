@@ -11,6 +11,7 @@ import {
   PostLinkPreviewStory,
   PostVideoStory,
 } from './stories/post/media.story';
+import { PostReactionsStory } from './stories/post/reactions.story';
 import {
   PostChecklistStory,
   PostDividerStory,
@@ -25,6 +26,12 @@ export const postComponentGroup = {
   id: 'post',
   label: 'Post',
   stories: [
+    {
+      id: 'reactions',
+      label: 'Reactions',
+      description: '반응별 집계와 16개 이모지 선택, 낙관적 업데이트를 확인합니다.',
+      Story: PostReactionsStory,
+    },
     {
       id: 'heading',
       label: 'Heading',

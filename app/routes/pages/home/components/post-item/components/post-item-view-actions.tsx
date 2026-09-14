@@ -1,19 +1,32 @@
 import type { SafePost } from '~/common/types/data.types';
+import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import { usePostViewCount } from '~/lib/posts/views/use-post-views';
 
 import PostItemActions from './post-item-actions';
+import PostItemReactions from './post-item-reactions';
 
 /** Subscribe only the footer, so an impression does not rerender the rich document. */
 export default function PostItemViewActions({
   post,
   language,
   store,
+  scope,
 }: {
   post: SafePost;
   language: string;
+  scope?: HomePostsScope;
   store?: PostViewStore;
 }) {
   const viewCount = usePostViewCount(store, post.id, post.viewCount);
-  return <PostItemActions post={post} language={language} viewCount={viewCount} />;
+  return (
+    <PostItemActions
+      post={post}
+      language={language}
+      viewCount={viewCount}
+      reactionControl={
+        scope ? <PostItemReactions post={post} scope={scope} /> : undefined
+      }
+    />
+  );
 }

@@ -19,6 +19,8 @@ import type {
   UserRole,
 } from '@prisma/client';
 
+import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
+
 import type { NotificationTemplateKey } from '../notification-template-keys';
 import type { PaywallOption } from './post-blocks-v1.types';
 import type { AvatarRenderCache, FileRenderCache } from './render-cache.types';
@@ -113,6 +115,7 @@ export type SafePost = ToSafeJson<
     } | null;
     document: PostDocument;
     reactions: PostReactionOnlyKind[];
+    reactionSummary?: ReactionSummary;
     bookmarks?: PostBookmarkOnlyUserId[];
     paywalls: SafePaywall[];
     curationPool: PostCurationPoolSummary | null;

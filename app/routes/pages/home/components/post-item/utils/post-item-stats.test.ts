@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 
 import type { ReactionKind } from '@prisma/client';
 
+import { REACTION_KINDS } from '~/lib/posts/reactions/reaction-meta';
+
 import { formatPostCount, getTopPostReactions } from './post-item-stats';
 
 const reactions = (...kinds: ReactionKind[]) => kinds.map((kind) => ({ kind }));
@@ -40,23 +42,25 @@ describe('post footer statistics', () => {
   });
 
   it('supports every existing ReactionKind including WOW', () => {
-    for (const kind of [
-      'LIKE',
-      'LOVE',
-      'LAUGH',
-      'WOW',
-      'SAD',
-      'PARTY',
-      'ANGRY',
-      'FIRE',
-      'EYES',
-      'CHECKED',
-      'ROCKET',
-    ] as const) {
+    for (const kind of REACTION_KINDS) {
       const [result] = getTopPostReactions(reactions(kind));
       assert.equal(result.kind, kind);
       assert.ok(result.emoji);
     }
+  });
+
+  it('uses compact summary counts for all 16 kinds and keeps stable top-two ties', () => {
+    assert.deepEqual(
+      getTopPostReactions({
+        total: 17,
+        byKind: { INSIGHTFUL: 8, THINKING: 4, LIKE: 4, CONFUSED: 1 },
+        myKinds: ['INSIGHTFUL'],
+      }).map(({ kind, count }) => ({ kind, count })),
+      [
+        { kind: 'INSIGHTFUL', count: 8 },
+        { kind: 'LIKE', count: 4 },
+      ],
+    );
   });
 
   it('uses compact counts without hiding zero or rendering invalid values', () => {

@@ -22,6 +22,7 @@ import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { HomeFeedLayout } from './home-feed-toolbar';
+import { PostReactionMenuProvider } from './post-item/components/post-reaction-menu';
 import PostItem from './post-item/post-item';
 import { useHomeFeedView } from './use-home-feed-view';
 
@@ -161,6 +162,7 @@ export default function HomePostsList({
       return (
         <PostItem
           post={post}
+          scope={scope}
           viewStore={viewStore}
           registerExposure={registerExposure}
           language={scope.language}
@@ -197,67 +199,71 @@ export default function HomePostsList({
     );
 
   return (
-    <div
-      ref={listRef}
-      className={`mx-auto flex w-full flex-col gap-4 ${layout === 'list' ? 'max-w-3xl' : ''}`}
-      aria-label="홈 포스트 목록"
-    >
-      {items.length === 0 ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">
-          아직 표시할 포스트가 없습니다.
-        </p>
-      ) : (
-        <VirtualMasonry
-          items={items}
-          getItemKey={getPostKey}
-          renderItem={renderPost}
-          scrollElement={scrollElement}
-          columns={layout === 'list' ? 1 : undefined}
-          minColumnWidth={300}
-          maxColumns={3}
-          gap={16}
-          estimateSize={450}
-          virtualizerRef={virtualizerRef}
-          cacheKey={hashKey([homePostsKey(scope), layout])}
-        />
-      )}
-      {query.isRefetchError && (
-        <div role="alert" className="text-sm text-muted-foreground">
-          목록을 갱신하지 못했습니다.{' '}
-          <Button appearance="ghost" size="sm" onClick={() => void query.refetch()}>
-            다시 시도
-          </Button>
-        </div>
-      )}
+    <PostReactionMenuProvider>
       <div
-        ref={sentinelRef}
-        className="flex min-h-12 items-center justify-center"
-        aria-live="polite"
+        ref={listRef}
+        className={`mx-auto flex w-full flex-col gap-4 ${layout === 'list' ? 'max-w-3xl' : ''}`}
+        aria-label="홈 포스트 목록"
       >
-        {query.isFetchingNextPage ? (
-          <span className="text-sm text-muted-foreground">포스트를 더 불러오는 중…</span>
-        ) : query.isFetchNextPageError ? (
-          <Button appearance="outline" size="sm" onClick={() => void loadMore()}>
-            추가 포스트 다시 불러오기
-          </Button>
-        ) : query.hasNextPage ? (
-          <Button
-            appearance="ghost"
-            size="sm"
-            disabled={query.isFetching}
-            onClick={() => void loadMore()}
-          >
-            더 보기
-          </Button>
+        {items.length === 0 ? (
+          <p className="py-12 text-center text-sm text-muted-foreground">
+            아직 표시할 포스트가 없습니다.
+          </p>
         ) : (
-          items.length > 0 && (
-            <span className="text-xs text-muted-foreground">
-              모든 포스트를 확인했습니다.
-            </span>
-          )
+          <VirtualMasonry
+            items={items}
+            getItemKey={getPostKey}
+            renderItem={renderPost}
+            scrollElement={scrollElement}
+            columns={layout === 'list' ? 1 : undefined}
+            minColumnWidth={300}
+            maxColumns={3}
+            gap={16}
+            estimateSize={450}
+            virtualizerRef={virtualizerRef}
+            cacheKey={hashKey([homePostsKey(scope), layout])}
+          />
         )}
+        {query.isRefetchError && (
+          <div role="alert" className="text-sm text-muted-foreground">
+            목록을 갱신하지 못했습니다.{' '}
+            <Button appearance="ghost" size="sm" onClick={() => void query.refetch()}>
+              다시 시도
+            </Button>
+          </div>
+        )}
+        <div
+          ref={sentinelRef}
+          className="flex min-h-12 items-center justify-center"
+          aria-live="polite"
+        >
+          {query.isFetchingNextPage ? (
+            <span className="text-sm text-muted-foreground">
+              포스트를 더 불러오는 중…
+            </span>
+          ) : query.isFetchNextPageError ? (
+            <Button appearance="outline" size="sm" onClick={() => void loadMore()}>
+              추가 포스트 다시 불러오기
+            </Button>
+          ) : query.hasNextPage ? (
+            <Button
+              appearance="ghost"
+              size="sm"
+              disabled={query.isFetching}
+              onClick={() => void loadMore()}
+            >
+              더 보기
+            </Button>
+          ) : (
+            items.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                모든 포스트를 확인했습니다.
+              </span>
+            )
+          )}
+        </div>
       </div>
-    </div>
+    </PostReactionMenuProvider>
   );
 }
 

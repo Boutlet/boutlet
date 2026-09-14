@@ -10,10 +10,32 @@ import ts from 'typescript';
 type RecordValue = Record<string, any>;
 type Query = {
   where?: RecordValue;
-  orderBy?: RecordValue[];
+  orderBy?: RecordValue[] | RecordValue;
   take?: number;
   select?: RecordValue;
+  by?: string[];
+  _count?: RecordValue;
+  isolationLevel?: string;
 };
+
+export const fixtureReactionKinds = [
+  'LIKE',
+  'LOVE',
+  'LAUGH',
+  'WOW',
+  'SAD',
+  'PARTY',
+  'ANGRY',
+  'FIRE',
+  'EYES',
+  'CHECKED',
+  'ROCKET',
+  'CLAP',
+  'THANKS',
+  'INSIGHTFUL',
+  'THINKING',
+  'CONFUSED',
+] as const;
 
 /** A deliberately bounded Prisma fixture interpreter; unsupported operators fail. */
 function matches(value: any, condition: any): boolean {
@@ -105,7 +127,26 @@ export function fixturePosts(): RecordValue[] {
       deletedAt: null,
       document: { structure: { blocks: [] } },
       paywalls: [],
-      reactions: [],
+      // Every non-empty post includes all 16 kinds; selected kinds vary by viewer.
+      // The stale scalar deliberately differs from the aggregate's actual total.
+      reactionCount: 987_654,
+      reactions:
+        index % 5 === 0
+          ? []
+          : fixtureReactionKinds.flatMap((kind, kindIndex) =>
+              Array.from(
+                { length: 1 + ((index + kindIndex) % 3) },
+                (_, reactorIndex) => ({
+                  kind,
+                  userId:
+                    reactorIndex === 0 && (index + kindIndex) % 4 === 0
+                      ? 'viewer'
+                      : reactorIndex === 0 && (index + kindIndex) % 4 === 1
+                        ? 'member'
+                        : `other-${kindIndex}-${reactorIndex}`,
+                }),
+              ),
+            ),
       bookmarks: [],
     };
   }).reverse(); // Deliberately not stored in query order.
@@ -121,16 +162,66 @@ export function loadPostsService(repository: string, kind: 'web' | 'server') {
   const sourceRoot = path.join(repository, kind === 'web' ? 'app' : 'src');
   const serviceRoot = path.join(sourceRoot, kind === 'web' ? '.server' : '');
   const localRequire = createRequire(path.join(repository, 'package.json'));
-  const captured: Array<{ model: string; query: Query }> = [];
+  const captured: Array<{ model: string; query: Query; transactionId?: number }> = [];
   const rows = fixturePosts();
+  let nextTransactionId = 0;
+  const reactionDelegate = (snapshot: RecordValue[], transactionId: number) => ({
+    async groupBy(query: Query) {
+      captured.push({ model: 'postReaction.groupBy', query, transactionId });
+      assert.deepEqual(query.by, ['postId', 'kind']);
+      assert.deepEqual(query._count, { _all: true });
+      const groups = new Map<string, RecordValue>();
+      for (const reaction of snapshot.filter((row) => matches(row, query.where))) {
+        const key = `${reaction.postId}:${reaction.kind}`;
+        const group = groups.get(key) ?? {
+          postId: reaction.postId,
+          kind: reaction.kind,
+          _count: { _all: 0 },
+        };
+        group._count._all += 1;
+        groups.set(key, group);
+      }
+      return [...groups.values()];
+    },
+    async findMany(query: Query) {
+      captured.push({ model: 'postReaction.findMany', query, transactionId });
+      assert.equal(
+        typeof query.where?.userId,
+        'string',
+        'Only the viewer’s own rows may be fetched',
+      );
+      let selected = snapshot.filter((row) => matches(row, query.where));
+      if (query.orderBy) {
+        assert.deepEqual(query.orderBy, { kind: 'asc' });
+        selected = selected.sort(
+          (left, right) =>
+            fixtureReactionKinds.indexOf(left.kind) -
+            fixtureReactionKinds.indexOf(right.kind),
+        );
+      }
+      return selected.map((row) => project(row, query.select));
+    },
+  });
   const database = {
+    async $transaction(callback: (tx: RecordValue) => unknown, options: Query) {
+      const transactionId = ++nextTransactionId;
+      captured.push({ model: '$transaction', query: options, transactionId });
+      assert.equal(options.isolationLevel, 'RepeatableRead');
+      const snapshot = rows.flatMap((post) =>
+        post.reactions.map((reaction: RecordValue) => ({
+          ...reaction,
+          postId: post.id,
+        })),
+      );
+      return callback({ postReaction: reactionDelegate(snapshot, transactionId) });
+    },
     post: {
       async findMany(query: Query) {
         captured.push({ model: 'post', query });
         return rows
           .filter((row) => !query.where || matches(row, query.where))
           .sort((left, right) => {
-            for (const entry of query.orderBy ?? []) {
+            for (const entry of (query.orderBy ?? []) as RecordValue[]) {
               const [field, direction] = Object.entries(entry)[0];
               if (+left[field] === +right[field] || left[field] === right[field])
                 continue;
@@ -160,6 +251,10 @@ export function loadPostsService(repository: string, kind: 'web' | 'server') {
   const modules = new Map<string, any>();
   const allowed = new Set([
     'posts-list.service.ts',
+    'build-post-reaction-summaries.ts',
+    'post-reaction-summary.service.ts',
+    'post-reaction-summary.ts',
+    'reaction-meta.ts',
     'search.ts',
     'cursor.ts',
     'constants.ts',

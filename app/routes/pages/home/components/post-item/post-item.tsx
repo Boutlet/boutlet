@@ -6,7 +6,7 @@ import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { PostDocumentRenderer } from '~/components/domain/post/renderer';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { getTimeAgo } from '~/lib/date';
-import type { HomePostsPage } from '~/lib/posts/home-posts.types';
+import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
@@ -14,6 +14,7 @@ import PostItemViewActions from './components/post-item-view-actions';
 
 export default function PostItem({
   post,
+  scope,
   language,
   resources,
   refreshFiles,
@@ -23,6 +24,7 @@ export default function PostItem({
   registerExposure,
 }: {
   post: SafePost;
+  scope?: HomePostsScope;
   viewStore?: PostViewStore;
   registerExposure?: RegisterPostExposure;
   language: string;
@@ -120,7 +122,12 @@ export default function PostItem({
           <p className="line-clamp-5 text-sm leading-relaxed">{post.previewText}</p>
         )
       )}
-      <PostItemViewActions post={post} language={language} store={viewStore} />
+      <PostItemViewActions
+        scope={scope}
+        post={post}
+        language={language}
+        store={viewStore}
+      />
     </article>
   );
 }

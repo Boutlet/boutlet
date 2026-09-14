@@ -5,7 +5,11 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { fixturePosts, loadPostsService } from './posts-service-harness';
+import {
+  fixturePosts,
+  fixtureReactionKinds,
+  loadPostsService,
+} from './posts-service-harness';
 
 const webRoot = fileURLToPath(new URL('../../', import.meta.url));
 const serverRoot = process.env.BOUTLET_SERVER_ROOT ?? path.resolve(webRoot, '../server');
@@ -45,8 +49,8 @@ describe('WebApp initial page → Fastify continuation contract', () => {
         const serverFirst = await server.search(args);
         assert.deepEqual(webFirst, serverFirst);
         assert.deepEqual(
-          web.captured,
-          server.captured,
+          web.captured.filter((entry) => !entry.transactionId),
+          server.captured.filter((entry) => !entry.transactionId),
           'SQL predicates, limit+1, selected fields and paywall access must match',
         );
         assert.equal(webFirst.items.length, 20);
@@ -97,17 +101,20 @@ describe('WebApp initial page → Fastify continuation contract', () => {
     }
   }
 
-  it('initial and subsequent pages expose readership counts without impression or ranking data', async (t) => {
+  it('initial and subsequent pages expose view and read counts while keeping ranking data private', async (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 8, 13) });
     const web = loadPostsService(webRoot, 'web');
     const server = loadPostsService(serverRoot, 'server');
-    const expectedCounts = new Map<string, number>();
+    const expectedCounts = new Map<string, { readCount: number; viewCount: number }>();
     for (const source of [web, server]) {
       for (const [index, post] of source.rows.entries()) {
         post.readCount = 2_400 + index;
         post.viewCount = 99_000 + index;
         post.hotScore = 12.5;
-        expectedCounts.set(post.id, post.readCount);
+        expectedCounts.set(post.id, {
+          readCount: post.readCount,
+          viewCount: post.viewCount,
+        });
       }
     }
 
@@ -117,11 +124,39 @@ describe('WebApp initial page → Fastify continuation contract', () => {
     const next = await server.search({ ...args, cursor: initial.cursor });
     assert.ok(next.items.length > 0);
     for (const post of [...initial.items, ...next.items]) {
-      assert.equal(post.readCount, expectedCounts.get(post.id));
-      assert.ok(!('viewCount' in post), 'Impression counts remain internal');
+      assert.equal(post.readCount, expectedCounts.get(post.id)?.readCount);
+      assert.equal(post.viewCount, expectedCounts.get(post.id)?.viewCount);
       assert.ok(!('hotScore' in post), 'Ranking scores remain internal');
     }
   });
+
+  for (const userId of [undefined, 'viewer', 'member']) {
+    it(`reaction summaries use bounded snapshot queries and agree across pages (${userId ?? 'anonymous'})`, async (t) => {
+      t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 8, 13) });
+      const web = loadPostsService(webRoot, 'web');
+      const server = loadPostsService(serverRoot, 'server');
+      const args = { userId, orderBy: 'desc', limit: 20 };
+      const first = await web.search(args);
+      const serverFirst = await server.search(args);
+      assert.deepEqual(first, serverFirst);
+      assertPage(first.items, web, userId);
+      assertPage(serverFirst.items, server, userId);
+      assert.ok(first.cursor);
+      const next = await server.search({ ...args, cursor: first.cursor });
+      const webNext = await web.search({ ...args, cursor: first.cursor });
+      assert.deepEqual(next, webNext);
+      assertPage(next.items, server, userId);
+      assertPage(webNext.items, web, userId);
+      assert.equal(
+        web.captured.filter((entry) => entry.model === '$transaction').length,
+        2,
+      );
+      assert.equal(
+        server.captured.filter((entry) => entry.model === '$transaction').length,
+        2,
+      );
+    });
+  }
 
   it('a deleted boundary row and a newly inserted head row do not disturb continuation', async (t) => {
     t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 8, 13) });
@@ -148,3 +183,75 @@ describe('WebApp initial page → Fastify continuation contract', () => {
     assert.ok(!next.items.some((post: { id: string }) => post.id === 'new-head'));
   });
 });
+
+function assertPage(
+  posts: Record<string, any>[],
+  harness: ReturnType<typeof loadPostsService>,
+  userId?: string,
+) {
+  const source = new Map(harness.rows.map((post) => [post.id, post]));
+  let sawAllKinds = false;
+  let sawEmpty = false;
+  let sawMySelections = false;
+  for (const post of posts) {
+    const reactions = source.get(post.id)!.reactions as {
+      kind: string;
+      userId: string;
+    }[];
+    const byKind = Object.fromEntries(
+      fixtureReactionKinds.flatMap((kind) => {
+        const count = reactions.filter((reaction) => reaction.kind === kind).length;
+        return count > 0 ? [[kind, count]] : [];
+      }),
+    );
+    const myKinds = fixtureReactionKinds.filter((kind) =>
+      reactions.some((reaction) => reaction.kind === kind && reaction.userId === userId),
+    );
+    assert.deepEqual(post.reactionSummary, { total: reactions.length, byKind, myKinds });
+    assert.equal(
+      post.reactionCount,
+      reactions.length,
+      'Aggregates replace stale scalar counters',
+    );
+    assert.deepEqual(post.reactions, [], 'The feed must not expose reactor identities');
+    sawAllKinds ||= Object.keys(byKind).length === 16;
+    sawEmpty ||= reactions.length === 0;
+    sawMySelections ||= myKinds.length > 0;
+  }
+  assert.ok(sawAllKinds, 'The fixture page must exercise all 16 kinds');
+  assert.ok(sawEmpty, 'The fixture page must exercise the empty summary');
+  if (userId)
+    assert.ok(sawMySelections, 'Authenticated fixtures must exercise own selections');
+
+  const transaction = harness.captured
+    .filter((entry) => entry.model === '$transaction')
+    .at(-1)!;
+  assert.deepEqual(transaction.query, { isolationLevel: 'RepeatableRead' });
+  const queries = harness.captured.filter(
+    (entry) =>
+      entry.transactionId === transaction.transactionId && entry.model !== '$transaction',
+  );
+  assert.equal(
+    queries.length,
+    userId ? 2 : 1,
+    'Exactly one aggregate and at most one viewer query per page',
+  );
+  const groups = queries.find((entry) => entry.model === 'postReaction.groupBy')!;
+  const ids = posts.map((post) => post.id);
+  assert.deepEqual(groups.query, {
+    by: ['postId', 'kind'],
+    where: { postId: { in: ids } },
+    _count: { _all: true },
+  });
+  const own = queries.find((entry) => entry.model === 'postReaction.findMany');
+  if (userId) {
+    assert.ok(own);
+    assert.deepEqual(own.query.where, { postId: { in: ids }, userId });
+    assert.deepEqual(own.query.select, { postId: true, kind: true });
+  } else assert.equal(own, undefined);
+  const postQuery = harness.captured.filter((entry) => entry.model === 'post').at(-1)!;
+  assert.ok(
+    !postQuery.query.select?.reactions,
+    'The main feed query must not load every reactor',
+  );
+}

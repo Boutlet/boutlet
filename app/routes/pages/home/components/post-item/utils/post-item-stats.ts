@@ -1,5 +1,8 @@
 import type { ReactionKind } from '@prisma/client';
 
+import { REACTION_KINDS, REACTION_META } from '~/lib/posts/reactions/reaction-meta';
+import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
+
 export {
   formatCount as formatPostCount,
   normalizeCount as normalizePostCount,
@@ -7,32 +10,24 @@ export {
 
 const MAX_TOP_REACTIONS = 2;
 
-const REACTION_META = {
-  LIKE: { emoji: '👍', label: '마음에 들어요' },
-  LOVE: { emoji: '❤️', label: '좋아요' },
-  LAUGH: { emoji: '😂', label: '웃겨요' },
-  WOW: { emoji: '😮', label: '놀라워요' },
-  SAD: { emoji: '😢', label: '슬퍼요' },
-  PARTY: { emoji: '🥳', label: '축하해요' },
-  ANGRY: { emoji: '😡', label: '화나요' },
-  FIRE: { emoji: '🔥', label: '핫해요' },
-  EYES: { emoji: '👀', label: '관심 있어요' },
-  CHECKED: { emoji: '☑️', label: '확인했어요' },
-  ROCKET: { emoji: '🚀', label: '응원해요' },
-} as const satisfies Record<ReactionKind, { emoji: string; label: string }>;
-
-const REACTION_ORDER = Object.keys(REACTION_META) as ReactionKind[];
-/** Count all supplied reactions; use a fixed tie order, independent of API row order. */
+/** Summaries and legacy rows share a stable tie order, independent of API row order. */
 export function getTopPostReactions(
-  reactions: readonly { kind: ReactionKind }[] | null | undefined,
+  reactions: ReactionSummary | readonly { kind: ReactionKind }[] | null | undefined,
 ) {
   const counts = new Map<ReactionKind, number>();
-  for (const { kind } of reactions ?? []) {
-    if (Object.hasOwn(REACTION_META, kind)) {
-      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  if (reactions && 'byKind' in reactions) {
+    for (const kind of REACTION_KINDS) {
+      const count = reactions.byKind[kind];
+      if (Number.isSafeInteger(count) && count > 0) counts.set(kind, count);
+    }
+  } else {
+    for (const { kind } of (reactions ?? []) as readonly { kind: ReactionKind }[]) {
+      if (Object.hasOwn(REACTION_META, kind)) {
+        counts.set(kind, (counts.get(kind) ?? 0) + 1);
+      }
     }
   }
-  return REACTION_ORDER.map((kind, order) => ({
+  return REACTION_KINDS.map((kind, order) => ({
     kind,
     ...REACTION_META[kind],
     count: counts.get(kind) ?? 0,
