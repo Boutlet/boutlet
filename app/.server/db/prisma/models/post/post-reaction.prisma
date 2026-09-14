@@ -25,4 +25,9 @@ enum ReactionKind {
   EYES
   CHECKED
   ROCKET
+  CLAP
+  THANKS
+  INSIGHTFUL
+  THINKING
+  CONFUSED
 }

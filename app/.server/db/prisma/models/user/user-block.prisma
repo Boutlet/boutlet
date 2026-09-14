@@ -1,0 +1,12 @@
+model UserBlock {
+  id            String   @id @default(cuid()) @db.VarChar(32)
+  blockerId     String   @db.VarChar(32)
+  blockedUserId String   @db.VarChar(32)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+  blockedUser   User     @relation("UserBlockedBy", fields: [blockedUserId], references: [id], onDelete: Cascade)
+  blocker       User     @relation("UserBlocks", fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedUserId])
+  @@index([blockedUserId])
+  @@map("user_blocks")
+}

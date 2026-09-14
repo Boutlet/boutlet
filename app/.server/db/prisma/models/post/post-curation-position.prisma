@@ -27,11 +27,11 @@ model PostCurationPosition {
   user                  User?                           @relation(fields: [userId], references: [id], map: "post_curation_positions_user_fkey")
 
   @@unique([poolId, curatorAddress], map: "post_curation_positions_pool_curator_key")
+  @@index([poolId, sequence, id], map: "post_curation_positions_pool_sequence_id_idx")
+  @@index([poolId, status, sequence, id], map: "post_curation_positions_pool_status_sequence_id_idx")
   @@index([userId, status], map: "post_curation_positions_user_status_idx")
   @@index([userAccountId, status], map: "post_curation_positions_account_status_idx")
   @@index([status, withdrawalAvailableAt], map: "post_curation_positions_status_withdrawal_idx")
-  @@index([poolId, sequence, id], map: "post_curation_positions_pool_sequence_id_idx")
-  @@index([poolId, status, sequence, id], map: "post_curation_positions_pool_status_sequence_id_idx")
   @@map("post_curation_positions")
 }
 
