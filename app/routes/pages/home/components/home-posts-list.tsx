@@ -6,11 +6,14 @@ import {
   VirtualMasonry,
   type VirtualMasonryHandle,
 } from '~/components/data/virtual-masonry';
+import { PostCommentsOverlayProvider } from '~/components/domain/post/comments/post-comments-overlay';
+import { useOpenPostComments } from '~/components/domain/post/comments/post-comments-overlay-context';
 import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uniqueListItems } from '~/lib/lists/infinite-list';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import {
@@ -104,7 +107,7 @@ export function HomePostsInitialError({
   );
 }
 
-export default function HomePostsList({
+function HomePostsListContent({
   scope,
   reload,
   layout,
@@ -114,6 +117,7 @@ export default function HomePostsList({
   layout: HomeFeedLayout;
 }) {
   const client = useQueryClient();
+  const openComments = useOpenPostComments();
   const query = useInfiniteQuery(homePostsOptions(client, scope));
   const scrollElement = useRootScrollStore((state) => state.rootEl);
   const { viewStore, registerExposure } = usePostViews(scrollElement);
@@ -162,6 +166,8 @@ export default function HomePostsList({
         <PostItem
           post={post}
           scope={scope}
+          onOpenComments={(trigger) => openComments(post, resources, 'read', trigger)}
+          onCommentClick={(trigger) => openComments(post, resources, 'write', trigger)}
           viewStore={viewStore}
           registerExposure={registerExposure}
           language={scope.language}
@@ -180,6 +186,7 @@ export default function HomePostsList({
       setPostExpanded,
       viewStore,
       registerExposure,
+      openComments,
     ],
   );
   // Authentication mismatches must not leave protected cached content on screen.
@@ -268,4 +275,21 @@ export default function HomePostsList({
 
 function getPostKey(post: SafePost) {
   return post.id;
+}
+
+export default function HomePostsList(props: {
+  scope: HomePostsScope;
+  reload: () => void;
+  layout: HomeFeedLayout;
+}) {
+  const root = useRootLoaderData();
+  return (
+    <PostCommentsOverlayProvider
+      key={JSON.stringify(props.scope)}
+      scope={props.scope}
+      viewer={root?.user ?? null}
+    >
+      <HomePostsListContent {...props} />
+    </PostCommentsOverlayProvider>
+  );
 }

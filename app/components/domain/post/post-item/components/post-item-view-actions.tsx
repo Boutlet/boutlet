@@ -13,10 +13,12 @@ export default function PostItemViewActions({
   language,
   store,
   scope,
+  onCommentClick,
 }: {
   post: SafePost;
   language: string;
   scope?: HomePostsScope;
+  onCommentClick?: (trigger: HTMLButtonElement) => void;
   store?: PostViewStore;
 }) {
   const viewCount = usePostViewCount(store, post.id, post.viewCount);
@@ -25,6 +27,7 @@ export default function PostItemViewActions({
       post={post}
       language={language}
       viewCount={viewCount}
+      onCommentClick={onCommentClick}
       bookmarkControl={scope ? <PostItemBookmark post={post} scope={scope} /> : undefined}
       reactionControl={
         scope ? <PostItemReactions post={post} scope={scope} /> : undefined

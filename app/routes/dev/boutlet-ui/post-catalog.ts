@@ -1,5 +1,6 @@
 import type { ComponentGroupDefinition } from './component-catalog';
 import { PostBookmarksStory } from './stories/post/bookmarks.story';
+import { PostCommentsStory } from './stories/post/comments.story';
 import {
   PostCodeStory,
   PostEmbedStory,
@@ -27,6 +28,12 @@ export const postComponentGroup = {
   id: 'post',
   label: 'Post',
   stories: [
+    {
+      id: 'comments',
+      label: 'Comments',
+      description: '댓글 목록·답글·멘션·작성 및 세 가지 화면 구성을 확인합니다.',
+      Story: PostCommentsStory,
+    },
     {
       id: 'bookmarks',
       label: 'Bookmarks',

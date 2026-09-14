@@ -8,7 +8,7 @@ export {
   normalizeCount as normalizePostCount,
 } from '~/lib/numbers/format-count';
 
-const MAX_TOP_REACTIONS = 2;
+const MAX_TOP_REACTIONS = 3;
 
 /** Summaries and legacy rows share a stable tie order, independent of API row order. */
 export function getTopPostReactions(

@@ -22,8 +22,14 @@ export default function PostItem({
   onExpandedChange,
   viewStore,
   registerExposure,
+  presentation = 'feed',
+  onOpenComments,
+  onCommentClick,
 }: {
   post: SafePost;
+  presentation?: 'feed' | 'article';
+  onOpenComments?: (trigger: HTMLElement) => void;
+  onCommentClick?: (trigger: HTMLButtonElement) => void;
   scope?: HomePostsScope;
   viewStore?: PostViewStore;
   registerExposure?: RegisterPostExposure;
@@ -48,10 +54,42 @@ export default function PostItem({
     | undefined;
   const document = post.document?.structure as unknown as PostDocumentV1 | null;
   return (
+    // Pointer delegation is paired with a real keyboard-accessible open button below.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
     <article
       ref={articleRef}
+      data-post-id={post.id}
+      data-list-item-id={presentation === 'article' ? `post:${post.id}` : undefined}
+      tabIndex={onOpenComments ? -1 : undefined}
+      aria-label={onOpenComments ? '포스트와 댓글 보기' : undefined}
+      onClick={
+        onOpenComments
+          ? (event) => {
+              if (event.defaultPrevented || window.getSelection()?.isCollapsed === false)
+                return;
+              const target = event.target;
+              if (
+                target instanceof Element &&
+                target.closest(
+                  'a,button,input,textarea,select,summary,[role="button"],[data-no-post-open],img,video,pre,code',
+                )
+              )
+                return;
+              onOpenComments(event.currentTarget);
+            }
+          : undefined
+      }
       className="min-w-0 space-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-5"
     >
+      {onOpenComments && (
+        <button
+          type="button"
+          className="sr-only focus:not-sr-only"
+          onClick={(event) => onOpenComments(event.currentTarget)}
+        >
+          포스트와 댓글 보기
+        </button>
+      )}
       <div className="flex items-center gap-3">
         <Avatar
           size="sm"
@@ -105,8 +143,10 @@ export default function PostItem({
       {document?.version === 1 && Array.isArray(document.blocks) ? (
         <PostDocumentRenderer
           document={document}
-          presentation={{ variant: 'feed' }}
-          clamp={{ lines: 7, expanded, onExpandedChange }}
+          presentation={{ variant: presentation }}
+          clamp={
+            presentation === 'feed' ? { lines: 7, expanded, onExpandedChange } : undefined
+          }
           assets={{
             filesById: resources.filesById,
             codeHtmlsById: resources.codeHtmlsByPostId[post.id],
@@ -119,7 +159,11 @@ export default function PostItem({
         />
       ) : (
         post.previewText && (
-          <p className="line-clamp-5 text-sm leading-relaxed">{post.previewText}</p>
+          <p
+            className={`${presentation === 'feed' ? 'line-clamp-5' : 'whitespace-pre-wrap'} text-sm leading-relaxed`}
+          >
+            {post.previewText}
+          </p>
         )
       )}
       <PostItemViewActions
@@ -127,6 +171,7 @@ export default function PostItem({
         post={post}
         language={language}
         store={viewStore}
+        onCommentClick={onCommentClick}
       />
     </article>
   );

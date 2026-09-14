@@ -1,6 +1,7 @@
 import { isServer, type QueryClient } from '@tanstack/react-query';
 
 import { resetPostBookmarks } from '~/lib/posts/bookmarks/post-bookmarks-cache';
+import { resetPostComments } from '~/lib/posts/comments/post-comments-cache';
 import { resetPostReactions } from '~/lib/posts/reactions/post-reactions-cache';
 import { resetPostViews } from '~/lib/posts/views/post-view-store';
 
@@ -24,6 +25,7 @@ export function resetListSession(client: QueryClient, broadcast = true) {
   resetPostViews(client);
   resetPostReactions(client);
   resetPostBookmarks(client);
+  resetPostComments(client);
   states.set(client, { session: undefined, generation: previous.generation + 1 });
   void client.cancelQueries({ queryKey: ['lists'] });
   client.removeQueries({ queryKey: ['lists'] });

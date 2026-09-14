@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import { CommentIcon, ViewIcon } from '~/components/icons';
+import { ViewIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button } from '~/components/ui/primitives/button';
 import { getCountFormatter } from '~/lib/numbers/format-count';
 
 import { normalizePostCount } from '../utils/post-item-stats';
 import { PostBookmarkButton } from './post-bookmark-button';
+import { PostCommentButton } from './post-comment-button';
 import { postActionClassName, PostReactionButton } from './post-reaction-button';
 
 type PostItemActionsProps = {
@@ -23,6 +24,7 @@ type PostItemActionsProps = {
   language: string;
   reactionControl?: ReactNode;
   bookmarkControl?: ReactNode;
+  onCommentClick?: (trigger: HTMLButtonElement) => void;
   /** Locally projected impressions, before the server confirms the batch. */
   viewCount?: number;
 };
@@ -34,14 +36,13 @@ export default function PostItemActions({
   language,
   reactionControl,
   bookmarkControl,
+  onCommentClick,
   viewCount: projectedViewCount,
 }: PostItemActionsProps) {
   const formatCount = getCountFormatter(language);
   const commentCount = normalizePostCount(post.commentCount);
   const viewCount = normalizePostCount(projectedViewCount ?? post.viewCount);
   const bookmarkCount = normalizePostCount(post.bookmarkCount);
-  const commentLabel =
-    commentCount > 0 ? `댓글 ${commentCount.toLocaleString('en')}개` : '댓글';
   const viewLabel = `조회수 ${viewCount.toLocaleString('en')}회`;
 
   return (
@@ -52,23 +53,11 @@ export default function PostItemActions({
     >
       <div className="flex items-center justify-between gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-0.5">
-          <Button
-            type="button"
-            appearance="ghost"
-            tone="neutral"
-            size="sm"
-            className={actionClassName}
-            aria-label={commentLabel}
-            title={commentLabel}
-          >
-            <CommentIcon />
-            <AnimatedCount
-              value={commentCount}
-              formatValue={formatCount}
-              hideZero
-              aria-hidden="true"
-            />
-          </Button>
+          <PostCommentButton
+            count={commentCount}
+            language={language}
+            onClick={onCommentClick}
+          />
           {reactionControl ?? <PostReactionButton post={post} language={language} />}
           <Button
             type="button"
