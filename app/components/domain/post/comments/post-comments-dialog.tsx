@@ -12,6 +12,7 @@ export type CommentsShellProps = {
   scrollRef: (element: HTMLDivElement | null) => void;
   finalFocus: () => HTMLElement | false;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  composerInputRef: RefObject<HTMLTextAreaElement | null>;
 };
 export function PostCommentsDialog({
   open,
@@ -22,6 +23,7 @@ export function PostCommentsDialog({
   scrollRef,
   finalFocus,
   titleRef,
+  composerInputRef,
 }: CommentsShellProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -30,7 +32,8 @@ export function PostCommentsDialog({
         className={`h-auto min-h-[min(360px,76dvh)] max-w-126 gap-0 p-0 transition-[max-height,translate,scale,opacity,box-shadow] duration-200 t:p-0 ${
           expanded ? 'max-h-[min(860px,calc(100dvh-3rem))]' : 'max-h-[min(640px,76dvh)]'
         }`}
-        initialFocus={titleRef}
+        // Resolve after the portal mounts, on every open. Guests have no textarea.
+        initialFocus={() => composerInputRef.current ?? titleRef.current ?? false}
         finalFocus={finalFocus}
         closeButtonProps={{ label: '댓글 닫기', className: 'right-1.5 top-1.5' }}
       >

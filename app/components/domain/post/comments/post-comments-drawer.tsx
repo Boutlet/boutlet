@@ -18,13 +18,14 @@ export function PostCommentsDrawer({
   scrollRef,
   finalFocus,
   titleRef,
+  composerInputRef,
 }: CommentsShellProps) {
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerVirtualKeyboardProvider>
         <DrawerPanel
           className="h-[85dvh] data-[swipe-direction=down]:max-h-[85dvh]"
-          initialFocus={titleRef}
+          initialFocus={() => composerInputRef.current ?? titleRef.current ?? false}
           finalFocus={finalFocus}
           closeButtonProps={{ label: '댓글 닫기' }}
         >

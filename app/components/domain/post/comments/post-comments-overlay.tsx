@@ -171,12 +171,9 @@ function OverlayContent({
   );
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const [expanded, setExpanded] = useState(false);
   const ui = usePostCommentsUI();
-  const request = useRef(ui.requestCompose);
-  useEffect(() => {
-    request.current = ui.requestCompose;
-  }, [ui.requestCompose]);
   const data = useRef(ui.data);
   useEffect(() => {
     data.current = ui.data;
@@ -184,8 +181,7 @@ function OverlayContent({
   useEffect(() => {
     if (!open) return;
     void data.current.refresh();
-    if (selected.intent === 'write') request.current();
-  }, [open, selected.sequence, selected.intent]);
+  }, [open, selected.sequence]);
   const positionKey = `${post.id}:${mobile ? 'drawer' : 'dialog'}`;
   useLayoutEffect(() => {
     if (!scrollElement || !open) return;
@@ -205,8 +201,9 @@ function OverlayContent({
       onOpenChange={onOpenChange}
       finalFocus={finalFocus}
       titleRef={titleRef}
+      composerInputRef={composerInputRef}
       scrollRef={setScrollElement}
-      composer={<CommentComposer />}
+      composer={<CommentComposer inputRef={composerInputRef} />}
     >
       {!mobile && (
         <div className="mb-6 space-y-4 border-b border-border-subtle pb-6">

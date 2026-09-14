@@ -231,6 +231,7 @@ export function PostCommentsStory() {
   const [open, setOpen] = useState(false);
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
   const focusRef = useRef<HTMLDivElement | null>(null);
   const fixture = useMemo(() => {
     void version;
@@ -363,7 +364,8 @@ export function PostCommentsStory() {
                   scrollRef={setScrollElement}
                   finalFocus={() => focusRef.current ?? false}
                   titleRef={titleRef}
-                  composer={<CommentComposer />}
+                  composerInputRef={composerInputRef}
+                  composer={<CommentComposer inputRef={composerInputRef} />}
                 >
                   {shell === 'dialog' && (
                     <div className="mb-6 border-b border-border-subtle pb-5">

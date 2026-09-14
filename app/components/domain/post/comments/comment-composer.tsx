@@ -1,5 +1,5 @@
 import { ArrowUp, X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
@@ -11,11 +11,14 @@ import { usePostCommentsUI } from './post-comments-context';
 
 export function CommentComposer({
   autoFocus = false,
+  inputRef,
   onFocusChange,
   className,
   hidden = false,
 }: {
   autoFocus?: boolean;
+  /** Lets an overlay focus the textarea through its own focus manager. */
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
   onFocusChange?: (value: boolean) => void;
   className?: string;
   hidden?: boolean;
@@ -38,7 +41,8 @@ export function CommentComposer({
     submit,
     mentionSearch,
   } = usePostCommentsUI();
-  const input = useRef<HTMLTextAreaElement>(null);
+  const localInputRef = useRef<HTMLTextAreaElement>(null);
+  const input = inputRef ?? localInputRef;
   const initialFocusHandled = useRef(false);
   useEffect(() => {
     if (hidden || !viewer || !input.current) return;
@@ -52,7 +56,15 @@ export function CommentComposer({
         acknowledgeFocus(focusRequest);
       }
     }
-  }, [autoFocus, focusRequest, handledFocusRequest, acknowledgeFocus, hidden, viewer]);
+  }, [
+    autoFocus,
+    focusRequest,
+    handledFocusRequest,
+    acknowledgeFocus,
+    hidden,
+    input,
+    viewer,
+  ]);
   useEffect(() => () => setFocused(false), [setFocused]);
   useEffect(() => {
     onFocusChange?.(isFocused);

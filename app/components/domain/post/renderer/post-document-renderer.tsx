@@ -157,20 +157,23 @@ export function PostDocumentRenderer({
           aria-hidden="true"
           inert
           data-slot="post-measurements"
-          className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 flex min-w-0 flex-col gap-1"
+          // Measure at the document width without adding invisible scrollable overflow.
+          className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 h-0 overflow-hidden"
         >
-          {measurementBlocks.map((block) => (
-            <div key={block.id} ref={(node) => registerMeasurement(block.id, node)}>
-              <PostBlockRenderer
-                assets={assets}
-                translation={translation}
-                presentation={presentation}
-                block={block}
-                isFirstDocumentBlock={block.id === firstBlockId}
-                measurement
-              />
-            </div>
-          ))}
+          <div className="flex min-w-0 flex-col gap-1">
+            {measurementBlocks.map((block) => (
+              <div key={block.id} ref={(node) => registerMeasurement(block.id, node)}>
+                <PostBlockRenderer
+                  assets={assets}
+                  translation={translation}
+                  presentation={presentation}
+                  block={block}
+                  isFirstDocumentBlock={block.id === firstBlockId}
+                  measurement
+                />
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
