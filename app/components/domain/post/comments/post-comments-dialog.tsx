@@ -1,11 +1,6 @@
 import type { ReactNode, RefObject } from 'react';
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '~/components/ui/primitives/dialog';
+import { Dialog, DialogContent } from '~/components/ui/primitives/dialog';
 
 export type CommentsShellProps = {
   open: boolean;
@@ -32,13 +27,8 @@ export function PostCommentsDialog({
         className="h-[min(860px,88dvh)] gap-0 p-0 t:p-0"
         initialFocus={titleRef}
         finalFocus={finalFocus}
-        closeButtonProps={{ label: '댓글 닫기' }}
+        closeButtonProps={{ label: '댓글 닫기', className: 'right-1.5 top-1.5' }}
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14">
-          <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
-            포스트와 댓글
-          </DialogTitle>
-        </DialogHeader>
         <div
           ref={scrollRef}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5"

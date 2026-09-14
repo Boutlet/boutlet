@@ -8,10 +8,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
-import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
+import { PostItemContent } from '~/components/domain/post/post-item';
 import { seedStreamedList } from '~/lib/lists/infinite-list';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
@@ -96,6 +95,7 @@ export function PostCommentsOverlayProvider({
     </Context.Provider>
   );
 }
+
 function OverlaySession({
   scope,
   viewer,
@@ -143,6 +143,7 @@ function OverlaySession({
     </PostCommentsProvider>
   );
 }
+
 function OverlayContent({
   post,
   scope,
@@ -207,26 +208,15 @@ function OverlayContent({
       composer={<CommentComposer />}
     >
       {!mobile && (
-        <div className="mb-6 space-y-3 border-b border-border-subtle pb-6">
-          <PostReactionMenuProvider>
-            <PostItem
-              post={post}
-              scope={scope}
-              language={scope.language}
-              resources={resources}
-              refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
-              expanded={expanded}
-              onExpandedChange={setExpanded}
-              onCommentClick={() => ui.requestCompose()}
-            />
-          </PostReactionMenuProvider>
-          <Link
-            to={`/posts/${encodeURIComponent(post.id)}`}
-            onClick={() => onOpenChange(false)}
-            className="text-primary inline-block text-sm"
-          >
-            포스트 상세 보기
-          </Link>
+        <div className="mb-6 space-y-4 border-b border-border-subtle pb-6">
+          <PostItemContent
+            post={post}
+            language={scope.language}
+            resources={resources}
+            refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
+          />
         </div>
       )}
       <PostCommentsList
