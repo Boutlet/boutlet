@@ -1,4 +1,5 @@
 import type { ComponentGroupDefinition } from './component-catalog';
+import { PostBookmarksStory } from './stories/post/bookmarks.story';
 import {
   PostCodeStory,
   PostEmbedStory,
@@ -26,6 +27,13 @@ export const postComponentGroup = {
   id: 'post',
   label: 'Post',
   stories: [
+    {
+      id: 'bookmarks',
+      label: 'Bookmarks',
+      description:
+        '북마크 채움 애니메이션과 낙관적 저장, 취소 및 실패 복구를 확인합니다.',
+      Story: PostBookmarksStory,
+    },
     {
       id: 'reactions',
       label: 'Reactions',

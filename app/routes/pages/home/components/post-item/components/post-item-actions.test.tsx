@@ -37,7 +37,8 @@ it('shows the total of all reactions beside only the leading kinds and uses impr
   assert.match(html, /aria-label="댓글 18개"/);
   assert.match(html, /aria-label="반응 14개"/);
   assert.match(html, /aria-label="조회수 2,400회"/);
-  assert.match(html, /aria-label="북마크 3개"/);
+  assert.match(html, /aria-label="북마크"/);
+  assert.match(html, /aria-description="3개"/);
   assert.match(html, />2\.4k</);
   assert.doesNotMatch(html, /❤️|😮|99k|99,000/);
   assert.ok(html.indexOf('🔥') < html.indexOf('👍'));

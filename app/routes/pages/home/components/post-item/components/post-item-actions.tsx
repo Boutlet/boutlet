@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import { BookmarkIcon, CommentIcon, ViewIcon } from '~/components/icons';
+import { CommentIcon, ViewIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button } from '~/components/ui/primitives/button';
 import { getCountFormatter } from '~/lib/numbers/format-count';
 
 import { normalizePostCount } from '../utils/post-item-stats';
+import { PostBookmarkButton } from './post-bookmark-button';
 import { postActionClassName, PostReactionButton } from './post-reaction-button';
 
 type PostItemActionsProps = {
@@ -21,6 +22,7 @@ type PostItemActionsProps = {
   >;
   language: string;
   reactionControl?: ReactNode;
+  bookmarkControl?: ReactNode;
   /** Locally projected impressions, before the server confirms the batch. */
   viewCount?: number;
 };
@@ -31,6 +33,7 @@ export default function PostItemActions({
   post,
   language,
   reactionControl,
+  bookmarkControl,
   viewCount: projectedViewCount,
 }: PostItemActionsProps) {
   const formatCount = getCountFormatter(language);
@@ -40,8 +43,6 @@ export default function PostItemActions({
   const commentLabel =
     commentCount > 0 ? `댓글 ${commentCount.toLocaleString('en')}개` : '댓글';
   const viewLabel = `조회수 ${viewCount.toLocaleString('en')}회`;
-  const bookmarkLabel =
-    bookmarkCount > 0 ? `북마크 ${bookmarkCount.toLocaleString('en')}개` : '북마크';
 
   return (
     <div
@@ -86,23 +87,13 @@ export default function PostItemActions({
             />
           </Button>
         </div>
-        <Button
-          type="button"
-          appearance="ghost"
-          tone="neutral"
-          size="sm"
-          className={`ml-auto ${actionClassName}`}
-          aria-label={bookmarkLabel}
-          title={bookmarkLabel}
-        >
-          <BookmarkIcon />
-          <AnimatedCount
-            value={bookmarkCount}
-            formatValue={formatCount}
-            hideZero
-            aria-hidden="true"
+        {bookmarkControl ?? (
+          <PostBookmarkButton
+            bookmarked={false}
+            count={bookmarkCount}
+            language={language}
           />
-        </Button>
+        )}
       </div>
     </div>
   );

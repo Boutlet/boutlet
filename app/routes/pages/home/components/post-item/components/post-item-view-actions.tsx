@@ -4,6 +4,7 @@ import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import { usePostViewCount } from '~/lib/posts/views/use-post-views';
 
 import PostItemActions from './post-item-actions';
+import PostItemBookmark from './post-item-bookmark';
 import PostItemReactions from './post-item-reactions';
 
 /** Subscribe only the footer, so an impression does not rerender the rich document. */
@@ -24,6 +25,7 @@ export default function PostItemViewActions({
       post={post}
       language={language}
       viewCount={viewCount}
+      bookmarkControl={scope ? <PostItemBookmark post={post} scope={scope} /> : undefined}
       reactionControl={
         scope ? <PostItemReactions post={post} scope={scope} /> : undefined
       }
