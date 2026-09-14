@@ -16,7 +16,7 @@ type PostItemActionsProps = {
 };
 
 const actionClassName =
-  'gap-1 px-1 text-xs font-normal tabular-nums text-muted-foreground hover:text-foreground [--button-icon-size:1.125rem]';
+  'gap-1 px-1.5 text-xs font-normal tabular-nums text-muted-foreground hover:text-foreground [--button-icon-size:1.125rem]';
 
 export default function PostItemActions({ post }: PostItemActionsProps) {
   const commentCount = normalizePostCount(post.commentCount);
@@ -65,7 +65,7 @@ export default function PostItemActions({ post }: PostItemActionsProps) {
             {topReactions.length > 0 ? (
               <span
                 aria-hidden="true"
-                className="inline-flex items-center gap-0.5 text-base leading-none"
+                className="inline-flex items-center gap-0.75 text-base leading-none"
               >
                 {topReactions.map(({ kind, emoji, label, count }, index) => (
                   <span

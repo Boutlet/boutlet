@@ -1,5 +1,7 @@
 import type { ReactionKind } from '@prisma/client';
 
+const MAX_TOP_REACTIONS = 2;
+
 const REACTION_META = {
   LIKE: { emoji: '👍', label: '좋아요' },
   LOVE: { emoji: '❤️', label: '사랑해요' },
@@ -46,5 +48,5 @@ export function getTopPostReactions(
   }))
     .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count || a.order - b.order)
-    .slice(0, 3);
+    .slice(0, MAX_TOP_REACTIONS);
 }
