@@ -35,10 +35,10 @@ export function ReactionSummaryChips({
     <div
       role="group"
       aria-label="반응별 집계"
-      className="max-h-28 min-h-12 overflow-y-auto overscroll-contain"
+      className="max-h-21 min-h-9 overflow-y-auto overscroll-contain"
     >
       {order.length ? (
-        <div className="flex flex-wrap gap-2 pb-1">
+        <div className="flex flex-wrap gap-1.5 pb-1">
           {order.map((kind) => {
             const { emoji, label } = REACTION_META[kind];
             const count = summary.byKind[kind] ?? 0;
@@ -53,9 +53,9 @@ export function ReactionSummaryChips({
                 aria-label={label}
                 aria-description={`${formatExact(count)}개`}
                 title={`${label} ${formatExact(count)}개`}
-                className="h-10 gap-1.5 rounded-xl px-2.5 text-xs font-normal tabular-nums"
+                className="h-7.5 min-w-0 gap-1 rounded-lg px-2 text-xs font-normal tabular-nums"
               >
-                <span aria-hidden="true" className="text-xl leading-none">
+                <span aria-hidden="true" className="text-[15px] leading-none">
                   {emoji}
                 </span>
                 <AnimatedCount

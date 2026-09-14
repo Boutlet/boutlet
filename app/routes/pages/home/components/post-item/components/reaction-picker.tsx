@@ -22,7 +22,7 @@ export function ReactionPicker({
   const [focusIndex, setFocusIndex] = useState(0);
   const buttons = useRef<(HTMLElement | null)[]>([]);
   return (
-    <div role="group" aria-label="전체 반응 선택" className="grid grid-cols-4 gap-2">
+    <div role="group" aria-label="전체 반응 선택" className="grid grid-cols-4 gap-1.5">
       {REACTION_KINDS.map((kind, index) => {
         const { emoji, label } = REACTION_META[kind];
         const pressed = selected.includes(kind);
@@ -53,15 +53,15 @@ export function ReactionPicker({
                     event.preventDefault();
                     buttons.current[next]?.focus({ preventScroll: true });
                   }}
-                  className="h-13 w-full min-w-0 rounded-xl p-0 data-pressed:border-brand-border"
+                  className="h-10 w-full min-w-0 rounded-lg p-0 data-pressed:border-brand-border"
                 >
-                  <span aria-hidden="true" className="text-[28px] leading-none">
+                  <span aria-hidden="true" className="text-[21px] leading-none">
                     {emoji}
                   </span>
                   {pressed && (
                     <CheckIcon
                       aria-hidden="true"
-                      className="absolute right-1 bottom-1 size-2.5! text-brand-text"
+                      className="absolute right-0.75 bottom-0.75 size-2! text-brand-text"
                     />
                   )}
                 </Toggle>

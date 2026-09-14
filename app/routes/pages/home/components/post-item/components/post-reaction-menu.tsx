@@ -151,7 +151,7 @@ export function PostReactionMenu({
             <DrawerHeader>
               <DrawerTitle>{title}</DrawerTitle>
             </DrawerHeader>
-            <div className="mx-auto w-full max-w-sm px-5 pt-4 pb-5">{content}</div>
+            <div className="mx-auto w-full max-w-75 px-5 pt-4 pb-5">{content}</div>
           </DrawerContent>
         </DrawerPanel>
       </Drawer>
@@ -164,7 +164,7 @@ export function PostReactionMenu({
         align="start"
         arrow={null}
         positionerProps={{ collisionPadding: 12 }}
-        className="max-h-(--available-height) w-75 gap-3 overflow-y-auto p-4 focus-visible:ring-0"
+        className="max-h-(--available-height) w-60 gap-3 overflow-y-auto p-4 focus-visible:ring-0"
         onKeyDownCapture={dismissOnEscape}
         initialFocus={(interaction) => interaction === 'keyboard'}
       >
