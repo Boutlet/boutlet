@@ -6,7 +6,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { getTimeAgo } from '~/lib/date';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
 
-import PostItemActions from './post-item-actions';
+import PostItemActions from './components/post-item-actions';
 
 export default function PostItem({
   post,

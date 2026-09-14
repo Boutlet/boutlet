@@ -21,7 +21,7 @@ import { homePostsOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { HomeFeedLayout } from './home-feed-toolbar';
-import PostItem from './post-item';
+import PostItem from './post-item/post-item';
 import { useHomeFeedView } from './use-home-feed-view';
 
 export function HomePostsSkeleton({ layout = 'masonry' }: { layout?: HomeFeedLayout }) {

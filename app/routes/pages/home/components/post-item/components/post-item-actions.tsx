@@ -6,7 +6,7 @@ import {
   formatPostCount,
   getTopPostReactions,
   normalizePostCount,
-} from './post-item-stats';
+} from '../utils/post-item-stats';
 
 type PostItemActionsProps = {
   post: Pick<
