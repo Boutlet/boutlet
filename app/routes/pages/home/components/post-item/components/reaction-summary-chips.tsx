@@ -1,5 +1,4 @@
 import type { ReactionKind } from '@prisma/client';
-import { CheckIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
@@ -64,7 +63,6 @@ export function ReactionSummaryChips({
                   formatValue={formatExact}
                   aria-hidden="true"
                 />
-                {pressed && <CheckIcon aria-hidden="true" className="size-3!" />}
               </Toggle>
             );
           })}

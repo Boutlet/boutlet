@@ -199,9 +199,9 @@ export function ReactionMenuBody({
           <p className="text-xs text-muted-foreground">반응 선택</p>
           <ReactionPicker selected={summary.myKinds} onToggle={onToggle} />
         </div>
-        <p className="text-center text-[11px] text-muted-foreground">
+        {/* <p className="text-center text-[11px] text-muted-foreground">
           여러 반응을 선택할 수 있어요
-        </p>
+        </p> */}
         {loginNotice && (
           <p
             role="status"
