@@ -6,6 +6,7 @@ import {
   VirtualMasonry,
   type VirtualMasonryHandle,
 } from '~/components/data/virtual-masonry';
+import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
@@ -22,8 +23,6 @@ import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { HomeFeedLayout } from './home-feed-toolbar';
-import { PostReactionMenuProvider } from './post-item/components/post-reaction-menu';
-import PostItem from './post-item/post-item';
 import { useHomeFeedView } from './use-home-feed-view';
 
 export function HomePostsSkeleton({ layout = 'masonry' }: { layout?: HomeFeedLayout }) {

@@ -1,5 +1,9 @@
 import { useState } from 'react';
 
+import {
+  PostReactionMenu,
+  PostReactionMenuProvider,
+} from '~/components/domain/post/post-item/components/post-reaction-menu';
 import { Button } from '~/components/ui/primitives/button';
 import { Switch } from '~/components/ui/primitives/switch';
 import { REACTION_KINDS } from '~/lib/posts/reactions/reaction-meta';
@@ -7,10 +11,6 @@ import {
   applyReactionSelection,
   type ReactionSummary,
 } from '~/lib/posts/reactions/reaction-summary';
-import {
-  PostReactionMenu,
-  PostReactionMenuProvider,
-} from '~/routes/pages/home/components/post-item/components/post-reaction-menu';
 
 import {
   PreviewCanvas,

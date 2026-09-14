@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { PostBookmarkButton } from '~/components/domain/post/post-item/components/post-bookmark-button';
 import { Button } from '~/components/ui/primitives/button';
 import { Switch } from '~/components/ui/primitives/switch';
 import type { BookmarkState } from '~/lib/posts/bookmarks/bookmark-state';
 import { PostBookmarksStore } from '~/lib/posts/bookmarks/post-bookmarks-store';
-import { PostBookmarkButton } from '~/routes/pages/home/components/post-item/components/post-bookmark-button';
 
 import {
   PreviewCanvas,
