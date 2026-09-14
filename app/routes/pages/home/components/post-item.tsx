@@ -54,20 +54,27 @@ export default function PostItem({
               {author?.handle ? `@${author.handle}` : ''}
             </span>
           </p>
-          {post.channel && (
-            <p className="truncate text-xs text-muted-foreground">{post.channel.name}</p>
+          {(post.channel || post.publishedAt) && (
+            <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+              {post.channel && <span className="truncate">{post.channel.name}</span>}
+              {post.channel && post.publishedAt && (
+                <span aria-hidden="true" className="shrink-0">
+                  ·
+                </span>
+              )}
+              {post.publishedAt && (
+                <time
+                  dateTime={post.publishedAt}
+                  // The relative label can cross a minute boundary during hydration.
+                  suppressHydrationWarning
+                  className="shrink-0 whitespace-nowrap"
+                >
+                  {getTimeAgo(post.publishedAt, language)}
+                </time>
+              )}
+            </p>
           )}
         </div>
-        {post.publishedAt && (
-          <time
-            dateTime={post.publishedAt}
-            // The relative label can cross a minute boundary during hydration.
-            suppressHydrationWarning
-            className="shrink-0 self-start pt-0.5 text-xs leading-5 whitespace-nowrap text-muted-foreground"
-          >
-            {getTimeAgo(post.publishedAt, language)}
-          </time>
-        )}
       </div>
       {post.title && (
         <h2 className="text-lg font-semibold wrap-break-word">{post.title}</h2>
