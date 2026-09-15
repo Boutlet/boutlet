@@ -7,6 +7,7 @@ import {
   usePostComments,
 } from '~/lib/posts/comments';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import {
   COMMENT_MAX_LENGTH,
@@ -114,7 +115,7 @@ function CommentsSession({
   const requireLogin = useCallback(() => {
     if (viewer && viewer.id === scope.viewerId) return true;
     setNotice('댓글을 남기려면 로그인이 필요해요.');
-    onLoginRequest?.();
+    (onLoginRequest ?? openLoginDialog)();
     return false;
   }, [viewer, scope.viewerId, onLoginRequest]);
   const requestFocus = () => setFocusRequest((value) => value + 1);

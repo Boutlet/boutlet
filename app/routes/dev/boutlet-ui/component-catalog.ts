@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import { postComponentGroup } from './post-catalog';
+import { LoginStory } from './stories/auth/login.story';
 import { AccordionStory } from './stories/primitives/accordion.story';
 import { AlertDialogStory } from './stories/primitives/alert-dialog.story';
 import { AutocompleteStory } from './stories/primitives/autocomplete.story';
@@ -52,6 +53,18 @@ export type ComponentGroupDefinition = {
 };
 
 export const componentCatalog = [
+  {
+    id: 'auth',
+    label: 'Auth',
+    stories: [
+      {
+        id: 'login',
+        label: 'Login',
+        description: '이메일 인증 코드 입력과 만료·재전송·미가입 흐름을 확인합니다.',
+        Story: LoginStory,
+      },
+    ],
+  },
   {
     id: 'primitives',
     label: 'Primitives',

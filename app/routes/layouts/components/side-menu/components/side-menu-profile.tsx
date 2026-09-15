@@ -1,4 +1,6 @@
-import { Avatar } from '~/components/ui/primitives/avatar';
+import { loginCopy } from '~/components/domain/auth/login-copy';
+import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
+import { Button } from '~/components/ui/primitives/button';
 import {
   Menu,
   MenuPopup,
@@ -6,42 +8,62 @@ import {
   MenuPositioner,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import SideMenuProfileMenu from './side-menu-profile-menu';
 
-const mockProfile = {
-  displayName: '김지원',
-  handle: 'jiwon',
-};
-
 export default function SideMenuProfile() {
+  const root = useRootLoaderData();
+  const user = root?.user;
+  if (!user)
+    return (
+      <Button className="w-full" onClick={openLoginDialog}>
+        {loginCopy(root?.lang ?? 'ko').login}
+      </Button>
+    );
+
+  const displayName = user.displayName || user.handle || '사용자';
+  const avatarCache = user.currentAvatar?.renderCache;
+
   return (
     <Menu>
       <MenuTrigger
         appearance="unstyled"
-        aria-label={`${mockProfile.displayName} 프로필 메뉴`}
+        aria-label={`${displayName} 프로필 메뉴`}
         className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-focus data-popup-open:bg-muted/60"
       >
         <Avatar
           size="md"
+          src={
+            avatarCache?.derivatives?.md?.url || avatarCache?.original?.url || undefined
+          }
           alt=""
           aria-hidden="true"
-          fallback={mockProfile.displayName.slice(0, 1)}
+          fallback={
+            avatarCache?.original?.blurhash ? (
+              <AvatarBlurhash hash={avatarCache.original.blurhash} />
+            ) : (
+              displayName.slice(0, 1)
+            )
+          }
         />
 
         <span className="min-w-0 flex-1">
           <span
-            title={mockProfile.displayName}
+            title={displayName}
             className="block truncate text-sm font-semibold text-foreground"
           >
-            {mockProfile.displayName}
+            {displayName}
           </span>
-          <span
-            title={`@${mockProfile.handle}`}
-            className="block truncate text-xs text-muted-foreground"
-          >
-            @{mockProfile.handle}
-          </span>
+          {user.handle && (
+            <span
+              title={`@${user.handle}`}
+              className="block truncate text-xs text-muted-foreground"
+            >
+              @{user.handle}
+            </span>
+          )}
         </span>
       </MenuTrigger>
 

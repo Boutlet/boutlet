@@ -28,6 +28,7 @@ import {
 } from '~/components/ui/primitives/popover';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
 import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import { PostReactionButton } from './post-reaction-button';
 import { ReactionPicker } from './reaction-picker';
@@ -113,6 +114,8 @@ export function PostReactionMenu({
   const toggle = (kind: ReactionKind) => {
     if (!loggedIn) {
       setLoginNotice(true);
+      close();
+      openLoginDialog();
       return;
     }
     onToggle(kind);

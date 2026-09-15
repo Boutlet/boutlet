@@ -30,6 +30,7 @@ import {
 } from '~/components/ui/primitives/dialog';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { toast } from '~/components/ui/primitives/toast';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import {
   type PostMenuAction,
@@ -76,7 +77,7 @@ export function PostMoreProvider({
 
   const requireLogin = useCallback(() => {
     if (viewer) return true;
-    toast.add({ title: '로그인 후 이용해주세요.', tone: 'neutral' });
+    openLoginDialog();
     return false;
   }, [viewer]);
   const requestAction = useCallback(

@@ -24,7 +24,10 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
   const reactions = getCommentReactions(comment, viewer?.id ?? null);
   const unavailable = comment.pending || comment.failed;
   const toggleReaction = async (kind: (typeof reactions.selected)[number]) => {
-    if (!requireLogin()) return;
+    if (!requireLogin()) {
+      setReactionOpen(false);
+      return;
+    }
     setError(null);
     try {
       if (!(await data.toggleReaction(comment.id, kind)))
