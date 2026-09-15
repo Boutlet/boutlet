@@ -152,8 +152,16 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
       </div>
     );
   return (
-    <div ref={listRef} className="mx-auto w-full max-w-3xl">
-      <Link to="/" className="mb-5 inline-block text-sm text-muted-foreground">
+    <div
+      ref={listRef}
+      data-post-detail
+      // Fill the viewport below main's responsive top padding, and grow for long posts.
+      className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
+    >
+      <Link
+        to="/"
+        className="mb-5 inline-block shrink-0 self-start text-sm text-muted-foreground"
+      >
         ← 홈
       </Link>
       {query.isRefetchError && (

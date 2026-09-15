@@ -15,6 +15,7 @@ export function CommentComposer({
   onFocusChange,
   className,
   hidden = false,
+  focusEnabled = true,
 }: {
   autoFocus?: boolean;
   /** Lets an overlay focus the textarea through its own focus manager. */
@@ -22,6 +23,8 @@ export function CommentComposer({
   onFocusChange?: (value: boolean) => void;
   className?: string;
   hidden?: boolean;
+  /** Disable automatic focus while an animated container is offscreen. */
+  focusEnabled?: boolean;
 }) {
   const {
     viewer,
@@ -45,7 +48,7 @@ export function CommentComposer({
   const input = inputRef ?? localInputRef;
   const initialFocusHandled = useRef(false);
   useEffect(() => {
-    if (hidden || !viewer || !input.current) return;
+    if (hidden || !focusEnabled || !viewer || !input.current) return;
     if (
       (autoFocus && !initialFocusHandled.current) ||
       focusRequest > handledFocusRequest
@@ -58,6 +61,7 @@ export function CommentComposer({
     }
   }, [
     autoFocus,
+    focusEnabled,
     focusRequest,
     handledFocusRequest,
     acknowledgeFocus,

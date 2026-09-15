@@ -10,7 +10,7 @@ export default function DefaultLayout() {
     <div className="grid min-h-full grid-cols-1 d:grid-cols-[14.5rem_minmax(0,1fr)_20rem]">
       <SideMenu />
 
-      <main className="relative min-w-0 p-4 t:p-6">
+      <main className="relative min-w-0 p-4 has-data-post-detail:pb-0 t:p-6">
         <PostMoreMenuProvider>
           <Outlet />
         </PostMoreMenuProvider>

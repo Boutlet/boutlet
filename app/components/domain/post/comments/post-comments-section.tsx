@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import { CommentComposer, PostCommentsList, usePostCommentsUI } from './index';
+import { PostCommentsComposerBar } from './post-comments-composer-bar';
 
 /** The same content, anchored inside the detail page's real #root scroller. */
 export function PostCommentsSection({ composeRequest = 0 }: { composeRequest?: number }) {
@@ -43,17 +44,14 @@ export function PostCommentsSection({ composeRequest = 0 }: { composeRequest?: n
         ref={section}
         id="post-comments"
         aria-label="포스트 댓글"
-        className="mt-8 min-h-40 scroll-mt-5 px-1 pb-6"
+        className="mt-8 min-h-40 shrink-0 grow scroll-mt-5 px-1 pb-6"
       >
         <h2 className="mb-6 text-lg font-semibold">댓글</h2>
         <PostCommentsList scrollElement={root} autoLoad={Boolean(root)} />
       </section>
-      <div
-        style={{ bottom: keyboardInset }}
-        className={`sticky bottom-0 z-30 bg-surface py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${shown ? '' : 'pointer-events-none invisible'}`}
-      >
-        <CommentComposer hidden={!shown} />
-      </div>
+      <PostCommentsComposerBar shown={shown} bottom={keyboardInset}>
+        <CommentComposer focusEnabled={shown} />
+      </PostCommentsComposerBar>
     </>
   );
 }
