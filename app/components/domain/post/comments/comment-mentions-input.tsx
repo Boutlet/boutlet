@@ -190,6 +190,7 @@ export function CommentMentionsInput({
             overflow: 'hidden',
           },
           suggestions: {
+            backgroundColor: 'transparent',
             zIndex: 10,
             list: {
               maxHeight: 200,
