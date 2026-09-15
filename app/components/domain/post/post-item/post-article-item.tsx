@@ -66,7 +66,7 @@ export function PostArticleItem({
             </h2>
           )}
           {description && (
-            <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
+            <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75">
               {description}
             </p>
           )}
