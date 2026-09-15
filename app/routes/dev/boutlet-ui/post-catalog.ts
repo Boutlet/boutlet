@@ -1,4 +1,5 @@
 import type { ComponentGroupDefinition } from './component-catalog';
+import { PostArticleStory } from './stories/post/article.story';
 import { PostBookmarksStory } from './stories/post/bookmarks.story';
 import { PostCommentsStory } from './stories/post/comments.story';
 import {
@@ -29,6 +30,12 @@ export const postComponentGroup = {
   id: 'post',
   label: 'Post',
   stories: [
+    {
+      id: 'article',
+      label: 'Article',
+      description: '아티클 피드 카드의 썸네일, 요약과 작성자·액션 배치를 확인합니다.',
+      Story: PostArticleStory,
+    },
     {
       id: 'more',
       label: 'More',

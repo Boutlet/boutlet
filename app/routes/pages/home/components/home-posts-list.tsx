@@ -8,7 +8,11 @@ import {
 } from '~/components/data/virtual-masonry';
 import { PostCommentsOverlayProvider } from '~/components/domain/post/comments/post-comments-overlay';
 import { useOpenPostComments } from '~/components/domain/post/comments/post-comments-overlay-context';
-import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
+import {
+  PostArticleItem,
+  PostItem,
+  PostReactionMenuProvider,
+} from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
@@ -161,6 +165,20 @@ function HomePostsListContent({
   }, [query.data]);
   const renderPost = useCallback(
     (post: SafePost) => {
+      if (post.type === 'ARTICLE') {
+        return (
+          <PostArticleItem
+            post={post}
+            scope={scope}
+            language={scope.language}
+            filesById={resources.filesById}
+            refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
+            viewStore={viewStore}
+            registerExposure={registerExposure}
+            onCommentClick={(trigger) => openComments(post, resources, 'write', trigger)}
+          />
+        );
+      }
       const expansionKey = JSON.stringify([scope.viewerId, post.id, post.updatedAt]);
       return (
         <PostItem

@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef } from 'react';
-
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
@@ -10,6 +8,7 @@ import {
 } from './components/post-item-content';
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
+import { usePostItemExposure } from './hooks/use-post-item-exposure';
 
 export default function PostItem({
   post,
@@ -31,14 +30,7 @@ export default function PostItem({
   viewStore?: PostViewStore;
   registerExposure?: RegisterPostExposure;
 }) {
-  const articleRef = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const article = articleRef.current;
-    if (!article || !viewStore || !registerExposure) return;
-    return registerExposure(article, () => {
-      viewStore.expose(post.id, post.viewCount);
-    });
-  }, [post.id, post.viewCount, viewStore, registerExposure]);
+  const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   return (
     // Pointer delegation is paired with a real keyboard-accessible open button below.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events

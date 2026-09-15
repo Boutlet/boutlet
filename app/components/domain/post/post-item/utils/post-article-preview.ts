@@ -1,0 +1,53 @@
+import type { SafePost } from '~/common/types/data.types';
+import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
+import type { HomePostsResources } from '~/lib/posts/home-posts.types';
+
+function localizedText(value: unknown, language: string, fallback?: string | null) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const translations = value as Record<string, unknown>;
+    for (const locale of [language, language.toLowerCase().split('-')[0]]) {
+      const text = translations[locale];
+      if (typeof text === 'string' && text.trim()) return text.trim();
+    }
+  }
+  return fallback?.trim() ?? '';
+}
+
+export function getPostArticlePreview(
+  post: Pick<SafePost, 'title' | 'previewText' | 'i18n'>,
+  language: string,
+) {
+  const i18n = post.i18n as { title?: unknown; previewText?: unknown } | null;
+  const title = localizedText(i18n?.title, language, post.title);
+  let description = localizedText(i18n?.previewText, language, post.previewText);
+  // Generated previews can repeat the heading. Only strip a complete title prefix.
+  if (title && description.startsWith(title)) {
+    const rest = description.slice(title.length);
+    if (!rest || /^[\s:：–—-]/u.test(rest)) {
+      description = rest.replace(/^[\s:：–—-]+/u, '');
+    }
+  }
+  return { title, description };
+}
+
+export function getPostArticleThumbnail(
+  post: Pick<SafePost, 'thumbnailFileId' | 'thumbnailFile'>,
+  filesById?: HomePostsResources['filesById'],
+) {
+  const file = post.thumbnailFileId ? filesById?.[post.thumbnailFileId] : undefined;
+  // The shared file map contains refreshed signatures; embedded metadata can be stale.
+  const cache: RenderFileCache | null =
+    file?.renderCache ?? post.thumbnailFile?.renderCache ?? null;
+  const image = [
+    cache?.preview,
+    cache?.imageVariants?.medium,
+    cache?.imageVariants?.large,
+    cache?.imageVariants?.small,
+    cache?.imageVariants?.xlarge,
+    cache?.original,
+    cache?.thumbnails?.lg,
+    cache?.thumbnails?.md,
+  ].find((candidate) => candidate?.url);
+  const url = image?.url || file?.publicUrl;
+  return url ? { url, blurhash: cache?.original?.blurhash } : null;
+}
