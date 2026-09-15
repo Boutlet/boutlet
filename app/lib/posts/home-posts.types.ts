@@ -13,7 +13,6 @@ export const HOME_POSTS_SCOPE_HEADER = 'X-Boutlet-List-Scope';
 export type HomePostsScope = {
   viewerId: string | null;
   language: string;
-  theme: 'light' | 'dark';
 };
 
 export type HomePostsResources = Pick<
@@ -35,5 +34,5 @@ export const homePostsKey = (scope: HomePostsScope) =>
   ['lists', 'posts', scope, HOME_POSTS_QUERY] as const;
 
 export function isSameHomePostsScope(a: HomePostsScope, b: HomePostsScope) {
-  return a.viewerId === b.viewerId && a.language === b.language && a.theme === b.theme;
+  return a.viewerId === b.viewerId && a.language === b.language;
 }

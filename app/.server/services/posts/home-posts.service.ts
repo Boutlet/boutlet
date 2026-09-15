@@ -10,7 +10,6 @@ export async function getHomePostsScope(ctx: RequestContext): Promise<HomePostsS
   return {
     viewerId: user?.id ?? null,
     language: ctx.getLanguage(),
-    theme: ctx.getTheme() ?? 'dark',
   };
 }
 
@@ -26,7 +25,6 @@ export async function loadHomePostsPage({
   signal.throwIfAborted();
   const result = await searchPostsList({
     userId: scope.viewerId ?? undefined,
-    theme: scope.theme,
     ...HOME_POSTS_QUERY,
     cursor,
   });

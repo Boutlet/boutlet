@@ -32,7 +32,7 @@ const row = (id = 'server') => ({
   reactions: [],
   replies: [],
 });
-const scope: HomePostsScope = { viewerId: 'viewer', language: 'ko', theme: 'dark' };
+const scope: HomePostsScope = { viewerId: 'viewer', language: 'ko' };
 const page = { items: [], cursor: null };
 const key = (value: HomePostsScope, extra: object = {}) => [
   'lists',
@@ -55,11 +55,7 @@ it('shares viewer/post state across presentations and preserves existing seed/ca
   seedPostComments(client, { postId: 'post', scope, initialPage: page });
   const first = getPostCommentsStore(client, scope, 'post');
   first.setDraft('saved draft');
-  const second = getPostCommentsStore(
-    client,
-    { ...scope, language: 'en', theme: 'light' },
-    'post',
-  );
+  const second = getPostCommentsStore(client, { ...scope, language: 'en' }, 'post');
   assert.equal(first, second);
   assert.equal(second.getSnapshot().draft, 'saved draft');
   const existing = client.getQueryData(commentsRootKey(scope, 'post'));

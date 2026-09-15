@@ -3,15 +3,16 @@ import {
   createContext,
   type Dispatch,
   type ReactNode,
-  type RefObject,
   type SetStateAction,
   use,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
-import { useFetcher } from 'react-router';
+
+import { createThemePersistence } from '~/lib/theme/theme-persistence';
 
 // * theme
 export enum Theme {
@@ -66,36 +67,23 @@ export function useBroadcastChannel<T = string>(
   handleMessage?: (event: MessageEvent) => void,
   handleMessageError?: (event: MessageEvent) => void,
 ): (data: T) => void {
-  const channelRef = useRef(
-    typeof window !== 'undefined' && 'BroadcastChannel' in window
-      ? new BroadcastChannel(channelName + '-channel')
-      : null,
-  );
-
-  useChannelEventListener(channelRef, 'message', handleMessage);
-  useChannelEventListener(channelRef, 'messageerror', handleMessageError);
-
-  return useCallback(
-    (data: T) => {
-      channelRef?.current?.postMessage(data);
-    },
-    [channelRef],
-  );
-}
-
-function useChannelEventListener<K extends keyof BroadcastChannelEventMap>(
-  channelRef: RefObject<BroadcastChannel | null>,
-  event: K,
-  handler: (e: BroadcastChannelEventMap[K]) => void = () => {},
-) {
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const handlers = useRef({ handleMessage, handleMessageError });
   useEffect(() => {
-    const channel = channelRef.current;
-
-    if (channel) {
-      channel.addEventListener(event, handler);
-      return () => channel.removeEventListener(event, handler);
-    }
-  }, [channelRef, event, handler]);
+    handlers.current = { handleMessage, handleMessageError };
+  }, [handleMessage, handleMessageError]);
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel(`${channelName}-channel`);
+    channelRef.current = channel;
+    channel.onmessage = (event) => handlers.current.handleMessage?.(event);
+    channel.onmessageerror = (event) => handlers.current.handleMessageError?.(event);
+    return () => {
+      channelRef.current = null;
+      channel.close();
+    };
+  }, [channelName]);
+  return useCallback((data: T) => channelRef.current?.postMessage(data), []);
 }
 
 export const themes: Array<Theme> = Object.values(Theme);
@@ -146,44 +134,40 @@ export function ThemeProvider({
     return getPreferredTheme();
   });
 
-  const mountRun = useRef(false);
-  const { submit: submitTheme } = useFetcher();
-
-  const broadcastThemeChange = useBroadcastChannel('themes', (e) => {
-    ensureCorrectTransition(() => {
-      setTheme(e.data);
-    });
+  const currentTheme = useRef(theme);
+  const persistTheme = useMemo(() => createThemePersistence(themeAction), [themeAction]);
+  const broadcastThemeChange = useBroadcastChannel<Theme>('themes', (event) => {
+    if (!isTheme(event.data) || event.data === currentTheme.current) return;
+    currentTheme.current = event.data;
+    // The originating tab owns the shared cookie write. Do not echo or save again.
+    ensureCorrectTransition(() => setTheme(event.data));
   });
-
-  useEffect(() => {
-    if (!mountRun.current) {
-      mountRun.current = true;
-      return;
-    }
-    if (!theme) return;
-
-    submitTheme(
-      { theme },
-      { method: 'POST', action: themeAction, encType: 'application/json' },
-    );
-
-    ensureCorrectTransition(() => {
-      broadcastThemeChange(theme);
-    });
-  }, [broadcastThemeChange, theme, themeAction, ensureCorrectTransition, submitTheme]);
-
-  useEffect(() => {
-    const handleChange = (ev: MediaQueryListEvent) => {
-      ensureCorrectTransition(() => {
-        setTheme(ev.matches ? Theme.light : Theme.dark);
+  const changeTheme = useCallback<Dispatch<SetStateAction<Theme | null>>>(
+    (value) => {
+      const next = typeof value === 'function' ? value(currentTheme.current) : value;
+      if (next === currentTheme.current || (next !== null && !isTheme(next))) return;
+      currentTheme.current = next;
+      ensureCorrectTransition(() => setTheme(next));
+      if (!next) return;
+      broadcastThemeChange(next);
+      // Cookie-only actions do not need router submission or loader revalidation.
+      void persistTheme(next).catch((error: unknown) => {
+        console.error('Failed to save theme preference', error);
       });
+    },
+    [broadcastThemeChange, ensureCorrectTransition, persistTheme],
+  );
+
+  useEffect(() => {
+    const handleChange = (event: MediaQueryListEvent) => {
+      changeTheme(event.matches ? Theme.light : Theme.dark);
     };
     mediaQuery?.addEventListener('change', handleChange);
     return () => mediaQuery?.removeEventListener('change', handleChange);
-  }, [ensureCorrectTransition]);
+  }, [changeTheme]);
 
   return (
-    <ThemeContext.Provider value={[theme, setTheme]}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={[theme, changeTheme]}>{children}</ThemeContext.Provider>
   );
 }
 

@@ -29,7 +29,6 @@ export const postLoader = withControllerErrorLog(
       postId,
       userId: scope.viewerId ?? undefined,
       authorSlug: params.handle,
-      theme: scope.theme,
     });
     if (
       !result.post ||

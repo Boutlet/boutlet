@@ -8,7 +8,6 @@ import { resetPostViews } from '~/lib/posts/views/post-view-store';
 export type ListSession = {
   viewerId: string | null;
   language: string;
-  theme: 'light' | 'dark';
 };
 type SessionState = { session: ListSession | undefined; generation: number };
 const states = new WeakMap<QueryClient, SessionState>();

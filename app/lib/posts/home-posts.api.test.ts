@@ -9,7 +9,7 @@ import {
 } from './home-posts.api';
 import { toHomePostsPage } from './home-posts.dto';
 
-const scope = { viewerId: null, language: 'ko', theme: 'dark' } as const;
+const scope = { viewerId: null, language: 'ko' } as const;
 const meta = { scope, fetchedAt: 123 };
 
 describe('Fastify home list transport', () => {
@@ -89,6 +89,25 @@ describe('Fastify home list transport', () => {
       fetchHomePostsPage(scope, null, new AbortController().signal),
       ListScopeChangedError,
     );
+  });
+
+  it('accepts changed theme metadata for later pages and signed-file refresh', async (t) => {
+    t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({
+        items: [{ id: 'next-post' }],
+        cursor: 'next-cursor',
+        filesById: {},
+        meta: { ...meta, scope: { ...scope, theme: 'light' } },
+      }),
+    );
+    const signal = new AbortController().signal;
+    const page = await fetchHomePostsPage(scope, 'previous-cursor', signal);
+    assert.equal(page.items[0].id, 'next-post');
+    assert.equal(page.nextCursor, 'next-cursor');
+    assert.deepEqual(await refreshHomePostFiles(scope, 'post', signal), {
+      scope,
+      filesById: {},
+    });
   });
 
   it('preserves cancellation and never starts an already aborted request', async (t) => {

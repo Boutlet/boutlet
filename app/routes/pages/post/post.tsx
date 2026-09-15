@@ -84,7 +84,6 @@ export default function PostPage({ loaderData }: Route.ComponentProps) {
   const matches =
     (root?.user?.id ?? null) === scope.viewerId &&
     root?.lang === scope.language &&
-    (root?.ssrTheme ?? 'dark') === scope.theme &&
     isListGenerationCurrent(
       client,
       'generation' in loaderData ? loaderData.generation : undefined,

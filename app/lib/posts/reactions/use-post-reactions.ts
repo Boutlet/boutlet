@@ -11,13 +11,13 @@ import { getPostReactionSummary } from './reaction-summary';
 
 export function usePostReactions(post: SafePost, scope: HomePostsScope) {
   const client = useQueryClient();
-  const { viewerId, language, theme } = scope;
+  const { viewerId, language } = scope;
   const generation = getListSession(client).generation;
   const store = useMemo(() => {
     // Include the session generation even when the same account signs in again.
     void generation;
-    return getPostReactionsStore(client, { viewerId, language, theme });
-  }, [client, generation, viewerId, language, theme]);
+    return getPostReactionsStore(client, { viewerId, language });
+  }, [client, generation, viewerId, language]);
   const initial = useMemo(
     () => getPostReactionSummary(post, scope.viewerId),
     [post, scope.viewerId],

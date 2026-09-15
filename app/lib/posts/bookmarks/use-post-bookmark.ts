@@ -10,12 +10,12 @@ import { getPostBookmarksStore } from './post-bookmarks-cache';
 
 export function usePostBookmark(post: SafePost, scope: HomePostsScope) {
   const client = useQueryClient();
-  const { viewerId, language, theme } = scope;
+  const { viewerId, language } = scope;
   const generation = getListSession(client).generation;
   const store = useMemo(() => {
     void generation;
-    return getPostBookmarksStore(client, { viewerId, language, theme });
-  }, [client, generation, viewerId, language, theme]);
+    return getPostBookmarksStore(client, { viewerId, language });
+  }, [client, generation, viewerId, language]);
   const initial = useMemo(() => getPostBookmarkState(post, viewerId), [post, viewerId]);
   const serverSnapshot = useMemo(() => ({ ...initial, error: null }), [initial]);
   const subscribe = useCallback(

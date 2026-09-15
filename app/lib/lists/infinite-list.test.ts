@@ -14,7 +14,7 @@ import {
 import { getListSession, resetListSession, setListSession } from './list-session';
 import type { InfiniteListData, ListPage } from './types';
 
-const scope = { viewerId: null, language: 'ko', theme: 'dark' as const };
+const scope = { viewerId: null, language: 'ko' };
 const key = ['lists', 'channels', scope] as const;
 const page = (
   id: string,

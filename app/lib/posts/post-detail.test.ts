@@ -17,7 +17,7 @@ test('detail resources use the same one-page post cache as feed actions', () => 
     post: { locked: { id: 'wall' } },
   });
   assert.deepEqual(
-    postDetailKey({ viewerId: null, language: 'ko', theme: 'dark' }, 'post').slice(0, 2),
+    postDetailKey({ viewerId: null, language: 'ko' }, 'post').slice(0, 2),
     ['lists', 'posts'],
   );
 });

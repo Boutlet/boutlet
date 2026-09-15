@@ -109,18 +109,16 @@ function createFixture(loggedIn: boolean) {
         );
         const start = cursor ? Number(cursor) : 0;
         return {
-          items: items
-            .slice(start, start + 2)
-            .map((item) =>
-              item.parentCommentId
-                ? item
-                : {
-                    ...item,
-                    replies: [...database.values()]
-                      .filter((reply) => reply.parentCommentId === item.id)
-                      .slice(0, 1),
-                  },
-            ),
+          items: items.slice(start, start + 2).map((item) =>
+            item.parentCommentId
+              ? item
+              : {
+                  ...item,
+                  replies: [...database.values()]
+                    .filter((reply) => reply.parentCommentId === item.id)
+                    .slice(0, 1),
+                },
+          ),
           cursor: start + 2 < items.length ? String(start + 2) : null,
         };
       },
@@ -337,7 +335,7 @@ export function PostCommentsStory() {
         >
           <PostCommentsProvider
             postId={POST_ID}
-            scope={{ viewerId: viewer?.id ?? null, language: 'ko', theme: 'dark' }}
+            scope={{ viewerId: viewer?.id ?? null, language: 'ko' }}
             viewer={viewer}
             controller={controller}
             mentionSearch={async (query) =>

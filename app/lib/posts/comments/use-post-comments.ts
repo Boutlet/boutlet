@@ -19,12 +19,12 @@ export function usePostComments({
   initialPage?: CommentsPage;
 }) {
   const client = useQueryClient();
-  const { viewerId, language, theme } = scope;
+  const { viewerId, language } = scope;
   const generation = getListSession(client).generation;
   const store = useMemo(() => {
     void generation;
-    return getPostCommentsStore(client, { viewerId, language, theme }, postId);
-  }, [client, generation, viewerId, language, theme, postId]);
+    return getPostCommentsStore(client, { viewerId, language }, postId);
+  }, [client, generation, viewerId, language, postId]);
   const serverSnapshot = useMemo<CommentsSnapshot>(
     () => ({
       comments: initialPage?.items ?? [],
@@ -63,11 +63,11 @@ export function usePostComments({
     if (initialPage)
       seedPostComments(client, {
         postId,
-        scope: { viewerId, language, theme },
+        scope: { viewerId, language },
         initialPage,
         generation,
       });
-  }, [client, store, postId, viewerId, language, theme, initialPage, generation]);
+  }, [client, store, postId, viewerId, language, initialPage, generation]);
   useEffect(() => {
     void store.ensureLoaded();
   }, [store]);

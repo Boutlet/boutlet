@@ -17,7 +17,7 @@ import {
 import { homePostsOptions, refreshCachedPostFiles } from './home-posts-cache';
 
 type Data = InfiniteListData<SafePost, HomePostsPage['resources']>;
-const scope: HomePostsScope = { viewerId: 'viewer-a', language: 'ko', theme: 'dark' };
+const scope: HomePostsScope = { viewerId: 'viewer-a', language: 'ko' };
 const key = homePostsKey(scope);
 const file = (id: string, signature: string): SignedFile => ({
   id,

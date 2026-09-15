@@ -17,7 +17,7 @@ import { createQueryClient } from '~/lib/query-client';
 import { getPostReactionsStore } from './post-reactions-cache';
 import type { ReactionSummary } from './reaction-summary';
 
-const scope: HomePostsScope = { viewerId: 'viewer', language: 'ko', theme: 'dark' };
+const scope: HomePostsScope = { viewerId: 'viewer', language: 'ko' };
 const empty: ReactionSummary = { total: 0, byKind: {}, myKinds: [] };
 const liked: ReactionSummary = { total: 1, byKind: { LIKE: 1 }, myKinds: ['LIKE'] };
 type Data = InfiniteListData<SafePost, HomePostsResources>;
@@ -109,7 +109,7 @@ describe('reaction list-cache integration', () => {
 
   it('shares mutation ordering and cache updates across presentation changes', async (t) => {
     const { client, store, data, read, answer, requests } = setup(t);
-    const alternateScope = { ...scope, language: 'en', theme: 'light' as const };
+    const alternateScope = { ...scope, language: 'en' };
     const alternateKey = homePostsKey(alternateScope);
     client.setQueryData(alternateKey, data);
     const alternateStore = getPostReactionsStore(client, alternateScope);

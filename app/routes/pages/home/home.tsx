@@ -67,9 +67,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   }, [client, revalidator]);
   const scope = loaderData.scope;
   const matchesViewer =
-    (root.user?.id ?? null) === scope.viewerId &&
-    root.lang === scope.language &&
-    (root.ssrTheme ?? 'dark') === scope.theme;
+    (root.user?.id ?? null) === scope.viewerId && root.lang === scope.language;
   useEffect(() => {
     if (!matchesViewer && revalidator.state === 'idle') reload();
   }, [matchesViewer, revalidator.state, reload]);

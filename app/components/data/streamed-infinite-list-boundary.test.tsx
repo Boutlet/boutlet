@@ -399,7 +399,7 @@ describe('streamed infinite list server rendering', () => {
     { timeout: 3000 },
     async (t) => {
       const client = new QueryClient();
-      const scope: HomePostsScope = { viewerId: null, language: 'ko', theme: 'dark' };
+      const scope: HomePostsScope = { viewerId: null, language: 'ko' };
       const key = homePostsKey(scope);
       const initial = deferred<HomePostsPage>();
       const options = homePostsOptions(client, scope);

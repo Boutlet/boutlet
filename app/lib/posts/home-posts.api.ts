@@ -49,7 +49,6 @@ function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope)
   if (
     !(actual.viewerId === null || typeof actual.viewerId === 'string') ||
     typeof actual.language !== 'string' ||
-    !['light', 'dark'].includes(String(actual.theme)) ||
     typeof meta.fetchedAt !== 'number' ||
     !Number.isFinite(meta.fetchedAt) ||
     meta.fetchedAt < 0
@@ -57,7 +56,13 @@ function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope)
     throw new TypeError('포스트 목록 응답 메타데이터가 올바르지 않습니다.');
   if (!isSameHomePostsScope(actual as HomePostsScope, scope))
     throw new ListScopeChangedError();
-  return { result, meta: meta as HomePostsMeta };
+  return {
+    result,
+    meta: {
+      scope: { viewerId: actual.viewerId, language: actual.language },
+      fetchedAt: meta.fetchedAt,
+    } as HomePostsMeta,
+  };
 }
 
 export async function fetchHomePostsPage(

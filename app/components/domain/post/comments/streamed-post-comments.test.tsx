@@ -10,7 +10,7 @@ import { type CommentsPage, commentsRootKey } from '~/lib/posts/comments';
 
 import { StreamedPostComments } from './streamed-post-comments';
 
-const scope = { viewerId: null, language: 'ko', theme: 'dark' } as const;
+const scope = { viewerId: null, language: 'ko' } as const;
 function render(
   client: QueryClient,
   page: Promise<CommentsPage>,

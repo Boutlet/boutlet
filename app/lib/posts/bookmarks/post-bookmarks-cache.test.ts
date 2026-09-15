@@ -17,7 +17,7 @@ import { createQueryClient } from '~/lib/query-client';
 import { getPostBookmarkState } from './bookmark-state';
 import { getPostBookmarksStore } from './post-bookmarks-cache';
 
-const scope: HomePostsScope = { viewerId: 'viewer', language: 'ko', theme: 'dark' };
+const scope: HomePostsScope = { viewerId: 'viewer', language: 'ko' };
 type Data = InfiniteListData<SafePost, HomePostsResources>;
 function setup(t: TestContext, bookmarked = false, viewerId: string | null = 'viewer') {
   const client = createQueryClient();
@@ -88,7 +88,7 @@ describe('optimistic bookmark list integration', () => {
 
   it('projects immediately and updates all viewer presentations without touching another account', async (t) => {
     const { client, store, data, initial, snapshot, read, answer } = setup(t);
-    const alternate = { ...scope, language: 'en', theme: 'light' as const };
+    const alternate = { ...scope, language: 'en' };
     const other = { ...scope, viewerId: 'other' };
     client.setQueryData(homePostsKey(alternate), data);
     client.setQueryData(homePostsKey(other), data);
