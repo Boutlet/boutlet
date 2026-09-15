@@ -2,9 +2,8 @@ import { useEffect, useRef } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
-import type { CommentDTO } from '~/lib/posts/comments';
 
-import { CommentItem } from './comment-item';
+import { CommentThread } from './comment-thread';
 import { usePostCommentsContent } from './post-comments-context';
 
 export function PostCommentsList({
@@ -93,58 +92,6 @@ export function PostCommentsList({
             댓글 더 보기
           </Button>
         </div>
-      )}
-    </div>
-  );
-}
-function CommentThread({ comment }: { comment: CommentDTO }) {
-  const { data, expandedThreads, expandThread } = usePostCommentsContent();
-  const page = data.repliesByParent[comment.id];
-  const replies = page?.items ?? comment.replies;
-  const isExpanded = expandedThreads.has(comment.id) || !!page?.loaded;
-  const visible = isExpanded ? replies : replies.slice(0, 1);
-  const hiddenCount = Math.max(0, comment.replyCount - visible.length);
-  const hasMore = isExpanded ? (page?.hasMore ?? hiddenCount > 0) : hiddenCount > 0;
-  const showMore = hasMore || (!isExpanded && replies.length > 1);
-  return (
-    <div>
-      <CommentItem comment={comment} />
-      {!!visible.length && (
-        <ol
-          aria-label="답글"
-          className="mt-4 ml-4 space-y-4 border-l border-border-subtle pl-5"
-        >
-          {visible.map((reply) => (
-            <li key={reply.id}>
-              <CommentItem comment={reply} reply />
-            </li>
-          ))}
-        </ol>
-      )}
-      {page?.error && (
-        <p role="alert" className="mt-2 ml-9 text-xs text-danger-text">
-          {page.error}
-        </p>
-      )}
-      {(showMore || page?.error) && (
-        <Button
-          size="xs"
-          appearance="ghost"
-          className="mt-3 ml-9"
-          loading={page?.loadingMore || page?.status === 'loading'}
-          disabled={page?.loadingMore || page?.status === 'loading'}
-          onClick={() => {
-            expandThread(comment.id);
-            if (!page?.loaded || page.hasMore || page.error)
-              void data.loadReplies(comment.id);
-          }}
-        >
-          {page?.error
-            ? '답글 다시 불러오기'
-            : hiddenCount > 0
-              ? `답글 ${hiddenCount}개 더 보기`
-              : '답글 더 보기'}
-        </Button>
       )}
     </div>
   );

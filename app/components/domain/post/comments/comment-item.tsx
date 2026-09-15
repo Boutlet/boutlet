@@ -1,3 +1,5 @@
+import { cn } from 'tailwind-variants';
+
 import { Button } from '~/components/ui/primitives/button';
 import { getTimeAgo } from '~/lib/date';
 import type { CommentDTO } from '~/lib/posts/comments';
@@ -10,20 +12,33 @@ import { usePostCommentsContent } from './post-comments-context';
 export function CommentItem({
   comment,
   reply = false,
+  connectReplies = false,
 }: {
   comment: CommentDTO;
   reply?: boolean;
+  connectReplies?: boolean;
 }) {
   const { language, data, expandThread } = usePostCommentsContent();
   return (
     <article
       aria-label={`${comment.author?.displayName ?? '사용자'}님의 ${reply ? '답글' : '댓글'}`}
-      className="flex min-w-0 items-start gap-2.5"
+      className={cn(
+        'grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-2.5',
+        reply && 'grid-cols-[1.75rem_minmax(0,1fr)]',
+      )}
       data-comment-id={comment.id}
       data-list-item-id={`comment:${comment.id}`}
     >
-      <CommentAvatar author={comment.author} small={reply} />
-      <div className="min-w-0 flex-1">
+      <div className="flex flex-col items-center self-stretch">
+        <CommentAvatar author={comment.author} small={reply} />
+        {connectReplies && (
+          <span
+            aria-hidden="true"
+            className="mt-1 ml-4 w-px flex-1 self-start bg-border"
+          />
+        )}
+      </div>
+      <div className={cn('min-w-0', connectReplies && 'pb-4')}>
         <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
           <span className="truncate font-semibold text-foreground">
             {comment.author?.displayName ?? '탈퇴한 사용자'}
