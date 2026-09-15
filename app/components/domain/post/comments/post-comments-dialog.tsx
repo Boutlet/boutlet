@@ -29,8 +29,8 @@ export function PostCommentsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
-        className={`h-auto min-h-[min(360px,76dvh)] max-w-126 gap-0 p-0 transition-[max-height,translate,scale,opacity,box-shadow] duration-200 t:p-0 ${
-          expanded ? 'max-h-[min(860px,calc(100dvh-3rem))]' : 'max-h-[min(640px,76dvh)]'
+        className={`h-auto min-h-[min(520px,calc(100dvh-3rem))] max-w-126 gap-0 p-0 transition-[max-height,translate,scale,opacity,box-shadow] duration-200 t:p-0 ${
+          expanded ? 'max-h-[min(860px,calc(100dvh-3rem))]' : 'max-h-[min(760px,calc(100dvh-3rem))]'
         }`}
         // Resolve after the portal mounts, on every open. Guests have no textarea.
         initialFocus={() => composerInputRef.current ?? titleRef.current ?? false}
