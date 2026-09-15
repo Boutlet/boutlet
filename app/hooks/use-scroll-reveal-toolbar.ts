@@ -3,12 +3,13 @@ import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import {
-  getHomeFeedToolbarMode,
-  type HomeFeedToolbarMode,
-} from './home-feed-toolbar-scroll';
+  getScrollRevealToolbarState,
+  type ScrollRevealToolbarMode,
+  type ScrollRevealToolbarState,
+} from './scroll-reveal-toolbar';
 
 type ToolbarPosition = {
-  mode: HomeFeedToolbarMode;
+  mode: ScrollRevealToolbarMode;
   animate: boolean;
   height: number;
   top: number;
@@ -18,7 +19,7 @@ type ToolbarPosition = {
   insetRight: number;
 };
 
-export function useHomeFeedToolbarScroll() {
+export function useScrollRevealToolbar() {
   const root = useRootScrollStore((state) => state.rootEl);
   const anchorRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -41,7 +42,11 @@ export function useHomeFeedToolbarScroll() {
 
     const getScrollTop = () =>
       Math.max(0, Math.min(root.scrollTop, root.scrollHeight - root.clientHeight));
-    let previousScrollTop = getScrollTop();
+    let scrollState: ScrollRevealToolbarState = {
+      mode: 'inline',
+      scrollTop: getScrollTop(),
+      upwardScrollDistance: 0,
+    };
     let current: ToolbarPosition = {
       mode: 'inline',
       animate: false,
@@ -61,14 +66,13 @@ export function useHomeFeedToolbarScroll() {
       const mainRect = main?.getBoundingClientRect() ?? anchorRect;
       const top = root.getBoundingClientRect().top + root.clientTop;
       const height = toolbar.offsetHeight;
-      const mode = getHomeFeedToolbarMode({
-        mode: current.mode,
+      scrollState = getScrollRevealToolbarState({
+        state: scrollState,
         scrollTop,
-        previousScrollTop,
         toolbarTop: anchorRect.top - top + root.scrollTop,
         toolbarHeight: height,
       });
-      previousScrollTop = scrollTop;
+      const { mode } = scrollState;
       // The floating surface fills main; its controls keep their in-flow alignment.
       const next = {
         mode,
@@ -79,7 +83,7 @@ export function useHomeFeedToolbarScroll() {
         insetLeft: anchorRect.left - mainRect.left,
         insetRight: mainRect.right - anchorRect.right,
       };
-      // Scrolling the feed should not render the toolbar again on every frame.
+      // Scrolling the page should not render the toolbar again on every frame.
       if (
         current.mode !== next.mode ||
         current.height !== next.height ||

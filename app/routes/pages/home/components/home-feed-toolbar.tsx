@@ -4,8 +4,7 @@ import { ListIcon, MasonryIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { Toggle } from '~/components/ui/primitives/toggle';
 import { ToggleGroup } from '~/components/ui/primitives/toggle-group';
-
-import { useHomeFeedToolbarScroll } from './use-home-feed-toolbar-scroll';
+import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 
 export type HomeFeedLayout = 'masonry' | 'list';
 
@@ -16,7 +15,7 @@ type HomeFeedToolbarProps = {
 
 export function HomeFeedToolbar({ layout, onLayoutChange }: HomeFeedToolbarProps) {
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
-    useHomeFeedToolbarScroll();
+    useScrollRevealToolbar();
   return (
     <div ref={anchorRef} style={anchorStyle}>
       <div
