@@ -3,7 +3,7 @@ import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import { usePostViewCount } from '~/lib/posts/views/use-post-views';
 
-import PostItemActions from './post-item-actions';
+import PostItemActions, { type PostItemActionsSize } from './post-item-actions';
 import PostItemBookmark from './post-item-bookmark';
 import PostItemReactions from './post-item-reactions';
 
@@ -14,16 +14,19 @@ export default function PostItemViewActions({
   store,
   scope,
   onCommentClick,
+  size = 'sm',
 }: {
   post: SafePost;
   language: string;
   scope?: HomePostsScope;
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   store?: PostViewStore;
+  size?: PostItemActionsSize;
 }) {
   const viewCount = usePostViewCount(store, post.id, post.viewCount);
   return (
     <PostItemActions
+      size={size}
       post={post}
       language={language}
       viewCount={viewCount}

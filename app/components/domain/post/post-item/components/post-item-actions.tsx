@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import { ViewIcon } from '~/components/icons';
@@ -11,7 +12,11 @@ import { PostBookmarkButton } from './post-bookmark-button';
 import { PostCommentButton } from './post-comment-button';
 import { postActionClassName, PostReactionButton } from './post-reaction-button';
 
+export type PostItemActionsSize = 'sm' | 'lg';
+
 type PostItemActionsProps = {
+  /** sm preserves feed sizing; lg provides roomier detail-page controls. */
+  size?: PostItemActionsSize;
   post: Pick<
     SafePost,
     | 'commentCount'
@@ -32,6 +37,7 @@ type PostItemActionsProps = {
 const actionClassName = postActionClassName;
 
 export default function PostItemActions({
+  size = 'sm',
   post,
   language,
   reactionControl,
@@ -50,7 +56,13 @@ export default function PostItemActions({
       role="group"
       aria-label="포스트 활동"
       data-no-post-open
-      className="@container cursor-default border-t border-border-subtle pt-3"
+      data-post-actions-size={size}
+      className={cn(
+        '@container cursor-default border-t border-border-subtle',
+        size === 'lg'
+          ? 'pt-4 [--post-action-emoji-size:1.1875rem] [--post-action-font-size:0.8125rem] [--post-action-gap:0.3125rem] [--post-action-height:2.5rem] [--post-action-icon-size:1.375rem] [--post-action-line-height:1.125rem] [--post-action-padding:0.5625rem]'
+          : 'pt-3',
+      )}
     >
       <div className="flex items-center justify-between gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-0.5">

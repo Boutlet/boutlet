@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { cn } from 'tailwind-variants';
 
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
@@ -43,7 +44,11 @@ export default function PostItem({
       data-list-item-id={presentation === 'article' ? `post:${post.id}` : undefined}
       onClick={navigation.onClick}
       onAuxClick={navigation.onAuxClick}
-      className={`min-w-0 space-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-5 ${isFeed ? 'cursor-pointer has-[[data-post-detail-link]:focus-visible]:ring-2 has-[[data-post-detail-link]:focus-visible]:ring-ring' : ''}`}
+      className={cn(
+        'min-w-0 space-y-4 p-5',
+        isFeed &&
+          'cursor-pointer rounded-2xl border border-border-subtle bg-surface-raised has-[[data-post-detail-link]:focus-visible]:ring-2 has-[[data-post-detail-link]:focus-visible]:ring-ring',
+      )}
     >
       {isFeed && (
         <Link to={navigation.to} data-post-detail-link className="sr-only">
@@ -61,6 +66,7 @@ export default function PostItem({
         headerActions={<PostMoreMenu post={post} />}
       />
       <PostItemViewActions
+        size={isFeed ? 'sm' : 'lg'}
         scope={scope}
         post={post}
         language={language}

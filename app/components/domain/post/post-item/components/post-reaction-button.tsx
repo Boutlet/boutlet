@@ -10,8 +10,13 @@ import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
 
 import { getTopPostReactions } from '../utils/post-item-stats';
 
-export const postActionClassName =
-  'gap-1 px-1.5 text-xs font-normal tabular-nums text-muted-foreground hover:text-foreground [--button-icon-size:1.125rem]';
+// Footer variables also size connected reaction/bookmark controls without extra prop forwarding.
+// Fallbacks preserve standalone buttons and the default feed appearance.
+export const postActionClassName = [
+  'h-[var(--post-action-height,var(--button-size))] gap-[var(--post-action-gap,0.25rem)] px-[var(--post-action-padding,0.375rem)]',
+  'text-[length:var(--post-action-font-size,0.75rem)] leading-[var(--post-action-line-height,1rem)] font-normal tabular-nums text-muted-foreground hover:text-foreground',
+  '[--button-icon-size:var(--post-action-icon-size,1.125rem)]',
+].join(' ');
 
 type Props = ButtonProps & {
   summary?: ReactionSummary;
@@ -50,7 +55,7 @@ export function PostReactionButton({
       {top.length ? (
         <span
           aria-hidden="true"
-          className="inline-flex items-center gap-0.75 text-[15px] leading-none"
+          className="inline-flex items-center gap-0.75 text-(length:--post-action-emoji-size,15px) leading-none"
         >
           {top.map(({ kind, emoji, label: name, count: total }) => (
             <span key={kind} title={`${name} ${total.toLocaleString(language)}개`}>
