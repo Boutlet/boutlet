@@ -10,6 +10,7 @@ import { PostItemHeader } from './components/post-item-header';
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
+import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 import {
   getPostArticlePreview,
   getPostArticleThumbnail,
@@ -38,17 +39,22 @@ export function PostArticleItem({
   onCommentClick,
 }: PostArticleItemProps) {
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
+  const navigation = usePostItemNavigation(post.id);
   const { title, description } = getPostArticlePreview(post, language);
   const thumbnail = getPostArticleThumbnail(post, filesById);
   return (
+    // The thumbnail/summary link supplies keyboard access to the delegated card surface.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
     <article
       ref={articleRef}
       data-post-id={post.id}
       data-post-type="ARTICLE"
-      className="min-w-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised p-2"
+      onClick={navigation.onClick}
+      onAuxClick={navigation.onAuxClick}
+      className="min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised p-2"
     >
       <Link
-        to={`/posts/${encodeURIComponent(post.id)}`}
+        to={navigation.to}
         aria-label={title || description || '아티클 보기'}
         className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import { PostArticleItem } from '~/components/domain/post/post-item';
+import { PostArticleItem, PostItem } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
 
 import {
@@ -42,6 +42,7 @@ export function PostArticleStory() {
   const [thumbnail, setThumbnail] = useState(true);
   const [narrow, setNarrow] = useState(false);
   const [message, setMessage] = useState('');
+  const [plain, setPlain] = useState(false);
   return (
     <StorySection
       title="아티클 피드 카드"
@@ -64,16 +65,42 @@ export function PostArticleStory() {
         >
           좁은 카드
         </Button>
+        <Button
+          size="sm"
+          appearance="outline"
+          aria-pressed={plain}
+          onClick={() => setPlain((value) => !value)}
+        >
+          일반 포스트로 보기
+        </Button>
       </StoryControls>
       <PreviewCanvas>
         <div className={`mx-auto w-full ${narrow ? 'max-w-75' : 'max-w-xl'}`}>
-          <PostArticleItem
-            post={
-              thumbnail ? post : { ...post, thumbnailFileId: null, thumbnailFile: null }
-            }
-            language="ko"
-            onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
-          />
+          {plain ? (
+            <PostItem
+              post={{ ...post, type: 'NOTE' } as SafePost}
+              language="ko"
+              resources={{
+                filesById: {},
+                linkPreviewsById: {},
+                codeHtmlsByPostId: {},
+                paywallsByPostId: {},
+                lockedPaywallsByPostId: {},
+              }}
+              refreshFiles={async () => undefined}
+              expanded={false}
+              onExpandedChange={() => undefined}
+              onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
+            />
+          ) : (
+            <PostArticleItem
+              post={
+                thumbnail ? post : { ...post, thumbnailFileId: null, thumbnailFile: null }
+              }
+              language="ko"
+              onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
+            />
+          )}
           {message && (
             <p role="status" className="mt-3 text-sm text-muted-foreground">
               {message}

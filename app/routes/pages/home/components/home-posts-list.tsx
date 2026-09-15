@@ -184,7 +184,6 @@ function HomePostsListContent({
         <PostItem
           post={post}
           scope={scope}
-          onOpenComments={(trigger) => openComments(post, resources, 'read', trigger)}
           onCommentClick={(trigger) => openComments(post, resources, 'write', trigger)}
           viewStore={viewStore}
           registerExposure={registerExposure}

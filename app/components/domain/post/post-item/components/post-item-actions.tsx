@@ -49,7 +49,8 @@ export default function PostItemActions({
     <div
       role="group"
       aria-label="포스트 활동"
-      className="@container border-t border-border-subtle pt-3"
+      data-no-post-open
+      className="@container cursor-default border-t border-border-subtle pt-3"
     >
       <div className="flex items-center justify-between gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-0.5">
