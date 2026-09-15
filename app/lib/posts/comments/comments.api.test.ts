@@ -7,6 +7,7 @@ import {
   createPostComment,
   deletePostComment,
   fetchCommentsPage,
+  flagPostComment,
   normalizeCommentInput,
   parseCommentsPage,
 } from './comments.api';
@@ -181,4 +182,52 @@ it('keeps additive authoritative post and parent counts from a create response',
   );
   assert.equal(result.postCommentCount, 8);
   assert.equal(result.parentReplyCount, 7);
+});
+
+it('sends comment and reply reports with the optional reason and authenticated viewer', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ commentId: 'comment/id', flagId: 'flag' }),
+  );
+  for (const reason of ['스팸 및 광고', undefined]) {
+    await flagPostComment(
+      'post/id',
+      'viewer',
+      'comment/id',
+      reason,
+      new AbortController().signal,
+    );
+    const [url, options] = fetch.mock.calls.at(-1)!.arguments as unknown as [
+      string,
+      RequestInit,
+    ];
+    assert.equal(url, '/api/posts/post%2Fid/comments/comment%2Fid/flags');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.credentials, 'include');
+    assert.equal(new Headers(options.headers).get('X-Boutlet-Comment-Viewer'), 'viewer');
+    assert.deepEqual(JSON.parse(String(options.body)), reason ? { reason } : {});
+  }
+});
+it('accepts a 200 character report reason and rejects an oversized reason before sending', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ commentId: 'comment', flagId: 'flag' }),
+  );
+  await flagPostComment(
+    'post',
+    'viewer',
+    'comment',
+    '가'.repeat(200),
+    new AbortController().signal,
+  );
+  assert.equal(fetch.mock.callCount(), 1);
+  await assert.rejects(
+    flagPostComment(
+      'post',
+      'viewer',
+      'comment',
+      '가'.repeat(201),
+      new AbortController().signal,
+    ),
+    /200자/,
+  );
+  assert.equal(fetch.mock.callCount(), 1);
 });

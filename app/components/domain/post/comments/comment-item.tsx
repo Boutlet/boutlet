@@ -7,6 +7,7 @@ import type { CommentDTO } from '~/lib/posts/comments';
 import { CommentActions } from './comment-actions';
 import { CommentAvatar } from './comment-avatar';
 import { CommentBody } from './comment-body';
+import { CommentMenu } from './comment-menu';
 import { usePostCommentsContent } from './post-comments-context';
 
 export function CommentItem({
@@ -39,26 +40,29 @@ export function CommentItem({
         )}
       </div>
       <div className={cn('min-w-0', connectReplies && 'pb-4')}>
-        <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs">
-          <span className="truncate font-semibold text-foreground">
-            {comment.author?.displayName ?? '탈퇴한 사용자'}
-          </span>
-          {comment.author?.handle && (
-            <span className="max-w-32 truncate text-muted-foreground">
-              @{comment.author.handle}
+        <div className="mb-1 flex items-start justify-between gap-2">
+          <div className="flex min-h-7 min-w-0 flex-wrap content-center items-baseline gap-x-1.5 gap-y-0.5 text-xs">
+            <span className="truncate font-semibold text-foreground">
+              {comment.author?.displayName ?? '탈퇴한 사용자'}
             </span>
-          )}
-          <span aria-hidden="true" className="text-muted-foreground">
-            ·
-          </span>
-          <time
-            dateTime={comment.createdAt}
-            suppressHydrationWarning
-            className="shrink-0 text-muted-foreground"
-          >
-            {getTimeAgo(comment.createdAt, language)}
-          </time>
-          {comment.editedAt && <span className="text-muted-foreground">(수정됨)</span>}
+            {comment.author?.handle && (
+              <span className="max-w-32 truncate text-muted-foreground">
+                @{comment.author.handle}
+              </span>
+            )}
+            <span aria-hidden="true" className="text-muted-foreground">
+              ·
+            </span>
+            <time
+              dateTime={comment.createdAt}
+              suppressHydrationWarning
+              className="shrink-0 text-muted-foreground"
+            >
+              {getTimeAgo(comment.createdAt, language)}
+            </time>
+            {comment.editedAt && <span className="text-muted-foreground">(수정됨)</span>}
+          </div>
+          {comment.status === 'ACTIVE' && <CommentMenu comment={comment} />}
         </div>
         {comment.status === 'ACTIVE' ? (
           <CommentBody content={comment.content} />

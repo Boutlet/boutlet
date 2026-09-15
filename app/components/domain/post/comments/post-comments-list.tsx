@@ -3,6 +3,7 @@ import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
 
+import { CommentModerationProvider } from './comment-moderation-provider';
 import { CommentThread } from './comment-thread';
 import { usePostCommentsContent } from './post-comments-context';
 
@@ -32,67 +33,73 @@ export function PostCommentsList({
     return () => observer.disconnect();
   }, [scrollElement, autoLoad, hasMore, loadingMore, error, comments.length, loadMore]);
   return (
-    <div className={cn('min-w-0', className)}>
-      {(data.status === 'idle' || data.status === 'loading') && !data.comments.length ? (
-        <div role="status" aria-label="댓글 불러오는 중" className="space-y-6 py-4">
-          {[0, 1, 2].map((id) => (
-            <div key={id} className="flex animate-pulse gap-3 motion-reduce:animate-none">
-              <div className="size-8 rounded-full bg-neutral-soft" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3 w-24 rounded bg-neutral-soft" />
-                <div className="h-3 w-4/5 rounded bg-neutral-soft" />
-                <div className="h-3 w-3/5 rounded bg-neutral-soft" />
+    <CommentModerationProvider>
+      <div className={cn('min-w-0', className)}>
+        {(data.status === 'idle' || data.status === 'loading') &&
+        !data.comments.length ? (
+          <div role="status" aria-label="댓글 불러오는 중" className="space-y-6 py-4">
+            {[0, 1, 2].map((id) => (
+              <div
+                key={id}
+                className="flex animate-pulse gap-3 motion-reduce:animate-none"
+              >
+                <div className="size-8 rounded-full bg-neutral-soft" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 w-24 rounded bg-neutral-soft" />
+                  <div className="h-3 w-4/5 rounded bg-neutral-soft" />
+                  <div className="h-3 w-3/5 rounded bg-neutral-soft" />
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {data.status === 'success' && !data.comments.length && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          아직 댓글이 없어요. 첫 댓글을 남겨보세요.
-        </p>
-      )}
-      {!!data.comments.length && (
-        <ol aria-label="댓글" className="space-y-6">
-          {data.comments.map((comment) => (
-            <li key={comment.id}>
-              <CommentThread comment={comment} />
-            </li>
-          ))}
-        </ol>
-      )}
-      {data.error && (
-        <div
-          role="alert"
-          className="my-4 flex flex-wrap items-center gap-2 text-sm text-danger-text"
-        >
-          <span>{data.error}</span>
-          <Button
-            appearance="ghost"
-            size="xs"
-            onClick={() => {
-              if (data.comments.length) void loadMore();
-              else void data.refresh();
-            }}
+            ))}
+          </div>
+        ) : null}
+        {data.status === 'success' && !data.comments.length && (
+          <p className="py-10 text-center text-sm text-muted-foreground">
+            아직 댓글이 없어요. 첫 댓글을 남겨보세요.
+          </p>
+        )}
+        {!!data.comments.length && (
+          <ol aria-label="댓글" className="space-y-6">
+            {data.comments.map((comment) => (
+              <li key={comment.id}>
+                <CommentThread comment={comment} />
+              </li>
+            ))}
+          </ol>
+        )}
+        {data.error && (
+          <div
+            role="alert"
+            className="my-4 flex flex-wrap items-center gap-2 text-sm text-danger-text"
           >
-            다시 시도
-          </Button>
-        </div>
-      )}
-      {data.hasMore && (
-        <div ref={sentinel} className="flex justify-center pt-5">
-          <Button
-            appearance="ghost"
-            tone="neutral"
-            size="sm"
-            loading={data.loadingMore}
-            disabled={data.loadingMore}
-            onClick={() => void data.loadMore()}
-          >
-            댓글 더 보기
-          </Button>
-        </div>
-      )}
-    </div>
+            <span>{data.error}</span>
+            <Button
+              appearance="ghost"
+              size="xs"
+              onClick={() => {
+                if (data.comments.length) void loadMore();
+                else void data.refresh();
+              }}
+            >
+              다시 시도
+            </Button>
+          </div>
+        )}
+        {data.hasMore && (
+          <div ref={sentinel} className="flex justify-center pt-5">
+            <Button
+              appearance="ghost"
+              tone="neutral"
+              size="sm"
+              loading={data.loadingMore}
+              disabled={data.loadingMore}
+              onClick={() => void data.loadMore()}
+            >
+              댓글 더 보기
+            </Button>
+          </div>
+        )}
+      </div>
+    </CommentModerationProvider>
   );
 }
