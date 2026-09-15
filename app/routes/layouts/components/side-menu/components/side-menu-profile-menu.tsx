@@ -1,11 +1,26 @@
-import { MenuGroup, MenuItem } from '~/components/ui/primitives/menu';
+import { LogOutIcon, UserRoundPlusIcon } from 'lucide-react';
 
-export default function SideMenuProfileMenu() {
+import { logoutCopy } from '~/components/domain/auth/logout-copy';
+import { MenuGroup, MenuItem } from '~/components/ui/primitives/menu';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
+
+interface Props {
+  language: string;
+  onLogout: () => void;
+}
+
+export default function SideMenuProfileMenu({ language, onLogout }: Props) {
+  const copy = logoutCopy(language);
   return (
-    <MenuGroup aria-label="계정 관리">
-      {/* V2 인증 화면이 연결되면 활성화합니다. */}
-      <MenuItem disabled>다른 계정으로 로그인</MenuItem>
-      <MenuItem disabled>로그아웃</MenuItem>
+    <MenuGroup aria-label={copy.accountMenu}>
+      <MenuItem onClick={openLoginDialog}>
+        <UserRoundPlusIcon aria-hidden="true" />
+        {copy.switchAccount}
+      </MenuItem>
+      <MenuItem onClick={onLogout}>
+        <LogOutIcon aria-hidden="true" />
+        {copy.logout}
+      </MenuItem>
     </MenuGroup>
   );
 }
