@@ -58,7 +58,7 @@ export async function clientLoader({
     : undefined;
   if (
     session &&
-    cached?.pages[0] &&
+    cached?.pages[0]?.items[0] &&
     (!authorHandle || cached.pages[0].items[0]?.author?.handle === authorHandle)
   )
     return {
@@ -137,12 +137,15 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
     viewKey: 'detail',
   });
   if (
+    !post ||
     query.error instanceof PostDetailUnavailableError ||
     query.error instanceof ListScopeChangedError
   )
     return (
       <div role="alert" className="py-10 text-center">
-        <p>{query.error.message}</p>
+        <p>
+          {post ? query.error.message : '삭제되었거나 더 이상 볼 수 없는 포스트예요.'}
+        </p>
         <Link to="/" className="text-primary">
           홈으로 돌아가기
         </Link>

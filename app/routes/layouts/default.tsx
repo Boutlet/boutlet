@@ -1,5 +1,7 @@
 import { Outlet } from 'react-router';
 
+import { PostMoreMenuProvider } from '~/components/domain/post/post-item/components/post-more-menu-provider';
+
 import SideMenu from './components/side-menu/side-menu';
 import SidePanel from './components/side-panel/side-panel';
 
@@ -9,7 +11,9 @@ export default function DefaultLayout() {
       <SideMenu />
 
       <main className="relative min-w-0 p-4 t:p-6">
-        <Outlet />
+        <PostMoreMenuProvider>
+          <Outlet />
+        </PostMoreMenuProvider>
       </main>
 
       <SidePanel />

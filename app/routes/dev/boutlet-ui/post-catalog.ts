@@ -13,6 +13,7 @@ import {
   PostLinkPreviewStory,
   PostVideoStory,
 } from './stories/post/media.story';
+import { PostMoreStory } from './stories/post/more.story';
 import { PostReactionsStory } from './stories/post/reactions.story';
 import {
   PostChecklistStory,
@@ -28,6 +29,13 @@ export const postComponentGroup = {
   id: 'post',
   label: 'Post',
   stories: [
+    {
+      id: 'more',
+      label: 'More',
+      description:
+        '역할별 더 보기 메뉴와 삭제·차단·신고 확인창, 실패 후 재시도를 확인합니다.',
+      Story: PostMoreStory,
+    },
     {
       id: 'comments',
       label: 'Comments',

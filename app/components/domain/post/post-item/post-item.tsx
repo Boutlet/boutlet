@@ -9,6 +9,7 @@ import {
   type PostItemContentProps,
 } from './components/post-item-content';
 import PostItemViewActions from './components/post-item-view-actions';
+import { PostMoreMenu } from './components/post-more-menu';
 
 export default function PostItem({
   post,
@@ -23,7 +24,7 @@ export default function PostItem({
   presentation = 'feed',
   onOpenComments,
   onCommentClick,
-}: PostItemContentProps & {
+}: Omit<PostItemContentProps, 'headerActions'> & {
   onOpenComments?: (trigger: HTMLElement) => void;
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   scope?: HomePostsScope;
@@ -74,6 +75,7 @@ export default function PostItem({
         presentation={presentation}
         expanded={expanded}
         onExpandedChange={onExpandedChange}
+        headerActions={<PostMoreMenu post={post} />}
       />
       <PostItemViewActions
         scope={scope}

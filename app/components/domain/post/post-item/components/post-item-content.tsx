@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
@@ -14,6 +16,7 @@ export type PostItemContentProps = {
   presentation?: 'feed' | 'article';
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
+  headerActions?: ReactNode;
 };
 
 /** Shared author information and document, without card decoration or actions. */
@@ -25,6 +28,7 @@ export function PostItemContent({
   presentation = 'feed',
   expanded,
   onExpandedChange,
+  headerActions,
 }: PostItemContentProps) {
   const author = post.author;
   const avatarRenderCache = author?.currentAvatar?.renderCache as
@@ -80,6 +84,7 @@ export function PostItemContent({
             </p>
           )}
         </div>
+        {headerActions}
       </div>
       {document?.version === 1 && Array.isArray(document.blocks) ? (
         <PostDocumentRenderer
