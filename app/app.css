@@ -217,7 +217,7 @@ body {
   }
 
   /* react-easy-crop */
-  .reactEasyCrop_CropArea {
+  .reactEasyCrop_CropArea:not(.reactEasyCrop_CropAreaRound) {
     border-radius: 4rem !important;
   }
 

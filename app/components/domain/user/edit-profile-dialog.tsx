@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRevalidator } from 'react-router';
 
-import type { SafePost } from '~/common/types/data.types';
+import type { SafeAvatar, SafePost } from '~/common/types/data.types';
+import { CameraPlusIcon } from '~/components/icons';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import {
@@ -18,12 +19,15 @@ import { toast } from '~/components/ui/primitives/toast';
 import { createListCacheActions } from '~/lib/lists/list-cache-actions';
 import { getListSession } from '~/lib/lists/list-session';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
+import { AVATAR_ACCEPT, validateAvatarFile } from '~/lib/users/avatar-upload.api';
 import {
   listProfileAvatars,
   profileValidation,
   updateProfile,
 } from '~/lib/users/user-profile.api';
 import type { PublicUserProfile } from '~/lib/users/user-profile.types';
+
+import { EditAvatarDialog } from './edit-avatar-dialog';
 
 export function EditProfileDialog({
   profile,
@@ -39,6 +43,10 @@ export function EditProfileDialog({
   const nameId = useId();
   const bioId = useId();
   const nameInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const objectUrl = useRef<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<{ file: File; url: string } | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [bio, setBio] = useState(profile.bio ?? '');
@@ -51,9 +59,44 @@ export function EditProfileDialog({
     enabled: open,
     retry: false,
   });
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(
+    () => () => {
+      request.current?.abort();
+      if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    },
+    [],
+  );
+  const closeAvatarEditor = () => {
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    objectUrl.current = null;
+    setAvatarFile(null);
+  };
+  const selectAvatarFile = (file: File | undefined) => {
+    if (!file || request.current || avatarFile) return;
+    const validation = validateAvatarFile(file);
+    setFileError(validation);
+    if (validation) return;
+    const url = URL.createObjectURL(file);
+    objectUrl.current = url;
+    setAvatarFile({ file, url });
+  };
+  const avatarUploaded = async (avatar: SafeAvatar) => {
+    const generation = getListSession(client).generation;
+    const queryKey = ['lists', 'profile-avatars', { viewerId: profile.id }];
+    await client.cancelQueries({ queryKey });
+    const session = getListSession(client);
+    if (session.generation !== generation || session.session?.viewerId !== profile.id)
+      return;
+    client.setQueryData<SafeAvatar[]>(queryKey, (previous) => [
+      avatar,
+      ...(previous ?? []).filter((item) => item.id !== avatar.id),
+    ]);
+    setAvatarId(avatar.id);
+    closeAvatarEditor();
+    void client.invalidateQueries({ queryKey });
+  };
   const save = async () => {
-    if (request.current) return;
+    if (request.current || avatarFile) return;
     const validation = profileValidation(displayName, bio);
     if (validation) {
       setError(validation);
@@ -134,13 +177,16 @@ export function EditProfileDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!request.current) onOpenChange(next);
+        if (!request.current && !avatarFile) onOpenChange(next);
       }}
     >
       <DialogContent
         size="md"
         initialFocus={nameInput}
-        closeButtonProps={{ label: '프로필 수정 창 닫기', disabled: busy }}
+        closeButtonProps={{
+          label: '프로필 수정 창 닫기',
+          disabled: busy || !!avatarFile,
+        }}
       >
         <DialogTitle>프로필 수정</DialogTitle>
         <DialogDescription>
@@ -155,7 +201,28 @@ export function EditProfileDialog({
         >
           <fieldset disabled={busy} className="space-y-2">
             <legend className="mb-2 text-sm font-medium">프로필 아바타</legend>
+            <input
+              ref={fileInput}
+              type="file"
+              accept={AVATAR_ACCEPT}
+              aria-label="아바타 사진 선택"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                selectAvatarFile(file);
+              }}
+            />
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-label="아바타 사진 추가"
+                title="아바타 사진 추가"
+                onClick={() => fileInput.current?.click()}
+                className="inline-flex size-14 cursor-pointer items-center justify-center rounded-full border border-dashed border-neutral-border bg-neutral-soft text-muted-foreground transition-colors hover:bg-neutral-soft-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                <CameraPlusIcon className="size-6" />
+              </button>
               <button
                 type="button"
                 aria-label="기본 아바타"
@@ -189,6 +256,11 @@ export function EditProfileDialog({
                 </button>
               ))}
             </div>
+            {fileError && (
+              <p role="alert" className="text-sm text-danger-text">
+                {fileError}
+              </p>
+            )}
             {avatars.isPending && (
               <p role="status" className="text-xs text-muted-foreground">
                 아바타를 불러오는 중…
@@ -257,6 +329,16 @@ export function EditProfileDialog({
           </DialogFooter>
         </form>
       </DialogContent>
+      {avatarFile && (
+        <EditAvatarDialog
+          key={avatarFile.url}
+          userId={profile.id}
+          file={avatarFile.file}
+          imageSrc={avatarFile.url}
+          onClose={closeAvatarEditor}
+          onUploaded={avatarUploaded}
+        />
+      )}
     </Dialog>
   );
 }
