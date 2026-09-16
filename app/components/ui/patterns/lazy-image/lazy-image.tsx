@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { Skeleton } from '~/components/ui/primitives/skeleton';
@@ -59,7 +59,6 @@ function LazyImageRequest({
   const [resolvedSrc, setResolvedSrc] = useState(src);
   const [status, setStatus] = useState<LazyImageStatus>('loading');
   const [revision, setRevision] = useState(0);
-  const [placeholderMounted, setPlaceholderMounted] = useState(true);
 
   const imageRef = useRef<HTMLImageElement | null>(null);
   const mountedRef = useRef(true);
@@ -90,8 +89,24 @@ function LazyImageRequest({
     [ref],
   );
 
-  const markLoaded = useCallback(() => {
-    if (!mountedRef.current) return;
+  const markLoaded = useCallback(async (image: HTMLImageElement) => {
+    // Keep the placeholder until the browser can paint the actual image. Both
+    // layers then switch in one render, without a fade exposing the background.
+    try {
+      await image.decode?.();
+    } catch {
+      // A decode rejection alone does not mean a successfully loaded image is broken.
+    }
+
+    if (
+      !mountedRef.current ||
+      imageRef.current !== image ||
+      !image.complete ||
+      image.naturalWidth === 0
+    ) {
+      return;
+    }
+
     handlingFailureRef.current = false;
     setStatus('loaded');
   }, []);
@@ -107,7 +122,6 @@ function LazyImageRequest({
 
     handlingFailureRef.current = true;
     refreshAttemptsRef.current = nextAttempt;
-    setPlaceholderMounted(true);
     setStatus('refreshing');
 
     try {
@@ -142,20 +156,10 @@ function LazyImageRequest({
     onStatusChange?.(status);
   }, [onStatusChange, status]);
 
-  useEffect(() => {
-    if (status !== 'loaded') {
-      setPlaceholderMounted(true);
-      return;
-    }
-
-    const timeout = window.setTimeout(() => setPlaceholderMounted(false), 300);
-    return () => window.clearTimeout(timeout);
-  }, [status]);
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     const image = imageRef.current;
     if (image?.complete && image.naturalWidth > 0) {
-      markLoaded();
+      void markLoaded(image);
     }
   }, [markLoaded, resolvedSrc, revision]);
 
@@ -165,7 +169,7 @@ function LazyImageRequest({
     status === 'error'
       ? (errorFallback ??
         placeholder ?? <Skeleton className="h-full w-full" motion="none" />)
-      : (placeholder ?? <Skeleton className="h-full w-full" />);
+      : (placeholder ?? <Skeleton className="h-full w-full" motion="none" />);
 
   return (
     <div
@@ -178,14 +182,11 @@ function LazyImageRequest({
         isLoaded && loadedClassName,
       )}
     >
-      {placeholderMounted && (
+      {!isLoaded && (
         <div
           aria-hidden="true"
           data-slot={status === 'error' ? 'lazy-image-error' : 'lazy-image-placeholder'}
-          className={cn(
-            'pointer-events-none absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none',
-            isLoaded ? 'opacity-0' : 'opacity-100',
-          )}
+          className="pointer-events-none absolute inset-0"
         >
           {placeholderContent}
         </div>
@@ -202,7 +203,7 @@ function LazyImageRequest({
         decoding={decoding}
         loading={loading ?? (lazy === false ? 'eager' : 'lazy')}
         onLoad={(event) => {
-          markLoaded();
+          void markLoaded(event.currentTarget);
           onLoad?.(event);
         }}
         onError={(event) => {
@@ -210,8 +211,8 @@ function LazyImageRequest({
           void handleFailure();
         }}
         className={cn(
-          'relative z-1 block h-full w-full transition-opacity duration-300 motion-reduce:transition-none',
-          isLoaded ? 'opacity-100' : 'opacity-0',
+          'relative z-1 block h-full w-full',
+          !isLoaded && 'invisible',
           imageClassName,
         )}
       />
