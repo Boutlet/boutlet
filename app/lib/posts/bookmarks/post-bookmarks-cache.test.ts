@@ -12,6 +12,7 @@ import {
   type HomePostsScope,
 } from '~/lib/posts/home-posts.types';
 import { createHomePostsActions } from '~/lib/posts/home-posts-cache';
+import { BOOKMARK_POSTS_FILTER, postListKey } from '~/lib/posts/post-list';
 import { createQueryClient } from '~/lib/query-client';
 
 import { getPostBookmarkState } from './bookmark-state';
@@ -230,4 +231,44 @@ describe('optimistic bookmark list integration', () => {
     assert.equal(requests.length, 0);
     assert.equal(read().bookmarkCount, 5);
   });
+});
+
+it('bookmark removal hides the post without losing pagination and restores it on failure', async (t) => {
+  const { client, data, store, initial, requests } = setup(t, true);
+  const key = postListKey(scope, BOOKMARK_POSTS_FILTER);
+  client.setQueryData(key, {
+    ...data,
+    pages: [{ ...data.pages[0], nextCursor: 'bookmark-cursor' }],
+  });
+  const visible = () =>
+    client
+      .getQueryData<Data>(key)!
+      .pages.flatMap((page) => page.items)
+      .filter((post) => getPostBookmarkState(post, scope.viewerId).bookmarked);
+  store.toggle('post', initial);
+  await setImmediate();
+  assert.equal(visible().length, 0);
+  assert.equal(client.getQueryData<Data>(key)!.pages[0].nextCursor, 'bookmark-cursor');
+  requests[0].resolve(Response.json({}, { status: 503 }));
+  await setImmediate();
+  assert.deepEqual(
+    visible().map((post) => post.id),
+    ['post'],
+  );
+  assert.equal(client.getQueryState(key)?.isInvalidated, false);
+});
+
+it('saving a post refreshes only that viewer bookmark lists, including an empty cached page', async (t) => {
+  const { client, data, store, initial, answer, key: homeKey } = setup(t);
+  const bookmarkKey = postListKey(scope, BOOKMARK_POSTS_FILTER);
+  const otherKey = postListKey({ ...scope, viewerId: 'other' }, BOOKMARK_POSTS_FILTER);
+  client.setQueryData(bookmarkKey, { ...data, pages: [{ ...data.pages[0], items: [] }] });
+  client.setQueryData(otherKey, data);
+  store.toggle('post', initial);
+  await setImmediate();
+  answer(0, true);
+  await setImmediate();
+  assert.equal(client.getQueryState(bookmarkKey)?.isInvalidated, true);
+  assert.equal(client.getQueryState(otherKey)?.isInvalidated, false);
+  assert.equal(client.getQueryState(homeKey)?.isInvalidated, false);
 });

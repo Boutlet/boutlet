@@ -35,8 +35,8 @@ export function getPostBookmarksStore(client: QueryClient, scope: HomePostsScope
       },
       request: (postId, bookmarked, signal) =>
         requestPostBookmark(postId, scope.viewerId, bookmarked, signal),
-      optimistic: (postId, bookmarked, request) =>
-        actions.optimistic(
+      optimistic: async (postId, bookmarked, request) => {
+        const response = await actions.optimistic(
           {
             type: 'update',
             id: postId,
@@ -51,7 +51,20 @@ export function getPostBookmarksStore(client: QueryClient, scope: HomePostsScope
                 updatePostBookmark(post, scope.viewerId!, response.bookmarked),
             }),
           },
-        ),
+        );
+        if (isListGenerationCurrent(client, generation)) {
+          // A saved post may not exist in cached bookmark pages yet. Refresh their membership/order.
+          void client.invalidateQueries({
+            queryKey: [
+              'lists',
+              'posts',
+              { viewerId: scope.viewerId },
+              { onlyBookmarked: true },
+            ],
+          });
+        }
+        return response;
+      },
     });
     scoped.set(key, store);
   }

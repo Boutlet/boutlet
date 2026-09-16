@@ -8,6 +8,8 @@ import {
   HomeIcon,
   LeaderboardIcon,
 } from '~/components/icons';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import SideMenuItem from './side-menu-item';
 
@@ -21,6 +23,7 @@ const navigationItems = [
 ] as const;
 
 export default function SideMenuNavigation() {
+  const user = useRootLoaderData()?.user;
   const { pathname } = useLocation();
   const navigate = useNavigate();
   return (
@@ -31,8 +34,23 @@ export default function SideMenuNavigation() {
             <SideMenuItem
               icon={item.icon}
               label={item.label}
-              isActive={item.id === 'home' && pathname === '/'}
-              onClick={item.id === 'home' ? () => void navigate('/') : undefined}
+              isActive={
+                (item.id === 'home' && pathname === '/') ||
+                (item.id === 'bookmarks' && pathname === '/bookmarks')
+              }
+              onClick={
+                item.id === 'home'
+                  ? () => void navigate('/')
+                  : item.id === 'bookmarks'
+                    ? () => {
+                        if (!user) {
+                          openLoginDialog();
+                          return;
+                        }
+                        void navigate('/bookmarks');
+                      }
+                    : undefined
+              }
             />
           </li>
         ))}

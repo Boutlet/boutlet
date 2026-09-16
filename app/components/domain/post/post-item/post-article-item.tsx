@@ -20,6 +20,7 @@ import {
 export type PostArticleItemProps = {
   post: SafePost;
   pinned?: boolean;
+  allowPin?: boolean;
   language: string;
   scope?: HomePostsScope;
   filesById?: HomePostsResources['filesById'];
@@ -40,6 +41,7 @@ export function PostArticleItem({
   registerExposure,
   onCommentClick,
   pinned = false,
+  allowPin = true,
 }: PostArticleItemProps) {
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const navigation = usePostItemNavigation(post.id);
@@ -83,7 +85,7 @@ export function PostArticleItem({
         <PostItemHeader
           post={post}
           language={language}
-          actions={<PostMoreMenu post={post} />}
+          actions={<PostMoreMenu post={post} allowPin={allowPin} />}
         />
         <PostItemViewActions
           post={post}

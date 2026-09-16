@@ -19,6 +19,7 @@ import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uniqueListItems } from '~/lib/lists/infinite-list';
+import { getPostBookmarkState } from '~/lib/posts/bookmarks/bookmark-state';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import { type HomePostsPage, type HomePostsScope } from '~/lib/posts/home-posts.types';
 import { HOME_POSTS_QUERY } from '~/lib/posts/home-posts.types';
@@ -125,17 +126,24 @@ function PostFeedListContent({
   filters = HOME_POSTS_QUERY,
   pinnedFilters,
   label = '포스트 목록',
+  emptyMessage = '아직 표시할 포스트가 없습니다.',
+  allowPin = true,
 }: {
   filters?: PostListFilters;
   pinnedFilters?: PostListFilters;
   label?: string;
+  emptyMessage?: string;
+  allowPin?: boolean;
   scope: HomePostsScope;
   reload: () => void;
   layout: PostFeedLayout;
 }) {
   const client = useQueryClient();
   const openComments = useOpenPostComments();
-  const query = useInfiniteQuery(postListOptions(client, scope, filters));
+  const query = useInfiniteQuery({
+    ...postListOptions(client, scope, filters),
+    refetchOnMount: !!filters.onlyBookmarked,
+  });
   const pins = useInfiniteQuery({
     ...postListOptions(client, scope, pinnedFilters ?? filters),
     enabled: !!pinnedFilters,
@@ -154,10 +162,16 @@ function PostFeedListContent({
   const virtualizerRef = useRef<VirtualMasonryHandle>(null);
   const expandedPosts = usePostFeedView((state) => state.expandedPosts);
   const setPostExpanded = usePostFeedView((state) => state.setPostExpanded);
-  const items = useMemo(
-    () => mergePinnedPosts(pinnedItems, query.data ? uniqueListItems(query.data) : []),
-    [query.data, pinnedItems],
-  );
+  const items = useMemo(() => {
+    const posts = mergePinnedPosts(
+      pinnedItems,
+      query.data ? uniqueListItems(query.data) : [],
+    );
+    // Keep page data for rollback and cursor pagination while hiding removed bookmarks.
+    return filters.onlyBookmarked
+      ? posts.filter((post) => getPostBookmarkState(post, scope.viewerId).bookmarked)
+      : posts;
+  }, [query.data, pinnedItems, filters.onlyBookmarked, scope.viewerId]);
   const listRef = useListScrollRestoration({
     queryKey: postListKey(scope, filters),
     ready: Boolean(query.data),
@@ -199,6 +213,7 @@ function PostFeedListContent({
           <PostArticleItem
             post={post}
             pinned={pinnedIds.has(post.id)}
+            allowPin={allowPin}
             scope={scope}
             language={scope.language}
             filesById={resources.filesById}
@@ -214,6 +229,7 @@ function PostFeedListContent({
         <PostItem
           post={post}
           pinned={pinnedIds.has(post.id)}
+          allowPin={allowPin}
           scope={scope}
           onCommentClick={(trigger) => openComments(post, resources, 'write', trigger)}
           viewStore={viewStore}
@@ -236,6 +252,7 @@ function PostFeedListContent({
       registerExposure,
       openComments,
       pinnedIds,
+      allowPin,
     ],
   );
   // Authentication mismatches must not leave protected cached content on screen.
@@ -273,7 +290,7 @@ function PostFeedListContent({
         )}
         {items.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
-            아직 표시할 포스트가 없습니다.
+            {emptyMessage}
           </p>
         ) : (
           <VirtualMasonry
@@ -341,6 +358,8 @@ export default function PostFeedList(props: {
   filters?: PostListFilters;
   pinnedFilters?: PostListFilters;
   label?: string;
+  emptyMessage?: string;
+  allowPin?: boolean;
   scope: HomePostsScope;
   reload: () => void;
   layout: PostFeedLayout;

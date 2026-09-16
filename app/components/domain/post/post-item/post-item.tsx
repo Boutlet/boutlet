@@ -28,9 +28,11 @@ export default function PostItem({
   presentation = 'feed',
   onCommentClick,
   pinned = false,
+  allowPin = true,
 }: Omit<PostItemContentProps, 'headerActions'> & {
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   pinned?: boolean;
+  allowPin?: boolean;
   scope?: HomePostsScope;
   viewStore?: PostViewStore;
   registerExposure?: RegisterPostExposure;
@@ -67,7 +69,7 @@ export default function PostItem({
         presentation={presentation}
         expanded={expanded}
         onExpandedChange={onExpandedChange}
-        headerActions={<PostMoreMenu post={post} />}
+        headerActions={<PostMoreMenu post={post} allowPin={allowPin} />}
       />
       <PostItemViewActions
         size={isFeed ? 'sm' : 'lg'}

@@ -7,6 +7,13 @@ export const postListKey = (
   scope: HomePostsScope,
   filters: PostListFilters = HOME_POSTS_QUERY,
 ) => ['lists', 'posts', scope, filters] as const;
+export const BOOKMARK_POSTS_FILTER = {
+  onlyBookmarked: true,
+  orderBy: 'latest-bookmark',
+  limit: 20,
+  excludeBlockedUsers: true,
+} as const satisfies PostListFilters;
+
 export const userPostsFilter = (authorId: string): PostListFilters => ({
   authorId,
   orderBy: 'desc',

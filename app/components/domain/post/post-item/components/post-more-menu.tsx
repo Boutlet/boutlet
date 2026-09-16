@@ -26,7 +26,13 @@ import {
 } from './post-more-context';
 import { PostPinMenuItem } from './post-pin-menu-item';
 
-export function PostMoreMenu({ post }: { post: PostMenuTarget }) {
+export function PostMoreMenu({
+  post,
+  allowPin = true,
+}: {
+  post: PostMenuTarget;
+  allowPin?: boolean;
+}) {
   const context = usePostMore();
   const permissions = postMenuPermissions(post, context?.viewer ?? null);
   const [open, setOpen] = useState(false);
@@ -78,7 +84,9 @@ export function PostMoreMenu({ post }: { post: PostMenuTarget }) {
             >
               <MarkdownIcon /> 마크다운 형식 보기
             </MenuLinkItem>
-            {context?.viewer?.id === post.authorId && <PostPinMenuItem post={post} />}
+            {allowPin && context?.viewer?.id === post.authorId && (
+              <PostPinMenuItem post={post} />
+            )}
             {context && permissions.manage && (
               <>
                 <MenuItem

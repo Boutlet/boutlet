@@ -10,6 +10,7 @@ import { setPostPinned } from './actions/post-actions.api';
 import { fetchPostListPage } from './home-posts.api';
 import { homePostsKey } from './home-posts.types';
 import {
+  BOOKMARK_POSTS_FILTER,
   mergePinnedPosts,
   postListKey,
   userPinnedPostsFilter,
@@ -176,4 +177,44 @@ test('profile edits follow server validation and do not submit invalid names', a
     avatarId: null,
   });
   assert.equal(userProfilePath('@alice'), '/@alice');
+});
+
+test('bookmark pagination uses save order, preserves its cursor, and stays isolated from feeds and pins', async (t) => {
+  const fetch = t.mock.method(
+    globalThis,
+    'fetch',
+    async (_url: string, _init?: RequestInit) =>
+      Response.json({ items: [], cursor: null, meta: { scope, fetchedAt: Date.now() } }),
+  );
+  await fetchPostListPage(
+    scope,
+    'bookmark+/=',
+    new AbortController().signal,
+    BOOKMARK_POSTS_FILTER,
+  );
+  const [url, options] = fetch.mock.calls[0].arguments;
+  const params = new URL(String(url), 'https://test.invalid').searchParams;
+  assert.equal(params.get('onlyBookmarked'), 'true');
+  assert.equal(params.get('orderBy'), 'latest-bookmark');
+  assert.equal(params.get('cursor'), 'bookmark+/=');
+  assert.equal(params.has('onlyPinned'), false);
+  assert.equal(params.has('authorId'), false);
+  assert.equal(options?.credentials, 'include');
+  assert.equal(
+    new Headers(options?.headers).get('X-Boutlet-List-Scope'),
+    JSON.stringify(scope),
+  );
+  const client = new QueryClient();
+  try {
+    const keys = [
+      postListKey(scope),
+      postListKey(scope, BOOKMARK_POSTS_FILTER),
+      postListKey(scope, userPinnedPostsFilter('alice')),
+      postListKey({ ...scope, viewerId: 'bob' }, BOOKMARK_POSTS_FILTER),
+    ];
+    keys.forEach((key, i) => client.setQueryData(key, i));
+    assert.equal(client.getQueryCache().getAll().length, keys.length);
+  } finally {
+    client.clear();
+  }
 });

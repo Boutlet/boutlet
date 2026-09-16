@@ -39,6 +39,10 @@ export default function SideMenu() {
             label="알림"
             isActive={location.pathname === '/notifications'}
             onClick={() => {
+              if (!user) {
+                openLoginDialog();
+                return;
+              }
               void navigate('/notifications');
             }}
           />
