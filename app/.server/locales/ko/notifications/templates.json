@@ -1,0 +1,9 @@
+{
+  "postMentioned": "{{actor}}님이 포스트에서 나를 언급했어요.",
+  "postCommented": "{{actor}}님이 내 포스트에 댓글을 남겼어요.",
+  "commentMentioned": "{{actor}}님이 댓글에서 나를 언급했어요.",
+  "commentReplied": "{{actor}}님이 내 댓글에 답글을 남겼어요.",
+  "channelCreated": "{{channel}} 채널을 생성했어요.",
+  "channelJoinRequested": "{{actor}}님이 {{channel}} 채널 가입을 요청했어요.",
+  "channelJoinRequestApproved": "{{channel}} 채널 가입 요청이 승인됐어요."
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Notifications",
+  "readAll": "Mark all as read",
+  "allRead": "All notifications marked as read.",
+  "empty": "No notifications yet.",
+  "needLogin": "Log in to see your notifications.",
+  "login": "Log in",
+  "loading": "Loading notifications…",
+  "loadMore": "Load more",
+  "retry": "Try again",
+  "loadError": "Could not load notifications. Please try again.",
+  "readError": "Could not mark notifications as read. Please try again.",
+  "unread": "Unread notification",
+  "read": "Read notification",
+  "unknownActor": "Someone",
+  "unknownChannel": "Channel",
+  "fallback": "You have a new notification.",
+  "deletedComment": "This comment has been deleted.",
+  "unavailable": "This content is no longer available."
+}

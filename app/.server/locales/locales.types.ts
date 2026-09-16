@@ -1,10 +1,14 @@
 type CommonLocaleModule = typeof import('./en/common/index');
+type NotificationsLocaleModule = typeof import('./en/notifications/index');
 type ErrorLocaleModule = typeof import('./en/error/index');
 
 export type CommonJson = CommonLocaleModule['default'];
 export type ErrorJson = ErrorLocaleModule['default'];
 
+export type NotificationsJson = NotificationsLocaleModule['default'];
+
 export type NamespaceMap = {
+  notifications: NotificationsJson;
   common: CommonJson;
   error: ErrorJson;
 };

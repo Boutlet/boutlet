@@ -54,7 +54,7 @@ export const notificationDataSelect = {
 } as const;
 
 interface SearchNotificationsListArgs {
-  recipientId?: string;
+  recipientId: string;
   actorUserId?: string;
   orderBy?: 'desc' | 'asc';
   limit?: number;
@@ -68,6 +68,7 @@ export const searchNotificationsList = async ({
   limit = 40,
   cursor,
 }: SearchNotificationsListArgs) => {
+  if (!recipientId) throw new Error('Notification recipient is required');
   let orderByValue: any;
   switch (orderBy) {
     default:
@@ -76,7 +77,7 @@ export const searchNotificationsList = async ({
 
   const result = await searchPrisma(prisma.notification, {
     where: {
-      ...(recipientId && { recipientId }),
+      recipientId,
       ...(actorUserId && { actorUserId }),
       status: {
         not: NotificationStatus.ARCHIVED,
@@ -92,6 +93,7 @@ export const searchNotificationsList = async ({
 };
 
 export const countUnreadNotifications = async (recipientId: string) => {
+  if (!recipientId) throw new Error('Notification recipient is required');
   const result = await prisma.notification.count({
     where: {
       recipientId,

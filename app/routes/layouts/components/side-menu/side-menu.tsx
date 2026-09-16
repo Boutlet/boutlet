@@ -34,7 +34,14 @@ export default function SideMenu() {
       <div className="mt-auto flex shrink-0 flex-col gap-3">
         <div className="flex flex-col gap-1">
           <SideMenuSettings />
-          <SideMenuItem icon={NotificationIcon} label="알림" />
+          <SideMenuItem
+            icon={NotificationIcon}
+            label="알림"
+            isActive={location.pathname === '/notifications'}
+            onClick={() => {
+              void navigate('/notifications');
+            }}
+          />
           <SideMenuItem
             icon={UserIcon}
             label="마이페이지"
