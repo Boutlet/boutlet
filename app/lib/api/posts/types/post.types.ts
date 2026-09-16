@@ -2,6 +2,7 @@ import type {
   LinkPreviewStatus,
   PostAccessMode,
   PostPaywallScope,
+  PostType,
   UserFileAttachmentRole,
   UserFileKind,
   UserFileStatus,
@@ -219,6 +220,7 @@ export type LockedPaywall = {
 export type DraftBundleDraft = {
   id: string;
   title: string | null;
+  type: PostType;
   accessMode: PostAccessMode;
   settlementNetwork: string | null;
   settlementCaip: string | null;
