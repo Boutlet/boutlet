@@ -341,3 +341,22 @@ export type PostsListArgs = {
   limit?: number;
   cursor?: string | null;
 };
+
+/** Authorized edit-data endpoint; it intentionally does not return a public SafePost. */
+export type PostEditDataResult = Pick<
+  DraftBundleResult,
+  'filesById' | 'linkPreviewsById' | 'paywallsByKey' | 'attachments'
+> & {
+  post:
+    | (Pick<
+        DraftBundleDraft,
+        'id' | 'title' | 'accessMode' | 'channel' | 'updatedAt' | 'document'
+      > & {
+        authorId: string;
+        // Older edit-data responses omit the classification. Do not guess it locally.
+        type?: PostType;
+        lastEditedAt: string | null;
+        publishedAt: string | null;
+      })
+    | null;
+};

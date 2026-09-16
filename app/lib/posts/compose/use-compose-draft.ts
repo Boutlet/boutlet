@@ -23,12 +23,18 @@ export function useComposeDraft({
       const generation = getListSession(client).generation;
       return new ComposeDraftController({
         ...options,
-        isCurrentSession: () => getListSession(client).generation === generation,
+        isCurrentSession: () => {
+          const current = getListSession(client);
+          return (
+            current.generation === generation &&
+            (!current.session || current.session.viewerId === viewerId)
+          );
+        },
       });
     },
     // initialValue is deliberately a seed, not a controlled document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [client, viewerId, sessionKey],
+    [client, viewerId, sessionKey, options.mode],
   );
   useLayoutEffect(() => {
     controller.activate();

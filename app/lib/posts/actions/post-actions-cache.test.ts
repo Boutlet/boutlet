@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { it, type TestContext } from 'node:test';
 
-import { QueryClient, type QueryKey,QueryObserver } from '@tanstack/react-query';
+import { QueryClient, type QueryKey, QueryObserver } from '@tanstack/react-query';
 
 import type { SafePost } from '~/common/types/data.types';
 import { createListCacheActions } from '~/lib/lists/list-cache-actions';
@@ -15,7 +15,11 @@ import type { InfiniteListData } from '~/lib/lists/types';
 import { homePostsKey, type HomePostsResources } from '~/lib/posts/home-posts.types';
 import { postDetailKey } from '~/lib/posts/post-detail';
 
-import { removeBlockedAuthorFromFeeds, removePostFromCaches } from './post-actions-cache';
+import {
+  invalidateEditedPost,
+  removeBlockedAuthorFromFeeds,
+  removePostFromCaches,
+} from './post-actions-cache';
 
 type Data = InfiniteListData<SafePost, HomePostsResources>;
 const scope = { viewerId: 'viewer', language: 'ko' };
@@ -199,4 +203,40 @@ it('ignores stale request generations and same-key caches replaced during cancel
     fresh.pages[0].items.map((post) => post.id),
     ['deleted', 'blocked'],
   );
+});
+
+it('editing evicts stale detail/preview data and invalidates feeds without removing rows or seeding private content', async (t) => {
+  const { client, read, ids } = setup(t);
+  const detail = postDetailKey(scope, 'edited');
+  const preview = ['lists', 'posts', scope, { postId: 'edited', preview: true }];
+  const otherDetail = postDetailKey(scope, 'other');
+  const otherViewer = postDetailKey({ ...scope, viewerId: 'someone-else' }, 'edited');
+  for (const queryKey of [key, detail, preview, otherDetail, otherViewer])
+    client.setQueryData(queryKey, data([item('edited')]));
+  const before = read();
+  await invalidateEditedPost(
+    client,
+    scope.viewerId,
+    'edited',
+    getListSession(client).generation,
+  );
+  assert.equal(client.getQueryData(detail), undefined);
+  assert.equal(client.getQueryData(preview), undefined);
+  assert.ok(client.getQueryData(otherDetail));
+  assert.ok(client.getQueryData(otherViewer));
+  assert.equal(client.getQueryState(key)?.isInvalidated, true);
+  assert.equal(read(), before);
+  assert.deepEqual(ids(), ['edited']);
+});
+
+it('an edit completion from an old account session cannot evict new detail data', async (t) => {
+  const { client } = setup(t);
+  const generation = getListSession(client).generation;
+  resetListSession(client, false);
+  setListSession(client, scope);
+  const detail = postDetailKey(scope, 'edited');
+  client.setQueryData(detail, data([item('edited')]));
+  await invalidateEditedPost(client, scope.viewerId, 'edited', generation);
+  assert.ok(client.getQueryData(detail));
+  assert.equal(client.getQueryState(detail)?.isInvalidated, false);
 });

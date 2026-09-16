@@ -1,5 +1,6 @@
 import type { ChannelData } from '~/common/types/data.types';
 import type {
+  PostEditDataResult,
   PublishPostResult,
   SavePostDraftInput,
   UpsertPostContentResult,
@@ -33,7 +34,7 @@ function requireId(id: string) {
 
 async function request(
   path: string,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   fallback: string,
   signal?: AbortSignal,
   body?: unknown,
@@ -157,4 +158,60 @@ export async function listComposeChannels(
   )
     throw new TypeError('채널 목록 응답 형식이 올바르지 않아요.');
   return result as ComposeChannelsPage;
+}
+
+export async function getPostEditData(
+  postId: string,
+  signal?: AbortSignal,
+): Promise<PostEditDataResult> {
+  requireId(postId);
+  const result = await request(
+    `/api/posts/${encodeURIComponent(postId)}/edit-data`,
+    'GET',
+    '수정할 포스트를 불러오지 못했어요.',
+    signal,
+  );
+  requireBundle(result);
+  if (result.post === null)
+    throw new ComposeRequestError('수정할 포스트를 찾을 수 없어요.', 404);
+  if (
+    !isRecord(result.post) ||
+    result.post.id !== postId ||
+    typeof result.post.authorId !== 'string' ||
+    !isRecord(result.post.document) ||
+    !isRecord(result.post.document.structure) ||
+    !Array.isArray(result.post.document.structure.blocks) ||
+    !Array.isArray(result.attachments)
+  )
+    throw new TypeError('포스트 수정 데이터 형식이 올바르지 않아요. 원문은 유지됩니다.');
+  return result as unknown as PostEditDataResult;
+}
+
+/** Content-only edit: omitted channel/payment/taxonomy fields are preserved by Server. */
+export async function updatePostContent(
+  input: ComposeDraftInput & { postId?: string },
+  signal?: AbortSignal,
+): Promise<UpsertPostContentResult> {
+  requireId(input.postId ?? '');
+  if (!Array.isArray(input.editorDocument))
+    throw new TypeError('수정 중인 문서를 확인할 수 없어요.');
+  const result = await request(
+    `/api/posts/${encodeURIComponent(input.postId!)}`,
+    'PUT',
+    '포스트를 수정하지 못했어요. 다시 저장해 주세요.',
+    signal,
+    // Empty title tells Server to derive it again from the edited Headings.
+    { title: '', editorDocument: input.editorDocument },
+  );
+  requireBundle(result);
+  if (
+    !isRecord(result.post) ||
+    result.post.id !== input.postId ||
+    typeof result.post.type !== 'string' ||
+    !isRecord(result.draft) ||
+    result.draft.id !== input.postId ||
+    typeof result.draft.updatedAt !== 'string'
+  )
+    throw new TypeError('포스트 수정 응답 형식이 올바르지 않아요.');
+  return result as unknown as UpsertPostContentResult;
 }

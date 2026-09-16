@@ -68,3 +68,30 @@ export async function removeBlockedAuthorFromFeeds(
   // The shared coordinator keeps these removals through concurrent mutation rollbacks.
   await Promise.all([...ids].map((id) => actions.remove(id)));
 }
+
+/** Never seed public caches with the privileged edit-data/save bundle. */
+export async function invalidateEditedPost(
+  client: QueryClient,
+  viewerId: string,
+  postId: string,
+  generation: number,
+): Promise<void> {
+  if (!isCurrent(client, viewerId, generation)) return;
+  const filters: QueryFilters = { queryKey: ['lists', 'posts', { viewerId }] };
+  await client.cancelQueries(filters);
+  if (!isCurrent(client, viewerId, generation)) return;
+  // Detail's clientLoader can use cached data without checking stale time.
+  client.removeQueries({
+    ...filters,
+    predicate: (query) => {
+      const options = query.queryKey[3];
+      return (
+        !!options &&
+        typeof options === 'object' &&
+        'postId' in options &&
+        options.postId === postId
+      );
+    },
+  });
+  void client.invalidateQueries({ ...filters, refetchType: 'active' });
+}

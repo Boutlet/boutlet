@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useMemo } from 'react';
+import { useNavigate } from 'react-router';
 
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { getListSession } from '~/lib/lists/list-session';
@@ -18,6 +19,7 @@ import { type PostMoreActions, PostMoreProvider } from './post-more-provider';
 /** One host per layout, outside the Masonry list and detail page. */
 export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
+  const navigate = useNavigate();
   const root = useRootLoaderData();
   const viewer = root?.user ?? null;
   const viewerId = viewer?.id ?? null;
@@ -59,7 +61,12 @@ export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
     };
   }, [client, viewerId]);
   return (
-    <PostMoreProvider key={viewerId ?? 'guest'} viewer={viewer} actions={actions}>
+    <PostMoreProvider
+      key={viewerId ?? 'guest'}
+      viewer={viewer}
+      actions={actions}
+      onEdit={(post) => void navigate(`/posts/${encodeURIComponent(post.id)}/edit`)}
+    >
       {children}
     </PostMoreProvider>
   );

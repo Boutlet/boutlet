@@ -4,9 +4,11 @@ import { it } from 'node:test';
 
 import {
   ComposeRequestError,
+  getPostEditData,
   listComposeChannels,
   publishComposeDraft,
   saveComposeDraft,
+  updatePostContent,
 } from './compose.api';
 
 const bundle = {
@@ -121,4 +123,88 @@ it('rejects a missing or invalid classification instead of replacing the display
     }),
   );
   await assert.rejects(saveComposeDraft({ editorDocument: [] }), TypeError);
+});
+
+it('loads private edit-data without requiring a type absent from the existing endpoint', async (t) => {
+  const result = {
+    ...bundle,
+    post: {
+      id: 'published',
+      authorId: 'author',
+      document: { structure: { version: 1, blocks: [] } },
+    },
+  };
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(result));
+  const data = await getPostEditData('published');
+  assert.equal(data.post?.authorId, 'author');
+  assert.equal(data.post?.type, undefined);
+  const [url, init] = fetch.mock.calls[0].arguments as unknown as [string, RequestInit];
+  assert.equal(url, '/api/posts/published/edit-data');
+  assert.equal(init.method, 'GET');
+  assert.equal(init.credentials, 'include');
+  assert.equal(init.cache, 'no-store');
+  fetch.mock.mockImplementation(async () => Response.json({ ...bundle, post: null }));
+  await assert.rejects(
+    getPostEditData('published'),
+    (error: unknown) => error instanceof ComposeRequestError && error.status === 404,
+  );
+  fetch.mock.mockImplementation(async () =>
+    Response.json({ ...bundle, post: { ...result.post, document: null } }),
+  );
+  await assert.rejects(getPostEditData('published'), TypeError);
+});
+
+it('updates only published content via PUT, leaving channel, taxonomy and payment settings unchanged', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      ...bundle,
+      post: { id: 'published', type: 'ARTICLE' },
+      draft: { id: 'published', updatedAt: 'today' },
+    }),
+  );
+  const editorDocument = [
+    {
+      type: 'paywall',
+      props: { key: 'paid', optionsJson: '[{"id":"option"}]' },
+      children: [{ type: 'image', props: { fileId: 'original-file' } }],
+    },
+  ];
+  await updatePostContent({
+    postId: 'published',
+    title: 'old title',
+    editorDocument,
+    accessMode: 'FREE',
+    channelId: 'different',
+    categories: [],
+    tags: [],
+  });
+  const [url, init] = fetch.mock.calls[0].arguments as unknown as [string, RequestInit];
+  assert.equal(url, '/api/posts/published');
+  assert.equal(init.method, 'PUT');
+  assert.deepEqual(JSON.parse(init.body as string), { title: '', editorDocument });
+  assert.equal(init.credentials, 'include');
+  const aborted = new AbortController();
+  fetch.mock.mockImplementation(async () => {
+    aborted.abort();
+    return Response.json({
+      ...bundle,
+      post: { id: 'published', type: 'NOTE' },
+      draft: { id: 'published', updatedAt: 'today' },
+    });
+  });
+  await assert.rejects(
+    updatePostContent({ postId: 'published', editorDocument }, aborted.signal),
+    { name: 'AbortError' },
+  );
+  fetch.mock.mockImplementation(async () =>
+    Response.json({
+      ...bundle,
+      post: { id: 'wrong', type: 'NOTE' },
+      draft: { id: 'wrong', updatedAt: 'today' },
+    }),
+  );
+  await assert.rejects(
+    updatePostContent({ postId: 'published', editorDocument }),
+    TypeError,
+  );
 });
