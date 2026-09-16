@@ -4,7 +4,7 @@ import { useRevalidator } from 'react-router';
 
 import type { SafeAvatar, SafePost } from '~/common/types/data.types';
 import { CameraPlusIcon } from '~/components/icons';
-import { Avatar } from '~/components/ui/primitives/avatar';
+import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Dialog,
@@ -249,7 +249,13 @@ export function EditProfileDialog({
                       avatar.renderCache?.derivatives?.md?.url ||
                       avatar.renderCache?.original?.url
                     }
-                    fallback={displayName.slice(0, 1)}
+                    fallback={
+                      avatar.renderCache?.original?.blurhash ? (
+                        <AvatarBlurhash hash={avatar.renderCache?.original.blurhash} />
+                      ) : (
+                        profile.displayName?.slice(0, 1) || '?'
+                      )
+                    }
                   />
                 </button>
               ))}

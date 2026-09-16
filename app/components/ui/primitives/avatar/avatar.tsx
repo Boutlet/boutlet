@@ -1,5 +1,6 @@
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar';
-import type * as React from 'react';
+import { useRender } from '@base-ui/react/use-render';
+import * as React from 'react';
 import { Blurhash } from 'react-blurhash';
 import { cn, type VariantProps } from 'tailwind-variants';
 
@@ -60,6 +61,51 @@ export function AvatarFallback({ className, ...props }: AvatarFallbackProps) {
   );
 }
 
+// Base UI removes its fallback as soon as loading finishes. Keep an underlay
+// until the image has faded in so that the root background never flashes through.
+function AvatarImageUnderlay({
+  imageLoadingStatus,
+  delay = 0,
+  className,
+  style,
+  render,
+  ref,
+  ...props
+}: AvatarFallbackProps & AvatarFallbackState) {
+  const [delayPassed, setDelayPassed] = React.useState(delay === 0);
+
+  React.useEffect(() => {
+    const timeout = window.setTimeout(() => setDelayPassed(true), delay);
+    return () => window.clearTimeout(timeout);
+  }, [delay]);
+
+  const state = { imageLoadingStatus };
+  const underlayClassName = mergeStateClassName(
+    cn(avatarStyles.fallback(), avatarStyles.underlay()),
+    className,
+  );
+
+  return useRender({
+    defaultTagName: 'span',
+    render,
+    ref,
+    state,
+    stateAttributesMapping: { imageLoadingStatus: () => null },
+    enabled: delay === 0 || delayPassed,
+    props: {
+      ...props,
+      'data-slot': 'avatar-fallback',
+      'data-loaded': imageLoadingStatus === 'loaded' ? '' : undefined,
+      'aria-hidden': imageLoadingStatus === 'loaded' || props['aria-hidden'],
+      className:
+        typeof underlayClassName === 'function'
+          ? underlayClassName(state)
+          : underlayClassName,
+      style: typeof style === 'function' ? style(state) : style,
+    },
+  });
+}
+
 type AvatarImageConvenienceProps = Pick<
   AvatarImageProps,
   'alt' | 'height' | 'onLoadingStatusChange' | 'src' | 'width'
@@ -87,19 +133,36 @@ export function Avatar({
   fallbackProps,
   ...props
 }: AvatarProps) {
+  const [imageLoadingStatus, setImageLoadingStatus] =
+    React.useState<ImageLoadingStatus>('idle');
+
+  const handleLoadingStatusChange = React.useCallback(
+    (status: ImageLoadingStatus) => {
+      setImageLoadingStatus(status);
+      onLoadingStatusChange?.(status);
+    },
+    [onLoadingStatusChange],
+  );
+
   return (
     <AvatarRoot {...props} className={className} size={size}>
       <AvatarImage
+        keepMounted
         {...imageProps}
-        onLoadingStatusChange={onLoadingStatusChange}
+        className={mergeStateClassName(avatarStyles.imageReveal(), imageProps?.className)}
+        onLoadingStatusChange={handleLoadingStatusChange}
         src={src}
         alt={alt}
         width={width}
         height={height}
       />
-      <AvatarFallback {...fallbackProps} delay={delay}>
+      <AvatarImageUnderlay
+        {...fallbackProps}
+        delay={delay}
+        imageLoadingStatus={imageLoadingStatus}
+      >
         {fallback}
-      </AvatarFallback>
+      </AvatarImageUnderlay>
     </AvatarRoot>
   );
 }

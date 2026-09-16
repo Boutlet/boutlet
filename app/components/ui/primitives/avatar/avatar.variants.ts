@@ -6,14 +6,21 @@ export const avatarVariants = tv({
       'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full align-middle',
       'border border-border bg-neutral-soft text-neutral-text',
       'leading-none font-bold tracking-tight select-none',
-      '[&:has([data-slot=avatar-image])]:border-0',
+      '[&:has([data-slot=avatar-image]:not([aria-hidden=true]))]:border-0',
       '[&:has([data-slot=avatar-blurhash])]:border-0',
     ],
     image: [
-      'size-full object-cover',
-      'transition-[opacity,transform] duration-200 ease-out',
-      'data-starting-style:scale-[1.04] data-starting-style:opacity-0',
-      'data-ending-style:scale-[1.02] data-ending-style:opacity-0',
+      'absolute inset-0 z-10 size-full object-cover',
+      'aria-hidden:invisible aria-hidden:opacity-0 aria-hidden:transition-none',
+      'data-ending-style:invisible',
+    ],
+    imageReveal: [
+      'transition-opacity duration-100 ease-out motion-reduce:transition-none',
+      'data-starting-style:opacity-0',
+    ],
+    underlay: [
+      'transition-[visibility] duration-0',
+      'data-loaded:invisible data-loaded:delay-120 motion-reduce:data-loaded:delay-0',
     ],
     fallback: [
       'flex size-full items-center justify-center overflow-hidden rounded-[inherit]',
