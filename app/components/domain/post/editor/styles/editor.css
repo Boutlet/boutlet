@@ -1,0 +1,128 @@
+/* Engine document styles only: interactive UI is composed from V2 primitives. */
+.boutlet-editor.bn-container,
+.boutlet-editor.bn-container[data-color-scheme='dark'] {
+  --bn-colors-editor-text: var(--bui-fg);
+  --bn-colors-editor-background: transparent;
+  --bn-colors-menu-text: var(--bui-fg);
+  --bn-colors-menu-background: var(--bui-surface-raised);
+  --bn-colors-tooltip-text: var(--bui-fg);
+  --bn-colors-tooltip-background: var(--bui-surface-raised);
+  --bn-colors-hovered-text: var(--bui-fg);
+  --bn-colors-hovered-background: var(--bui-neutral-soft);
+  --bn-colors-selected-text: var(--bui-brand-text);
+  --bn-colors-selected-background: var(--bui-brand-soft);
+  --bn-colors-disabled-text: var(--bui-fg-subtle);
+  --bn-colors-disabled-background: var(--bui-surface-muted);
+  --bn-colors-border: var(--bui-border);
+  --bn-colors-side-menu: var(--bui-fg-muted);
+  --bn-font-family: inherit;
+  --bn-border-radius: 12px;
+  --bn-colors-highlights-gray-text: var(--bui-fg-muted);
+  --bn-colors-highlights-gray-background: var(--bui-surface-muted);
+  --bn-colors-highlights-brown-text: #78350f;
+  --bn-colors-highlights-brown-background: #fef3c7;
+  --bn-colors-highlights-red-text: #b91c1c;
+  --bn-colors-highlights-red-background: #fee2e2;
+  --bn-colors-highlights-orange-text: #c2410c;
+  --bn-colors-highlights-orange-background: #ffedd5;
+  --bn-colors-highlights-yellow-text: #854d0e;
+  --bn-colors-highlights-yellow-background: #fef9c3;
+  --bn-colors-highlights-green-text: #15803d;
+  --bn-colors-highlights-green-background: #dcfce7;
+  --bn-colors-highlights-blue-text: #1d4ed8;
+  --bn-colors-highlights-blue-background: #dbeafe;
+  --bn-colors-highlights-purple-text: #7e22ce;
+  --bn-colors-highlights-purple-background: #f3e8ff;
+  --bn-colors-highlights-pink-text: #be185d;
+  --bn-colors-highlights-pink-background: #fce7f3;
+}
+
+.boutlet-editor.bn-container[data-color-scheme='dark'] {
+  --bn-colors-highlights-brown-text: #fcd34d;
+  --bn-colors-highlights-brown-background: #451a0399;
+  --bn-colors-highlights-red-text: #fca5a5;
+  --bn-colors-highlights-red-background: #450a0a99;
+  --bn-colors-highlights-orange-text: #fdba74;
+  --bn-colors-highlights-orange-background: #43140799;
+  --bn-colors-highlights-yellow-text: #fef08a;
+  --bn-colors-highlights-yellow-background: #42200699;
+  --bn-colors-highlights-green-text: #86efac;
+  --bn-colors-highlights-green-background: #052e1699;
+  --bn-colors-highlights-blue-text: #93c5fd;
+  --bn-colors-highlights-blue-background: #17255499;
+  --bn-colors-highlights-purple-text: #d8b4fe;
+  --bn-colors-highlights-purple-background: #3b076499;
+  --bn-colors-highlights-pink-text: #f9a8d4;
+  --bn-colors-highlights-pink-background: #50072499;
+}
+
+.boutlet-editor .bn-editor {
+  min-height: 22rem;
+  padding: 1rem 0 5rem 2.75rem;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.8;
+  outline: none;
+}
+.boutlet-editor .bn-block-content {
+  padding-block: 0.35rem;
+}
+.boutlet-editor .bn-block-content[data-content-type='heading'] {
+  margin-top: 1.2em;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.boutlet-editor .bn-inline-content a {
+  color: var(--bui-brand-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] {
+  overflow: hidden;
+  border: 1px solid var(--bui-border-subtle);
+  border-radius: 12px;
+  background: var(--bui-surface-muted);
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] select {
+  color: var(--bui-fg-muted);
+  background: var(--bui-surface-raised);
+  border: 1px solid var(--bui-border);
+  border-radius: 6px;
+  padding: 0.2rem 0.4rem;
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] .shiki,
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] .shiki span {
+  color: var(--shiki-light);
+}
+.boutlet-editor[data-color-scheme='dark']
+  .bn-block-content[data-content-type='codeBlock']
+  .shiki,
+.boutlet-editor[data-color-scheme='dark']
+  .bn-block-content[data-content-type='codeBlock']
+  .shiki
+  span {
+  color: var(--shiki-dark);
+}
+.boutlet-editor .bn-add-file-button {
+  border-radius: 12px;
+  border: 1px dashed var(--bui-border);
+  background: var(--bui-surface-muted);
+}
+.boutlet-editor .bn-file-caption {
+  color: var(--bui-fg-muted);
+}
+.boutlet-editor .bn-editor table {
+  border-color: var(--bui-border);
+}
+.boutlet-editor .bn-editor table td,
+.boutlet-editor .bn-editor table th {
+  border-color: var(--bui-border);
+}
+.boutlet-editor .bn-editor ::selection {
+  background: var(--bui-brand-soft);
+}
+@media (max-width: 639px) {
+  .boutlet-editor .bn-editor {
+    padding-left: 2.25rem;
+  }
+}

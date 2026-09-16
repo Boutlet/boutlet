@@ -1,0 +1,92 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
+
+import {
+  ComposeRequestError,
+  listComposeChannels,
+  publishComposeDraft,
+  saveComposeDraft,
+} from './compose.api';
+
+const bundle = {
+  filesById: {},
+  linkPreviewsById: {},
+  paywallsByKey: {},
+  attachments: [],
+};
+
+it('uses existing cookie-authenticated draft/publish contracts without dropping block metadata', async (t) => {
+  const responses = [
+    { ...bundle, draft: { id: 'post/id', updatedAt: '2026-09-16' } },
+    { ...bundle, post: { id: 'post/id' } },
+  ];
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(responses.shift()),
+  );
+  const input = {
+    postId: 'post/id',
+    channelId: 'channel/id',
+    accessMode: 'FREE' as const,
+    editorDocument: [
+      { type: 'image', props: { fileId: 'file', url: 'https://example.test/image' } },
+    ],
+    categories: ['category'],
+    tags: ['tag'],
+    relatedAssets: ['BTC'],
+  };
+  await saveComposeDraft(input);
+  await publishComposeDraft('post/id', 'channel/id');
+  const first = fetch.mock.calls[0].arguments as unknown as [string, RequestInit];
+  const second = fetch.mock.calls[1].arguments as unknown as [string, RequestInit];
+  assert.equal(first[0], '/api/posts/draft');
+  assert.equal(first[1].body, JSON.stringify(input));
+  assert.equal(first[1].credentials, 'include');
+  assert.equal(first[1].cache, 'no-store');
+  assert.equal(second[0], '/api/posts/post%2Fid?channelId=channel%2Fid');
+  assert.equal(second[1].method, 'POST');
+});
+
+it('lists only writable channels and retains pagination', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ items: [{ id: 'channel', name: 'Name' }], cursor: 'next' }),
+  );
+  const page = await listComposeChannels('after/+');
+  const args = fetch.mock.calls[0].arguments as unknown as [string, RequestInit];
+  const query = new URL(args[0], 'https://example.test').searchParams;
+  assert.equal(query.get('onlyWritable'), 'true');
+  assert.equal(query.get('cursor'), 'after/+');
+  assert.equal(page.cursor, 'next');
+});
+
+it('rejects foreign draft identities and late responses after cancellation', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ ...bundle, draft: { id: 'other', updatedAt: 'today' } }),
+  );
+  await assert.rejects(
+    saveComposeDraft({ postId: 'draft', editorDocument: [] }),
+    TypeError,
+  );
+  const controller = new AbortController();
+  fetch.mock.mockImplementation(async () => {
+    controller.abort();
+    return Response.json({ ...bundle, draft: { id: 'draft', updatedAt: 'today' } });
+  });
+  await assert.rejects(saveComposeDraft({ editorDocument: [] }, controller.signal), {
+    name: 'AbortError',
+  });
+});
+
+it('exposes status for authentication recovery and preserves useful server errors', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({}, { status: 401 }),
+  );
+  await assert.rejects(
+    saveComposeDraft({ editorDocument: [] }),
+    (error: unknown) => error instanceof ComposeRequestError && error.status === 401,
+  );
+  fetch.mock.mockImplementation(async () =>
+    Response.json({ error: { message: 'No channel permission' } }, { status: 403 }),
+  );
+  await assert.rejects(publishComposeDraft('draft', 'channel'), /No channel permission/);
+});

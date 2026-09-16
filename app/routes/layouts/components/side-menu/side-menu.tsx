@@ -1,7 +1,8 @@
 import { useLocation, useNavigate } from 'react-router';
 
-import { NotificationIcon, UserIcon } from '~/components/icons';
+import { EditIcon, NotificationIcon, UserIcon } from '~/components/icons';
 import Logo from '~/components/svg/logo.svg?react';
+import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
@@ -30,6 +31,15 @@ export default function SideMenu() {
       </a>
 
       <SideMenuNavigation />
+      <Button
+        size="lg"
+        onClick={() => {
+          if (!user) openLoginDialog();
+          else void navigate('/compose');
+        }}
+      >
+        <EditIcon className="size-5" /> 포스트 작성
+      </Button>
 
       <div className="mt-auto flex shrink-0 flex-col gap-3">
         <div className="flex flex-col gap-1">
