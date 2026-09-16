@@ -1,3 +1,5 @@
+import { useLocation, useNavigate } from 'react-router';
+
 import {
   ActivityIcon,
   BookmarkIcon,
@@ -19,6 +21,8 @@ const navigationItems = [
 ] as const;
 
 export default function SideMenuNavigation() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   return (
     <nav aria-label="주 메뉴" className="shrink-0">
       <ul className="flex flex-col gap-1">
@@ -27,7 +31,8 @@ export default function SideMenuNavigation() {
             <SideMenuItem
               icon={item.icon}
               label={item.label}
-              isActive={item.id === 'home'}
+              isActive={item.id === 'home' && pathname === '/'}
+              onClick={item.id === 'home' ? () => void navigate('/') : undefined}
             />
           </li>
         ))}

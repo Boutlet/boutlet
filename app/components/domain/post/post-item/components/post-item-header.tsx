@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { getTimeAgo } from '~/lib/date';
+import { userProfilePath } from '~/lib/users/user-profile.types';
 
 export function PostItemHeader({
   post,
@@ -40,7 +42,16 @@ export function PostItemHeader({
       />
       <div className="min-w-0 flex-1 text-sm">
         <p className="truncate font-medium">
-          {author?.displayName ?? '사용자'}
+          {author?.handle ? (
+            <Link
+              to={userProfilePath(author.handle)}
+              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+            >
+              {author.displayName || '사용자'}
+            </Link>
+          ) : (
+            (author?.displayName ?? '사용자')
+          )}
           <span className="ml-2 font-normal text-muted-foreground">
             {author?.handle ? `@${author.handle}` : ''}
           </span>

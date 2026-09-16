@@ -24,6 +24,8 @@ function requireId(id: string) {
 }
 
 function failureMessage(value: unknown, status: number | undefined, fallback: string) {
+  if (record(value) && record(value.error) && value.error.path === 'pinLimit.maximum')
+    return '포스트는 최대 5개까지 고정할 수 있어요. 기존 고정을 해제한 뒤 다시 시도해주세요.';
   if (status === 401) return '로그인 후 다시 시도해 주세요.';
   if (status === 429) return '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.';
   const message = record(value) && record(value.error) ? value.error.message : undefined;
@@ -118,4 +120,22 @@ export async function blockPostAuthor(
   if (!record(data) || data.userId !== userId || data.blocked !== true)
     throw new TypeError('사용자 차단 응답 형식이 올바르지 않습니다.');
   return { userId, blocked: true };
+}
+
+export async function setPostPinned(
+  postId: string,
+  pinned: boolean,
+  signal?: AbortSignal,
+) {
+  requireId(postId);
+  const data = await request(
+    `/api/posts/${encodeURIComponent(postId)}/pins`,
+    pinned ? 'POST' : 'DELETE',
+    '포스트 고정을 변경하지 못했어요. 다시 시도해주세요.',
+    signal,
+    { scope: 'user' },
+  );
+  if (!record(data) || data.pinned !== pinned)
+    throw new TypeError('포스트 고정 응답 형식이 올바르지 않습니다.');
+  return { pinned };
 }

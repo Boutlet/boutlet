@@ -11,6 +11,7 @@ import {
 } from './components/post-item-content';
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
+import { PostPinnedLabel } from './components/post-pinned-label';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 
@@ -26,8 +27,10 @@ export default function PostItem({
   registerExposure,
   presentation = 'feed',
   onCommentClick,
+  pinned = false,
 }: Omit<PostItemContentProps, 'headerActions'> & {
   onCommentClick?: (trigger: HTMLButtonElement) => void;
+  pinned?: boolean;
   scope?: HomePostsScope;
   viewStore?: PostViewStore;
   registerExposure?: RegisterPostExposure;
@@ -55,6 +58,7 @@ export default function PostItem({
           {post.title ? `${post.title} — 포스트 상세 보기` : '포스트 상세 보기'}
         </Link>
       )}
+      {pinned && <PostPinnedLabel />}
       <PostItemContent
         post={post}
         language={language}

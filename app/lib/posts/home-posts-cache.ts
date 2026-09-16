@@ -7,24 +7,29 @@ import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-sessio
 import type { InfiniteListData } from '~/lib/lists/types';
 
 import {
-  fetchHomePostsPage,
+  fetchPostListPage,
   ListScopeChangedError,
   refreshHomePostFiles,
 } from './home-posts.api';
 import {
-  homePostsKey,
+  HOME_POSTS_QUERY,
   type HomePostsPage,
   type HomePostsScope,
 } from './home-posts.types';
+import { type PostListFilters, postListKey } from './post-list';
 
 type Resources = HomePostsPage['resources'];
 
-export function homePostsOptions(client: QueryClient, scope: HomePostsScope) {
+export function postListOptions(
+  client: QueryClient,
+  scope: HomePostsScope,
+  filters: PostListFilters = HOME_POSTS_QUERY,
+) {
   return createInfiniteListOptions<SafePost, Resources>({
-    queryKey: homePostsKey(scope),
+    queryKey: postListKey(scope, filters),
     fetchPage: async ({ cursor, signal }) => {
       const generation = getListSession(client).generation;
-      const page = await fetchHomePostsPage(scope, cursor, signal);
+      const page = await fetchPostListPage(scope, cursor, signal, filters);
       if (!isListGenerationCurrent(client, generation)) throw new ListScopeChangedError();
       return page;
     },
@@ -77,3 +82,5 @@ export function consumeHomePostsReload(client: QueryClient) {
   reloads.delete(client);
   return force;
 }
+
+export const homePostsOptions = postListOptions;

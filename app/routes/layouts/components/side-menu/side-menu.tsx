@@ -1,5 +1,10 @@
-import { NotificationIcon } from '~/components/icons';
+import { useLocation, useNavigate } from 'react-router';
+
+import { NotificationIcon, UserIcon } from '~/components/icons';
 import Logo from '~/components/svg/logo.svg?react';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { userProfilePath } from '~/lib/users/user-profile.types';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import SideMenuItem from './components/side-menu-item';
 import SideMenuNavigation from './components/side-menu-navigation';
@@ -7,6 +12,10 @@ import SideMenuProfile from './components/side-menu-profile';
 import SideMenuSettings from './components/side-menu-settings';
 
 export default function SideMenu() {
+  const user = useRootLoaderData()?.user;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const profilePath = user?.handle ? userProfilePath(user.handle) : null;
   return (
     <aside
       aria-label="사이드 메뉴"
@@ -26,6 +35,15 @@ export default function SideMenu() {
         <div className="flex flex-col gap-1">
           <SideMenuSettings />
           <SideMenuItem icon={NotificationIcon} label="알림" />
+          <SideMenuItem
+            icon={UserIcon}
+            label="마이페이지"
+            isActive={!!profilePath && location.pathname === profilePath}
+            onClick={() => {
+              if (profilePath) void navigate(profilePath);
+              else openLoginDialog();
+            }}
+          />
         </div>
         <SideMenuProfile />
       </div>

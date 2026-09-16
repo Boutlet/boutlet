@@ -11,6 +11,7 @@ import {
   type HomePostsScope,
   isSameHomePostsScope,
 } from './home-posts.types';
+import type { PostListFilters } from './post-list';
 
 export class ListScopeChangedError extends Error {
   constructor() {
@@ -65,14 +66,15 @@ function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope)
   };
 }
 
-export async function fetchHomePostsPage(
+export async function fetchPostListPage(
   scope: HomePostsScope,
   cursor: string | null,
   signal: AbortSignal,
+  filters: PostListFilters = HOME_POSTS_QUERY,
 ): Promise<HomePostsPage> {
   signal.throwIfAborted();
   const response = await postsList(
-    { ...HOME_POSTS_QUERY, ...(cursor && { cursor }) },
+    { ...filters, ...(cursor && { cursor }) },
     requestOptions(scope, signal),
   );
   signal.throwIfAborted();
@@ -102,3 +104,5 @@ export async function refreshHomePostFiles(
     filesById: result.filesById as HomePostsFilesResponse['filesById'],
   };
 }
+
+export const fetchHomePostsPage = fetchPostListPage;

@@ -9,6 +9,7 @@ import { PostArticleThumbnail } from './components/post-article-thumbnail';
 import { PostItemHeader } from './components/post-item-header';
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
+import { PostPinnedLabel } from './components/post-pinned-label';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 import {
@@ -18,6 +19,7 @@ import {
 
 export type PostArticleItemProps = {
   post: SafePost;
+  pinned?: boolean;
   language: string;
   scope?: HomePostsScope;
   filesById?: HomePostsResources['filesById'];
@@ -37,6 +39,7 @@ export function PostArticleItem({
   viewStore,
   registerExposure,
   onCommentClick,
+  pinned = false,
 }: PostArticleItemProps) {
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const navigation = usePostItemNavigation(post.id);
@@ -53,6 +56,7 @@ export function PostArticleItem({
       onAuxClick={navigation.onAuxClick}
       className="min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised p-2"
     >
+      {pinned && <PostPinnedLabel className="px-3 pt-2 pb-3" />}
       <Link
         to={navigation.to}
         aria-label={title || description || '아티클 보기'}

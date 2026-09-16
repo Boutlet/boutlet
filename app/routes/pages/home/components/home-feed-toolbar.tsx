@@ -1,12 +1,13 @@
 import { cn } from 'tailwind-variants';
 
-import { ListIcon, MasonryIcon } from '~/components/icons';
+import {
+  type PostFeedLayout,
+  PostFeedLayoutToggle,
+} from '~/components/domain/post/post-feed-layout-toggle';
 import { Button } from '~/components/ui/primitives/button';
-import { Toggle } from '~/components/ui/primitives/toggle';
-import { ToggleGroup } from '~/components/ui/primitives/toggle-group';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 
-export type HomeFeedLayout = 'masonry' | 'list';
+export type HomeFeedLayout = PostFeedLayout;
 
 type HomeFeedToolbarProps = {
   layout: HomeFeedLayout;
@@ -52,36 +53,7 @@ export function HomeFeedToolbar({ layout, onLayoutChange }: HomeFeedToolbarProps
             최신
           </Button>
         </div>
-        <ToggleGroup<HomeFeedLayout>
-          aria-label="피드 레이아웃"
-          value={[layout]}
-          onValueChange={(values) => {
-            const nextLayout = values[0];
-            if (nextLayout) onLayoutChange(nextLayout);
-          }}
-          attached={false}
-          appearance="soft"
-          tone="neutral"
-          size="sm"
-          className="shrink-0 gap-0.5 rounded-full border border-neutral-border p-1"
-        >
-          <Toggle
-            value="list"
-            aria-label="1줄 피드"
-            title="1줄 피드"
-            className="rounded-full bg-transparent px-0 shadow-none [--toggle-icon-size:1.125rem]"
-          >
-            <ListIcon />
-          </Toggle>
-          <Toggle
-            value="masonry"
-            aria-label="Masonry 피드"
-            title="Masonry 피드"
-            className="rounded-full bg-transparent px-0 shadow-none [--toggle-icon-size:1.125rem]"
-          >
-            <MasonryIcon />
-          </Toggle>
-        </ToggleGroup>
+        <PostFeedLayoutToggle layout={layout} onLayoutChange={onLayoutChange} />
       </div>
     </div>
   );
