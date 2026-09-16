@@ -23,9 +23,15 @@ export function EditorSideMenu() {
   });
   if (!block) return null;
   return (
-    <Toolbar appearance="plain" size="sm" aria-label="블록 작업" className="gap-0">
+    <Toolbar
+      appearance="plain"
+      size="sm"
+      aria-label="블록 작업"
+      className="gap-0 py-[0.35rem]"
+    >
       <EditorAction
         label="블록 추가"
+        size="sm"
         onClick={() => {
           const empty = Array.isArray(block.content) && block.content.length === 0;
           const target = empty
@@ -35,6 +41,7 @@ export function EditorSideMenu() {
           editor.focus();
           suggestionMenu.openSuggestionMenu('/');
         }}
+        className="size-6 min-w-6 rounded-sm px-0"
       >
         <PlusIcon className="size-4" />
       </EditorAction>
@@ -43,21 +50,24 @@ export function EditorSideMenu() {
         onOpenChange={(open) => (open ? sideMenu.freezeMenu() : sideMenu.unfreezeMenu())}
       >
         <MenuTrigger
+          appearance="unstyled"
           render={
             <ToolbarButton
               type="button"
+              appearance="ghost"
+              size="sm"
               aria-label="블록 이동 및 메뉴"
               draggable
               onDragStart={(event) => sideMenu.blockDragStart(event, block)}
               onDragEnd={sideMenu.blockDragEnd}
-              className="cursor-grab"
+              className="size-6 min-w-6 cursor-grab rounded-sm px-0"
             />
           }
         >
           <GripVerticalIcon className="size-4" />
         </MenuTrigger>
         <MenuPortal>
-          <MenuPositioner side="right" sideOffset={6} className="z-[100]">
+          <MenuPositioner side="right" sideOffset={6} className="z-100">
             <MenuPopup
               finalFocus={() => {
                 editor.focus();

@@ -153,7 +153,14 @@ export function BoutletEditorView<
               <LinkToolbarController linkToolbar={EditorLinkToolbar} />
             )}
             {editor.getExtension(SideMenuExtension) && (
-              <SideMenuController sideMenu={EditorSideMenu} />
+              <SideMenuController
+                sideMenu={EditorSideMenu}
+                floatingUIOptions={{
+                  useFloatingOptions: {
+                    placement: 'left-end',
+                  },
+                }}
+              />
             )}
             {editor.getExtension(FilePanelExtension) && (
               <FilePanelController filePanel={EditorFilePanel} />

@@ -6,6 +6,7 @@ import type {
 import { useBlockNoteEditor } from '@boutlet/blocknote-react';
 import { ChevronDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { cn } from 'tailwind-variants';
 
 import {
   Menu,
@@ -34,12 +35,16 @@ export function EditorAction({
   active,
   disabled,
   onClick,
+  size,
+  className,
   children,
 }: {
   label: string;
   active?: boolean;
   disabled?: boolean;
   onClick: () => void;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -55,7 +60,8 @@ export function EditorAction({
             tone={active ? 'brand' : 'neutral'}
             onMouseDown={(event) => event.preventDefault()}
             onClick={onClick}
-            className="shrink-0"
+            size={size}
+            className={cn('shrink-0', className)}
           />
         }
       >
