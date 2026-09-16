@@ -1,4 +1,3 @@
-import { EditIcon } from '~/components/icons';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import type { PublicUserProfile } from '~/lib/users/user-profile.types';
@@ -34,8 +33,7 @@ export function UserProfileHeader({
           </div>
         </div>
         {onEdit && (
-          <Button appearance="outline" tone="neutral" size="sm" onClick={onEdit}>
-            <EditIcon />
+          <Button appearance="outline" tone="neutral" size="md" onClick={onEdit}>
             프로필 수정
           </Button>
         )}
