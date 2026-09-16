@@ -51,7 +51,7 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
   }, [user, matchesViewer, revalidator]);
   return (
     <section
-      className="mx-auto -mt-4 min-h-[calc(100dvh-1rem)] w-full max-w-3xl t:-mt-6 t:min-h-[calc(100dvh-1.5rem)]"
+      className="-mt-4 min-h-[calc(100dvh-1rem)] w-full t:-mt-6 t:min-h-[calc(100dvh-1.5rem)]"
       aria-label="포스트 작성"
     >
       <PageSeo
