@@ -18,7 +18,11 @@ const bundle = {
 
 it('uses existing cookie-authenticated draft/publish contracts without dropping block metadata', async (t) => {
   const responses = [
-    { ...bundle, draft: { id: 'post/id', updatedAt: '2026-09-16' } },
+    {
+      ...bundle,
+      post: { id: 'post/id', type: 'ARTICLE' },
+      draft: { id: 'post/id', type: 'ARTICLE', updatedAt: '2026-09-16' },
+    },
     { ...bundle, post: { id: 'post/id' } },
   ];
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
@@ -35,7 +39,8 @@ it('uses existing cookie-authenticated draft/publish contracts without dropping 
     tags: ['tag'],
     relatedAssets: ['BTC'],
   };
-  await saveComposeDraft(input);
+  const saved = await saveComposeDraft(input);
+  assert.equal(saved.post.type, 'ARTICLE');
   await publishComposeDraft('post/id', 'channel/id');
   const first = fetch.mock.calls[0].arguments as unknown as [string, RequestInit];
   const second = fetch.mock.calls[1].arguments as unknown as [string, RequestInit];
@@ -61,7 +66,11 @@ it('lists only writable channels and retains pagination', async (t) => {
 
 it('rejects foreign draft identities and late responses after cancellation', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
-    Response.json({ ...bundle, draft: { id: 'other', updatedAt: 'today' } }),
+    Response.json({
+      ...bundle,
+      post: { id: 'other', type: 'NOTE' },
+      draft: { id: 'other', type: 'NOTE', updatedAt: 'today' },
+    }),
   );
   await assert.rejects(
     saveComposeDraft({ postId: 'draft', editorDocument: [] }),
@@ -70,7 +79,11 @@ it('rejects foreign draft identities and late responses after cancellation', asy
   const controller = new AbortController();
   fetch.mock.mockImplementation(async () => {
     controller.abort();
-    return Response.json({ ...bundle, draft: { id: 'draft', updatedAt: 'today' } });
+    return Response.json({
+      ...bundle,
+      post: { id: 'draft', type: 'NOTE' },
+      draft: { id: 'draft', type: 'NOTE', updatedAt: 'today' },
+    });
   });
   await assert.rejects(saveComposeDraft({ editorDocument: [] }, controller.signal), {
     name: 'AbortError',
@@ -89,4 +102,23 @@ it('exposes status for authentication recovery and preserves useful server error
     Response.json({ error: { message: 'No channel permission' } }, { status: 403 }),
   );
   await assert.rejects(publishComposeDraft('draft', 'channel'), /No channel permission/);
+});
+
+it('rejects a missing or invalid classification instead of replacing the displayed type', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      ...bundle,
+      post: { id: 'draft' },
+      draft: { id: 'draft', updatedAt: 'today' },
+    }),
+  );
+  await assert.rejects(saveComposeDraft({ editorDocument: [] }), TypeError);
+  fetch.mock.mockImplementation(async () =>
+    Response.json({
+      ...bundle,
+      post: { id: 'draft', type: 'WRONG' },
+      draft: { id: 'draft', updatedAt: 'today' },
+    }),
+  );
+  await assert.rejects(saveComposeDraft({ editorDocument: [] }), TypeError);
 });

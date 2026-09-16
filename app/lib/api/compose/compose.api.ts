@@ -97,7 +97,10 @@ export async function saveComposeDraft(
   );
   requireBundle(result);
   if (
+    !isRecord(result.post) ||
+    (result.post.type !== 'NOTE' && result.post.type !== 'ARTICLE') ||
     !isRecord(result.draft) ||
+    result.post.id !== result.draft.id ||
     typeof result.draft.id !== 'string' ||
     !result.draft.id ||
     typeof result.draft.updatedAt !== 'string' ||

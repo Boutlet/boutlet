@@ -35,6 +35,7 @@ export const findLatestPostDraft = async (
     select: {
       id: true,
       title: true,
+      type: true,
       accessMode: true,
       settlementNetwork: true,
       settlementCaip: true,
@@ -355,6 +356,7 @@ export const findLatestPostDraft = async (
   const draftBundle: DraftBundleDraft = {
     id: draft.id,
     title: draft.title,
+    type: draft.type,
     accessMode: draft.accessMode,
     settlementNetwork: draft.settlementNetwork,
     settlementCaip: draft.settlementCaip,

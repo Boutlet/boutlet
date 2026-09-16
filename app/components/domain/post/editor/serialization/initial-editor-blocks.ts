@@ -26,6 +26,7 @@ type EditorInline = PartialInlineContent<
 type EditorText = StyledText<PostEditorSchema['styleSchema']>;
 
 export type PostEditorInitialValue = {
+  legacyTitle?: string | null;
   structure?: PostDocumentV1 | null;
   filesById?: Record<string, DraftBundleFile>;
   linkPreviewsById?: Record<string, DraftBundleLinkPreview>;
@@ -349,12 +350,30 @@ function convertBlock(
 export function getInitialEditorBlocks(
   initial: PostEditorInitialValue = {},
 ): PartialPostEditorBlock[] {
-  if (!initial?.structure) return [{ type: 'paragraph', content: [] }];
-  if (initial.structure.version !== 1 || !Array.isArray(initial.structure.blocks))
+  if (
+    initial.structure &&
+    (initial.structure.version !== 1 || !Array.isArray(initial.structure.blocks))
+  )
     throw new EditorHydrationError('지원하지 않는 문서 형식이에요. 원문은 유지됩니다.');
-  const blocks = initial.structure.blocks.flatMap((block) =>
-    convertBlock(block, initial),
-  );
+  const source = initial.structure?.blocks ?? [];
+  const blocks = source.flatMap((block) => convertBlock(block, initial));
+  // Preserve a title authored in the removed standalone field as document content.
+  const legacyTitle = initial.legacyTitle?.trim();
+  const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
+  if (
+    legacyTitle &&
+    !source.some(
+      (block) =>
+        block.type === 'heading' &&
+        normalize(plainText(block.content)) === normalize(legacyTitle),
+    )
+  ) {
+    blocks.unshift({
+      type: 'heading',
+      props: { level: 1 },
+      content: [{ type: 'text', text: legacyTitle, styles: {} }],
+    });
+  }
   // BlockNote's optional-number Props conditional type becomes boolean under this
   // app's strictNullChecks:false. Keep the interop assertion at this boundary;
   // headless editor round-trip tests verify the actual runtime schema (e.g. widths).
