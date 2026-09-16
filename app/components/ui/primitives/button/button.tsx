@@ -43,7 +43,7 @@ export function Button({
   );
 }
 
-function ButtonSpinner({ className }: { className?: string }) {
+export function ButtonSpinner({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={className}>
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.24" />

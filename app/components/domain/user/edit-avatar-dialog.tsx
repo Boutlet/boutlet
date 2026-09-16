@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
 
 import type { SafeAvatar } from '~/common/types/data.types';
-import { Button } from '~/components/ui/primitives/button';
+import { Button, ButtonSpinner } from '~/components/ui/primitives/button';
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import {
   SliderThumb,
   SliderTrack,
 } from '~/components/ui/primitives/slider';
+import { toast } from '~/components/ui/primitives/toast';
 import { getListSession } from '~/lib/lists/list-session';
 import { uploadAvatar } from '~/lib/users/avatar-upload.api';
 
@@ -38,13 +40,23 @@ export function EditAvatarDialog({
 }) {
   const client = useQueryClient();
   const request = useRef<AbortController | null>(null);
+  const pendingToast = useRef<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
+  useEffect(
+    () => () => {
+      request.current?.abort();
+      if (pendingToast.current) {
+        toast.close(pendingToast.current);
+        pendingToast.current = null;
+      }
+    },
+    [],
+  );
 
   const apply = async () => {
     if (request.current || !area || imageError) return;
@@ -62,6 +74,15 @@ export function EditAvatarDialog({
     }
     setBusy(true);
     setError(null);
+    const toastId = toast.add({
+      title: '아바타 업로드 중',
+      description: file.name,
+      appearance: 'outline',
+      tone: 'neutral',
+      icon: <ButtonSpinner className="size-4 animate-spin" />,
+      timeout: 0,
+    });
+    pendingToast.current = toastId;
     try {
       const avatar = await uploadAvatar({
         userId,
@@ -69,13 +90,40 @@ export function EditAvatarDialog({
         crop: area,
         signal: controller.signal,
       });
-      if (current()) await onUploaded(avatar);
+      if (current()) {
+        // onUploaded closes this dialog; retain the completed toast after unmount.
+        pendingToast.current = null;
+        toast.update(toastId, {
+          title: '아바타 업로드 완료',
+          description: '프로필을 저장하면 새 아바타가 적용돼요.',
+          appearance: 'soft',
+          tone: 'success',
+          icon: <CircleCheckIcon aria-hidden="true" />,
+          timeout: 3500,
+        });
+        await onUploaded(avatar);
+      }
     } catch (cause) {
-      if (current())
-        setError(
-          cause instanceof Error ? cause.message : '아바타를 업로드하지 못했어요.',
-        );
+      if (current()) {
+        pendingToast.current = null;
+        toast.update(toastId, {
+          title: '아바타 업로드 실패',
+          description:
+            cause instanceof Error
+              ? cause.message
+              : '아바타를 업로드하지 못했어요. 다시 시도해주세요.',
+          appearance: 'soft',
+          tone: 'danger',
+          icon: <CircleAlertIcon aria-hidden="true" />,
+          timeout: 5000,
+        });
+      }
     } finally {
+      // Account changes or cancellation must not leave a permanent loading toast.
+      if (pendingToast.current === toastId) {
+        toast.close(toastId);
+        pendingToast.current = null;
+      }
       if (!controller.signal.aborted) setBusy(false);
       if (request.current === controller) request.current = null;
     }
@@ -150,11 +198,6 @@ export function EditAvatarDialog({
         {(imageError || error) && (
           <p role="alert" className="text-sm text-danger-text">
             {imageError ? '이미지를 열 수 없어요. 다른 사진을 선택해주세요.' : error}
-          </p>
-        )}
-        {busy && (
-          <p role="status" className="text-sm text-muted-foreground">
-            아바타를 업로드하고 있어요…
           </p>
         )}
         <DialogFooter>

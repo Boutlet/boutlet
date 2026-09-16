@@ -89,7 +89,7 @@ export function EditProfileDialog({
       return;
     client.setQueryData<SafeAvatar[]>(queryKey, (previous) => [
       avatar,
-      ...(previous ?? []).filter((item) => item.id !== avatar.id),
+      ...(previous ?? []).filter((item) => item.id !== avatar.id).slice(0, 4),
     ]);
     setAvatarId(avatar.id);
     closeAvatarEditor();
@@ -189,9 +189,7 @@ export function EditProfileDialog({
         }}
       >
         <DialogTitle>프로필 수정</DialogTitle>
-        <DialogDescription>
-          표시 이름, 소개와 프로필 아바타를 변경하세요.
-        </DialogDescription>
+        <DialogDescription>이름, 소개와 프로필 아바타를 변경하세요.</DialogDescription>
         <form
           className="space-y-5"
           onSubmit={(event) => {
@@ -219,7 +217,7 @@ export function EditProfileDialog({
                 aria-label="아바타 사진 추가"
                 title="아바타 사진 추가"
                 onClick={() => fileInput.current?.click()}
-                className="inline-flex size-14 cursor-pointer items-center justify-center rounded-full border border-dashed border-neutral-border bg-neutral-soft text-muted-foreground transition-colors hover:bg-neutral-soft-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
+                className="m-0.5 inline-flex size-13 cursor-pointer items-center justify-center rounded-full border border-dashed border-neutral-border bg-neutral-soft text-muted-foreground transition-colors hover:bg-neutral-soft-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
               >
                 <CameraPlusIcon className="size-6" />
               </button>
@@ -279,7 +277,7 @@ export function EditProfileDialog({
           </fieldset>
           <div className="space-y-2">
             <label htmlFor={nameId} className="text-sm font-medium">
-              표시 이름
+              이름
             </label>
             <Input
               id={nameId}
@@ -305,6 +303,7 @@ export function EditProfileDialog({
               maxLength={200}
               rows={3}
               disabled={busy}
+              resize="none"
             />
             <p className="text-right text-xs text-muted-foreground">{bio.length}/200</p>
           </div>
