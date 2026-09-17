@@ -6,12 +6,13 @@ import type { ChannelMemberData, ChannelMemberDetails } from '~/common/types/dat
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
 
-export async function channelMemberJoin(channelId: string) {
+export async function channelMemberJoin(channelId: string, signal?: AbortSignal) {
   const response = await safeFetch<ChannelMemberData, HandledError>(
     `/api/channels/${channelId}/members`,
     {
       method: 'POST',
       credentials: 'include',
+      signal,
     },
   );
   return response;

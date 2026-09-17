@@ -16,7 +16,7 @@ import SideMenuItem from './side-menu-item';
 const navigationItems = [
   { id: 'home', label: '홈', icon: HomeIcon, to: '/' },
   { id: 'explore', label: '탐색', icon: ExploreIcon },
-  { id: 'channels', label: '채널', icon: ChannelIcon },
+  { id: 'channels', label: '채널', icon: ChannelIcon, to: '/channels' },
   {
     id: 'leaderboard',
     label: '리더보드',

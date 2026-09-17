@@ -15,7 +15,7 @@ export type RegisterPostExposure = (
   onVisible: () => void,
 ) => () => void;
 
-export function usePostViews(root: HTMLElement | null) {
+export function usePostViews(root: HTMLElement | null, clipElement?: HTMLElement | null) {
   const client = useQueryClient();
   const store = useMemo(() => getPostViewStore(client), [client]);
   const targets = useRef(new Map<HTMLElement, () => void>());
@@ -31,7 +31,7 @@ export function usePostViews(root: HTMLElement | null) {
 
   useLayoutEffect(() => {
     if (!root) return;
-    const next = createExposureObserver(root);
+    const next = createExposureObserver(root, clipElement);
     observer.current = next;
     for (const [element, onVisible] of targets.current) next.observe(element, onVisible);
     const flush = () => {
@@ -50,7 +50,7 @@ export function usePostViews(root: HTMLElement | null) {
       // Route changes do not discard qualified events or the document's projection.
       void store.flush();
     };
-  }, [root, store]);
+  }, [root, clipElement, store]);
   return { viewStore: store, registerExposure };
 }
 

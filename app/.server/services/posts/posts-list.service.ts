@@ -4,6 +4,7 @@ import {
   ChannelVisibility,
   PostStatus,
   PostType,
+  type Prisma,
 } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
@@ -47,6 +48,7 @@ import {
   postCurationPoolSummarySelect,
   publicPostScalarSelect,
 } from './utils/post-response-select';
+import { selectEngagementPostIds } from './utils/select-engagement-posts';
 
 export const postPreviewSelect = {
   id: true,
@@ -86,12 +88,18 @@ interface SearchPostsListArgs {
   pinScope?: 'user' | 'channel';
   keyword?: string;
   theme?: 'light' | 'dark';
-  /** @web-only root trending feed — not in boutlet-server */
-  orderBy?: 'desc' | 'asc' | 'latest-bookmark' | 'reaction-comment-desc';
-  /** @web-only root trending feed — not in boutlet-server */
+  /** @web-only curated/trending feeds — not in boutlet-server */
+  orderBy?:
+    | 'desc'
+    | 'asc'
+    | 'latest-bookmark'
+    | 'reaction-comment-desc'
+    | 'engagement-desc';
+  /** @web-only curated/trending feeds — not in boutlet-server */
   recentDays?: number;
   limit?: number;
   cursor?: string | null;
+  signal?: AbortSignal;
 }
 
 export const searchPostsList = async ({
@@ -113,6 +121,7 @@ export const searchPostsList = async ({
   recentDays,
   limit,
   cursor,
+  signal,
 }: SearchPostsListArgs) => {
   let orderByValue: any;
   switch (orderBy) {
@@ -136,6 +145,15 @@ export const searchPostsList = async ({
   }
 
   const keywordTrimmed = keyword?.trim();
+
+  if (
+    orderBy === 'engagement-desc' &&
+    (!recentDays || !(channelId || channelSlug) || cursor || onlyPinned || onlyBookmarked)
+  ) {
+    throw new InvalidException(
+      'engagement-desc requires one channel and recentDays, without pagination, pins or bookmarks',
+    );
+  }
 
   if (onlyBookmarked && !userId) {
     throw new InvalidException('userId is required when onlyBookmarked is true');
@@ -295,6 +313,7 @@ export const searchPostsList = async ({
       ? {
           not: null,
           gte: publishedAtSince,
+          ...(orderBy === 'engagement-desc' ? { lte: new Date() } : {}),
         }
       : { not: null },
     AND: [
@@ -482,7 +501,30 @@ export const searchPostsList = async ({
   };
 
   let result: any;
-  if (orderBy === OrderBy.LATEST_BOOKMARK) {
+  if (orderBy === 'engagement-desc') {
+    const rankedIds = await selectEngagementPostIds({
+      reader: prisma.post,
+      where: postWhere as Prisma.PostWhereInput,
+      limit: limit ?? 7,
+      signal,
+    });
+    signal?.throwIfAborted();
+    // Reapply publication, visibility and blocked-author filters when hydrating.
+    const posts = rankedIds.length
+      ? await prisma.post.findMany({
+          where: { AND: [postWhere as Prisma.PostWhereInput, { id: { in: rankedIds } }] },
+          select: postSelect as Prisma.PostSelect,
+        })
+      : [];
+    const postsById = new Map(posts.map((post) => [post.id, post]));
+    result = {
+      cursor: null,
+      items: rankedIds.flatMap((id) => {
+        const post = postsById.get(id);
+        return post ? [post] : [];
+      }),
+    };
+  } else if (orderBy === OrderBy.LATEST_BOOKMARK) {
     const bookmarkResult = await searchPrisma(prisma.postBookmark, {
       where: {
         userId,
