@@ -49,6 +49,7 @@ import {
   publicPostScalarSelect,
 } from './utils/post-response-select';
 import { selectEngagementPostIds } from './utils/select-engagement-posts';
+import { selectWeeklyPostIds } from './utils/select-weekly-posts';
 
 export const postPreviewSelect = {
   id: true,
@@ -94,6 +95,7 @@ interface SearchPostsListArgs {
     | 'asc'
     | 'latest-bookmark'
     | 'reaction-comment-desc'
+    | 'weekly-engagement-desc'
     | 'engagement-desc';
   /** @web-only curated/trending feeds — not in boutlet-server */
   recentDays?: number;
@@ -145,6 +147,8 @@ export const searchPostsList = async ({
   }
 
   const keywordTrimmed = keyword?.trim();
+  if (orderBy === 'weekly-engagement-desc' && onlyPinned)
+    throw new InvalidException('Weekly sorting cannot be combined with pinned sorting');
 
   if (
     orderBy === 'engagement-desc' &&
@@ -589,6 +593,31 @@ export const searchPostsList = async ({
     result = {
       ...pinnedResult,
       items: pinnedResult.items.map((pinned: any) => pinned.post),
+    };
+  } else if (orderBy === 'weekly-engagement-desc') {
+    const ranked = await selectWeeklyPostIds({
+      reader: prisma.post,
+      where: postWhere as Prisma.PostWhereInput,
+      limit,
+      cursor,
+      signal,
+    });
+    // Reapply access filters before hydrating documents and signing resources.
+    const posts = ranked.ids.length
+      ? await prisma.post.findMany({
+          where: {
+            AND: [postWhere as Prisma.PostWhereInput, { id: { in: ranked.ids } }],
+          },
+          select: postSelect as Prisma.PostSelect,
+        })
+      : [];
+    const postsById = new Map(posts.map((post) => [post.id, post]));
+    result = {
+      cursor: ranked.cursor,
+      items: ranked.ids.flatMap((id) => {
+        const post = postsById.get(id);
+        return post ? [post] : [];
+      }),
     };
   } else {
     result = await searchPrisma(prisma.post, {

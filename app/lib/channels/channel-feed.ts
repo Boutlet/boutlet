@@ -9,7 +9,7 @@ export function getChannelFeedSort(value: string | null): ChannelFeedSort {
 export function channelPostsFilter(slug: string, sort: ChannelFeedSort): PostListFilters {
   return {
     channelSlug: slug,
-    orderBy: sort === 'latest' ? 'desc' : 'reaction-comment-desc',
+    orderBy: sort === 'latest' ? 'desc' : 'weekly-engagement-desc',
     limit: 20,
     excludeBlockedUsers: true,
   };

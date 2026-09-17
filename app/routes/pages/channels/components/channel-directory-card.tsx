@@ -40,7 +40,7 @@ function ChannelBanner({
   );
 
   return (
-    <div className="relative isolate aspect-[5/2] overflow-hidden rounded-xl bg-brand-soft">
+    <div className="relative isolate aspect-5/2 overflow-hidden rounded-xl bg-brand-soft">
       {source?.url ? (
         <>
           <LazyImage
@@ -120,7 +120,7 @@ export function ChannelDirectoryCard({
               config.category
             )}
           </h2>
-          <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
+          <p className="line-clamp-3 min-h-17 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
             {channel
               ? channel.shortDescription ||
                 channel.description ||
@@ -129,8 +129,7 @@ export function ChannelDirectoryCard({
           </p>
           {channel && (
             <p className="text-xs leading-relaxed text-muted-foreground">
-              최근 7일 새 글 {formatCount(channel.recentPostCount, language)}개 · 멤버{' '}
-              {formatCount(channel.memberCount, language)}명
+              새 글 {formatCount(channel.recentPostCount, language)}개
             </p>
           )}
         </div>

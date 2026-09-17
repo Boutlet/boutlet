@@ -18,7 +18,7 @@ describe('channel feed selection', () => {
     const second = channelPostsFilter('dev-hub', 'recommended');
     assert.notDeepEqual(postListKey(scope, first), postListKey(scope, latest));
     assert.notDeepEqual(postListKey(scope, first), postListKey(scope, second));
-    assert.equal(first.orderBy, 'reaction-comment-desc');
+    assert.equal(first.orderBy, 'weekly-engagement-desc');
     assert.equal(latest.orderBy, 'desc');
     assert.equal(first.excludeBlockedUsers, true);
     assert.equal(latest.excludeBlockedUsers, true);
