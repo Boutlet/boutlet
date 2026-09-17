@@ -1,8 +1,10 @@
 import { SideMenuExtension, SuggestionMenu } from '@boutlet/blocknote-core/extensions';
 import { useExtension, useExtensionState } from '@boutlet/blocknote-react';
 import { GripVerticalIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 
 import {
+  createMenuHandle,
   Menu,
   MenuItem,
   MenuPopup,
@@ -18,6 +20,11 @@ export function EditorSideMenu() {
   const editor = useBoutletEditor();
   const sideMenu = useExtension(SideMenuExtension);
   const suggestionMenu = useExtension(SuggestionMenu);
+  const [menuHandle] = useState(createMenuHandle);
+  const triggerId = useId();
+  // Retain this through dragend to ignore a trailing click from the same gesture.
+  const dragged = useRef(false);
+  const [hidePopup, setHidePopup] = useState(false);
   const block = useExtensionState(SideMenuExtension, {
     selector: (state) => state?.block,
   });
@@ -46,11 +53,40 @@ export function EditorSideMenu() {
         <PlusIcon className="size-4" />
       </EditorAction>
       <Menu
+        handle={menuHandle}
         modal={false}
-        onOpenChange={(open) => (open ? sideMenu.freezeMenu() : sideMenu.unfreezeMenu())}
+        onOpenChange={(open, details) => {
+          // Base UI normally opens on mousedown, before native dragging can start.
+          if (
+            (details.reason === 'trigger-press' &&
+              (details.event.type === 'mousedown' ||
+                details.event.type === 'pointerdown')) ||
+            (open && dragged.current)
+          ) {
+            details.cancel();
+            return;
+          }
+          if (open) sideMenu.freezeMenu();
+          else if (!dragged.current) sideMenu.unfreezeMenu();
+        }}
       >
         <MenuTrigger
+          id={triggerId}
           appearance="unstyled"
+          onPointerDown={() => {
+            dragged.current = false;
+            setHidePopup(false);
+          }}
+          onKeyDown={() => {
+            dragged.current = false;
+            setHidePopup(false);
+          }}
+          onClick={(event) => {
+            event.preventBaseUIHandler();
+            if (dragged.current) return;
+            if (menuHandle.isOpen) menuHandle.close();
+            else menuHandle.open(triggerId);
+          }}
           render={
             <ToolbarButton
               type="button"
@@ -58,8 +94,16 @@ export function EditorSideMenu() {
               size="sm"
               aria-label="블록 이동 및 메뉴"
               draggable
-              onDragStart={(event) => sideMenu.blockDragStart(event, block)}
-              onDragEnd={sideMenu.blockDragEnd}
+              onDragStart={(event) => {
+                dragged.current = true;
+                setHidePopup(true);
+                menuHandle.close();
+                sideMenu.blockDragStart(event, block);
+              }}
+              onDragEnd={() => {
+                sideMenu.blockDragEnd();
+                sideMenu.unfreezeMenu();
+              }}
               className="size-6 min-w-6 cursor-grab rounded-sm px-0"
             />
           }
@@ -69,8 +113,10 @@ export function EditorSideMenu() {
         <MenuPortal>
           <MenuPositioner side="bottom" sideOffset={6} className="z-100">
             <MenuPopup
+              // Hide immediately if a previously opened menu is still animating out.
+              className={hidePopup ? 'hidden' : undefined}
               finalFocus={() => {
-                editor.focus();
+                if (!dragged.current) editor.focus();
                 return false;
               }}
             >
