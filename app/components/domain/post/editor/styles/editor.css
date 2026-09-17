@@ -191,18 +191,65 @@
   padding-block: 0.25rem;
   line-height: 1.625;
 }
+/* Match PostCodeBlock chrome; BlockNote overlays the language select until hover. */
 .boutlet-editor .bn-block-content[data-content-type='codeBlock'] {
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--bui-border-subtle);
-  border-radius: 12px;
-  background: var(--bui-surface-muted);
-}
-.boutlet-editor .bn-block-content[data-content-type='codeBlock'] select {
-  color: var(--bui-fg-muted);
-  background: var(--bui-surface-raised);
+  margin-block: 0.75rem;
+  padding-block: 0;
+  color: var(--bui-fg);
   border: 1px solid var(--bui-border);
-  border-radius: 6px;
-  padding: 0.2rem 0.4rem;
+  border-radius: 0.75rem;
+  background: var(--bui-surface);
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] > div {
+  display: flex;
+  height: 2.5rem;
+  min-width: 0;
+  flex-shrink: 0;
+  align-items: center;
+  border-bottom: 1px solid var(--bui-border);
+  padding-inline: 0.75rem;
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] > div > select {
+  position: static;
+  top: auto;
+  left: auto;
+  max-width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: transparent;
+  color: var(--bui-fg-muted);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition: none;
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock']:hover > div > select,
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] > div > select:focus {
+  opacity: 1;
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] > div > select:focus-visible {
+  outline: 2px solid var(--bui-focus);
+  outline-offset: 2px;
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] > pre,
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] .bn-inline-content {
+  white-space: pre;
+}
+.boutlet-editor .bn-block-content[data-content-type='codeBlock'] > pre {
+  margin: 0;
+  width: 100%;
+  padding: 1rem;
+  overflow-x: auto;
+  background: transparent !important;
+  font-size: 13.5px;
+  line-height: 1.65;
+  tab-size: 2;
 }
 .boutlet-editor .bn-block-content[data-content-type='codeBlock'] .shiki,
 .boutlet-editor .bn-block-content[data-content-type='codeBlock'] .shiki span {

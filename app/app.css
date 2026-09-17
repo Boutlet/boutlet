@@ -73,7 +73,10 @@ body {
   .post-code-content,
   .post-code-content pre,
   .post-code-content code,
-  .post-code-content span {
+  .post-code-content span,
+  .boutlet-editor .bn-block-content[data-content-type='codeBlock'] pre,
+  .boutlet-editor .bn-block-content[data-content-type='codeBlock'] code,
+  .boutlet-editor .bn-block-content[data-content-type='codeBlock'] span {
     font-family: var(--font-mono) !important;
     font-style: normal !important;
     font-weight: 400 !important;
