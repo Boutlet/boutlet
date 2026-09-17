@@ -24,11 +24,11 @@ it('leaves the original toolbar in flow until it is fully out of view', () => {
 
 it('does not reveal before scrolling one extra toolbar height', () => {
   assert.equal(scroll('hidden', 151, 120), 'hidden');
-  assert.equal(scroll('hidden', 152, 148), 'visible');
+  assert.equal(scroll('hidden', 152, 136), 'visible');
 });
 
 it('slides out on downward scroll and reveals on upward scroll', () => {
-  assert.equal(scroll('hidden', 500, 490), 'visible');
+  assert.equal(scroll('hidden', 500, 484), 'visible');
   assert.equal(scroll('visible', 490, 500), 'hidden');
   assert.equal(scroll('hidden', 500, 600), 'hidden');
 });
@@ -48,14 +48,14 @@ it('does not reveal just because the page mounts at a restored scroll position',
 
 it('uses the measured height for the threshold, including after a resize', () => {
   assert.equal(scroll('hidden', 180, 179, 80), 'hidden');
-  assert.equal(scroll('hidden', 184, 180, 80), 'visible');
+  assert.equal(scroll('hidden', 184, 168, 80), 'visible');
 });
 
-it('ignores upward movement below 4px and reveals at exactly 4px', () => {
+it('ignores upward movement below 16px and reveals at exactly 16px', () => {
   assert.equal(scroll('hidden', 500, 499.5), 'hidden');
-  assert.equal(scroll('hidden', 500, 497), 'hidden');
-  assert.equal(scroll('hidden', 500, 496.1), 'hidden');
-  assert.equal(scroll('hidden', 500, 496), 'visible');
+  assert.equal(scroll('hidden', 500, 485), 'hidden');
+  assert.equal(scroll('hidden', 500, 484.1), 'hidden');
+  assert.equal(scroll('hidden', 500, 484), 'visible');
 });
 
 function scrollSequence(positions: number[]) {
@@ -76,7 +76,7 @@ function scrollSequence(positions: number[]) {
 }
 
 it('accumulates consecutive slow upward scroll events, including fractional pixels', () => {
-  assert.deepEqual(scrollSequence([499, 499, 498.5, 497, 496]), [
+  assert.deepEqual(scrollSequence([499, 499, 494.5, 485, 484]), [
     'hidden',
     'hidden',
     'hidden',
@@ -86,7 +86,7 @@ it('accumulates consecutive slow upward scroll events, including fractional pixe
 });
 
 it('resets the reveal distance on downward movement instead of accumulating jitter', () => {
-  assert.deepEqual(scrollSequence([498, 499, 497, 499, 496, 495]), [
+  assert.deepEqual(scrollSequence([486, 499, 486, 499, 484, 483]), [
     'hidden',
     'hidden',
     'hidden',
@@ -96,8 +96,8 @@ it('resets the reveal distance on downward movement instead of accumulating jitt
   ]);
 });
 
-it('requires a new 4px upward movement after hiding an already revealed toolbar', () => {
-  assert.deepEqual(scrollSequence([496, 497, 494, 493]), [
+it('requires a new 16px upward movement after hiding an already revealed toolbar', () => {
+  assert.deepEqual(scrollSequence([484, 485, 470, 469]), [
     'visible',
     'hidden',
     'hidden',

@@ -9,7 +9,6 @@ import {
 
 import { userPostsLoader } from '~/.server/controllers/users/user-posts.controller';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
-import { PostFeedLayoutToggle } from '~/components/domain/post/post-feed-layout-toggle';
 import PostFeedList, {
   PostFeedError,
   PostFeedInitialError,
@@ -26,6 +25,7 @@ import {
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/user-posts';
+import { UserPostsToolbar } from './components/user-posts-toolbar';
 
 export const loader = (args: Route.LoaderArgs) => userPostsLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
@@ -70,14 +70,21 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
       aria-label={`${author.displayName}의 포스트`}
       className="mx-auto w-full space-y-6"
     >
-      <UserProfileHeader
-        profile={author}
-        onEdit={own ? () => setEditOpen(true) : undefined}
-      />
-      <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-3 pb-3">
-        <h2 className="font-semibold">포스트</h2>
-        <PostFeedLayoutToggle layout={layout} onLayoutChange={setLayout} />
+      <div className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
+        <div className="mx-auto w-full max-w-3xl">
+          <UserProfileHeader
+            profile={author}
+            onEdit={own ? () => setEditOpen(true) : undefined}
+          />
+        </div>
       </div>
+      <UserPostsToolbar
+        key={author.id}
+        postCount={author.postCount}
+        language={scope.language}
+        layout={layout}
+        onLayoutChange={setLayout}
+      />
       {matchesViewer ? (
         <StreamedInfiniteListBoundary
           key={JSON.stringify([scope, author.id])}
