@@ -14,12 +14,29 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
 import SideMenuItem from './side-menu-item';
 
 const navigationItems = [
-  { id: 'home', label: '홈', icon: HomeIcon },
+  { id: 'home', label: '홈', icon: HomeIcon, to: '/' },
   { id: 'explore', label: '탐색', icon: ExploreIcon },
-  { id: 'leaderboard', label: '리더보드', icon: LeaderboardIcon },
   { id: 'channels', label: '채널', icon: ChannelIcon },
-  { id: 'activity', label: '내 활동', icon: ActivityIcon },
-  { id: 'bookmarks', label: '북마크', icon: BookmarkIcon },
+  {
+    id: 'leaderboard',
+    label: '리더보드',
+    icon: LeaderboardIcon,
+    to: '/leaderboard',
+  },
+  {
+    id: 'activity',
+    label: '내 활동',
+    icon: ActivityIcon,
+    to: '/activity',
+    requiresAuth: true,
+  },
+  {
+    id: 'bookmarks',
+    label: '북마크',
+    icon: BookmarkIcon,
+    to: '/bookmarks',
+    requiresAuth: true,
+  },
 ] as const;
 
 export default function SideMenuNavigation() {
@@ -34,22 +51,17 @@ export default function SideMenuNavigation() {
             <SideMenuItem
               icon={item.icon}
               label={item.label}
-              isActive={
-                (item.id === 'home' && pathname === '/') ||
-                (item.id === 'bookmarks' && pathname === '/bookmarks')
-              }
+              isActive={'to' in item && pathname === item.to}
               onClick={
-                item.id === 'home'
-                  ? () => void navigate('/')
-                  : item.id === 'bookmarks'
-                    ? () => {
-                        if (!user) {
-                          openLoginDialog();
-                          return;
-                        }
-                        void navigate('/bookmarks');
+                'to' in item
+                  ? () => {
+                      if ('requiresAuth' in item && item.requiresAuth && !user) {
+                        openLoginDialog();
+                        return;
                       }
-                    : undefined
+                      void navigate(item.to);
+                    }
+                  : undefined
               }
             />
           </li>
