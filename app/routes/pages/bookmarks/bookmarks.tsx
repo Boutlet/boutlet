@@ -4,7 +4,6 @@ import { type HeadersFunction, useRevalidator } from 'react-router';
 
 import { bookmarksLoader } from '~/.server/controllers/bookmarks/bookmarks.controller';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
-import { PostFeedLayoutToggle } from '~/components/domain/post/post-feed-layout-toggle';
 import PostFeedList, {
   PostFeedError,
   PostFeedInitialError,
@@ -19,6 +18,7 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/bookmarks';
+import { BookmarksToolbar } from './components/bookmarks-toolbar';
 
 export const loader = (args: Route.LoaderArgs) => bookmarksLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
@@ -46,16 +46,19 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
     <section aria-label="북마크" className="mx-auto w-full space-y-6">
       <PageSeo
         title="북마크"
-        description="북마크한 포스트를 모아보세요."
+        description="다시 보고 싶은 포스트는 북마크해두면 쉽게 찾을 수 있어요."
         locale={scope.language}
         robots="noindex,nofollow"
       />
-      <header className="flex items-center justify-between gap-3 border-b border-border-subtle px-3 pb-3">
-        <h1 className="text-xl font-semibold tracking-tight">북마크</h1>
-        {root?.user && (
-          <PostFeedLayoutToggle layout={layout} onLayoutChange={setLayout} />
-        )}
-      </header>
+      <h1 className="sr-only">북마크</h1>
+      {matchesViewer && scope.viewerId && (
+        <BookmarksToolbar
+          key={JSON.stringify(scope)}
+          scope={scope}
+          layout={layout}
+          onLayoutChange={setLayout}
+        />
+      )}
       {!root?.user ? (
         <div className="flex flex-col items-center gap-4 py-20 text-center">
           <BookmarkIcon className="size-9 text-muted-foreground" />
@@ -85,7 +88,14 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
             layout={layout}
             reload={reload}
             label="북마크한 포스트 목록"
-            emptyMessage="아직 북마크한 포스트가 없어요."
+            emptyMessage={
+              <>
+                <span className="block">아직 북마크한 포스트가 없어요.</span>
+                <span className="mt-1 block">
+                  다시 보고 싶은 포스트는 북마크해두면 쉽게 찾을 수 있어요.
+                </span>
+              </>
+            }
             allowPin={false}
           />
         </StreamedInfiniteListBoundary>

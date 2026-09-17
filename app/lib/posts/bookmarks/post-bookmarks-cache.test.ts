@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 
+import { InfiniteQueryObserver } from '@tanstack/react-query';
+
 import type { SafePost } from '~/common/types/data.types';
 import { resetListSession, setListSession } from '~/lib/lists/list-session';
 import type { InfiniteListData } from '~/lib/lists/types';
@@ -11,7 +13,7 @@ import {
   type HomePostsResources,
   type HomePostsScope,
 } from '~/lib/posts/home-posts.types';
-import { createHomePostsActions } from '~/lib/posts/home-posts-cache';
+import { createHomePostsActions, postListOptions } from '~/lib/posts/home-posts-cache';
 import { BOOKMARK_POSTS_FILTER, postListKey } from '~/lib/posts/post-list';
 import { createQueryClient } from '~/lib/query-client';
 
@@ -271,4 +273,43 @@ it('saving a post refreshes only that viewer bookmark lists, including an empty 
   assert.equal(client.getQueryState(bookmarkKey)?.isInvalidated, true);
   assert.equal(client.getQueryState(otherKey)?.isInvalidated, false);
   assert.equal(client.getQueryState(homeKey)?.isInvalidated, false);
+});
+
+it('refreshes the full bookmark total with the list after a successful removal', async (t) => {
+  const { client, data, store, initial, requests, answer } = setup(t, true);
+  const key = postListKey(scope, BOOKMARK_POSTS_FILTER);
+  client.setQueryData<Data>(key, {
+    ...data,
+    pages: [{ ...data.pages[0], totalCount: 42 }],
+  });
+  const observer = new InfiniteQueryObserver(
+    client,
+    postListOptions(client, scope, BOOKMARK_POSTS_FILTER),
+  );
+  const unsubscribe = observer.subscribe(() => {});
+  t.after(() => {
+    unsubscribe();
+    observer.destroy();
+  });
+  assert.equal(observer.getCurrentResult().data?.pages[0].totalCount, 42);
+  store.toggle('post', initial);
+  await setImmediate();
+  answer(0, false);
+  await setImmediate();
+  assert.equal(
+    requests.length,
+    2,
+    'Successful removal refreshes the active bookmark list',
+  );
+  requests[1].resolve(
+    Response.json({
+      items: [],
+      cursor: null,
+      totalCount: 41,
+      meta: { scope, fetchedAt: Date.now() },
+    }),
+  );
+  await setImmediate();
+  assert.equal(observer.getCurrentResult().data?.pages[0].totalCount, 41);
+  assert.deepEqual(observer.getCurrentResult().data?.pages[0].items, []);
 });

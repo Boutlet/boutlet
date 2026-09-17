@@ -1,0 +1,42 @@
+import type { ReactNode } from 'react';
+import { cn } from 'tailwind-variants';
+
+import {
+  type PostFeedLayout,
+  PostFeedLayoutToggle,
+} from '~/components/domain/post/post-feed-layout-toggle';
+import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
+
+type PostFeedToolbarProps = {
+  label: ReactNode;
+  layout: PostFeedLayout;
+  onLayoutChange: (layout: PostFeedLayout) => void;
+};
+
+export function PostFeedToolbar({ label, layout, onLayoutChange }: PostFeedToolbarProps) {
+  const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
+    useScrollRevealToolbar();
+
+  return (
+    <div ref={anchorRef} style={anchorStyle}>
+      <div
+        ref={toolbarRef}
+        data-feed-toolbar={mode}
+        style={toolbarStyle}
+        inert={mode === 'hidden' || undefined}
+        aria-hidden={mode === 'hidden' || undefined}
+        className={cn(
+          'flex min-w-0 items-center justify-between gap-3 px-3 py-3',
+          mode !== 'inline' &&
+            'z-30 bg-surface/75 shadow-sm ring-1 ring-border-subtle/60 backdrop-blur-lg backdrop-saturate-100',
+          animate &&
+            'transition-transform duration-200 ease-out motion-reduce:transition-none',
+          mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
+        )}
+      >
+        <h2 className="font-semibold">{label}</h2>
+        <PostFeedLayoutToggle layout={layout} onLayoutChange={onLayoutChange} />
+      </div>
+    </div>
+  );
+}

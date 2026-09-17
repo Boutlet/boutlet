@@ -39,3 +39,19 @@ describe('home posts transport', () => {
     assert.throws(() => toHomePostsPage({ items: [], cursor: {} }), TypeError);
   });
 });
+
+it('preserves bookmark totals independently of page size and rejects invalid totals', () => {
+  for (const totalCount of [0, 42]) {
+    assert.equal(
+      toHomePostsPage({ items: [], cursor: null, totalCount }).totalCount,
+      totalCount,
+    );
+  }
+  assert.equal(toHomePostsPage({ items: [], cursor: null }).totalCount, undefined);
+  for (const totalCount of [-1, 0.5, '42', null]) {
+    assert.throws(
+      () => toHomePostsPage({ items: [], cursor: null, totalCount }),
+      TypeError,
+    );
+  }
+});

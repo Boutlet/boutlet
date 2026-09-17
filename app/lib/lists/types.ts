@@ -6,6 +6,8 @@ export type ListPage<Item, Resources> = {
   nextCursor: string | null;
   resources: Resources;
   fetchedAt: number;
+  /** Total matching items before pagination, when provided by the endpoint. */
+  totalCount?: number;
 };
 
 export type InfiniteListData<Item, Resources> = InfiniteData<

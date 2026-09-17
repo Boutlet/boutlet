@@ -529,25 +529,25 @@ export const searchPostsList = async ({
       }),
     };
   } else if (orderBy === OrderBy.LATEST_BOOKMARK) {
-    const bookmarkResult = await searchPrisma(prisma.postBookmark, {
-      where: {
-        userId,
-        post: {
-          is: postWhere,
-        },
-      } as any,
-      include: {
-        post: {
-          select: postSelect,
-        },
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      limit,
-      cursor,
-    });
+    const bookmarkWhere: Prisma.PostBookmarkWhereInput = {
+      userId: userId!,
+      post: { is: postWhere as Prisma.PostWhereInput },
+    };
+    const [bookmarkResult, totalCount] = await Promise.all([
+      searchPrisma(prisma.postBookmark, {
+        where: bookmarkWhere,
+        include: { post: { select: postSelect } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        limit,
+        cursor,
+      }),
+      // Count the same accessible bookmarks before applying pagination.
+      prisma.postBookmark.count({ where: bookmarkWhere }),
+    ]);
 
     result = {
       ...bookmarkResult,
+      totalCount,
       items: bookmarkResult.items.map((bookmark: any) => bookmark.post),
     };
   } else if (onlyPinned && pinScope === 'user') {

@@ -280,6 +280,7 @@ export type FindPostResult = {
 };
 
 export type PostsListResult = {
+  totalCount?: number;
   cursor: string | null;
   items: SafePost[];
   filesById: Record<string, SignedFile>;

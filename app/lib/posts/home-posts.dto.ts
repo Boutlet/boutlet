@@ -19,6 +19,15 @@ export function toHomePostsPage(result: unknown, fetchedAt = Date.now()): HomePo
   if (cursor != null && typeof cursor !== 'string') {
     throw new TypeError('포스트 목록 cursor 형식이 올바르지 않습니다.');
   }
+  const totalCount = result.totalCount;
+  if (
+    totalCount !== undefined &&
+    (typeof totalCount !== 'number' ||
+      !Number.isSafeInteger(totalCount) ||
+      totalCount < 0)
+  ) {
+    throw new TypeError('포스트 목록 전체 개수 형식이 올바르지 않습니다.');
+  }
   const resources: Record<string, unknown> = {};
   for (const key of [
     'filesById',
@@ -37,5 +46,6 @@ export function toHomePostsPage(result: unknown, fetchedAt = Date.now()): HomePo
     nextCursor: cursor === 'NOT_ACCESSIBLE' ? null : (cursor ?? null),
     resources,
     fetchedAt,
+    ...(totalCount !== undefined && { totalCount }),
   } as HomePostsPage;
 }

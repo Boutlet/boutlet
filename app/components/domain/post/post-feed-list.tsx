@@ -1,5 +1,5 @@
 import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
 import {
@@ -132,7 +132,7 @@ function PostFeedListContent({
   filters?: PostListFilters;
   pinnedFilters?: PostListFilters;
   label?: string;
-  emptyMessage?: string;
+  emptyMessage?: ReactNode;
   allowPin?: boolean;
   scope: HomePostsScope;
   reload: () => void;
@@ -358,7 +358,7 @@ export default function PostFeedList(props: {
   filters?: PostListFilters;
   pinnedFilters?: PostListFilters;
   label?: string;
-  emptyMessage?: string;
+  emptyMessage?: ReactNode;
   allowPin?: boolean;
   scope: HomePostsScope;
   reload: () => void;
