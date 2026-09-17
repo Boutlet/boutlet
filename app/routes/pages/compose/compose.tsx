@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react
 import { type HeadersFunction, Link, useRevalidator, useRouteError } from 'react-router';
 
 import { composeLoader } from '~/.server/controllers/compose/compose.controller';
-import { EditIcon } from '~/components/icons';
+import { ComposeIcon } from '~/components/icons';
 import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -16,7 +16,9 @@ import type { Route } from './+types/compose';
 
 const PostEditor = lazy(() => import('~/components/domain/post/editor/post-editor'));
 const subscribe = () => () => {};
+
 export const loader = (args: Route.LoaderArgs) => composeLoader(args);
+
 export async function clientLoader({ serverLoader, request }: Route.ClientLoaderArgs) {
   const client = getQueryClient();
   const generation = getListSession(client).generation;
@@ -26,6 +28,7 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
     throw new Response('로그인 정보가 변경되었습니다.', { status: 409 });
   return { ...result, generation };
 }
+
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
 
 export default function ComposePage({ loaderData }: Route.ComponentProps) {
@@ -62,7 +65,7 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
       />
       {!user ? (
         <div className="flex flex-col items-center gap-5 py-24 text-center">
-          <EditIcon className="size-10 text-muted-foreground" />
+          <ComposeIcon className="size-10 text-muted-foreground" />
           <h1 className="text-xl font-semibold">나누고 싶은 이야기가 있나요?</h1>
           <p className="text-sm text-muted-foreground">
             로그인하고 포스트를 작성해보세요.

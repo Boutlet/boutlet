@@ -38,8 +38,9 @@ export default function SideMenu() {
             label="글쓰기"
             isActive={location.pathname === '/compose'}
             onClick={() => {
-              if (!user) openLoginDialog();
-              else void navigate('/compose');
+              // if (!user) openLoginDialog();
+              // else void navigate('/compose');
+              void navigate('/compose');
             }}
           />
           <SideMenuItem

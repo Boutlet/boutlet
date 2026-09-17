@@ -67,7 +67,7 @@ export function EditorSideMenu() {
           <GripVerticalIcon className="size-4" />
         </MenuTrigger>
         <MenuPortal>
-          <MenuPositioner side="right" sideOffset={6} className="z-100">
+          <MenuPositioner side="bottom" sideOffset={6} className="z-100">
             <MenuPopup
               finalFocus={() => {
                 editor.focus();
