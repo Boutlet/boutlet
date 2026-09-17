@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import type { ChannelData } from '~/common/types/data.types';
 import type { FileRenderCache } from '~/common/types/render-cache.types';
 import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
-import { CommentIcon, ReactionIcon, ViewIcon } from '~/components/icons';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import type { ChannelHighlightPost } from '~/lib/channels/channel-directory.types';
 import { getChannelCategoryLabels } from '~/lib/channels/channel-presentation';
@@ -121,70 +120,33 @@ export function ChannelDirectoryCard({
               config.category
             )}
           </h2>
-          <p className="line-clamp-3 min-h-[4.875rem] text-sm leading-relaxed wrap-anywhere text-muted-foreground">
+          <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
             {channel
               ? channel.shortDescription ||
                 channel.description ||
                 '이 주제의 이야기를 함께 나눠보세요.'
               : '채널을 준비하고 있어요.'}
           </p>
+          {channel && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              최근 7일 새 글 {formatCount(channel.recentPostCount, language)}개 · 멤버{' '}
+              {formatCount(channel.memberCount, language)}명
+            </p>
+          )}
         </div>
 
         <div className="mt-6 flex flex-1 flex-col border-t border-border-subtle pt-4">
           <h3 className="text-xs font-medium text-muted-foreground">
-            이 채널 주요 게시물
+            이런 이야기를 나눠요
           </h3>
           {highlight && preview ? (
             <Link
               to={`/posts/${highlight.id}`}
               className="mt-3 flex flex-1 flex-col rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-surface-raised"
             >
-              <div className="flex-1 space-y-2">
-                {preview.title && (
-                  <p className="line-clamp-2 text-base leading-snug font-medium wrap-anywhere hover:text-brand-text">
-                    {preview.title}
-                  </p>
-                )}
-                {preview.description && (
-                  <p
-                    className={`line-clamp-3 leading-relaxed wrap-anywhere ${preview.title ? 'text-sm text-muted-foreground' : 'text-base text-foreground'}`}
-                  >
-                    {preview.description}
-                  </p>
-                )}
-                {!preview.title && !preview.description && (
-                  <p className="text-sm text-muted-foreground">게시물 보기</p>
-                )}
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-                <span
-                  className="inline-flex items-center gap-1.5"
-                  aria-label={`댓글 ${highlight.commentCount}개`}
-                >
-                  <CommentIcon className="size-4" />
-                  <span aria-hidden="true">
-                    {formatCount(highlight.commentCount, language)}
-                  </span>
-                </span>
-                <span
-                  className="inline-flex items-center gap-1.5"
-                  aria-label={`반응 ${highlight.reactionCount}개`}
-                >
-                  <ReactionIcon className="size-4" />
-                  <span aria-hidden="true">
-                    {formatCount(highlight.reactionCount, language)}
-                  </span>
-                </span>
-                <span
-                  className="inline-flex items-center gap-1.5"
-                  aria-label={`조회 ${highlight.viewCount}회`}
-                >
-                  <ViewIcon className="size-4" />
-                  <span aria-hidden="true">
-                    {formatCount(highlight.viewCount, language)}
-                  </span>
-                </span>
-              </div>
+              <p className="line-clamp-2 text-base leading-snug font-medium wrap-anywhere hover:text-brand-text">
+                {preview.title || preview.description || '게시물 보기'}
+              </p>
             </Link>
           ) : (
             <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">

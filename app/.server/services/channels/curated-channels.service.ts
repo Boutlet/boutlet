@@ -1,6 +1,7 @@
 import { ChannelStatus, ChannelVisibility } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import { getNowUtc } from '~/.server/lib/utils';
 import {
   serializeListValue,
   toHomePostsPage,
@@ -52,7 +53,10 @@ export async function loadCuratedChannels({
       ...discoverableChannelWhere,
       slug: { in: CURATED_CHANNELS.map((channel) => channel.slug) },
     },
-    select: getChannelSelect(scope.viewerId ?? undefined),
+    select: getChannelSelect(
+      scope.viewerId ?? undefined,
+      getNowUtc().subtract(7, 'day').toDate(),
+    ),
   });
   signal.throwIfAborted();
   return CURATED_CHANNELS.flatMap(({ slug }) => {
