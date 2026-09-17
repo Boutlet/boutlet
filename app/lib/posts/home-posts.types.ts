@@ -4,10 +4,21 @@ import type { ListPage } from '~/lib/lists/types';
 
 export const HOME_POSTS_PAGE_SIZE = 20;
 export const HOME_POSTS_QUERY = {
-  orderBy: 'desc',
+  orderBy: 'weekly-engagement-desc',
   limit: HOME_POSTS_PAGE_SIZE,
   excludeBlockedUsers: true,
 } as const;
+export type HomeFeedSort = 'recommended' | 'latest';
+
+export function getHomeFeedSort(value: string | null): HomeFeedSort {
+  return value === 'latest' ? 'latest' : 'recommended';
+}
+
+export const homePostsFilter = (sort: HomeFeedSort) => ({
+  ...HOME_POSTS_QUERY,
+  orderBy: sort === 'latest' ? ('desc' as const) : HOME_POSTS_QUERY.orderBy,
+});
+
 export const HOME_POSTS_SCOPE_HEADER = 'X-Boutlet-List-Scope';
 
 export type HomePostsScope = {
@@ -30,8 +41,8 @@ export type HomePostsFilesResponse = {
   filesById: Record<string, SignedFile>;
 };
 
-export const homePostsKey = (scope: HomePostsScope) =>
-  ['lists', 'posts', scope, HOME_POSTS_QUERY] as const;
+export const homePostsKey = (scope: HomePostsScope, sort: HomeFeedSort = 'recommended') =>
+  ['lists', 'posts', scope, homePostsFilter(sort)] as const;
 
 export function isSameHomePostsScope(a: HomePostsScope, b: HomePostsScope) {
   return a.viewerId === b.viewerId && a.language === b.language;

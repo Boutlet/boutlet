@@ -5,12 +5,18 @@ import {
   type ShouldRevalidateFunction,
   useRevalidator,
   useRouteLoaderData,
+  useSearchParams,
 } from 'react-router';
 
 import { homeLoader } from '~/.server/controllers/home/home.controller';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
 import { loadCachedList } from '~/lib/lists/cached-list-loader';
-import { homePostsKey } from '~/lib/posts/home-posts.types';
+import {
+  getHomeFeedSort,
+  type HomeFeedSort,
+  homePostsFilter,
+  homePostsKey,
+} from '~/lib/posts/home-posts.types';
 import {
   consumeHomePostsReload,
   forceHomePostsReload,
@@ -42,21 +48,31 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 
 export async function clientLoader({ serverLoader, request }: Route.ClientLoaderArgs) {
   const client = getQueryClient();
+  const sort = getHomeFeedSort(new URL(request.url).searchParams.get('sort'));
+  const filters = homePostsFilter(sort);
   const result = await loadCachedList({
     client,
     request,
-    queryKey: homePostsKey,
+    queryKey: (scope) => homePostsKey(scope, sort),
     force: consumeHomePostsReload(client),
     serverLoader: async () => {
       const { scope, posts } = await serverLoader();
       return { scope, page: posts };
     },
   });
-  return { scope: result.scope, posts: result.page, generation: result.generation };
+  return {
+    scope: result.scope,
+    sort,
+    filters,
+    posts: result.page,
+    generation: result.generation,
+  };
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
   const client = useQueryClient();
+  const { sort, filters } = loaderData;
+  const [searchParams, setSearchParams] = useSearchParams();
   const layout = useHomeFeedView((state) => state.layout);
   const setLayout = useHomeFeedView((state) => state.setLayout);
   const root = useRouteLoaderData<typeof rootLoader>('root');
@@ -72,22 +88,41 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     if (!matchesViewer && revalidator.state === 'idle') reload();
   }, [matchesViewer, revalidator.state, reload]);
   const generation = 'generation' in loaderData ? loaderData.generation : undefined;
+  const changeSort = (next: HomeFeedSort) => {
+    if (next === sort) return;
+    const params = new URLSearchParams(searchParams);
+    if (next === 'recommended') params.delete('sort');
+    else params.set('sort', next);
+    setSearchParams(params, { preventScrollReset: true });
+  };
   return (
     <section aria-label="홈 피드" className="mx-auto w-full space-y-6">
-      <HomeFeedToolbar layout={layout} onLayoutChange={setLayout} />
+      <HomeFeedToolbar
+        layout={layout}
+        onLayoutChange={setLayout}
+        sort={sort}
+        onSortChange={changeSort}
+      />
       {matchesViewer ? (
         <StreamedInfiniteListBoundary
-          key={JSON.stringify(scope)}
-          queryKey={homePostsKey(scope)}
+          key={JSON.stringify([scope, sort])}
+          queryKey={homePostsKey(scope, sort)}
           page={loaderData.posts}
           generation={generation}
           fallback={<HomePostsSkeleton layout={layout} />}
           staleElement={
             <HomePostsError retry={reload} loading={revalidator.state !== 'idle'} />
           }
-          errorElement={<HomePostsInitialError scope={scope} reload={reload} />}
+          errorElement={
+            <HomePostsInitialError scope={scope} filters={filters} reload={reload} />
+          }
         >
-          <HomePostsList scope={scope} reload={reload} layout={layout} />
+          <HomePostsList
+            scope={scope}
+            filters={filters}
+            reload={reload}
+            layout={layout}
+          />
         </StreamedInfiniteListBoundary>
       ) : (
         <HomePostsSkeleton layout={layout} />

@@ -11,14 +11,17 @@ import {
   getHomePostsScope,
   loadHomePostsPage,
 } from '~/.server/services/posts/home-posts.service';
+import { getHomeFeedSort, homePostsFilter } from '~/lib/posts/home-posts.types';
 
 export const homeLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'homeLoader' },
   async ({ request, context }: LoaderFunctionArgs) => {
     const scope = await getHomePostsScope(getRequestContext(context));
+    const sort = getHomeFeedSort(new URL(request.url).searchParams.get('sort'));
+    const filters = homePostsFilter(sort);
     const posts = createStreamedList({
       signal: request.signal,
-      load: (signal) => loadHomePostsPage({ scope, signal }),
+      load: (signal) => loadHomePostsPage({ scope, filters, signal }),
       reportError: (error) =>
         reportControllerError(error, {
           request,
@@ -27,6 +30,6 @@ export const homeLoader = withControllerErrorLog(
           operation: 'homeLoader.posts',
         }),
     });
-    return data({ scope, posts }, { headers: PRIVATE_LIST_HEADERS });
+    return data({ scope, sort, filters, posts }, { headers: PRIVATE_LIST_HEADERS });
   },
 );

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Globe2, Users } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
+import { Blurhash } from 'react-blurhash';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
@@ -12,7 +13,10 @@ import {
 
 import { channelDetailLoader } from '~/.server/controllers/channels/channels.controller';
 import type { ChannelData } from '~/common/types/data.types';
-import type { AvatarRenderCache } from '~/common/types/render-cache.types';
+import type {
+  AvatarRenderCache,
+  FileRenderCache,
+} from '~/common/types/render-cache.types';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
 import PostFeedList, {
   PostFeedError,
@@ -20,6 +24,7 @@ import PostFeedList, {
   PostFeedSkeleton,
 } from '~/components/domain/post/post-feed-list';
 import { PageSeo } from '~/components/page-seo';
+import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -43,12 +48,55 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
     'private, no-store',
 });
 
+function ChannelBanner({ channel }: { channel: ChannelData }) {
+  const cache = channel.coverFile?.renderCache as FileRenderCache | null;
+  const source = [
+    cache?.imageVariants?.large,
+    cache?.preview,
+    cache?.imageVariants?.medium,
+    cache?.original,
+    cache?.thumbnails?.lg,
+  ].find((candidate) => candidate?.url);
+  const fallback = (
+    <div className="h-full w-full bg-linear-to-br from-brand-soft via-brand-soft to-neutral-soft" />
+  );
+
+  return (
+    <div
+      aria-hidden="true"
+      className="relative aspect-4/1 max-h-60 min-h-32 w-full overflow-hidden rounded-2xl bg-brand-soft"
+    >
+      {source?.url ? (
+        <LazyImage
+          src={source.url}
+          alt=""
+          lazy={false}
+          className="absolute inset-0 h-full w-full"
+          imageClassName="object-cover"
+          placeholder={
+            cache?.original?.blurhash ? (
+              <Blurhash hash={cache.original.blurhash} width="100%" height="100%" />
+            ) : (
+              fallback
+            )
+          }
+          errorFallback={fallback}
+        />
+      ) : (
+        fallback
+      )}
+    </div>
+  );
+}
+
 function ChannelAvatar({ channel }: { channel: ChannelData }) {
   const cache = channel.currentAvatar?.renderCache as AvatarRenderCache | null;
-  const url = cache?.derivatives?.md?.url || cache?.original?.url;
+  const url =
+    cache?.derivatives?.lg?.url || cache?.derivatives?.md?.url || cache?.original?.url;
   return url ? (
     <Avatar
-      size="xl"
+      size="2xl"
+      className="size-20 rounded-2xl sm:size-24"
       src={url}
       alt=""
       aria-hidden="true"
@@ -61,8 +109,8 @@ function ChannelAvatar({ channel }: { channel: ChannelData }) {
       }
     />
   ) : (
-    <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-text">
-      <ChannelCategoryIcon slug={channel.slug} className="size-6" />
+    <span className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-text sm:size-24">
+      <ChannelCategoryIcon slug={channel.slug} className="size-8" />
     </span>
   );
 }
@@ -115,42 +163,53 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
         }
         locale={scope.language}
       />
-      <header className="space-y-5 border-b border-border-subtle px-3 pb-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <ChannelAvatar channel={channel} />
-            <div className="min-w-0 space-y-1.5">
-              <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
-                {channel.name}
-              </h1>
-              {categories.length > 0 && (
-                <p className="text-sm text-muted-foreground">{categories.join(' · ')}</p>
+      <header className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
+        <div className="mx-auto w-full max-w-3xl">
+          <ChannelBanner channel={channel} />
+          <div className="space-y-5 px-3 sm:px-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row sm:gap-4">
+                <div className="relative -mt-6 shrink-0 rounded-2xl bg-surface ring-4 ring-surface sm:-mt-8">
+                  <ChannelAvatar channel={channel} />
+                </div>
+                <div className="min-w-0 space-y-1.5 sm:pt-3">
+                  <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
+                    {channel.name}
+                  </h1>
+                  {categories.length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      {categories.join(' · ')}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {matchesViewer && (
+                <div className="pt-3">
+                  <ChannelFollowButton
+                    key={`${scope.viewerId}:${channel.id}`}
+                    channel={channel}
+                    onJoined={reload}
+                  />
+                </div>
               )}
             </div>
+            {(channel.shortDescription || channel.description) && (
+              <p className="max-w-3xl text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+                {channel.shortDescription || channel.description}
+              </p>
+            )}
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              <li className="flex items-center gap-1.5">
+                <Globe2 aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                공개 채널
+              </li>
+              <li className="flex items-center gap-1.5">
+                <Users aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                멤버 {formatCount(channel.memberCount, scope.language)}명
+              </li>
+            </ul>
           </div>
-          {matchesViewer && (
-            <ChannelFollowButton
-              key={`${scope.viewerId}:${channel.id}`}
-              channel={channel}
-              onJoined={reload}
-            />
-          )}
         </div>
-        {(channel.shortDescription || channel.description) && (
-          <p className="max-w-3xl text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-            {channel.shortDescription || channel.description}
-          </p>
-        )}
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-          <li className="flex items-center gap-1.5">
-            <Globe2 aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            공개 채널
-          </li>
-          <li className="flex items-center gap-1.5">
-            <Users aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            멤버 {formatCount(channel.memberCount, scope.language)}명
-          </li>
-        </ul>
       </header>
       <HomeFeedToolbar
         key={channel.id}

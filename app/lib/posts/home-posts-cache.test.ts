@@ -4,12 +4,15 @@ import { describe, it, type TestContext } from 'node:test';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { SignedFile } from '~/lib/api/posts/types/post.types';
+import { loadCachedList } from '~/lib/lists/cached-list-loader';
 import { resetListSession, setListSession } from '~/lib/lists/list-session';
 import type { InfiniteListData } from '~/lib/lists/types';
 import { createQueryClient } from '~/lib/query-client';
 
 import { fetchHomePostsPage, ListScopeChangedError } from './home-posts.api';
 import {
+  getHomeFeedSort,
+  homePostsFilter,
   homePostsKey,
   type HomePostsPage,
   type HomePostsScope,
@@ -220,7 +223,7 @@ describe('home post requests and signed file cache', () => {
     const urlParts = new URL(String(url), 'https://boutlet.example');
     assert.equal(urlParts.pathname, '/api/posts');
     assert.equal(urlParts.searchParams.get('limit'), '20');
-    assert.equal(urlParts.searchParams.get('orderBy'), 'desc');
+    assert.equal(urlParts.searchParams.get('orderBy'), 'weekly-engagement-desc');
     assert.equal(urlParts.searchParams.get('excludeBlockedUsers'), 'true');
     assert.equal(init?.credentials, 'include');
     assert.equal(init?.cache, 'no-store');
@@ -231,5 +234,87 @@ describe('home post requests and signed file cache', () => {
     resetListSession(client, false);
     response.resolve(Response.json(restPage(page('late'))));
     await assert.rejects(request, ListScopeChangedError);
+  });
+});
+
+describe('home feed sort selection', () => {
+  it('defaults to weekly recommendations and reserves chronological order for latest', () => {
+    for (const value of [null, '', 'recommended', 'unknown']) {
+      const sort = getHomeFeedSort(value);
+      assert.equal(sort, 'recommended');
+      assert.deepEqual(homePostsFilter(sort), {
+        orderBy: 'weekly-engagement-desc',
+        limit: 20,
+        excludeBlockedUsers: true,
+      });
+    }
+    assert.equal(getHomeFeedSort('latest'), 'latest');
+    assert.equal(homePostsFilter('latest').orderBy, 'desc');
+  });
+
+  it('keeps initial loads, continuation cursors and cached return navigation separate for each sort', async (t) => {
+    const client = createQueryClient();
+    setListSession(client, scope);
+    t.after(() => client.clear());
+    const requests: URL[] = [];
+    t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+      const url = new URL(String(input), 'https://boutlet.example');
+      requests.push(url);
+      const order = url.searchParams.get('orderBy');
+      const cursor = url.searchParams.get('cursor');
+      return Response.json(
+        restPage(
+          page(`${order}-${cursor ? 'second' : 'first'}`, cursor ? null : `${order}+/=`),
+        ),
+      );
+    });
+
+    for (const sort of ['recommended', 'latest'] as const) {
+      const filters = homePostsFilter(sort);
+      const options = homePostsOptions(client, scope, filters);
+      assert.deepEqual(options.queryKey, homePostsKey(scope, sort));
+      assert.equal(client.getQueryData(options.queryKey), undefined);
+      const result = await client.fetchInfiniteQuery({ ...options, pages: 2 });
+      assert.deepEqual(result.pageParams, [null, `${filters.orderBy}+/=`]);
+      assert.deepEqual(
+        result.pages.map((value) => value.items[0].id),
+        [`${filters.orderBy}-first`, `${filters.orderBy}-second`],
+      );
+      assert.equal(result.pages[1].nextCursor, null);
+    }
+    assert.deepEqual(
+      requests.map((url) => [
+        url.pathname,
+        url.searchParams.get('orderBy'),
+        url.searchParams.get('cursor'),
+      ]),
+      [
+        ['/api/posts', 'weekly-engagement-desc', null],
+        ['/api/posts', 'weekly-engagement-desc', 'weekly-engagement-desc+/='],
+        ['/api/posts', 'desc', null],
+        ['/api/posts', 'desc', 'desc+/='],
+      ],
+    );
+    for (const url of requests) {
+      assert.equal(url.searchParams.get('channelSlug'), null);
+      assert.equal(url.searchParams.get('limit'), '20');
+      assert.equal(url.searchParams.get('excludeBlockedUsers'), 'true');
+    }
+    for (const search of ['', '?sort=latest', '']) {
+      const request = new Request(`https://boutlet.example/${search}`);
+      const sort = getHomeFeedSort(new URL(request.url).searchParams.get('sort'));
+      const result = await loadCachedList({
+        client,
+        request,
+        queryKey: (currentScope) => homePostsKey(currentScope, sort),
+        serverLoader: async () => {
+          assert.fail('Return navigation must reuse the matching cached feed');
+        },
+      });
+      assert.equal(result.page, undefined);
+      assert.deepEqual(result.scope, scope);
+      assert.equal(client.getQueryData<Data>(homePostsKey(scope, sort))?.pages.length, 2);
+    }
+    assert.equal(requests.length, 4);
   });
 });

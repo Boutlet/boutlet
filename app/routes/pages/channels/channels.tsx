@@ -74,7 +74,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
               <Skeleton
                 key={slug}
                 aria-label="채널 불러오는 중"
-                className="h-[34rem] w-full rounded-2xl"
+                className="h-136 w-full rounded-2xl"
               />
             ))}
       </div>
