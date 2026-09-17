@@ -138,6 +138,28 @@ type HydratedBlock = {
   children?: HydratedBlock[];
 };
 
+function uniquifyBlockIds(
+  blocks: HydratedBlock[],
+  seen = new Set<string>(),
+): HydratedBlock[] {
+  return blocks.map((block) => {
+    let { id } = block;
+    if (id) {
+      if (seen.has(id)) id = crypto.randomUUID();
+      seen.add(id);
+    }
+    const children = block.children
+      ? uniquifyBlockIds(block.children, seen)
+      : block.children;
+    if (id === block.id && children === block.children) return block;
+    return {
+      ...block,
+      ...(id !== undefined ? { id } : {}),
+      ...(children !== undefined ? { children } : {}),
+    };
+  });
+}
+
 function listItem(item: ListItem, kind: ListBlock['kind']): HydratedBlock {
   const content = toEditorInline(item.content);
   const children = (item.children ?? []).map((child) => listItem(child, kind));
@@ -374,10 +396,11 @@ export function getInitialEditorBlocks(
       content: [{ type: 'text', text: legacyTitle, styles: {} }],
     });
   }
+  const unique = uniquifyBlockIds(blocks);
   // BlockNote's optional-number Props conditional type becomes boolean under this
   // app's strictNullChecks:false. Keep the interop assertion at this boundary;
   // headless editor round-trip tests verify the actual runtime schema (e.g. widths).
-  return (blocks.length
-    ? blocks
+  return (unique.length
+    ? unique
     : [{ type: 'paragraph', content: [] }]) as unknown as PartialPostEditorBlock[];
 }
