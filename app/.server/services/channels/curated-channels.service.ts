@@ -73,7 +73,10 @@ export async function loadChannelDetail({
   signal.throwIfAborted();
   const channel = await prisma.channel.findFirst({
     where: { ...discoverableChannelWhere, slug },
-    select: getChannelSelect(scope.viewerId ?? undefined),
+    select: getChannelSelect(
+      scope.viewerId ?? undefined,
+      getNowUtc().subtract(7, 'day').toDate(),
+    ),
   });
   signal.throwIfAborted();
   return channel ? toChannelData(channel) : null;

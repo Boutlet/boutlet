@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Globe2, Users } from 'lucide-react';
+import { FileText, Globe2, Users } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 import { Blurhash } from 'react-blurhash';
 import {
@@ -206,6 +206,10 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
               <li className="flex items-center gap-1.5">
                 <Users aria-hidden="true" className="size-4" strokeWidth={1.75} />
                 멤버 {formatCount(channel.memberCount, scope.language)}명
+              </li>
+              <li className="flex items-center gap-1.5" title="최근 7일 기준">
+                <FileText aria-hidden="true" className="size-4" strokeWidth={1.75} />새 글{' '}
+                {formatCount(channel.recentPostCount, scope.language)}개
               </li>
             </ul>
           </div>
