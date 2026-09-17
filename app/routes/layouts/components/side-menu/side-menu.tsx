@@ -1,8 +1,7 @@
 import { useLocation, useNavigate } from 'react-router';
 
-import { EditIcon, NotificationIcon, UserIcon } from '~/components/icons';
+import { ComposeIcon, NotificationIcon, UserIcon } from '~/components/icons';
 import Logo from '~/components/svg/logo.svg?react';
-import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
@@ -31,19 +30,27 @@ export default function SideMenu() {
       </a>
 
       <SideMenuNavigation />
-      <Button
-        size="lg"
-        onClick={() => {
-          if (!user) openLoginDialog();
-          else void navigate('/compose');
-        }}
-      >
-        <EditIcon className="size-5" /> 포스트 작성
-      </Button>
 
       <div className="mt-auto flex shrink-0 flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <SideMenuSettings />
+          <SideMenuItem
+            icon={ComposeIcon}
+            label="글쓰기"
+            isActive={location.pathname === '/compose'}
+            onClick={() => {
+              if (!user) openLoginDialog();
+              else void navigate('/compose');
+            }}
+          />
+          <SideMenuItem
+            icon={UserIcon}
+            label="마이페이지"
+            isActive={!!profilePath && location.pathname === profilePath}
+            onClick={() => {
+              if (profilePath) void navigate(profilePath);
+              else openLoginDialog();
+            }}
+          />
           <SideMenuItem
             icon={NotificationIcon}
             label="알림"
@@ -56,15 +63,7 @@ export default function SideMenu() {
               void navigate('/notifications');
             }}
           />
-          <SideMenuItem
-            icon={UserIcon}
-            label="마이페이지"
-            isActive={!!profilePath && location.pathname === profilePath}
-            onClick={() => {
-              if (profilePath) void navigate(profilePath);
-              else openLoginDialog();
-            }}
-          />
+          <SideMenuSettings />
         </div>
         <SideMenuProfile />
       </div>
