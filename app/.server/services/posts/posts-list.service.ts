@@ -88,7 +88,7 @@ interface SearchPostsListArgs {
   pinScope?: 'user' | 'channel';
   keyword?: string;
   theme?: 'light' | 'dark';
-  /** @web-only curated/trending feeds — not in boutlet-server */
+  /** Only engagement-desc is web-only; other sorts match the posts API. */
   orderBy?:
     | 'desc'
     | 'asc'

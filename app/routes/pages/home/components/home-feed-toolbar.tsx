@@ -12,9 +12,16 @@ export type HomeFeedLayout = PostFeedLayout;
 type HomeFeedToolbarProps = {
   layout: HomeFeedLayout;
   onLayoutChange: (layout: HomeFeedLayout) => void;
+  sort?: 'recommended' | 'latest';
+  onSortChange?: (sort: 'recommended' | 'latest') => void;
 };
 
-export function HomeFeedToolbar({ layout, onLayoutChange }: HomeFeedToolbarProps) {
+export function HomeFeedToolbar({
+  layout,
+  onLayoutChange,
+  sort = 'recommended',
+  onSortChange,
+}: HomeFeedToolbarProps) {
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar();
   return (
@@ -38,7 +45,9 @@ export function HomeFeedToolbar({ layout, onLayoutChange }: HomeFeedToolbarProps
           <Button
             type="button"
             tone="neutral"
-            aria-pressed="true"
+            appearance={sort === 'recommended' ? 'solid' : 'outline'}
+            aria-pressed={sort === 'recommended'}
+            onClick={() => onSortChange?.('recommended')}
             className="h-10 rounded-full px-5 shadow-none"
           >
             추천
@@ -46,8 +55,9 @@ export function HomeFeedToolbar({ layout, onLayoutChange }: HomeFeedToolbarProps
           <Button
             type="button"
             tone="neutral"
-            appearance="outline"
-            aria-pressed="false"
+            appearance={sort === 'latest' ? 'solid' : 'outline'}
+            aria-pressed={sort === 'latest'}
+            onClick={() => onSortChange?.('latest')}
             className="h-10 rounded-full px-5"
           >
             최신

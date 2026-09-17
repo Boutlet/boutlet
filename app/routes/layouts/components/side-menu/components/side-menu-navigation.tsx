@@ -51,7 +51,11 @@ export default function SideMenuNavigation() {
             <SideMenuItem
               icon={item.icon}
               label={item.label}
-              isActive={'to' in item && pathname === item.to}
+              isActive={
+                'to' in item &&
+                (pathname === item.to ||
+                  (item.id === 'channels' && pathname.startsWith('/channels/')))
+              }
               onClick={
                 'to' in item
                   ? () => {

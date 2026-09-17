@@ -7,52 +7,79 @@ import {
 } from '~/.server/services/posts/home-posts.dto';
 import { searchPostsList } from '~/.server/services/posts/posts-list.service';
 import type { ChannelData } from '~/common/types/data.types';
+import type { ChannelHighlightPost } from '~/lib/channels/channel-directory.types';
 import {
-  CURATED_CHANNEL_POST_LIMIT,
   CURATED_CHANNELS,
   type CuratedChannelSlug,
 } from '~/lib/channels/curated-channels';
-import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
+import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 
 import { getChannelSelect } from './channel.service';
+import { toChannelHighlightPost } from './channel-highlight.dto';
+
+// These pages are public discovery surfaces. Link-only/private/inactive channels
+// stay undiscoverable even when a viewer happens to be a member.
+const discoverableChannelWhere = {
+  status: ChannelStatus.ACTIVE,
+  visibility: { in: [ChannelVisibility.PUBLIC, ChannelVisibility.SYSTEM] },
+  deletedAt: null,
+  linkOnly: false,
+};
+
+type ChannelLoadArgs = {
+  scope: HomePostsScope;
+  signal: AbortSignal;
+};
+
+function toChannelData(channel: {
+  _count?: { posts?: number };
+  [key: string]: unknown;
+}): ChannelData {
+  const { _count, ...details } = channel;
+  return serializeListValue({
+    ...details,
+    recentPostCount: _count?.posts ?? 0,
+  }) as ChannelData;
+}
 
 export async function loadCuratedChannels({
   scope,
   signal,
-}: {
-  scope: HomePostsScope;
-  signal: AbortSignal;
-}): Promise<ChannelData[]> {
+}: ChannelLoadArgs): Promise<ChannelData[]> {
   signal.throwIfAborted();
   const channels = await prisma.channel.findMany({
     where: {
+      ...discoverableChannelWhere,
       slug: { in: CURATED_CHANNELS.map((channel) => channel.slug) },
-      status: ChannelStatus.ACTIVE,
-      visibility: { in: [ChannelVisibility.PUBLIC, ChannelVisibility.SYSTEM] },
-      deletedAt: null,
-      linkOnly: false,
     },
     select: getChannelSelect(scope.viewerId ?? undefined),
   });
   signal.throwIfAborted();
-  const ordered = CURATED_CHANNELS.flatMap(({ slug }) => {
+  return CURATED_CHANNELS.flatMap(({ slug }) => {
     const channel = channels.find((item) => item.slug === slug);
-    if (!channel) return [];
-    const { _count, ...details } = channel;
-    return [{ ...details, recentPostCount: _count?.posts ?? 0 }];
+    return channel ? [toChannelData(channel)] : [];
   });
-  return serializeListValue(ordered) as ChannelData[];
 }
 
-export async function loadCuratedChannelPosts({
+export async function loadChannelDetail({
   scope,
   slug,
   signal,
-}: {
-  scope: HomePostsScope;
-  slug: CuratedChannelSlug;
-  signal: AbortSignal;
-}): Promise<HomePostsPage> {
+}: ChannelLoadArgs & { slug: string }): Promise<ChannelData | null> {
+  signal.throwIfAborted();
+  const channel = await prisma.channel.findFirst({
+    where: { ...discoverableChannelWhere, slug },
+    select: getChannelSelect(scope.viewerId ?? undefined),
+  });
+  signal.throwIfAborted();
+  return channel ? toChannelData(channel) : null;
+}
+
+export async function loadCuratedChannelHighlight({
+  scope,
+  slug,
+  signal,
+}: ChannelLoadArgs & { slug: CuratedChannelSlug }): Promise<ChannelHighlightPost | null> {
   signal.throwIfAborted();
   const result = await searchPostsList({
     userId: scope.viewerId ?? undefined,
@@ -60,9 +87,10 @@ export async function loadCuratedChannelPosts({
     excludeBlockedUsers: true,
     orderBy: 'engagement-desc',
     recentDays: 7,
-    limit: CURATED_CHANNEL_POST_LIMIT,
+    limit: 1,
     signal,
   });
   signal.throwIfAborted();
-  return { ...toHomePostsPage(result), nextCursor: null };
+  const post = toHomePostsPage(result).items[0];
+  return post ? toChannelHighlightPost(post) : null;
 }

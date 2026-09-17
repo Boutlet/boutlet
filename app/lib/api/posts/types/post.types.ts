@@ -337,7 +337,7 @@ export type PostsListArgs = {
   onlyPinned?: boolean;
   pinScope?: 'user' | 'channel';
   keyword?: string;
-  orderBy?: 'desc' | 'asc' | 'latest-bookmark';
+  orderBy?: 'desc' | 'asc' | 'latest-bookmark' | 'reaction-comment-desc';
   limit?: number;
   cursor?: string | null;
 };
