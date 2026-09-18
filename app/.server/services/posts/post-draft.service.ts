@@ -22,10 +22,12 @@ export type LatestDraftBundleResult = DraftBundleResult;
 export const findLatestPostDraft = async (
   authorId: string,
   theme: 'light' | 'dark' = 'dark',
+  channelId?: string | null,
 ): Promise<LatestDraftBundleResult> => {
   const draft = await prisma.post.findFirst({
     where: {
       authorId,
+      ...(channelId !== undefined && { channelId }),
       status: PostStatus.DRAFT,
       deletedAt: null,
     },

@@ -17,6 +17,7 @@ import type {
   FileRenderCache,
 } from '~/common/types/render-cache.types';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
+import { ComposePostButton } from '~/components/domain/post/compose-post-button';
 import PostFeedList, {
   PostFeedError,
   PostFeedInitialError,
@@ -29,6 +30,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ChannelFeedSort } from '~/lib/channels/channel-feed';
+import { isChannelWritable } from '~/lib/channels/channel-posting-policy';
 import { getChannelCategoryLabels } from '~/lib/channels/channel-presentation';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { formatCount } from '~/lib/numbers/format-count';
@@ -128,6 +130,11 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
   const categories = getChannelCategoryLabels(channel.categories, category);
   const matchesViewer =
     scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
+  const canWrite =
+    matchesViewer &&
+    !!root?.user &&
+    channel.status === 'ACTIVE' &&
+    isChannelWritable(channel.postingPolicy, channel.members?.[0]);
   const reload = useCallback(() => {
     void client.invalidateQueries({
       queryKey: ['lists', 'posts', scope, { channelSlug: channel.slug }],
@@ -184,7 +191,8 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
                 </div>
               </div>
               {matchesViewer && (
-                <div className="pt-3">
+                <div className="flex flex-wrap items-center gap-2 pt-3">
+                  {canWrite && <ComposePostButton channelSlug={channel.slug} />}
                   <ChannelFollowButton
                     key={`${scope.viewerId}:${channel.id}`}
                     channel={channel}

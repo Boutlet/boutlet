@@ -1,14 +1,35 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react';
-import { type HeadersFunction, Link, useRevalidator, useRouteError } from 'react-router';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import {
+  type HeadersFunction,
+  isRouteErrorResponse,
+  Link,
+  useLocation,
+  useNavigate,
+  useNavigation,
+  useRevalidator,
+  useRouteError,
+} from 'react-router';
 
 import { composeLoader } from '~/.server/controllers/compose/compose.controller';
+import type { ChannelPreview } from '~/common/types/data.types';
 import { ComposeIcon } from '~/components/icons';
 import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { DraftBundleResult } from '~/lib/api/posts/types/post.types';
 import { getListSession } from '~/lib/lists/list-session';
+import {
+  composeChannelSearch,
+  isComposeChannelNavigation,
+} from '~/lib/posts/compose/compose-channel-location';
 import { getQueryClient } from '~/lib/query-client';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -29,7 +50,13 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
   return { ...result, generation };
 }
 
-export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
+export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
+  'Cache-Control':
+    errorHeaders?.get('Cache-Control') ??
+    loaderHeaders.get('Cache-Control') ??
+    'private, no-store',
+  Vary: 'Cookie',
+});
 
 export default function ComposePage({ loaderData }: Route.ComponentProps) {
   const root = useRootLoaderData();
@@ -79,6 +106,7 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
           <ComposeSession
             key={`${user.id}:${generation}`}
             initialBundle={loaderData.draft}
+            selection={loaderData}
             viewer={user}
           />
         </Suspense>
@@ -88,17 +116,56 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
 }
 function ComposeSession({
   initialBundle,
+  selection,
   viewer,
 }: {
   initialBundle: DraftBundleResult | null;
+  selection: { channel: ChannelPreview | null; initialChannel: ChannelPreview | null };
   viewer: NonNullable<ReturnType<typeof useRootLoaderData>['user']>;
 }) {
   const [session, setSession] = useState({ bundle: initialBundle, sequence: 0 });
+  const [initialSelection] = useState(selection);
+  // Draft recovery is an initial seed. Subsequent loader results only select a
+  // destination; they must not replace the draft ID, document, or upload state.
+  const channel =
+    selection === initialSelection ? selection.initialChannel : selection.channel;
+  const location = useLocation();
+  const navigation = useNavigation();
+  const navigate = useNavigate();
+  const changeChannel = useCallback(
+    (next: ChannelPreview | null) => {
+      void navigate(
+        {
+          pathname: location.pathname,
+          search: composeChannelSearch(location.search, next?.slug ?? null),
+          hash: location.hash,
+        },
+        { replace: true, preventScrollReset: true, state: location.state },
+      );
+    },
+    [navigate, location],
+  );
+  useEffect(() => {
+    // Canonicalize restored drafts and rejected/empty query values. Wait for an
+    // explicit channel navigation to finish before correcting its URL.
+    if (
+      navigation.state === 'idle' &&
+      location.search !== composeChannelSearch(location.search, channel?.slug ?? null)
+    )
+      changeChannel(channel);
+  }, [channel, changeChannel, location.search, navigation.state]);
+  const channelPending =
+    !!navigation.location && isComposeChannelNavigation(location, navigation.location);
   return (
     <PostEditor
       key={session.sequence}
       viewer={viewer}
       initialBundle={session.bundle}
+      composeChannel={{
+        value: channel,
+        onChange: changeChannel,
+        pending: channelPending,
+      }}
       sessionKey={`${viewer.id}:${session.sequence}`}
       onDiscarded={() =>
         setSession((previous) => ({ bundle: null, sequence: previous.sequence + 1 }))
@@ -116,13 +183,22 @@ function EditorPlaceholder() {
   );
 }
 export function ErrorBoundary() {
-  useRouteError();
+  const error = useRouteError();
   const revalidator = useRevalidator();
+  const channelError = isRouteErrorResponse(error) && [403, 404].includes(error.status);
   return (
     <div role="alert" className="mx-auto max-w-3xl space-y-4 py-16 text-center">
-      <h1 className="text-xl font-semibold">작성 화면을 불러오지 못했어요.</h1>
+      <h1 className="text-xl font-semibold">
+        {channelError
+          ? error.status === 403
+            ? '이 채널에 글을 작성할 권한이 없어요.'
+            : '채널을 찾을 수 없어요.'
+          : '작성 화면을 불러오지 못했어요.'}
+      </h1>
       <p className="text-sm text-muted-foreground">
-        초안은 그대로 보관되어 있어요. 잠시 후 다시 시도해주세요.
+        {channelError
+          ? '채널 가입 상태와 작성 권한을 확인해주세요.'
+          : '초안은 그대로 보관되어 있어요. 잠시 후 다시 시도해주세요.'}
       </p>
       <Button
         loading={revalidator.state !== 'idle'}
