@@ -117,6 +117,17 @@ describe('rolling weekly post ranking', () => {
     assert.equal(result.cursor, null);
   });
 
+  it('finds one highlight in the newest occupied week even when all posts are older than seven days', async () => {
+    const { reader } = createReader([
+      post('older-most-popular', 28, 99999, 99999, 99999),
+      post('newest-by-date', 9, 1, 10, 100),
+      post('weekly-top', 11, 5, 3, 20),
+      post('weekly-runner-up', 10, 5, 2, 200),
+    ]);
+    const result = await selectWeeklyPostIds({ reader, where: baseWhere, now, limit: 1 });
+    assert.deepEqual(result.ids, ['weekly-top']);
+  });
+
   it('fills pages across weeks and keeps the original boundary after the clock advances', async () => {
     const rows = [
       post('new', 1, 3),

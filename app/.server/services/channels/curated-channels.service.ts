@@ -9,6 +9,7 @@ import {
 import { searchPostsList } from '~/.server/services/posts/posts-list.service';
 import type { ChannelData } from '~/common/types/data.types';
 import type { ChannelHighlightPost } from '~/lib/channels/channel-directory.types';
+import { channelPostsFilter } from '~/lib/channels/channel-feed';
 import {
   CURATED_CHANNELS,
   type CuratedChannelSlug,
@@ -90,10 +91,7 @@ export async function loadCuratedChannelHighlight({
   signal.throwIfAborted();
   const result = await searchPostsList({
     userId: scope.viewerId ?? undefined,
-    channelSlug: slug,
-    excludeBlockedUsers: true,
-    orderBy: 'engagement-desc',
-    recentDays: 7,
+    ...channelPostsFilter(slug, 'recommended'),
     limit: 1,
     signal,
   });

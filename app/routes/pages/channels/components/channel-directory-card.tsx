@@ -153,7 +153,7 @@ export function ChannelDirectoryCard({
                 ? '채널이 열리면 이야기를 만나볼 수 있어요.'
                 : highlightFailed
                   ? '주요 게시물을 불러오지 못했어요.'
-                  : '최근 7일 동안 게시된 이야기가 아직 없어요.'}
+                  : '아직 게시된 이야기가 없어요.'}
             </p>
           )}
         </div>
