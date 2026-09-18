@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { FileText, Globe2, Users } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 import { Blurhash } from 'react-blurhash';
 import {
@@ -23,6 +22,7 @@ import PostFeedList, {
   PostFeedInitialError,
   PostFeedSkeleton,
 } from '~/components/domain/post/post-feed-list';
+import { GlobeIcon, PostIcon, UsersIcon } from '~/components/icons';
 import { PageSeo } from '~/components/page-seo';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
@@ -200,15 +200,15 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
             )}
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
               <li className="flex items-center gap-1.5">
-                <Globe2 aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                <GlobeIcon className="size-4" />
                 공개 채널
               </li>
               <li className="flex items-center gap-1.5">
-                <Users aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                <UsersIcon className="size-4" />
                 멤버 {formatCount(channel.memberCount, scope.language)}명
               </li>
               <li className="flex items-center gap-1.5" title="최근 7일 기준">
-                <FileText aria-hidden="true" className="size-4" strokeWidth={1.75} />새 글{' '}
+                <PostIcon className="size-4" />새 글{' '}
                 {formatCount(channel.recentPostCount, scope.language)}개
               </li>
             </ul>
