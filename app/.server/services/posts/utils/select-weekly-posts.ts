@@ -8,14 +8,14 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const rankingSelect = {
   id: true,
   reactionCount: true,
+  readCount: true,
   commentCount: true,
-  viewCount: true,
   publishedAt: true,
 } as const;
 const rankingOrder: Prisma.PostOrderByWithRelationInput[] = [
   { reactionCount: 'desc' },
+  { readCount: 'desc' },
   { commentCount: 'desc' },
-  { viewCount: 'desc' },
   { publishedAt: 'desc' },
   { id: 'asc' },
 ];
@@ -48,14 +48,14 @@ export function parseWeeklyPostsCursor(cursor: string, now = new Date()): Weekly
     !values ||
     typeof values !== 'object' ||
     Object.keys(values).sort().join(',') !==
-      'asOf,commentCount,id,publishedAt,reactionCount,viewCount' ||
+      'asOf,commentCount,id,publishedAt,reactionCount,readCount' ||
     typeof values.id !== 'string' ||
     !/^[A-Za-z0-9_-]{1,128}$/.test(values.id) ||
     !isDate(values.asOf) ||
     !isDate(values.publishedAt) ||
     values.asOf.getTime() > now.getTime() + 60_000 ||
     values.publishedAt > values.asOf ||
-    ![values.reactionCount, values.commentCount, values.viewCount].every(
+    ![values.reactionCount, values.readCount, values.commentCount].every(
       (value) => Number.isInteger(value) && value >= 0 && value <= 2147483647,
     )
   )
@@ -65,6 +65,7 @@ export function parseWeeklyPostsCursor(cursor: string, now = new Date()): Weekly
 
 /**
  * Visit newest seven-day windows first, ranking only within each window.
+ * Order by reactions, reads, comments, publication (descending), then ID (ascending).
  * Carry the initial asOf in the cursor so boundaries cannot move between pages.
  * Jump directly to the next occupied window and hydrate only the selected IDs.
  * Keep this helper in sync with the counterpart in the other project.

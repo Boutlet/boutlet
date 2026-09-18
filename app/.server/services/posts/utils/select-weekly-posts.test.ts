@@ -9,19 +9,26 @@ import { parseWeeklyPostsCursor, selectWeeklyPostIds } from './select-weekly-pos
 
 type Reader = Parameters<typeof selectWeeklyPostIds>[0]['reader'];
 type Row = Awaited<ReturnType<Reader['findMany']>>[number];
-type Fixture = Row & { channelId: string; status: string; authorId: string };
+type Fixture = Row & {
+  channelId: string;
+  status: string;
+  authorId: string;
+  viewCount: number;
+};
 const now = new Date('2026-09-17T12:00:00.000Z');
 const day = 24 * 60 * 60 * 1000;
 const post = (
   id: string,
   daysAgo: number,
   reactions = 0,
+  reads = 0,
   comments = 0,
   views = 0,
 ): Fixture => ({
   id,
   publishedAt: new Date(now.getTime() - daysAgo * day),
   reactionCount: reactions,
+  readCount: reads,
   commentCount: comments,
   viewCount: views,
   channelId: 'channel',
@@ -84,16 +91,16 @@ function createReader(rows: Fixture[]) {
 }
 
 describe('rolling weekly post ranking', () => {
-  it('prioritizes newer weeks, then reactions, comments, views, publication and ID', async () => {
+  it('prioritizes newer weeks, then reactions, reads, comments, publication and ID regardless of views', async () => {
     const { reader } = createReader([
       post('old-popular', 9, 99999, 99999, 99999),
       post('recent-zero', 0),
       post('reaction-wins', 5, 11),
-      post('comment-wins', 4, 10, 5),
-      post('view-wins', 3, 10, 4, 9),
-      post('newer-tie', 1, 10, 4, 8),
-      post('b-tie', 2, 10, 4, 8),
-      post('a-tie', 2, 10, 4, 8),
+      post('read-wins', 4, 10, 5, 0, 0),
+      post('comment-wins', 3, 10, 4, 9, 0),
+      post('newer-tie', 1, 10, 4, 8, 0),
+      post('b-tie', 2, 10, 4, 8, 999999),
+      post('a-tie', 2, 10, 4, 8, 1),
       post('exact-week-boundary', 7, 100000),
       post('future', -1, 999999),
     ]);
@@ -105,8 +112,8 @@ describe('rolling weekly post ranking', () => {
     });
     assert.deepEqual(result.ids, [
       'reaction-wins',
+      'read-wins',
       'comment-wins',
-      'view-wins',
       'newer-tie',
       'a-tie',
       'b-tie',
@@ -174,9 +181,38 @@ describe('rolling weekly post ranking', () => {
         'id',
         'publishedAt',
         'reactionCount',
-        'viewCount',
+        'readCount',
       ]);
     }
+  });
+
+  it('pages by read counts before comments and excludes views from the cursor', async () => {
+    const { reader } = createReader([
+      post('a', 1, 5, 8, 0, 0),
+      post('b', 1, 5, 7, 100, 99999),
+      post('c', 1, 5, 7, 90, 999999),
+      post('d', 1, 5, 6, 999, 9999999),
+    ]);
+    let cursor: string | null = null;
+    const ids: string[] = [];
+    for (let page = 0; page < 4; page++) {
+      const result = await selectWeeklyPostIds({
+        reader,
+        where: baseWhere,
+        now,
+        limit: 1,
+        cursor,
+      });
+      ids.push(...result.ids);
+      cursor = result.cursor;
+      if (cursor) {
+        const values = parseWeeklyPostsCursor(cursor, now);
+        assert.equal(values.readCount, [8, 7, 7][page]);
+        assert.equal('viewCount' in values, false);
+      }
+    }
+    assert.deepEqual(ids, ['a', 'b', 'c', 'd']);
+    assert.equal(cursor, null);
   });
 
   it('retains visibility filters for ranking and empty-week jumps', async () => {
@@ -229,19 +265,22 @@ describe('rolling weekly post ranking', () => {
       channelId: _channelId,
       status: _status,
       authorId: _authorId,
+      viewCount: _viewCount,
       ...values
     } = row;
     const valid = { ...values, asOf: now };
     assert.doesNotThrow(() => parseWeeklyPostsCursor(toCursor(valid), now));
     const { asOf: _asOf, ...noAnchor } = valid;
+    const { readCount: _readCount, ...legacyValues } = valid;
     for (const cursor of [
       '',
       'bad',
       toCursor(noAnchor),
       toCursor({ ...valid, asOf: new Date(now.getTime() + day) }),
       toCursor({ ...valid, publishedAt: new Date(now.getTime() + day) }),
-      toCursor({ ...valid, viewCount: -1 }),
-      toCursor({ ...valid, viewCount: '20' }),
+      toCursor({ ...valid, readCount: -1 }),
+      toCursor({ ...valid, readCount: '20' }),
+      toCursor({ ...legacyValues, viewCount: 20 }),
       toCursor({ ...valid, commentCount: 0.5 }),
       toCursor({ ...valid, reactionCount: 2147483648 }),
       toCursor({ ...valid, createdAt: now }),
