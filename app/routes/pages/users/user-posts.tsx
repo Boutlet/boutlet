@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
   Link,
+  useOutletContext,
   useRevalidator,
 } from 'react-router';
 
@@ -14,15 +15,13 @@ import PostFeedList, {
   PostFeedInitialError,
   PostFeedSkeleton,
 } from '~/components/domain/post/post-feed-list';
-import { EditProfileDialog } from '~/components/domain/user/edit-profile-dialog';
-import { UserProfileHeader } from '~/components/domain/user/user-profile-header';
-import { UserProfileMoreMenu } from '~/components/domain/user/user-profile-more-menu';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import {
   postListKey,
   userPinnedPostsFilter,
   userPostsFilter,
 } from '~/lib/posts/post-list';
+import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/user-posts';
@@ -35,27 +34,20 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
     loaderHeaders.get('Cache-Control') ??
     'private, no-store',
 });
-export const meta: Route.MetaFunction = ({ loaderData }) => [
-  {
-    title: loaderData?.author
-      ? `${loaderData.author.displayName} (@${loaderData.author.handle}) | Boutlet`
-      : '사용자를 찾을 수 없어요 | Boutlet',
-  },
-];
-
 export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
-  const { author, scope, posts, pins } = loaderData;
+  const { scope, posts, pins } = loaderData;
+  const { author } = useOutletContext<{ author: PublicUserProfile }>();
   const root = useRootLoaderData();
   const client = useQueryClient();
   const revalidator = useRevalidator();
   const layout = usePostFeedView((state) => state.layout);
   const setLayout = usePostFeedView((state) => state.setLayout);
-  const [editOpen, setEditOpen] = useState(false);
-  const own = !!root?.user && root.user.id === author.id;
   const filters = userPostsFilter(author.id);
   const pinnedFilters = userPinnedPostsFilter(author.id);
   const matchesViewer =
-    scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
+    loaderData.authorId === author.id &&
+    scope.viewerId === (root?.user?.id ?? null) &&
+    scope.language === root?.lang;
   const reload = useCallback(() => {
     void client.invalidateQueries({
       queryKey: ['lists', 'posts', scope, { authorId: author.id }],
@@ -71,22 +63,6 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
       aria-label={`${author.displayName}의 포스트`}
       className="mx-auto w-full space-y-6"
     >
-      <div className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
-        <div className="mx-auto w-full max-w-3xl">
-          <UserProfileHeader
-            profile={author}
-            onEdit={own ? () => setEditOpen(true) : undefined}
-            moreMenu={
-              own && root?.user ? (
-                <UserProfileMoreMenu
-                  key={`${root.user.id}:${root.user.handle}`}
-                  user={root.user}
-                />
-              ) : undefined
-            }
-          />
-        </div>
-      </div>
       <UserPostsToolbar
         key={author.id}
         postCount={author.postCount}
@@ -130,14 +106,6 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
         </StreamedInfiniteListBoundary>
       ) : (
         fallback
-      )}
-      {own && (
-        <EditProfileDialog
-          key={`${author.id}:${editOpen}`}
-          profile={author}
-          open={editOpen}
-          onOpenChange={setEditOpen}
-        />
       )}
     </section>
   );

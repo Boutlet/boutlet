@@ -11,27 +11,16 @@ import {
   getHomePostsScope,
   loadHomePostsPage,
 } from '~/.server/services/posts/home-posts.service';
-import { findUserPostsDataByHandle } from '~/.server/services/users/user.service';
+import { loadUserProfile } from '~/.server/services/users/user-profile-route.service';
 import { userPinnedPostsFilter, userPostsFilter } from '~/lib/posts/post-list';
 
 export const userPostsLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'userPostsLoader' },
   async ({ request, context, params }: LoaderFunctionArgs) => {
-    const handle = params.handle;
-    if (!handle?.startsWith('@') || !/^@[a-zA-Z0-9_]{1,32}$/.test(handle))
-      throw new Response('User not found', {
-        status: 404,
-        headers: PRIVATE_LIST_HEADERS,
-      });
     const [author, scope] = await Promise.all([
-      findUserPostsDataByHandle(handle.slice(1)),
+      loadUserProfile(request, params.handle),
       getHomePostsScope(getRequestContext(context)),
     ]);
-    if (!author)
-      throw new Response('User not found', {
-        status: 404,
-        headers: PRIVATE_LIST_HEADERS,
-      });
     const load = (pinned: boolean) =>
       createStreamedList({
         signal: request.signal,
@@ -52,7 +41,7 @@ export const userPostsLoader = withControllerErrorLog(
           }),
       });
     return data(
-      { author, scope, posts: load(false), pins: load(true) },
+      { authorId: author.id, scope, posts: load(false), pins: load(true) },
       { headers: PRIVATE_LIST_HEADERS },
     );
   },

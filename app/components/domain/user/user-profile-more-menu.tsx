@@ -1,15 +1,19 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router';
 
-import { DeleteIcon, MoreIcon } from '~/components/icons';
+import { DeleteIcon, MoreIcon, UserBlockIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Menu,
   MenuItem,
+  MenuLinkItem,
   MenuPopup,
   MenuPortal,
   MenuPositioner,
+  MenuSeparator,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { userProfilePath } from '~/lib/users/user-profile.types';
 
 import { DeleteAccountDialog } from './delete-account-dialog';
 
@@ -41,6 +45,13 @@ export function UserProfileMoreMenu({ user }: { user: { id: string; handle: stri
             <MenuPopup
               finalFocus={() => (handoffFocus.current ? false : trigger.current)}
             >
+              <MenuLinkItem
+                onClick={() => setMenuOpen(false)}
+                render={<Link to={`${userProfilePath(user.handle)}/block-users`} />}
+              >
+                <UserBlockIcon /> 차단 사용자 관리
+              </MenuLinkItem>
+              <MenuSeparator />
               <MenuItem
                 tone="danger"
                 onClick={() => {

@@ -13,6 +13,7 @@ import {
   removeBlockedAuthorFromFeeds,
   removePostFromCaches,
 } from '~/lib/posts/actions/post-actions-cache';
+import { updateBlockedUsersCache } from '~/lib/users/blocked-users-cache';
 
 import { type PostMoreActions, PostMoreProvider } from './post-more-provider';
 
@@ -56,6 +57,7 @@ export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
         await blockPostAuthor(post.authorId, signal);
         assertCurrent(signal, generation);
         await removeBlockedAuthorFromFeeds(client, viewerId, post.authorId, generation);
+        await updateBlockedUsersCache(client, viewerId!, generation);
         assertCurrent(signal, generation);
       },
     };
