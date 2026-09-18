@@ -212,6 +212,11 @@ function OverlayContent({
             language={scope.language}
             resources={resources}
             refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
+            readTracking={{
+              viewerId: scope.viewerId,
+              surface: 'comments',
+              enabled: open,
+            }}
             expanded={expanded}
             onExpandedChange={setExpanded}
           />

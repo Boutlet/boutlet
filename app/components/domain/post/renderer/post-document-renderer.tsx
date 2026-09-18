@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 
 import type { PostBlock } from '~/common/types/post-blocks-v1.types';
 import { Button } from '~/components/ui/primitives/button';
@@ -27,6 +27,8 @@ export function PostDocumentRenderer({
   paywall,
   clamp = false,
   className,
+  bodyRef,
+  onContentStateChange,
 }: PostDocumentRendererProps) {
   const contentId = useId();
   const units = useMemo(
@@ -88,6 +90,12 @@ export function PostDocumentRenderer({
     );
   }
 
+  const contentReady = ready && units.length > 0;
+  const truncated = shouldClamp && hasHidden;
+  useEffect(() => {
+    onContentStateChange?.({ ready: contentReady, truncated, expanded });
+  }, [contentReady, truncated, expanded, onContentStateChange]);
+
   if (units.length === 0) return null;
   const measuring = shouldClamp && !ready;
 
@@ -100,6 +108,7 @@ export function PostDocumentRenderer({
       aria-busy={measuring || undefined}
     >
       <div
+        ref={bodyRef}
         id={contentId}
         className="flex min-w-0 flex-col gap-1"
         style={

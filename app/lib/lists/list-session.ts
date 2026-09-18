@@ -3,6 +3,7 @@ import { isServer, type QueryClient } from '@tanstack/react-query';
 import { resetPostBookmarks } from '~/lib/posts/bookmarks/post-bookmarks-cache';
 import { resetPostComments } from '~/lib/posts/comments/post-comments-cache';
 import { resetPostReactions } from '~/lib/posts/reactions/post-reactions-cache';
+import { resetPostReads } from '~/lib/posts/reads/post-read-store';
 import { resetPostViews } from '~/lib/posts/views/post-view-store';
 
 export type ListSession = {
@@ -22,6 +23,7 @@ export const LIST_SESSION_CHANNEL = 'boutlet:list-session';
 export function resetListSession(client: QueryClient, broadcast = true) {
   const previous = getListSession(client);
   resetPostViews(client);
+  resetPostReads(client);
   resetPostReactions(client);
   resetPostBookmarks(client);
   resetPostComments(client);

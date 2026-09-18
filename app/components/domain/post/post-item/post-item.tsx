@@ -69,6 +69,11 @@ export default function PostItem({
         presentation={presentation}
         expanded={expanded}
         onExpandedChange={onExpandedChange}
+        readTracking={
+          scope
+            ? { viewerId: scope.viewerId, surface: isFeed ? 'feed' : 'detail' }
+            : undefined
+        }
         headerActions={<PostMoreMenu post={post} allowPin={allowPin} />}
       />
       <PostItemViewActions

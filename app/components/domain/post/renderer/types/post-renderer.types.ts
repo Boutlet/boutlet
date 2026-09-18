@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import type {
   InlineNode,
   PaywallBlock,
@@ -89,6 +91,13 @@ export interface PostBlockRendererProps extends PostRenderOptions {
 
 export interface PostDocumentRendererProps extends PostRenderOptions {
   document: PostDocumentV1;
+  /** Actual visible body; excludes expansion controls and offscreen measurements. */
+  bodyRef?: Ref<HTMLDivElement>;
+  onContentStateChange?: (state: {
+    ready: boolean;
+    truncated: boolean;
+    expanded: boolean;
+  }) => void;
   clamp?: false | PostClampOptions;
   /** Applied only to the document root. */
   className?: string;
