@@ -188,7 +188,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
                   <ChannelFollowButton
                     key={`${scope.viewerId}:${channel.id}`}
                     channel={channel}
-                    onJoined={reload}
+                    onMembershipChange={reload}
                   />
                 </div>
               )}

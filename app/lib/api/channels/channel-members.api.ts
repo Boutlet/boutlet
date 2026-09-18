@@ -18,12 +18,13 @@ export async function channelMemberJoin(channelId: string, signal?: AbortSignal)
   return response;
 }
 
-export async function channelMemberLeave(channelId: string) {
+export async function channelMemberLeave(channelId: string, signal?: AbortSignal) {
   const response = await safeFetch<ChannelMemberData, HandledError>(
     `/api/channels/${channelId}/members`,
     {
       method: 'DELETE',
       credentials: 'include',
+      signal,
     },
   );
   return response;
