@@ -4,9 +4,8 @@ export function GlobeIcon(props: IconProps) {
   return (
     <Icon {...props}>
       <circle cx="12" cy="12" r="9" />
-      <path d="m5.7 5.6 2 1.4 1 2h2l1.3 2v2H9l-1.5-2H5l-1.8-1" />
-      <path d="M11 3.1v2.4L13.5 8h3L18 5.3" />
-      <path d="M20.9 10.5H18L15.5 13v3l-2 2v2.9M9 13l1.5 2.5v5.4" />
+      <path d="M6 5.3c2.1 1 2.8 2.9 3 5.2.1 2.2 1.8 2.8 3.5 2.1 1.2-.5.2-2.1 1.7-3.2 1.2-1 3.4-1 3.3-4.5" />
+      <path d="M12.5 21c0-3.6.7-5.3 4-5.3h3.7" />
     </Icon>
   );
 }
