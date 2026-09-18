@@ -37,12 +37,17 @@ it('shows write before edit only on the editable profile header', () => {
   const render = (own: boolean) =>
     renderToStaticMarkup(
       <MemoryRouter>
-        <UserProfileHeader profile={profile} onEdit={own ? () => {} : undefined} />
+        <UserProfileHeader
+          profile={profile}
+          onEdit={own ? () => {} : undefined}
+          moreMenu={<button aria-label="마이페이지 더 보기">...</button>}
+        />
       </MemoryRouter>,
     );
   const own = render(true);
   assert.ok(own.indexOf('글쓰기') < own.indexOf('프로필 수정'));
   assert.match(own, /href="\/compose"/);
+  assert.ok(own.indexOf('프로필 수정') < own.indexOf('마이페이지 더 보기'));
   const other = render(false);
-  assert.doesNotMatch(other, /글쓰기|프로필 수정/);
+  assert.doesNotMatch(other, /글쓰기|프로필 수정|마이페이지 더 보기/);
 });

@@ -16,6 +16,7 @@ import PostFeedList, {
 } from '~/components/domain/post/post-feed-list';
 import { EditProfileDialog } from '~/components/domain/user/edit-profile-dialog';
 import { UserProfileHeader } from '~/components/domain/user/user-profile-header';
+import { UserProfileMoreMenu } from '~/components/domain/user/user-profile-more-menu';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import {
   postListKey,
@@ -75,6 +76,14 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
           <UserProfileHeader
             profile={author}
             onEdit={own ? () => setEditOpen(true) : undefined}
+            moreMenu={
+              own && root?.user ? (
+                <UserProfileMoreMenu
+                  key={`${root.user.id}:${root.user.handle}`}
+                  user={root.user}
+                />
+              ) : undefined
+            }
           />
         </div>
       </div>
