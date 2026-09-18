@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
@@ -27,11 +28,17 @@ export default function UserBlockedUsersPage({ loaderData }: Route.ComponentProp
     !!viewer && loaderData.viewerId === viewer.id && author.id === viewer.id;
   return (
     <section className="mx-auto max-w-3xl space-y-5" aria-label="차단 사용자 관리">
-      <Link
-        to={userProfilePath(author.handle)}
-        className="inline-block text-sm font-medium text-brand"
-      >
-        ← 포스트로 돌아가기
+      <Link to={userProfilePath(author.handle)} className="block">
+        <Button
+          type="button"
+          size="sm"
+          tone="neutral"
+          appearance="ghost"
+          className="text-sm font-normal text-muted-foreground"
+        >
+          <ArrowLeft aria-hidden="true" />
+          마이페이지
+        </Button>
       </Link>
       {allowed ? (
         <BlockedUsersList key={viewer.id} viewerId={viewer.id} />
