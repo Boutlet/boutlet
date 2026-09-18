@@ -114,6 +114,7 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
     </section>
   );
 }
+
 function ComposeSession({
   initialBundle,
   selection,
@@ -173,6 +174,7 @@ function ComposeSession({
     />
   );
 }
+
 function EditorPlaceholder() {
   return (
     <div role="status" className="space-y-8 py-6 text-sm text-muted-foreground">
@@ -182,6 +184,7 @@ function EditorPlaceholder() {
     </div>
   );
 }
+
 export function ErrorBoundary() {
   const error = useRouteError();
   const revalidator = useRevalidator();
