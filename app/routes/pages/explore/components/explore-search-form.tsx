@@ -3,9 +3,10 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Form, Link, useSubmit } from 'react-router';
 
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
-import { Button, ButtonSpinner } from '~/components/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
 import { EXPLORE_QUERY_MAX_LENGTH } from '~/lib/explore/explore-filters';
+import { canSearchExploreUsers } from '~/lib/explore/explore-user-search';
 import { useExploreRecentSearches } from '~/lib/explore/use-explore-recent-searches';
 import { useExploreUserSuggestions } from '~/lib/explore/use-explore-user-suggestions';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
@@ -34,8 +35,14 @@ export function ExploreSearchForm({
   const submit = useSubmit();
   const recent = useExploreRecentSearches(viewerId);
   const hasKeyword = !!value.trim();
-  const open = focused && !loading && (hasKeyword || recent.queries.length > 0);
-  const suggestions = useExploreUserSuggestions(value, open, viewerId);
+  const searchEnabled = focused && !loading && canSearchExploreUsers(value);
+  const suggestions = useExploreUserSuggestions(value, searchEnabled, viewerId);
+  const open =
+    focused &&
+    !loading &&
+    (hasKeyword
+      ? suggestions.status === 'error' || suggestions.users.length > 0
+      : recent.queries.length > 0);
   useEffect(() => {
     if (!focused) return;
     const dismiss = (event: PointerEvent) => {
@@ -103,7 +110,7 @@ export function ExploreSearchForm({
       }}
       onKeyDownCapture={(event) => {
         moveResultFocus(event);
-        if (event.key === 'Escape' && open) {
+        if (event.key === 'Escape' && focused) {
           event.preventDefault();
           inputRef.current?.focus();
           setFocused(false);
@@ -266,25 +273,9 @@ export function ExploreSearchForm({
                   </li>
                 ))}
               </ul>
-            ) : suggestions.status === 'loading' ? (
-              <p
-                role="status"
-                className="flex items-center gap-2 px-3 py-5 text-sm text-muted-foreground"
-              >
-                <ButtonSpinner className="size-4" />
-                사용자를 찾고 있어요…
-              </p>
             ) : suggestions.status === 'error' ? (
               <p role="status" className="px-3 py-5 text-sm text-muted-foreground">
                 사용자를 불러오지 못했어요. 검색어를 다시 입력해주세요.
-              </p>
-            ) : suggestions.status === 'idle' ? (
-              <p role="status" className="px-3 py-5 text-sm text-muted-foreground">
-                한글은 완성된 글자 1자, 영문은 2자 이상 입력해주세요.
-              </p>
-            ) : suggestions.users.length === 0 ? (
-              <p role="status" className="px-3 py-5 text-sm text-muted-foreground">
-                일치하는 사용자가 없어요.
               </p>
             ) : (
               <ul aria-label="사용자 검색 결과">
