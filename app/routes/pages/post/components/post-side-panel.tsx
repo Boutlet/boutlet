@@ -38,7 +38,7 @@ export function PostSidePanel({
   const desktop = useDesktopQuery();
   return (
     <PageSidePanel>
-      <div className="space-y-6 pt-12">
+      <div className="space-y-12 pt-12">
         <PostTableOfContents
           post={post}
           paywallsByKey={resources.paywallsByPostId[post.id]}
