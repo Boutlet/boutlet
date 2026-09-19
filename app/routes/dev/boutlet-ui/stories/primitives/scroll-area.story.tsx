@@ -1,6 +1,10 @@
 import { useState } from 'react';
 
 import {
+  DragScrollY,
+  type DragScrollYProps,
+} from '~/components/ui/patterns/drag-scroll-y';
+import {
   ScrollArea,
   ScrollAreaContent,
   ScrollAreaCorner,
@@ -22,6 +26,7 @@ import { StorySelectControl } from '../../components/story-select-control';
 type ScrollAreaSize = NonNullable<ScrollAreaProps['size']>;
 type ScrollAreaTone = NonNullable<ScrollAreaProps['tone']>;
 type ScrollbarVisibility = NonNullable<ScrollAreaScrollbarProps['visibility']>;
+type DragScrollbarVisibility = NonNullable<DragScrollYProps['scrollbar']>;
 type ScrollAreaFade = NonNullable<ScrollAreaViewportProps['fade']>;
 
 const sizeOptions = [
@@ -73,6 +78,7 @@ export function ScrollAreaStory() {
 
   return (
     <>
+      <DragScrollYExample />
       <StorySection
         title="기본 세로 스크롤"
         description="뷰포트는 브라우저의 기본 스크롤 동작을 유지합니다. BUI는 포커스 표시, 겹쳐 표시하는 스크롤바, 손잡이와 가장자리 흐림 효과에 스타일을 적용합니다."
@@ -216,5 +222,65 @@ export function ScrollAreaStory() {
         </PreviewCanvas>
       </StorySection>
     </>
+  );
+}
+
+function DragScrollYExample() {
+  const [scrollbar, setScrollbar] = useState<DragScrollbarVisibility>('hidden');
+  const [drag, setDrag] = useState('on');
+  const [selected, setSelected] = useState<number | null>(null);
+  return (
+    <StorySection
+      title="드래그 세로 스크롤"
+      description="휠·터치·키보드와 마우스 드래그를 지원합니다. 가려진 방향은 흐림 효과로 표시하며 드래그 후에는 링크가 선택되지 않습니다."
+    >
+      <StoryControls>
+        <StorySelectControl<DragScrollbarVisibility>
+          label="드래그 스크롤바"
+          options={[{ label: '숨김', value: 'hidden' }, ...visibilityOptions]}
+          value={scrollbar}
+          onValueChange={setScrollbar}
+        />
+        <StorySelectControl
+          label="마우스 드래그"
+          options={[
+            { label: '사용', value: 'on' },
+            { label: '사용 안 함', value: 'off' },
+          ]}
+          value={drag}
+          onValueChange={setDrag}
+        />
+      </StoryControls>
+      <PreviewCanvas>
+        <DragScrollY
+          className="mx-auto h-64 w-full max-w-sm border border-border bg-surface-raised"
+          contentClassName="p-4"
+          viewportLabel="드래그 스크롤 예시"
+          scrollbar={scrollbar}
+          drag={drag === 'on'}
+        >
+          <nav aria-label="목차 예시">
+            {Array.from({ length: 16 }, (_, index) => (
+              <a
+                key={index}
+                href={`#scroll-example-${index + 1}`}
+                className="block rounded-md px-3 py-3 text-sm text-muted-foreground hover:bg-neutral-soft hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={(event) => {
+                  event.preventDefault();
+                  setSelected(index + 1);
+                }}
+              >
+                {index + 1}. 함께 깊이 들여다보는 이야기
+              </a>
+            ))}
+          </nav>
+        </DragScrollY>
+        <p className="mt-3 text-center text-xs text-muted-foreground" role="status">
+          {selected === null
+            ? '목차를 클릭하면 선택 결과가 표시됩니다.'
+            : `${selected}번 목차를 선택했습니다.`}
+        </p>
+      </PreviewCanvas>
+    </StorySection>
   );
 }

@@ -1,8 +1,11 @@
-import { useMatches } from 'react-router';
+import { useLocation, useMatches } from 'react-router';
+
+import { DragScrollY } from '~/components/ui/patterns/drag-scroll-y';
 
 import { type SidePanelRouteHandle, useSidePanelContainer } from './side-panel-context';
 
 export default function SidePanel() {
+  const { pathname } = useLocation();
   const { setContainer } = useSidePanelContainer();
   const pagePanel = useMatches().some(
     (match) => (match.handle as SidePanelRouteHandle | undefined)?.sidePanel === 'page',
@@ -10,10 +13,18 @@ export default function SidePanel() {
   return (
     <aside
       aria-label="사이드 패널"
-      className="sticky top-0 hidden h-dvh min-w-0 self-start overflow-y-auto border-l border-border-subtle p-6 d:block"
+      className="sticky top-0 hidden h-dvh min-h-0 min-w-0 self-start overflow-hidden border-l border-border-subtle d:block"
     >
-      {!pagePanel && 'Side Panel'}
-      <div ref={setContainer} hidden={!pagePanel} />
+      <DragScrollY
+        key={pathname}
+        className="h-full rounded-none"
+        contentClassName="p-6"
+        viewportLabel="사이드 패널 스크롤"
+        scrollbar="hidden"
+      >
+        {!pagePanel && 'Side Panel'}
+        <div ref={setContainer} hidden={!pagePanel} />
+      </DragScrollY>
     </aside>
   );
 }

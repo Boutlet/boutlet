@@ -1328,6 +1328,36 @@ axis is scrolling. Viewport adds `fade="none" | "vertical" | "horizontal"`, driv
 UI's live overflow distances. Horizontal fade follows logical start/end edges in both LTR and
 RTL. Class names can still override every default independently.
 
+### Drag Scroll Y
+
+```tsx
+import { DragScrollY } from '~/components/ui/patterns/drag-scroll-y';
+
+<DragScrollY
+  className="h-full rounded-none"
+  contentClassName="p-6"
+  viewportLabel="사이드 패널 스크롤"
+  scrollbar="hidden"
+>
+  {/* page-specific panel content */}
+</DragScrollY>;
+```
+
+This vertical pattern composes Scroll Area with mouse dragging. Give the root a bounded
+height; native wheel, touch momentum, and keyboard scrolling stay available. Edge fades
+follow the actual overflow distance and update when content or viewport size changes.
+`showEdgeFade={false}` disables the mask. `scrollbar` defaults to `hidden`; `scroll`
+shows a fading thumb only while scrolling, `auto` also reveals it on hover, and `always`
+keeps it visible when content overflows. The SidePanel uses `hidden`.
+
+`drag={false}` disables mouse dragging and keeps ordinary text selection. With dragging
+enabled, vertical movement must cross 5px before scrolling; a normal link click still
+works, and releasing a drag does not activate the link. Form controls, editable content,
+and `[data-drag-scroll-ignore]` opt out of mouse dragging. No custom touch inertia is
+applied. Root props and refs pass through to Scroll Area; `viewportClassName` and
+`contentClassName` style its inner parts. Keep padding on content so masks cover the
+scrolling edges instead of the panel border.
+
 ### Separator
 
 ```tsx
