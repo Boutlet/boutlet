@@ -53,8 +53,10 @@ export function PostHeadingBlock({
   return (
     <Tag
       id={measurement ? undefined : block.anchorId || block.id}
+      tabIndex={measurement ? undefined : -1}
       className={cn(
         headingVariants({ level: block.level, size }),
+        'scroll-mt-24 focus:outline-none',
         isFirstDocumentBlock && 'mt-0',
         getTextAlignClass(block.props),
         className,

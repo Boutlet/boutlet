@@ -35,10 +35,14 @@ import {
 } from '~/lib/posts/post-detail';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { getQueryClient } from '~/lib/query-client';
+import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
+import { PostTableOfContents } from './components/post-table-of-contents';
+
+export const handle = { sidePanel: 'page' } satisfies SidePanelRouteHandle;
 
 export const loader = (args: Route.LoaderArgs) => postLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
@@ -159,6 +163,11 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
       // Fill the viewport below main's responsive top padding, and grow for long posts.
       className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
     >
+      <PostTableOfContents
+        post={post}
+        paywallsByKey={page.resources.paywallsByPostId[post.id]}
+        contentRef={listRef}
+      />
       <PostBackToolbar />
       {query.isRefetchError && (
         <div role="alert" className="mb-4 text-sm text-muted-foreground">

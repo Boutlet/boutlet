@@ -1,1 +1,1 @@
-export { clientLoader, default, ErrorBoundary, headers, loader } from './post';
+export { clientLoader, default, ErrorBoundary, handle, headers, loader } from './post';
