@@ -255,3 +255,67 @@ function assertPage(
     'The main feed query must not load every reactor',
   );
 }
+
+describe('Windowed recommendations across WebApp and Server', () => {
+  for (const [orderBy, windowDays] of [
+    ['weekly-engagement-desc', 7],
+    ['three-day-engagement-desc', 3],
+  ] as const) {
+    it(`${orderBy}: shares ranking, access filters and continuation cursors`, async (t) => {
+      const anchor = Date.UTC(2026, 8, 19, 12);
+      const dayMs = 24 * 60 * 60 * 1000;
+      t.mock.timers.enable({ apis: ['Date'], now: anchor });
+      const web = loadPostsService(webRoot, 'web');
+      const server = loadPostsService(serverRoot, 'server');
+      for (const service of [web, server]) {
+        service.rows.forEach((row, index) => {
+          row.publishedAt = new Date(anchor - Math.floor(index / 3) * dayMs);
+          row.reactionCount = index % 4;
+          row.readCount = index % 3;
+          row.commentCount = index % 5;
+          row.viewCount = 10000 - index;
+        });
+      }
+      const args = { userId: 'viewer', orderBy, limit: 5 };
+      const first = await web.search(args);
+      assert.deepEqual(first, await server.search(args));
+      assert.ok(first.cursor);
+      assert.deepEqual(
+        web.captured.filter((entry) => !entry.transactionId),
+        server.captured.filter((entry) => !entry.transactionId),
+      );
+      const ids = first.items.map((row) => row.id);
+      let cursor = first.cursor;
+      t.mock.timers.setTime(anchor + 4 * dayMs);
+      for (let page = 0; cursor && page < 20; page++) {
+        const next = await server.search({ ...args, cursor });
+        assert.deepEqual(next, await web.search({ ...args, cursor }));
+        ids.push(...next.items.map((row) => row.id));
+        cursor = next.cursor;
+      }
+      assert.equal(cursor, null);
+      const bucket = (row) =>
+        Math.floor((anchor - +row.publishedAt) / (windowDays * dayMs));
+      const expected = web.rows
+        .filter(
+          (row) =>
+            row.status === 'PUBLISHED' &&
+            row.type !== 'PORTFOLIO' &&
+            !row.channelId &&
+            row.authorId !== 'blocked-author',
+        )
+        .sort(
+          (a, b) =>
+            bucket(a) - bucket(b) ||
+            b.reactionCount - a.reactionCount ||
+            b.readCount - a.readCount ||
+            b.commentCount - a.commentCount ||
+            +b.publishedAt - +a.publishedAt ||
+            a.id.localeCompare(b.id),
+        )
+        .map((row) => row.id);
+      assert.deepEqual(ids, expected);
+      assert.equal(new Set(ids).size, ids.length);
+    });
+  }
+});

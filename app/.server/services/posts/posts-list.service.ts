@@ -49,7 +49,10 @@ import {
   publicPostScalarSelect,
 } from './utils/post-response-select';
 import { selectEngagementPostIds } from './utils/select-engagement-posts';
-import { selectWeeklyPostIds } from './utils/select-weekly-posts';
+import {
+  getEngagementWindowDays,
+  selectWindowedPostIds,
+} from './utils/select-windowed-posts';
 
 export const postPreviewSelect = {
   id: true,
@@ -96,6 +99,7 @@ interface SearchPostsListArgs {
     | 'latest-bookmark'
     | 'reaction-comment-desc'
     | 'weekly-engagement-desc'
+    | 'three-day-engagement-desc'
     | 'engagement-desc';
   /** @web-only curated/trending feeds — not in boutlet-server */
   recentDays?: number;
@@ -147,8 +151,9 @@ export const searchPostsList = async ({
   }
 
   const keywordTrimmed = keyword?.trim();
-  if (orderBy === 'weekly-engagement-desc' && onlyPinned)
-    throw new InvalidException('Weekly sorting cannot be combined with pinned sorting');
+  const windowDays = getEngagementWindowDays(orderBy);
+  if (windowDays && onlyPinned)
+    throw new InvalidException('Windowed sorting cannot be combined with pinned sorting');
 
   if (
     orderBy === 'engagement-desc' &&
@@ -594,8 +599,9 @@ export const searchPostsList = async ({
       ...pinnedResult,
       items: pinnedResult.items.map((pinned: any) => pinned.post),
     };
-  } else if (orderBy === 'weekly-engagement-desc') {
-    const ranked = await selectWeeklyPostIds({
+  } else if (windowDays) {
+    const ranked = await selectWindowedPostIds({
+      windowDays,
       reader: prisma.post,
       where: postWhere as Prisma.PostWhereInput,
       limit,

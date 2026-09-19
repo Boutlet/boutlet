@@ -251,6 +251,8 @@ export function loadPostsService(repository: string, kind: 'web' | 'server') {
   const modules = new Map<string, any>();
   const allowed = new Set([
     'posts-list.service.ts',
+    'select-windowed-posts.ts',
+    'select-engagement-posts.ts',
     'build-post-reaction-summaries.ts',
     'post-reaction-summary.service.ts',
     'post-reaction-summary.ts',

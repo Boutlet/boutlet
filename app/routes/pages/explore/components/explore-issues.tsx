@@ -121,7 +121,7 @@ export function ExploreIssues({
   return (
     <>
       {items.length > 0 ? (
-        <ol className="divide-y divide-border-subtle border-y border-border-subtle">
+        <ol className="divide-y divide-border-subtle border-t border-border-subtle">
           {items.map((post, index) => (
             <ExploreIssue
               key={post.id}

@@ -57,10 +57,10 @@ describe('Explore filter selection', () => {
     assert.deepEqual(getExploreChannelSlugs('ai'), ['ai-frontier']);
   });
 
-  it('uses all-history weekly recommendation with consistent search and blocked-user filters', () => {
+  it('uses all-history three-day recommendation with consistent search and blocked-user filters', () => {
     assert.deepEqual(exploreIssuesFilter(['why-trending'], '뉴스'), {
       channelSlugs: ['why-trending'],
-      orderBy: 'weekly-engagement-desc',
+      orderBy: 'three-day-engagement-desc',
       limit: 5,
       excludeBlockedUsers: true,
       keyword: '뉴스',

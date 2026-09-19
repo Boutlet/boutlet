@@ -343,7 +343,8 @@ export type PostsListArgs = {
     | 'asc'
     | 'latest-bookmark'
     | 'reaction-comment-desc'
-    | 'weekly-engagement-desc';
+    | 'weekly-engagement-desc'
+    | 'three-day-engagement-desc';
   limit?: number;
   cursor?: string | null;
 };

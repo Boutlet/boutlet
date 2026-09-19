@@ -42,7 +42,7 @@ export function exploreIssuesFilter(
 ): PostListFilters {
   return {
     channelSlugs,
-    orderBy: 'weekly-engagement-desc',
+    orderBy: 'three-day-engagement-desc',
     limit: EXPLORE_ISSUES_LIMIT,
     excludeBlockedUsers: true,
     ...(query ? { keyword: query } : {}),

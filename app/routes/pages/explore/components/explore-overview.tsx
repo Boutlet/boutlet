@@ -14,7 +14,7 @@ function ExploreIssuesSkeleton() {
     <div
       role="status"
       aria-label="관심이 모이는 이슈 불러오는 중"
-      className="divide-y divide-border-subtle border-y border-border-subtle"
+      className="divide-y divide-border-subtle border-t border-border-subtle"
     >
       {Array.from({ length: EXPLORE_ISSUES_LIMIT }, (_, index) => (
         <div key={index} aria-hidden="true" className="space-y-3 py-6">
@@ -100,7 +100,7 @@ export function ExploreOverview({
             <h2 id="explore-issues" className="text-lg font-semibold tracking-tight">
               관심이 모이는 이슈
             </h2>
-            <span className="text-xs text-muted-foreground">주간 추천</span>
+            <span className="text-xs text-muted-foreground">3일 단위 추천</span>
           </div>
           {loading ? (
             <ExploreIssuesSkeleton />

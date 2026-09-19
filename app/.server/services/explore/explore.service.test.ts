@@ -56,7 +56,7 @@ describe('Explore browse feed', () => {
     assert.deepEqual(requests, [
       {
         channelSlugs: CURATED_CHANNELS.map(({ slug }) => slug),
-        orderBy: 'weekly-engagement-desc',
+        orderBy: 'three-day-engagement-desc',
         limit: 5,
         excludeBlockedUsers: true,
       },
@@ -81,7 +81,7 @@ describe('Explore browse feed', () => {
     assert.equal(requests.length, 1);
     assert.deepEqual(result.issuesFilters, {
       channelSlugs: ['crypto-research'],
-      orderBy: 'weekly-engagement-desc',
+      orderBy: 'three-day-engagement-desc',
       limit: 5,
       excludeBlockedUsers: true,
     });
