@@ -157,17 +157,17 @@ export function ExploreOverview({
             참여할 바운티
           </h2>
           <div className="flex min-h-44 items-center justify-center rounded-2xl border border-border-subtle bg-surface-raised px-5 py-10 text-center text-sm text-muted-foreground">
-            아직 참여할 바운티가 없습니다.
+            Season 0가 시작되면 바운티를 참여할 수 있습니다.
           </div>
         </section>
       </div>
 
       <section aria-labelledby="explore-discussions" className="space-y-4">
         <h2 id="explore-discussions" className="text-lg font-semibold tracking-tight">
-          소식에서 토론으로
+          어떻게 생각해요?
         </h2>
         <div className="flex min-h-32 items-center justify-center rounded-2xl border border-border-subtle bg-surface-raised px-5 py-8 text-center text-sm text-muted-foreground">
-          아직 소식에서 시작된 토론이 없습니다.
+          Season 0가 시작되면 토론을 참여할 수 있습니다.
         </div>
       </section>
 

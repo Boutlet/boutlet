@@ -15,7 +15,9 @@ export default function ActivityPage() {
       <div className="flex flex-col items-center gap-5 py-24 text-center">
         <ActivityIcon className="size-10 text-muted-foreground" />
         <h1 className="text-xl font-semibold">내 활동 준비 중</h1>
-        <p className="text-sm text-muted-foreground">아직 준비 중인 페이지입니다.</p>
+        <p className="text-sm text-muted-foreground">
+          Season 0가 시작되면 내 활동을 확인할 수 있습니다.
+        </p>
       </div>
     </section>
   );
