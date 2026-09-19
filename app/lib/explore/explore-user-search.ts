@@ -1,0 +1,58 @@
+import type { UserPreview } from '~/common/types/data.types';
+import { usersList } from '~/lib/api/users/users-list.api';
+
+const EXPLORE_USER_LIMIT = 8;
+const EXPLORE_USER_KEYWORD_LIMIT = 100;
+
+export function normalizeExploreUserKeyword(value: string): string {
+  const keyword = value.trim().replace(/^@+/, '').trim();
+  return Array.from(keyword).slice(0, EXPLORE_USER_KEYWORD_LIMIT).join('').trimEnd();
+}
+
+export class ExploreUserSearchError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'ExploreUserSearchError';
+  }
+}
+
+export async function searchExploreUsers(
+  keyword: string,
+  signal?: AbortSignal,
+): Promise<UserPreview[]> {
+  signal?.throwIfAborted();
+  const normalizedKeyword = normalizeExploreUserKeyword(keyword);
+  if (!normalizedKeyword) return [];
+
+  const response = await usersList(
+    { keyword: normalizedKeyword, limit: EXPLORE_USER_LIMIT },
+    signal,
+  );
+  signal?.throwIfAborted();
+  if (response.ok === false) {
+    if (response.cause) throw response.cause;
+    throw new ExploreUserSearchError(
+      response.data?.error?.message || '사용자를 검색하지 못했어요. 다시 시도해 주세요.',
+      response.status,
+    );
+  }
+
+  const items = response.data?.items;
+  if (
+    !Array.isArray(items) ||
+    items.some(
+      (user) =>
+        !user ||
+        typeof user.id !== 'string' ||
+        !user.id.trim() ||
+        typeof user.displayName !== 'string' ||
+        typeof user.handle !== 'string',
+    )
+  )
+    throw new ExploreUserSearchError('사용자 검색 응답을 확인하지 못했어요.');
+
+  return items.filter((user) => user.handle.trim()).slice(0, EXPLORE_USER_LIMIT);
+}

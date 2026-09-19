@@ -96,6 +96,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
         <ExploreSearchForm
           key={JSON.stringify([location.key, query])}
           query={query}
+          viewerId={root?.user?.id ?? null}
           sort={sort}
           loading={changingFilters}
         />
