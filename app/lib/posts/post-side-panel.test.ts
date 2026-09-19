@@ -8,6 +8,7 @@ import {
   RELATED_POSTS_LIMIT,
   relatedPostsFilter,
   selectOtherPosts,
+  SIDE_PANEL_ISSUES_FILTER,
 } from './post-side-panel';
 
 for (const currentIndex of [0, 2, -1]) {
@@ -57,7 +58,7 @@ test('empty or short lists remain short after excluding the current post', () =>
   assert.deepEqual(selectOtherPosts([{ id: 'other' }], 'current', 0), []);
 });
 
-test('side panel queries use weekly channel recommendations and latest author posts without a date cutoff', async (t) => {
+test('side panel queries use weekly related posts, latest author posts and three-day issues without a date cutoff', async (t) => {
   const scope = { viewerId: 'viewer', language: 'ko' };
   const fetch = t.mock.method(
     globalThis,
@@ -77,6 +78,12 @@ test('side panel queries use weekly channel recommendations and latest author po
     new AbortController().signal,
     authorOtherPostsFilter('author-1'),
   );
+  await fetchPostListPage(
+    scope,
+    null,
+    new AbortController().signal,
+    SIDE_PANEL_ISSUES_FILTER,
+  );
   const requests = fetch.mock.calls.map((call) => ({
     params: new URL(String(call.arguments[0]), 'https://test.invalid').searchParams,
     options: call.arguments[1],
@@ -91,6 +98,11 @@ test('side panel queries use weekly channel recommendations and latest author po
     authorId: 'author-1',
     orderBy: 'desc',
     limit: '3',
+    excludeBlockedUsers: 'true',
+  });
+  assert.deepEqual(Object.fromEntries(requests[2].params), {
+    orderBy: 'three-day-engagement-desc',
+    limit: '5',
     excludeBlockedUsers: 'true',
   });
   for (const { options } of requests) {

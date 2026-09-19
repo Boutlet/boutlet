@@ -3,6 +3,7 @@ import { useLocation, useMatches } from 'react-router';
 import { DragScrollY } from '~/components/ui/patterns/drag-scroll-y';
 
 import { type SidePanelRouteHandle, useSidePanelContainer } from './side-panel-context';
+import { SidePanelIssues } from './side-panel-issues';
 
 export default function SidePanel() {
   const { pathname } = useLocation();
@@ -23,7 +24,7 @@ export default function SidePanel() {
         viewportClassName="overscroll-y-auto data-has-overflow-y:overscroll-y-contain"
         scrollbar="hidden"
       >
-        {!pagePanel && 'Side Panel'}
+        {!pagePanel && <SidePanelIssues />}
         <div ref={setContainer} hidden={!pagePanel} />
       </DragScrollY>
     </aside>

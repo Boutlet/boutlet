@@ -2,6 +2,12 @@ import type { PostListFilters } from './post-list';
 
 export const RELATED_POSTS_LIMIT = 3;
 export const AUTHOR_POSTS_LIMIT = 2;
+export const SIDE_PANEL_ISSUES_LIMIT = 5;
+export const SIDE_PANEL_ISSUES_FILTER = {
+  orderBy: 'three-day-engagement-desc',
+  limit: SIDE_PANEL_ISSUES_LIMIT,
+  excludeBlockedUsers: true,
+} satisfies PostListFilters;
 
 // Fetch one extra candidate because the current post may lead either list.
 export const relatedPostsFilter = (channelId: string): PostListFilters => ({
