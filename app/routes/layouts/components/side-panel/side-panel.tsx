@@ -20,6 +20,7 @@ export default function SidePanel() {
         className="h-full rounded-none"
         contentClassName="p-6"
         viewportLabel="사이드 패널 스크롤"
+        viewportClassName="overscroll-y-auto data-has-overflow-y:overscroll-y-contain"
         scrollbar="hidden"
       >
         {!pagePanel && 'Side Panel'}
