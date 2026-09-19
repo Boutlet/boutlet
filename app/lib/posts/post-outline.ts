@@ -66,3 +66,24 @@ export function buildPostOutline(
     depth: levels.indexOf(heading.level),
   }));
 }
+
+/** Prefer the uppermost visible heading; retain its section while reading long body text. */
+export function findActivePostHeading(
+  headings: { blockId: string; top: number; bottom: number }[],
+  viewport: { top: number; bottom: number },
+  documentBottom: number,
+): string | null {
+  if (documentBottom <= viewport.top || viewport.bottom <= viewport.top) return null;
+
+  let previous: string | null = null;
+  for (const heading of headings) {
+    if (heading.bottom <= viewport.top) {
+      previous = heading.blockId;
+    } else if (heading.top < viewport.bottom) {
+      return heading.blockId;
+    } else {
+      break;
+    }
+  }
+  return previous;
+}

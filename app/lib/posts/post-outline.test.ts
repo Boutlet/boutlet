@@ -4,7 +4,7 @@ import test from 'node:test';
 import type { HeadingBlock, PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
 
-import { buildPostOutline } from './post-outline';
+import { buildPostOutline, findActivePostHeading } from './post-outline';
 
 const heading = (id: string, level: HeadingBlock['level'], text = id): HeadingBlock => ({
   id,
@@ -175,4 +175,75 @@ test('includes accessible paywall headings in place and excludes locked or unuse
   );
   assert.equal(source.blocks.length, 4);
   assert.equal(paywalls.open.structure.blocks.length, 1);
+});
+
+test('highlights only the uppermost heading when several headings are visible', () => {
+  assert.equal(
+    findActivePostHeading(
+      [
+        { blockId: 'first', top: 50, bottom: 80 },
+        { blockId: 'second', top: 200, bottom: 230 },
+        { blockId: 'third', top: 450, bottom: 480 },
+      ],
+      { top: 0, bottom: 600 },
+      1200,
+    ),
+    'first',
+  );
+});
+
+test('a partially visible upper heading stays active until it leaves the viewport', () => {
+  const headings = [
+    { blockId: 'first', top: -10, bottom: 20 },
+    { blockId: 'second', top: 200, bottom: 230 },
+  ];
+  assert.equal(findActivePostHeading(headings, { top: 0, bottom: 600 }, 1200), 'first');
+  assert.equal(findActivePostHeading(headings, { top: 20, bottom: 620 }, 1200), 'second');
+});
+
+test('keeps the preceding heading active while only its long section body is visible', () => {
+  assert.equal(
+    findActivePostHeading(
+      [
+        { blockId: 'first', top: -800, bottom: -770 },
+        { blockId: 'reading', top: -200, bottom: -170 },
+        { blockId: 'next', top: 900, bottom: 930 },
+      ],
+      { top: 0, bottom: 600 },
+      1600,
+    ),
+    'reading',
+  );
+});
+
+test('does not highlight before the first heading or after the post body', () => {
+  assert.equal(
+    findActivePostHeading(
+      [{ blockId: 'below', top: 600, bottom: 630 }],
+      { top: 0, bottom: 600 },
+      1200,
+    ),
+    null,
+  );
+  assert.equal(
+    findActivePostHeading(
+      [{ blockId: 'last', top: -300, bottom: -270 }],
+      { top: 0, bottom: 600 },
+      0,
+    ),
+    null,
+  );
+  assert.equal(findActivePostHeading([], { top: 0, bottom: 600 }, 1200), null);
+});
+
+test('uses the scroll container viewport and recalculates correctly on upward scrolling', () => {
+  const headings = [
+    { blockId: 'first', top: 100, bottom: 140 },
+    { blockId: 'second', top: 400, bottom: 440 },
+  ];
+  assert.equal(
+    findActivePostHeading(headings, { top: 150, bottom: 750 }, 1500),
+    'second',
+  );
+  assert.equal(findActivePostHeading(headings, { top: 100, bottom: 700 }, 1500), 'first');
 });
