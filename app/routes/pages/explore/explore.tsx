@@ -17,6 +17,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ExploreCategory } from '~/lib/explore/explore.types';
 import { getExploreParams } from '~/lib/explore/explore-filters';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
+import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
@@ -24,6 +25,9 @@ import type { Route } from './+types/explore';
 import { ExploreError, ExploreOverview } from './components/explore-overview';
 import { ExploreSearchFeed } from './components/explore-search-feed';
 import { ExploreSearchForm } from './components/explore-search-form';
+import { ExploreSidePanel } from './components/explore-side-panel';
+
+export const handle = { sidePanel: 'page' } satisfies SidePanelRouteHandle;
 
 export const loader = (args: Route.LoaderArgs) => exploreLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
@@ -86,6 +90,13 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
 
   return (
     <section aria-label="탐색" className="@container mx-auto min-w-0 space-y-8">
+      {matchesViewer && (
+        <ExploreSidePanel
+          key={JSON.stringify(scope)}
+          scope={scope}
+          authors={loaderData.authors}
+        />
+      )}
       <PageSeo
         title="탐색"
         description="관심이 모이는 이슈와 여러 채널의 새로운 이야기를 발견해 보세요."

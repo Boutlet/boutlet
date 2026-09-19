@@ -81,7 +81,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
           </Popover>
         </div>
         <p className="text-base leading-relaxed text-muted-foreground">
-          관심 있는 주제를 함께 깊이 들여다보세요.
+          관심 있는 주제의 커뮤니티를 찾아보세요.
         </p>
       </header>
       <div className="grid grid-cols-1 gap-5 @min-[640px]:grid-cols-2 @min-[1040px]:grid-cols-3">

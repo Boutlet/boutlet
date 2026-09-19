@@ -106,6 +106,8 @@ interface SearchPostsListArgs {
   limit?: number;
   cursor?: string | null;
   signal?: AbortSignal;
+  /** Server-only discovery constraints, reapplied before hydrating post resources. */
+  additionalWhere?: Prisma.PostWhereInput;
 }
 
 export const searchPostsList = async ({
@@ -128,6 +130,7 @@ export const searchPostsList = async ({
   limit,
   cursor,
   signal,
+  additionalWhere,
 }: SearchPostsListArgs) => {
   let orderByValue: any;
   switch (orderBy) {
@@ -326,6 +329,7 @@ export const searchPostsList = async ({
         }
       : { not: null },
     AND: [
+      ...(additionalWhere ? [additionalWhere] : []),
       buildBlockedAuthorFilter(userId, excludeBlockedUsers),
       buildChannelPostAccessFilter({ userId, accessibleChannelIds }),
       ...(bannedChannelSlugs?.length

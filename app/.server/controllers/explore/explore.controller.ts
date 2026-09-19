@@ -1,8 +1,10 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
+import { createStreamedList } from '~/.server/lib/create-streamed-list';
 import { getRequestContext } from '~/.server/lib/request-context';
 import { loadCuratedChannels } from '~/.server/services/channels/curated-channels.service';
 import { loadExploreData } from '~/.server/services/explore/explore.service';
+import { loadExploreAuthors } from '~/.server/services/explore/explore-authors.service';
 import {
   reportControllerError,
   withControllerErrorLog,
@@ -19,6 +21,18 @@ export const exploreLoader = withControllerErrorLog(
   async ({ request, context }: LoaderFunctionArgs) => {
     const scope = await getHomePostsScope(getRequestContext(context));
     const { category, query, sort } = getExploreParams(new URL(request.url).searchParams);
+    // Independent of search/category; do not delay the main Explore feed.
+    const authors = createStreamedList({
+      signal: request.signal,
+      load: (signal) => loadExploreAuthors({ scope, signal }),
+      reportError: (error) =>
+        reportControllerError(error, {
+          request,
+          context,
+          kind: 'loader',
+          operation: 'exploreLoader.authors',
+        }),
+    });
     const result = await loadExploreData(
       { scope, category, query, sort, signal: request.signal },
       {
@@ -33,6 +47,6 @@ export const exploreLoader = withControllerErrorLog(
           }),
       },
     );
-    return data(result, { headers: PRIVATE_LIST_HEADERS });
+    return data({ ...result, authors }, { headers: PRIVATE_LIST_HEADERS });
   },
 );

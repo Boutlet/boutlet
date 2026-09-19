@@ -1,5 +1,6 @@
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
+import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import {
@@ -15,6 +16,7 @@ type PostSidePanelItemProps = {
   resources: HomePostsResources;
   language?: string;
   refreshFiles?: () => Promise<void>;
+  metadataLabel?: string;
 };
 
 export function PostSidePanelItem({
@@ -22,6 +24,7 @@ export function PostSidePanelItem({
   resources,
   language = 'ko',
   refreshFiles,
+  metadataLabel,
 }: PostSidePanelItemProps) {
   const preview = getPostArticlePreview(post, language);
   const thumbnail = getPostArticleThumbnail(post, resources.filesById);
@@ -36,11 +39,18 @@ export function PostSidePanelItem({
       className="group flex min-w-0 items-center gap-3 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-sm leading-5 font-medium wrap-anywhere transition-colors group-hover:text-brand-text">
+        <p
+          className={cn(
+            'line-clamp-2 text-sm leading-5 font-medium wrap-anywhere transition-colors group-hover:text-brand-text',
+            {
+              'font-normal text-foreground/80': !preview.title,
+            },
+          )}
+        >
           {title}
         </p>
         <p className="mt-1 flex min-w-0 items-center gap-1 text-xs leading-4 text-muted-foreground">
-          <span className="truncate">{author}</span>
+          <span className="truncate">{metadataLabel ?? author}</span>
           {post.publishedAt && (
             <>
               <span aria-hidden="true" className="shrink-0">
