@@ -40,7 +40,7 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
-import { PostTableOfContents } from './components/post-table-of-contents';
+import { PostSidePanel } from './components/post-side-panel';
 
 export const handle = { sidePanel: 'page' } satisfies SidePanelRouteHandle;
 
@@ -163,9 +163,10 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
       // Fill the viewport below main's responsive top padding, and grow for long posts.
       className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
     >
-      <PostTableOfContents
+      <PostSidePanel
         post={post}
-        paywallsByKey={page.resources.paywallsByPostId[post.id]}
+        scope={scope}
+        resources={page.resources}
         contentRef={listRef}
       />
       <PostBackToolbar />

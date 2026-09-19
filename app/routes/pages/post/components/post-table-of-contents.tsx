@@ -4,7 +4,6 @@ import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
 import { buildPostOutline, type PostOutlineEntry } from '~/lib/posts/post-outline';
-import { PageSidePanel } from '~/routes/layouts/components/side-panel/side-panel-context';
 
 export function PostTableOfContents({
   post,
@@ -50,23 +49,21 @@ export function PostTableOfContents({
   };
 
   return (
-    <PageSidePanel>
-      <nav aria-label="포스트 목차" className="mt-12 border-l-2 border-border-subtle">
-        <ol className="space-y-1">
-          {entries.map((entry) => (
-            <li key={entry.blockId}>
-              <a
-                href={`#${encodeURIComponent(entry.anchorId)}`}
-                onClick={(event) => navigateToHeading(event, entry)}
-                className="block rounded-r-md py-1.5 pr-2 text-sm leading-relaxed wrap-break-word text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                style={{ paddingInlineStart: `${16 + entry.depth * 16}px` }}
-              >
-                {entry.title}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-    </PageSidePanel>
+    <nav aria-label="포스트 목차" className="border-l-2 border-border-subtle">
+      <ol className="space-y-1">
+        {entries.map((entry) => (
+          <li key={entry.blockId}>
+            <a
+              href={`#${encodeURIComponent(entry.anchorId)}`}
+              onClick={(event) => navigateToHeading(event, entry)}
+              className="block rounded-r-md py-1.5 pr-2 text-sm leading-relaxed wrap-break-word text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              style={{ paddingInlineStart: `${16 + entry.depth * 16}px` }}
+            >
+              {entry.title}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
