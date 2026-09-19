@@ -18,9 +18,9 @@ export const exploreLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'exploreLoader' },
   async ({ request, context }: LoaderFunctionArgs) => {
     const scope = await getHomePostsScope(getRequestContext(context));
-    const { category, query } = getExploreParams(new URL(request.url).searchParams);
+    const { category, query, sort } = getExploreParams(new URL(request.url).searchParams);
     const result = await loadExploreData(
-      { scope, category, query, signal: request.signal },
+      { scope, category, query, sort, signal: request.signal },
       {
         loadChannels: loadCuratedChannels,
         loadPage: loadHomePostsPage,

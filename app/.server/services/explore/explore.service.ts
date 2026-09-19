@@ -7,17 +7,24 @@ import type {
   ExploreDiscovery,
 } from '~/lib/explore/explore.types';
 import {
+  EXPLORE_QUERY_MAX_LENGTH,
   exploreDiscoveryFilter,
   exploreIssuesFilter,
+  exploreSearchFilter,
   getExploreChannelSlugs,
 } from '~/lib/explore/explore-filters';
-import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
+import type {
+  HomeFeedSort,
+  HomePostsPage,
+  HomePostsScope,
+} from '~/lib/posts/home-posts.types';
 import type { PostListFilters } from '~/lib/posts/post-list';
 
 export type ExploreLoadArgs = {
   scope: HomePostsScope;
   category: ExploreCategory;
   query: string;
+  sort?: HomeFeedSort;
   signal: AbortSignal;
 };
 
@@ -52,11 +59,11 @@ function emptyPage(): HomePostsPage {
 
 /** Resolve each section independently, retaining the normal post resource bundle. */
 export async function loadExploreData(
-  { scope, category, query, signal }: ExploreLoadArgs,
+  { scope, category, query: rawQuery, sort = 'recommended', signal }: ExploreLoadArgs,
   { loadChannels, loadPage, reportError, timeoutMs }: ExploreLoadDependencies,
 ): Promise<ExploreData> {
   signal.throwIfAborted();
-  const selectedSlugs = getExploreChannelSlugs(category);
+  const query = rawQuery.trim().slice(0, EXPLORE_QUERY_MAX_LENGTH);
   const load = <T>(operation: string, loader: (signal: AbortSignal) => Promise<T>) =>
     createStreamedList({
       signal,
@@ -65,12 +72,29 @@ export async function loadExploreData(
       reportError: (error) => reportError(error, operation),
     });
 
+  if (query) {
+    const filters = exploreSearchFilter(query, sort);
+    const search = { mode: 'search' as const, scope, query, sort, filters };
+    try {
+      const posts = await load('search', (signal) =>
+        loadPage({ scope, filters, signal }),
+      );
+      signal.throwIfAborted();
+      return { ...search, posts, postsError: false };
+    } catch {
+      signal.throwIfAborted();
+      return { ...search, posts: null, postsError: true };
+    }
+  }
+
+  const selectedSlugs = getExploreChannelSlugs(category);
   let channels: ChannelData[];
   try {
     channels = await load('channels', (signal) => loadChannels({ scope, signal }));
   } catch {
     signal.throwIfAborted();
     return {
+      mode: 'browse',
       scope,
       category,
       query,
@@ -89,6 +113,7 @@ export async function loadExploreData(
   });
   if (!selectedChannels.length) {
     return {
+      mode: 'browse',
       scope,
       category,
       query,
@@ -139,6 +164,7 @@ export async function loadExploreData(
     if (result.error) discoveryErrors.push(result.error);
   }
   return {
+    mode: 'browse',
     scope,
     category,
     query,

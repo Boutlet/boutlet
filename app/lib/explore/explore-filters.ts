@@ -2,6 +2,11 @@ import {
   CURATED_CHANNELS,
   type CuratedChannelSlug,
 } from '~/lib/channels/curated-channels';
+import {
+  getHomeFeedSort,
+  type HomeFeedSort,
+  homePostsFilter,
+} from '~/lib/posts/home-posts.types';
 import type { PostListFilters } from '~/lib/posts/post-list';
 
 import { EXPLORE_CATEGORIES, type ExploreCategory } from './explore.types';
@@ -13,7 +18,8 @@ export function getExploreParams(searchParams: URLSearchParams) {
   const category: ExploreCategory =
     EXPLORE_CATEGORIES.find(({ value }) => value === categoryValue)?.value ?? 'all';
   const query = (searchParams.get('q') ?? '').trim().slice(0, EXPLORE_QUERY_MAX_LENGTH);
-  return { category, query };
+  const sort = getHomeFeedSort(searchParams.get('sort'));
+  return { category, query, sort };
 }
 
 export function getExploreChannelSlugs(category: ExploreCategory): CuratedChannelSlug[] {
@@ -53,4 +59,12 @@ export function exploreDiscoveryFilter(
     excludeBlockedUsers: true,
     ...(query ? { keyword: query } : {}),
   };
+}
+
+/** Search all accessible posts, independently of the curated browse categories. */
+export function exploreSearchFilter(
+  query: string,
+  sort: HomeFeedSort = 'recommended',
+): PostListFilters {
+  return { ...homePostsFilter(sort), keyword: query };
 }

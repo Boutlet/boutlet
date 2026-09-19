@@ -1,5 +1,9 @@
 import type { ChannelData } from '~/common/types/data.types';
-import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
+import type {
+  HomeFeedSort,
+  HomePostsPage,
+  HomePostsScope,
+} from '~/lib/posts/home-posts.types';
 import type { PostListFilters } from '~/lib/posts/post-list';
 
 export const EXPLORE_CATEGORIES = [
@@ -17,7 +21,8 @@ export type ExploreDiscovery = {
   page: HomePostsPage;
 };
 
-export type ExploreData = {
+export type ExploreBrowseData = {
+  mode: 'browse';
   scope: HomePostsScope;
   category: ExploreCategory;
   query: string;
@@ -27,3 +32,15 @@ export type ExploreData = {
   discoveries: ExploreDiscovery[];
   discoveryErrors: string[];
 };
+
+export type ExploreSearchData = {
+  mode: 'search';
+  scope: HomePostsScope;
+  query: string;
+  sort: HomeFeedSort;
+  filters: PostListFilters;
+  posts: HomePostsPage | null;
+  postsError: boolean;
+};
+
+export type ExploreData = ExploreBrowseData | ExploreSearchData;

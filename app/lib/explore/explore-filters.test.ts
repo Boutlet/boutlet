@@ -7,6 +7,7 @@ import {
   EXPLORE_QUERY_MAX_LENGTH,
   exploreDiscoveryFilter,
   exploreIssuesFilter,
+  exploreSearchFilter,
   getExploreChannelSlugs,
   getExploreParams,
 } from './explore-filters';
@@ -31,7 +32,7 @@ describe('Explore filter selection', () => {
   it('trims and bounds search text while retaining the selected category', () => {
     assert.deepEqual(
       getExploreParams(new URLSearchParams({ category: 'ai', q: '  에이전트  ' })),
-      { category: 'ai', query: '에이전트' },
+      { category: 'ai', query: '에이전트', sort: 'recommended' },
     );
     assert.equal(
       getExploreParams(new URLSearchParams({ q: 'a'.repeat(500) })).query.length,
@@ -40,6 +41,7 @@ describe('Explore filter selection', () => {
     assert.deepEqual(getExploreParams(new URLSearchParams()), {
       category: 'all',
       query: '',
+      sort: 'recommended',
     });
   });
 
@@ -73,5 +75,29 @@ describe('Explore filter selection', () => {
     });
     assert.equal('keyword' in exploreDiscoveryFilter('dev-hub', ''), false);
     assert.equal('recentDays' in exploreIssuesFilter(['dev-hub'], ''), false);
+  });
+});
+
+describe('Explore search filters', () => {
+  it('parses the home feed sort and defaults unsupported values to recommended', () => {
+    assert.equal(getExploreParams(new URLSearchParams('sort=latest')).sort, 'latest');
+    for (const sort of ['', 'popular', 'constructor']) {
+      assert.equal(getExploreParams(new URLSearchParams({ sort })).sort, 'recommended');
+    }
+  });
+
+  it('searches all accessible posts using the home page size and sort, without category bounds', () => {
+    assert.deepEqual(exploreSearchFilter('에이전트'), {
+      orderBy: 'weekly-engagement-desc',
+      limit: 20,
+      excludeBlockedUsers: true,
+      keyword: '에이전트',
+    });
+    assert.deepEqual(exploreSearchFilter('에이전트', 'latest'), {
+      orderBy: 'desc',
+      limit: 20,
+      excludeBlockedUsers: true,
+      keyword: '에이전트',
+    });
   });
 });
