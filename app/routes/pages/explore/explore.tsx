@@ -15,7 +15,7 @@ import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { EXPLORE_CATEGORIES, type ExploreCategory } from '~/lib/explore/explore.types';
+import { type ExploreCategory } from '~/lib/explore/explore.types';
 import { EXPLORE_QUERY_MAX_LENGTH } from '~/lib/explore/explore-filters';
 
 import type { Route } from './+types/explore';
@@ -121,7 +121,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
   useEffect(() => {
     if (!matchesViewer && revalidator.state === 'idle') reload();
   }, [matchesViewer, revalidator.state, reload]);
-  const changeCategory = (value: ExploreCategory) => {
+  const _changeCategory = (value: ExploreCategory) => {
     const params = new URLSearchParams(searchParams);
     if (value === 'all') params.delete('category');
     else params.set('category', value);
@@ -194,7 +194,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
         </div>
       </div>
 
-      <div
+      {/* <div
         role="group"
         aria-label="탐색 카테고리"
         className="flex flex-wrap items-center gap-2"
@@ -212,7 +212,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
             {label}
           </Button>
         ))}
-      </div>
+      </div> */}
 
       {query && (
         <div
