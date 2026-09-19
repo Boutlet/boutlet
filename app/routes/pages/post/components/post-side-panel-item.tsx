@@ -7,6 +7,7 @@ import {
   getPostArticleThumbnail,
 } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
+import { getTimeAgo } from '~/lib/date';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 
 type PostSidePanelItemProps = {
@@ -38,7 +39,23 @@ export function PostSidePanelItem({
         <p className="line-clamp-2 text-sm leading-5 font-medium wrap-anywhere transition-colors group-hover:text-brand-text">
           {title}
         </p>
-        <p className="mt-1 truncate text-xs leading-4 text-muted-foreground">{author}</p>
+        <p className="mt-1 flex min-w-0 items-center gap-1 text-xs leading-4 text-muted-foreground">
+          <span className="truncate">{author}</span>
+          {post.publishedAt && (
+            <>
+              <span aria-hidden="true" className="shrink-0">
+                ·
+              </span>
+              <time
+                dateTime={post.publishedAt}
+                suppressHydrationWarning
+                className="shrink-0 whitespace-nowrap"
+              >
+                {getTimeAgo(post.publishedAt, language)}
+              </time>
+            </>
+          )}
+        </p>
       </div>
       {thumbnail && (
         <LazyImage
