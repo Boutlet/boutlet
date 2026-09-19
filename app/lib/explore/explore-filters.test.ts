@@ -5,7 +5,6 @@ import { CURATED_CHANNELS } from '../channels/curated-channels';
 import { EXPLORE_CATEGORIES } from './explore.types';
 import {
   EXPLORE_QUERY_MAX_LENGTH,
-  exploreDiscoveryFilter,
   exploreIssuesFilter,
   exploreSearchFilter,
   getExploreChannelSlugs,
@@ -62,18 +61,11 @@ describe('Explore filter selection', () => {
     assert.deepEqual(exploreIssuesFilter(['why-trending'], '뉴스'), {
       channelSlugs: ['why-trending'],
       orderBy: 'weekly-engagement-desc',
-      limit: 3,
+      limit: 5,
       excludeBlockedUsers: true,
       keyword: '뉴스',
     });
-    assert.deepEqual(exploreDiscoveryFilter('why-trending', '뉴스'), {
-      channelSlug: 'why-trending',
-      orderBy: 'weekly-engagement-desc',
-      limit: 1,
-      excludeBlockedUsers: true,
-      keyword: '뉴스',
-    });
-    assert.equal('keyword' in exploreDiscoveryFilter('dev-hub', ''), false);
+    assert.equal('keyword' in exploreIssuesFilter(['dev-hub'], ''), false);
     assert.equal('recentDays' in exploreIssuesFilter(['dev-hub'], ''), false);
   });
 });

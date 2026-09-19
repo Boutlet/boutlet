@@ -36,10 +36,10 @@ function args(overrides: Partial<ExploreLoadArgs> = {}): ExploreLoadArgs {
   };
 }
 
-describe('Explore data aggregation', () => {
-  it('loads one full resource bundle per curated channel and a separate top-three issues page', async () => {
+describe('Explore browse feed', () => {
+  it('loads a single top-five issues page with its full resource bundle', async () => {
     const requests: PostListFilters[] = [];
-    const pages = new Map<string, HomePostsPage>();
+    const response = page('issues');
     const result = await loadExploreData(args(), {
       loadChannels: async ({ scope: actualScope }) => {
         assert.strictEqual(actualScope, scope);
@@ -48,38 +48,22 @@ describe('Explore data aggregation', () => {
       loadPage: async ({ scope: actualScope, filters }) => {
         assert.strictEqual(actualScope, scope);
         requests.push(filters);
-        const response = page(filters.channelSlug ?? 'issues');
-        pages.set(filters.channelSlug ?? 'issues', response);
         return response;
       },
       reportError: () => assert.fail('No errors expected'),
     });
     assert(result.mode === 'browse');
-    assert.equal(requests.length, 7);
-    assert.deepEqual(
-      requests.find(({ limit }) => limit === 3)?.channelSlugs,
-      CURATED_CHANNELS.map(({ slug }) => slug),
-    );
-    assert.deepEqual(
-      result.discoveries.map(({ channel }) => channel.slug),
-      CURATED_CHANNELS.map(({ slug }) => slug),
-    );
-    for (const { channel, filters, page: response } of result.discoveries) {
-      assert.equal(filters.limit, 1);
-      assert.equal(filters.channelSlug, channel.slug);
-      assert.strictEqual(response, pages.get(channel.slug));
-      assert.equal(
-        response.resources.codeHtmlsByPostId[channel.slug].block,
-        '<code>content</code>',
-      );
-    }
-    assert.strictEqual(result.issues, pages.get('issues'));
-    assert.strictEqual(
-      result.issuesFilters,
-      requests.find(({ limit }) => limit === 3),
-    );
+    assert.deepEqual(requests, [
+      {
+        channelSlugs: CURATED_CHANNELS.map(({ slug }) => slug),
+        orderBy: 'weekly-engagement-desc',
+        limit: 5,
+        excludeBlockedUsers: true,
+      },
+    ]);
+    assert.strictEqual(result.issues, response);
+    assert.strictEqual(result.issuesFilters, requests[0]);
     assert.equal(result.issuesError, false);
-    assert.deepEqual(result.discoveryErrors, []);
   });
 
   it('applies the browse category while skipping undiscoverable channels', async () => {
@@ -89,28 +73,19 @@ describe('Explore data aggregation', () => {
       loadChannels: async () => channels.filter(({ slug }) => slug !== 'onchain-lounge'),
       loadPage: async ({ filters }) => {
         requests.push(filters);
-        return page(filters.channelSlug ?? 'issues');
+        return page('issues');
       },
       reportError: () => assert.fail('No errors expected'),
     });
     assert(result.mode === 'browse');
-    assert.equal(requests.length, 2);
-    assert.deepEqual(requests.find(({ limit }) => limit === 3)?.channelSlugs, [
-      'crypto-research',
-    ]);
-    assert.equal(result.discoveries.length, 1);
+    assert.equal(requests.length, 1);
     assert.deepEqual(result.issuesFilters, {
       channelSlugs: ['crypto-research'],
       orderBy: 'weekly-engagement-desc',
-      limit: 3,
+      limit: 5,
       excludeBlockedUsers: true,
     });
-    for (const filter of requests) {
-      assert.equal('keyword' in filter, false);
-      assert.equal(filter.orderBy, 'weekly-engagement-desc');
-      assert.equal(filter.excludeBlockedUsers, true);
-      assert.equal('recentDays' in filter, false);
-    }
+    assert.equal('recentDays' in requests[0], false);
   });
 
   it('never turns an empty accessible category into a global posts query', async () => {
@@ -123,18 +98,14 @@ describe('Explore data aggregation', () => {
     assert.deepEqual(result.issues?.items, []);
     assert.equal(result.issuesFilters, null);
     assert.equal(result.issuesError, false);
-    assert.deepEqual(result.discoveries, []);
-    assert.deepEqual(result.discoveryErrors, []);
   });
 
-  it('isolates a failed channel and issues query while preserving successful channel order', async () => {
+  it('reports an issues failure and preserves the filters for retry', async () => {
     const errors: string[] = [];
     const result = await loadExploreData(args(), {
       loadChannels: async () => channels,
-      loadPage: async ({ filters }) => {
-        if (filters.channelSlug === 'crypto-research' || filters.limit === 3)
-          throw new Error('Unavailable');
-        return page(filters.channelSlug!);
+      loadPage: async () => {
+        throw new Error('Unavailable');
       },
       reportError: (_error, operation) => {
         errors.push(operation);
@@ -143,18 +114,11 @@ describe('Explore data aggregation', () => {
     assert(result.mode === 'browse');
     assert.equal(result.issues, null);
     assert.equal(result.issuesError, true);
-    assert.deepEqual(result.discoveryErrors, ['crypto-research']);
     assert.deepEqual(
       result.issuesFilters?.channelSlugs,
       CURATED_CHANNELS.map(({ slug }) => slug),
     );
-    assert.deepEqual(
-      result.discoveries.map(({ channel }) => channel.slug),
-      CURATED_CHANNELS.filter(({ slug }) => slug !== 'crypto-research').map(
-        ({ slug }) => slug,
-      ),
-    );
-    assert.deepEqual(errors.sort(), ['discovery.crypto-research', 'issues']);
+    assert.deepEqual(errors, ['issues']);
   });
 
   it('reports a directory failure without exposing unrelated posts', async () => {
@@ -168,23 +132,24 @@ describe('Explore data aggregation', () => {
     assert(result.mode === 'browse');
     assert.equal(result.issuesError, true);
     assert.equal(result.issues, null);
-    assert.deepEqual(result.discoveries, []);
     assert.equal(result.issuesFilters, null);
-    assert.deepEqual(result.discoveryErrors, ['ai-frontier']);
   });
 
-  it('bounds a hanging discovery query without losing the other section', async () => {
+  it('bounds a hanging issues query and aborts the underlying request', async () => {
+    let pageSignal: AbortSignal | undefined;
     const result = await loadExploreData(args({ category: 'ai' }), {
       loadChannels: async () => channels,
-      loadPage: async ({ filters }) =>
-        filters.limit === 3 ? page('issues') : new Promise<HomePostsPage>(() => {}),
+      loadPage: async ({ signal }) => {
+        pageSignal = signal;
+        return new Promise<HomePostsPage>(() => {});
+      },
       reportError: () => undefined,
       timeoutMs: 10,
     });
     assert(result.mode === 'browse');
-    assert.equal(result.issuesError, false);
-    assert.equal(result.issues?.items[0]?.id, 'issues');
-    assert.deepEqual(result.discoveryErrors, ['ai-frontier']);
+    assert.equal(result.issuesError, true);
+    assert.equal(result.issues, null);
+    assert.equal(pageSignal?.aborted, true);
   });
 
   it('propagates request cancellation rather than displaying an empty/error result', async () => {
@@ -229,7 +194,7 @@ describe('Explore search feed', () => {
     assert.strictEqual(result.filters, requests[0]);
     assert.strictEqual(result.posts, response);
     assert.equal(result.postsError, false);
-    assert.equal('discoveries' in result, false);
+    assert.equal('issues' in result, false);
   });
 
   it('uses latest ordering and bounds the search keyword without restricting channels', async () => {

@@ -10,6 +10,7 @@ import {
 } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
+import { EXPLORE_ISSUES_LIMIT } from '~/lib/explore/explore-filters';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
@@ -113,7 +114,9 @@ export function ExploreIssues({
   }, [page.fetchedAt, dataUpdatedAt, refetch]);
 
   const scopeChanged = query.error instanceof ListScopeChangedError;
-  const items = scopeChanged ? [] : (query.data.pages[0]?.items.slice(0, 3) ?? []);
+  const items = scopeChanged
+    ? []
+    : (query.data.pages[0]?.items.slice(0, EXPLORE_ISSUES_LIMIT) ?? []);
 
   return (
     <>

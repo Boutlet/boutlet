@@ -12,6 +12,7 @@ import type { PostListFilters } from '~/lib/posts/post-list';
 import { EXPLORE_CATEGORIES, type ExploreCategory } from './explore.types';
 
 export const EXPLORE_QUERY_MAX_LENGTH = 120;
+export const EXPLORE_ISSUES_LIMIT = 5;
 
 export function getExploreParams(searchParams: URLSearchParams) {
   const categoryValue = searchParams.get('category');
@@ -42,20 +43,7 @@ export function exploreIssuesFilter(
   return {
     channelSlugs,
     orderBy: 'weekly-engagement-desc',
-    limit: 3,
-    excludeBlockedUsers: true,
-    ...(query ? { keyword: query } : {}),
-  };
-}
-
-export function exploreDiscoveryFilter(
-  channelSlug: CuratedChannelSlug,
-  query: string,
-): PostListFilters {
-  return {
-    channelSlug,
-    orderBy: 'weekly-engagement-desc',
-    limit: 1,
+    limit: EXPLORE_ISSUES_LIMIT,
     excludeBlockedUsers: true,
     ...(query ? { keyword: query } : {}),
   };

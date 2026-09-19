@@ -1,14 +1,8 @@
 import { createStreamedList } from '~/.server/lib/create-streamed-list';
 import type { ChannelData } from '~/common/types/data.types';
-import type { CuratedChannelSlug } from '~/lib/channels/curated-channels';
-import type {
-  ExploreCategory,
-  ExploreData,
-  ExploreDiscovery,
-} from '~/lib/explore/explore.types';
+import type { ExploreCategory, ExploreData } from '~/lib/explore/explore.types';
 import {
   EXPLORE_QUERY_MAX_LENGTH,
-  exploreDiscoveryFilter,
   exploreIssuesFilter,
   exploreSearchFilter,
   getExploreChannelSlugs,
@@ -57,7 +51,7 @@ function emptyPage(): HomePostsPage {
   };
 }
 
-/** Resolve each section independently, retaining the normal post resource bundle. */
+/** Load only the active browse or search feed, retaining the post resource bundle. */
 export async function loadExploreData(
   { scope, category, query: rawQuery, sort = 'recommended', signal }: ExploreLoadArgs,
   { loadChannels, loadPage, reportError, timeoutMs }: ExploreLoadDependencies,
@@ -101,17 +95,14 @@ export async function loadExploreData(
       issues: null,
       issuesFilters: null,
       issuesError: true,
-      discoveries: [],
-      discoveryErrors: selectedSlugs,
     };
   }
   // Only the public, active, non-link-only directory results may enter Explore.
   // Never send an empty channelSlugs filter: the posts service treats it as global.
-  const selectedChannels = selectedSlugs.flatMap((slug) => {
-    const channel = channels.find((item) => item.slug === slug);
-    return channel ? [{ channel, slug }] : [];
-  });
-  if (!selectedChannels.length) {
+  const accessibleSlugs = selectedSlugs.filter((slug) =>
+    channels.some((channel) => channel.slug === slug),
+  );
+  if (!accessibleSlugs.length) {
     return {
       mode: 'browse',
       scope,
@@ -120,58 +111,19 @@ export async function loadExploreData(
       issues: emptyPage(),
       issuesFilters: null,
       issuesError: false,
-      discoveries: [],
-      discoveryErrors: [],
     };
   }
 
-  const issuesFilters = exploreIssuesFilter(
-    selectedChannels.map(({ slug }) => slug),
-    query,
-  );
-  const issuesPromise = load('issues', (signal) =>
-    loadPage({ scope, filters: issuesFilters, signal }),
-  ).then(
-    (issues) => ({ issues, issuesError: false }),
-    () => {
-      signal.throwIfAborted();
-      return { issues: null, issuesError: true };
-    },
-  );
-  const discoveriesPromise = Promise.all(
-    selectedChannels.map(async ({ channel, slug }) => {
-      const filters = exploreDiscoveryFilter(slug, query);
-      try {
-        const page = await load(`discovery.${slug}`, (signal) =>
-          loadPage({ scope, filters, signal }),
-        );
-        return { discovery: { channel, filters, page }, error: null };
-      } catch {
-        signal.throwIfAborted();
-        return { discovery: null, error: slug };
-      }
-    }),
-  );
-  const [{ issues, issuesError }, discoveryResults] = await Promise.all([
-    issuesPromise,
-    discoveriesPromise,
-  ]);
-  signal.throwIfAborted();
-  const discoveries: ExploreDiscovery[] = [];
-  const discoveryErrors: CuratedChannelSlug[] = [];
-  for (const result of discoveryResults) {
-    if (result.discovery) discoveries.push(result.discovery);
-    if (result.error) discoveryErrors.push(result.error);
+  const issuesFilters = exploreIssuesFilter(accessibleSlugs, query);
+  const result = { mode: 'browse' as const, scope, category, query, issuesFilters };
+  try {
+    const issues = await load('issues', (signal) =>
+      loadPage({ scope, filters: issuesFilters, signal }),
+    );
+    signal.throwIfAborted();
+    return { ...result, issues, issuesError: false };
+  } catch {
+    signal.throwIfAborted();
+    return { ...result, issues: null, issuesError: true };
   }
-  return {
-    mode: 'browse',
-    scope,
-    category,
-    query,
-    issues,
-    issuesFilters,
-    issuesError,
-    discoveries,
-    discoveryErrors,
-  };
 }

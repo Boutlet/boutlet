@@ -1,4 +1,3 @@
-import type { ChannelData } from '~/common/types/data.types';
 import type {
   HomeFeedSort,
   HomePostsPage,
@@ -15,12 +14,6 @@ export const EXPLORE_CATEGORIES = [
 
 export type ExploreCategory = (typeof EXPLORE_CATEGORIES)[number]['value'];
 
-export type ExploreDiscovery = {
-  channel: ChannelData;
-  filters: PostListFilters;
-  page: HomePostsPage;
-};
-
 export type ExploreBrowseData = {
   mode: 'browse';
   scope: HomePostsScope;
@@ -29,8 +22,6 @@ export type ExploreBrowseData = {
   issues: HomePostsPage | null;
   issuesFilters: PostListFilters | null;
   issuesError: boolean;
-  discoveries: ExploreDiscovery[];
-  discoveryErrors: string[];
 };
 
 export type ExploreSearchData = {
