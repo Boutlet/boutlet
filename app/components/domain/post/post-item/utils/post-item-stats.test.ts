@@ -10,7 +10,7 @@ import { formatPostCount, getTopPostReactions } from './post-item-stats';
 const reactions = (...kinds: ReactionKind[]) => kinds.map((kind) => ({ kind }));
 
 describe('post footer statistics', () => {
-  it('aggregates kinds before selecting the two most frequent reactions', () => {
+  it('aggregates kinds before selecting the three most frequent reactions', () => {
     const source = reactions(
       'LOVE',
       'FIRE',
@@ -27,6 +27,7 @@ describe('post footer statistics', () => {
       [
         { kind: 'FIRE', count: 4 },
         { kind: 'LIKE', count: 2 },
+        { kind: 'LOVE', count: 2 },
       ],
     );
     assert.deepEqual(
@@ -49,7 +50,7 @@ describe('post footer statistics', () => {
     }
   });
 
-  it('uses compact summary counts for all 16 kinds and keeps stable top-two ties', () => {
+  it('uses compact summary counts for all 16 kinds and keeps stable top-three ties', () => {
     assert.deepEqual(
       getTopPostReactions({
         total: 17,
@@ -59,6 +60,7 @@ describe('post footer statistics', () => {
       [
         { kind: 'INSIGHTFUL', count: 8 },
         { kind: 'LIKE', count: 4 },
+        { kind: 'THINKING', count: 4 },
       ],
     );
   });

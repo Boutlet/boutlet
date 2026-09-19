@@ -1,27 +1,35 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
-import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
+import {
+  getPostArticlePreview,
+  getPostArticleThumbnail,
+} from '~/components/domain/post/post-item/utils/post-article-preview';
+import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
-import { getTimeAgo } from '~/lib/date';
-import { formatCount } from '~/lib/numbers/format-count';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
-import { postListOptions } from '~/lib/posts/home-posts-cache';
+import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import type { PostListFilters } from '~/lib/posts/post-list';
+import { ExploreIssueMeta } from '~/routes/pages/explore/components/explore-issue-meta';
 
 function ExploreIssue({
   post,
   index,
   language,
+  filesById,
+  refreshFiles,
 }: {
   post: SafePost;
   index: number;
   language: string;
+  filesById?: HomePostsPage['resources']['filesById'];
+  refreshFiles: () => Promise<void>;
 }) {
+  const thumbnail = getPostArticleThumbnail(post, filesById);
   const preview = getPostArticlePreview(post, language);
   return (
     <li>
@@ -35,32 +43,38 @@ function ExploreIssue({
         >
           {String(index + 1).padStart(2, '0')}
         </span>
-        <div className="min-w-0 flex-1 space-y-2.5">
-          <h3 className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere transition-colors group-hover:text-brand-text sm:text-lg">
-            {preview.title || preview.description || '이야기 읽기'}
-          </h3>
-          {preview.title && preview.description && (
-            <p className="line-clamp-2 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
-              {preview.description}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-relaxed text-muted-foreground">
-            {post.channel && <span className="text-brand-text">{post.channel.name}</span>}
-            <span>반응 {formatCount(post.reactionCount, language)}</span>
-            <span>열람 {formatCount(post.readCount, language)}</span>
-            <span>댓글 {formatCount(post.commentCount, language)}</span>
-            {post.publishedAt && (
-              <time dateTime={post.publishedAt} suppressHydrationWarning>
-                {getTimeAgo(post.publishedAt, language)}
-              </time>
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <h3 className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere transition-colors group-hover:text-brand-text sm:text-lg">
+                {preview.title || preview.description || '이야기 읽기'}
+              </h3>
+              {preview.title && preview.description && (
+                <p className="line-clamp-2 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
+                  {preview.description}
+                </p>
+              )}
+            </div>
+            {thumbnail && (
+              <LazyImage
+                src={thumbnail.url}
+                alt=""
+                width={112}
+                height={80}
+                className="h-14 w-20 shrink-0 rounded-lg bg-muted sm:h-20 sm:w-28"
+                imageClassName="object-cover"
+                placeholder={
+                  thumbnail.blurhash ? (
+                    <Blurhash hash={thumbnail.blurhash} width="100%" height="100%" />
+                  ) : undefined
+                }
+                errorFallback={<div className="h-full w-full bg-muted" />}
+                refreshUrl={refreshFiles}
+              />
             )}
           </div>
+          <ExploreIssueMeta post={post} language={language} />
         </div>
-        <ArrowUpRight
-          aria-hidden="true"
-          className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-text"
-          strokeWidth={1.75}
-        />
       </Link>
     </li>
   );
@@ -111,6 +125,8 @@ export function ExploreIssues({
               post={post}
               index={index}
               language={scope.language}
+              filesById={query.data.pages[0]?.resources.filesById}
+              refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
             />
           ))}
         </ol>

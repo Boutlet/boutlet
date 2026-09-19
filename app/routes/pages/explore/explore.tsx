@@ -33,7 +33,7 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
     'private, no-store',
 });
 
-const SUGGESTED_SEARCHES = ['AI', 'Web3', '프로젝트', '개발'];
+// const SUGGESTED_SEARCHES = ['AI', 'Web3', '프로젝트', '개발'];
 
 export default function ExplorePage({ loaderData }: Route.ComponentProps) {
   const { scope, query } = loaderData;
@@ -119,21 +119,20 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
               초기화
             </Button>
           </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-muted-foreground sm:text-sm">
-            <span>추천 검색</span>
-            {SUGGESTED_SEARCHES.map((keyword) => (
-              <button
-                key={keyword}
-                type="button"
-                onClick={() => searchFor(keyword)}
-                className="rounded-sm py-1 outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {keyword}
-              </button>
-            ))}
-          </div>
-        )}
+        ) : // <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-muted-foreground sm:text-sm">
+        //   <span>추천 검색</span>
+        //   {SUGGESTED_SEARCHES.map((keyword) => (
+        //     <button
+        //       key={keyword}
+        //       type="button"
+        //       onClick={() => searchFor(keyword)}
+        //       className="rounded-sm py-1 outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
+        //     >
+        //       {keyword}
+        //     </button>
+        //   ))}
+        // </div>
+        null}
       </div>
       {showSearch ? (
         <section
