@@ -5,8 +5,16 @@ const EXPLORE_USER_LIMIT = 8;
 const EXPLORE_USER_KEYWORD_LIMIT = 100;
 
 export function normalizeExploreUserKeyword(value: string): string {
-  const keyword = value.trim().replace(/^@+/, '').trim();
+  const keyword = value.normalize('NFC').trim().replace(/^@+/, '').trim();
   return Array.from(keyword).slice(0, EXPLORE_USER_KEYWORD_LIMIT).join('').trimEnd();
+}
+
+/** A complete Hangul syllable is sufficient; isolated jamo never count as letters. */
+export function canSearchExploreUsers(value: string): boolean {
+  const keyword = normalizeExploreUserKeyword(value);
+  if (/[가-힣]/u.test(keyword)) return true;
+  const letters = keyword.replace(/\p{Script=Hangul}/gu, '').match(/[\p{L}\p{N}]/gu);
+  return (letters?.length ?? 0) >= 2;
 }
 
 export class ExploreUserSearchError extends Error {
@@ -25,7 +33,7 @@ export async function searchExploreUsers(
 ): Promise<UserPreview[]> {
   signal?.throwIfAborted();
   const normalizedKeyword = normalizeExploreUserKeyword(keyword);
-  if (!normalizedKeyword) return [];
+  if (!canSearchExploreUsers(normalizedKeyword)) return [];
 
   const response = await usersList(
     { keyword: normalizedKeyword, limit: EXPLORE_USER_LIMIT },

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 
-import { normalizeExploreUserKeyword, searchExploreUsers } from './explore-user-search';
+import {
+  canSearchExploreUsers,
+  normalizeExploreUserKeyword,
+  searchExploreUsers,
+} from './explore-user-search';
 import {
   scheduleExploreUserSearch,
   type UserSuggestions,
@@ -12,6 +16,7 @@ export function useExploreUserSuggestions(
   viewerId?: string | null,
 ): UserSuggestions {
   const keyword = normalizeExploreUserKeyword(value);
+  const searchable = canSearchExploreUsers(keyword);
   const key = JSON.stringify([viewerId ?? null, keyword]);
   const [result, setResult] = useState<UserSuggestions & { key: string }>({
     key: '',
@@ -19,12 +24,12 @@ export function useExploreUserSuggestions(
     users: [],
   });
   useEffect(() => {
-    if (!enabled || !keyword) return;
+    if (!enabled || !searchable) return;
     return scheduleExploreUserSearch(keyword, searchExploreUsers, (next) =>
       setResult({ ...next, key }),
     );
-  }, [enabled, keyword, key]);
-  if (!enabled || !keyword) return { status: 'idle', users: [] };
+  }, [enabled, searchable, keyword, key]);
+  if (!enabled || !searchable) return { status: 'idle', users: [] };
   // Hide old results immediately, before the new debounce effect runs.
   return result.key === key ? result : { status: 'loading', users: [] };
 }

@@ -24,7 +24,6 @@ export function ExploreSearchForm({
 }) {
   const [value, setValue] = useState(query);
   const [focused, setFocused] = useState(false);
-  const [composing, setComposing] = useState(false);
   const compositionRef = useRef(false);
   const panelPointerDown = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -36,7 +35,7 @@ export function ExploreSearchForm({
   const recent = useExploreRecentSearches(viewerId);
   const hasKeyword = !!value.trim();
   const open = focused && !loading && (hasKeyword || recent.queries.length > 0);
-  const suggestions = useExploreUserSuggestions(value, open && !composing, viewerId);
+  const suggestions = useExploreUserSuggestions(value, open, viewerId);
   useEffect(() => {
     if (!focused) return;
     const dismiss = (event: PointerEvent) => {
@@ -147,11 +146,9 @@ export function ExploreSearchForm({
           }}
           onCompositionStart={() => {
             compositionRef.current = true;
-            setComposing(true);
           }}
           onCompositionEnd={() => {
             compositionRef.current = false;
-            setComposing(false);
           }}
           onKeyDown={(event) => {
             if (
@@ -269,7 +266,7 @@ export function ExploreSearchForm({
                   </li>
                 ))}
               </ul>
-            ) : suggestions.status === 'loading' || composing ? (
+            ) : suggestions.status === 'loading' ? (
               <p
                 role="status"
                 className="flex items-center gap-2 px-3 py-5 text-sm text-muted-foreground"
@@ -283,7 +280,7 @@ export function ExploreSearchForm({
               </p>
             ) : suggestions.status === 'idle' ? (
               <p role="status" className="px-3 py-5 text-sm text-muted-foreground">
-                이름 또는 @핸들을 입력해주세요.
+                한글은 완성된 글자 1자, 영문은 2자 이상 입력해주세요.
               </p>
             ) : suggestions.users.length === 0 ? (
               <p role="status" className="px-3 py-5 text-sm text-muted-foreground">

@@ -5,6 +5,7 @@ import type { UserPreview } from '~/common/types/data.types';
 import { usersList } from '~/lib/api/users/users-list.api';
 
 import {
+  canSearchExploreUsers,
   ExploreUserSearchError,
   normalizeExploreUserKeyword,
   searchExploreUsers,
@@ -40,9 +41,24 @@ it('normalizes handles and display names to the Server keyword length limit', ()
   );
 });
 
-it('does not request the unfiltered user directory for an empty keyword', async (t) => {
+it('does not send a request below the minimum input threshold', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}));
-  for (const keyword of ['', '  ', '@', ' @@  ']) {
+  for (const keyword of [
+    '',
+    '  ',
+    '@',
+    ' @@  ',
+    'a',
+    '@a',
+    ' a ',
+    'a!',
+    'a ㄱ',
+    'ㄱ',
+    'ㄱㄴ',
+    'ㅏㅓ',
+    'ㄱㅏ',
+    '\u1100\u1102',
+  ]) {
     assert.deepEqual(await searchExploreUsers(keyword), []);
   }
   assert.equal(fetch.mock.callCount(), 0);
@@ -161,4 +177,46 @@ it('keeps the existing usersList result contract for callers that omit a signal'
   const failure = await usersList({ keyword: 'user' });
   assert.equal(failure.ok, false);
   assert.equal(failure.status, 500);
+});
+
+it('requires two non-Hangul letters or a single composed Hangul syllable', () => {
+  for (const keyword of [
+    'ab',
+    '@Ji',
+    '홍',
+    '@가',
+    '가ㄱ',
+    'a가',
+    '한 글',
+    '12',
+    'a1',
+    'éa',
+    '\u1100\u1161',
+  ]) {
+    assert.equal(canSearchExploreUsers(keyword), true, keyword);
+  }
+  for (const keyword of [
+    'a',
+    '@a',
+    'a!',
+    'a ㄱ',
+    'ㄱㄴ',
+    'ㅏㅓ',
+    'ㄱㅏ',
+    '\u1100\u1102',
+    'é',
+    'e\u0301',
+    '🌎🌍',
+  ]) {
+    assert.equal(canSearchExploreUsers(keyword), false, keyword);
+  }
+});
+
+it('searches a single complete Korean syllable and two-letter handles', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ items: [], cursor: null }),
+  );
+  for (const keyword of ['가', '@ji', '\u1100\u1161']) await searchExploreUsers(keyword);
+  assert.equal(fetch.mock.callCount(), 3);
+  assert.equal(normalizeExploreUserKeyword('\u1100\u1161'), '가');
 });
