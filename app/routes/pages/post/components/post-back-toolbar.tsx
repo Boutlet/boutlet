@@ -5,7 +5,7 @@ import { cn } from 'tailwind-variants';
 import { Button } from '~/components/ui/primitives/button';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 
-export function PostBackToolbar() {
+export function PostBackToolbar({ label = '뒤로가기' }: { label?: string }) {
   const navigate = useNavigate();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar();
@@ -36,7 +36,7 @@ export function PostBackToolbar() {
           onClick={() => void navigate(-1)}
         >
           <ArrowLeft aria-hidden="true" />
-          뒤로가기
+          {label}
         </Button>
       </div>
     </div>

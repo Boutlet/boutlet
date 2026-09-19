@@ -3,6 +3,7 @@ import { useLocation, useMatches } from 'react-router';
 import { DragScrollY } from '~/components/ui/patterns/drag-scroll-y';
 
 import { type SidePanelRouteHandle, useSidePanelContainer } from './side-panel-context';
+import { SidePanelFooter } from './side-panel-footer';
 import { SidePanelIssues } from './side-panel-issues';
 
 export default function SidePanel() {
@@ -19,13 +20,16 @@ export default function SidePanel() {
       <DragScrollY
         key={pathname}
         className="h-full rounded-none"
-        contentClassName="p-6"
+        contentClassName="flex min-h-full flex-col p-6"
         viewportLabel="사이드 패널 스크롤"
         viewportClassName="overscroll-y-auto data-has-overflow-y:overscroll-y-contain"
         scrollbar="hidden"
       >
-        {!pagePanel && <SidePanelIssues />}
-        <div ref={setContainer} hidden={!pagePanel} />
+        <div className="shrink-0">
+          {!pagePanel && <SidePanelIssues />}
+          <div ref={setContainer} hidden={!pagePanel} />
+        </div>
+        <SidePanelFooter />
       </DragScrollY>
     </aside>
   );
