@@ -81,7 +81,7 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
   }, [user, matchesViewer, revalidator]);
   return (
     <section
-      className="-mt-4 min-h-[calc(100dvh-1rem)] w-full t:-mt-6 t:min-h-[calc(100dvh-1.5rem)]"
+      className="-mx-4 -mt-4 min-h-[calc(100dvh-1rem)] w-[calc(100%+2rem)] t:mx-0 t:-mt-6 t:min-h-[calc(100dvh-1.5rem)] t:w-full"
       aria-label="포스트 작성"
     >
       <PageSeo
@@ -177,7 +177,7 @@ function ComposeSession({
 
 function EditorPlaceholder() {
   return (
-    <div role="status" className="space-y-8 py-6 text-sm text-muted-foreground">
+    <div role="status" className="space-y-8 px-5 py-6 text-sm text-muted-foreground t:px-0">
       <div className="h-10 rounded-xl bg-muted/60" />
       <div className="h-14 w-48 rounded-xl bg-muted/60" />
       <p>작성 화면을 준비하고 있어요…</p>
