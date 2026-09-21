@@ -270,7 +270,7 @@ function MarketAssetItem({
       className={cn(
         'grid min-w-0 items-center',
         grid
-          ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem_3.5rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
+          ? 'grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 rounded-xl border border-border-subtle bg-surface-raised px-4 py-3'
           : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-x-3 gap-y-2 px-1 py-3 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.9fr)_minmax(0,0.65fr)_2rem] @min-[760px]:gap-x-5',
       )}
     >
@@ -346,24 +346,22 @@ function MarketAssetItem({
       <div
         className={
           grid
-            ? 'col-span-2 flex h-full min-w-0 items-center pt-2'
+            ? 'col-span-2 min-w-0'
             : 'col-span-4 flex h-14 min-w-0 items-center pl-12 @min-[760px]:col-span-1 @min-[760px]:col-start-3 @min-[760px]:row-start-1 @min-[760px]:h-16 @min-[760px]:pl-0'
         }
       >
         {relatedStories.length > 0 ? (
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="space-y-1">
-              {relatedStories.map((story) => (
-                <Link
-                  key={story.id}
-                  to={`/posts/${story.id}`}
-                  title={story.text}
-                  className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs leading-4 outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="truncate">{story.text}</span>
-                </Link>
-              ))}
-            </div>
+          <div className="min-w-0 space-y-0.5">
+            {relatedStories.map((story) => (
+              <Link
+                key={story.id}
+                to={`/posts/${story.id}`}
+                title={story.text}
+                className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs leading-4 outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="truncate">{story.text}</span>
+              </Link>
+            ))}
           </div>
         ) : (
           <Link
@@ -377,7 +375,7 @@ function MarketAssetItem({
       <div
         className={
           grid
-            ? 'col-span-2 flex h-full min-w-0 items-center justify-between gap-2 pt-1'
+            ? 'col-span-2 flex min-w-0 items-center justify-between gap-2'
             : 'col-start-4 row-start-1 flex items-center justify-self-end @min-[760px]:col-start-5'
         }
       >
