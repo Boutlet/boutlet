@@ -6,7 +6,6 @@ export { CommentIcon } from './comment-icon';
 export { ComposeIcon } from './compose-icon';
 export { DeleteIcon } from './delete-icon';
 export { EditIcon } from './edit-icon';
-export { ExchangeLinkIcon } from './exchange-link-icon';
 export { ExploreIcon } from './explore-icon';
 export { FlagIcon } from './flag-icon';
 export { GlobeIcon } from './globe-icon';

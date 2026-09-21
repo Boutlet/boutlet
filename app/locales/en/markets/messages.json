@@ -75,8 +75,6 @@
   "gridView": "Grid view",
   "conversionUnavailable": "Exchange rate unavailable",
   "aggregateChange24h": "24-hour change in the market average price",
-  "externalMarket": "Open {{symbol}} on {{exchange}} (new tab)",
-  "externalMarketUnavailable": "No market link available for the selected exchange",
   "turnover": "Turnover",
   "volume": "Volume",
   "turnover24h": "24-hour turnover",

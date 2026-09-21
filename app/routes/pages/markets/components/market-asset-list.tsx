@@ -29,7 +29,6 @@ import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-ti
 import type { MarketLayout } from '~/stores/use-market-view';
 
 import { MarketAssetLogo, MarketError, MarketWatchButton } from './market-controls';
-import { MarketExchangeLink } from './market-exchange-link';
 
 export function MarketAssetList({
   data,
@@ -141,7 +140,7 @@ export function MarketAssetList({
       {layout === 'list' && (
         <div
           aria-hidden="true"
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_4rem] gap-3 border-y border-border-subtle px-1 py-2.5 text-xs text-muted-foreground @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_4rem] @min-[760px]:gap-5"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-3 border-y border-border-subtle px-1 py-2.5 text-xs text-muted-foreground @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem] @min-[760px]:gap-5"
         >
           <span>{ui('markets.asset')}</span>
           <span>{ui('markets.priceChange')}</span>
@@ -272,7 +271,7 @@ function MarketAssetItem({
         'grid min-w-0 items-center',
         grid
           ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem_2.75rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
-          : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_4rem] gap-x-3 gap-y-2 px-1 py-3 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_4rem] @min-[760px]:gap-x-5',
+          : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-x-3 gap-y-2 px-1 py-3 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem] @min-[760px]:gap-x-5',
       )}
     >
       <Link
@@ -391,10 +390,7 @@ function MarketAssetItem({
             </span>
           </p>
         )}
-        <div className="flex shrink-0 items-center">
-          <MarketExchangeLink ticker={ticker} />
-          <MarketWatchButton symbol={asset.symbol} active={bookmarked} toggle={toggle} />
-        </div>
+        <MarketWatchButton symbol={asset.symbol} active={bookmarked} toggle={toggle} />
       </div>
     </li>
   );
