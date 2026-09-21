@@ -35,7 +35,7 @@ export function PostImageLightbox({
           className:
             'top-4 right-4 size-14 rounded-full text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-white [&_svg]:size-8',
         }}
-        className="m-0 h-dvh max-w-none items-center justify-center gap-0 rounded-none border-0 bg-transparent p-4 shadow-none data-ending-style:scale-100 data-starting-style:scale-100 t:p-6"
+        className="m-0 h-dvh max-w-none items-center justify-center gap-0 rounded-none border-0 bg-transparent p-0 px-0 shadow-none data-ending-style:scale-100 data-starting-style:scale-100 t:p-6"
         onClick={(event) => {
           event.stopPropagation();
           if (event.target === event.currentTarget) onOpenChange(false);
@@ -47,8 +47,8 @@ export function PostImageLightbox({
           lazy={false}
           draggable={false}
           onStatusChange={setStatus}
-          className="max-w-full shrink-0"
-          imageClassName="h-auto max-h-[calc(100dvh-8rem)] w-auto max-w-full object-contain"
+          className="w-full max-w-none shrink-0 t:max-w-full"
+          imageClassName="h-auto max-h-[calc(100dvh-8rem)] w-full max-w-none object-contain t:w-auto t:max-w-full"
           errorFallback={false}
         />
         {status === 'error' && (
