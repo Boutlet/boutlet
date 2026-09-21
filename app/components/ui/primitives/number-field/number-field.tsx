@@ -5,6 +5,7 @@ import type { VariantProps } from 'tailwind-variants';
 
 import { inputVariants } from '~/components/ui/primitives/input';
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 
 import { numberFieldVariants } from './number-field.variants';
 
@@ -13,8 +14,10 @@ const styles = numberFieldVariants();
 export type NumberFieldProps = React.ComponentProps<typeof BaseNumberField.Root>;
 
 export function NumberField({ className, ...props }: NumberFieldProps) {
+  const language = useUiLanguage();
   return (
     <BaseNumberField.Root
+      locale={language}
       {...props}
       data-slot="number-field"
       className={mergeStateClassName<BaseNumberField.Root.State>(
@@ -69,8 +72,10 @@ export function NumberFieldDecrement({
   className,
   ...props
 }: NumberFieldDecrementProps) {
+  const ui = useUiTranslation();
   return (
     <BaseNumberField.Decrement
+      aria-label={ui('shared.decreaseValue')}
       {...props}
       data-slot="number-field-decrement"
       className={mergeStateClassName<BaseNumberField.Decrement.State>(
@@ -92,8 +97,10 @@ export function NumberFieldIncrement({
   className,
   ...props
 }: NumberFieldIncrementProps) {
+  const ui = useUiTranslation();
   return (
     <BaseNumberField.Increment
+      aria-label={ui('shared.increaseValue')}
       {...props}
       data-slot="number-field-increment"
       className={mergeStateClassName<BaseNumberField.Increment.State>(

@@ -5,6 +5,7 @@ import type { VariantProps } from 'tailwind-variants';
 
 import { inputVariants } from '~/components/ui/primitives/input';
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
+import { useUiTranslation } from '~/lib/i18n';
 
 import {
   autocompleteSeparatorVariants,
@@ -114,8 +115,10 @@ export function AutocompleteClear({
   className,
   ...props
 }: AutocompleteClearProps) {
+  const ui = useUiTranslation();
   return (
     <BaseAutocomplete.Clear
+      aria-label={ui('shared.clearInput')}
       {...props}
       data-slot="autocomplete-clear"
       className={mergeStateClassName<BaseAutocomplete.Clear.State>(

@@ -5,6 +5,7 @@ import type { VariantProps } from 'tailwind-variants';
 
 import { inputVariants } from '~/components/ui/primitives/input';
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
+import { useUiTranslation } from '~/lib/i18n';
 
 import {
   comboboxChipsVariants,
@@ -133,8 +134,10 @@ export function ComboboxIcon({ children, className, ...props }: ComboboxIconProp
 export type ComboboxClearProps = BaseCombobox.Clear.Props;
 
 export function ComboboxClear({ children, className, ...props }: ComboboxClearProps) {
+  const ui = useUiTranslation();
   return (
     <BaseCombobox.Clear
+      aria-label={ui('shared.clearInput')}
       {...props}
       data-slot="combobox-clear"
       className={mergeStateClassName<BaseCombobox.Clear.State>(styles.clear(), className)}
@@ -179,8 +182,10 @@ export function ComboboxChipRemove({
   className,
   ...props
 }: ComboboxChipRemoveProps) {
+  const ui = useUiTranslation();
   return (
     <BaseCombobox.ChipRemove
+      aria-label={ui('shared.removeSelection')}
       {...props}
       data-slot="combobox-chip-remove"
       className={mergeStateClassName<BaseCombobox.ChipRemove.State>(
