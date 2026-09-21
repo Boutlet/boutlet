@@ -19,6 +19,7 @@ import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import { Theme, useTheme } from '~/hooks/use-theme';
 
+import { useSideMenuUi } from '../side-menu-ui-context';
 import SideMenuItem from './side-menu-item';
 
 const themeOptions = [
@@ -58,12 +59,14 @@ function SettingSubmenu<Value extends string>({
   onValueChange,
   isLoading = false,
 }: SettingSubmenuProps<Value>) {
+  const { variant } = useSideMenuUi();
   const selectedOption = options.find((option) => option.value === value);
   const SelectedIcon = selectedOption?.icon;
+  const isDrawer = variant === 'drawer';
 
   return (
     <MenuSubmenu>
-      <MenuSubmenuTrigger openOnHover>
+      <MenuSubmenuTrigger openOnHover={!isDrawer}>
         <span className="flex-1">{label}</span>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {SelectedIcon && <SelectedIcon className="size-3.5!" />}
@@ -71,7 +74,12 @@ function SettingSubmenu<Value extends string>({
         </span>
       </MenuSubmenuTrigger>
       <MenuPortal>
-        <MenuPositioner sideOffset={6} alignOffset={-6}>
+        <MenuPositioner
+          side={isDrawer ? 'left' : undefined}
+          sideOffset={6}
+          alignOffset={-6}
+          className={isDrawer ? 'z-80!' : undefined}
+        >
           <MenuPopup>
             <MenuRadioGroup<Value>
               aria-label={label}
@@ -104,6 +112,8 @@ export default function SideMenuSettings() {
   const [theme, setTheme] = useTheme();
   const [language, setLanguage, isLanguageLoading] = useLanguage();
   const [currency, setCurrency, isCurrencyLoading] = useCurrency();
+  const { variant } = useSideMenuUi();
+  const isDrawer = variant === 'drawer';
 
   return (
     <Menu highlightItemOnHover={false}>
@@ -111,10 +121,15 @@ export default function SideMenuSettings() {
         appearance="unstyled"
         render={<SideMenuItem icon={SettingsIcon} label="설정" />}
         className="data-popup-open:bg-muted/60 data-popup-open:text-foreground"
-        openOnHover
+        openOnHover={!isDrawer}
       />
       <MenuPortal>
-        <MenuPositioner side="top" align="start" sideOffset={8}>
+        <MenuPositioner
+          side="top"
+          align="start"
+          sideOffset={8}
+          className={isDrawer ? 'z-80!' : undefined}
+        >
           <MenuPopup className="w-64">
             <MenuGroup aria-label="사이트 설정">
               <SettingSubmenu<Theme>

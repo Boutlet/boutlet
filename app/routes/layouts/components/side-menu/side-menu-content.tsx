@@ -1,0 +1,83 @@
+import { useLocation, useNavigate } from 'react-router';
+import { cn } from 'tailwind-variants';
+
+import { ComposeIcon, NotificationIcon, UserIcon } from '~/components/icons';
+import Logo from '~/components/svg/logo.svg?react';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { userProfilePath } from '~/lib/users/user-profile.types';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
+
+import SideMenuItem from './components/side-menu-item';
+import SideMenuNavigation from './components/side-menu-navigation';
+import SideMenuProfile from './components/side-menu-profile';
+import SideMenuSettings from './components/side-menu-settings';
+import { SideMenuUiContext, type SideMenuVariant } from './side-menu-ui-context';
+
+type SideMenuContentProps = {
+  variant?: SideMenuVariant;
+  onDismiss?: () => void;
+  className?: string;
+};
+
+export default function SideMenuContent({
+  variant = 'sidebar',
+  onDismiss,
+  className,
+}: SideMenuContentProps) {
+  const user = useRootLoaderData()?.user;
+  const navigate = useNavigate();
+  const location = useLocation();
+  const profilePath = user?.handle ? userProfilePath(user.handle) : null;
+
+  return (
+    <SideMenuUiContext.Provider value={{ variant, onDismiss }}>
+      <div className={cn('flex min-h-0 flex-1 flex-col gap-6', className)}>
+        <a
+          href="/"
+          aria-label="Boutlet 홈으로 이동"
+          className="inline-flex w-fit shrink-0 items-center rounded-lg px-3 py-2 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
+          <Logo aria-hidden="true" focusable="false" className="h-5.5 w-auto" />
+        </a>
+
+        <SideMenuNavigation />
+
+        <div className="mt-auto flex shrink-0 flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <SideMenuItem
+              icon={ComposeIcon}
+              label="글쓰기"
+              isActive={location.pathname === '/compose'}
+              onClick={() => {
+                void navigate('/compose');
+              }}
+            />
+            <SideMenuItem
+              icon={UserIcon}
+              label="마이페이지"
+              isActive={!!profilePath && location.pathname === profilePath}
+              onClick={() => {
+                if (profilePath) void navigate(profilePath);
+                else openLoginDialog();
+              }}
+            />
+            <SideMenuItem
+              icon={NotificationIcon}
+              label="알림"
+              isActive={location.pathname === '/notifications'}
+              onClick={() => {
+                if (!user) {
+                  openLoginDialog();
+                  return;
+                }
+                void navigate('/notifications');
+              }}
+            />
+            <SideMenuSettings />
+          </div>
+          <SideMenuProfile />
+        </div>
+      </div>
+    </SideMenuUiContext.Provider>
+  );
+}

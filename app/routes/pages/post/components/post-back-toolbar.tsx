@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 
 export function PostBackToolbar({ label = '뒤로가기' }: { label?: string }) {
   const navigate = useNavigate();
+  const isDesktop = useDesktopQuery();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
-    useScrollRevealToolbar();
+    useScrollRevealToolbar({ enabled: isDesktop });
 
   return (
     <div ref={anchorRef} style={anchorStyle} className="mb-5 shrink-0">

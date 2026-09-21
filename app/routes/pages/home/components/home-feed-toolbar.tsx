@@ -5,6 +5,7 @@ import {
   PostFeedLayoutToggle,
 } from '~/components/domain/post/post-feed-layout-toggle';
 import { Button } from '~/components/ui/primitives/button';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 
 export type HomeFeedLayout = PostFeedLayout;
@@ -22,8 +23,9 @@ export function HomeFeedToolbar({
   sort = 'recommended',
   onSortChange,
 }: HomeFeedToolbarProps) {
+  const isDesktop = useDesktopQuery();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
-    useScrollRevealToolbar();
+    useScrollRevealToolbar({ enabled: isDesktop });
   return (
     <div ref={anchorRef} style={anchorStyle}>
       <div

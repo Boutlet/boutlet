@@ -19,22 +19,26 @@ type ToolbarPosition = {
   insetRight: number;
 };
 
-export function useScrollRevealToolbar() {
+const INLINE_POSITION: ToolbarPosition = {
+  mode: 'inline',
+  animate: false,
+  height: 0,
+  top: 0,
+  left: 0,
+  width: 0,
+  insetLeft: 0,
+  insetRight: 0,
+};
+
+export function useScrollRevealToolbar(options?: { enabled?: boolean }) {
+  const enabled = options?.enabled ?? true;
   const root = useRootScrollStore((state) => state.rootEl);
   const anchorRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<ToolbarPosition>({
-    mode: 'inline',
-    animate: false,
-    height: 0,
-    top: 0,
-    left: 0,
-    width: 0,
-    insetLeft: 0,
-    insetRight: 0,
-  });
+  const [position, setPosition] = useState<ToolbarPosition>(INLINE_POSITION);
 
   useLayoutEffect(() => {
+    if (!enabled) return;
     const anchor = anchorRef.current;
     const toolbar = toolbarRef.current;
     const main = anchor?.closest('main');
@@ -115,25 +119,26 @@ export function useScrollRevealToolbar() {
       window.removeEventListener('resize', schedule);
       cancelAnimationFrame(frame);
     };
-  }, [root]);
+  }, [enabled, root]);
 
-  const floating = position.mode !== 'inline';
+  const resolved = enabled ? position : INLINE_POSITION;
+  const floating = resolved.mode !== 'inline';
   const style: CSSProperties | undefined = floating
     ? {
         position: 'fixed',
-        top: position.top,
-        left: position.left,
-        width: position.width,
-        paddingLeft: `calc(${position.insetLeft}px + var(--spacing) * 3)`,
-        paddingRight: `calc(${position.insetRight}px + var(--spacing) * 3)`,
+        top: resolved.top,
+        left: resolved.left,
+        width: resolved.width,
+        paddingLeft: `calc(${resolved.insetLeft}px + var(--spacing) * 3)`,
+        paddingRight: `calc(${resolved.insetRight}px + var(--spacing) * 3)`,
       }
     : undefined;
   return {
     anchorRef,
     toolbarRef,
-    mode: position.mode,
-    animate: position.animate,
-    anchorStyle: floating ? { height: position.height } : undefined,
+    mode: resolved.mode,
+    animate: resolved.animate,
+    anchorStyle: floating ? { height: resolved.height } : undefined,
     toolbarStyle: style,
   };
 }

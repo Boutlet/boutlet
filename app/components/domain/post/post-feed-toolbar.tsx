@@ -5,6 +5,7 @@ import {
   type PostFeedLayout,
   PostFeedLayoutToggle,
 } from '~/components/domain/post/post-feed-layout-toggle';
+import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 
 type PostFeedToolbarProps = {
@@ -14,8 +15,9 @@ type PostFeedToolbarProps = {
 };
 
 export function PostFeedToolbar({ label, layout, onLayoutChange }: PostFeedToolbarProps) {
+  const isDesktop = useDesktopQuery();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
-    useScrollRevealToolbar();
+    useScrollRevealToolbar({ enabled: isDesktop });
 
   return (
     <div ref={anchorRef} style={anchorStyle}>

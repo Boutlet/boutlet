@@ -14,13 +14,16 @@ import {
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
+import { useSideMenuUi } from '../side-menu-ui-context';
 import SideMenuProfileMenu from './side-menu-profile-menu';
 
 export default function SideMenuProfile() {
   const root = useRootLoaderData();
   const user = root?.user;
+  const { variant, onDismiss } = useSideMenuUi();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const profileButton = useRef<HTMLButtonElement>(null);
+  const isDrawer = variant === 'drawer';
 
   const displayName = user?.displayName || user?.handle || '사용자';
   const avatarCache = user?.currentAvatar?.renderCache;
@@ -72,11 +75,19 @@ export default function SideMenuProfile() {
           </MenuTrigger>
 
           <MenuPortal>
-            <MenuPositioner side="top" align="start" sideOffset={8}>
+            <MenuPositioner
+              side="top"
+              align="start"
+              sideOffset={8}
+              className={isDrawer ? 'z-80!' : undefined}
+            >
               <MenuPopup className="w-64">
                 <SideMenuProfileMenu
                   language={root?.lang ?? 'ko'}
-                  onLogout={() => setLogoutOpen(true)}
+                  onLogout={() => {
+                    onDismiss?.();
+                    setLogoutOpen(true);
+                  }}
                 />
               </MenuPopup>
             </MenuPositioner>
