@@ -16,9 +16,12 @@ import { usePostCommentsContent } from '~/components/domain/post/comments/post-c
 import { PostCommentsSection } from '~/components/domain/post/comments/post-comments-section';
 import { StreamedPostComments } from '~/components/domain/post/comments/streamed-post-comments';
 import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
+import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
+import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { uiText, useUiTranslation } from '~/lib/i18n';
 import {
   getListSession,
   isListGenerationCurrent,
@@ -77,11 +80,14 @@ export async function clientLoader({
   void result.comments.catch(() => undefined);
   request.signal.throwIfAborted();
   if (!isListGenerationCurrent(client, generation))
-    throw new Response('계정 정보가 변경되었습니다.', { status: 409 });
+    throw new Response(uiText('posts.yourAccountDetailsHaveChanged_d2fb5'), {
+      status: 409,
+    });
   setListSession(client, result.scope);
   return { ...result, generation: getListSession(client).generation };
 }
 export default function PostPage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const root = useRootLoaderData();
   const revalidator = useRevalidator();
   const client = useQueryClient();
@@ -96,8 +102,10 @@ export default function PostPage({ loaderData }: Route.ComponentProps) {
   if (!matches)
     return (
       <div role="status" className="py-10 text-center">
-        <p>계정 또는 설정 정보가 변경되었습니다.</p>
-        <Button onClick={() => void revalidator.revalidate()}>다시 불러오기</Button>
+        <p>{ui('posts.yourAccountOrSettingsHaveChanged_61b31')}</p>
+        <Button onClick={() => void revalidator.revalidate()}>
+          {ui('posts.reload_ad8db')}
+        </Button>
       </div>
     );
   return (
@@ -108,6 +116,7 @@ export default function PostPage({ loaderData }: Route.ComponentProps) {
   );
 }
 function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const root = useRootLoaderData();
   const { scope, postId } = data;
@@ -119,6 +128,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
   });
   const page = query.data.pages[0];
   const post = page.items[0];
+  const preview = post ? getPostArticlePreview(post, scope.language) : null;
   const navigationType = useNavigationType();
   const [composeRequest, setComposeRequest] = useState(0);
   const [scrollState, setScrollState] = useState<DetailScrollState>({
@@ -149,10 +159,12 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
     return (
       <div role="alert" className="py-10 text-center">
         <p>
-          {post ? query.error.message : '삭제되었거나 더 이상 볼 수 없는 포스트예요.'}
+          {post
+            ? query.error.message
+            : ui('posts.thisPostWasDeletedOrIsNoLongerAvailable_9d640')}
         </p>
         <Link to="/" className="text-primary">
-          홈으로 돌아가기
+          {ui('posts.backToHome_3614f')}
         </Link>
       </div>
     );
@@ -163,6 +175,24 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
       // Fill the viewport below main's responsive top padding, and grow for long posts.
       className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
     >
+      <PageSeo
+        title={
+          preview?.title ||
+          preview?.description.slice(0, 80) ||
+          ui('posts.postByAuthor', {
+            name: post.author?.displayName || ui('posts.user_5c50d'),
+          })
+        }
+        description={
+          preview?.description ||
+          preview?.title ||
+          ui('posts.postByAuthor', {
+            name: post.author?.displayName || ui('posts.user_5c50d'),
+          })
+        }
+        locale={scope.language}
+        type="article"
+      />
       <PostSidePanel
         post={post}
         scope={scope}
@@ -172,9 +202,9 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
       <PostBackToolbar className="hidden t:block" />
       {query.isRefetchError && (
         <div role="alert" className="mb-4 text-sm text-muted-foreground">
-          포스트를 갱신하지 못했습니다.{' '}
+          {ui('posts.weCouldnTRefreshThisPost_a9f99')}{' '}
           <Button size="sm" appearance="ghost" onClick={() => void query.refetch()}>
-            다시 시도
+            {ui('posts.tryAgain_0c767')}
           </Button>
         </div>
       )}
@@ -257,17 +287,18 @@ function PostDetailComments({
 }
 
 export function ErrorBoundary() {
+  const ui = useUiTranslation();
   const error = useRouteError();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
     <div role="alert" className="mx-auto space-y-4 py-16 text-center">
       <p>
         {missing
-          ? '포스트를 찾을 수 없거나 접근할 수 없습니다.'
-          : '포스트를 불러오지 못했습니다.'}
+          ? ui('posts.thisPostCouldnTBeFoundOrIsnTAvailable_fe321')
+          : ui('posts.weCouldnTLoadThisPost_600e2')}
       </p>
       <Link to="/" className="text-primary text-sm">
-        홈으로 돌아가기
+        {ui('posts.backToHome_3614f')}
       </Link>
     </div>
   );

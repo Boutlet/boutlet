@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
+import { useUiTranslation } from '~/lib/i18n';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import { CommentComposer, PostCommentsList, usePostCommentsUI } from './index';
@@ -7,6 +8,7 @@ import { PostCommentsComposerBar } from './post-comments-composer-bar';
 
 /** The same content, anchored inside the detail page's real #root scroller. */
 export function PostCommentsSection({ composeRequest = 0 }: { composeRequest?: number }) {
+  const text = useUiTranslation();
   const keyboardInset = useSyncExternalStore(subscribeViewport, viewportInset, () => 0);
   const root = useRootScrollStore((state) => state.rootEl);
   const section = useRef<HTMLElement>(null);
@@ -43,10 +45,10 @@ export function PostCommentsSection({ composeRequest = 0 }: { composeRequest?: n
       <section
         ref={section}
         id="post-comments"
-        aria-label="포스트 댓글"
+        aria-label={text('comments.postComments_4dcec')}
         className="mt-8 min-h-40 shrink-0 grow scroll-mt-5 px-1 pb-6"
       >
-        <h2 className="mb-6 text-lg font-semibold">댓글</h2>
+        <h2 className="mb-6 text-lg font-semibold">{text('comments.comment_6d4e9')}</h2>
         <PostCommentsList scrollElement={root} autoLoad={Boolean(root)} />
       </section>
       <PostCommentsComposerBar shown={shown} bottom={keyboardInset}>

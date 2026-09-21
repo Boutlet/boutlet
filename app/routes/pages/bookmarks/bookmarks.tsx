@@ -13,6 +13,7 @@ import { BookmarkIcon } from '~/components/icons';
 import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { BOOKMARK_POSTS_FILTER, postListKey } from '~/lib/posts/post-list';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
@@ -24,6 +25,7 @@ export const loader = (args: Route.LoaderArgs) => bookmarksLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
 
 export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const { scope, posts } = loaderData;
   const root = useRootLoaderData();
   const client = useQueryClient();
@@ -43,14 +45,17 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
   }, [matchesViewer, revalidator.state, reload]);
   const fallback = <PostFeedSkeleton layout={layout} />;
   return (
-    <section aria-label="북마크" className="mx-auto w-full space-y-6">
+    <section
+      aria-label={ui('shared.bookmarks_7a910')}
+      className="mx-auto w-full space-y-6"
+    >
       <PageSeo
-        title="북마크"
-        description="다시 보고 싶은 포스트는 북마크해두면 쉽게 찾을 수 있어요."
+        title={ui('shared.bookmarks_7a910')}
+        description={ui('shared.bookmarkPostsYouDLikeToComeBackToAnd_49888')}
         locale={scope.language}
         robots="noindex,nofollow"
       />
-      <h1 className="sr-only">북마크</h1>
+      <h1 className="sr-only">{ui('shared.bookmarks_7a910')}</h1>
       {matchesViewer && scope.viewerId && (
         <BookmarksToolbar
           key={JSON.stringify(scope)}
@@ -63,9 +68,9 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
         <div className="flex flex-col items-center gap-4 py-20 text-center">
           <BookmarkIcon className="size-9 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            북마크를 확인하려면 로그인해주세요.
+            {ui('shared.logInToSeeYourBookmarks_b5f58')}
           </p>
-          <Button onClick={() => openLoginDialog()}>로그인</Button>
+          <Button onClick={() => openLoginDialog()}>{ui('shared.logIn_e225a')}</Button>
         </div>
       ) : matchesViewer && scope.viewerId ? (
         <StreamedInfiniteListBoundary
@@ -87,12 +92,14 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
             filters={BOOKMARK_POSTS_FILTER}
             layout={layout}
             reload={reload}
-            label="북마크한 포스트 목록"
+            label={ui('shared.bookmarkedPosts_55955')}
             emptyMessage={
               <>
-                <span className="block">아직 북마크한 포스트가 없어요.</span>
+                <span className="block">
+                  {ui('shared.youHavenTBookmarkedAnyPostsYet_d8c11')}
+                </span>
                 <span className="mt-1 block">
-                  다시 보고 싶은 포스트는 북마크해두면 쉽게 찾을 수 있어요.
+                  {ui('shared.bookmarkPostsYouDLikeToComeBackToAnd_49888')}
                 </span>
               </>
             }

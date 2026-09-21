@@ -1,4 +1,5 @@
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 const imageExtensions: Record<string, string> = {
@@ -28,16 +29,13 @@ export function validatePostMediaFile(file: File): PostMediaKind {
     : Object.hasOwn(videoExtensions, file.type)
       ? 'video'
       : null;
-  if (!kind)
-    throw new Error(
-      'JPG, PNG, WebP, AVIF, GIF 이미지 또는 MP4, MOV, WebM 영상을 선택해주세요.',
-    );
-  if (!file.size) throw new Error('비어 있는 파일은 업로드할 수 없어요.');
+  if (!kind) throw new Error(uiText('editor.chooseAJpgPngWebpAvifOrGifImageOr_c80e0'));
+  if (!file.size) throw new Error(uiText('editor.emptyFilesCanTBeUploaded_698ef'));
   if (file.size > (kind === 'image' ? POST_IMAGE_MAX_BYTES : POST_VIDEO_MAX_BYTES))
     throw new Error(
       kind === 'image'
-        ? '이미지는 5MB 이하로 업로드해주세요.'
-        : '영상은 300MB 이하로 업로드해주세요.',
+        ? uiText('editor.imagesMustBe5MbOrSmaller_725ee')
+        : uiText('editor.videosMustBe300MbOrSmaller_54a4e'),
     );
   return kind;
 }
@@ -67,12 +65,14 @@ async function request(
   });
   signal.throwIfAborted();
   if (!response.ok) {
-    if (response.status === 401) throw new Error('로그인 후 다시 업로드해주세요.');
-    if (response.status === 403) throw new Error('파일을 업로드할 권한이 없어요.');
+    if (response.status === 401)
+      throw new Error(uiText('editor.pleaseLogInBeforeUploadingAgain_a2299'));
+    if (response.status === 403)
+      throw new Error(uiText('editor.youDonTHavePermissionToUploadFiles_205ed'));
     throw new Error(
       step === 'presign'
-        ? '파일 업로드를 준비하지 못했어요. 다시 시도해주세요.'
-        : '업로드를 완료하지 못했어요. 다시 시도해주세요.',
+        ? uiText('editor.weCouldnTPrepareTheUploadPleaseTryAgain_1e6a8')
+        : uiText('editor.weCouldnTFinishTheUploadPleaseTryAgain_524a1'),
     );
   }
   return response.data;
@@ -95,23 +95,27 @@ async function validateVideoDuration(file: File, signal: AbortSignal): Promise<v
       cleanup();
       reject(error);
     };
-    const aborted = () => fail(new DOMException('업로드를 취소했어요.', 'AbortError'));
+    const aborted = () =>
+      fail(new DOMException(uiText('editor.uploadCancelled_032c6'), 'AbortError'));
     const timer = setTimeout(
-      () => fail(new Error('영상 정보를 읽지 못했어요. 다른 파일로 다시 시도해주세요.')),
+      () =>
+        fail(
+          new Error(uiText('editor.weCouldnTReadTheVideoDetailsPleaseTryAnother_82390')),
+        ),
       15_000,
     );
     signal.addEventListener('abort', aborted, { once: true });
     video.preload = 'metadata';
     video.onloadedmetadata = () => {
       if (!Number.isFinite(video.duration) || video.duration <= 0)
-        return fail(new Error('올바른 영상 파일을 선택해주세요.'));
+        return fail(new Error(uiText('editor.pleaseChooseAValidVideoFile_c4a21')));
       if (video.duration > 600)
-        return fail(new Error('영상은 10분 이하로 업로드해주세요.'));
+        return fail(new Error(uiText('editor.videosMustBe10MinutesOrShorter_46e33')));
       cleanup();
       resolve();
     };
     video.onerror = () =>
-      fail(new Error('영상 정보를 읽지 못했어요. 지원하는 영상 형식인지 확인해주세요.'));
+      fail(new Error(uiText('editor.weCouldnTReadTheVideoDetailsPleaseCheckThe_2ff3f')));
     video.src = source;
   });
 }
@@ -163,7 +167,7 @@ export async function uploadPostMedia({
     !signed.key ||
     !validUrl(signed.uploadUrl)
   )
-    throw new Error('파일 업로드 주소를 확인하지 못했어요.');
+    throw new Error(uiText('editor.weCouldnTFindTheUploadUrl_b46d8'));
   const stored = await fetch(signed.uploadUrl, {
     method: 'PUT',
     credentials: 'omit',
@@ -173,7 +177,9 @@ export async function uploadPostMedia({
   });
   check();
   if (!stored.ok)
-    throw new Error('파일 전송에 실패했어요. 네트워크 연결을 확인해주세요.');
+    throw new Error(
+      uiText('editor.weCouldnTSendYourFilePleaseCheckYourConnection_1edb7'),
+    );
   const completed = await request(
     kind,
     'complete',
@@ -187,6 +193,6 @@ export async function uploadPostMedia({
     !validUrl(completed.url) ||
     completed.status !== 'processing'
   )
-    throw new Error('파일 업로드 결과를 확인하지 못했어요.');
+    throw new Error(uiText('editor.weCouldnTConfirmTheUploadResult_42c58'));
   return { fileId: signed.fileId, url: completed.url, status: 'processing' };
 }

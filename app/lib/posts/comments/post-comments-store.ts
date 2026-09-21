@@ -1,5 +1,7 @@
 import type { ReactionKind } from '@prisma/client';
 
+import { uiText } from '~/lib/i18n';
+
 import { CommentSessionChangedError, normalizeCommentInput } from './comments.api';
 import type {
   CommentAuthor,
@@ -77,7 +79,7 @@ const unique = (ids: string[]) => [...new Set(ids)];
 const message = (error: unknown) =>
   error instanceof Error
     ? error.message
-    : '댓글 요청을 처리하지 못했어요. 다시 시도해 주세요.';
+    : uiText('comments.weCouldnTCompleteYourCommentRequestPleaseTryAgain_2769a');
 const aborted = () => new DOMException('Comment session changed', 'AbortError');
 function react(
   item: CommentDTO,
@@ -297,7 +299,9 @@ export class PostCommentsStore {
       for (let index = 0; index < pageCount; index++) {
         if (cursor) {
           if (seenCursors.has(cursor))
-            throw new TypeError('댓글 페이지 커서가 반복됩니다.');
+            throw new TypeError(
+              uiText('comments.weReceivedTheSamePageOfCommentsAgain_3b720'),
+            );
           seenCursors.add(cursor);
         }
         const result = await this.dependencies.read(controller.signal, {
@@ -359,7 +363,7 @@ export class PostCommentsStore {
   };
   private loggedIn() {
     if (this.dependencies.viewerId && this.current()) return true;
-    this.mutationError = '로그인 후 이용해 주세요.';
+    this.mutationError = uiText('comments.pleaseLogInToContinue_9871f');
     this.publish();
     return false;
   }
@@ -425,7 +429,9 @@ export class PostCommentsStore {
       input.parentCommentId &&
       (!parent || parent.parentCommentId || parent.pending || parent.failed)
     ) {
-      this.mutationError = '답글을 작성할 원본 댓글을 찾을 수 없습니다.';
+      this.mutationError = uiText(
+        'comments.weCouldnTFindTheCommentYouReReplyingTo_128b1',
+      );
       this.publish();
       return null;
     }

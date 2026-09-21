@@ -2,6 +2,7 @@ import { type RefObject, useRef, useState } from 'react';
 
 import { LazyImage, type LazyImageStatus } from '~/components/ui/patterns/lazy-image';
 import { Dialog, DialogContent } from '~/components/ui/primitives/dialog';
+import { useUiTranslation } from '~/lib/i18n';
 
 type PostImageLightboxProps = {
   src: string;
@@ -18,20 +19,21 @@ export function PostImageLightbox({
   onOpenChange,
   returnFocus,
 }: PostImageLightboxProps) {
+  const ui = useUiTranslation();
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [status, setStatus] = useState<LazyImageStatus>('loading');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        aria-label="이미지 확대"
+        aria-label={ui('posts.enlargeImage_77607')}
         initialFocus={closeButtonRef}
         finalFocus={returnFocus}
         backdropProps={{ className: 'bg-black/90 backdrop-blur-none dark:bg-black/90' }}
         viewportProps={{ className: 'p-0 t:p-0' }}
         closeButtonProps={{
           ref: closeButtonRef,
-          label: '이미지 닫기',
+          label: ui('posts.closeImage_b8403'),
           className:
             'top-4 right-4 size-14 rounded-full text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-white [&_svg]:size-8',
         }}
@@ -53,7 +55,7 @@ export function PostImageLightbox({
         />
         {status === 'error' && (
           <p role="status" className="text-sm text-white">
-            원본 이미지를 불러올 수 없습니다.
+            {ui('posts.weCouldnTLoadTheOriginalImage_a1bdd')}
           </p>
         )}
       </DialogContent>

@@ -1,6 +1,7 @@
 import { cn } from 'tailwind-variants';
 
 import type { TableBlock, TableCell } from '~/common/types/post-blocks-v1.types';
+import { useUiTranslation } from '~/lib/i18n';
 
 import type {
   PostDocumentI18nByBlockId,
@@ -102,6 +103,7 @@ export function PostTableBlock({
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
   i18nLocale?: PostI18nLocale | null;
 }) {
+  const ui = useUiTranslation();
   // 테이블의 열 개수 계산
   const columnCount =
     block.headers?.length ||
@@ -111,7 +113,11 @@ export function PostTableBlock({
 
   return (
     <figure className={cn('my-3', className)}>
-      <PostBlockScrollArea clip={clip} label="표" measurement={measurement}>
+      <PostBlockScrollArea
+        clip={clip}
+        label={ui('posts.table_c3190')}
+        measurement={measurement}
+      >
         <table
           className="min-w-full border-collapse border border-border text-sm @lg:min-w-120"
           style={{ width: 'max-content' }}

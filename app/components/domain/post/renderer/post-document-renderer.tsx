@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo } from 'react';
 
 import type { PostBlock } from '~/common/types/post-blocks-v1.types';
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { PostPaywallBoundary } from './components/post-paywall-boundary';
 import { usePostDocumentClamp } from './hooks/use-post-document-clamp';
@@ -30,6 +31,7 @@ export function PostDocumentRenderer({
   bodyRef,
   onContentStateChange,
 }: PostDocumentRendererProps) {
+  const ui = useUiTranslation();
   const contentId = useId();
   const units = useMemo(
     () => buildRenderUnits({ document, paywallsByKey: paywall?.byKey }),
@@ -157,7 +159,7 @@ export function PostDocumentRenderer({
             expand();
           }}
         >
-          펼치기
+          {ui('posts.readMore_5eec8')}
         </Button>
       )}
 

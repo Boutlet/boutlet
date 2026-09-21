@@ -11,6 +11,7 @@ import {
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
 import { EXPLORE_ISSUES_LIMIT } from '~/lib/explore/explore-filters';
+import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
@@ -30,6 +31,7 @@ function ExploreIssue({
   filesById?: HomePostsPage['resources']['filesById'];
   refreshFiles: () => Promise<void>;
 }) {
+  const ui = useUiTranslation();
   const thumbnail = getPostArticleThumbnail(post, filesById);
   const preview = getPostArticlePreview(post, language);
   return (
@@ -48,7 +50,7 @@ function ExploreIssue({
           <div className="flex items-start gap-3 sm:gap-4">
             <div className="min-w-0 flex-1 space-y-2.5">
               <h3 className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere transition-colors group-hover:text-brand-text sm:text-lg">
-                {preview.title || preview.description || '이야기 읽기'}
+                {preview.title || preview.description || ui('explore.readTheStory_1843e')}
               </h3>
               {preview.title && preview.description && (
                 <p className="line-clamp-2 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
@@ -97,6 +99,7 @@ export function ExploreIssues({
   reload,
   emptyMessage,
 }: ExploreIssuesProps) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const query = useInfiniteQuery({
     ...postListOptions(client, scope, filters),
@@ -143,7 +146,7 @@ export function ExploreIssues({
           role="alert"
           className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"
         >
-          <p>이야기를 불러오지 못했어요. 다시 시도해 주세요.</p>
+          <p>{ui('explore.weCouldnTLoadTheseStoriesPleaseTryAgain_7f4b7')}</p>
           <Button
             appearance="outline"
             tone="neutral"
@@ -151,7 +154,7 @@ export function ExploreIssues({
             onClick={scopeChanged ? reload : () => void refetch()}
             loading={query.isFetching}
           >
-            다시 시도
+            {ui('explore.tryAgain_0c767')}
           </Button>
         </div>
       )}

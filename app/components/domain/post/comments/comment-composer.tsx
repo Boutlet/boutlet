@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { CommentAvatar } from './comment-avatar';
 import { CommentMentionsInput } from './comment-mentions-input';
@@ -26,6 +27,7 @@ export function CommentComposer({
   /** Disable automatic focus while an animated container is offscreen. */
   focusEnabled?: boolean;
 }) {
+  const ui = useUiTranslation();
   const {
     viewer,
     draft,
@@ -101,15 +103,21 @@ export function CommentComposer({
         <div className="mb-2 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
           <p className="truncate text-xs text-muted-foreground">
             {mode.type === 'edit'
-              ? '댓글 수정 중'
-              : `${target?.author?.displayName ?? '사용자'}님에게 답글 작성 중`}
+              ? ui('editor.editingComment_9c661')
+              : ui('editor.replyingToValue_a3330', {
+                  p0: target?.author?.displayName ?? ui('comments.user'),
+                })}
           </p>
           <Button
             appearance="ghost"
             tone="neutral"
             size="xs"
             iconOnly
-            aria-label={mode.type === 'edit' ? '수정 취소' : '답글 취소'}
+            aria-label={
+              mode.type === 'edit'
+                ? ui('editor.cancelEditing_b53a4')
+                : ui('editor.cancelReply_4131a')
+            }
             onClick={cancelMode}
           >
             <X />
@@ -137,7 +145,7 @@ export function CommentComposer({
             className="h-auto min-h-8 min-w-0 flex-1 justify-start px-0 text-left text-sm font-normal whitespace-normal"
             onClick={requireLogin}
           >
-            로그인하고 댓글을 남겨보세요.
+            {ui('editor.logInToJoinTheConversation_36376')}
           </Button>
         )}
         <div className="flex shrink-0 flex-col items-center gap-1">
@@ -148,7 +156,10 @@ export function CommentComposer({
                 : 'text-[10px] leading-3 text-muted-foreground tabular-nums',
               length > COMMENT_MAX_LENGTH && 'text-danger-text',
             )}
-            aria-label={`${length}자, 최대 ${COMMENT_MAX_LENGTH}자`}
+            aria-label={ui('editor.valueOfValueCharacters_d8742', {
+              p0: length,
+              p1: COMMENT_MAX_LENGTH,
+            })}
           >
             {length}/{COMMENT_MAX_LENGTH}
           </span>
@@ -158,7 +169,11 @@ export function CommentComposer({
             iconOnly
             disabled={disabled}
             loading={submitting}
-            aria-label={mode.type === 'edit' ? '댓글 수정 저장' : '댓글 보내기'}
+            aria-label={
+              mode.type === 'edit'
+                ? ui('editor.saveComment_41278')
+                : ui('editor.sendComment_960de')
+            }
           >
             <ArrowUp />
           </Button>
@@ -166,7 +181,7 @@ export function CommentComposer({
       </div>
       {length > COMMENT_MAX_LENGTH && (
         <p role="status" className="mt-2 text-xs text-danger-text">
-          댓글은 멘션을 포함해 400자까지 입력할 수 있어요.
+          {ui('editor.commentsCanBeUpTo400CharactersIncludingMentions_8805c')}
         </p>
       )}
       {notice && (

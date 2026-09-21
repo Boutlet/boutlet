@@ -5,11 +5,11 @@ import { Currency } from '~/common/config';
 import { Button } from '~/components/ui/primitives/button';
 // import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 import { useCurrency } from '~/hooks/use-currency';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type {
   LockedPaywall,
   PostPaywallPreviewItem,
 } from '~/lib/api/posts/types/post.types';
+import { useUiTranslation } from '~/lib/i18n';
 import { clamp, isSafariBrowser, toComma } from '~/lib/utils';
 
 // * 결제 미리보기 카드
@@ -20,7 +20,7 @@ interface Props {
 }
 
 export default function PaywallPreview({ lockedPaywall, onPayClick, className }: Props) {
-  const { t } = useRootLoaderData();
+  const ui = useUiTranslation();
   const [currency] = useCurrency();
 
   const preview = lockedPaywall?.preview;
@@ -62,13 +62,13 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
   const isSafari = isSafariBrowser();
 
   return (
-    <div className={cn('relative h-60 bg-card select-none', className)}>
+    <div className={cn('bg-card relative h-60 select-none', className)}>
       {mainImage?.blurhash ? (
         <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
           <Blurhash hash={mainImage.blurhash} width="100%" height="100%" punch={1} />
         </div>
       ) : (
-        <div className="bg-foreground/30 dark:bg-accent" style={{ height: maxH }} />
+        <div className="dark:bg-accent bg-foreground/30" style={{ height: maxH }} />
       )}
 
       {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
@@ -99,13 +99,13 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
       {/* blur/gradient overlay */}
       <div className="pointer-events-none absolute inset-0 rounded-xl">
         {!isSafari && <div className="absolute inset-1 backdrop-blur-[2px]" />}
-        <div className="absolute inset-0 bg-linear-to-b from-transparent via-card/40 to-card/80" />
+        <div className="via-card/40 to-card/80 absolute inset-0 bg-linear-to-b from-transparent" />
       </div>
 
       <div className="absolute top-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3.5 text-xs text-foreground/60 @lg:px-4.5">
         <div className="z-1">
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
-            {lockedPaywall?.title || t.sideBar.feed.paywall.paywalledContent}
+            {lockedPaywall?.title || ui('wallet.legacyPaywalledContent')}
           </h2>
           <div className="mt-0.5 flex flex-col items-baseline gap-0.5">
             <div className="flex items-baseline gap-0.75">
@@ -143,13 +143,13 @@ export default function PaywallPreview({ lockedPaywall, onPayClick, className }:
               onPayClick();
             }}
           >
-            {t.sideBar.feed.paywall.payToUnlock}
+            {ui('wallet.legacyPayToUnlock')}
           </Button>
         </div>
       </div>
 
       {lockedPaywall?.description && (
-        <div className="absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg bg-card/60 p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
+        <div className="bg-card/60 absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
           <p className="line-clamp-2">{lockedPaywall.description}</p>
         </div>
       )}

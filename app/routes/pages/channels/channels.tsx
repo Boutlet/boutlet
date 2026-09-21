@@ -18,6 +18,7 @@ import {
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
+import { useUiTranslation } from '~/lib/i18n';
 
 import type { Route } from './+types/channels';
 import { ChannelDirectoryCard } from './components/channel-directory-card';
@@ -31,6 +32,7 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
 });
 
 export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const { scope, channels, highlights, highlightErrors } = loaderData;
   const root = useRootLoaderData();
   const revalidator = useRevalidator();
@@ -44,31 +46,35 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
   }, [matchesViewer, revalidator.state, reload]);
 
   return (
-    <section aria-label="채널" className="@container mx-auto min-w-0 space-y-8">
+    <section
+      aria-label={ui('channels.channels_0bbf7')}
+      className="@container mx-auto min-w-0 space-y-8"
+    >
       <PageSeo
-        title="채널"
-        description="관심 있는 주제를 함께 깊이 들여다보세요."
+        title={ui('channels.channels_0bbf7')}
+        description={ui('channels.takeACloserLookAtTheTopicsYouCareAbout_5b711')}
         locale={scope.language}
       />
       <header className="space-y-6 px-1">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">채널</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {ui('channels.channels_0bbf7')}
+          </h1>
           <Popover>
             <PopoverTrigger appearance="outline" tone="neutral" className="shrink-0">
               <Plus aria-hidden="true" strokeWidth={1.75} />
-              채널 개설
+              {ui('channels.startAChannel_2e9aa')}
             </PopoverTrigger>
             <PopoverContent align="end" side="bottom" className="w-88">
-              <PopoverCloseButton label="닫기" />
+              <PopoverCloseButton label={ui('channels.close_94b7d')} />
               <PopoverHeader>
-                <PopoverTitle>채널 개설 안내</PopoverTitle>
+                <PopoverTitle>{ui('channels.startingAChannel_3f13a')}</PopoverTitle>
                 <PopoverDescription>
-                  Season 0 기간에는 선정된 채널을 중심으로 운영하며, 새로운 채널은 이메일
-                  문의를 통해 개설할 수 있어요.
+                  {ui('channels.duringSeason0WeReFocusingOnACuratedSet_c7208')}
                 </PopoverDescription>
               </PopoverHeader>
               <PopoverBody className="space-y-3">
-                <p>원하는 채널의 주제와 운영 계획을 정리해 아래 이메일로 보내주세요.</p>
+                <p>{ui('channels.sendUsYourChannelSTopicAndHowYouPlan_5e105')}</p>
                 <a
                   href="mailto:support@boutlet.io"
                   className="inline-flex items-center gap-2 rounded-sm font-medium text-brand-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -81,7 +87,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
           </Popover>
         </div>
         <p className="text-base leading-relaxed text-muted-foreground">
-          관심 있는 주제의 커뮤니티를 찾아보세요.
+          {ui('channels.findACommunityThatSharesYourInterests_d74ef')}
         </p>
       </header>
       <div className="grid grid-cols-1 gap-5 @min-[640px]:grid-cols-2 @min-[1040px]:grid-cols-3">
@@ -99,7 +105,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
           : CURATED_CHANNELS.map(({ slug }) => (
               <Skeleton
                 key={slug}
-                aria-label="채널 불러오는 중"
+                aria-label={ui('channels.loadingChannels_626a5')}
                 className="h-136 w-full rounded-2xl"
               />
             ))}
@@ -109,7 +115,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
           role="alert"
           className="flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground"
         >
-          <p>일부 채널의 주요 게시물을 불러오지 못했어요.</p>
+          <p>{ui('channels.weCouldnTLoadTheFeaturedPostsForSomeChannels_a071e')}</p>
           <Button
             appearance="outline"
             tone="neutral"
@@ -117,7 +123,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
             onClick={reload}
             loading={revalidator.state !== 'idle'}
           >
-            다시 시도
+            {ui('channels.tryAgain_0c767')}
           </Button>
         </div>
       )}
@@ -126,13 +132,14 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary() {
+  const ui = useUiTranslation();
   const revalidator = useRevalidator();
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">채널</h1>
+      <h1 className="text-2xl font-semibold">{ui('channels.channels_0bbf7')}</h1>
       <div role="alert" className="flex flex-col items-center gap-4 py-20 text-center">
         <p className="text-sm text-muted-foreground">
-          채널을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+          {ui('channels.weCouldnTLoadChannelsPleaseTryAgainShortly_c71b2')}
         </p>
         <Button
           appearance="outline"
@@ -140,7 +147,7 @@ export function ErrorBoundary() {
           onClick={() => void revalidator.revalidate()}
           loading={revalidator.state !== 'idle'}
         >
-          다시 시도
+          {ui('channels.tryAgain_0c767')}
         </Button>
       </div>
     </section>

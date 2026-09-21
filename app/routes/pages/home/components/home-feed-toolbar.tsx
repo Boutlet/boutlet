@@ -7,6 +7,7 @@ import {
 import { Button } from '~/components/ui/primitives/button';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
+import { useUiTranslation } from '~/lib/i18n';
 
 export type HomeFeedLayout = PostFeedLayout;
 
@@ -23,6 +24,7 @@ export function HomeFeedToolbar({
   sort = 'recommended',
   onSortChange,
 }: HomeFeedToolbarProps) {
+  const ui = useUiTranslation();
   const isDesktop = useDesktopQuery();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar({ enabled: isDesktop });
@@ -43,7 +45,11 @@ export function HomeFeedToolbar({
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        <div role="group" aria-label="피드 정렬" className="flex items-center gap-2">
+        <div
+          role="group"
+          aria-label={ui('shared.sortFeed_01eac')}
+          className="flex items-center gap-2"
+        >
           <Button
             type="button"
             tone="neutral"
@@ -52,7 +58,7 @@ export function HomeFeedToolbar({
             onClick={() => onSortChange?.('recommended')}
             className="h-10 rounded-full px-5 shadow-none"
           >
-            추천
+            {ui('shared.recommended_4b0ea')}
           </Button>
           <Button
             type="button"
@@ -62,7 +68,7 @@ export function HomeFeedToolbar({
             onClick={() => onSortChange?.('latest')}
             className="h-10 rounded-full px-5"
           >
-            최신
+            {ui('shared.latest_d14e2')}
           </Button>
         </div>
         <PostFeedLayoutToggle

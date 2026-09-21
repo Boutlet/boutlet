@@ -1,4 +1,5 @@
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 
 export function matchesDeletionHandle(handle: string, confirmation: string) {
   return typeof handle === 'string' && handle.length > 0 && confirmation === handle;
@@ -11,7 +12,7 @@ export async function deleteAccount(
   signal: AbortSignal,
 ): Promise<void> {
   if (!matchesDeletionHandle(handle, confirmation))
-    throw new Error('현재 handle을 정확히 입력해주세요.');
+    throw new Error(uiText('profile.pleaseEnterYourCurrentHandleExactly_72677'));
   signal.throwIfAborted();
   const response = await safeFetch<unknown>('/api/users/me', {
     method: 'DELETE',
@@ -27,12 +28,12 @@ export async function deleteAccount(
   if (!response.ok) {
     throw new Error(
       response.status === 401
-        ? '로그인 정보를 확인할 수 없어요. 다시 로그인해주세요.'
+        ? uiText('profile.weCouldnTVerifyYourLoginPleaseLogInAgain_21f52')
         : response.status === 409
-          ? '계정 정보가 변경되어 탈퇴하지 못했어요. 다시 확인 후 시도해주세요.'
+          ? uiText('profile.yourAccountHasChangedSoWeCouldnTDeleteIt_8584c')
           : response.status === 403
-            ? '회원 탈퇴 요청을 확인할 수 없어요. 페이지를 새로고침한 뒤 다시 시도해주세요.'
-            : '회원 탈퇴 결과를 확인하지 못했어요. 잠시 후 다시 확인해주세요.',
+            ? uiText('profile.weCouldnTVerifyTheDeletionRequestRefreshThePage_ccef5')
+            : uiText('profile.weCouldnTConfirmYourAccountWasDeletedPleaseCheck_203a1'),
     );
   }
   const result = response.data;
@@ -42,5 +43,7 @@ export async function deleteAccount(
     !('deleted' in result) ||
     result.deleted !== true
   )
-    throw new Error('회원 탈퇴 결과를 확인하지 못했어요. 잠시 후 다시 확인해주세요.');
+    throw new Error(
+      uiText('profile.weCouldnTConfirmYourAccountWasDeletedPleaseCheck_203a1'),
+    );
 }

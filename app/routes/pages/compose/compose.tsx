@@ -25,6 +25,7 @@ import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { DraftBundleResult } from '~/lib/api/posts/types/post.types';
+import { uiText, useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
 import {
   composeChannelSearch,
@@ -46,7 +47,9 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
   const result = await serverLoader();
   request.signal.throwIfAborted();
   if (generation !== getListSession(client).generation)
-    throw new Response('로그인 정보가 변경되었습니다.', { status: 409 });
+    throw new Response(uiText('editor.yourLoginInformationHasChanged_708d2'), {
+      status: 409,
+    });
   return { ...result, generation };
 }
 
@@ -59,6 +62,7 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
 });
 
 export default function ComposePage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const root = useRootLoaderData();
   const queryClient = useQueryClient();
   const [initialGeneration] = useState(() => getListSession(queryClient).generation);
@@ -82,22 +86,24 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
   return (
     <section
       className="-mx-4 -mt-4 min-h-[calc(100dvh-1rem)] w-[calc(100%+2rem)] t:mx-0 t:-mt-6 t:min-h-[calc(100dvh-1.5rem)] t:w-full"
-      aria-label="포스트 작성"
+      aria-label={ui('editor.writeAPost_382e8')}
     >
       <PageSeo
-        title="포스트 작성"
-        description="생각과 이야기를 포스트로 남겨보세요."
+        title={ui('editor.writeAPost_382e8')}
+        description={ui('editor.shareYourThoughtsAndStoriesInAPost_f6d23')}
         locale={root?.lang ?? 'ko'}
         robots="noindex,nofollow"
       />
       {!user ? (
         <div className="flex flex-col items-center gap-5 py-24 text-center">
           <ComposeIcon className="size-10 text-muted-foreground" />
-          <h1 className="text-xl font-semibold">나누고 싶은 이야기가 있나요?</h1>
+          <h1 className="text-xl font-semibold">
+            {ui('editor.haveAStoryToShare_3ffeb')}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            로그인하고 포스트를 작성해보세요.
+            {ui('editor.logInToWriteAPost_8ca38')}
           </p>
-          <Button onClick={openLoginDialog}>로그인</Button>
+          <Button onClick={openLoginDialog}>{ui('editor.logIn_e225a')}</Button>
         </div>
       ) : !clientReady || !matchesViewer ? (
         <EditorPlaceholder />
@@ -176,16 +182,21 @@ function ComposeSession({
 }
 
 function EditorPlaceholder() {
+  const ui = useUiTranslation();
   return (
-    <div role="status" className="space-y-8 px-5 py-6 text-sm text-muted-foreground t:px-0">
+    <div
+      role="status"
+      className="space-y-8 px-5 py-6 text-sm text-muted-foreground t:px-0"
+    >
       <div className="h-10 rounded-xl bg-muted/60" />
       <div className="h-14 w-48 rounded-xl bg-muted/60" />
-      <p>작성 화면을 준비하고 있어요…</p>
+      <p>{ui('editor.gettingYourEditorReady_4b8ae')}</p>
     </div>
   );
 }
 
 export function ErrorBoundary() {
+  const ui = useUiTranslation();
   const error = useRouteError();
   const revalidator = useRevalidator();
   const channelError = isRouteErrorResponse(error) && [403, 404].includes(error.status);
@@ -194,24 +205,24 @@ export function ErrorBoundary() {
       <h1 className="text-xl font-semibold">
         {channelError
           ? error.status === 403
-            ? '이 채널에 글을 작성할 권한이 없어요.'
-            : '채널을 찾을 수 없어요.'
-          : '작성 화면을 불러오지 못했어요.'}
+            ? ui('editor.youDonTHavePermissionToPostInThisChannel_c5b77')
+            : ui('editor.weCouldnTFindThisChannel_927c6')
+          : ui('editor.weCouldnTLoadTheEditor_fdefe')}
       </h1>
       <p className="text-sm text-muted-foreground">
         {channelError
-          ? '채널 가입 상태와 작성 권한을 확인해주세요.'
-          : '초안은 그대로 보관되어 있어요. 잠시 후 다시 시도해주세요.'}
+          ? ui('editor.pleaseCheckYourChannelMembershipAndPostingPermissions_4577e')
+          : ui('editor.yourDraftIsSafePleaseTryAgainShortly_b6c82')}
       </p>
       <Button
         loading={revalidator.state !== 'idle'}
         onClick={() => void revalidator.revalidate()}
       >
-        다시 시도
+        {ui('editor.tryAgain_0c767')}
       </Button>
       <p>
         <Link to="/" className="text-sm text-brand-text">
-          홈으로 돌아가기
+          {ui('editor.backToHome_3614f')}
         </Link>
       </p>
     </div>

@@ -13,12 +13,14 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { useUiTranslation } from '~/lib/i18n';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
 import { DeleteAccountDialog } from './delete-account-dialog';
 
 /** Only mounted for the signed-in user's own profile. */
 export function UserProfileMoreMenu({ user }: { user: { id: string; handle: string } }) {
+  const ui = useUiTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,7 @@ export function UserProfileMoreMenu({ user }: { user: { id: string; handle: stri
       >
         <MenuTrigger
           ref={trigger}
-          aria-label="마이페이지 더 보기"
+          aria-label={ui('profile.moreProfileOptions_837aa')}
           appearance="unstyled"
           render={<Button appearance="outline" tone="neutral" size="md" iconOnly />}
         >
@@ -49,7 +51,7 @@ export function UserProfileMoreMenu({ user }: { user: { id: string; handle: stri
                 onClick={() => setMenuOpen(false)}
                 render={<Link to={`${userProfilePath(user.handle)}/block-users`} />}
               >
-                <UserBlockIcon /> 차단 사용자 관리
+                <UserBlockIcon /> {ui('profile.blockedUsers_ecf44')}
               </MenuLinkItem>
               <MenuSeparator />
               <MenuItem
@@ -60,7 +62,7 @@ export function UserProfileMoreMenu({ user }: { user: { id: string; handle: stri
                   setDeleteOpen(true);
                 }}
               >
-                <DeleteIcon /> 회원 탈퇴
+                <DeleteIcon /> {ui('profile.deleteAccount_3a0c2')}
               </MenuItem>
             </MenuPopup>
           </MenuPositioner>

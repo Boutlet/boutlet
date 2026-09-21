@@ -5,6 +5,7 @@ import type { VariantProps } from 'tailwind-variants';
 
 import { buttonVariants } from '~/components/ui/primitives/button';
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { dialogVariants } from './dialog.variants';
 
@@ -227,9 +228,10 @@ export type DialogCloseButtonProps = BaseDialog.Close.Props & {
 export function DialogCloseButton({
   children,
   className,
-  label = 'Close',
+  label,
   ...props
 }: DialogCloseButtonProps) {
+  const ui = useUiTranslation();
   return (
     <BaseDialog.Close
       {...props}
@@ -242,7 +244,7 @@ export function DialogCloseButton({
       {children === undefined ? (
         <>
           <XIcon aria-hidden="true" />
-          <span className="sr-only">{label}</span>
+          <span className="sr-only">{label ?? ui('shared.close')}</span>
         </>
       ) : (
         children

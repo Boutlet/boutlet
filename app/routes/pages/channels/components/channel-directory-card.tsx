@@ -9,6 +9,7 @@ import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import type { ChannelHighlightPost } from '~/lib/channels/channel-directory.types';
 import { getChannelCategoryLabels } from '~/lib/channels/channel-presentation';
 import type { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
+import { useUiTranslation } from '~/lib/i18n';
 import { formatCount } from '~/lib/numbers/format-count';
 
 import { ChannelCategoryIcon } from './channel-category-icon';
@@ -27,6 +28,7 @@ function ChannelBanner({
   config,
   channel,
 }: Pick<ChannelDirectoryCardProps, 'config' | 'channel'>) {
+  const ui = useUiTranslation();
   const cache = channel?.coverFile?.renderCache as FileRenderCache | null;
   const source = [
     cache?.imageVariants?.large,
@@ -72,7 +74,7 @@ function ChannelBanner({
       <span
         className={`absolute right-5 bottom-5 left-5 text-3xl leading-tight font-semibold tracking-tight wrap-anywhere ${source?.url ? 'text-white' : 'text-brand-text'}`}
       >
-        {config.category}
+        {ui(config.category)}
       </span>
     </div>
   );
@@ -85,16 +87,21 @@ export function ChannelDirectoryCard({
   highlightFailed,
   language,
 }: ChannelDirectoryCardProps) {
+  const ui = useUiTranslation();
   const href = `/channels/${config.slug}`;
   const preview = highlight ? getPostArticlePreview(highlight, language) : null;
-  const categories = getChannelCategoryLabels(channel?.categories ?? [], config.category);
+  const categories = getChannelCategoryLabels(
+    channel?.categories ?? [],
+    ui(config.category),
+    language,
+  );
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-2xl border border-border-subtle bg-surface-raised p-2">
       {channel ? (
         <Link
           to={href}
-          aria-label={`${channel.name} 채널 보기`}
+          aria-label={ui('channels.viewTheValueChannel_e6078', { p0: channel.name })}
           className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <ChannelBanner config={config} channel={channel} />
@@ -117,26 +124,28 @@ export function ChannelDirectoryCard({
                 {channel.name}
               </Link>
             ) : (
-              config.category
+              ui(config.category)
             )}
           </h2>
           <p className="line-clamp-3 min-h-17 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
             {channel
               ? channel.shortDescription ||
                 channel.description ||
-                '이 주제의 이야기를 함께 나눠보세요.'
-              : '채널을 준비하고 있어요.'}
+                ui('channels.shareYourStoriesOnThisTopic_dee29')
+              : ui('channels.thisChannelIsGettingReady_74c99')}
           </p>
           {channel && (
             <p className="text-xs leading-relaxed text-muted-foreground">
-              새 글 {formatCount(channel.recentPostCount, language)}개
+              {ui('channels.newPostCount', {
+                count: formatCount(channel.recentPostCount, language),
+              })}
             </p>
           )}
         </div>
 
         <div className="mt-6 flex flex-1 flex-col border-t border-border-subtle pt-4">
           <h3 className="text-xs font-medium text-muted-foreground">
-            이런 이야기를 나눠요
+            {ui('channels.whatWeReTalkingAbout_210b2')}
           </h3>
           {highlight && preview ? (
             <Link
@@ -144,16 +153,16 @@ export function ChannelDirectoryCard({
               className="mt-3 flex flex-1 flex-col rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-surface-raised"
             >
               <p className="line-clamp-2 text-base leading-snug font-medium wrap-anywhere hover:text-brand-text">
-                {preview.title || preview.description || '게시물 보기'}
+                {preview.title || preview.description || ui('channels.viewPost_b3072')}
               </p>
             </Link>
           ) : (
             <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
               {!channel
-                ? '채널이 열리면 이야기를 만나볼 수 있어요.'
+                ? ui('channels.discoverStoriesHereWhenTheChannelOpens_44088')
                 : highlightFailed
-                  ? '주요 게시물을 불러오지 못했어요.'
-                  : '아직 게시된 이야기가 없어요.'}
+                  ? ui('channels.weCouldnTLoadTheFeaturedPost_26b3b')
+                  : ui('channels.noStoriesHereYet_47c5d')}
             </p>
           )}
         </div>
@@ -161,15 +170,15 @@ export function ChannelDirectoryCard({
         {channel ? (
           <Link
             to={href}
-            aria-label={`${channel.name} 채널 보기`}
+            aria-label={ui('channels.viewTheValueChannel_e6078', { p0: channel.name })}
             className="mt-5 flex min-h-11 items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-text transition-colors outline-none hover:bg-brand-soft-hover focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
           >
-            채널 보기
+            {ui('channels.viewChannel_f36e1')}
             <ArrowUpRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
           </Link>
         ) : (
           <span className="mt-5 flex min-h-11 items-center rounded-xl bg-neutral-soft px-4 py-3 text-sm text-muted-foreground">
-            채널 준비 중
+            {ui('channels.channelComingSoon_89b7a')}
           </span>
         )}
       </div>

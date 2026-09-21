@@ -4,6 +4,7 @@ import * as React from 'react';
 import type { VariantProps } from 'tailwind-variants';
 
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { toastVariants } from './toast.variants';
 import {
@@ -95,8 +96,10 @@ export function ToastViewport({
   layout = 'stacked',
   ...props
 }: ToastViewportProps) {
+  const ui = useUiTranslation();
   return (
     <BaseToast.Viewport
+      aria-label={ui('shared.notifications')}
       {...props}
       data-slot="toast-viewport"
       data-layout={layout}
@@ -232,10 +235,11 @@ export type ToastCloseProps = BaseToast.Close.Props &
 export function ToastClose({
   children,
   className,
-  label = 'Dismiss notification',
+  label,
   size,
   ...props
 }: ToastCloseProps) {
+  const ui = useUiTranslation();
   return (
     <BaseToast.Close
       {...props}
@@ -248,7 +252,7 @@ export function ToastClose({
       {children === undefined ? (
         <>
           <XIcon aria-hidden="true" />
-          <span className="sr-only">{label}</span>
+          <span className="sr-only">{label ?? ui('shared.dismissNotification')}</span>
         </>
       ) : (
         children

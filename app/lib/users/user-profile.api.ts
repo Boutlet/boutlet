@@ -1,6 +1,7 @@
 import { CONTAINS_HANGUL_JAMO_REGEX, USER_NAME_REGEX } from '~/common/regex';
 import type { SafeAvatar, UserPreview } from '~/common/types/data.types';
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 export function profileValidation(displayName: string, bio: string) {
@@ -11,8 +12,9 @@ export function profileValidation(displayName: string, bio: string) {
     !USER_NAME_REGEX.test(name) ||
     CONTAINS_HANGUL_JAMO_REGEX.test(name)
   )
-    return '표시 이름은 문자로 시작하는 2~20자의 문자·숫자로 입력해주세요. 공백·특수문자·자음·모음 단독 사용은 불가능해요.';
-  if (bio.trim().length > 200) return '소개는 200자 이내로 입력해주세요.';
+    return uiText('profile.use220LettersOrNumbersStartingWithALetter_ac11f');
+  if (bio.trim().length > 200)
+    return uiText('profile.pleaseKeepYourBioWithin200Characters_444b1');
   return null;
 }
 async function profileRequest(
@@ -36,10 +38,10 @@ async function profileRequest(
   if (!response.ok)
     throw new Error(
       response.status === 401
-        ? '로그인 후 다시 시도해주세요.'
+        ? uiText('profile.pleaseLogInAndTryAgain_bffc1')
         : response.status === 403
-          ? '프로필을 수정할 권한이 없어요.'
-          : '프로필 요청을 처리하지 못했어요. 다시 시도해주세요.',
+          ? uiText('profile.youDonTHavePermissionToEditThisProfile_51392')
+          : uiText('profile.weCouldnTUpdateYourProfilePleaseTryAgain_c8551'),
     );
   return response.data;
 }
@@ -58,7 +60,7 @@ export async function listProfileAvatars(
       (item) => !isRecord(item) || typeof item.id !== 'string' || item.userId !== userId,
     )
   )
-    throw new Error('아바타 목록을 확인하지 못했어요.');
+    throw new Error(uiText('profile.weCouldnTLoadYourAvatars_83a39'));
   return data as SafeAvatar[];
 }
 export async function updateProfile(
@@ -84,6 +86,6 @@ export async function updateProfile(
     typeof data.displayName !== 'string' ||
     typeof data.handle !== 'string'
   )
-    throw new Error('프로필 수정 결과를 확인하지 못했어요.');
+    throw new Error(uiText('profile.weCouldnTConfirmYourProfileUpdate_fb25f'));
   return data as UserPreview;
 }

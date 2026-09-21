@@ -2,22 +2,22 @@ import type { ReactionKind } from '@prisma/client';
 
 /** Stable picker and tie-break order shared by every post reaction presentation. */
 export const REACTION_META = {
-  LIKE: { emoji: '👍', label: '마음에 들어요' },
-  LOVE: { emoji: '❤️', label: '좋아요' },
-  LAUGH: { emoji: '😂', label: '웃겨요' },
-  WOW: { emoji: '😮', label: '놀라워요' },
-  SAD: { emoji: '😢', label: '슬퍼요' },
-  PARTY: { emoji: '🥳', label: '축하해요' },
-  ANGRY: { emoji: '😡', label: '화나요' },
-  FIRE: { emoji: '🔥', label: '핫해요' },
-  EYES: { emoji: '👀', label: '관심 있어요' },
-  CHECKED: { emoji: '☑️', label: '확인했어요' },
-  ROCKET: { emoji: '🚀', label: '응원해요' },
-  CLAP: { emoji: '👏', label: '멋져요' },
-  THANKS: { emoji: '🙏', label: '감사해요' },
-  INSIGHTFUL: { emoji: '💡', label: '유익해요' },
-  THINKING: { emoji: '🤔', label: '생각해볼게요' },
-  CONFUSED: { emoji: '😕', label: '이해가 어려워요' },
+  LIKE: { emoji: '👍', label: 'posts.like_9b731' },
+  LOVE: { emoji: '❤️', label: 'posts.love_224a2' },
+  LAUGH: { emoji: '😂', label: 'posts.laugh_0ec94' },
+  WOW: { emoji: '😮', label: 'posts.wow_224d8' },
+  SAD: { emoji: '😢', label: 'posts.sad_de9c5' },
+  PARTY: { emoji: '🥳', label: 'posts.celebrate_0c52c' },
+  ANGRY: { emoji: '😡', label: 'posts.angry_5dd3c' },
+  FIRE: { emoji: '🔥', label: 'posts.fire_0141c' },
+  EYES: { emoji: '👀', label: 'posts.interested_670ae' },
+  CHECKED: { emoji: '☑️', label: 'posts.noted_f2c15' },
+  ROCKET: { emoji: '🚀', label: 'posts.cheeringYouOn_c05ef' },
+  CLAP: { emoji: '👏', label: 'posts.bravo_b4edc' },
+  THANKS: { emoji: '🙏', label: 'posts.thankYou_ca122' },
+  INSIGHTFUL: { emoji: '💡', label: 'posts.insightful_0d9ea' },
+  THINKING: { emoji: '🤔', label: 'posts.thinking_33e2e' },
+  CONFUSED: { emoji: '😕', label: 'posts.confused_00460' },
 } as const satisfies Record<ReactionKind, { emoji: string; label: string }>;
 
 export const REACTION_KINDS: readonly ReactionKind[] = Object.freeze(

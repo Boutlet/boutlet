@@ -3,8 +3,8 @@ import { cn } from 'tailwind-variants';
 
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
+import { useUiTranslation } from '~/lib/i18n';
 import { clamp, toComma } from '~/lib/utils';
 
 import type { RenderFile } from '../../../types/post-renderer.types';
@@ -23,7 +23,7 @@ export default function PaywallThumbnail({
   onPayClick,
   className,
 }: Props) {
-  const { t } = useRootLoaderData();
+  const ui = useUiTranslation();
 
   const image = thumbnail.renderCache?.preview || thumbnail.renderCache?.original;
   const targetW = image.width ? clamp(image.width, 1, 720) : 720;
@@ -52,7 +52,7 @@ export default function PaywallThumbnail({
   const _maxDecimals = Number(defaultOption.priceDisplay) < 10 ? 1 : 0;
 
   return (
-    <div className={cn('relative h-72 bg-card select-none', className)}>
+    <div className={cn('bg-card relative h-72 select-none', className)}>
       <div className="w-full overflow-hidden" style={wrapperStyle}>
         <LazyImage
           src={image.url}
@@ -73,7 +73,7 @@ export default function PaywallThumbnail({
       <div className="absolute bottom-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3 text-xs text-foreground/60 @lg:px-4.5">
         <div className="z-1">
           <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
-            {lockedPaywall.title || t.sideBar.feed.paywall.paywalledContent}
+            {lockedPaywall.title || ui('wallet.legacyPaywalledContent')}
           </h2>
           <div className="mt-0.5 flex flex-col items-baseline gap-0.5">
             <div className="flex items-baseline gap-0.75">
@@ -111,13 +111,13 @@ export default function PaywallThumbnail({
               onPayClick();
             }}
           >
-            {t.sideBar.feed.paywall.payToUnlock}
+            {ui('wallet.legacyPayToUnlock')}
           </Button>
         </div>
       </div>
 
       {lockedPaywall.description && (
-        <div className="absolute top-2 left-0 mx-2 w-[calc(100%-16px)] rounded-lg bg-card/45 px-2.5 py-2 text-[13px] text-foreground/80 shadow-sm dark:shadow-none">
+        <div className="bg-card/45 absolute top-2 left-0 mx-2 w-[calc(100%-16px)] rounded-lg px-2.5 py-2 text-[13px] text-foreground/80 shadow-sm dark:shadow-none">
           <p className="line-clamp-2">{lockedPaywall.description}</p>
         </div>
       )}

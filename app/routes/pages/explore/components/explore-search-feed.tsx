@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
 import PostFeedList from '~/components/domain/post/post-feed-list';
 import type { ExploreData } from '~/lib/explore/explore.types';
+import { useUiTranslation } from '~/lib/i18n';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
 
 type ExploreSearchFeedProps = {
@@ -14,6 +15,7 @@ type ExploreSearchFeedProps = {
 
 /** Seed the same paginated query used by the shared home feed and its mutations. */
 export function ExploreSearchFeed({ data, layout, reload }: ExploreSearchFeedProps) {
+  const ui = useUiTranslation();
   const { scope, query: keyword, filters, posts } = data;
   const client = useQueryClient();
   const query = useInfiniteQuery({
@@ -38,11 +40,11 @@ export function ExploreSearchFeed({ data, layout, reload }: ExploreSearchFeedPro
       filters={filters}
       layout={layout}
       reload={reload}
-      label={`“${keyword}” 포스트 검색 결과`}
+      label={ui('explore.postSearchResultsForValue_ba60e', { p0: keyword })}
       emptyMessage={
         <>
-          <span className="block">“{keyword}” 검색 결과가 없어요.</span>
-          <span className="mt-1 block">다른 검색어로 다시 찾아보세요.</span>
+          <span className="block">{ui('explore.noSearchResults', { keyword })}</span>
+          <span className="mt-1 block">{ui('explore.tryAnotherSearchTerm_fdaef')}</span>
         </>
       }
     />

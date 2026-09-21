@@ -3,12 +3,14 @@ import { usePublicClient } from 'wagmi';
 import { giwaSepolia } from 'wagmi/chains';
 
 import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
+import { useUiTranslation } from '~/lib/i18n';
 import { type CurationOnchainState, readCurationOnchainState } from '~/lib/web3/curation';
 
 export function useCurationOnchainState(args: {
   details: PostCurationDetails | null;
   enabled: boolean;
 }) {
+  const ui = useUiTranslation();
   const publicClient = usePublicClient({ chainId: giwaSepolia.id });
   const requestIdRef = useRef(0);
   const [state, setState] = useState<CurationOnchainState | null>(null);
@@ -32,7 +34,7 @@ export function useCurationOnchainState(args: {
       const nextError =
         cause instanceof Error
           ? cause
-          : new Error('온체인 큐레이션 상태 조회에 실패했습니다.');
+          : new Error(ui('wallet.weCouldnTLoadTheOnChainCurationStatus_1c432'));
       if (requestId === requestIdRef.current) {
         setState(null);
         setError(nextError);
@@ -43,7 +45,7 @@ export function useCurationOnchainState(args: {
         setIsLoading(false);
       }
     }
-  }, [args.details, args.enabled, publicClient]);
+  }, [args.details, args.enabled, publicClient, ui]);
 
   useEffect(() => {
     if (!args.enabled || !args.details) {

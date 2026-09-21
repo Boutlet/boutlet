@@ -16,6 +16,7 @@ import {
 import { Input } from '~/components/ui/primitives/input';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { toast } from '~/components/ui/primitives/toast';
+import { useUiTranslation } from '~/lib/i18n';
 import { createListCacheActions } from '~/lib/lists/list-cache-actions';
 import { getListSession } from '~/lib/lists/list-session';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
@@ -38,6 +39,7 @@ export function EditProfileDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const { revalidate } = useRevalidator();
   const nameId = useId();
@@ -111,7 +113,7 @@ export function EditProfileDialog({
       getListSession(client).session?.viewerId === profile.id;
     if (!current()) {
       request.current = null;
-      setError('로그인 정보를 다시 확인해주세요.');
+      setError(ui('profile.pleaseCheckYourLoginDetails_ba3ca'));
       return;
     }
     setBusy(true);
@@ -159,10 +161,14 @@ export function EditProfileDialog({
       await revalidate();
       if (!current()) return;
       onOpenChange(false);
-      toast.add({ title: '프로필을 수정했어요.', tone: 'success' });
+      toast.add({ title: ui('profile.profileUpdated_29a3a'), tone: 'success' });
     } catch (cause) {
       if (!controller.signal.aborted)
-        setError(cause instanceof Error ? cause.message : '프로필을 수정하지 못했어요.');
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : ui('profile.weCouldnTUpdateYourProfile_e738d'),
+        );
     } finally {
       if (!controller.signal.aborted) setBusy(false);
       if (request.current === controller) request.current = null;
@@ -184,12 +190,14 @@ export function EditProfileDialog({
         size="md"
         initialFocus={nameInput}
         closeButtonProps={{
-          label: '프로필 수정 창 닫기',
+          label: ui('profile.closeProfileEditor_c214b'),
           disabled: busy || !!avatarFile,
         }}
       >
-        <DialogTitle>프로필 수정</DialogTitle>
-        <DialogDescription>이름, 소개와 프로필 아바타를 변경하세요.</DialogDescription>
+        <DialogTitle>{ui('profile.editProfile_d8c7b')}</DialogTitle>
+        <DialogDescription>
+          {ui('profile.updateYourNameBioAndAvatar_751c3')}
+        </DialogDescription>
         <form
           className="space-y-5"
           onSubmit={(event) => {
@@ -198,12 +206,14 @@ export function EditProfileDialog({
           }}
         >
           <fieldset disabled={busy} className="space-y-2">
-            <legend className="mb-2 text-sm font-medium">프로필 아바타</legend>
+            <legend className="mb-2 text-sm font-medium">
+              {ui('profile.profileAvatar_ce24e')}
+            </legend>
             <input
               ref={fileInput}
               type="file"
               accept={AVATAR_ACCEPT}
-              aria-label="아바타 사진 선택"
+              aria-label={ui('profile.chooseAvatarPhoto_1f9e0')}
               className="hidden"
               onChange={(event) => {
                 const file = event.currentTarget.files?.[0];
@@ -214,8 +224,8 @@ export function EditProfileDialog({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                aria-label="아바타 사진 추가"
-                title="아바타 사진 추가"
+                aria-label={ui('profile.addAvatarPhoto_3f3cd')}
+                title={ui('profile.addAvatarPhoto_3f3cd')}
                 onClick={() => fileInput.current?.click()}
                 className="m-0.5 inline-flex size-13 cursor-pointer items-center justify-center rounded-full border border-dashed border-neutral-border bg-neutral-soft text-muted-foreground transition-colors hover:bg-neutral-soft-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-focus"
               >
@@ -223,7 +233,7 @@ export function EditProfileDialog({
               </button>
               <button
                 type="button"
-                aria-label="기본 아바타"
+                aria-label={ui('profile.defaultAvatar_4ea80')}
                 aria-pressed={avatarId === null}
                 onClick={() => setAvatarId(null)}
                 className="cursor-pointer rounded-full p-1 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:ring-2 aria-pressed:ring-brand"
@@ -236,8 +246,8 @@ export function EditProfileDialog({
                   key={avatar.id}
                   aria-label={
                     avatar.id === profile.currentAvatar?.id
-                      ? '현재 아바타'
-                      : '저장된 아바타 선택'
+                      ? ui('profile.currentAvatar_bd878')
+                      : ui('profile.chooseASavedAvatar_d8de6')
                   }
                   aria-pressed={avatarId === avatar.id}
                   onClick={() => setAvatarId(avatar.id)}
@@ -267,7 +277,7 @@ export function EditProfileDialog({
             )}
             {avatars.isPending && (
               <p role="status" className="text-xs text-muted-foreground">
-                아바타를 불러오는 중…
+                {ui('profile.loadingAvatars_89126')}
               </p>
             )}
             {avatars.isError && (
@@ -277,13 +287,13 @@ export function EditProfileDialog({
                 size="sm"
                 onClick={() => void avatars.refetch()}
               >
-                아바타 목록 다시 불러오기
+                {ui('profile.reloadAvatars_42979')}
               </Button>
             )}
           </fieldset>
           <div className="space-y-2">
             <label htmlFor={nameId} className="text-sm font-medium">
-              이름
+              {ui('profile.name_9aa18')}
             </label>
             <Input
               id={nameId}
@@ -300,7 +310,7 @@ export function EditProfileDialog({
           </div>
           <div className="space-y-2">
             <label htmlFor={bioId} className="text-sm font-medium">
-              소개
+              {ui('profile.bio_fa255')}
             </label>
             <TextArea
               id={bioId}
@@ -326,10 +336,10 @@ export function EditProfileDialog({
               disabled={busy}
               onClick={() => onOpenChange(false)}
             >
-              취소
+              {ui('profile.cancel_19b2d')}
             </Button>
             <Button type="submit" loading={busy} disabled={busy}>
-              저장
+              {ui('profile.save_1f171')}
             </Button>
           </DialogFooter>
         </form>

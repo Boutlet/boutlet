@@ -6,9 +6,9 @@ import type {
 import type { PostListFilters } from '~/lib/posts/post-list';
 
 export const EXPLORE_CATEGORIES = [
-  { value: 'all', label: '전체' },
-  { value: 'society', label: '사회, 트렌드' },
-  { value: 'trading', label: '트레이딩' },
+  { value: 'all', label: 'explore.all_934dd' },
+  { value: 'society', label: 'explore.societyTrends_a780a' },
+  { value: 'trading', label: 'explore.trading_ef33b' },
   { value: 'ai', label: 'AI' },
 ] as const;
 

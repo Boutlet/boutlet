@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ComposePostButton } from '~/components/domain/post/compose-post-button';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 
 export function UserProfileHeader({
@@ -14,6 +15,7 @@ export function UserProfileHeader({
   onEdit?: () => void;
   moreMenu?: ReactNode;
 }) {
+  const ui = useUiTranslation();
   const cache = profile.currentAvatar?.renderCache;
   return (
     <header className="space-y-4 px-3 pt-2">
@@ -41,7 +43,7 @@ export function UserProfileHeader({
           <div className="flex flex-wrap items-center gap-2">
             <ComposePostButton />
             <Button appearance="outline" tone="neutral" size="md" onClick={onEdit}>
-              프로필 수정
+              {ui('profile.editProfile_d8c7b')}
             </Button>
             {moreMenu}
           </div>

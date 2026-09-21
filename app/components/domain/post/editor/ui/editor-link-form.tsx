@@ -4,6 +4,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { normalizeEditorLink, useBoutletEditor } from './editor-controls';
 
@@ -18,6 +19,7 @@ export function EditorLinkForm({
   position: number;
   onClose: () => void;
 }) {
+  const ui = useUiTranslation();
   const editor = useBoutletEditor();
   const { editLink } = useExtension(LinkToolbarExtension);
   const [href, setHref] = useState(url);
@@ -31,7 +33,7 @@ export function EditorLinkForm({
   const apply = () => {
     const normalized = normalizeEditorLink(href);
     if (!normalized) {
-      setError('올바른 링크 주소를 입력해주세요.');
+      setError(ui('editor.pleaseEnterAValidLink_d4c8b'));
       return;
     }
     editLink(normalized, label.trim() || normalized, position);
@@ -54,12 +56,12 @@ export function EditorLinkForm({
   return (
     <div
       role="dialog"
-      aria-label="링크 편집"
+      aria-label={ui('editor.editLink_205a1')}
       tabIndex={-1}
       className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-xl border border-border bg-surface-raised p-4 text-foreground shadow-lg"
     >
       <label htmlFor={`${id}-url`} className="text-sm font-medium">
-        링크 주소
+        {ui('editor.linkUrl_75ca2')}
       </label>
       <Input
         id={`${id}-url`}
@@ -72,7 +74,7 @@ export function EditorLinkForm({
         aria-describedby={error ? `${id}-error` : undefined}
       />
       <label htmlFor={`${id}-text`} className="text-sm font-medium">
-        표시할 텍스트
+        {ui('editor.displayText_e29fd')}
       </label>
       <Input
         id={`${id}-text`}
@@ -95,10 +97,10 @@ export function EditorLinkForm({
             editor.focus();
           }}
         >
-          취소
+          {ui('editor.cancel_19b2d')}
         </Button>
         <Button size="sm" disabled={!href.trim()} onClick={apply}>
-          적용
+          {ui('editor.apply_e01dd')}
         </Button>
       </div>
     </div>

@@ -3,10 +3,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { LANGUAGES } from '../app/common/config';
+import { checkUiMessageKeys } from './check-ui-message-keys';
 
 const REFERENCE_LANGUAGE = 'en';
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const localesRoot = path.join(projectRoot, 'app/.server/locales');
 
 type Leaf = {
   placeholders: string[];
@@ -141,7 +141,7 @@ function compareLeaves(
   }
 }
 
-async function main() {
+async function main(localesRoot: string) {
   const errors: string[] = [];
   const supportedLanguages = [
     ...new Set(LANGUAGES.map((language) => language.toLowerCase().split('-')[0])),
@@ -238,4 +238,7 @@ async function main() {
   );
 }
 
-await main();
+await main(path.join(projectRoot, 'app/.server/locales'));
+await main(path.join(projectRoot, 'app/locales'));
+
+await checkUiMessageKeys(projectRoot);

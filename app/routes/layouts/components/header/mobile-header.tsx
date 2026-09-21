@@ -14,11 +14,13 @@ import {
 } from '~/components/ui/primitives/drawer';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
+import { useUiTranslation } from '~/lib/i18n';
 import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
 
 import SideMenuContent from '../side-menu/side-menu-content';
 
 export default function MobileHeader() {
+  const ui = useUiTranslation();
   const location = useLocation();
   const isDesktop = useDesktopQuery();
   const loginOpen = useLoginDialogStore((state) => state.open);
@@ -56,7 +58,7 @@ export default function MobileHeader() {
       >
         <Link
           to="/"
-          aria-label="Boutlet 홈으로 이동"
+          aria-label={ui('shell.goToBoutletHome_46a50')}
           className="inline-flex w-fit shrink-0 items-center rounded-lg px-2 py-1 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <LogoIcon aria-hidden="true" focusable="false" className="size-7" />
@@ -69,7 +71,7 @@ export default function MobileHeader() {
             appearance="ghost"
             tone="neutral"
             iconOnly
-            aria-label="탐색"
+            aria-label={ui('shell.explore_f1357')}
           >
             <Search aria-hidden="true" />
           </Button>
@@ -81,16 +83,21 @@ export default function MobileHeader() {
             }}
             swipeDirection="right"
           >
-            <DrawerTrigger appearance="ghost" tone="neutral" iconOnly aria-label="메뉴">
+            <DrawerTrigger
+              appearance="ghost"
+              tone="neutral"
+              iconOnly
+              aria-label={ui('shell.menu_07692')}
+            >
               <Menu aria-hidden="true" />
             </DrawerTrigger>
             <DrawerPanel
               showGrip={false}
-              closeButtonProps={{ label: '메뉴 닫기' }}
+              closeButtonProps={{ label: ui('shell.closeMenu_923b2') }}
               className="max-w-72"
             >
               <DrawerContent>
-                <DrawerTitle className="sr-only">메뉴</DrawerTitle>
+                <DrawerTitle className="sr-only">{ui('shell.menu_07692')}</DrawerTitle>
                 <SideMenuContent
                   variant="drawer"
                   onDismiss={() => setSession(null)}

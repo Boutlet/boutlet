@@ -33,6 +33,7 @@ import type { ChannelFeedSort } from '~/lib/channels/channel-feed';
 import { isChannelWritable } from '~/lib/channels/channel-posting-policy';
 import { getChannelCategoryLabels } from '~/lib/channels/channel-presentation';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
+import { useUiTranslation } from '~/lib/i18n';
 import { formatCount } from '~/lib/numbers/format-count';
 import { postListKey } from '~/lib/posts/post-list';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
@@ -118,6 +119,7 @@ function ChannelAvatar({ channel }: { channel: ChannelData }) {
 }
 
 export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const { scope, channel, sort, filters, posts } = loaderData;
   const root = useRootLoaderData();
   const client = useQueryClient();
@@ -127,7 +129,11 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
   const layout = usePostFeedView((state) => state.layout);
   const setLayout = usePostFeedView((state) => state.setLayout);
   const category = CURATED_CHANNELS.find((item) => item.slug === channel.slug)?.category;
-  const categories = getChannelCategoryLabels(channel.categories, category);
+  const categories = getChannelCategoryLabels(
+    channel.categories,
+    category ? ui(category) : undefined,
+    scope.language,
+  );
   const matchesViewer =
     scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
   const canWrite =
@@ -158,7 +164,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
 
   return (
     <section
-      aria-label={`${channel.name} 채널`}
+      aria-label={ui('channels.valueChannel_71eb3', { p0: channel.name })}
       className="mx-auto w-full min-w-0 space-y-6"
     >
       <PageSeo
@@ -166,7 +172,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
         description={
           channel.shortDescription ||
           channel.description ||
-          `${channel.name}의 이야기를 만나보세요.`
+          ui('channels.exploreStoriesFromValue_2a555', { p0: channel.name })
         }
         locale={scope.language}
       />
@@ -209,15 +215,22 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
               <li className="flex items-center gap-1.5">
                 <GlobeIcon className="size-4" />
-                공개 채널
+                {ui('channels.publicChannel_a091e')}
               </li>
               <li className="flex items-center gap-1.5">
                 <UsersIcon className="size-4" />
-                멤버 {formatCount(channel.memberCount, scope.language)}명
+                {ui('channels.memberCount', {
+                  count: formatCount(channel.memberCount, scope.language),
+                })}
               </li>
-              <li className="flex items-center gap-1.5" title="최근 7일 기준">
-                <PostIcon className="size-4" />새 글{' '}
-                {formatCount(channel.recentPostCount, scope.language)}개
+              <li
+                className="flex items-center gap-1.5"
+                title={ui('channels.inTheLast7Days_4ed9d')}
+              >
+                <PostIcon className="size-4" />
+                {ui('channels.newPostCount', {
+                  count: formatCount(channel.recentPostCount, scope.language),
+                })}
               </li>
             </ul>
           </div>
@@ -249,8 +262,8 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
               filters={filters}
               layout={layout}
               reload={reload}
-              label={`${channel.name}의 포스트 목록`}
-              emptyMessage="아직 이 채널에 게시된 이야기가 없어요."
+              label={ui('channels.postsInValue_a3e8c', { p0: channel.name })}
+              emptyMessage={ui('channels.noStoriesInThisChannelYet_b1a49')}
             />
           </StreamedInfiniteListBoundary>
         ) : (
@@ -262,17 +275,20 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const ui = useUiTranslation();
   const revalidator = useRevalidator();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
     <section className="mx-auto space-y-4 py-16 text-center">
       <h1 className="text-xl font-semibold">
-        {missing ? '채널을 찾을 수 없어요.' : '채널을 불러오지 못했어요.'}
+        {missing
+          ? ui('channels.weCouldnTFindThisChannel_927c6')
+          : ui('channels.weCouldnTLoadChannels_e969f')}
       </h1>
       <p className="text-sm text-muted-foreground">
         {missing
-          ? '주소를 확인하거나 다른 채널을 둘러보세요.'
-          : '잠시 후 다시 시도해 주세요.'}
+          ? ui('channels.checkTheAddressOrExploreAnotherChannel_494f5')
+          : ui('channels.pleaseTryAgainShortly_92020')}
       </p>
       {!missing && (
         <Button
@@ -281,11 +297,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           onClick={() => void revalidator.revalidate()}
           loading={revalidator.state !== 'idle'}
         >
-          다시 시도
+          {ui('channels.tryAgain_0c767')}
         </Button>
       )}
       <Link to="/channels" className="block text-sm font-medium text-brand-text">
-        채널 둘러보기
+        {ui('channels.exploreChannels_36f37')}
       </Link>
     </section>
   );

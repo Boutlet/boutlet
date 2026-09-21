@@ -5,6 +5,7 @@ import type { SafePost } from '~/common/types/data.types';
 import { ReactionIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button, type ButtonProps } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import { getCountFormatter, normalizeCount } from '~/lib/numbers/format-count';
 import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
 
@@ -32,11 +33,14 @@ export function PostReactionButton({
   className,
   ...props
 }: Props) {
+  const ui = useUiTranslation();
   const count = normalizeCount(summary?.total ?? post?.reactionCount ?? 0);
   const top = getTopPostReactions(
     summary ?? post?.reactionSummary ?? post?.reactions ?? [],
   );
-  const label = count ? `반응 ${count.toLocaleString(language)}개` : '반응 추가';
+  const label = count
+    ? ui('posts.reactionsValue_88bb7', { p0: count.toLocaleString(language) })
+    : ui('posts.addReaction_830aa');
   return (
     <Button
       type="button"
@@ -58,7 +62,13 @@ export function PostReactionButton({
           className="inline-flex items-center gap-0.75 text-(length:--post-action-emoji-size,15px) leading-none"
         >
           {top.map(({ kind, emoji, label: name, count: total }) => (
-            <span key={kind} title={`${name} ${total.toLocaleString(language)}개`}>
+            <span
+              key={kind}
+              title={ui('posts.valueValue_44627', {
+                p0: ui(name),
+                p1: total.toLocaleString(language),
+              })}
+            >
               {emoji}
             </span>
           ))}

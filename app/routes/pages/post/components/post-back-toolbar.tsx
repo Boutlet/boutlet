@@ -5,6 +5,7 @@ import { cn } from 'tailwind-variants';
 import { Button } from '~/components/ui/primitives/button';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
+import { useUiTranslation } from '~/lib/i18n';
 
 function hasInAppHistory() {
   if (typeof window === 'undefined') return false;
@@ -12,12 +13,13 @@ function hasInAppHistory() {
 }
 
 export function PostBackToolbar({
-  label = '뒤로가기',
+  label,
   className,
 }: {
   label?: string;
   className?: string;
 }) {
+  const ui = useUiTranslation();
   const navigate = useNavigate();
   const isDesktop = useDesktopQuery();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
@@ -57,7 +59,7 @@ export function PostBackToolbar({
           }}
         >
           <ArrowLeft aria-hidden="true" />
-          {canGoBack ? label : '홈'}
+          {canGoBack ? (label ?? ui('posts.back_7badb')) : ui('posts.home_13a46')}
         </Button>
       </div>
     </div>

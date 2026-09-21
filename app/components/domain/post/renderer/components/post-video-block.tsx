@@ -5,6 +5,7 @@ import { cn } from 'tailwind-variants';
 
 import type { InlineNode, VideoBlock } from '~/common/types/post-blocks-v1.types';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
+import { useUiTranslation } from '~/lib/i18n';
 
 import type { RenderFilesById } from '../types/post-renderer.types';
 import { resolvePostMediaLayout, resolvePostVideo } from '../utils/post-media';
@@ -38,6 +39,7 @@ function PostVideoAsset({
   cover: boolean;
   autoPlayInViewport: boolean;
 }) {
+  const ui = useUiTranslation();
   const videoRef = useRef<HTMLVideoElement>(null);
   const refreshAttempted = useRef(false);
   const refreshing = useRef(false);
@@ -130,7 +132,7 @@ function PostVideoAsset({
         ref={videoRef}
         src={src}
         poster={poster}
-        aria-label="게시물 동영상"
+        aria-label={ui('posts.postVideo_b3587')}
         aria-busy={(!loaded && !failed) || undefined}
         controls={block.controls ?? true}
         controlsList="nodownload"
@@ -156,7 +158,7 @@ function PostVideoAsset({
           role="status"
           className="absolute inset-0 flex items-center justify-center bg-muted p-4 text-center text-sm text-muted-foreground"
         >
-          동영상을 불러올 수 없습니다
+          {ui('posts.weCouldnTLoadTheVideo_22b5e')}
         </div>
       )}
     </>
@@ -175,6 +177,7 @@ export function PostVideoBlock({
   captionPlainText,
   userPostsType = 'link',
 }: PostVideoBlockProps) {
+  const ui = useUiTranslation();
   const file = filesById?.[block.fileId];
   const meta = resolvePostVideo(file);
   const layout = resolvePostMediaLayout({
@@ -231,7 +234,9 @@ export function PostVideoBlock({
               aria-busy={!!file || undefined}
               className="absolute inset-0 flex items-center justify-center border border-border bg-muted/80 p-4 text-center text-sm text-muted-foreground"
             >
-              {file ? '동영상을 처리하고 있습니다' : '동영상을 불러올 수 없습니다'}
+              {file
+                ? ui('posts.processingVideo_458b1')
+                : ui('posts.weCouldnTLoadTheVideo_22b5e')}
             </div>
           </>
         )}

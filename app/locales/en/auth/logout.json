@@ -1,0 +1,10 @@
+{
+  "accountMenu": "Account",
+  "switchAccount": "Log in with another account",
+  "logout": "Log out",
+  "title": "Log out?",
+  "description": "You will be logged out of this account. You can log in again at any time.",
+  "cancel": "Cancel",
+  "failed": "We could not log you out. Please try again shortly.",
+  "success": "You are now logged out."
+}

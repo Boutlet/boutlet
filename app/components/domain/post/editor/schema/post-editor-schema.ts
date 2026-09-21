@@ -8,13 +8,14 @@ import {
   type PartialBlock,
 } from '@boutlet/blocknote-core';
 
+import { uiText } from '~/lib/i18n';
 import { CODE_LANGUAGE_ALIASES } from '~/lib/shiki/code-highlight-config';
 
 import { LinkPreviewSpec } from '../blocks/link-preview';
 import { MentionSpec } from '../blocks/mention';
 import { PaywallSpec } from '../blocks/paywall';
 
-export function createPostEditorSchema() {
+export function createPostEditorSchema(language = 'ko') {
   return BlockNoteSchema.create({
     blockSpecs: {
       paragraph: defaultBlockSpecs.paragraph,
@@ -34,7 +35,7 @@ export function createPostEditorSchema() {
         defaultLanguage: 'text',
         indentLineWithTab: true,
         supportedLanguages: {
-          text: { name: '일반 텍스트' },
+          text: { name: uiText('editor.plainText_87c55', {}, language) },
           ...Object.fromEntries(
             [...new Set(Object.values(CODE_LANGUAGE_ALIASES))].map((language) => [
               language,

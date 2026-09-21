@@ -2,6 +2,7 @@ import { hashKey, notifyManager, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, Suspense, useCallback, useSyncExternalStore } from 'react';
 import { Await } from 'react-router';
 
+import { useUiTranslation } from '~/lib/i18n';
 import { type CommentsPage, commentsRootKey } from '~/lib/posts/comments';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 
@@ -17,6 +18,7 @@ export function StreamedPostComments({
   page?: Promise<CommentsPage>;
   children: (initialPage?: CommentsPage) => ReactNode;
 }) {
+  const ui = useUiTranslation();
   if (page) void page.catch(() => undefined);
   const client = useQueryClient();
   const key = commentsRootKey(scope, postId);
@@ -37,7 +39,7 @@ export function StreamedPostComments({
     <Suspense
       fallback={
         <div role="status" className="py-10 text-center text-sm text-muted-foreground">
-          댓글을 불러오고 있어요…
+          {ui('comments.loadingComments_f8d93')}
         </div>
       }
     >

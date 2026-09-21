@@ -44,3 +44,24 @@ read-only. Failed loads can be retried by a later call.
 
 Non-router code with an explicit language can use `loadLocale(language, namespaces)`
 from `~/.server/lib/localization`; it does not read cookies or headers.
+
+## Interactive V2 UI
+
+V2 UI dictionaries live in `app/locales/{en,ko}/{namespace}` so React
+components can import them without importing a server-only module. The matching
+entries in this directory re-export those bundles; the existing common, error and
+notifications bundles keep their original paths. There is one source for each message.
+
+The root `UiLocaleProvider` receives the same request language as server localization.
+Use `useUiTranslation()` in React components, and
+`createUiTranslator(language)` in non-React code with an explicit request language.
+`uiText` is for client callbacks; server callers must pass their request language.
+Do not resolve UI labels at module scope or use a mutable global language.
+
+Store complete sentences with `{{namedPlaceholders}}` when word order can change.
+Keep user content, identifiers and protocol values out of UI translation.
+Label keys in static menu definitions are resolved when rendering.
+English and Korean are the supported UI languages; language names retain their endonyms.
+
+`yarn locales:check` validates both locale trees, including namespaces, fragments,
+keys and interpolation parameters.

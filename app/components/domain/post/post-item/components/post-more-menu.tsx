@@ -18,6 +18,7 @@ import {
   MenuPositioner,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { useUiTranslation } from '~/lib/i18n';
 
 import {
   postMenuPermissions,
@@ -33,6 +34,7 @@ export function PostMoreMenu({
   post: PostMenuTarget;
   allowPin?: boolean;
 }) {
+  const ui = useUiTranslation();
   const context = usePostMore();
   const permissions = postMenuPermissions(post, context?.viewer ?? null);
   const [open, setOpen] = useState(false);
@@ -50,7 +52,7 @@ export function PostMoreMenu({
       <MenuTrigger
         ref={trigger}
         appearance="unstyled"
-        aria-label="포스트 더 보기"
+        aria-label={ui('posts.morePostOptions_1e204')}
         data-no-post-open
         render={
           <Button
@@ -82,7 +84,7 @@ export function PostMoreMenu({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <MarkdownIcon /> 마크다운 형식 보기
+              <MarkdownIcon /> {ui('posts.viewMarkdown_b3c94')}
             </MenuLinkItem>
             {allowPin && context?.viewer?.id === post.authorId && (
               <PostPinMenuItem post={post} />
@@ -92,11 +94,11 @@ export function PostMoreMenu({
                 <MenuItem
                   disabled={!context.canEdit}
                   title={
-                    !context.canEdit ? '포스트 편집 화면을 준비하고 있어요.' : undefined
+                    !context.canEdit ? ui('posts.gettingTheEditorReady_94747') : undefined
                   }
                   onClick={() => context.requestEdit(post)}
                 >
-                  <EditIcon /> 포스트 수정
+                  <EditIcon /> {ui('posts.editPost_7a683')}
                 </MenuItem>
                 <MenuItem
                   tone="danger"
@@ -108,7 +110,7 @@ export function PostMoreMenu({
                     );
                   }}
                 >
-                  <DeleteIcon /> 포스트 삭제
+                  <DeleteIcon /> {ui('posts.deletePost_b9c7f')}
                 </MenuItem>
               </>
             )}
@@ -122,7 +124,7 @@ export function PostMoreMenu({
                   );
                 }}
               >
-                <UserBlockIcon /> 사용자 차단
+                <UserBlockIcon /> {ui('posts.blockUser_d0d6d')}
               </MenuItem>
             )}
             {context && permissions.report && (
@@ -136,7 +138,7 @@ export function PostMoreMenu({
                   );
                 }}
               >
-                <FlagIcon /> 포스트 신고
+                <FlagIcon /> {ui('posts.reportPost_be66c')}
               </MenuItem>
             )}
           </MenuPopup>

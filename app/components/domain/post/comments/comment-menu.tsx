@@ -10,6 +10,7 @@ import {
   MenuPositioner,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { useUiTranslation } from '~/lib/i18n';
 import type { CommentDTO } from '~/lib/posts/comments';
 
 import { useCommentModeration } from './comment-moderation-context';
@@ -17,10 +18,13 @@ import { commentPermissions } from './comment-utils';
 import { usePostCommentsContent } from './post-comments-context';
 
 export function CommentMenu({ comment }: { comment: CommentDTO }) {
+  const ui = useUiTranslation();
   const { viewer, requestEdit } = usePostCommentsContent();
   const { requestModeration } = useCommentModeration();
   const permissions = commentPermissions(comment, viewer);
-  const label = comment.parentCommentId ? '답글' : '댓글';
+  const label = comment.parentCommentId
+    ? ui('comments.reply_3e69f')
+    : ui('comments.comment_6d4e9');
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const handoffFocus = useRef(false);
@@ -37,7 +41,7 @@ export function CommentMenu({ comment }: { comment: CommentDTO }) {
         ref={trigger}
         appearance="unstyled"
         disabled={comment.pending || comment.failed}
-        aria-label={`${label} 더 보기`}
+        aria-label={ui('comments.moreOptionsForValue_3f035', { p0: label })}
         render={
           <Button
             size="xs"
@@ -69,7 +73,7 @@ export function CommentMenu({ comment }: { comment: CommentDTO }) {
                   requestEdit(comment);
                 }}
               >
-                <EditIcon /> {label} 수정
+                <EditIcon /> {label} {ui('comments.edit_e1407')}
               </MenuItem>
             )}
             {permissions.remove && (
@@ -83,7 +87,7 @@ export function CommentMenu({ comment }: { comment: CommentDTO }) {
                   );
                 }}
               >
-                <DeleteIcon /> {label} 삭제
+                <DeleteIcon /> {label} {ui('comments.delete_fc81e')}
               </MenuItem>
             )}
             {permissions.report && (
@@ -97,7 +101,7 @@ export function CommentMenu({ comment }: { comment: CommentDTO }) {
                   );
                 }}
               >
-                <FlagIcon /> {label} 신고
+                <FlagIcon /> {label} {ui('comments.report_2ca2e')}
               </MenuItem>
             )}
           </MenuPopup>

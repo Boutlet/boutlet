@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Mention, MentionsInput, type SuggestionDataItem } from 'react-mentions';
 
+import { useUiTranslation } from '~/lib/i18n';
 import { type CommentAuthor, findMentionUsers } from '~/lib/posts/comments';
 
 import { CommentAvatar } from './comment-avatar';
@@ -33,6 +34,7 @@ export function CommentMentionsInput({
   onSubmit,
   searchUsers = findMentionUsers,
 }: Props) {
+  const ui = useUiTranslation();
   const container = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -148,10 +150,10 @@ export function CommentMentionsInput({
         }}
         onKeyDown={handleKeyDown}
         disabled={disabled}
-        placeholder="댓글을 남겨보세요."
+        placeholder={ui('comments.leaveAComment_4f195')}
         rows={1}
-        aria-label="댓글 내용"
-        a11ySuggestionsListLabel="멘션할 사용자 선택"
+        aria-label={ui('comments.commentText_7cf36')}
+        a11ySuggestionsListLabel={ui('comments.chooseSomeoneToMention_9c0cf')}
         allowSuggestionsAboveCursor
         forceSuggestionsAboveCursor
         style={{
@@ -241,7 +243,7 @@ export function CommentMentionsInput({
       </MentionsInput>
       {searchError && (
         <p role="status" className="mt-1 text-xs text-muted-foreground">
-          사용자를 찾지 못했어요. 다시 입력해주세요.
+          {ui('comments.noUsersFoundTryAnotherName_cc157')}
         </p>
       )}
     </div>

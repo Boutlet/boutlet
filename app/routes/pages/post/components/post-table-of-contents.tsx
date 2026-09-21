@@ -4,6 +4,7 @@ import { cn } from 'tailwind-variants';
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
+import { useUiTranslation } from '~/lib/i18n';
 import { buildPostOutline, type PostOutlineEntry } from '~/lib/posts/post-outline';
 
 import { usePostActiveHeading } from './use-post-active-heading';
@@ -17,6 +18,7 @@ export function PostTableOfContents({
   paywallsByKey?: RenderPaywallsByKey;
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
+  const ui = useUiTranslation();
   const document = post.document?.structure as unknown as PostDocumentV1 | undefined;
   const entries = useMemo(
     () => buildPostOutline(document, paywallsByKey),
@@ -53,7 +55,10 @@ export function PostTableOfContents({
   };
 
   return (
-    <nav aria-label="포스트 목차" className="border-l-2 border-border-subtle">
+    <nav
+      aria-label={ui('posts.onThisPage_4d00f')}
+      className="border-l-2 border-border-subtle"
+    >
       <ol className="space-y-1">
         {entries.map((entry) => (
           <li key={entry.blockId}>

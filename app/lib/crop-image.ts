@@ -1,3 +1,4 @@
+import { uiText } from '~/lib/i18n/translate';
 type PixelCrop = { x: number; y: number; width: number; height: number };
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
@@ -22,7 +23,7 @@ export async function getCroppedSquareBlob(
   const image = await loadImage(imageSrc);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas context not available');
+  if (!ctx) throw new Error(uiText('profile.imageProcessingFailed'));
 
   canvas.width = outSize;
   canvas.height = outSize;
@@ -32,7 +33,8 @@ export async function getCroppedSquareBlob(
 
   const blob: Blob = await new Promise((resolve, reject) => {
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('toBlob failed'))),
+      (b) =>
+        b ? resolve(b) : reject(new Error(uiText('profile.imageProcessingFailed'))),
       mime,
       mime === 'image/jpeg' ? quality : undefined,
     );

@@ -16,6 +16,7 @@ import PostFeedList, {
   PostFeedSkeleton,
 } from '~/components/domain/post/post-feed-list';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import {
   postListKey,
   userPinnedPostsFilter,
@@ -35,6 +36,7 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
     'private, no-store',
 });
 export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const { scope, posts, pins } = loaderData;
   const { author } = useOutletContext<{ author: PublicUserProfile }>();
   const root = useRootLoaderData();
@@ -60,7 +62,7 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
   const fallback = <PostFeedSkeleton layout={layout} />;
   return (
     <section
-      aria-label={`${author.displayName}의 포스트`}
+      aria-label={ui('profile.postsByValue_8587e', { p0: author.displayName })}
       className="mx-auto w-full space-y-6"
     >
       <UserPostsToolbar
@@ -100,7 +102,7 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
               pinnedFilters={pinnedFilters}
               layout={layout}
               reload={reload}
-              label={`${author.displayName}의 포스트 목록`}
+              label={ui('profile.postsInValue_a3e8c', { p0: author.displayName })}
             />
           </StreamedInfiniteListBoundary>
         </StreamedInfiniteListBoundary>
@@ -112,19 +114,22 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const ui = useUiTranslation();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
     <section className="mx-auto space-y-4 py-16 text-center">
       <h1 className="text-xl font-semibold">
-        {missing ? '사용자를 찾을 수 없어요.' : '유저 페이지를 불러오지 못했어요.'}
+        {missing
+          ? ui('profile.weCouldnTFindThisUser_48510')
+          : ui('profile.weCouldnTLoadThisProfile_7bf1e')}
       </h1>
       <p className="text-sm text-muted-foreground">
         {missing
-          ? '주소를 확인하거나 홈에서 다른 포스트를 살펴보세요.'
-          : '잠시 후 다시 시도해주세요.'}
+          ? ui('profile.checkTheAddressOrFindAnotherPostOnTheHome_33ac9')
+          : ui('profile.pleaseTryAgainShortly_64726')}
       </p>
       <Link to="/" className="inline-block text-sm font-medium text-brand">
-        홈으로 이동
+        {ui('profile.goHome_189b8')}
       </Link>
     </section>
   );

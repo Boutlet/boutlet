@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from 'react';
 
+import { useUiTranslation } from '~/lib/i18n';
+
 interface Shortcut {
   shiftKey?: boolean;
   ctrlKey?: boolean;
@@ -11,6 +13,7 @@ interface Shortcut {
 }
 
 export function useShortcuts() {
+  const ui = useUiTranslation();
   const shortcuts: Shortcut[] = useMemo(
     () => [
       // 슬래시(/)
@@ -19,7 +22,7 @@ export function useShortcuts() {
         action: () => {
           // globalSearch.handleOpenChange(true);
         },
-        description: 'SideBar 검색 패널 열기',
+        description: ui('shared.openSidebarSearch_d546f'),
       },
       // ESC
       {
@@ -27,10 +30,10 @@ export function useShortcuts() {
         action: () => {
           // sideBar?.closeTab();
         },
-        description: '모두 닫기',
+        description: ui('shared.closeAll_922d8'),
       },
     ],
-    [],
+    [ui],
   );
 
   useEffect(() => {

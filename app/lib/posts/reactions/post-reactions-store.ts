@@ -1,5 +1,7 @@
 import type { ReactionKind } from '@prisma/client';
 
+import { uiText } from '~/lib/i18n';
+
 import type { PostReactionsResponse } from './post-reactions.api';
 import { applyReactionSelection, type ReactionSummary } from './reaction-summary';
 
@@ -165,7 +167,7 @@ export class PostReactionsStore {
             error:
               error instanceof Error && error.name !== 'AbortError'
                 ? error.message
-                : '반응을 저장하지 못했어요. 다시 시도해 주세요.',
+                : uiText('posts.weCouldnTSaveYourReactionPleaseTryAgain_d359c'),
           });
         },
       );
@@ -202,7 +204,10 @@ export class PostReactionsStore {
     } catch (error) {
       if (isCurrent())
         this.publish(entry, {
-          error: error instanceof Error ? error.message : '반응을 불러오지 못했어요.',
+          error:
+            error instanceof Error
+              ? error.message
+              : uiText('posts.weCouldnTLoadReactions_2a865'),
         });
     } finally {
       if (entry.refreshController === controller) {

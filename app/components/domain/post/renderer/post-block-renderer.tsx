@@ -1,4 +1,5 @@
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { PostCodeBlock } from './components/post-code-block';
 import { PostDividerBlock } from './components/post-divider-block';
@@ -31,6 +32,7 @@ export function PostBlockRenderer({
   measurement = false,
   isFirstDocumentBlock = false,
 }: PostBlockRendererProps) {
+  const ui = useUiTranslation();
   const { filesById, codeHtmlsById } = assets ?? {};
   const {
     maxHeight: imageMaxHeight,
@@ -199,7 +201,11 @@ export function PostBlockRenderer({
     default: {
       const unsupported: never = block;
       void unsupported;
-      return <p className="text-sm text-muted-foreground">지원하지 않는 콘텐츠입니다.</p>;
+      return (
+        <p className="text-sm text-muted-foreground">
+          {ui('posts.thisContentIsnTSupported_129d0')}
+        </p>
+      );
     }
   }
 }

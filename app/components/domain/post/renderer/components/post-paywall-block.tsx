@@ -15,9 +15,9 @@ import {
 } from '~/components/ui/primitives/preview-card';
 import useClipboard from '~/hooks/use-clipboard';
 import { useLanguage } from '~/hooks/use-language';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 import { getTimeAgo } from '~/lib/date';
+import { useUiTranslation } from '~/lib/i18n';
 import { interpolate, toComma } from '~/lib/utils';
 
 import type { RenderFilesById } from '../types/post-renderer.types';
@@ -42,7 +42,7 @@ export function PostPaywallBlock({
   children?: React.ReactNode;
   className?: string;
 }) {
-  const { t } = useRootLoaderData();
+  const ui = useUiTranslation();
   const [language] = useLanguage();
   const [showPreview, setShowPreview] = useState(false);
   const mainAccess = paywall?.accesses?.[0];
@@ -57,7 +57,7 @@ export function PostPaywallBlock({
         className={cn(
           'paywall-block group/paywall relative',
           {
-            'relative before:absolute before:h-full before:w-full before:rounded-xl before:border-dashed before:border-primary/60 hover:before:border':
+            'before:border-primary/60 relative before:absolute before:h-full before:w-full before:rounded-xl before:border-dashed hover:before:border':
               showPreview,
           },
           className,
@@ -74,7 +74,7 @@ export function PostPaywallBlock({
               render={
                 <Button
                   className={cn(
-                    'absolute top-0 right-0 z-10 text-primary/80 hover:bg-primary/10 hover:text-primary',
+                    'text-primary/80 hover:bg-primary/10 hover:text-primary absolute top-0 right-0 z-10',
                     paidPreviewClassName,
                   )}
                 >
@@ -100,7 +100,7 @@ export function PostPaywallBlock({
                     {paywall?.options.length > 1 && (
                       <span className="ml-2 text-xs font-medium tracking-tighter text-muted-foreground">
                         (
-                        {interpolate(t.sideBar.feed.paywall.optionsCount, {
+                        {interpolate(ui('wallet.legacyOptionsCount'), {
                           count: paywall.options.length,
                         })}
                         )
@@ -109,13 +109,17 @@ export function PostPaywallBlock({
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">{t.words.sales}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ui('wallet.legacySales')}
+                      </p>
                       <p className="text-[13px] text-foreground/80">
                         {toComma(paywall.purchaseCount)}
                       </p>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">{t.words.lastSale}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ui('wallet.legacyLastSale')}
+                      </p>
                       <p className="text-[13px] text-foreground/80">
                         {paywall.lastPurchasedAt
                           ? getTimeAgo(paywall.lastPurchasedAt, language)
@@ -127,19 +131,21 @@ export function PostPaywallBlock({
               ) : (
                 <>
                   <h1 className="mb-3 text-sm font-semibold">
-                    {t.words.payment}:{' '}
-                    {new Date(mainAccess?.purchase?.createdAt).toLocaleString()}
+                    {ui('wallet.legacyPayment')}:{' '}
+                    {new Date(mainAccess?.purchase?.createdAt).toLocaleString(language)}
                   </h1>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">{t.words.token}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ui('wallet.legacyToken')}
+                      </p>
                       <p className="text-sm text-foreground/80">
                         {mainAccess?.purchase?.tokenSymbol}
                       </p>
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-xs text-muted-foreground">
-                        {t.words.paidAmount}
+                        {ui('wallet.legacyPaidAmount')}
                       </p>
                       <p className="text-sm text-foreground/80">
                         {mainAccess?.purchase?.priceDisplay}
@@ -149,24 +155,26 @@ export function PostPaywallBlock({
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-0.5">
                       <p className="text-xs text-muted-foreground">
-                        {t.words.paymentMethod}
+                        {ui('wallet.legacyPaymentMethod')}
                       </p>
                       <p className="text-sm text-foreground/80">x402</p>
                     </div>
                     <div className="space-y-0.5">
-                      <p className="text-xs text-muted-foreground">{t.words.network}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {ui('wallet.legacyNetwork')}
+                      </p>
                       <p className="flex items-center text-sm text-foreground/80">
                         <NetworkIcon
                           network={mainAccess?.purchase?.network}
                           className="mr-1 size-4"
                         />
-                        {t.networks[mainAccess?.purchase?.network]}
+                        {ui('wallet.network_' + mainAccess?.purchase?.network)}
                       </p>
                     </div>
                   </div>
                   <div className="space-y-0.5">
                     <p className="text-xs text-muted-foreground">
-                      {t.blockchains.transaction}
+                      {ui('wallet.legacyTransaction')}
                     </p>
                     <div className="flex items-center gap-2">
                       <Link

@@ -33,46 +33,48 @@ import {
   MenuSeparator,
 } from '~/components/ui/primitives/menu';
 import { Toolbar, ToolbarSeparator } from '~/components/ui/primitives/toolbar';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { EditorAction, EditorMenu, useBoutletEditor } from './editor-controls';
 import { EditorLinkForm } from './editor-link-form';
 
 const textStyles = [
-  { key: 'bold', label: '굵게', icon: BoldIcon },
-  { key: 'italic', label: '기울임', icon: ItalicIcon },
-  { key: 'underline', label: '밑줄', icon: UnderlineIcon },
-  { key: 'strike', label: '취소선', icon: StrikethroughIcon },
-  { key: 'code', label: '인라인 코드', icon: CodeIcon },
+  { key: 'bold', label: 'editor.bold_27b44', icon: BoldIcon },
+  { key: 'italic', label: 'editor.italic_0966c', icon: ItalicIcon },
+  { key: 'underline', label: 'editor.underline_e82d0', icon: UnderlineIcon },
+  { key: 'strike', label: 'editor.strikethrough_f23dc', icon: StrikethroughIcon },
+  { key: 'code', label: 'editor.inlineCode_239bb', icon: CodeIcon },
 ] as const;
 const blockTypes = [
-  { type: 'paragraph', label: '본문', icon: PilcrowIcon },
-  { type: 'heading', label: '제목 1', icon: Heading1Icon, level: 1 },
-  { type: 'heading', label: '제목 2', icon: Heading2Icon, level: 2 },
-  { type: 'heading', label: '제목 3', icon: Heading3Icon, level: 3 },
-  { type: 'bulletListItem', label: '글머리 기호', icon: ListIcon },
-  { type: 'numberedListItem', label: '번호 목록', icon: ListOrderedIcon },
-  { type: 'quote', label: '인용', icon: QuoteIcon },
+  { type: 'paragraph', label: 'editor.paragraph_c67b8', icon: PilcrowIcon },
+  { type: 'heading', label: 'editor.heading1_07dcf', icon: Heading1Icon, level: 1 },
+  { type: 'heading', label: 'editor.heading2_52fe0', icon: Heading2Icon, level: 2 },
+  { type: 'heading', label: 'editor.heading3_e83e0', icon: Heading3Icon, level: 3 },
+  { type: 'bulletListItem', label: 'editor.bulletedList_fb5ea', icon: ListIcon },
+  { type: 'numberedListItem', label: 'editor.numberedList_7ec2f', icon: ListOrderedIcon },
+  { type: 'quote', label: 'editor.quote_828f0', icon: QuoteIcon },
 ] as const;
 const colors = [
-  ['default', '기본'],
-  ['gray', '회색'],
-  ['brown', '갈색'],
-  ['red', '빨강'],
-  ['orange', '주황'],
-  ['yellow', '노랑'],
-  ['green', '초록'],
-  ['blue', '파랑'],
-  ['purple', '보라'],
-  ['pink', '분홍'],
+  ['default', 'editor.default_7f1d8'],
+  ['gray', 'editor.gray_5b59c'],
+  ['brown', 'editor.brown_548b4'],
+  ['red', 'editor.red_013ec'],
+  ['orange', 'editor.orange_adde1'],
+  ['yellow', 'editor.yellow_4e982'],
+  ['green', 'editor.green_0f491'],
+  ['blue', 'editor.blue_5ed07'],
+  ['purple', 'editor.purple_47576'],
+  ['pink', 'editor.pink_b95dc'],
 ];
 const alignments = [
-  { value: 'left', label: '왼쪽 정렬', icon: AlignLeftIcon },
-  { value: 'center', label: '가운데 정렬', icon: AlignCenterIcon },
-  { value: 'right', label: '오른쪽 정렬', icon: AlignRightIcon },
-  { value: 'justify', label: '양쪽 정렬', icon: AlignJustifyIcon },
+  { value: 'left', label: 'editor.alignLeft_e2931', icon: AlignLeftIcon },
+  { value: 'center', label: 'editor.alignCenter_83b1d', icon: AlignCenterIcon },
+  { value: 'right', label: 'editor.alignRight_a5892', icon: AlignRightIcon },
+  { value: 'justify', label: 'editor.justify_57d57', icon: AlignJustifyIcon },
 ] as const;
 
 export function EditorFormattingToolbar() {
+  const ui = useUiTranslation();
   const editor = useBoutletEditor();
   const state = useEditorState({
     editor,
@@ -102,12 +104,15 @@ export function EditorFormattingToolbar() {
 
   return (
     <Toolbar
-      aria-label="텍스트 서식"
+      aria-label={ui('editor.textFormatting_10d72')}
       size="sm"
       className="max-w-[calc(100vw-1rem)] flex-wrap shadow-lg"
     >
       {isInline && (
-        <EditorMenu label="블록 종류" trigger={currentType?.label ?? '본문'}>
+        <EditorMenu
+          label={ui('editor.blockType_0639b')}
+          trigger={ui(currentType?.label ?? 'editor.paragraph_c67b8')}
+        >
           {blockTypes
             .filter((item) => editor.schema.blockSchema[item.type])
             .map((item) => {
@@ -115,7 +120,7 @@ export function EditorFormattingToolbar() {
               const level = 'level' in item ? item.level : undefined;
               return (
                 <MenuItem
-                  key={label}
+                  key={ui(label)}
                   onClick={() =>
                     apply(() => {
                       for (const block of state.blocks) {
@@ -131,7 +136,7 @@ export function EditorFormattingToolbar() {
                   }
                 >
                   <Icon />
-                  {label}
+                  {ui(label)}
                 </MenuItem>
               );
             })}
@@ -144,7 +149,7 @@ export function EditorFormattingToolbar() {
           .map(({ key, label, icon: Icon }) => (
             <EditorAction
               key={key}
-              label={label}
+              label={ui(label)}
               active={!!state.styles[key]}
               onClick={() => apply(() => editor.toggleStyles({ [key]: true }))}
             >
@@ -152,14 +157,19 @@ export function EditorFormattingToolbar() {
             </EditorAction>
           ))}
       {isInline && (
-        <EditorMenu label="글자와 배경 색상" trigger={<PaletteIcon className="size-4" />}>
+        <EditorMenu
+          label={ui('editor.textAndBackgroundColors_8d0a0')}
+          trigger={<PaletteIcon className="size-4" />}
+        >
           {(['textColor', 'backgroundColor'] as const)
             .filter((style) => style in editor.schema.styleSchema)
             .map((style, i) => (
               <MenuGroup key={style}>
                 {i > 0 && <MenuSeparator />}
                 <MenuGroupLabel>
-                  {style === 'textColor' ? '글자 색상' : '배경 색상'}
+                  {style === 'textColor'
+                    ? ui('editor.textColor_b2adc')
+                    : ui('editor.backgroundColor_adef7')}
                 </MenuGroupLabel>
                 {colors.map(([color, label]) => (
                   <MenuItem
@@ -183,7 +193,7 @@ export function EditorFormattingToolbar() {
                         <HighlighterIcon className="size-3.5" />
                       )}
                     </span>
-                    {label}
+                    {ui(label)}
                   </MenuItem>
                 ))}
               </MenuGroup>
@@ -193,7 +203,10 @@ export function EditorFormattingToolbar() {
       {state.blocks.some(
         (block) => 'textAlignment' in editor.schema.blockSchema[block.type].propSchema,
       ) && (
-        <EditorMenu label="문단 정렬" trigger={<AlignLeftIcon className="size-4" />}>
+        <EditorMenu
+          label={ui('editor.textAlignment_de2b9')}
+          trigger={<AlignLeftIcon className="size-4" />}
+        >
           {alignments.map(({ value, label, icon: Icon }) => (
             <MenuItem
               key={value}
@@ -209,14 +222,14 @@ export function EditorFormattingToolbar() {
               }
             >
               <Icon />
-              {label}
+              {ui(label)}
             </MenuItem>
           ))}
         </EditorMenu>
       )}
       {isInline && 'link' in editor.schema.inlineContentSchema && (
         <EditorAction
-          label="링크 추가"
+          label={ui('editor.addLink_c31f2')}
           onClick={() =>
             setLink({
               url: editor.getSelectedLinkUrl() ?? '',
@@ -229,7 +242,9 @@ export function EditorFormattingToolbar() {
         </EditorAction>
       )}
       {!isInline && (
-        <span className="px-2 text-xs text-muted-foreground">블록을 선택했어요</span>
+        <span className="px-2 text-xs text-muted-foreground">
+          {ui('editor.blockSelected_a78e1')}
+        </span>
       )}
     </Toolbar>
   );

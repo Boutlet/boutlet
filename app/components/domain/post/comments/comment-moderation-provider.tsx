@@ -22,6 +22,7 @@ import {
 } from '~/components/ui/primitives/dialog';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { toast } from '~/components/ui/primitives/toast';
+import { useUiTranslation } from '~/lib/i18n';
 import type { CommentDTO } from '~/lib/posts/comments';
 
 import { CommentModerationContext } from './comment-moderation-context';
@@ -30,6 +31,7 @@ import { usePostCommentsContent } from './post-comments-context';
 
 /** A list-level host survives optimistic removal of the selected comment row. */
 export function CommentModerationProvider({ children }: { children: ReactNode }) {
+  const ui = useUiTranslation();
   const { data, viewer, requireLogin } = usePostCommentsContent();
   const [selection, setSelection] = useState<{
     kind: 'delete' | 'report';
@@ -62,7 +64,9 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
     [requireLogin, viewer, clearMutationError],
   );
   const context = useMemo(() => ({ requestModeration }), [requestModeration]);
-  const label = selection?.comment.parentCommentId ? '답글' : '댓글';
+  const label = selection?.comment.parentCommentId
+    ? ui('comments.reply_3e69f')
+    : ui('comments.comment_6d4e9');
   const finalFocus = () =>
     selection?.trigger?.isConnected
       ? selection.trigger
@@ -87,19 +91,21 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
         toast.add({
           title:
             selection.kind === 'delete'
-              ? `${label}을 삭제했어요.`
-              : `${label} 신고가 접수되었어요.`,
+              ? ui('comments.valueDeleted_8fdbc', { p0: label })
+              : ui('comments.yourReportForThisValueHasBeenSubmitted_5bc9e', {
+                  p0: label,
+                }),
           tone: 'success',
         });
       } else {
         setError(
           selection.kind === 'delete'
-            ? '삭제하지 못했어요. 다시 시도해주세요.'
-            : '신고하지 못했어요. 다시 시도해주세요.',
+            ? ui('comments.weCouldnTDeleteItPleaseTryAgain_38971')
+            : ui('comments.weCouldnTSubmitYourReportPleaseTryAgain_960f7'),
         );
       }
     } catch {
-      setError('처리하지 못했어요. 다시 시도해주세요.');
+      setError(ui('comments.weCouldnTCompleteThisActionPleaseTryAgain_e31ee'));
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -121,13 +127,18 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
           size="md"
           initialFocus={reasonInput}
           finalFocus={finalFocus}
-          closeButtonProps={{ label: '신고 창 닫기', disabled: busy }}
+          closeButtonProps={{
+            label: ui('comments.closeReportDialog_ab539'),
+            disabled: busy,
+          }}
         >
           <DialogHeader>
-            <DialogTitle>{label} 신고</DialogTitle>
+            <DialogTitle>
+              {label} {ui('comments.report_2ca2e')}
+            </DialogTitle>
             <DialogDescription>
-              <span className="line-clamp-2 wrap-anywhere">“{excerpt}”</span>이 {label}을
-              신고하는 이유를 알려주세요.
+              <span className="line-clamp-2 wrap-anywhere">“{excerpt}”</span>
+              {ui('comments.reportReason', { item: label })}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -139,7 +150,7 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
           >
             <div className="space-y-2">
               <label htmlFor={reasonId} className="block text-sm font-semibold">
-                신고 사유
+                {ui('comments.reasonForReporting_eb04b')}
               </label>
               <TextArea
                 id={reasonId}
@@ -152,7 +163,9 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
                 required
                 disabled={busy}
                 aria-describedby={countId}
-                placeholder="신고 이유를 200자 이내로 알려주세요."
+                placeholder={ui(
+                  'comments.tellUsWhyYouReReportingThisIn200Characters_775b2',
+                )}
               />
               <p id={countId} className="text-right text-xs text-muted-foreground">
                 {reason.length}/200
@@ -171,14 +184,14 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
                 disabled={busy}
                 onClick={() => setOpen(false)}
               >
-                취소
+                {ui('comments.cancel_19b2d')}
               </Button>
               <Button
                 type="submit"
                 loading={busy}
                 disabled={busy || !reason.trim() || reason.length > 200}
               >
-                신고
+                {ui('comments.report_2ca2e')}
               </Button>
             </DialogFooter>
           </form>
@@ -199,11 +212,13 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
               <DeleteIcon />
             </AlertDialogIcon>
             <AlertDialogHeading>
-              <AlertDialogTitle>{label}을 삭제할까요?</AlertDialogTitle>
+              <AlertDialogTitle>
+                {ui('comments.deleteItem', { item: label })}
+              </AlertDialogTitle>
               <AlertDialogDescription>
                 {selection && selection.comment.replyCount > 0
-                  ? '이 댓글에 달린 답글도 함께 삭제됩니다. 삭제한 내용은 복구할 수 없어요.'
-                  : `삭제한 ${label}은 복구할 수 없어요.`}
+                  ? ui('comments.repliesToThisCommentWillAlsoBeDeletedThisCan_cc373')
+                  : ui('comments.deletingThisValueCanTBeUndone_37a4c', { p0: label })}
               </AlertDialogDescription>
             </AlertDialogHeading>
           </AlertDialogHeader>
@@ -220,7 +235,7 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              취소
+              {ui('comments.cancel_19b2d')}
             </Button>
             <Button
               tone="danger"
@@ -228,7 +243,7 @@ export function CommentModerationProvider({ children }: { children: ReactNode })
               disabled={busy}
               onClick={() => void confirm()}
             >
-              삭제
+              {ui('comments.delete_fc81e')}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

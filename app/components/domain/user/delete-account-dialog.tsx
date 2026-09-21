@@ -16,6 +16,7 @@ import {
 import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { getListSession, resetListSession } from '~/lib/lists/list-session';
 import { deleteAccount, matchesDeletionHandle } from '~/lib/users/user-account.api';
 
@@ -30,6 +31,7 @@ export function DeleteAccountDialog({
   onOpenChange: (open: boolean) => void;
   finalFocus?: AlertDialogContentProps['finalFocus'];
 }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const viewer = useRootLoaderData()?.user;
   const [confirmation, setConfirmation] = useState('');
@@ -56,7 +58,7 @@ export function DeleteAccountDialog({
       viewer.handle !== user.handle ||
       getListSession(client).session?.viewerId !== user.id
     ) {
-      setError('로그인 정보가 변경되었어요. 페이지를 새로고침한 뒤 다시 확인해주세요.');
+      setError(ui('profile.yourLoginHasChangedPleaseRefreshThePageAndTry_9fa66'));
       return;
     }
     const controller = new AbortController();
@@ -68,7 +70,9 @@ export function DeleteAccountDialog({
     } catch (cause) {
       if (!controller.signal.aborted) {
         setError(
-          cause instanceof Error ? cause.message : '회원 탈퇴를 처리하지 못했어요.',
+          cause instanceof Error
+            ? cause.message
+            : ui('profile.weCouldnTDeleteYourAccount_69dd6'),
         );
         setBusy(false);
       }
@@ -97,10 +101,9 @@ export function DeleteAccountDialog({
             <DeleteIcon />
           </AlertDialogIcon>
           <AlertDialogHeading>
-            <AlertDialogTitle>회원 탈퇴를 진행할까요?</AlertDialogTitle>
+            <AlertDialogTitle>{ui('profile.deleteYourAccount_406bd')}</AlertDialogTitle>
             <AlertDialogDescription>
-              계정과 작성한 콘텐츠가 삭제되며 복구할 수 없어요. 탈퇴하려면 아래에 현재
-              handle을 정확히 입력해주세요.
+              {ui('profile.yourAccountAndContentWillBePermanentlyDeletedEnterYour_14a68')}
             </AlertDialogDescription>
           </AlertDialogHeading>
         </AlertDialogHeader>
@@ -112,14 +115,10 @@ export function DeleteAccountDialog({
           }}
         >
           <label htmlFor={inputId} className="block text-sm font-semibold">
-            handle 확인
+            {ui('profile.confirmHandle_70312')}
           </label>
           <p id={helpId} className="text-sm text-muted-foreground">
-            @를 제외하고{' '}
-            <strong className="break-all text-foreground select-text">
-              {user.handle}
-            </strong>
-            을 입력해주세요. 대소문자와 공백까지 일치해야 해요.
+            {ui('profile.confirmHandleInstruction', { handle: user.handle })}
           </p>
           <Input
             id={inputId}
@@ -136,7 +135,7 @@ export function DeleteAccountDialog({
             disabled={busy}
             aria-describedby={error ? `${helpId} ${errorId}` : helpId}
             aria-invalid={confirmation.length > 0 && !matches}
-            placeholder="현재 handle 입력"
+            placeholder={ui('profile.enterYourCurrentHandle_839f6')}
           />
           {error && (
             <p id={errorId} role="alert" className="text-sm text-danger-text">
@@ -152,7 +151,7 @@ export function DeleteAccountDialog({
               disabled={busy}
               onClick={() => changeOpen(false)}
             >
-              취소
+              {ui('profile.cancel_19b2d')}
             </Button>
             <Button
               type="submit"
@@ -160,7 +159,7 @@ export function DeleteAccountDialog({
               loading={busy}
               disabled={busy || !matches}
             >
-              회원 탈퇴
+              {ui('profile.deleteAccount_3a0c2')}
             </Button>
           </AlertDialogFooter>
         </form>

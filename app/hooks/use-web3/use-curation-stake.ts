@@ -25,6 +25,7 @@ import type {
   PostCurationDetails,
   StakeAuthorizationResult,
 } from '~/lib/api/curation/types/curation.types';
+import { uiText, useUiTranslation } from '~/lib/i18n';
 import {
   assertCurationPoolCreator,
   CURATION_VAULT_ABI,
@@ -152,11 +153,12 @@ function assertStakeAuthorization(args: {
     BigInt(signedStake.deadline) !== BigInt(stakeArgs.deadline) ||
     BigInt(stakeArgs.deadline) <= args.blockTimestampSeconds
   ) {
-    throw new Error('큐레이션 Stake authorization 정보가 일치하지 않습니다.');
+    throw new Error(uiText('wallet.theCurationStakeAuthorizationDoesnTMatch_cd3ad'));
   }
 }
 
 export function useCurationStake() {
+  const ui = useUiTranslation();
   const connection = useConnection();
   const connectors = useConnectors();
   const publicClient = usePublicClient({ chainId: giwaSepolia.id });
@@ -172,10 +174,10 @@ export function useCurationStake() {
     async (details: PostCurationDetails) => {
       const expectedAddress = details.account?.address;
       if (!expectedAddress) {
-        throw new Error('GIWA Sepolia에 등록된 EOA 지갑이 필요합니다.');
+        throw new Error(ui('wallet.youLlNeedAnEoaWalletRegisteredOnGiwaSepolia_26334'));
       }
       if (checkConnectors(connectors)) {
-        throw new Error('MetaMask와 같은 EVM 지갑을 설치해주세요.');
+        throw new Error(ui('wallet.pleaseInstallAnEvmWalletSuchAsMetamask_176f2'));
       }
 
       setStep('connecting');
@@ -190,11 +192,14 @@ export function useCurationStake() {
         walletChainId = connected.chainId;
       }
       if (!walletAddress) {
-        throw new Error('지갑 연결에 실패했습니다.');
+        throw new Error(ui('wallet.weCouldnTConnectYourWallet_b80aa'));
       }
       if (walletAddress.toLowerCase() !== expectedAddress.toLowerCase()) {
         throw new Error(
-          `등록된 지갑(${expectedAddress.slice(0, 6)}…${expectedAddress.slice(-4)})으로 계정을 변경해주세요.`,
+          ui('wallet.switchToYourRegisteredWalletValueValue_f7798', {
+            p0: expectedAddress.slice(0, 6),
+            p1: expectedAddress.slice(-4),
+          }),
         );
       }
       if (walletChainId !== details.network.chainId) {
@@ -209,6 +214,7 @@ export function useCurationStake() {
       connection.status,
       connectors,
       switchChainAsync,
+      ui,
     ],
   );
 
@@ -223,18 +229,19 @@ export function useCurationStake() {
       amountAtomic: string;
     }): Promise<Hex> => {
       if (isPending) {
-        throw new Error('이미 큐레이트 트랜잭션을 처리하고 있습니다.');
+        throw new Error(ui('wallet.aCurationStakeTransactionIsAlreadyInProgress_1e5a0'));
       }
       if (!details.enabled) {
         throw new Error(
-          details.disabledReason || '현재 이 큐레이션 풀에 스테이크할 수 없습니다.',
+          details.disabledReason ||
+            ui('wallet.stakingInThisCurationPoolIsCurrentlyUnavailable_74ffc'),
         );
       }
       if (!details.account) {
-        throw new Error('GIWA Sepolia에 등록된 EOA 지갑이 필요합니다.');
+        throw new Error(ui('wallet.youLlNeedAnEoaWalletRegisteredOnGiwaSepolia_26334'));
       }
       if (!publicClient) {
-        throw new Error('GIWA Sepolia 온체인 클라이언트를 초기화하지 못했습니다.');
+        throw new Error(ui('wallet.weCouldnTInitializeTheGiwaSepoliaClient_f81bf'));
       }
 
       const amountAtomic = BigInt(amountAtomicInput);
@@ -248,22 +255,22 @@ export function useCurationStake() {
         assertCurationPoolCreator(onchain, context.creatorAddress);
 
         if (!onchain.account || !onchain.position) {
-          throw new Error('큐레이션 지갑의 온체인 상태를 확인할 수 없습니다.');
+          throw new Error(ui('wallet.weCouldnTCheckYourWalletSOnChainCuration_349f7'));
         }
         if (onchain.limits.paused) {
-          throw new Error('현재 큐레이션 스테이킹이 일시 중지되어 있습니다.');
+          throw new Error(ui('wallet.curationStakingIsTemporarilyPaused_5fbfb'));
         }
         if (
           amountAtomic < onchain.limits.minStakeAtomic ||
           amountAtomic > onchain.limits.maxStakePerPositionAtomic
         ) {
-          throw new Error('스테이크 수량이 온체인 허용 범위를 벗어났습니다.');
+          throw new Error(ui('wallet.theStakeAmountIsOutsideTheAllowedRange_70bf6'));
         }
         if (onchain.position.state !== 'NONE') {
-          throw new Error('이 지갑은 이미 큐레이션 포지션을 보유하고 있습니다.');
+          throw new Error(ui('wallet.thisWalletAlreadyHasACurationPosition_6a380'));
         }
         if (onchain.account.balanceAtomic < amountAtomic) {
-          throw new Error('스테이크에 필요한 토큰 잔액이 부족합니다.');
+          throw new Error(ui('wallet.youDonTHaveEnoughTokensToStake_4c85a'));
         }
 
         const now = Date.now();
@@ -295,7 +302,7 @@ export function useCurationStake() {
         if (authorizationResponse.ok === false) {
           const error = apiError(
             authorizationResponse,
-            '스테이크 authorization 발급에 실패했습니다.',
+            ui('wallet.weCouldnTGetStakeAuthorization_356f3'),
           );
           if (error.message.includes('idempotencyKey is no longer usable')) {
             stakeAttemptRef.current = null;
@@ -339,7 +346,7 @@ export function useCurationStake() {
               functionArgs: commonStakeArgs,
             });
           } catch {
-            throw new Error('Stake 트랜잭션 온체인 시뮬레이션에 실패했습니다.');
+            throw new Error(ui('wallet.theStakeTransactionSimulationFailed_67e59'));
           }
           data = encodeFunctionData({
             abi: CURATION_VAULT_ABI,
@@ -359,7 +366,7 @@ export function useCurationStake() {
             BigInt(permitTemplate.message.deadline) !== BigInt(stakeArgs.permitDeadline)
           ) {
             throw new Error(
-              'Permit 서명 정보의 지갑 또는 토큰 주소가 일치하지 않습니다.',
+              ui('wallet.theWalletOrTokenAddressDoesnTMatchThePermit_16430'),
             );
           }
 
@@ -395,7 +402,9 @@ export function useCurationStake() {
               functionArgs: permitStakeArgs,
             });
           } catch {
-            throw new Error('stakeWithPermit 트랜잭션 온체인 시뮬레이션에 실패했습니다.');
+            throw new Error(
+              ui('wallet.theStakewithpermitTransactionSimulationFailed_c7b85'),
+            );
           }
           data = encodeFunctionData({
             abi: CURATION_VAULT_ABI,
@@ -421,7 +430,9 @@ export function useCurationStake() {
         if (reportResponse.ok === false) {
           throw apiError(
             reportResponse,
-            `트랜잭션은 제출되었지만 서버 보고에 실패했습니다. tx: ${txHash}`,
+            ui('wallet.yourTransactionWasSubmittedButWeCouldnTNotifyThe_514b9', {
+              p0: txHash,
+            }),
           );
         }
 
@@ -434,14 +445,14 @@ export function useCurationStake() {
       } catch (error) {
         setStep('idle');
         if (isUserRejected(error)) {
-          throw new Error('지갑 요청이 취소되었습니다.');
+          throw new Error(ui('wallet.walletRequestCancelled_d5e27'));
         }
         throw error;
       } finally {
         setIsPending(false);
       }
     },
-    [ensureWallet, isPending, publicClient, sendTransactionAsync, signTypedDataAsync],
+    [ensureWallet, isPending, publicClient, sendTransactionAsync, signTypedDataAsync, ui],
   );
 
   const reset = useCallback(() => {

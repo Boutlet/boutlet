@@ -16,6 +16,7 @@ import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ExploreCategory } from '~/lib/explore/explore.types';
 import { getExploreParams } from '~/lib/explore/explore-filters';
+import { useUiTranslation } from '~/lib/i18n';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
 import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
@@ -40,6 +41,7 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
 // const SUGGESTED_SEARCHES = ['AI', 'Web3', '프로젝트', '개발'];
 
 export default function ExplorePage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const { scope, query } = loaderData;
   const root = useRootLoaderData();
   const client = useQueryClient();
@@ -89,7 +91,10 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
     (loaderData.mode === 'search' ? loaderData.sort : 'recommended');
 
   return (
-    <section aria-label="탐색" className="@container mx-auto min-w-0 space-y-8">
+    <section
+      aria-label={ui('explore.explore_f1357')}
+      className="@container mx-auto min-w-0 space-y-8"
+    >
       {matchesViewer && (
         <ExploreSidePanel
           key={JSON.stringify(scope)}
@@ -98,8 +103,10 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
         />
       )}
       <PageSeo
-        title="탐색"
-        description="관심이 모이는 이슈와 여러 채널의 새로운 이야기를 발견해 보세요."
+        title={ui('explore.explore_f1357')}
+        description={ui(
+          'explore.discoverTrendingTopicsAndFreshStoriesAcrossChannels_b2018',
+        )}
         locale={scope.language}
         robots={query ? 'noindex,follow' : undefined}
       />
@@ -117,7 +124,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
               <span className="font-medium text-foreground">
                 “{pendingSearch?.query ?? query}”
               </span>{' '}
-              검색 결과
+              {ui('explore.searchResults_953ee')}
             </p>
             <Button
               type="button"
@@ -128,7 +135,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
               onClick={() => searchFor('')}
             >
               <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              초기화
+              {ui('explore.reset_ff75b')}
             </Button>
           </div>
         ) : // <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-muted-foreground sm:text-sm">
@@ -148,7 +155,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
       </div>
       {showSearch ? (
         <section
-          aria-label="포스트 검색 결과"
+          aria-label={ui('explore.postSearchResults_a016f')}
           className="space-y-6"
           aria-busy={loading || undefined}
         >
@@ -185,9 +192,10 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary() {
+  const ui = useUiTranslation();
   const revalidator = useRevalidator();
   return (
-    <section aria-label="탐색" className="py-12">
+    <section aria-label={ui('explore.explore_f1357')} className="py-12">
       <ExploreError
         reload={() => void revalidator.revalidate()}
         loading={revalidator.state !== 'idle'}

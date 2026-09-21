@@ -1,6 +1,7 @@
 import { type QueryClient } from '@tanstack/react-query';
 
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 import { createInfiniteListOptions } from '~/lib/lists/infinite-list';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
 
@@ -10,7 +11,7 @@ import type { HomePostsScope } from './home-posts.types';
 
 export class PostDetailUnavailableError extends Error {
   constructor() {
-    super('포스트를 찾을 수 없거나 접근할 수 없습니다.');
+    super(uiText('posts.thisPostCouldnTBeFoundOrIsnTAvailable_fe321'));
     this.name = 'PostDetailUnavailableError';
   }
 }
@@ -56,7 +57,8 @@ export function postDetailOptions(
         throw new ListScopeChangedError();
       if (!response.ok && [401, 403, 404].includes(response.status ?? 0))
         throw new PostDetailUnavailableError();
-      if (!response.ok) throw new Error('포스트를 불러오지 못했습니다.');
+      if (!response.ok)
+        throw new Error(uiText('posts.weCouldnTLoadThisPost_600e2', {}, scope.language));
       return toPostDetailPage(response.data, postId);
     },
   });

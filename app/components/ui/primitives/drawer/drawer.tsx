@@ -5,6 +5,7 @@ import type { VariantProps } from 'tailwind-variants';
 
 import { buttonVariants } from '~/components/ui/primitives/button';
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { drawerVariants } from './drawer.variants';
 
@@ -274,9 +275,10 @@ export type DrawerCloseButtonProps = BaseDrawer.Close.Props & {
 export function DrawerCloseButton({
   children,
   className,
-  label = 'Close',
+  label,
   ...props
 }: DrawerCloseButtonProps) {
+  const ui = useUiTranslation();
   return (
     <BaseDrawer.Close
       {...props}
@@ -289,7 +291,7 @@ export function DrawerCloseButton({
       {children === undefined ? (
         <>
           <XIcon aria-hidden="true" />
-          <span className="sr-only">{label}</span>
+          <span className="sr-only">{label ?? ui('shared.close')}</span>
         </>
       ) : (
         children

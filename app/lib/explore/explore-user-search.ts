@@ -1,5 +1,6 @@
 import type { UserPreview } from '~/common/types/data.types';
 import { usersList } from '~/lib/api/users/users-list.api';
+import { uiText } from '~/lib/i18n';
 
 const EXPLORE_USER_LIMIT = 8;
 const EXPLORE_USER_KEYWORD_LIMIT = 100;
@@ -43,7 +44,8 @@ export async function searchExploreUsers(
   if (response.ok === false) {
     if (response.cause) throw response.cause;
     throw new ExploreUserSearchError(
-      response.data?.error?.message || '사용자를 검색하지 못했어요. 다시 시도해 주세요.',
+      response.data?.error?.message ||
+        uiText('explore.weCouldnTSearchForUsersPleaseTryAgain_9e3a5'),
       response.status,
     );
   }
@@ -60,7 +62,9 @@ export async function searchExploreUsers(
         typeof user.handle !== 'string',
     )
   )
-    throw new ExploreUserSearchError('사용자 검색 응답을 확인하지 못했어요.');
+    throw new ExploreUserSearchError(
+      uiText('explore.weCouldnTReadTheUserSearchResponse_05900'),
+    );
 
   return items.filter((user) => user.handle.trim()).slice(0, EXPLORE_USER_LIMIT);
 }

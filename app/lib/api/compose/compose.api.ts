@@ -6,6 +6,7 @@ import type {
   UpsertPostContentResult,
 } from '~/lib/api/posts/types/post.types';
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 import { deletePost } from '~/lib/posts/actions/post-actions.api';
 
 /** A complete editor snapshot. Omit channelId only for a personal post. */
@@ -29,7 +30,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function requireId(id: string) {
-  if (!id.trim() || id.length > 32) throw new TypeError('포스트 ID가 올바르지 않아요.');
+  if (!id.trim() || id.length > 32)
+    throw new TypeError(uiText('editor.thatPostIdIsnTValid_1e1b3'));
 }
 
 async function request(
@@ -60,9 +62,9 @@ async function request(
         : undefined;
     throw new ComposeRequestError(
       response.status === 401
-        ? '로그인 후 다시 시도해 주세요.'
+        ? uiText('editor.pleaseLogInAndTryAgain_52c3a')
         : response.status === 429
-          ? '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
+          ? uiText('editor.tooManyRequestsPleaseTryAgainShortly_000d4')
           : typeof message === 'string' && message.trim()
             ? message
             : fallback,
@@ -79,7 +81,7 @@ function requireBundle(value: unknown): asserts value is Record<string, unknown>
     !isRecord(value.linkPreviewsById) ||
     !isRecord(value.paywallsByKey)
   )
-    throw new TypeError('포스트 응답 형식이 올바르지 않아요.');
+    throw new TypeError(uiText('editor.weCouldnTReadThePostResponse_ca2f2'));
 }
 
 export async function saveComposeDraft(
@@ -88,11 +90,11 @@ export async function saveComposeDraft(
 ): Promise<UpsertPostContentResult> {
   if (input.postId) requireId(input.postId);
   if (!Array.isArray(input.editorDocument))
-    throw new TypeError('작성 중인 문서를 확인할 수 없어요.');
+    throw new TypeError(uiText('editor.weCouldnTReadYourCurrentDocument_21274'));
   const result = await request(
     '/api/posts/draft',
     'POST',
-    '초안을 저장하지 못했어요. 다시 저장해 주세요.',
+    uiText('editor.weCouldnTSaveYourDraftPleaseTryAgain_48924'),
     signal,
     input,
   );
@@ -108,7 +110,7 @@ export async function saveComposeDraft(
     (input.postId !== undefined && result.draft.id !== input.postId) ||
     !Array.isArray(result.attachments)
   )
-    throw new TypeError('초안 저장 응답 형식이 올바르지 않아요.');
+    throw new TypeError(uiText('editor.weCouldnTReadTheDraftSaveResponse_7682d'));
   return result as unknown as UpsertPostContentResult;
 }
 
@@ -122,12 +124,12 @@ export async function publishComposeDraft(
   const result = await request(
     `/api/posts/${encodeURIComponent(postId)}${query}`,
     'POST',
-    '포스트를 게시하지 못했어요. 다시 시도해 주세요.',
+    uiText('editor.weCouldnTPublishYourPostPleaseTryAgain_f7a5d'),
     signal,
   );
   requireBundle(result);
   if (!isRecord(result.post) || result.post.id !== postId)
-    throw new TypeError('포스트 게시 응답 형식이 올바르지 않아요.');
+    throw new TypeError(uiText('editor.weCouldnTReadThePublishResponse_96acc'));
   return result as unknown as PublishPostResult;
 }
 
@@ -144,7 +146,7 @@ export async function listComposeChannels(
   const result = await request(
     `/api/channels?${query}`,
     'GET',
-    '채널 목록을 불러오지 못했어요.',
+    uiText('editor.weCouldnTLoadYourChannels_137af'),
     signal,
   );
   if (
@@ -156,7 +158,7 @@ export async function listComposeChannels(
     ) ||
     !(result.cursor === null || typeof result.cursor === 'string')
   )
-    throw new TypeError('채널 목록 응답 형식이 올바르지 않아요.');
+    throw new TypeError(uiText('editor.weCouldnTReadTheChannelListResponse_20950'));
   return result as ComposeChannelsPage;
 }
 
@@ -168,12 +170,12 @@ export async function getPostEditData(
   const result = await request(
     `/api/posts/${encodeURIComponent(postId)}/edit-data`,
     'GET',
-    '수정할 포스트를 불러오지 못했어요.',
+    uiText('editor.weCouldnTLoadThePostToEdit_74fe2'),
     signal,
   );
   requireBundle(result);
   if (result.post === null)
-    throw new ComposeRequestError('수정할 포스트를 찾을 수 없어요.', 404);
+    throw new ComposeRequestError(uiText('editor.weCouldnTFindThePostToEdit_f957c'), 404);
   if (
     !isRecord(result.post) ||
     result.post.id !== postId ||
@@ -183,7 +185,9 @@ export async function getPostEditData(
     !Array.isArray(result.post.document.structure.blocks) ||
     !Array.isArray(result.attachments)
   )
-    throw new TypeError('포스트 수정 데이터 형식이 올바르지 않아요. 원문은 유지됩니다.');
+    throw new TypeError(
+      uiText('editor.weCouldnTReadTheEditingDataYourOriginalPost_0133c'),
+    );
   return result as unknown as PostEditDataResult;
 }
 
@@ -194,11 +198,11 @@ export async function updatePostContent(
 ): Promise<UpsertPostContentResult> {
   requireId(input.postId ?? '');
   if (!Array.isArray(input.editorDocument))
-    throw new TypeError('수정 중인 문서를 확인할 수 없어요.');
+    throw new TypeError(uiText('editor.weCouldnTReadTheDocumentYouReEditing_efe2c'));
   const result = await request(
     `/api/posts/${encodeURIComponent(input.postId!)}`,
     'PUT',
-    '포스트를 수정하지 못했어요. 다시 저장해 주세요.',
+    uiText('editor.weCouldnTUpdateYourPostPleaseTrySavingAgain_50c86'),
     signal,
     // Empty title tells Server to derive it again from the edited Headings.
     { title: '', editorDocument: input.editorDocument },
@@ -212,6 +216,6 @@ export async function updatePostContent(
     result.draft.id !== input.postId ||
     typeof result.draft.updatedAt !== 'string'
   )
-    throw new TypeError('포스트 수정 응답 형식이 올바르지 않아요.');
+    throw new TypeError(uiText('editor.weCouldnTReadThePostUpdateResponse_4ef7a'));
   return result as unknown as UpsertPostContentResult;
 }

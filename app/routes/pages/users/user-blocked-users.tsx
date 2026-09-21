@@ -9,8 +9,10 @@ import {
 
 import { userBlockedUsersLoader } from '~/.server/controllers/users/user-profile.controller';
 import { BlockedUsersList } from '~/components/domain/user/blocked-users-list';
+import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { type PublicUserProfile, userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -18,16 +20,26 @@ import type { Route } from './+types/user-blocked-users';
 
 export const loader = (args: Route.LoaderArgs) => userBlockedUsersLoader(args);
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
-export const meta: Route.MetaFunction = () => [{ title: '차단 사용자 관리 | Boutlet' }];
 
 export default function UserBlockedUsersPage({ loaderData }: Route.ComponentProps) {
-  const viewer = useRootLoaderData()?.user;
+  const ui = useUiTranslation();
+  const root = useRootLoaderData();
+  const viewer = root?.user;
   const { author } = useOutletContext<{ author: PublicUserProfile }>();
   const revalidator = useRevalidator();
   const allowed =
     !!viewer && loaderData.viewerId === viewer.id && author.id === viewer.id;
   return (
-    <section className="mx-auto max-w-3xl space-y-5" aria-label="차단 사용자 관리">
+    <section
+      className="mx-auto max-w-3xl space-y-5"
+      aria-label={ui('profile.blockedUsers_ecf44')}
+    >
+      <PageSeo
+        title={ui('profile.blockedUsersBoutlet_f2fee')}
+        description={ui('profile.blockedUsers_ecf44')}
+        locale={root.lang}
+        robots="noindex,nofollow"
+      />
       <Link to={userProfilePath(author.handle)} className="block">
         <Button
           type="button"
@@ -37,25 +49,25 @@ export default function UserBlockedUsersPage({ loaderData }: Route.ComponentProp
           className="text-sm font-normal text-muted-foreground"
         >
           <ArrowLeft aria-hidden="true" />
-          마이페이지
+          {ui('profile.myPage_f5c32')}
         </Button>
       </Link>
       {allowed ? (
         <BlockedUsersList key={viewer.id} viewerId={viewer.id} />
       ) : (
         <div className="space-y-4 rounded-xl border border-border-subtle p-6 text-center">
-          <h2 className="text-lg font-semibold">차단 사용자 관리</h2>
+          <h2 className="text-lg font-semibold">{ui('profile.blockedUsers_ecf44')}</h2>
           <p className="text-sm text-muted-foreground">
             {viewer
-              ? '본인 마이페이지에서 차단 사용자를 관리할 수 있어요.'
-              : '로그인 후 차단 사용자를 관리할 수 있어요.'}
+              ? ui('profile.manageBlockedUsersFromYourOwnProfile_25443')
+              : ui('profile.logInToManageBlockedUsers_82226')}
           </p>
           {viewer ? (
             <Button appearance="outline" onClick={() => void revalidator.revalidate()}>
-              접근 권한 다시 확인
+              {ui('profile.checkAccessAgain_61e33')}
             </Button>
           ) : (
-            <Button onClick={() => openLoginDialog()}>로그인</Button>
+            <Button onClick={() => openLoginDialog()}>{ui('profile.logIn_e225a')}</Button>
           )}
         </div>
       )}
@@ -64,14 +76,15 @@ export default function UserBlockedUsersPage({ loaderData }: Route.ComponentProp
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const ui = useUiTranslation();
   const denied = isRouteErrorResponse(error) && error.status === 403;
   const revalidator = useRevalidator();
   return (
     <section className="mx-auto max-w-3xl space-y-4 py-10 text-center">
       <h2 className="text-lg font-semibold">
         {denied
-          ? '본인의 차단 목록만 확인할 수 있어요.'
-          : '차단 사용자 관리를 열지 못했어요.'}
+          ? ui('profile.youCanOnlyViewYourOwnBlockedUsers_d6569')
+          : ui('profile.weCouldnTOpenYourBlockedUsers_0f4dd')}
       </h2>
       {!denied && (
         <Button
@@ -79,11 +92,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           loading={revalidator.state !== 'idle'}
           onClick={() => void revalidator.revalidate()}
         >
-          다시 시도
+          {ui('profile.tryAgain_0c767')}
         </Button>
       )}
       <Link to=".." relative="route" className="block text-sm font-medium text-brand">
-        포스트로 돌아가기
+        {ui('profile.backToPost_c719c')}
       </Link>
     </section>
   );

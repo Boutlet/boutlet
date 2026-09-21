@@ -7,6 +7,7 @@ import { PostSidePanelItem } from '~/components/domain/post/post-side-panel-item
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import { useUiTranslation } from '~/lib/i18n';
 import type { InfiniteListData } from '~/lib/lists/types';
 import type {
   HomePostsPage,
@@ -41,6 +42,7 @@ export function ExploreSidePanel({
 }
 
 function ExploreAuthors({ scope, page }: { scope: HomePostsScope; page: HomePostsPage }) {
+  const ui = useUiTranslation();
   const headingId = useId();
   const client = useQueryClient();
   // The route owns fetching. Observe the shared list cache so blocking, deletion,
@@ -64,7 +66,7 @@ function ExploreAuthors({ scope, page }: { scope: HomePostsScope; page: HomePost
   return (
     <section aria-labelledby={headingId}>
       <h2 id={headingId} className="text-sm font-semibold">
-        눈여겨볼 작성자
+        {ui('explore.authorsToWatch_603f8')}
       </h2>
       <ul className="mt-3 divide-y divide-border-subtle">
         {posts.map((post) => {
@@ -102,7 +104,7 @@ function ExploreAuthors({ scope, page }: { scope: HomePostsScope; page: HomePost
                 post={post}
                 resources={current.resources}
                 language={scope.language}
-                metadataLabel="최신 글"
+                metadataLabel={ui('explore.latestPost_0aab5')}
                 refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
               />
             </li>

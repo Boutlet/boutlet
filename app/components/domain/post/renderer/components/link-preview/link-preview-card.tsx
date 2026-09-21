@@ -10,6 +10,7 @@ import type {
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { parseLinkPreviewImageJson } from '../../utils/link-preview-utils';
 import { getPostLinkHref } from '../../utils/post-link-url';
@@ -51,6 +52,7 @@ export function LinkPreviewCard({
   imageMaxHeight?: number;
   onClick?: (url: string) => void;
 }) {
+  const ui = useUiTranslation();
   const status = data.status ?? 'success';
   const image = data.image ?? parseLinkPreviewImageJson(data.imageJson);
   const href = getPostLinkHref(data.url);
@@ -66,7 +68,7 @@ export function LinkPreviewCard({
     return (
       <div
         role="status"
-        aria-label="링크 미리보기를 불러오고 있습니다"
+        aria-label={ui('posts.loadingLinkPreview_0f9b3')}
         className={cn(
           'overflow-hidden rounded-lg border border-border bg-surface',
           className,
@@ -125,7 +127,9 @@ export function LinkPreviewCard({
           <span className="truncate">{displaySiteName}</span>
           {status === 'failed' || status === 'blocked' ? (
             <span className="shrink-0">
-              {status === 'blocked' ? '미리보기 제한' : '미리보기 없음'}
+              {status === 'blocked'
+                ? ui('posts.previewUnavailable_1b610')
+                : ui('posts.noPreview_51dd6')}
             </span>
           ) : null}
         </div>

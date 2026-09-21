@@ -18,18 +18,19 @@ import {
 import { useCurrency } from '~/hooks/use-currency';
 import { useLanguage } from '~/hooks/use-language';
 import { Theme, useTheme } from '~/hooks/use-theme';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { useSideMenuUi } from '../side-menu-ui-context';
 import SideMenuItem from './side-menu-item';
 
 const themeOptions = [
-  { value: Theme.light, label: '라이트', icon: SunIcon },
-  { value: Theme.dark, label: '다크', icon: MoonIcon },
+  { value: Theme.light, label: 'shell.light_a9933', icon: SunIcon },
+  { value: Theme.dark, label: 'shell.dark_1a260', icon: MoonIcon },
 ];
 
 const languageLabels: Record<Language, string> = {
   [Language.EN]: 'English',
-  [Language.KO]: '한국어',
+  [Language.KO]: 'shell.countSuffix_6e081',
 };
 const languageOptions = Object.values(Language).map((value) => ({
   value,
@@ -109,6 +110,7 @@ function SettingSubmenu<Value extends string>({
 }
 
 export default function SideMenuSettings() {
+  const ui = useUiTranslation();
   const [theme, setTheme] = useTheme();
   const [language, setLanguage, isLanguageLoading] = useLanguage();
   const [currency, setCurrency, isCurrencyLoading] = useCurrency();
@@ -119,7 +121,7 @@ export default function SideMenuSettings() {
     <Menu highlightItemOnHover={false}>
       <MenuTrigger
         appearance="unstyled"
-        render={<SideMenuItem icon={SettingsIcon} label="설정" />}
+        render={<SideMenuItem icon={SettingsIcon} label={ui('shell.settings_c14a5')} />}
         className="data-popup-open:bg-muted/60 data-popup-open:text-foreground"
         openOnHover={!isDrawer}
       />
@@ -131,22 +133,28 @@ export default function SideMenuSettings() {
           className={isDrawer ? 'z-80!' : undefined}
         >
           <MenuPopup className="w-64">
-            <MenuGroup aria-label="사이트 설정">
+            <MenuGroup aria-label={ui('shell.siteSettings_df38a')}>
               <SettingSubmenu<Theme>
-                label="테마"
+                label={ui('shell.theme_5d8fe')}
                 value={theme}
-                options={themeOptions}
+                options={themeOptions.map((option) => ({
+                  ...option,
+                  label: ui(option.label),
+                }))}
                 onValueChange={setTheme}
               />
               <SettingSubmenu<Language>
-                label="언어"
+                label={ui('shell.languages_1a723')}
                 value={language}
-                options={languageOptions}
+                options={languageOptions.map((option) => ({
+                  ...option,
+                  label: ui(option.label),
+                }))}
                 onValueChange={setLanguage}
                 isLoading={isLanguageLoading}
               />
               <SettingSubmenu<Currency>
-                label="통화"
+                label={ui('shell.currency_9e09f')}
                 value={currency}
                 options={currencyOptions}
                 onValueChange={setCurrency}

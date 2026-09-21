@@ -5,6 +5,7 @@ import type { SafePost } from '~/common/types/data.types';
 import { ViewIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import { getCountFormatter } from '~/lib/numbers/format-count';
 
 import { normalizePostCount } from '../utils/post-item-stats';
@@ -45,16 +46,17 @@ export default function PostItemActions({
   onCommentClick,
   viewCount: projectedViewCount,
 }: PostItemActionsProps) {
+  const ui = useUiTranslation();
   const formatCount = getCountFormatter(language);
   const commentCount = normalizePostCount(post.commentCount);
   const viewCount = normalizePostCount(projectedViewCount ?? post.viewCount);
   const bookmarkCount = normalizePostCount(post.bookmarkCount);
-  const viewLabel = `조회수 ${viewCount.toLocaleString('en')}회`;
+  const viewLabel = ui('posts.viewsValue_e21da', { p0: viewCount.toLocaleString('en') });
 
   return (
     <div
       role="group"
-      aria-label="포스트 활동"
+      aria-label={ui('posts.postActivity_d44ea')}
       data-no-post-open
       data-post-actions-size={size}
       className={cn(

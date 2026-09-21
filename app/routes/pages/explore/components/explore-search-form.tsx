@@ -9,6 +9,7 @@ import { EXPLORE_QUERY_MAX_LENGTH } from '~/lib/explore/explore-filters';
 import { canSearchExploreUsers } from '~/lib/explore/explore-user-search';
 import { useExploreRecentSearches } from '~/lib/explore/use-explore-recent-searches';
 import { useExploreUserSuggestions } from '~/lib/explore/use-explore-user-suggestions';
+import { useUiTranslation } from '~/lib/i18n';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
@@ -23,6 +24,7 @@ export function ExploreSearchForm({
   loading: boolean;
   viewerId?: string | null;
 }) {
+  const ui = useUiTranslation();
   const [value, setValue] = useState(query);
   const [focused, setFocused] = useState(false);
   const compositionRef = useRef(false);
@@ -138,12 +140,12 @@ export function ExploreSearchForm({
           name="q"
           type="search"
           role="combobox"
-          aria-label="포스트 및 사용자 검색"
+          aria-label={ui('explore.searchPostsAndPeople_bcc2a')}
           aria-autocomplete="list"
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
-          placeholder="이슈·주제·포스트·사용자 검색"
+          placeholder={ui('explore.searchTopicsPostsAndPeople_e92c3')}
           value={value}
           onFocus={() => setFocused(true)}
           onClick={() => setFocused(true)}
@@ -182,7 +184,7 @@ export function ExploreSearchForm({
             tone="neutral"
             size="sm"
             iconOnly
-            aria-label="검색어 지우기"
+            aria-label={ui('explore.clearSearchText_4ad5c')}
             className="shrink-0 text-muted-foreground"
             onClick={() => {
               setValue('');
@@ -199,7 +201,7 @@ export function ExploreSearchForm({
           className="h-11 shrink-0 px-4 sm:px-5"
           loading={loading}
         >
-          검색
+          {ui('explore.search_4f5a3')}
         </Button>
       </Form>
       {open && (
@@ -216,7 +218,7 @@ export function ExploreSearchForm({
         >
           <div className="flex min-h-10 items-center justify-between gap-3 px-3 pb-1">
             <h2 id={headingId} className="text-sm font-semibold">
-              {hasKeyword ? '사용자' : '최근 검색'}
+              {hasKeyword ? ui('explore.user_5c50d') : ui('explore.recentSearches_d7fe4')}
             </h2>
             {!hasKeyword && (
               <Button
@@ -230,7 +232,7 @@ export function ExploreSearchForm({
                   restoreInput();
                 }}
               >
-                전체 삭제
+                {ui('explore.clearAll_90334')}
               </Button>
             )}
           </div>
@@ -261,7 +263,9 @@ export function ExploreSearchForm({
                       tone="neutral"
                       size="sm"
                       iconOnly
-                      aria-label={`${keyword} 최근 검색어 삭제`}
+                      aria-label={ui('explore.removeValueFromRecentSearches_6847d', {
+                        p0: keyword,
+                      })}
                       className="mr-1 shrink-0 text-muted-foreground"
                       onClick={() => {
                         recent.remove(keyword);
@@ -275,10 +279,10 @@ export function ExploreSearchForm({
               </ul>
             ) : suggestions.status === 'error' ? (
               <p role="status" className="px-3 py-5 text-sm text-muted-foreground">
-                사용자를 불러오지 못했어요. 검색어를 다시 입력해주세요.
+                {ui('explore.weCouldnTLoadUsersPleaseTryEnteringYourSearch_c0a1e')}
               </p>
             ) : (
-              <ul aria-label="사용자 검색 결과">
+              <ul aria-label={ui('explore.userSearchResults_5b90b')}>
                 {suggestions.users.map((user) => {
                   const avatar = user.currentAvatar?.renderCache;
                   return (

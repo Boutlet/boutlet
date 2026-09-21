@@ -1,5 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
+import { uiText } from '~/lib/i18n';
+
 import {
   getListSession,
   isListGenerationCurrent,
@@ -30,9 +32,16 @@ export async function loadCachedList<Page, Scope extends ListSession>({
   void result.page.catch(() => undefined);
   if (request.signal.aborted) throw request.signal.reason;
   if (!isListGenerationCurrent(client, generation)) {
-    throw new Response('목록 세션이 변경되었습니다. 다시 시도해 주세요.', {
-      status: 409,
-    });
+    throw new Response(
+      uiText(
+        'shared.yourListSessionHasChangedPleaseTryAgain_8eb66',
+        {},
+        result.scope.language,
+      ),
+      {
+        status: 409,
+      },
+    );
   }
   setListSession(client, result.scope);
   return { ...result, generation: getListSession(client).generation };

@@ -3,6 +3,7 @@ import { cn } from 'tailwind-variants';
 import { ListIcon, MasonryIcon } from '~/components/icons';
 import { Toggle } from '~/components/ui/primitives/toggle';
 import { ToggleGroup } from '~/components/ui/primitives/toggle-group';
+import { useUiTranslation } from '~/lib/i18n';
 
 export type PostFeedLayout = 'masonry' | 'list';
 export function PostFeedLayoutToggle({
@@ -14,9 +15,10 @@ export function PostFeedLayoutToggle({
   onLayoutChange: (layout: PostFeedLayout) => void;
   className?: string;
 }) {
+  const ui = useUiTranslation();
   return (
     <ToggleGroup<PostFeedLayout>
-      aria-label="피드 레이아웃"
+      aria-label={ui('posts.feedLayout_8a162')}
       value={[layout]}
       onValueChange={(values) => {
         const nextLayout = values[0];
@@ -33,16 +35,16 @@ export function PostFeedLayoutToggle({
     >
       <Toggle
         value="list"
-        aria-label="1줄 피드"
-        title="1줄 피드"
+        aria-label={ui('posts.listView_e4a28')}
+        title={ui('posts.listView_e4a28')}
         className="rounded-full bg-transparent px-0 shadow-none [--toggle-icon-size:1.125rem]"
       >
         <ListIcon />
       </Toggle>
       <Toggle
         value="masonry"
-        aria-label="Masonry 피드"
-        title="Masonry 피드"
+        aria-label={ui('posts.masonryView_e10b5')}
+        title={ui('posts.masonryView_e10b5')}
         className="rounded-full bg-transparent px-0 shadow-none [--toggle-icon-size:1.125rem]"
       >
         <MasonryIcon />

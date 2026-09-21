@@ -1,12 +1,14 @@
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import type { CommentDTO } from '~/lib/posts/comments';
 
 import { CommentItem } from './comment-item';
 import { usePostCommentsContent } from './post-comments-context';
 
 export function CommentThread({ comment }: { comment: CommentDTO }) {
+  const ui = useUiTranslation();
   const { data, expandedThreads, expandThread } = usePostCommentsContent();
   const page = data.repliesByParent[comment.id];
   const replies = page?.items ?? comment.replies;
@@ -27,7 +29,7 @@ export function CommentThread({ comment }: { comment: CommentDTO }) {
     <div>
       <CommentItem comment={comment} connectReplies={hasThread} />
       {!!visible.length && (
-        <ol aria-label="답글" className="ml-4">
+        <ol aria-label={ui('comments.reply_3e69f')} className="ml-4">
           {visible.map((reply, index) => {
             const hasNextReply = index < visible.length - 1;
             const continueRail = hasNextReply || showMore || loading;
@@ -73,10 +75,10 @@ export function CommentThread({ comment }: { comment: CommentDTO }) {
             }}
           >
             {page?.error
-              ? '답글 다시 불러오기'
+              ? ui('comments.reloadReplies_3d0a8')
               : hiddenCount > 0
-                ? `답글 ${hiddenCount}개 더 보기`
-                : '답글 더 보기'}
+                ? ui('comments.showValueMoreReplies_a6a88', { p0: hiddenCount })
+                : ui('comments.showMoreReplies_82b29')}
           </Button>
           {page?.error && (
             <p role="alert" className="mt-1 text-xs text-danger-text">

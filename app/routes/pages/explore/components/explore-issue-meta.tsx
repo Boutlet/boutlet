@@ -1,5 +1,6 @@
 import type { SafePost } from '~/common/types/data.types';
 import { getTimeAgo } from '~/lib/date';
+import { useUiTranslation } from '~/lib/i18n';
 import { formatCount, normalizeCount } from '~/lib/numbers/format-count';
 
 export function ExploreIssueMeta({
@@ -9,13 +10,22 @@ export function ExploreIssueMeta({
   post: SafePost;
   language: string;
 }) {
-  const name = post.channel ? post.channel.name : post.author?.displayName || '사용자';
+  const ui = useUiTranslation();
+  const name = post.channel
+    ? post.channel.name
+    : post.author?.displayName || ui('explore.user_5c50d');
   const commentCount = normalizeCount(post.commentCount);
   const reactionCount = normalizeCount(post.reactionSummary?.total ?? post.reactionCount);
   const viewCount = normalizeCount(post.viewCount);
-  const commentLabel = `댓글 ${commentCount.toLocaleString(language)}개`;
-  const reactionLabel = `반응 ${reactionCount.toLocaleString(language)}개`;
-  const viewLabel = `조회수 ${viewCount.toLocaleString(language)}회`;
+  const commentLabel = ui('explore.commentsValue_bbfac', {
+    p0: commentCount.toLocaleString(language),
+  });
+  const reactionLabel = ui('explore.reactionsValue_88bb7', {
+    p0: reactionCount.toLocaleString(language),
+  });
+  const viewLabel = ui('explore.viewsValue_e21da', {
+    p0: viewCount.toLocaleString(language),
+  });
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -26,9 +36,15 @@ export function ExploreIssueMeta({
         {name}
       </span>
       <span className="inline-flex shrink-0 items-center gap-3 tabular-nums">
-        <span title={commentLabel}>댓글 {formatCount(commentCount, language)}</span>
-        <span title={reactionLabel}>반응 {formatCount(reactionCount, language)}</span>
-        <span title={viewLabel}>조회수 {formatCount(viewCount, language)}</span>
+        <span title={commentLabel}>
+          {ui('explore.comment_6d4e9')} {formatCount(commentCount, language)}
+        </span>
+        <span title={reactionLabel}>
+          {ui('explore.reactions_1110c')} {formatCount(reactionCount, language)}
+        </span>
+        <span title={viewLabel}>
+          {ui('explore.views_274b7')} {formatCount(viewCount, language)}
+        </span>
       </span>
       {post.publishedAt && (
         <time

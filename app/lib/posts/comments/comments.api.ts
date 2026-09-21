@@ -2,6 +2,7 @@ import type { ReactionKind } from '@prisma/client';
 
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 import { REACTION_KINDS } from '~/lib/posts/reactions/reaction-meta';
 
 import type {
@@ -17,13 +18,13 @@ export const COMMENTS_PAGE_SIZE = 40;
 export const REPLIES_PAGE_SIZE = 5;
 export class CommentSessionChangedError extends Error {
   constructor() {
-    super('계정 정보가 변경되었습니다. 새로고침 후 다시 시도해 주세요.');
+    super(uiText('comments.yourAccountHasChangedRefreshThePageAndTryAgain_39e5e'));
     this.name = 'CommentSessionChangedError';
   }
 }
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new TypeError('댓글 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTReadTheCommentResponse_684e4'));
   return value as Record<string, unknown>;
 }
 function count(value: unknown): number {
@@ -34,19 +35,20 @@ function count(value: unknown): number {
 function optionalCount(value: unknown): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-    throw new TypeError('댓글 수 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTReadTheCommentCount_c85e6'));
   return value;
 }
 function date(value: unknown): string {
   const result = value instanceof Date ? value.toISOString() : value;
   if (typeof result !== 'string' || !Number.isFinite(Date.parse(result)))
-    throw new TypeError('댓글 날짜 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.theCommentDateIsnTValid_1bdd0'));
   return result;
 }
 export function parseCommentAuthor(value: unknown): CommentAuthor | null {
   if (value == null) return null;
   const author = record(value);
-  if (typeof author.id !== 'string') throw new TypeError('댓글 작성자가 없습니다.');
+  if (typeof author.id !== 'string')
+    throw new TypeError(uiText('comments.thisCommentHasNoAuthor_60cce'));
   const avatar = author.currentAvatar == null ? null : record(author.currentAvatar);
   const renderCache = avatar?.renderCache;
   return {
@@ -73,18 +75,18 @@ export function parseComment(value: unknown, postId: string): CommentDTO {
     typeof data.content !== 'string' ||
     !['ACTIVE', 'HIDDEN', 'DELETED'].includes(String(data.status))
   )
-    throw new TypeError('댓글 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTReadTheCommentResponse_684e4'));
   const reactions: CommentDTO['reactions'] = [];
   const seen = new Set<string>();
   if (!Array.isArray(data.reactions))
-    throw new TypeError('댓글 반응 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTReadTheCommentReactions_ccaa7'));
   for (const raw of data.reactions) {
     const item = record(raw);
     if (
       typeof item.userId !== 'string' ||
       !REACTION_KINDS.includes(item.kind as ReactionKind)
     )
-      throw new TypeError('댓글 반응 형식이 올바르지 않습니다.');
+      throw new TypeError(uiText('comments.weCouldnTReadTheCommentReactions_ccaa7'));
     const key = JSON.stringify([item.userId, item.kind]);
     if (!seen.has(key))
       reactions.push({ userId: item.userId, kind: item.kind as ReactionKind });
@@ -118,7 +120,7 @@ export function parseCommentsPage(value: unknown, postId: string): CommentsPage 
     !Array.isArray(data.items) ||
     !(data.cursor === null || (typeof data.cursor === 'string' && data.cursor.length > 0))
   )
-    throw new TypeError('댓글 목록 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTReadTheCommentList_6efb0'));
   return {
     items: data.items.map((item) => parseComment(item, postId)),
     cursor: data.cursor as string | null,
@@ -126,12 +128,12 @@ export function parseCommentsPage(value: unknown, postId: string): CommentsPage 
 }
 export function normalizeCommentInput(content: string): string {
   if (typeof content !== 'string' || Array.from(content).length > 400)
-    throw new Error('댓글은 400자 이내로 입력해 주세요.');
+    throw new Error(uiText('comments.pleaseKeepYourCommentWithin400Characters_ff279'));
   const normalized = content
     .replace(/\r\n?/g, '\n')
     .trim()
     .replace(/\n{3,}/g, '\n\n');
-  if (!normalized) throw new Error('댓글 내용을 입력해 주세요.');
+  if (!normalized) throw new Error(uiText('comments.pleaseWriteAComment_72c3f'));
   return normalized;
 }
 async function request(
@@ -146,7 +148,8 @@ async function request(
 ): Promise<unknown> {
   signal.throwIfAborted();
   const method = options.method ?? 'GET';
-  if (method !== 'GET' && !viewerId) throw new Error('로그인 후 이용해 주세요.');
+  if (method !== 'GET' && !viewerId)
+    throw new Error(uiText('comments.pleaseLogInToContinue_9871f'));
   const response = await safeFetch<unknown>(path, {
     method,
     credentials: 'include',
@@ -171,11 +174,18 @@ async function request(
     )
       throw new CommentSessionChangedError();
     if (response.status === 429)
-      throw new Error('댓글을 너무 빠르게 작성했어요. 잠시 후 다시 시도해 주세요.');
-    if (response.status === 403) throw new Error('이 작업을 수행할 권한이 없습니다.');
-    if (response.status === 404) throw new Error('게시물 또는 댓글을 찾을 수 없습니다.');
-    if (response.cause) throw new Error('연결을 확인한 후 다시 시도해 주세요.');
-    throw new Error('댓글 요청을 처리하지 못했어요. 다시 시도해 주세요.');
+      throw new Error(
+        uiText('comments.youReCommentingALittleTooQuicklyPleaseTryAgain_cfa7b'),
+      );
+    if (response.status === 403)
+      throw new Error(uiText('comments.youDonTHavePermissionToDoThis_323d5'));
+    if (response.status === 404)
+      throw new Error(uiText('comments.weCouldnTFindThatPostOrComment_a56db'));
+    if (response.cause)
+      throw new Error(uiText('comments.checkYourConnectionAndTryAgain_c82b7'));
+    throw new Error(
+      uiText('comments.weCouldnTCompleteYourCommentRequestPleaseTryAgain_2769a'),
+    );
   }
   return response.data;
 }
@@ -200,9 +210,9 @@ export async function fetchCommentsPage(
     postId,
   );
   if (page.items.some((item) => item.parentCommentId !== (parent ?? null)))
-    throw new TypeError('댓글 스레드가 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.thisCommentThreadIsnTValid_46ed5'));
   if (options.cursor && page.cursor === options.cursor)
-    throw new TypeError('댓글 페이지 커서가 진행되지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTLoadTheNextPageOfComments_1655e'));
   return page;
 }
 export async function createPostComment(
@@ -212,7 +222,7 @@ export async function createPostComment(
   key: string,
   signal: AbortSignal,
 ) {
-  if (!key) throw new TypeError('댓글 요청 ID가 없습니다.');
+  if (!key) throw new TypeError(uiText('comments.theCommentRequestIdIsMissing_b24c4'));
   const result = parseComment(
     await request(base(postId), viewerId, signal, {
       method: 'POST',
@@ -225,7 +235,7 @@ export async function createPostComment(
     postId,
   );
   if (result.parentCommentId !== (input.parentCommentId ?? null))
-    throw new TypeError('작성한 댓글 스레드가 일치하지 않습니다.');
+    throw new TypeError(uiText('comments.theNewCommentThreadDoesnTMatch_a9d42'));
   return result;
 }
 export async function updatePostComment(
@@ -242,7 +252,8 @@ export async function updatePostComment(
     }),
     postId,
   );
-  if (result.id !== id) throw new TypeError('수정한 댓글이 일치하지 않습니다.');
+  if (result.id !== id)
+    throw new TypeError(uiText('comments.theEditedCommentDoesnTMatch_db8d2'));
   return result;
 }
 export async function deletePostComment(
@@ -263,7 +274,7 @@ export async function deletePostComment(
     typeof data.deletedCount !== 'number' ||
     data.deletedCount !== data.deletedCommentIds.length
   )
-    throw new TypeError('댓글 삭제 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTConfirmTheCommentWasDeleted_7b7a6'));
   return {
     commentId: id,
     deletedCommentIds: data.deletedCommentIds,
@@ -279,7 +290,8 @@ export async function changeCommentReaction(
   selected: boolean,
   signal: AbortSignal,
 ): Promise<void> {
-  if (!REACTION_KINDS.includes(kind)) throw new TypeError('알 수 없는 댓글 반응입니다.');
+  if (!REACTION_KINDS.includes(kind))
+    throw new TypeError(uiText('comments.thisCommentReactionIsnTRecognized_4a74b'));
   const data = record(
     await request(
       `${base(postId)}/${encodeURIComponent(id)}/reactions?kind=${encodeURIComponent(kind)}`,
@@ -289,7 +301,7 @@ export async function changeCommentReaction(
     ),
   );
   if (typeof data[selected ? 'added' : 'removed'] !== 'boolean')
-    throw new TypeError('댓글 반응 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTReadTheCommentReactionResponse_c4393'));
 }
 export async function flagPostComment(
   postId: string,
@@ -299,7 +311,7 @@ export async function flagPostComment(
   signal: AbortSignal,
 ): Promise<void> {
   if (reason && Array.from(reason).length > 200)
-    throw new Error('신고 사유는 200자 이내로 입력해 주세요.');
+    throw new Error(uiText('comments.pleaseKeepYourReportWithin200Characters_692a0'));
   const data = record(
     await request(`${base(postId)}/${encodeURIComponent(id)}/flags`, viewerId, signal, {
       method: 'POST',
@@ -307,7 +319,7 @@ export async function flagPostComment(
     }),
   );
   if (data.commentId !== id || typeof data.flagId !== 'string')
-    throw new TypeError('댓글 신고 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTConfirmYourCommentReport_da09d'));
 }
 export async function findMentionUsers(
   query: string,
@@ -322,7 +334,7 @@ export async function findMentionUsers(
     ),
   );
   if (!Array.isArray(data.items))
-    throw new TypeError('유저 검색 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('comments.weCouldnTReadTheUserSearchResponse_8ada8'));
   return data.items
     .map(parseCommentAuthor)
     .filter((author): author is CommentAuthor => author !== null);

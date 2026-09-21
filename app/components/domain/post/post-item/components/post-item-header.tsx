@@ -5,6 +5,7 @@ import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { getTimeAgo } from '~/lib/date';
+import { useUiTranslation } from '~/lib/i18n';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
 export function PostItemHeader({
@@ -16,6 +17,7 @@ export function PostItemHeader({
   language: string;
   actions?: ReactNode;
 }) {
+  const ui = useUiTranslation();
   const author = post.author;
   const avatarRenderCache = author?.currentAvatar?.renderCache as
     | AvatarRenderCache
@@ -47,10 +49,10 @@ export function PostItemHeader({
               to={userProfilePath(author.handle)}
               className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-focus"
             >
-              {author.displayName || '사용자'}
+              {author.displayName || ui('posts.user_5c50d')}
             </Link>
           ) : (
-            (author?.displayName ?? '사용자')
+            (author?.displayName ?? ui('posts.user_5c50d'))
           )}
           <span className="ml-2 font-normal text-muted-foreground">
             {author?.handle ? `@${author.handle}` : ''}

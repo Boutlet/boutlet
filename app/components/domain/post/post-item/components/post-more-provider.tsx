@@ -30,6 +30,7 @@ import {
 } from '~/components/ui/primitives/dialog';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { toast } from '~/components/ui/primitives/toast';
+import { useUiTranslation } from '~/lib/i18n';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import {
@@ -58,6 +59,7 @@ export function PostMoreProvider({
   actions: PostMoreActions;
   onEdit?: (post: PostMenuTarget) => void;
 }) {
+  const ui = useUiTranslation();
   const [selection, setSelection] = useState<{
     kind: PostMenuAction;
     post: PostMenuTarget;
@@ -129,10 +131,10 @@ export function PostMoreProvider({
       toast.add({
         title:
           kind === 'delete'
-            ? '포스트를 삭제했어요.'
+            ? ui('posts.postDeleted_19a1e')
             : kind === 'report'
-              ? '포스트 신고가 접수되었어요.'
-              : '사용자를 차단했어요. 피드에서 이 사용자의 포스트를 숨겼어요.',
+              ? ui('posts.yourReportHasBeenSubmitted_48c1e')
+              : ui('posts.userBlockedTheirPostsAreNowHiddenFromYourFeed_563fb'),
         tone: 'success',
       });
     } catch (cause) {
@@ -140,7 +142,7 @@ export function PostMoreProvider({
         setError(
           cause instanceof Error
             ? cause.message
-            : '처리하지 못했어요. 다시 시도해주세요.',
+            : ui('posts.weCouldnTCompleteThisActionPleaseTryAgain_e31ee'),
         );
     } finally {
       if (!controller.signal.aborted) setBusy(false);
@@ -148,7 +150,10 @@ export function PostMoreProvider({
     }
   };
   const isDelete = selection?.kind === 'delete';
-  const excerpt = selection?.post.title || selection?.post.previewText || '선택한 포스트';
+  const excerpt =
+    selection?.post.title ||
+    selection?.post.previewText ||
+    ui('posts.selectedPost_986e7');
   return (
     <PostMoreContext.Provider value={context}>
       <div ref={fallbackFocus} tabIndex={-1} className="min-h-full min-w-0 outline-none">
@@ -159,13 +164,16 @@ export function PostMoreProvider({
           size="md"
           initialFocus={reasonInput}
           finalFocus={finalFocus}
-          closeButtonProps={{ label: '신고 창 닫기', disabled: busy }}
+          closeButtonProps={{
+            label: ui('posts.closeReportDialog_ab539'),
+            disabled: busy,
+          }}
         >
           <DialogHeader>
-            <DialogTitle>포스트 신고</DialogTitle>
+            <DialogTitle>{ui('posts.reportPost_be66c')}</DialogTitle>
             <DialogDescription>
-              <span className="line-clamp-2 wrap-anywhere">“{excerpt}”</span>이 포스트를
-              신고하는 이유를 알려주세요.
+              <span className="line-clamp-2 wrap-anywhere">“{excerpt}”</span>
+              {ui('posts.tellUsWhyYouReReportingThisPost_63e3a')}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -177,7 +185,7 @@ export function PostMoreProvider({
           >
             <div className="space-y-2">
               <label htmlFor={reasonId} className="block text-sm font-semibold">
-                신고 사유
+                {ui('posts.reasonForReporting_eb04b')}
               </label>
               <TextArea
                 id={reasonId}
@@ -190,7 +198,7 @@ export function PostMoreProvider({
                 required
                 disabled={busy}
                 aria-describedby={countId}
-                placeholder="신고 이유를 200자 이내로 알려주세요."
+                placeholder={ui('posts.tellUsWhyYouReReportingThisIn200Characters_775b2')}
               />
               <p id={countId} className="text-right text-xs text-muted-foreground">
                 {reason.length}/200
@@ -209,14 +217,14 @@ export function PostMoreProvider({
                 disabled={busy}
                 onClick={() => setOpen(false)}
               >
-                취소
+                {ui('posts.cancel_19b2d')}
               </Button>
               <Button
                 type="submit"
                 loading={busy}
                 disabled={busy || !reason.trim() || reason.length > 200}
               >
-                신고
+                {ui('posts.report_2ca2e')}
               </Button>
             </DialogFooter>
           </form>
@@ -238,12 +246,16 @@ export function PostMoreProvider({
             </AlertDialogIcon>
             <AlertDialogHeading>
               <AlertDialogTitle>
-                {isDelete ? '포스트를 삭제할까요?' : '이 사용자를 차단할까요?'}
+                {isDelete
+                  ? ui('posts.deleteThisPost_57d3e')
+                  : ui('posts.blockThisUser_969a6')}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {isDelete
-                  ? '삭제한 포스트는 복구할 수 없어요.'
-                  : `${selection?.post.author?.displayName || '이 사용자'}의 포스트가 내 피드에 표시되지 않아요.`}
+                  ? ui('posts.deletingAPostCanTBeUndone_4a82d')
+                  : ui('posts.postsByValueWillNoLongerAppearInYourFeed_43940', {
+                      p0: selection?.post.author?.displayName || ui('posts.thisUser'),
+                    })}
               </AlertDialogDescription>
             </AlertDialogHeading>
           </AlertDialogHeader>
@@ -260,7 +272,7 @@ export function PostMoreProvider({
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              취소
+              {ui('posts.cancel_19b2d')}
             </Button>
             <Button
               tone={isDelete ? 'danger' : 'brand'}
@@ -268,7 +280,7 @@ export function PostMoreProvider({
               disabled={busy}
               onClick={() => void confirm()}
             >
-              {isDelete ? '삭제' : '차단'}
+              {isDelete ? ui('posts.delete_fc81e') : ui('posts.block_bb856')}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

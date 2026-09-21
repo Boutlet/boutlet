@@ -12,12 +12,14 @@ import {
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import { useSideMenuUi } from '../side-menu-ui-context';
 import SideMenuProfileMenu from './side-menu-profile-menu';
 
 export default function SideMenuProfile() {
+  const ui = useUiTranslation();
   const root = useRootLoaderData();
   const user = root?.user;
   const { variant, onDismiss } = useSideMenuUi();
@@ -25,7 +27,7 @@ export default function SideMenuProfile() {
   const profileButton = useRef<HTMLButtonElement>(null);
   const isDrawer = variant === 'drawer';
 
-  const displayName = user?.displayName || user?.handle || '사용자';
+  const displayName = user?.displayName || user?.handle || ui('shell.user_5c50d');
   const avatarCache = user?.currentAvatar?.renderCache;
 
   return (
@@ -35,7 +37,7 @@ export default function SideMenuProfile() {
           <MenuTrigger
             ref={profileButton}
             appearance="unstyled"
-            aria-label={`${displayName} 프로필 메뉴`}
+            aria-label={ui('shell.valueProfileMenu_ecd3f', { p0: displayName })}
             className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-focus data-popup-open:bg-muted/60"
           >
             <Avatar

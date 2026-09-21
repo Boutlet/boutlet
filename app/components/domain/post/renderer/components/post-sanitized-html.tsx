@@ -1,6 +1,8 @@
 import DOMPurify from 'dompurify';
 import { useMemo, useSyncExternalStore } from 'react';
 
+import { useUiTranslation } from '~/lib/i18n';
+
 const subscribe = () => () => {};
 const serverSnapshot = () => null;
 
@@ -12,6 +14,7 @@ export function PostSanitizedHtml({
   html: string;
   className?: string;
 }) {
+  const ui = useUiTranslation();
   const cleanHtml = useMemo(
     () => (typeof DOMPurify.sanitize === 'function' ? DOMPurify.sanitize(html) : null),
     [html],
@@ -20,7 +23,9 @@ export function PostSanitizedHtml({
 
   return sanitized === null ? (
     <div className={className} aria-busy="true">
-      <span className="text-sm text-muted-foreground">콘텐츠를 불러오고 있습니다</span>
+      <span className="text-sm text-muted-foreground">
+        {ui('posts.loadingContent_22ed5')}
+      </span>
     </div>
   ) : (
     <div className={className} dangerouslySetInnerHTML={{ __html: sanitized }} />

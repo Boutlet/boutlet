@@ -1,4 +1,5 @@
 import { OG_LOCALES } from '~/common/config';
+import { uiLanguage } from '~/lib/i18n/translate';
 
 const DEFAULT_IMAGE_URL = 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png';
 
@@ -35,7 +36,7 @@ export function PageSeo({
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={imageUrl} />
-      <meta property="og:locale" content={OG_LOCALES[locale] ?? 'ko_KR'} />
+      <meta property="og:locale" content={OG_LOCALES[uiLanguage(locale)]} />
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content="Boutlet" />
 

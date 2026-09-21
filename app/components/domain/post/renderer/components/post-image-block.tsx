@@ -5,6 +5,7 @@ import { cn } from 'tailwind-variants';
 import type { ImageBlock, InlineNode } from '~/common/types/post-blocks-v1.types';
 import { LazyImage, type LazyImageStatus } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 
 import type { RenderFilesById } from '../types/post-renderer.types';
 import { resolvePostImage, resolvePostMediaLayout } from '../utils/post-media';
@@ -42,6 +43,7 @@ function PostImageAsset({
   cover: boolean;
   fullscreenUrl?: string;
 }) {
+  const ui = useUiTranslation();
   const [status, setStatus] = useState<LazyImageStatus>('loading');
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -71,14 +73,18 @@ function PostImageAsset({
           role="status"
           className="absolute inset-0 flex items-center justify-center bg-muted p-4 text-center text-sm text-muted-foreground"
         >
-          이미지를 불러올 수 없습니다
+          {ui('posts.weCouldnTLoadTheImage_7abce')}
         </div>
       ) : fullscreenUrl ? (
         <Button
           ref={triggerRef}
           appearance="ghost"
           tone="neutral"
-          aria-label={block.alt ? `${block.alt} 이미지 확대` : '이미지 확대'}
+          aria-label={
+            block.alt
+              ? ui('posts.enlargeImageValue_866a1', { p0: block.alt })
+              : ui('posts.enlargeImage_77607')
+          }
           className="absolute inset-0 h-full w-full cursor-zoom-in rounded-[inherit] border-0 p-0 hover:bg-transparent focus-visible:ring-inset active:translate-y-0 active:scale-100"
           onClick={(event) => {
             event.stopPropagation();
@@ -116,6 +122,7 @@ export function PostImageBlock({
   captionPlainText,
   userPostsType = 'link',
 }: PostImageBlockProps) {
+  const ui = useUiTranslation();
   const meta = resolvePostImage(filesById?.[block.fileId]);
   const layout = resolvePostMediaLayout({
     ...meta,
@@ -173,7 +180,7 @@ export function PostImageBlock({
           />
         ) : (
           <div className="flex h-full min-h-24 items-center justify-center border border-border p-4 text-center text-sm text-muted-foreground">
-            이미지를 불러올 수 없습니다
+            {ui('posts.weCouldnTLoadTheImage_7abce')}
           </div>
         )}
       </div>

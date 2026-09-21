@@ -5,12 +5,15 @@ import type {
 import { LoaderCircleIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+import { useUiTranslation } from '~/lib/i18n';
+
 export function EditorSuggestionMenu({
   items,
   selectedIndex,
   loadingState,
   onItemClick,
 }: SuggestionMenuProps<DefaultReactSuggestionItem>) {
+  const ui = useUiTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current
@@ -23,7 +26,7 @@ export function EditorSuggestionMenu({
       ref={listRef}
       id="bn-suggestion-menu"
       role="listbox"
-      aria-label="삽입할 항목"
+      aria-label={ui('editor.itemsToInsert_1ecd3')}
       aria-busy={loadingState !== 'loaded'}
       className="boutlet-editor-suggestions max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-border bg-surface-raised p-1.5 text-foreground shadow-lg"
     >
@@ -66,11 +69,13 @@ export function EditorSuggestionMenu({
           className="flex items-center justify-center gap-2 p-3 text-xs text-muted-foreground"
         >
           <LoaderCircleIcon className="size-4 animate-spin" />
-          불러오는 중…
+          {ui('editor.loading_c7865')}
         </div>
       )}
       {loadingState === 'loaded' && items.length === 0 && (
-        <div className="p-3 text-sm text-muted-foreground">검색 결과가 없어요.</div>
+        <div className="p-3 text-sm text-muted-foreground">
+          {ui('editor.noResultsFound_a9a44')}
+        </div>
       )}
     </div>
   );

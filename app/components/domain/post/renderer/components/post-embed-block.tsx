@@ -1,6 +1,7 @@
 import { cn } from 'tailwind-variants';
 
 import type { EmbedBlock } from '~/common/types/post-blocks-v1.types';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { getPostLinkHref } from '../utils/post-link-url';
 import { PostSanitizedHtml } from './post-sanitized-html';
@@ -31,6 +32,7 @@ export function PostEmbedBlock({
   block: EmbedBlock;
   className?: string;
 }) {
+  const ui = useUiTranslation();
   if (block.html)
     return (
       <PostSanitizedHtml
@@ -52,7 +54,7 @@ export function PostEmbedBlock({
         <iframe
           className="h-full w-full"
           src={`https://www.youtube.com/embed/${youtubeId}`}
-          title={block.title ?? '유튜브 동영상'}
+          title={block.title ?? ui('posts.youtubeVideo_78412')}
           loading="lazy"
           referrerPolicy="strict-origin-when-cross-origin"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -79,7 +81,7 @@ export function PostEmbedBlock({
     );
   return (
     <p className={cn('my-4 text-sm text-muted-foreground', className)}>
-      임베드 콘텐츠를 불러올 수 없습니다
+      {ui('posts.weCouldnTLoadTheEmbeddedContent_5b53f')}
     </p>
   );
 }

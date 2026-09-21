@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 
 import { Dialog, DialogContent, DialogTitle } from '~/components/ui/primitives/dialog';
+import { useUiTranslation } from '~/lib/i18n';
 
 export type CommentsShellProps = {
   open: boolean;
@@ -25,20 +26,26 @@ export function PostCommentsDialog({
   titleRef,
   composerInputRef,
 }: CommentsShellProps) {
+  const ui = useUiTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         size="lg"
         className={`h-auto min-h-[min(520px,calc(100dvh-3rem))] max-w-126 gap-0 p-0 transition-[max-height,translate,scale,opacity,box-shadow] duration-200 t:p-0 ${
-          expanded ? 'max-h-[min(860px,calc(100dvh-3rem))]' : 'max-h-[min(760px,calc(100dvh-3rem))]'
+          expanded
+            ? 'max-h-[min(860px,calc(100dvh-3rem))]'
+            : 'max-h-[min(760px,calc(100dvh-3rem))]'
         }`}
         // Resolve after the portal mounts, on every open. Guests have no textarea.
         initialFocus={() => composerInputRef.current ?? titleRef.current ?? false}
         finalFocus={finalFocus}
-        closeButtonProps={{ label: '댓글 닫기', className: 'right-1.5 top-1.5' }}
+        closeButtonProps={{
+          label: ui('comments.closeComments_2f310'),
+          className: 'right-1.5 top-1.5',
+        }}
       >
         <DialogTitle ref={titleRef} tabIndex={-1} className="sr-only">
-          포스트와 댓글
+          {ui('comments.postAndComments_99ab1')}
         </DialogTitle>
         <div
           ref={scrollRef}

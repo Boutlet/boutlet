@@ -9,6 +9,7 @@ import { PinIcon } from '~/components/icons';
 import { MenuItem } from '~/components/ui/primitives/menu';
 import { toast } from '~/components/ui/primitives/toast';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { uniqueListItems } from '~/lib/lists/infinite-list';
 import { getListSession } from '~/lib/lists/list-session';
 import { setPostPinned } from '~/lib/posts/actions/post-actions.api';
@@ -21,6 +22,7 @@ import type { PostMenuTarget } from './post-more-context';
 
 /** Mounted only in the author's menu; mutations outlive a recycled virtual row. */
 export function PostPinMenuItem({ post }: { post: PostMenuTarget }) {
+  const ui = useUiTranslation();
   const root = useRootLoaderData();
   const client = useQueryClient();
   const viewerId = root?.user?.id ?? null;
@@ -39,7 +41,7 @@ export function PostPinMenuItem({ post }: { post: PostMenuTarget }) {
   const mutation = useMutation({
     mutationKey,
     mutationFn: async (nextPinned: boolean) => {
-      if (!own || !viewerId) throw new Error('본인이 작성한 포스트만 고정할 수 있어요.');
+      if (!own || !viewerId) throw new Error(ui('posts.youCanOnlyPinYourOwnPosts_979d5'));
       const generation = getListSession(client).generation;
       const assertCurrent = () => {
         const state = getListSession(client);
@@ -62,7 +64,9 @@ export function PostPinMenuItem({ post }: { post: PostMenuTarget }) {
     },
     onSuccess: (nextPinned) =>
       toast.add({
-        title: nextPinned ? '포스트를 프로필에 고정했어요.' : '포스트 고정을 해제했어요.',
+        title: nextPinned
+          ? ui('posts.postPinnedToYourProfile_c5190')
+          : ui('posts.postUnpinned_a5070'),
         tone: 'success',
       }),
     onError: (error) => {
@@ -85,12 +89,12 @@ export function PostPinMenuItem({ post }: { post: PostMenuTarget }) {
     >
       <PinIcon />
       {query.isError
-        ? '고정 상태 다시 불러오기'
+        ? ui('posts.reloadPinStatus_a80f1')
         : !query.data
-          ? '고정 상태 불러오는 중…'
+          ? ui('posts.loadingPinStatus_8987d')
           : pinned
-            ? '프로필 고정 해제'
-            : '프로필에 고정'}
+            ? ui('posts.unpinFromProfile_3e813')
+            : ui('posts.pinToProfile_e812c')}
     </MenuItem>
   );
 }

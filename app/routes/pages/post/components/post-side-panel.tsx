@@ -4,6 +4,7 @@ import { type RefObject } from 'react';
 import type { SafePost } from '~/common/types/data.types';
 import { PostSidePanelList } from '~/components/domain/post/post-side-panel-list';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
@@ -65,6 +66,7 @@ function ChannelRecommendations({
   channelId,
   enabled,
 }: RecommendationProps & { channelId: string }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const query = useInfiniteQuery({
     ...postListOptions(client, scope, relatedPostsFilter(channelId)),
@@ -76,7 +78,7 @@ function ChannelRecommendations({
   if (posts.length > 0)
     return (
       <PostSidePanelList
-        title="함께 읽으면 좋은 글"
+        title={ui('posts.readNext_ed582')}
         posts={posts}
         scope={scope}
         resources={page.resources}
@@ -99,6 +101,7 @@ function AuthorPosts({
   authorId,
   enabled,
 }: RecommendationProps & { authorId: string }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const query = useInfiniteQuery({
     ...postListOptions(client, scope, authorOtherPostsFilter(authorId)),
@@ -110,7 +113,7 @@ function AuthorPosts({
   if (posts.length === 0) return null;
   return (
     <PostSidePanelList
-      title="작성자의 다른 글"
+      title={ui('posts.moreFromThisAuthor_b51e5')}
       posts={posts}
       scope={scope}
       resources={page.resources}

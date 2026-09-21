@@ -8,8 +8,8 @@ import { Button } from '~/components/ui/primitives/button';
 // import { Currency } from '~/common/config';
 // import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
 // import { useCurrency } from '~/hooks/use-currency';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
+import { useUiTranslation } from '~/lib/i18n';
 import { toComma } from '~/lib/utils';
 
 // * 결제 옵션 카드
@@ -28,7 +28,7 @@ export default function PaywallOptions({
   existThumbnail,
   className,
 }: Props) {
-  const { t } = useRootLoaderData();
+  const ui = useUiTranslation();
   // const [currency] = useCurrency();
 
   const totalOptions = lockedPaywall.options.length;
@@ -36,13 +36,13 @@ export default function PaywallOptions({
   return (
     <div
       className={cn(
-        'relative flex h-60 flex-col gap-4 bg-input/80 p-4 @lg:px-5 @xl:px-6 @xl:py-6',
+        'bg-input/80 relative flex h-60 flex-col gap-4 p-4 @lg:px-5 @xl:px-6 @xl:py-6',
         { 'h-72 gap-8': existThumbnail },
         className,
       )}
     >
       <div className="">
-        <h2 className="text-[15px]">{t.sideBar.feed.paywall.selectPaymentOption}</h2>
+        <h2 className="text-[15px]">{ui('wallet.legacySelectPaymentOption')}</h2>
         <div className="absolute top-3 right-3 z-1 flex items-center gap-4">
           <Button
             onClick={(e) => {
@@ -100,9 +100,9 @@ export default function PaywallOptions({
 
             <div className="flex items-center gap-1 text-foreground/80">
               <NetworkIcon network={option.network} className="size-3.5" />
-              <span>{t.networks[option.network]}</span>
+              <span>{ui('wallet.network_' + option.network)}</span>
               {option.network === Network.GIWA_SEPOLIA && (
-                <span>{t.networks.testnet}</span>
+                <span>{ui('wallet.network_testnet')}</span>
               )}
             </div>
           </Button>
@@ -110,7 +110,7 @@ export default function PaywallOptions({
       </div>
 
       <div className="text-xs text-muted-foreground/80">
-        {t.sideBar.feed.paywall.x402MethodDisclaimer}
+        {ui('wallet.legacyX402MethodDisclaimer')}
       </div>
     </div>
   );

@@ -18,9 +18,9 @@ import {
 import type { HandledError } from '~/common/types/common.types';
 import type { LockedPaywallOption } from '~/lib/api/posts/types/post.types';
 import { safeFetch } from '~/lib/fetch';
+import { useUiTranslation } from '~/lib/i18n';
 import { checkConnectors } from '~/lib/web3/wagmi';
 
-import useRootLoaderData from '../use-root-loader-data';
 import { useToast } from '../use-toast';
 import type { ProtectedPaywallContentResponse } from './types/protected.types';
 import type { X402PaymentStatus } from './types/x402.types';
@@ -28,7 +28,7 @@ import { buildX402EvmSigner } from './utils/build-x402-signer';
 import { getChainByEip155 } from './utils/network-utils';
 
 export const useX402Payment = () => {
-  const { t } = useRootLoaderData();
+  const ui = useUiTranslation();
   const connection = useConnection();
   const { mutateAsync: connectAsync } = useConnect();
   const { mutateAsync: switchChainAsync } = useSwitchChain();
@@ -59,10 +59,10 @@ export const useX402Payment = () => {
   const createX402Client = useCallback(
     (network: string) => {
       if (!connection.address) {
-        throw new Error('Wallet address is not connected');
+        throw new Error(ui('wallet.connectWalletFirst'));
       }
       if (!hasInjectedProvider) {
-        throw new Error('Injected provider is not available');
+        throw new Error(ui('wallet.walletUnavailable'));
       }
       const chain = getChainByEip155(network);
       const walletClient = createWalletClient({
@@ -72,7 +72,7 @@ export const useX402Payment = () => {
       const evmSigner = buildX402EvmSigner(walletClient, connection.address);
       return new x402Client().register('eip155:*', new ExactEvmScheme(evmSigner));
     },
-    [connection.address, hasInjectedProvider],
+    [connection.address, hasInjectedProvider, ui],
   );
 
   // * Paywall 컨텐츠 fetch 함수
@@ -103,9 +103,7 @@ export const useX402Payment = () => {
       const uninstalled = checkConnectors(connectors);
       if (uninstalled) {
         setStatus('disconnected');
-        throw new Error(
-          'No EVM wallet found. Please install an injected wallet like MetaMask.',
-        );
+        throw new Error(ui('wallet.installWallet'));
       }
       if (
         (connection.status !== 'connected' && connection.status !== 'reconnecting') ||
@@ -123,9 +121,9 @@ export const useX402Payment = () => {
       if (error instanceof Error) {
         throw error;
       }
-      throw new Error('Failed to connect wallet');
+      throw new Error(ui('wallet.connectFailed'));
     }
-  }, [connectAsync, connection.address, connection.status, connectors]);
+  }, [connectAsync, connection.address, connection.status, connectors, ui]);
 
   // * 지갑 연결 함수 (toast 포함)
   const connectWallet = useCallback((): Promise<boolean> => {
@@ -135,21 +133,20 @@ export const useX402Payment = () => {
       !connection.address
     ) {
       return toast.promise(task, {
-        loading: t.web3.connectingWallet,
-        success: () => t.web3.walletConnected,
+        loading: ui('wallet.legacyConnectingWallet'),
+        success: () => ui('wallet.legacyWalletConnected'),
         error: (err: Error) => {
           console.error(err);
           if (err.message.includes('User rejected the request.')) {
-            return t.web3.walletConnectionCancelled;
+            return ui('wallet.legacyWalletConnectionCancelled');
           }
-          return t.web3.failedToConnectWallet;
+          return ui('wallet.legacyFailedToConnectWallet');
         },
       });
     } else {
       return task;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connectWalletInternal, connection, toast]);
+  }, [connectWalletInternal, connection, toast, ui]);
 
   // * 지갑 연결 보장 함수 (toast 포함하지 않음)
   const ensureWalletConnected = useCallback(async () => {
@@ -179,7 +176,7 @@ export const useX402Payment = () => {
         const paymentRequiredHeader = res.headers?.get('PAYMENT-REQUIRED');
         if (!paymentRequiredHeader) {
           setStatus('idle');
-          throw new Error('Missing PAYMENT-REQUIRED header');
+          throw new Error(ui('wallet.paymentDetailsUnavailable'));
         }
         const paymentRequired = decodePaymentRequiredHeader(paymentRequiredHeader);
         const requirements: PaymentRequirements[] = Array.isArray(paymentRequired.accepts)
@@ -194,9 +191,7 @@ export const useX402Payment = () => {
         );
         if (!matchedRequirement) {
           setStatus('idle');
-          throw new Error(
-            'No matching payment requirement found for the selected option',
-          );
+          throw new Error(ui('wallet.paymentOptionUnavailable'));
         }
 
         // 결제 서명 생성
@@ -213,7 +208,7 @@ export const useX402Payment = () => {
           if (error instanceof Error) {
             throw error;
           }
-          throw new Error('Failed to create payment signature');
+          throw new Error(ui('wallet.signatureFailed'));
         }
 
         // 결제 서명 후 컨텐츠 재요청
@@ -242,6 +237,7 @@ export const useX402Payment = () => {
       ensureWalletConnected,
       fetchProtectedPaywallContent,
       switchChainAsync,
+      ui,
     ],
   );
 
@@ -258,19 +254,19 @@ export const useX402Payment = () => {
     }): Promise<ProtectedPaywallContentResponse> => {
       const task = paymentPaywallContentInternal({ postId, key, option });
       return toast.promise(task, {
-        loading: t.web3.processingPayment,
-        success: () => t.web3.paymentSuccessful,
+        loading: ui('wallet.legacyProcessingPayment'),
+        success: () => ui('wallet.legacyPaymentSuccessful'),
         error: (err: Error) => {
           console.error(err);
           if (err.message.includes('User rejected the request.')) {
-            return t.web3.paymentCancelled;
+            return ui('wallet.legacyPaymentCancelled');
           }
-          return t.web3.paymentFailed;
+          return ui('wallet.legacyPaymentFailed');
         },
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [paymentPaywallContentInternal, toast],
+
+    [paymentPaywallContentInternal, toast, ui],
   );
 
   return {

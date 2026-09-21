@@ -16,16 +16,19 @@ import {
   MenuPositioner,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { useBoutletEditor } from './editor-controls';
 
 export function EditorTableHandle({ orientation, hideOtherElements }: TableHandleProps) {
+  const ui = useUiTranslation();
   const editor = useBoutletEditor();
   const handles = useExtension(TableHandlesExtension);
   const state = useExtensionState(TableHandlesExtension);
   const index = orientation === 'row' ? state?.rowIndex : state?.colIndex;
   if (index === undefined) return null;
-  const label = orientation === 'row' ? '행' : '열';
+  const label =
+    orientation === 'row' ? ui('editor.row_91c4a') : ui('editor.column_cfc1e');
   return (
     <Menu
       modal={false}
@@ -42,7 +45,7 @@ export function EditorTableHandle({ orientation, hideOtherElements }: TableHandl
             tone="neutral"
             size="xs"
             iconOnly
-            aria-label={`${label} 편집`}
+            aria-label={ui('editor.editValue_3f7a5', { p0: label })}
           />
         }
       >
@@ -67,7 +70,9 @@ export function EditorTableHandle({ orientation, hideOtherElements }: TableHandl
               }
             >
               <PlusIcon />
-              {orientation === 'row' ? '위에 행 추가' : '왼쪽에 열 추가'}
+              {orientation === 'row'
+                ? ui('editor.addRowAbove_faa02')
+                : ui('editor.addColumnToTheLeft_84920')}
             </MenuItem>
             <MenuItem
               onClick={() =>
@@ -80,14 +85,16 @@ export function EditorTableHandle({ orientation, hideOtherElements }: TableHandl
               }
             >
               <PlusIcon />
-              {orientation === 'row' ? '아래에 행 추가' : '오른쪽에 열 추가'}
+              {orientation === 'row'
+                ? ui('editor.addRowBelow_9ba79')
+                : ui('editor.addColumnToTheRight_08477')}
             </MenuItem>
             <MenuItem
               tone="danger"
               onClick={() => handles.removeRowOrColumn(index, orientation)}
             >
               <Trash2Icon />
-              {label} 삭제
+              {label} {ui('editor.delete_fc81e')}
             </MenuItem>
           </MenuPopup>
         </MenuPositioner>
@@ -97,6 +104,7 @@ export function EditorTableHandle({ orientation, hideOtherElements }: TableHandl
 }
 
 export function EditorTableExtendButton({ orientation }: ExtendButtonProps) {
+  const ui = useUiTranslation();
   const editor = useBoutletEditor();
   const handles = useExtension(TableHandlesExtension);
   const state = useExtensionState(TableHandlesExtension);
@@ -112,7 +120,7 @@ export function EditorTableExtendButton({ orientation }: ExtendButtonProps) {
       size="xs"
       iconOnly={!rows}
       className={rows ? 'h-5 w-full rounded-sm' : 'h-full w-5 rounded-sm'}
-      aria-label={rows ? '행 추가' : '열 추가'}
+      aria-label={rows ? ui('editor.addRow_bd701') : ui('editor.addColumn_4e790')}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => {
         if (!count) return;

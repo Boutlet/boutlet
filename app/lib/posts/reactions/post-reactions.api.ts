@@ -1,6 +1,7 @@
 import type { ReactionKind } from '@prisma/client';
 
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 
 import { REACTION_KINDS } from './reaction-meta';
 import { isReactionSummary, type ReactionSummary } from './reaction-summary';
@@ -15,7 +16,7 @@ export type PostReactionsResponse = {
 
 export class ReactionSessionChangedError extends Error {
   constructor() {
-    super('계정 정보가 변경되었습니다. 새로고침 후 다시 시도해 주세요.');
+    super(uiText('posts.yourAccountHasChangedRefreshThePageAndTryAgain_39e5e'));
     this.name = 'ReactionSessionChangedError';
   }
 }
@@ -26,7 +27,7 @@ export function parsePostReactionsResponse(
   viewerId: string | null,
 ): PostReactionsResponse {
   if (!value || typeof value !== 'object')
-    throw new TypeError('리액션 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('posts.weCouldnTReadTheReactionResponse_02d26'));
   const data = value as PostReactionsResponse;
   if (
     data.postId !== postId ||
@@ -35,10 +36,10 @@ export function parsePostReactionsResponse(
     (data.added !== undefined && typeof data.added !== 'boolean') ||
     (data.removed !== undefined && typeof data.removed !== 'boolean')
   )
-    throw new TypeError('리액션 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('posts.weCouldnTReadTheReactionResponse_02d26'));
   if (data.viewerId !== viewerId) throw new ReactionSessionChangedError();
   if (viewerId === null && data.summary.myKinds.length)
-    throw new TypeError('비로그인 리액션 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('posts.weCouldnTReadTheGuestReactionResponse_07cbd'));
   return data;
 }
 
@@ -50,8 +51,8 @@ export async function requestPostReactions(
 ): Promise<PostReactionsResponse> {
   signal.throwIfAborted();
   if (!postId || (change && !REACTION_KINDS.includes(change.kind)))
-    throw new TypeError('리액션 요청 형식이 올바르지 않습니다.');
-  if (change && !viewerId) throw new Error('로그인 후 반응을 남길 수 있어요.');
+    throw new TypeError(uiText('posts.theReactionRequestIsnTValid_ddc81'));
+  if (change && !viewerId) throw new Error(uiText('posts.logInToLeaveAReaction_481cb'));
   const query = change ? `?kind=${encodeURIComponent(change.kind)}` : '';
   const response = await safeFetch<unknown>(
     `/api/posts/${encodeURIComponent(postId)}/reactions${query}`,
@@ -68,7 +69,7 @@ export async function requestPostReactions(
     if (response.cause) throw response.cause;
     if (response.status === 401 || response.status === 409)
       throw new ReactionSessionChangedError();
-    throw new Error('반응을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    throw new Error(uiText('posts.weCouldnTSaveYourReactionPleaseTryAgainShortly_8443c'));
   }
   return parsePostReactionsResponse(response.data, postId, viewerId);
 }

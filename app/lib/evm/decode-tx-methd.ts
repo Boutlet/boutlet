@@ -1,5 +1,7 @@
 import { Interface, ParamType } from 'ethers';
 
+import { uiText } from '~/lib/i18n';
+
 export type TxKind = 'create' | 'transfer' | 'call';
 export type StandardKind = 'erc20' | 'erc721' | 'erc1155' | 'common' | 'unknown';
 
@@ -170,7 +172,9 @@ export function decodeTxMethod(tx: TxLike): MethodDecodeResult {
         kind: 'call',
         selector,
         standard: known.standard,
-        notes: '표준 매칭은 되었으나 파싱 실패(비표준 인코딩/프록시 등).',
+        notes: uiText(
+          'wallet.aStandardMatchedButParsingFailedNonstandardEncodingOrProxy_22083',
+        ),
       };
     }
   }
@@ -180,6 +184,6 @@ export function decodeTxMethod(tx: TxLike): MethodDecodeResult {
     kind: 'call',
     selector,
     standard: 'unknown',
-    notes: '표준(ERC-20/721/1155) 셀렉터와 매칭되지 않음.',
+    notes: uiText('wallet.noMatchingErc20Erc721OrErc1155Selector_be109'),
   };
 }

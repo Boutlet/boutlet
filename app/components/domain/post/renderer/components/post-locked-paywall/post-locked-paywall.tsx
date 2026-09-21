@@ -9,6 +9,7 @@ import type {
   LockedPaywall,
   LockedPaywallOption,
 } from '~/lib/api/posts/types/post.types';
+import { useUiTranslation } from '~/lib/i18n';
 import { debounce } from '~/lib/utils';
 
 import type { RenderFilesById } from '../../types/post-renderer.types';
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props) {
+  const ui = useUiTranslation();
   const { user } = useRootLoaderData();
   const toast = useToast();
   const [tab, setTab] = useState<LockedPaywallTab>('preview');
@@ -41,8 +43,8 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
       const isConnected = await connectWallet();
       if (!isConnected) {
         toast.add({
-          title: 'No EVM wallet found',
-          description: 'Please install an injected EVM wallet like MetaMask to proceed.',
+          title: ui('wallet.walletUnavailable'),
+          description: ui('wallet.installWallet'),
           type: 'error',
         });
         setTab('preview');
@@ -66,8 +68,8 @@ export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props
     const option = lockedPaywall.options.find((opt) => opt.id === optionId);
     if (!option) {
       toast.add({
-        title: 'Invalid payment option',
-        description: 'The selected payment option is not valid.',
+        title: ui('wallet.invalidPaymentOption'),
+        description: ui('wallet.invalidPaymentOptionDescription'),
         type: 'error',
       });
       return setTab('options');

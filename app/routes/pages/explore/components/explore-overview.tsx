@@ -6,14 +6,16 @@ import {
   type ExploreData,
 } from '~/lib/explore/explore.types';
 import { EXPLORE_ISSUES_LIMIT } from '~/lib/explore/explore-filters';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { ExploreIssues } from './explore-issues';
 
 function ExploreIssuesSkeleton() {
+  const ui = useUiTranslation();
   return (
     <div
       role="status"
-      aria-label="관심이 모이는 이슈 불러오는 중"
+      aria-label={ui('explore.loadingTrendingTopics_73d7b')}
       className="divide-y divide-border-subtle border-t border-border-subtle"
     >
       {Array.from({ length: EXPLORE_ISSUES_LIMIT }, (_, index) => (
@@ -34,12 +36,13 @@ export function ExploreError({
   reload: () => void;
   loading: boolean;
 }) {
+  const ui = useUiTranslation();
   return (
     <div
       role="alert"
       className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"
     >
-      <p>이야기를 불러오지 못했어요. 다시 시도해 주세요.</p>
+      <p>{ui('explore.weCouldnTLoadTheseStoriesPleaseTryAgain_7f4b7')}</p>
       <Button
         appearance="outline"
         tone="neutral"
@@ -47,7 +50,7 @@ export function ExploreError({
         onClick={reload}
         loading={loading}
       >
-        다시 시도
+        {ui('explore.tryAgain_0c767')}
       </Button>
     </div>
   );
@@ -66,13 +69,14 @@ export function ExploreOverview({
   reload: () => void;
   changeCategory: (category: ExploreCategory) => void;
 }) {
+  const ui = useUiTranslation();
   const { scope, category, issues, issuesFilters, issuesError } = data;
   const scopeKey = JSON.stringify([scope, category]);
   return (
     <>
       <div
         role="group"
-        aria-label="탐색 카테고리"
+        aria-label={ui('explore.exploreCategories_7a09c')}
         className="flex flex-wrap items-center gap-2"
       >
         {EXPLORE_CATEGORIES.map(({ value, label }) => (
@@ -85,7 +89,7 @@ export function ExploreOverview({
             onClick={() => changeCategory(value)}
             className="h-10 rounded-full px-5 shadow-none"
           >
-            {label}
+            {ui(label)}
           </Button>
         ))}
       </div>
@@ -98,9 +102,11 @@ export function ExploreOverview({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="explore-issues" className="text-lg font-semibold tracking-tight">
-              관심이 모이는 이슈
+              {ui('explore.trendingTopics_7c784')}
             </h2>
-            <span className="text-xs text-muted-foreground">3일 단위 추천</span>
+            <span className="text-xs text-muted-foreground">
+              {ui('explore.3DayPicks_d68b7')}
+            </span>
           </div>
           {loading ? (
             <ExploreIssuesSkeleton />
@@ -113,29 +119,29 @@ export function ExploreOverview({
               filters={issuesFilters}
               page={issues}
               reload={reload}
-              emptyMessage="아직 관심이 모이는 이슈가 없습니다."
+              emptyMessage={ui('explore.noTrendingTopicsYet_d8f3b')}
             />
           ) : (
             <p className="border-y border-border-subtle px-4 py-14 text-center text-sm text-muted-foreground">
-              아직 관심이 모이는 이슈가 없습니다.
+              {ui('explore.noTrendingTopicsYet_d8f3b')}
             </p>
           )}
         </section>
         <div className="min-w-0 space-y-8">
           <section aria-labelledby="explore-bounties" className="space-y-4">
             <h2 id="explore-bounties" className="text-lg font-semibold tracking-tight">
-              참여할 바운티
+              {ui('explore.bountiesToJoin_2b317')}
             </h2>
             <div className="flex min-h-44 items-center justify-center rounded-2xl border border-border-subtle bg-surface-raised px-5 py-10 text-center text-sm text-muted-foreground">
-              Season 0가 시작되면 바운티를 참여할 수 있습니다.
+              {ui('explore.youLlBeAbleToJoinBountiesWhenSeason0_90fe6')}
             </div>
           </section>
           <section aria-labelledby="explore-discussions" className="space-y-4">
             <h2 id="explore-discussions" className="text-lg font-semibold tracking-tight">
-              어떻게 생각해요?
+              {ui('explore.whatDoYouThink_0cc4f')}
             </h2>
             <div className="flex min-h-44 items-center justify-center rounded-2xl border border-border-subtle bg-surface-raised px-5 py-8 text-center text-sm text-muted-foreground">
-              Season 0가 시작되면 토론을 참여할 수 있습니다.
+              {ui('explore.youLlBeAbleToJoinDiscussionsWhenSeason0_d330f')}
             </div>
           </section>
         </div>

@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
 import { PostFeedToolbar } from '~/components/domain/post/post-feed-toolbar';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
+import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
 import { BOOKMARK_POSTS_FILTER } from '~/lib/posts/post-list';
@@ -14,6 +15,7 @@ type BookmarksToolbarProps = {
 };
 
 export function BookmarksToolbar({ scope, ...props }: BookmarksToolbarProps) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   // Observe the existing list cache: SSR, pagination and bookmark changes all refresh it.
   const { data: totalCount } = useInfiniteQuery({
@@ -26,18 +28,20 @@ export function BookmarksToolbar({ scope, ...props }: BookmarksToolbarProps) {
       {...props}
       label={
         <span className="inline-flex items-center gap-1">
-          북마크
           {totalCount === undefined ? (
             <>
+              {ui('shared.bookmarks_7a910')}
               <Skeleton
                 aria-hidden="true"
                 className="inline-block h-4 w-8"
                 motion="none"
               />
-              <span className="sr-only">개수 불러오는 중</span>
+              <span className="sr-only">{ui('shared.loadingCount_7df98')}</span>
             </>
           ) : (
-            <span>{totalCount.toLocaleString(scope.language)}개</span>
+            ui('shared.bookmarkCount', {
+              count: totalCount.toLocaleString(scope.language),
+            })
           )}
         </span>
       }

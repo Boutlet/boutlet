@@ -1,4 +1,5 @@
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 
@@ -37,10 +38,10 @@ async function request(path: string, method: 'GET' | 'DELETE', signal: AbortSign
   if (!response.ok)
     throw new BlockedUsersError(
       response.status === 401
-        ? '로그인이 만료되었어요. 다시 로그인해주세요.'
+        ? uiText('profile.yourSessionHasExpiredPleaseLogInAgain_52360')
         : response.status === 403
-          ? '차단 사용자 관리에 접근할 권한이 없어요.'
-          : '요청을 처리하지 못했어요. 잠시 후 다시 시도해주세요.',
+          ? uiText('profile.youDonTHavePermissionToManageTheseBlockedUsers_0c9b7')
+          : uiText('profile.weCouldnTCompleteYourRequestPleaseTryAgainShortly_021fd'),
       response.status,
     );
   return response.data;
@@ -56,7 +57,7 @@ export async function listBlockedUsers(
   const data = await request(`/api/users/me/blocked-users?${query}`, 'GET', signal);
   if (!isRecord(data) || data.viewerId !== viewerId)
     throw new BlockedUsersError(
-      '로그인 정보가 변경되었어요. 페이지를 새로고침해주세요.',
+      uiText('profile.yourLoginHasChangedPleaseRefreshThePage_415e2'),
       401,
     );
   if (
@@ -81,13 +82,15 @@ export async function listBlockedUsers(
         ),
     )
   )
-    throw new BlockedUsersError('차단 목록 응답을 확인하지 못했어요. 다시 시도해주세요.');
+    throw new BlockedUsersError(
+      uiText('profile.weCouldnTLoadYourBlockedUsersPleaseTryAgain_01d99'),
+    );
   return data as BlockedUsersPage;
 }
 
 export async function unblockUser(userId: string, signal: AbortSignal) {
   if (!/^[a-zA-Z0-9_-]{1,32}$/.test(userId))
-    throw new Error('사용자 ID가 올바르지 않아요.');
+    throw new Error(uiText('profile.thatUserIdIsnTValid_6b44d'));
   const data = await request(
     `/api/users/${encodeURIComponent(userId)}/block`,
     'DELETE',
@@ -95,6 +98,6 @@ export async function unblockUser(userId: string, signal: AbortSignal) {
   );
   if (!isRecord(data) || data.userId !== userId || data.blocked !== false)
     throw new BlockedUsersError(
-      '차단 해제 결과를 확인하지 못했어요. 목록을 새로고침해주세요.',
+      uiText('profile.weCouldnTConfirmTheUserWasUnblockedPleaseRefresh_8dc8f'),
     );
 }

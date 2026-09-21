@@ -28,6 +28,7 @@ import {
   channelMemberJoin,
   channelMemberLeave,
 } from '~/lib/api/channels/channel-members.api';
+import { useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -52,6 +53,7 @@ function ChannelFollowAction({
   onMembershipChange,
   viewerId,
 }: ChannelFollowButtonProps & { viewerId: string | null }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const request = useRef<AbortController | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -74,16 +76,16 @@ function ChannelFollowAction({
     !['OPEN', 'APPROVAL_REQUIRED'].includes(channel.joinPolicy);
   const disabled = following || pending || invited || banned || closed;
   const label = following
-    ? '가입됨'
+    ? ui('channels.joined_47241')
     : pending
-      ? '가입 승인 대기'
+      ? ui('channels.awaitingApproval_1bdd1')
       : invited
-        ? '초대 수락 필요'
+        ? ui('channels.acceptYourInvitation_dc39e')
         : banned
-          ? '가입 불가'
+          ? ui('channels.canTJoin_8c1fc')
           : closed
-            ? '가입 마감'
-            : '가입하기';
+            ? ui('channels.joiningClosed_bada3')
+            : ui('channels.joinChannel_1314d');
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -125,12 +127,14 @@ function ChannelFollowAction({
           leaving &&
           response.data?.error?.message === 'Transfer channel ownership before leaving'
         ) {
-          throw new Error('채널 소유권을 다른 멤버에게 넘긴 후 탈퇴할 수 있어요.');
+          throw new Error(
+            ui('channels.transferOwnershipToAnotherMemberBeforeLeavingThisChannel_e3624'),
+          );
         }
         throw new Error(
           leaving
-            ? '채널을 탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.'
-            : '채널에 가입하지 못했어요. 잠시 후 다시 시도해주세요.',
+            ? ui('channels.weCouldnTLeaveTheChannelPleaseTryAgainShortly_497ee')
+            : ui('channels.weCouldnTJoinTheChannelPleaseTryAgainShortly_c8f5f'),
         );
       }
       const member = response.data;
@@ -139,16 +143,16 @@ function ChannelFollowAction({
         member.userId !== viewerId ||
         !(leaving ? ['LEFT'] : ['ACTIVE', 'PENDING']).includes(member.status)
       ) {
-        throw new Error('채널 가입 상태를 확인하지 못했어요. 다시 시도해주세요.');
+        throw new Error(ui('channels.weCouldnTCheckYourMembershipPleaseTryAgain_900fb'));
       }
       setJoinedStatus(member.status);
       if (leaving) setLeaveOpen(false);
       toast.add({
         title: leaving
-          ? '채널에서 탈퇴했어요.'
+          ? ui('channels.youLeftTheChannel_5a2bb')
           : member.status === 'PENDING'
-            ? '채널 가입을 요청했어요. 승인 후 참여할 수 있어요.'
-            : '채널에 가입했어요.',
+            ? ui('channels.yourRequestIsInYouCanJoinOnceItS_ee7c6')
+            : ui('channels.youJoinedTheChannel_da5ea'),
         tone: 'success',
       });
       onMembershipChange();
@@ -157,11 +161,11 @@ function ChannelFollowAction({
         setLeaveError(
           error instanceof Error
             ? error.message
-            : '채널을 탈퇴하지 못했어요. 잠시 후 다시 시도해주세요.',
+            : ui('channels.weCouldnTLeaveTheChannelPleaseTryAgainShortly_497ee'),
         );
       } else if (current()) {
         toast.add({
-          title: '채널에 가입하지 못했어요. 잠시 후 다시 시도해주세요.',
+          title: ui('channels.weCouldnTJoinTheChannelPleaseTryAgainShortly_c8f5f'),
           tone: 'danger',
         });
       }
@@ -201,7 +205,7 @@ function ChannelFollowAction({
             }
           >
             <CheckIcon aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            가입됨
+            {ui('channels.joined_47241')}
             <ChevronDownIcon aria-hidden="true" className="size-4" strokeWidth={1.75} />
           </MenuTrigger>
           <MenuPortal>
@@ -218,7 +222,7 @@ function ChannelFollowAction({
                   }}
                 >
                   <LogOutIcon aria-hidden="true" strokeWidth={1.75} />
-                  채널 탈퇴
+                  {ui('channels.leaveChannel_111c8')}
                 </MenuItem>
               </MenuPopup>
             </MenuPositioner>
@@ -253,12 +257,18 @@ function ChannelFollowAction({
             </AlertDialogIcon>
             <AlertDialogHeading>
               <AlertDialogTitle>
-                {owner ? '채널 소유권을 먼저 넘겨주세요.' : '채널에서 탈퇴할까요?'}
+                {owner
+                  ? ui('channels.pleaseTransferChannelOwnershipFirst_33fd9')
+                  : ui('channels.leaveThisChannel_f3b00')}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {owner
-                  ? '채널 소유권을 다른 멤버에게 넘긴 후 탈퇴할 수 있어요.'
-                  : `${channel.name} 채널의 멤버 자격을 종료해요.`}
+                  ? ui(
+                      'channels.transferOwnershipToAnotherMemberBeforeLeavingThisChannel_e3624',
+                    )
+                  : ui('channels.youLlNoLongerBeAMemberOfValue_961c2', {
+                      p0: channel.name,
+                    })}
               </AlertDialogDescription>
             </AlertDialogHeading>
           </AlertDialogHeader>
@@ -275,7 +285,7 @@ function ChannelFollowAction({
               disabled={busy}
               onClick={() => changeLeaveOpen(false)}
             >
-              취소
+              {ui('channels.cancel_19b2d')}
             </Button>
             <Button
               tone="danger"
@@ -283,7 +293,7 @@ function ChannelFollowAction({
               disabled={busy || owner}
               onClick={() => void updateMembership('leave')}
             >
-              탈퇴
+              {ui('channels.leave_80fa1')}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

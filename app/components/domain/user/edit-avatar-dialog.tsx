@@ -21,6 +21,7 @@ import {
   SliderTrack,
 } from '~/components/ui/primitives/slider';
 import { toast } from '~/components/ui/primitives/toast';
+import { useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
 import { uploadAvatar } from '~/lib/users/avatar-upload.api';
 
@@ -38,6 +39,7 @@ export function EditAvatarDialog({
   onClose: () => void;
   onUploaded: (avatar: SafeAvatar) => Promise<void>;
 }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const request = useRef<AbortController | null>(null);
   const pendingToast = useRef<string | null>(null);
@@ -69,13 +71,13 @@ export function EditAvatarDialog({
       getListSession(client).session?.viewerId === userId;
     if (!current()) {
       request.current = null;
-      setError('로그인 정보를 다시 확인해주세요.');
+      setError(ui('profile.pleaseCheckYourLoginDetails_ba3ca'));
       return;
     }
     setBusy(true);
     setError(null);
     const toastId = toast.add({
-      title: '아바타 업로드 중',
+      title: ui('profile.uploadingAvatar_4862b'),
       description: file.name,
       appearance: 'outline',
       tone: 'neutral',
@@ -94,8 +96,8 @@ export function EditAvatarDialog({
         // onUploaded closes this dialog; retain the completed toast after unmount.
         pendingToast.current = null;
         toast.update(toastId, {
-          title: '아바타 업로드 완료',
-          description: '프로필을 저장하면 새 아바타가 적용돼요.',
+          title: ui('profile.avatarUploaded_a889c'),
+          description: ui('profile.saveYourProfileToApplyYourNewAvatar_46a02'),
           appearance: 'soft',
           tone: 'success',
           icon: <CircleCheckIcon aria-hidden="true" />,
@@ -107,11 +109,11 @@ export function EditAvatarDialog({
       if (current()) {
         pendingToast.current = null;
         toast.update(toastId, {
-          title: '아바타 업로드 실패',
+          title: ui('profile.avatarUploadFailed_adfe3'),
           description:
             cause instanceof Error
               ? cause.message
-              : '아바타를 업로드하지 못했어요. 다시 시도해주세요.',
+              : ui('profile.weCouldnTUploadYourAvatarPleaseTryAgain_15a61'),
           appearance: 'soft',
           tone: 'danger',
           icon: <CircleAlertIcon aria-hidden="true" />,
@@ -140,11 +142,14 @@ export function EditAvatarDialog({
         size="md"
         // Scaling a cropper during measurement changes the selected pixel coordinates.
         className="gap-4 data-ending-style:scale-100 data-starting-style:scale-100"
-        closeButtonProps={{ label: '아바타 편집 창 닫기', disabled: busy }}
+        closeButtonProps={{
+          label: ui('profile.closeAvatarEditor_eb76f'),
+          disabled: busy,
+        }}
       >
-        <DialogTitle>아바타 사진 편집</DialogTitle>
+        <DialogTitle>{ui('profile.editAvatar_5d822')}</DialogTitle>
         <DialogDescription>
-          사진을 움직이거나 확대해 사용할 영역을 선택하세요.
+          {ui('profile.moveOrZoomThePhotoToChooseYourCrop_1391f')}
         </DialogDescription>
         <div
           aria-busy={busy}
@@ -164,11 +169,11 @@ export function EditAvatarDialog({
             onZoomChange={setZoom}
             onCropComplete={(_, pixels) => setArea(pixels)}
             cropperProps={{
-              'aria-label': '아바타 영역 조정',
-              'aria-description': '방향키 또는 드래그로 사진 위치를 조정하세요.',
+              'aria-label': ui('profile.adjustAvatarCrop_dca02'),
+              'aria-description': ui('profile.useTheArrowKeysOrDragToMoveThePhoto_279cf'),
             }}
             mediaProps={{
-              alt: '업로드할 아바타 사진',
+              alt: ui('profile.avatarPhotoToUpload_66d45'),
               onError: () => setImageError(true),
             }}
           />
@@ -181,7 +186,7 @@ export function EditAvatarDialog({
           onValueChange={(value) => setZoom(value)}
           disabled={busy || imageError}
         >
-          <SliderLabel>사진 확대</SliderLabel>
+          <SliderLabel>{ui('profile.zoomPhoto_cbe88')}</SliderLabel>
           <span className="text-right text-xs text-muted-foreground tabular-nums">
             {Math.round(zoom * 100)}%
           </span>
@@ -189,15 +194,17 @@ export function EditAvatarDialog({
             <SliderTrack>
               <SliderIndicator />
             </SliderTrack>
-            <SliderThumb aria-label="사진 확대" />
+            <SliderThumb aria-label={ui('profile.zoomPhoto_cbe88')} />
           </SliderControl>
         </Slider>
         <p className="text-xs text-muted-foreground">
-          업로드한 아바타는 프로필을 저장하면 적용돼요.
+          {ui('profile.saveYourProfileToApplyTheUploadedAvatar_84573')}
         </p>
         {(imageError || error) && (
           <p role="alert" className="text-sm text-danger-text">
-            {imageError ? '이미지를 열 수 없어요. 다른 사진을 선택해주세요.' : error}
+            {imageError
+              ? ui('profile.weCouldnTOpenThisImagePleaseChooseAnotherPhoto_2d490')
+              : error}
           </p>
         )}
         <DialogFooter>
@@ -208,7 +215,7 @@ export function EditAvatarDialog({
             disabled={busy}
             onClick={onClose}
           >
-            취소
+            {ui('profile.cancel_19b2d')}
           </Button>
           <Button
             type="button"
@@ -216,7 +223,7 @@ export function EditAvatarDialog({
             disabled={busy || !area || imageError}
             onClick={() => void apply()}
           >
-            적용
+            {ui('profile.apply_e01dd')}
           </Button>
         </DialogFooter>
       </DialogContent>

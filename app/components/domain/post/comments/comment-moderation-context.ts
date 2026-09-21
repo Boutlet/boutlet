@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 
+import { useUiTranslation } from '~/lib/i18n';
 import type { CommentDTO } from '~/lib/posts/comments';
 
 type CommentModeration = {
@@ -12,7 +13,9 @@ type CommentModeration = {
 export const CommentModerationContext = createContext<CommentModeration | null>(null);
 
 export function useCommentModeration() {
+  const ui = useUiTranslation();
   const context = useContext(CommentModerationContext);
-  if (!context) throw new Error('댓글 메뉴는 PostCommentsList 안에서 사용해야 합니다.');
+  if (!context)
+    throw new Error(ui('comments.commentMenusMustBeUsedWithinPostcommentslist_b31fd'));
   return context;
 }

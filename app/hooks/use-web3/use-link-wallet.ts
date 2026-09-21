@@ -11,15 +11,15 @@ import {
 } from 'wagmi';
 
 import { accountsChallenge, accountsVerify } from '~/lib/api/accounts/accounts.api';
+import { useUiTranslation } from '~/lib/i18n';
 import { checkConnectors } from '~/lib/web3/wagmi';
 
-import useRootLoaderData from '../use-root-loader-data';
 import { useToast } from '../use-toast';
 import type { LinkedAccount, LinkWalletStep } from './types/link-wallet.types';
 import { WalletLinkError } from './types/link-wallet.types';
 
 export const useLinkWallet = () => {
-  const { t } = useRootLoaderData();
+  const ui = useUiTranslation();
   const connection = useConnection();
   const { mutateAsync: connectAsync } = useConnect();
   const { mutateAsync: signTypedDataAsync } = useSignTypedData();
@@ -51,10 +51,7 @@ export const useLinkWallet = () => {
       const uninstalled = checkConnectors(connectors);
       if (uninstalled) {
         setStep('disconnected');
-        throw new WalletLinkError(
-          'NOT_CONNECTED',
-          'No EVM wallet found. Please install an injected wallet like MetaMask.',
-        );
+        throw new WalletLinkError('NOT_CONNECTED', ui('wallet.installWallet'));
       }
 
       if (
@@ -69,7 +66,7 @@ export const useLinkWallet = () => {
       const result = await connectAsync({ connector: injected() });
       const address = result.accounts[0];
       if (!address) {
-        throw new WalletLinkError('NOT_CONNECTED', 'Failed to connect wallet');
+        throw new WalletLinkError('NOT_CONNECTED', ui('wallet.connectFailed'));
       }
       setStep('idle');
       return { address, chainId: result.chainId };
@@ -82,7 +79,7 @@ export const useLinkWallet = () => {
       if (err instanceof Error) {
         throw err;
       }
-      throw new WalletLinkError('NOT_CONNECTED', 'Failed to connect wallet');
+      throw new WalletLinkError('NOT_CONNECTED', ui('wallet.connectFailed'));
     }
   }, [
     connectAsync,
@@ -90,6 +87,7 @@ export const useLinkWallet = () => {
     connection.chainId,
     connection.status,
     connectors,
+    ui,
   ]);
 
   const linkWalletInternal = useCallback(async (): Promise<LinkedAccount> => {
@@ -108,7 +106,8 @@ export const useLinkWallet = () => {
     if (challengeRes.ok === false) {
       throw new WalletLinkError(
         'CHALLENGE_FAILED',
-        challengeRes.data?.error?.message ?? '챌린지 발급에 실패했습니다',
+        challengeRes.data?.error?.message ??
+          ui('wallet.weCouldnTCreateAVerificationChallenge_84683'),
       );
     }
     const typedData = challengeRes.data;
@@ -118,7 +117,7 @@ export const useLinkWallet = () => {
     if (typedData.message.wallet.toLowerCase() !== address.toLowerCase()) {
       throw new WalletLinkError(
         'ACCOUNT_MISMATCH',
-        '연결된 지갑 계정이 변경되었습니다. 다시 시도해주세요',
+        ui('wallet.yourConnectedWalletAccountHasChangedPleaseTryAgain_b7710'),
       );
     }
 
@@ -134,10 +133,10 @@ export const useLinkWallet = () => {
       });
     } catch (err) {
       if (err instanceof UserRejectedRequestError) {
-        throw new WalletLinkError('REJECTED', '서명이 취소되었습니다');
+        throw new WalletLinkError('REJECTED', ui('wallet.signatureCancelled_d45e4'));
       }
       if (err instanceof Error && err.message.includes('User rejected the request.')) {
-        throw new WalletLinkError('REJECTED', '서명이 취소되었습니다');
+        throw new WalletLinkError('REJECTED', ui('wallet.signatureCancelled_d45e4'));
       }
       throw err;
     }
@@ -148,7 +147,7 @@ export const useLinkWallet = () => {
     if (verifyRes.ok === false) {
       throw new WalletLinkError(
         'VERIFY_FAILED',
-        verifyRes.data?.error?.message ?? '지갑 검증에 실패했습니다',
+        verifyRes.data?.error?.message ?? ui('wallet.weCouldnTVerifyYourWallet_02623'),
       );
     }
 
@@ -156,7 +155,7 @@ export const useLinkWallet = () => {
     setLinkedAccount(verifyRes.data);
     revalidator.revalidate();
     return verifyRes.data;
-  }, [connectWalletInternal, revalidator, signTypedDataAsync]);
+  }, [connectWalletInternal, revalidator, signTypedDataAsync, ui]);
 
   const linkWallet = useCallback((): Promise<LinkedAccount> => {
     setIsPending(true);
@@ -173,24 +172,23 @@ export const useLinkWallet = () => {
       });
 
     return toast.promise(task, {
-      loading: t.web3.linkingWallet,
-      success: () => t.web3.walletLinked,
+      loading: ui('wallet.legacyLinkingWallet'),
+      success: () => ui('wallet.legacyWalletLinked'),
       error: (err: Error) => {
         console.error(err);
         if (
           (err instanceof WalletLinkError && err.code === 'REJECTED') ||
           err.message.includes('User rejected the request.')
         ) {
-          return t.web3.walletLinkCancelled;
+          return ui('wallet.legacyWalletLinkCancelled');
         }
         if (err instanceof WalletLinkError) {
-          return err.message || t.web3.walletLinkFailed;
+          return err.message || ui('wallet.legacyWalletLinkFailed');
         }
-        return t.web3.walletLinkFailed;
+        return ui('wallet.legacyWalletLinkFailed');
       },
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [linkWalletInternal, toast]);
+  }, [linkWalletInternal, toast, ui]);
 
   const reset = useCallback(() => {
     setStep('idle');

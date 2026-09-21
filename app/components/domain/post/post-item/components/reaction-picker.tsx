@@ -10,6 +10,7 @@ import {
   TooltipPositioner,
   TooltipTrigger,
 } from '~/components/ui/primitives/tooltip';
+import { useUiTranslation } from '~/lib/i18n';
 import { REACTION_KINDS, REACTION_META } from '~/lib/posts/reactions/reaction-meta';
 
 export function ReactionPicker({
@@ -19,12 +20,18 @@ export function ReactionPicker({
   selected: readonly ReactionKind[];
   onToggle: (kind: ReactionKind) => void;
 }) {
+  const ui = useUiTranslation();
   const [focusIndex, setFocusIndex] = useState(0);
   const buttons = useRef<(HTMLElement | null)[]>([]);
   return (
-    <div role="group" aria-label="전체 반응 선택" className="grid grid-cols-4 gap-1.5">
+    <div
+      role="group"
+      aria-label={ui('posts.selectAllReactions_809d8')}
+      className="grid grid-cols-4 gap-1.5"
+    >
       {REACTION_KINDS.map((kind, index) => {
-        const { emoji, label } = REACTION_META[kind];
+        const { emoji, label: labelKey } = REACTION_META[kind];
+        const label = ui(labelKey);
         const pressed = selected.includes(kind);
         return (
           <Tooltip key={kind}>

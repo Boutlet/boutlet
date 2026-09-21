@@ -4,6 +4,7 @@ import { ExternalLinkIcon, PencilIcon, UnlinkIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { Toolbar } from '~/components/ui/primitives/toolbar';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { EditorAction, normalizeEditorLink } from './editor-controls';
 import { EditorLinkForm } from './editor-link-form';
@@ -15,6 +16,7 @@ export function EditorLinkToolbar({
   setToolbarOpen,
   setToolbarPositionFrozen,
 }: LinkToolbarProps) {
+  const ui = useUiTranslation();
   const { deleteLink } = useExtension(LinkToolbarExtension);
   const [editing, setEditing] = useState(false);
   useEffect(() => {
@@ -34,12 +36,12 @@ export function EditorLinkToolbar({
       />
     );
   return (
-    <Toolbar aria-label="링크" size="sm" className="shadow-lg">
-      <EditorAction label="링크 수정" onClick={() => setEditing(true)}>
+    <Toolbar aria-label={ui('editor.link_1e269')} size="sm" className="shadow-lg">
+      <EditorAction label={ui('editor.editLink_aaba2')} onClick={() => setEditing(true)}>
         <PencilIcon className="size-4" />
       </EditorAction>
       <EditorAction
-        label="새 창에서 링크 열기"
+        label={ui('editor.openLinkInNewTab_79dd8')}
         onClick={() => {
           const href = normalizeEditorLink(url);
           if (href) window.open(href, '_blank', 'noopener,noreferrer');
@@ -48,7 +50,7 @@ export function EditorLinkToolbar({
         <ExternalLinkIcon className="size-4" />
       </EditorAction>
       <EditorAction
-        label="링크 삭제"
+        label={ui('editor.removeLink_5bf6e')}
         onClick={() => {
           deleteLink(range.from);
           setToolbarOpen?.(false);

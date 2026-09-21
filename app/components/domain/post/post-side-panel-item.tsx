@@ -9,6 +9,7 @@ import {
 } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { getTimeAgo } from '~/lib/date';
+import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 
 type PostSidePanelItemProps = {
@@ -26,12 +27,13 @@ export function PostSidePanelItem({
   refreshFiles,
   metadataLabel,
 }: PostSidePanelItemProps) {
+  const ui = useUiTranslation();
   const preview = getPostArticlePreview(post, language);
   const thumbnail = getPostArticleThumbnail(post, resources.filesById);
-  const title = preview.title || preview.description || '이야기 읽기';
+  const title = preview.title || preview.description || ui('posts.readTheStory_1843e');
   const author =
     post.author?.displayName?.trim() ||
-    (post.author?.handle ? `@${post.author.handle}` : '사용자');
+    (post.author?.handle ? `@${post.author.handle}` : ui('posts.user_5c50d'));
 
   return (
     <Link

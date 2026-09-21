@@ -8,6 +8,16 @@ export type ErrorJson = ErrorLocaleModule['default'];
 export type NotificationsJson = NotificationsLocaleModule['default'];
 
 export type NamespaceMap = {
+  auth: (typeof import('~/locales/en/auth'))['default'];
+  channels: (typeof import('~/locales/en/channels'))['default'];
+  comments: (typeof import('~/locales/en/comments'))['default'];
+  editor: (typeof import('~/locales/en/editor'))['default'];
+  explore: (typeof import('~/locales/en/explore'))['default'];
+  posts: (typeof import('~/locales/en/posts'))['default'];
+  profile: (typeof import('~/locales/en/profile'))['default'];
+  shared: (typeof import('~/locales/en/shared'))['default'];
+  shell: (typeof import('~/locales/en/shell'))['default'];
+  wallet: (typeof import('~/locales/en/wallet'))['default'];
   notifications: NotificationsJson;
   common: CommonJson;
   error: ErrorJson;

@@ -10,6 +10,8 @@ import {
 
 import { homeLoader } from '~/.server/controllers/home/home.controller';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
+import { PageSeo } from '~/components/page-seo';
+import { useUiTranslation } from '~/lib/i18n';
 import { loadCachedList } from '~/lib/lists/cached-list-loader';
 import {
   getHomeFeedSort,
@@ -70,6 +72,7 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const { sort, filters } = loaderData;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -96,7 +99,15 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     setSearchParams(params, { preventScrollReset: true });
   };
   return (
-    <section aria-label="홈 피드" className="mx-auto w-full space-y-6">
+    <section
+      aria-label={ui('shared.homeFeed_ed71c')}
+      className="mx-auto w-full space-y-6"
+    >
+      <PageSeo
+        title={root.t.meta.title}
+        description={root.t.meta.description}
+        locale={scope.language}
+      />
       <HomeFeedToolbar
         layout={layout}
         onLayoutChange={setLayout}

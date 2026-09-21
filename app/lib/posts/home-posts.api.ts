@@ -1,5 +1,6 @@
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { type FetchJsonResult, safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 
 import { isRecord, toHomePostsPage } from './home-posts.dto';
 import {
@@ -15,7 +16,7 @@ import type { PostListFilters } from './post-list';
 
 export class ListScopeChangedError extends Error {
   constructor() {
-    super('목록의 사용자 또는 설정이 변경되었습니다.');
+    super(uiText('posts.yourAccountOrListSettingsHaveChanged_e21f9'));
     this.name = 'ListScopeChangedError';
   }
 }
@@ -39,11 +40,19 @@ function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope)
       throw new ListScopeChangedError();
     }
     if (response.cause) throw response.cause;
-    throw new Error(`목록 요청을 완료하지 못했습니다. (${response.status ?? 'network'})`);
+    throw new Error(
+      uiText(
+        'posts.weCouldnTLoadTheListValue_9548e',
+        { p0: response.status ?? 'network' },
+        scope.language,
+      ),
+    );
   }
   const result = response.data;
   if (!isRecord(result) || !isRecord(result.meta) || !isRecord(result.meta.scope)) {
-    throw new TypeError('포스트 목록 응답 메타데이터가 올바르지 않습니다.');
+    throw new TypeError(
+      uiText('posts.weCouldnTReadThePostListDetails_6aa78', {}, scope.language),
+    );
   }
   const { meta } = result;
   const actual = meta.scope as Record<string, unknown>;
@@ -54,7 +63,9 @@ function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope)
     !Number.isFinite(meta.fetchedAt) ||
     meta.fetchedAt < 0
   )
-    throw new TypeError('포스트 목록 응답 메타데이터가 올바르지 않습니다.');
+    throw new TypeError(
+      uiText('posts.weCouldnTReadThePostListDetails_6aa78', {}, scope.language),
+    );
   if (!isSameHomePostsScope(actual as HomePostsScope, scope))
     throw new ListScopeChangedError();
   return {
@@ -98,7 +109,9 @@ export async function refreshHomePostFiles(
   signal.throwIfAborted();
   const { result, meta } = readResponse(response, scope);
   if (!isRecord(result.filesById))
-    throw new TypeError('파일 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(
+      uiText('posts.weCouldnTReadTheFileResponse_a3f22', {}, scope.language),
+    );
   return {
     scope: meta.scope,
     filesById: result.filesById as HomePostsFilesResponse['filesById'],

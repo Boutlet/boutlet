@@ -9,11 +9,13 @@ import {
   TooltipTrigger,
 } from '~/components/ui/primitives/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { usePostCodeHighlight } from '../hooks/use-post-code-highlight';
 import { type PostBlockClip, PostBlockScrollArea } from './post-block-scroll-area';
 
 function CopyCodeButton({ code }: { code: string }) {
+  const ui = useUiTranslation();
   const { copy, isCopied } = useClipboard(1500);
   return (
     <Tooltip>
@@ -24,7 +26,9 @@ function CopyCodeButton({ code }: { code: string }) {
             tone="neutral"
             size="xs"
             iconOnly
-            aria-label={isCopied ? '코드를 복사했습니다' : '코드 복사'}
+            aria-label={
+              isCopied ? ui('posts.codeCopied_e6704') : ui('posts.copyCode_89d0b')
+            }
             onClick={(event) => {
               event.stopPropagation();
               event.preventDefault();
@@ -35,7 +39,9 @@ function CopyCodeButton({ code }: { code: string }) {
           </Button>
         }
       />
-      <TooltipContent>{isCopied ? '복사했습니다' : '복사'}</TooltipContent>
+      <TooltipContent>
+        {isCopied ? ui('posts.copied_346df') : ui('posts.copy_a55b1')}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -55,6 +61,7 @@ export function PostCodeBlock({
   measurement?: boolean;
   highlight?: boolean;
 }) {
+  const ui = useUiTranslation();
   const { contentRef, html, source } = usePostCodeHighlight({
     code: block.code,
     language: block.language,
@@ -72,12 +79,12 @@ export function PostCodeBlock({
     >
       <PostBlockScrollArea
         clip={clip}
-        label="코드"
+        label={ui('posts.code_e94a0')}
         measurement={measurement}
         header={
           <div className="flex h-10 min-w-0 items-center justify-between gap-3 border-b border-border px-3 text-xs text-muted-foreground">
             <span className="min-w-0 truncate">
-              {block.filename || block.language || '코드'}
+              {block.filename || block.language || ui('posts.code_e94a0')}
             </span>
             {!measurement && <CopyCodeButton code={block.code} />}
           </div>

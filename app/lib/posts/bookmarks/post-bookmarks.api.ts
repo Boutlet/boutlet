@@ -1,10 +1,11 @@
 import { safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
 
 export type PostBookmarkResponse = { bookmarked: boolean };
 
 export class BookmarkSessionChangedError extends Error {
   constructor() {
-    super('계정 정보가 변경되었습니다. 새로고침 후 다시 시도해 주세요.');
+    super(uiText('posts.yourAccountHasChangedRefreshThePageAndTryAgain_39e5e'));
     this.name = 'BookmarkSessionChangedError';
   }
 }
@@ -17,8 +18,8 @@ export async function requestPostBookmark(
   signal: AbortSignal,
 ): Promise<PostBookmarkResponse> {
   signal.throwIfAborted();
-  if (!viewerId) throw new Error('북마크를 저장하려면 로그인이 필요해요.');
-  if (!postId) throw new TypeError('북마크 요청 형식이 올바르지 않습니다.');
+  if (!viewerId) throw new Error(uiText('posts.logInToBookmarkPosts_0a628'));
+  if (!postId) throw new TypeError(uiText('posts.theBookmarkRequestIsnTValid_fa17a'));
   const response = await safeFetch<unknown>(
     `/api/posts/${encodeURIComponent(postId)}/bookmark`,
     {
@@ -33,7 +34,7 @@ export async function requestPostBookmark(
   if (response.ok === false) {
     if (response.status === 401 || response.status === 409)
       throw new BookmarkSessionChangedError();
-    throw new Error('북마크를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    throw new Error(uiText('posts.weCouldnTSaveYourBookmarkPleaseTryAgainShortly_c644e'));
   }
   const data = response.data;
   if (
@@ -42,6 +43,6 @@ export async function requestPostBookmark(
     !('bookmarked' in data) ||
     data.bookmarked !== bookmarked
   )
-    throw new TypeError('북마크 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('posts.weCouldnTReadTheBookmarkResponse_73934'));
   return { bookmarked: data.bookmarked };
 }

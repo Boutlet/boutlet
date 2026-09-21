@@ -1,3 +1,5 @@
+import { uiText } from '~/lib/i18n';
+
 import type { HomePostsPage } from './home-posts.types';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -13,11 +15,11 @@ export function toHomePostsPage(result: unknown, fetchedAt = Date.now()): HomePo
     !Number.isFinite(fetchedAt) ||
     fetchedAt < 0
   ) {
-    throw new TypeError('포스트 목록 응답 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('posts.weCouldnTReadThePostListResponse_f612d'));
   }
   const cursor = result.cursor;
   if (cursor != null && typeof cursor !== 'string') {
-    throw new TypeError('포스트 목록 cursor 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('posts.thePostListCursorIsnTValid_6f395'));
   }
   const totalCount = result.totalCount;
   if (
@@ -26,7 +28,7 @@ export function toHomePostsPage(result: unknown, fetchedAt = Date.now()): HomePo
       !Number.isSafeInteger(totalCount) ||
       totalCount < 0)
   ) {
-    throw new TypeError('포스트 목록 전체 개수 형식이 올바르지 않습니다.');
+    throw new TypeError(uiText('posts.weCouldnTReadTheTotalPostCount_c00b9'));
   }
   const resources: Record<string, unknown> = {};
   for (const key of [
@@ -38,7 +40,7 @@ export function toHomePostsPage(result: unknown, fetchedAt = Date.now()): HomePo
   ]) {
     const value = result[key] ?? {};
     if (!isRecord(value))
-      throw new TypeError('포스트 리소스 응답 형식이 올바르지 않습니다.');
+      throw new TypeError(uiText('posts.weCouldnTReadThePostResources_d632e'));
     resources[key] = value;
   }
   return {

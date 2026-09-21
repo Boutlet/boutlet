@@ -1,3 +1,5 @@
+import { uiText } from '~/lib/i18n';
+
 import { applyBookmarkSelection, type BookmarkState } from './bookmark-state';
 import type { PostBookmarkResponse } from './post-bookmarks.api';
 
@@ -94,7 +96,7 @@ export class PostBookmarksStore {
     if (!this.dependencies.isCurrent()) return;
     const entry = this.entry(postId, initial);
     if (!this.dependencies.viewerId) {
-      this.publish(entry, '북마크를 저장하려면 로그인이 필요해요.');
+      this.publish(entry, uiText('posts.logInToBookmarkPosts_0a628'));
       return;
     }
     const epoch = this.epoch;
@@ -136,7 +138,7 @@ export class PostBookmarksStore {
             entry,
             error instanceof Error && error.name !== 'AbortError'
               ? error.message
-              : '북마크를 저장하지 못했어요. 다시 시도해 주세요.',
+              : uiText('posts.weCouldnTSaveYourBookmarkPleaseTryAgain_64819'),
           );
         },
       );

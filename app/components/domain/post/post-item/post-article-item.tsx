@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
+import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
@@ -45,6 +46,7 @@ export function PostArticleItem({
   pinned = false,
   allowPin = true,
 }: PostArticleItemProps) {
+  const ui = useUiTranslation();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const navigation = usePostItemNavigation(post.id);
   const { title, description } = getPostArticlePreview(post, language);
@@ -63,7 +65,7 @@ export function PostArticleItem({
       {pinned && <PostPinnedLabel className="px-3 pt-2 pb-3" />}
       <Link
         to={navigation.to}
-        aria-label={title || description || '아티클 보기'}
+        aria-label={title || description || ui('posts.readArticle_1f46e')}
         className="block rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background t:rounded-xl"
       >
         {thumbnail && <PostArticleThumbnail {...thumbnail} refreshFiles={refreshFiles} />}
@@ -79,7 +81,7 @@ export function PostArticleItem({
             </p>
           )}
           {!title && !description && (
-            <h2 className="text-lg font-semibold">아티클 보기</h2>
+            <h2 className="text-lg font-semibold">{ui('posts.readArticle_1f46e')}</h2>
           )}
         </div>
       </Link>

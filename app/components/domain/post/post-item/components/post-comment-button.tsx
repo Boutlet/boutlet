@@ -1,6 +1,7 @@
 import { CommentIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import { getCountFormatter } from '~/lib/numbers/format-count';
 
 import { postActionClassName } from './post-reaction-button';
@@ -14,7 +15,11 @@ export function PostCommentButton({
   language: string;
   onClick?: (trigger: HTMLButtonElement) => void;
 }) {
-  const label = count > 0 ? `댓글 ${count.toLocaleString('en')}개` : '댓글';
+  const ui = useUiTranslation();
+  const label =
+    count > 0
+      ? ui('posts.commentsValue_bbfac', { p0: count.toLocaleString('en') })
+      : ui('posts.comment_6d4e9');
   return (
     <Button
       type="button"

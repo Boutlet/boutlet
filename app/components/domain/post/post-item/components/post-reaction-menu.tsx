@@ -27,6 +27,7 @@ import {
   PopoverTrigger,
 } from '~/components/ui/primitives/popover';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
+import { useUiTranslation } from '~/lib/i18n';
 import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -79,6 +80,7 @@ export function PostReactionMenu({
   onToggle,
   onOpen,
 }: Props) {
+  const ui = useUiTranslation();
   const context = useContext(MenuContext);
   if (!context) throw new Error('PostReactionMenu requires PostReactionMenuProvider');
   const { active, setActive, mobile } = context;
@@ -125,7 +127,7 @@ export function PostReactionMenu({
   );
   const title = (
     <>
-      반응{' '}
+      {ui('posts.reactions_1110c')}{' '}
       <span className="font-normal text-muted-foreground tabular-nums">
         {summary.total.toLocaleString(language)}
       </span>
@@ -148,7 +150,7 @@ export function PostReactionMenu({
         <DrawerPanel
           className="pb-[env(safe-area-inset-bottom)] focus-visible:ring-0"
           onKeyDownCapture={dismissOnEscape}
-          closeButtonProps={{ label: '반응 창 닫기' }}
+          closeButtonProps={{ label: ui('posts.closeReactions_1f0e7') }}
         >
           <DrawerContent>
             <DrawerHeader>
@@ -172,7 +174,7 @@ export function PostReactionMenu({
         initialFocus={(interaction) => interaction === 'keyboard'}
       >
         <PopoverTitle className="pr-8 text-sm font-semibold">{title}</PopoverTitle>
-        <PopoverCloseButton label="반응 창 닫기" />
+        <PopoverCloseButton label={ui('posts.closeReactions_1f0e7')} />
         {content}
       </PopoverContent>
     </Popover>
@@ -194,12 +196,15 @@ export function ReactionMenuBody({
   loginNotice?: boolean;
   isRefreshing?: boolean;
 }) {
+  const ui = useUiTranslation();
   return (
     <TooltipProvider delay={450}>
       <div className="space-y-3">
         <ReactionSummaryChips summary={summary} language={language} onToggle={onToggle} />
         <div className="space-y-2 border-t border-border-subtle pt-3">
-          <p className="text-xs text-muted-foreground">반응 선택</p>
+          <p className="text-xs text-muted-foreground">
+            {ui('posts.chooseAReaction_8c664')}
+          </p>
           <ReactionPicker selected={summary.myKinds} onToggle={onToggle} />
         </div>
         {/* <p className="text-center text-[11px] text-muted-foreground">
@@ -210,7 +215,7 @@ export function ReactionMenuBody({
             role="status"
             className="rounded-lg bg-neutral-soft p-2.5 text-xs text-foreground"
           >
-            리액션을 남기려면 로그인이 필요해요.
+            {ui('posts.logInToLeaveAReaction_6d0c4')}
           </p>
         )}
         {error && (
@@ -220,7 +225,7 @@ export function ReactionMenuBody({
         )}
         {isRefreshing && (
           <span role="status" className="sr-only">
-            반응을 확인하고 있습니다.
+            {ui('posts.loadingReactions_03248')}
           </span>
         )}
       </div>

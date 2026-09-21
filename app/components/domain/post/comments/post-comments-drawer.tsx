@@ -7,6 +7,7 @@ import {
   DrawerTitle,
   DrawerVirtualKeyboardProvider,
 } from '~/components/ui/primitives/drawer';
+import { useUiTranslation } from '~/lib/i18n';
 
 import type { CommentsShellProps } from './post-comments-dialog';
 
@@ -20,6 +21,7 @@ export function PostCommentsDrawer({
   titleRef,
   composerInputRef,
 }: CommentsShellProps) {
+  const ui = useUiTranslation();
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerVirtualKeyboardProvider>
@@ -27,12 +29,12 @@ export function PostCommentsDrawer({
           className="h-[85dvh] data-[swipe-direction=down]:max-h-[85dvh]"
           initialFocus={() => composerInputRef.current ?? titleRef.current ?? false}
           finalFocus={finalFocus}
-          closeButtonProps={{ label: '댓글 닫기' }}
+          closeButtonProps={{ label: ui('comments.closeComments_2f310') }}
         >
           <DrawerContent className="overflow-hidden">
             <DrawerHeader className="border-b border-border-subtle pb-4">
               <DrawerTitle ref={titleRef} tabIndex={-1} className="outline-none">
-                댓글
+                {ui('comments.comment_6d4e9')}
               </DrawerTitle>
             </DrawerHeader>
             <div

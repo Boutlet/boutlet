@@ -20,6 +20,7 @@ import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { uiText, useUiTranslation } from '~/lib/i18n';
 import { uniqueListItems } from '~/lib/lists/infinite-list';
 import { getPostBookmarkState } from '~/lib/posts/bookmarks/bookmark-state';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
@@ -38,10 +39,11 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import type { PostFeedLayout } from './post-feed-layout-toggle';
 
 export function PostFeedSkeleton({ layout = 'masonry' }: { layout?: PostFeedLayout }) {
+  const ui = useUiTranslation();
   return (
     <div
       role="status"
-      aria-label="포스트 불러오는 중"
+      aria-label={ui('posts.loadingPosts_7c02a')}
       className={cn(
         '@container -mx-4 w-[calc(100%+2rem)] t:mx-auto t:w-full',
         layout === 'list' && 't:max-w-3xl',
@@ -70,7 +72,7 @@ export function PostFeedSkeleton({ layout = 'masonry' }: { layout?: PostFeedLayo
           </div>
         ))}
       </div>
-      <span className="sr-only">포스트를 불러오고 있습니다.</span>
+      <span className="sr-only">{ui('posts.loadingPosts_d92d7')}</span>
     </div>
   );
 }
@@ -82,14 +84,15 @@ export function PostFeedError({
   retry: () => void;
   loading?: boolean;
 }) {
+  const ui = useUiTranslation();
   return (
     <div
       role="alert"
       className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground"
     >
-      <p>포스트를 불러오지 못했습니다. 다시 시도해 주세요.</p>
+      <p>{ui('posts.weCouldnTLoadPostsPleaseTryAgain_7f9f4')}</p>
       <Button appearance="outline" size="sm" disabled={loading} onClick={retry}>
-        {loading ? '불러오는 중…' : '다시 시도'}
+        {loading ? ui('posts.loading_c7865') : ui('posts.tryAgain_0c767')}
       </Button>
     </div>
   );
@@ -130,8 +133,8 @@ function PostFeedListContent({
   layout,
   filters = HOME_POSTS_QUERY,
   pinnedFilters,
-  label = '포스트 목록',
-  emptyMessage = '아직 표시할 포스트가 없습니다.',
+  label = uiText('posts.posts_7f99f', {}, scope.language),
+  emptyMessage = uiText('posts.noPostsToShowYet_9f63b', {}, scope.language),
   allowPin = true,
 }: {
   filters?: PostListFilters;
@@ -143,6 +146,7 @@ function PostFeedListContent({
   reload: () => void;
   layout: PostFeedLayout;
 }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const openComments = useOpenPostComments();
   const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
@@ -291,9 +295,9 @@ function PostFeedListContent({
       >
         {pinnedFilters && pins.isError && (
           <div role="alert" className="text-sm text-muted-foreground">
-            고정 포스트를 불러오지 못했어요.
+            {ui('posts.weCouldnTLoadPinnedPosts_9fb8c')}
             <Button appearance="ghost" size="sm" onClick={() => void pins.refetch()}>
-              다시 시도
+              {ui('posts.tryAgain_0c767')}
             </Button>
           </div>
         )}
@@ -318,9 +322,9 @@ function PostFeedListContent({
         )}
         {query.isRefetchError && (
           <div role="alert" className="text-sm text-muted-foreground">
-            목록을 갱신하지 못했습니다.{' '}
+            {ui('posts.weCouldnTRefreshTheList_318aa')}{' '}
             <Button appearance="ghost" size="sm" onClick={() => void query.refetch()}>
-              다시 시도
+              {ui('posts.tryAgain_0c767')}
             </Button>
           </div>
         )}
@@ -331,11 +335,11 @@ function PostFeedListContent({
         >
           {query.isFetchingNextPage ? (
             <span className="text-sm text-muted-foreground">
-              포스트를 더 불러오는 중…
+              {ui('posts.loadingMorePosts_e8c75')}
             </span>
           ) : query.isFetchNextPageError ? (
             <Button appearance="outline" size="sm" onClick={() => void loadMore()}>
-              추가 포스트 다시 불러오기
+              {ui('posts.retryLoadingMorePosts_3c8eb')}
             </Button>
           ) : query.hasNextPage ? (
             <Button
@@ -344,12 +348,12 @@ function PostFeedListContent({
               disabled={query.isFetching}
               onClick={() => void loadMore()}
             >
-              더 보기
+              {ui('posts.showMore_dcd42')}
             </Button>
           ) : (
             items.length > 0 && (
               <span className="text-xs text-muted-foreground">
-                모든 포스트를 확인했습니다.
+                {ui('posts.youReAllCaughtUp_170e4')}
               </span>
             )
           )}

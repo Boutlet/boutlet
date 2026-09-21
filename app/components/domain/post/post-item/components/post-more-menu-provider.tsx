@@ -3,6 +3,7 @@ import { type ReactNode, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
 import {
   blockPostAuthor,
@@ -19,6 +20,7 @@ import { type PostMoreActions, PostMoreProvider } from './post-more-provider';
 
 /** One host per layout, outside the Masonry list and detail page. */
 export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const navigate = useNavigate();
   const root = useRootLoaderData();
@@ -33,7 +35,7 @@ export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
         current.generation !== generation ||
         current.session?.viewerId !== viewerId
       ) {
-        throw new Error('계정 정보가 변경되었어요. 페이지를 다시 열어주세요.');
+        throw new Error(ui('posts.yourAccountHasChangedPleaseReopenThisPage_8f75c'));
       }
     };
     return {
@@ -61,7 +63,7 @@ export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
         assertCurrent(signal, generation);
       },
     };
-  }, [client, viewerId]);
+  }, [client, viewerId, ui]);
   return (
     <PostMoreProvider
       key={viewerId ?? 'guest'}

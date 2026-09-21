@@ -18,6 +18,7 @@ import {
   MenuPositioner,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { useUiTranslation } from '~/lib/i18n';
 
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 
@@ -37,6 +38,7 @@ export function EditorHeadingMenu({
   editor: PostEditorInstance;
   disabled?: boolean;
 }) {
+  const ui = useUiTranslation();
   const insertHeading = (level: (typeof headings)[number]['level']) => {
     if (disabled) return;
     const cursor = editor.getTextCursorPosition().block;
@@ -58,11 +60,11 @@ export function EditorHeadingMenu({
       <MenuTrigger
         appearance="unstyled"
         disabled={disabled}
-        aria-label="제목 블록 추가"
+        aria-label={ui('editor.insertHeading_88c16')}
         render={<Button appearance="ghost" tone="neutral" size="sm" />}
       >
         <HeadingIcon className="size-4" />
-        제목
+        {ui('editor.heading_078b3')}
         <ChevronDownIcon className="size-3" />
       </MenuTrigger>
       <MenuPortal>
@@ -76,7 +78,7 @@ export function EditorHeadingMenu({
             {headings.map(({ level, icon: Icon }) => (
               <MenuItem key={level} onClick={() => insertHeading(level)}>
                 <Icon />
-                제목 {level}
+                {ui('editor.heading_078b3')} {level}
                 <span className="ml-auto text-xs text-muted-foreground">H{level}</span>
               </MenuItem>
             ))}

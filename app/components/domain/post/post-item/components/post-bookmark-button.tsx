@@ -4,6 +4,7 @@ import { cn } from 'tailwind-variants';
 import { BookmarkIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import { getCountFormatter, normalizeCount } from '~/lib/numbers/format-count';
 
 import { postActionClassName } from './post-reaction-button';
@@ -23,6 +24,7 @@ export function PostBookmarkButton({
   onToggle,
   error,
 }: PostBookmarkButtonProps) {
+  const ui = useUiTranslation();
   const iconRef = useRef<SVGSVGElement>(null);
   const previousBookmarked = useRef(bookmarked);
   const errorId = useId();
@@ -52,11 +54,15 @@ export function PostBookmarkButton({
           postActionClassName,
           bookmarked && 'text-brand-text hover:text-brand-text',
         )}
-        aria-label="북마크"
+        aria-label={ui('posts.bookmarks_7a910')}
         aria-pressed={bookmarked}
-        aria-description={`${bookmarkCount.toLocaleString(language)}개`}
+        aria-description={ui('posts.value_584ed', {
+          p0: bookmarkCount.toLocaleString(language),
+        })}
         aria-describedby={error ? errorId : undefined}
-        title={bookmarked ? '북마크 취소' : '북마크 저장'}
+        title={
+          bookmarked ? ui('posts.removeBookmark_ae728') : ui('posts.bookmarkPost_fb46c')
+        }
         onClick={(event) => {
           event.stopPropagation();
           event.preventDefault();

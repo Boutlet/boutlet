@@ -15,6 +15,7 @@ import {
 } from '~/components/ui/primitives/alert-dialog';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
 import {
   type BlockedUser,
@@ -28,6 +29,7 @@ import { userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 export function BlockedUsersList({ viewerId }: { viewerId: string }) {
+  const ui = useUiTranslation();
   const client = useQueryClient();
   const heading = useRef<HTMLHeadingElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -49,7 +51,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
       const state = getListSession(client);
       if (state.generation !== generation || state.session?.viewerId !== viewerId)
         throw new BlockedUsersError(
-          '로그인 정보가 변경되었어요. 다시 로그인해주세요.',
+          ui('profile.yourLoginHasChangedPleaseLogInAgain_3a45d'),
           401,
         );
       return page;
@@ -86,7 +88,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
       );
     };
     if (!current()) {
-      setError('로그인 정보가 변경되었어요. 페이지를 새로고침해주세요.');
+      setError(ui('profile.yourLoginHasChangedPleaseRefreshThePage_415e2'));
       return;
     }
     pending.current = controller;
@@ -98,13 +100,13 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
       await updateBlockedUsersCache(client, viewerId, generation, selected.id);
       if (!current()) return;
       setOpen(false);
-      setNotice(`@${selected.handle}님의 차단을 해제했어요.`);
+      setNotice(ui('profile.valueUnblocked_69457', { p0: selected.handle }));
     } catch (cause) {
       if (current())
         setError(
           cause instanceof Error
             ? cause.message
-            : '차단을 해제하지 못했어요. 다시 시도해주세요.',
+            : ui('profile.weCouldnTUnblockThisUserPleaseTryAgain_267df'),
         );
     } finally {
       if (!controller.signal.aborted) setBusy(false);
@@ -124,11 +126,10 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
           tabIndex={-1}
           className="text-xl font-semibold focus-visible:outline-focus"
         >
-          차단 사용자 관리
+          {ui('profile.blockedUsers_ecf44')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          차단한 사용자를 확인하고 차단을 해제할 수 있어요. 해제하면 해당 사용자의
-          포스트가 피드에 다시 표시될 수 있어요.
+          {ui('profile.manageThePeopleYouVeBlockedTheirPostsMayAppear_dc663')}
         </p>
       </div>
       <p role="status" className={notice ? 'text-sm text-brand' : 'sr-only'}>
@@ -136,7 +137,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
       </p>
       {query.isPending && (
         <p role="status" className="py-10 text-center text-sm text-muted-foreground">
-          차단한 사용자를 불러오는 중…
+          {ui('profile.loadingBlockedUsers_319cd')}
         </p>
       )}
       {query.isError && (
@@ -147,7 +148,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
           <p className="text-sm">{query.error.message}</p>
           {sessionError ? (
             <Button appearance="outline" onClick={() => openLoginDialog()}>
-              로그인
+              {ui('profile.logIn_e225a')}
             </Button>
           ) : (
             <Button
@@ -159,7 +160,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
                   : query.refetch())
               }
             >
-              다시 시도
+              {ui('profile.tryAgain_0c767')}
             </Button>
           )}
         </div>
@@ -168,12 +169,12 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
         <>
           {query.isSuccess && users.length === 0 && !query.hasNextPage && (
             <p className="rounded-xl border border-border-subtle py-12 text-center text-sm text-muted-foreground">
-              차단한 사용자가 없어요.
+              {ui('profile.youHavenTBlockedAnyone_33882')}
             </p>
           )}
           {users.length > 0 && (
             <ul
-              aria-label="차단한 사용자 목록"
+              aria-label={ui('profile.blockedUsersList_adfaf')}
               className="divide-y divide-border-subtle rounded-xl border border-border-subtle"
             >
               {users.map((user) => {
@@ -216,7 +217,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
                       size="sm"
                       className="shrink-0"
                       disabled={busy}
-                      aria-label={`@${user.handle} 차단 해제`}
+                      aria-label={ui('profile.unblockValue_2342a', { p0: user.handle })}
                       onClick={(event) => {
                         trigger.current = event.currentTarget;
                         setSelected(user);
@@ -225,7 +226,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
                         setOpen(true);
                       }}
                     >
-                      차단 해제
+                      {ui('profile.unblock_b80f6')}
                     </Button>
                   </li>
                 );
@@ -241,7 +242,7 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
                 loading={query.isFetchingNextPage}
                 onClick={() => void query.fetchNextPage()}
               >
-                더 보기
+                {ui('profile.showMore_dcd42')}
               </Button>
             </div>
           )}
@@ -262,10 +263,10 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
             </AlertDialogIcon>
             <AlertDialogHeading>
               <AlertDialogTitle>
-                @{selected?.handle}님의 차단을 해제할까요?
+                {ui('profile.unblockUser', { handle: selected?.handle })}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                해제하면 이 사용자의 포스트가 피드에 다시 표시될 수 있어요.
+                {ui('profile.theirPostsMayAppearInYourFeedAgain_e4ce1')}
               </AlertDialogDescription>
             </AlertDialogHeading>
           </AlertDialogHeader>
@@ -282,10 +283,10 @@ export function BlockedUsersList({ viewerId }: { viewerId: string }) {
               disabled={busy}
               onClick={() => changeOpen(false)}
             >
-              취소
+              {ui('profile.cancel_19b2d')}
             </Button>
             <Button loading={busy} disabled={busy} onClick={() => void confirm()}>
-              차단 해제
+              {ui('profile.unblock_b80f6')}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

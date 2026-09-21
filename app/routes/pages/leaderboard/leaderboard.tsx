@@ -1,22 +1,26 @@
 import { LeaderboardIcon } from '~/components/icons';
 import { PageSeo } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 
 export default function LeaderboardPage() {
+  const ui = useUiTranslation();
   const root = useRootLoaderData();
   return (
-    <section aria-label="리더보드">
+    <section aria-label={ui('shared.leaderboard_0fd6f')}>
       <PageSeo
-        title="리더보드"
-        description="리더보드를 준비하고 있어요."
+        title={ui('shared.leaderboard_0fd6f')}
+        description={ui('shared.theLeaderboardIsOnItsWay_f921d')}
         locale={root?.lang ?? 'ko'}
         robots="noindex,nofollow"
       />
       <div className="flex flex-col items-center gap-5 py-24 text-center">
         <LeaderboardIcon className="size-10 text-muted-foreground" />
-        <h1 className="text-xl font-semibold">리더보드 준비 중</h1>
+        <h1 className="text-xl font-semibold">
+          {ui('shared.leaderboardComingSoon_a0627')}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Season 0가 시작되면 리더보드를 확인할 수 있습니다.
+          {ui('shared.checkOutTheLeaderboardWhenSeason0Starts_40b2e')}
         </p>
       </div>
     </section>

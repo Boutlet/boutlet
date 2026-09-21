@@ -1,6 +1,7 @@
 import { Blurhash } from 'react-blurhash';
 
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
+import { useUiTranslation } from '~/lib/i18n';
 
 export function PostArticleThumbnail({
   url,
@@ -11,6 +12,7 @@ export function PostArticleThumbnail({
   blurhash?: string | null;
   refreshFiles?: () => Promise<void>;
 }) {
+  const ui = useUiTranslation();
   return (
     <LazyImage
       src={url}
@@ -26,7 +28,7 @@ export function PostArticleThumbnail({
       }
       errorFallback={
         <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
-          썸네일을 불러올 수 없어요.
+          {ui('posts.weCouldnTLoadTheThumbnail_37bfe')}
         </div>
       }
       refreshUrl={refreshFiles ? () => refreshFiles() : undefined}

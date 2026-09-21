@@ -13,10 +13,12 @@ import {
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
 import { Toolbar, ToolbarButton } from '~/components/ui/primitives/toolbar';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { EditorAction, useBoutletEditor } from './editor-controls';
 
 export function EditorSideMenu() {
+  const ui = useUiTranslation();
   const editor = useBoutletEditor();
   const sideMenu = useExtension(SideMenuExtension);
   const suggestionMenu = useExtension(SuggestionMenu);
@@ -33,11 +35,11 @@ export function EditorSideMenu() {
     <Toolbar
       appearance="plain"
       size="sm"
-      aria-label="블록 작업"
+      aria-label={ui('editor.blockActions_5991e')}
       className="gap-0 py-[0.35rem]"
     >
       <EditorAction
-        label="블록 추가"
+        label={ui('editor.addBlock_a1a3e')}
         size="sm"
         onClick={() => {
           const empty = Array.isArray(block.content) && block.content.length === 0;
@@ -92,7 +94,7 @@ export function EditorSideMenu() {
               type="button"
               appearance="ghost"
               size="sm"
-              aria-label="블록 이동 및 메뉴"
+              aria-label={ui('editor.moveBlockOrOpenMenu_d7c3d')}
               draggable
               onDragStart={(event) => {
                 dragged.current = true;
@@ -128,7 +130,7 @@ export function EditorSideMenu() {
                 }}
               >
                 <Trash2Icon />
-                블록 삭제
+                {ui('editor.deleteBlock_20be4')}
               </MenuItem>
             </MenuPopup>
           </MenuPositioner>

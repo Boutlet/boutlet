@@ -10,6 +10,7 @@ import {
   ScrollAreaViewport,
 } from '~/components/ui/primitives/scroll-area';
 import { mergeStateClassName } from '~/components/utils/merge-state-class-name';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { attachDragScrollY } from './drag-scroll-y-gesture';
 
@@ -30,12 +31,13 @@ export function DragScrollY({
   drag = true,
   showEdgeFade = true,
   scrollbar = 'hidden',
-  viewportLabel = '스크롤 영역',
+  viewportLabel,
   className,
   viewportClassName,
   contentClassName,
   ...rootProps
 }: DragScrollYProps) {
+  const ui = useUiTranslation();
   const viewportRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!drag || !viewportRef.current) return;
@@ -51,7 +53,7 @@ export function DragScrollY({
       <ScrollAreaViewport
         ref={viewportRef}
         role="region"
-        aria-label={viewportLabel}
+        aria-label={viewportLabel ?? ui('shared.scrollableArea_b8bb2')}
         fade={showEdgeFade ? 'vertical' : 'none'}
         style={{ overflowX: 'hidden', overflowY: 'auto' }}
         className={cn(

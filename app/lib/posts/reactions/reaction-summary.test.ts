@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 
 import type { ReactionKind } from '@prisma/client';
 
+import { createUiTranslator } from '~/lib/i18n/translate';
+
 import { REACTION_KINDS, REACTION_META } from './reaction-meta';
 import {
   applyReactionSelection,
@@ -21,8 +23,9 @@ describe('post reaction summary', () => {
       assert.ok(REACTION_META[kind].emoji);
       assert.ok(REACTION_META[kind].label);
     }
-    assert.equal(REACTION_META.LIKE.label, '마음에 들어요');
-    assert.equal(REACTION_META.LOVE.label, '좋아요');
+    assert.equal(createUiTranslator('ko')(REACTION_META.LIKE.label), '마음에 들어요');
+    assert.equal(createUiTranslator('en')(REACTION_META.LIKE.label), 'Like');
+    assert.equal(createUiTranslator('ko')(REACTION_META.LOVE.label), '좋아요');
     assert.equal(REACTION_META.INSIGHTFUL.emoji, '💡');
   });
 

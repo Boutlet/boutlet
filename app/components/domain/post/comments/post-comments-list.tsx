@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { CommentModerationProvider } from './comment-moderation-provider';
 import { CommentThread } from './comment-thread';
@@ -16,6 +17,7 @@ export function PostCommentsList({
   className?: string;
   autoLoad?: boolean;
 }) {
+  const ui = useUiTranslation();
   const { data } = usePostCommentsContent();
   const sentinel = useRef<HTMLDivElement>(null);
   const { loadMore, hasMore, loadingMore, error, comments } = data;
@@ -37,7 +39,11 @@ export function PostCommentsList({
       <div className={cn('min-w-0', className)}>
         {(data.status === 'idle' || data.status === 'loading') &&
         !data.comments.length ? (
-          <div role="status" aria-label="댓글 불러오는 중" className="space-y-6 py-4">
+          <div
+            role="status"
+            aria-label={ui('comments.loadingComments_df4f0')}
+            className="space-y-6 py-4"
+          >
             {[0, 1, 2].map((id) => (
               <div
                 key={id}
@@ -55,11 +61,11 @@ export function PostCommentsList({
         ) : null}
         {data.status === 'success' && !data.comments.length && (
           <p className="py-10 text-center text-sm text-muted-foreground">
-            아직 댓글이 없어요. 첫 댓글을 남겨보세요.
+            {ui('comments.noCommentsYetStartTheConversation_69fab')}
           </p>
         )}
         {!!data.comments.length && (
-          <ol aria-label="댓글" className="space-y-6">
+          <ol aria-label={ui('comments.comment_6d4e9')} className="space-y-6">
             {data.comments.map((comment) => (
               <li key={comment.id}>
                 <CommentThread comment={comment} />
@@ -81,7 +87,7 @@ export function PostCommentsList({
                 else void data.refresh();
               }}
             >
-              다시 시도
+              {ui('comments.tryAgain_0c767')}
             </Button>
           </div>
         )}
@@ -95,7 +101,7 @@ export function PostCommentsList({
               disabled={data.loadingMore}
               onClick={() => void data.loadMore()}
             >
-              댓글 더 보기
+              {ui('comments.moreComments_e5d14')}
             </Button>
           </div>
         )}

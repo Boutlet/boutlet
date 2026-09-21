@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { PostSidePanelList } from '~/components/domain/post/post-side-panel-list';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
@@ -12,6 +13,7 @@ import {
 } from '~/lib/posts/post-side-panel';
 
 export function SidePanelIssues() {
+  const ui = useUiTranslation();
   const root = useRootLoaderData();
   const desktop = useDesktopQuery();
   const client = useQueryClient();
@@ -31,7 +33,7 @@ export function SidePanelIssues() {
   return (
     <div className="pt-12">
       <PostSidePanelList
-        title="관심이 모이는 이슈"
+        title={ui('shell.trendingTopics_7c784')}
         posts={page.items.slice(0, SIDE_PANEL_ISSUES_LIMIT)}
         scope={scope}
         resources={page.resources}

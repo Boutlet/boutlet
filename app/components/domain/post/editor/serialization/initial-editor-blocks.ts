@@ -12,6 +12,7 @@ import type {
   DraftBundleLinkPreview,
   DraftBundlePaywall,
 } from '~/lib/api/posts/types/post.types';
+import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import type {
@@ -48,7 +49,7 @@ function linkText(nodes: InlineNode[]): EditorText[] {
     if (node.type === 'text') return [textNode(node)];
     if (node.type === 'br') return [{ type: 'text', text: '\n', styles: {} }];
     throw new EditorHydrationError(
-      '링크 안의 멘션이나 중첩 링크가 포함된 글은 아직 편집할 수 없어요. 원문은 유지됩니다.',
+      uiText('editor.postsWithMentionsInsideLinksOrNestedLinksCanT_9f0d8'),
     );
   });
 }
@@ -72,7 +73,9 @@ export function toEditorInline(nodes: InlineNode[] = []): EditorInline {
         return { type: 'link', href: node.href, content: linkText(node.children) };
       default:
         throw new EditorHydrationError(
-          '지원하지 않는 인라인 콘텐츠가 있어요. 원문은 유지됩니다.',
+          uiText(
+            'editor.thisPostContainsUnsupportedInlineContentYourOriginalPostIs_990ff',
+          ),
         );
     }
   });
@@ -177,7 +180,7 @@ function listItem(item: ListItem, kind: ListBlock['kind']): HydratedBlock {
 }
 function unsupportedDetail(detail: string): never {
   throw new EditorHydrationError(
-    `${detail}이 포함된 글은 아직 편집할 수 없어요. 원문은 유지됩니다.`,
+    uiText('editor.postsWithValueCanTBeEditedYetYourOriginal_c2284', { p0: detail }),
   );
 }
 function convertBlock(
@@ -196,7 +199,7 @@ function convertBlock(
         },
       ];
     case 'heading':
-      if (block.anchorId) unsupportedDetail('사용자 지정 제목 앵커');
+      if (block.anchorId) unsupportedDetail(uiText('editor.customHeadingAnchors_cedc3'));
       return [
         {
           id,
@@ -206,9 +209,9 @@ function convertBlock(
         },
       ];
     case 'quote':
-      if (block.cite) unsupportedDetail('출처가 지정된 인용문');
+      if (block.cite) unsupportedDetail(uiText('editor.quotesWithSources_1c1f5'));
       if (block.props?.textAlign && block.props.textAlign !== 'left')
-        unsupportedDetail('정렬을 변경한 인용문');
+        unsupportedDetail(uiText('editor.alignedQuotes_1c6a9'));
       return [
         {
           id,
@@ -217,7 +220,8 @@ function convertBlock(
         },
       ];
     case 'code':
-      if (block.filename) unsupportedDetail('파일명이 지정된 코드 블록');
+      if (block.filename)
+        unsupportedDetail(uiText('editor.codeBlocksWithFilenames_9e3bd'));
       return [
         {
           id,
@@ -229,11 +233,12 @@ function convertBlock(
     case 'divider':
       return [{ id, type: 'divider' }];
     case 'list':
-      if (block.start && block.start !== 1) unsupportedDetail('시작 번호를 변경한 목록');
+      if (block.start && block.start !== 1)
+        unsupportedDetail(uiText('editor.listsWithCustomStartNumbers_ad924'));
       return block.items.map((item) => listItem(item, block.kind));
     case 'table':
       if (block.headers?.length || block.caption?.length)
-        unsupportedDetail('머리글 또는 캡션이 지정된 표');
+        unsupportedDetail(uiText('editor.tablesWithHeadersOrCaptions_d82e4'));
       return [
         {
           id,
@@ -264,7 +269,7 @@ function convertBlock(
       const url = resolveEditorFileUrl(file);
       if (!url)
         throw new EditorHydrationError(
-          '첨부 파일을 불러오지 못했어요. 원문을 유지하기 위해 편집을 중단했어요. 다시 열어주세요.',
+          uiText('editor.weCouldnTLoadTheAttachmentsEditingHasStoppedTo_cb1e6'),
         );
       const props = {
         ...propsFor(block),
@@ -329,7 +334,7 @@ function convertBlock(
       const paywall = initial.paywallsByKey?.[block.key];
       if (!paywall?.structure)
         throw new EditorHydrationError(
-          '유료 콘텐츠 원문을 불러오지 못했어요. 내용을 보존하기 위해 편집을 중단했어요.',
+          uiText('editor.weCouldnTLoadTheOriginalPaidContentEditingHas_effcc'),
         );
       return [
         {
@@ -361,11 +366,11 @@ function convertBlock(
       ];
     }
     case 'html':
-      return unsupportedDetail('HTML 블록');
+      return unsupportedDetail(uiText('editor.htmlBlocks_0051d'));
     case 'embed':
-      return unsupportedDetail('임베드 블록');
+      return unsupportedDetail(uiText('editor.embeddedBlocks_44d6b'));
     default:
-      return unsupportedDetail('지원하지 않는 블록');
+      return unsupportedDetail(uiText('editor.unsupportedBlocks_4b690'));
   }
 }
 
@@ -376,7 +381,9 @@ export function getInitialEditorBlocks(
     initial.structure &&
     (initial.structure.version !== 1 || !Array.isArray(initial.structure.blocks))
   )
-    throw new EditorHydrationError('지원하지 않는 문서 형식이에요. 원문은 유지됩니다.');
+    throw new EditorHydrationError(
+      uiText('editor.thisDocumentFormatIsnTSupportedYetYourOriginalPost_07e7b'),
+    );
   const source = initial.structure?.blocks ?? [];
   const blocks = source.flatMap((block) => convertBlock(block, initial));
   // Preserve a title authored in the removed standalone field as document content.

@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 
 import { parseCommentMentions } from './comment-utils';
 
 export function CommentBody({ content }: { content: string }) {
+  const ui = useUiTranslation();
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const bodyRef = useRef<HTMLParagraphElement>(null);
@@ -44,7 +46,7 @@ export function CommentBody({ content }: { content: string }) {
           className="mt-1 h-auto px-0 py-1"
           onClick={() => setExpanded(true)}
         >
-          펼치기
+          {ui('comments.readMore_5eec8')}
         </Button>
       )}
     </div>

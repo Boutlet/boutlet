@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 
+import { useUiTranslation } from '~/lib/i18n';
 import {
   type CommentAuthor,
   type CommentDTO,
@@ -62,6 +63,7 @@ function CommentsSession({
   children,
   data,
 }: PostCommentsProviderProps & { data: CommentsData }) {
+  const ui = useUiTranslation();
   const [isFocused, setFocused] = useState(false);
   const [expandedThreads, setExpandedThreads] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -114,10 +116,10 @@ function CommentsSession({
       : (allComments.find((comment) => comment.id === activeMode.commentId) ?? null);
   const requireLogin = useCallback(() => {
     if (viewer && viewer.id === scope.viewerId) return true;
-    setNotice('댓글을 남기려면 로그인이 필요해요.');
+    setNotice(ui('comments.logInToLeaveAComment_f7764'));
     (onLoginRequest ?? openLoginDialog)();
     return false;
-  }, [viewer, scope.viewerId, onLoginRequest]);
+  }, [viewer, scope.viewerId, onLoginRequest, ui]);
   const requestFocus = () => setFocusRequest((value) => value + 1);
   const requestCompose = useCallback(() => {
     if (!requireLogin()) return;
@@ -158,7 +160,7 @@ function CommentsSession({
     const content = data.draft.trim();
     if (!content || commentLength(content) > COMMENT_MAX_LENGTH) return;
     if (data.mode.type !== 'create' && !target) {
-      setNotice('대상 댓글을 찾을 수 없어요. 댓글 목록을 다시 확인해주세요.');
+      setNotice(ui('comments.weCouldnTFindThatCommentPleaseReloadTheComments_f17e6'));
       return;
     }
     const revision = draftRevision.current;
@@ -188,10 +190,9 @@ function CommentsSession({
         data.setDraft('');
         data.setMode({ type: 'create' });
       }
-      if (!result)
-        setNotice('전송하지 못했어요. 입력 내용은 보관했으니 다시 시도해주세요.');
+      if (!result) setNotice(ui('comments.weCouldnTSendItYourTextIsSavedSo_f1e7c'));
     } catch {
-      setNotice('전송하지 못했어요. 입력 내용은 보관했으니 다시 시도해주세요.');
+      setNotice(ui('comments.weCouldnTSendItYourTextIsSavedSo_f1e7c'));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);

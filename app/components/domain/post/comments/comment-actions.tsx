@@ -10,6 +10,7 @@ import {
 } from '~/components/ui/primitives/popover';
 import { Toggle } from '~/components/ui/primitives/toggle';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
+import { useUiTranslation } from '~/lib/i18n';
 import type { CommentDTO } from '~/lib/posts/comments';
 import { REACTION_META } from '~/lib/posts/reactions/reaction-meta';
 
@@ -18,6 +19,7 @@ import { getCommentReactions } from './comment-utils';
 import { usePostCommentsContent } from './post-comments-context';
 
 export function CommentActions({ comment }: { comment: CommentDTO }) {
+  const ui = useUiTranslation();
   const { data, viewer, requireLogin, requestReply } = usePostCommentsContent();
   const [error, setError] = useState<string | null>(null);
   const [reactionOpen, setReactionOpen] = useState(false);
@@ -31,9 +33,9 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
     setError(null);
     try {
       if (!(await data.toggleReaction(comment.id, kind)))
-        setError('반응을 반영하지 못했어요. 다시 시도해주세요.');
+        setError(ui('comments.weCouldnTSaveYourReactionPleaseTryAgain_016f3'));
     } catch {
-      setError('반응을 반영하지 못했어요. 다시 시도해주세요.');
+      setError(ui('comments.weCouldnTSaveYourReactionPleaseTryAgain_016f3'));
     }
   };
   return (
@@ -48,7 +50,7 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
           onClick={() => requestReply(comment)}
         >
           <CommentIcon className="size-4" />
-          <span>답글</span>
+          <span>{ui('comments.reply_3e69f')}</span>
         </Button>
         <Popover open={reactionOpen} onOpenChange={setReactionOpen}>
           <PopoverTrigger
@@ -58,7 +60,7 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
             iconOnly
             className="size-7 text-muted-foreground"
             disabled={unavailable}
-            aria-label="댓글에 반응 남기기"
+            aria-label={ui('comments.reactToComment_986cd')}
           >
             <ReactionIcon className="size-4" />
           </PopoverTrigger>
@@ -76,7 +78,9 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
               }
             }}
           >
-            <PopoverTitle className="text-xs font-medium">댓글 반응</PopoverTitle>
+            <PopoverTitle className="text-xs font-medium">
+              {ui('comments.commentReactions_8f46a')}
+            </PopoverTitle>
             <TooltipProvider>
               <ReactionPicker
                 selected={reactions.selected}
@@ -85,7 +89,7 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
             </TooltipProvider>
             {!viewer && (
               <p className="text-xs text-muted-foreground">
-                로그인 후 반응을 남길 수 있어요.
+                {ui('comments.logInToLeaveAReaction_481cb')}
               </p>
             )}
           </PopoverContent>
@@ -94,7 +98,7 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
       {!!reactions.counts.length && (
         <div
           role="group"
-          aria-label="댓글 반응별 집계"
+          aria-label={ui('comments.reactionsByType_1d999')}
           className="flex flex-wrap gap-1.5"
         >
           {reactions.counts.map(({ kind, count }) => (
@@ -106,7 +110,10 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
               pressed={reactions.selected.includes(kind)}
               onPressedChange={() => void toggleReaction(kind)}
               disabled={unavailable}
-              aria-label={`${REACTION_META[kind].label}, ${count}개`}
+              aria-label={ui('comments.valueValue_d50c2', {
+                p0: ui(REACTION_META[kind].label),
+                p1: count,
+              })}
               className="h-7 min-w-0 gap-1 rounded-lg px-2 text-xs font-normal"
             >
               <span aria-hidden="true" className="text-[15px]">
