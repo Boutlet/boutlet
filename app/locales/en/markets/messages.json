@@ -77,6 +77,7 @@
   "aggregateChange24h": "24-hour change in the market average price",
   "turnover": "Turnover",
   "volume": "Volume",
+  "turnoverVolume": "Turnover · Volume",
   "turnover24h": "24-hour turnover",
   "volume24h": "24-hour volume",
   "aggregateMarket": "All markets"

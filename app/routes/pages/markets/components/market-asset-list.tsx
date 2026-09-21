@@ -144,7 +144,7 @@ export function MarketAssetList({
         >
           <span>{ui('markets.asset')}</span>
           <span>{ui('markets.priceChange')}</span>
-          <span>{ui('markets.turnover')}</span>
+          <span>{ui('markets.turnoverVolume')}</span>
           <span className="hidden @min-[760px]:block">
             {ui('markets.relatedStories')}
           </span>
@@ -270,7 +270,7 @@ function MarketAssetItem({
       className={cn(
         'grid min-w-0 items-center',
         grid
-          ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem_2.75rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
+          ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem_3.5rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
           : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-x-3 gap-y-2 px-1 py-3 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem] @min-[760px]:gap-x-5',
       )}
     >
@@ -328,12 +328,20 @@ function MarketAssetItem({
         </p>
       </Link>
       {!grid && (
-        <p
-          className="min-w-0 truncate text-sm tabular-nums"
-          title={`${activitySource} · ${ui('markets.turnover24h')}`}
-        >
-          {formatMarketActivity(convertedTurnover, currency, language)}
-        </p>
+        <div className="min-w-0 space-y-1 tabular-nums">
+          <p
+            className="truncate text-sm"
+            title={`${activitySource} · ${ui('markets.turnover24h')}`}
+          >
+            {formatMarketActivity(convertedTurnover, currency, language)}
+          </p>
+          <p
+            className="truncate text-[11px] leading-4 text-muted-foreground"
+            title={`${activitySource} · ${ui('markets.volume24h')}`}
+          >
+            {formatMarketActivity(volume, asset.symbol, language)}
+          </p>
+        </div>
       )}
       <div
         className={
@@ -380,15 +388,30 @@ function MarketAssetItem({
         }
       >
         {grid && (
-          <p
-            className="flex min-w-0 items-center gap-2 text-xs tabular-nums"
-            title={`${activitySource} · ${ui('markets.volume24h')}`}
-          >
-            <span className="shrink-0 text-muted-foreground">{ui('markets.volume')}</span>
-            <span className="truncate">
-              {formatMarketActivity(volume, asset.symbol, language)}
-            </span>
-          </p>
+          <div className="min-w-0 flex-1 space-y-0.5 text-xs tabular-nums">
+            <p
+              className="flex min-w-0 items-center gap-2"
+              title={`${activitySource} · ${ui('markets.turnover24h')}`}
+            >
+              <span className="shrink-0 text-muted-foreground">
+                {ui('markets.turnover')}
+              </span>
+              <span className="truncate">
+                {formatMarketActivity(convertedTurnover, currency, language)}
+              </span>
+            </p>
+            <p
+              className="flex min-w-0 items-center gap-2"
+              title={`${activitySource} · ${ui('markets.volume24h')}`}
+            >
+              <span className="shrink-0 text-muted-foreground">
+                {ui('markets.volume')}
+              </span>
+              <span className="truncate">
+                {formatMarketActivity(volume, asset.symbol, language)}
+              </span>
+            </p>
+          </div>
         )}
         <MarketWatchButton symbol={asset.symbol} active={bookmarked} toggle={toggle} />
       </div>
