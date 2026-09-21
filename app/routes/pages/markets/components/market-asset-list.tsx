@@ -161,7 +161,7 @@ export function MarketAssetList({
         <ul
           className={
             layout === 'grid'
-              ? 'grid grid-cols-1 gap-3 @min-[660px]:grid-cols-2 @min-[1100px]:grid-cols-3'
+              ? 'grid grid-cols-1 gap-3 @min-[660px]:grid-cols-2 @min-[1000px]:grid-cols-3'
               : 'divide-y divide-border-subtle border-b border-border-subtle'
           }
         >
@@ -380,7 +380,7 @@ function MarketAssetItem({
         }
       >
         {grid && (
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+          <div className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground tabular-nums">
             <p
               className="flex min-w-0 items-center gap-1.5"
               title={`${activitySource} · ${ui('markets.turnover24h')}`}
