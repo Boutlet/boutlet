@@ -1,3 +1,4 @@
+import { formatCount } from '~/lib/numbers/format-count';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 const EXCHANGE_NAMES: Record<string, [string, string]> = {
@@ -59,6 +60,20 @@ export function formatConvertedMarketPrice(
     currency,
     ...options,
   }).format(price);
+}
+
+/** Compact market activity, retaining sub-unit volume rather than reporting zero. */
+export function formatMarketActivity(
+  value: number | null | undefined,
+  unit: string,
+  language: string,
+) {
+  if (value == null || !Number.isFinite(value) || value < 0) return '—';
+  const amount =
+    value >= 1_000
+      ? formatCount(value, language)
+      : new Intl.NumberFormat(language, { maximumSignificantDigits: 4 }).format(value);
+  return `${amount} ${unit}`;
 }
 
 export function formatMarketChange(value: number | null | undefined, language: string) {

@@ -5,6 +5,7 @@ import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto
 
 import {
   formatConvertedMarketPrice,
+  formatMarketActivity,
   formatMarketChange,
   formatMarketPrice,
   marketAssetName,
@@ -86,4 +87,16 @@ test('converted prices use the selected fiat unit and retain tiny token precisio
   assert.equal(formatConvertedMarketPrice(0.00000281, 'USD', 'en'), '$0.00000281');
   assert.equal(formatConvertedMarketPrice(0.03815, 'KRW', 'ko'), '0.03815원');
   assert.equal(formatConvertedMarketPrice(null, 'KRW', 'ko'), '—');
+});
+
+test('market activity uses localized compact units without losing small fractional volumes', () => {
+  assert.equal(formatMarketActivity(123456789, 'KRW', 'ko'), '1.2억 KRW');
+  assert.equal(formatMarketActivity(123456789, 'USD', 'en'), '123.5m USD');
+  assert.equal(formatMarketActivity(41000, 'BTC', 'ko'), '4.1만 BTC');
+  assert.equal(formatMarketActivity(0.125, 'BTC', 'en'), '0.125 BTC');
+  assert.equal(formatMarketActivity(0.00000281, 'BTC', 'en'), '0.00000281 BTC');
+  assert.equal(formatMarketActivity(0, 'USD', 'en'), '0 USD');
+  for (const value of [undefined, null, NaN, Infinity, -1]) {
+    assert.equal(formatMarketActivity(value, 'KRW', 'ko'), '—');
+  }
 });

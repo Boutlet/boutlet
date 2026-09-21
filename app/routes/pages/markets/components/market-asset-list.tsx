@@ -14,18 +14,22 @@ import { useUiTranslation } from '~/lib/i18n';
 import { requestMarketResource } from '~/lib/markets/market-request';
 import {
   formatConvertedMarketPrice,
+  formatMarketActivity,
   formatMarketChange,
   formatMarketPrice,
   marketAssetName,
+  marketExchangeName,
   marketPath,
 } from '~/lib/markets/presentation';
 import type { MarketsAssetsData, MarketStorySummary } from '~/lib/markets/types';
+import { useMarketPriceAnimation } from '~/lib/markets/use-market-price-animation';
 import { useMarketTicker, useMarketTickerStream } from '~/lib/markets/use-market-tickers';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 import type { MarketLayout } from '~/stores/use-market-view';
 
 import { MarketAssetLogo, MarketError, MarketWatchButton } from './market-controls';
+import { MarketExchangeLink } from './market-exchange-link';
 
 export function MarketAssetList({
   data,
@@ -137,11 +141,14 @@ export function MarketAssetList({
       {layout === 'list' && (
         <div
           aria-hidden="true"
-          className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2rem] gap-5 border-y border-border-subtle px-2 py-2.5 text-xs text-muted-foreground @min-[660px]:grid"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_4rem] gap-3 border-y border-border-subtle px-1 py-2.5 text-xs text-muted-foreground @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_4rem] @min-[760px]:gap-5"
         >
           <span>{ui('markets.asset')}</span>
           <span>{ui('markets.priceChange')}</span>
-          <span>{ui('markets.relatedStories')}</span>
+          <span>{ui('markets.turnover')}</span>
+          <span className="hidden @min-[760px]:block">
+            {ui('markets.relatedStories')}
+          </span>
           <span />
         </div>
       )}
@@ -227,6 +234,24 @@ function MarketAssetItem({
   const price = ticker?.lastPrice ?? asset.stats?.price;
   const nativeQuote = ticker?.quote ?? asset.stats?.quoteAsset ?? 'USD';
   const converted = convertCurrencyAmount(price, nativeQuote, currency, exchangeRates);
+  const priceRef = useMarketPriceAnimation({
+    market: ticker?.market,
+    currency,
+    price: ticker?.lastPrice,
+    enabled: converted != null,
+  });
+  // Keep the amount and its quote from the same source when a venue is unavailable.
+  const volume = ticker ? ticker.volume24h : asset.stats?.volume24h;
+  const turnover = ticker ? ticker.volumeQuote24h : asset.stats?.volumeQuote24h;
+  const convertedTurnover = convertCurrencyAmount(
+    turnover,
+    nativeQuote,
+    currency,
+    exchangeRates,
+  );
+  const activitySource = ticker
+    ? marketExchangeName(ticker.exchange, language)
+    : ui('markets.aggregateMarket');
   // Venue ticker change can use the UTC daily close. The asset stats provide
   // the rolling 24-hour change; do not label the daily-close change as 24 hours.
   const change = asset.stats?.priceChangePct24h;
@@ -246,8 +271,8 @@ function MarketAssetItem({
       className={cn(
         'grid min-w-0 items-center',
         grid
-          ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
-          : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] gap-x-3 gap-y-2 px-1 py-3 @min-[660px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2rem] @min-[660px]:gap-x-5',
+          ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem_2.75rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
+          : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_4rem] gap-x-3 gap-y-2 px-1 py-3 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_4rem] @min-[760px]:gap-x-5',
       )}
     >
       <Link
@@ -273,6 +298,7 @@ function MarketAssetItem({
         )}
       >
         <p
+          ref={priceRef}
           className="truncate text-base leading-6 font-semibold tracking-tight"
           title={converted == null ? ui('markets.conversionUnavailable') : undefined}
         >
@@ -302,11 +328,19 @@ function MarketAssetItem({
           {formatMarketChange(change, language)}
         </p>
       </Link>
+      {!grid && (
+        <p
+          className="min-w-0 truncate text-sm tabular-nums"
+          title={`${activitySource} · ${ui('markets.turnover24h')}`}
+        >
+          {formatMarketActivity(convertedTurnover, currency, language)}
+        </p>
+      )}
       <div
         className={
           grid
-            ? 'col-span-2 flex h-full min-w-0 items-center gap-2 border-t border-border-subtle pt-2'
-            : 'col-span-3 flex h-14 min-w-0 items-center pl-12 @min-[660px]:col-span-1 @min-[660px]:col-start-3 @min-[660px]:row-start-1 @min-[660px]:h-16 @min-[660px]:pl-0'
+            ? 'col-span-2 flex h-full min-w-0 items-center border-t border-border-subtle pt-2'
+            : 'col-span-4 flex h-14 min-w-0 items-center pl-12 @min-[760px]:col-span-1 @min-[760px]:col-start-4 @min-[760px]:row-start-1 @min-[760px]:h-16 @min-[760px]:pl-0'
         }
       >
         {relatedStories.length > 0 ? (
@@ -338,21 +372,30 @@ function MarketAssetItem({
             {ui('markets.exploreAssetStories', { symbol: asset.symbol })}
           </Link>
         )}
-        {grid && (
-          <div className="shrink-0 self-end">
-            <MarketWatchButton
-              symbol={asset.symbol}
-              active={bookmarked}
-              toggle={toggle}
-            />
-          </div>
-        )}
       </div>
-      {!grid && (
-        <div className="col-start-3 row-start-1 justify-self-end @min-[660px]:col-start-4">
+      <div
+        className={
+          grid
+            ? 'col-span-2 flex h-full min-w-0 items-center justify-between gap-2 border-t border-border-subtle pt-2'
+            : 'col-start-4 row-start-1 flex items-center justify-self-end @min-[760px]:col-start-5'
+        }
+      >
+        {grid && (
+          <p
+            className="flex min-w-0 items-center gap-2 text-xs tabular-nums"
+            title={`${activitySource} · ${ui('markets.volume24h')}`}
+          >
+            <span className="shrink-0 text-muted-foreground">{ui('markets.volume')}</span>
+            <span className="truncate">
+              {formatMarketActivity(volume, asset.symbol, language)}
+            </span>
+          </p>
+        )}
+        <div className="flex shrink-0 items-center">
+          <MarketExchangeLink ticker={ticker} />
           <MarketWatchButton symbol={asset.symbol} active={bookmarked} toggle={toggle} />
         </div>
-      )}
+      </div>
     </li>
   );
 }
