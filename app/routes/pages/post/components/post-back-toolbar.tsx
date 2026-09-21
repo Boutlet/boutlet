@@ -6,14 +6,30 @@ import { Button } from '~/components/ui/primitives/button';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 
-export function PostBackToolbar({ label = '뒤로가기' }: { label?: string }) {
+function hasInAppHistory() {
+  if (typeof window === 'undefined') return false;
+  return (window.history.state?.idx ?? 0) > 0;
+}
+
+export function PostBackToolbar({
+  label = '뒤로가기',
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) {
   const navigate = useNavigate();
   const isDesktop = useDesktopQuery();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar({ enabled: isDesktop });
+  const canGoBack = hasInAppHistory();
 
   return (
-    <div ref={anchorRef} style={anchorStyle} className="mb-1 shrink-0 t:mb-5">
+    <div
+      ref={anchorRef}
+      style={anchorStyle}
+      className={cn('mb-1 shrink-0 t:mb-5', className)}
+    >
       <div
         ref={toolbarRef}
         data-post-back-toolbar={mode}
@@ -35,10 +51,13 @@ export function PostBackToolbar({ label = '뒤로가기' }: { label?: string }) 
           tone="neutral"
           appearance="ghost"
           className="-ml-3 text-sm font-normal text-muted-foreground t:ml-0"
-          onClick={() => void navigate(-1)}
+          onClick={() => {
+            if (canGoBack) void navigate(-1);
+            else void navigate('/');
+          }}
         >
           <ArrowLeft aria-hidden="true" />
-          {label}
+          {canGoBack ? label : '홈'}
         </Button>
       </div>
     </div>

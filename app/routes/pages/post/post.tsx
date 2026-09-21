@@ -169,7 +169,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         resources={page.resources}
         contentRef={listRef}
       />
-      <PostBackToolbar />
+      <PostBackToolbar className="hidden t:block" />
       {query.isRefetchError && (
         <div role="alert" className="mb-4 text-sm text-muted-foreground">
           포스트를 갱신하지 못했습니다.{' '}

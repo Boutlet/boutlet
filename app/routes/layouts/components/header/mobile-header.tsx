@@ -45,7 +45,7 @@ export default function MobileHeader() {
         inert={mode === 'hidden' || undefined}
         aria-hidden={mode === 'hidden' || undefined}
         className={cn(
-          'flex min-w-0 items-center justify-between gap-3 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3',
+          'flex min-w-0 items-center justify-between gap-3 px-3 pt-[max(8px,env(safe-area-inset-top))] pb-2',
           mode === 'inline'
             ? ''
             : 'z-40 bg-surface/75 shadow-sm ring-1 ring-border-subtle/60 backdrop-blur-lg backdrop-saturate-100',
