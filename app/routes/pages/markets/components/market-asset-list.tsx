@@ -346,15 +346,12 @@ function MarketAssetItem({
       <div
         className={
           grid
-            ? 'col-span-2 flex h-full min-w-0 items-center border-t border-border-subtle pt-2'
+            ? 'col-span-2 flex h-full min-w-0 items-center pt-2'
             : 'col-span-4 flex h-14 min-w-0 items-center pl-12 @min-[760px]:col-span-1 @min-[760px]:col-start-3 @min-[760px]:row-start-1 @min-[760px]:h-16 @min-[760px]:pl-0'
         }
       >
         {relatedStories.length > 0 ? (
           <div className="min-w-0 flex-1 space-y-1">
-            <span className="block text-[10px] leading-3 text-muted-foreground">
-              {ui('markets.relatedPost')}
-            </span>
             <div className="space-y-1">
               {relatedStories.map((story) => (
                 <Link
@@ -363,9 +360,6 @@ function MarketAssetItem({
                   title={story.text}
                   className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs leading-4 outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span aria-hidden="true" className="shrink-0 text-muted-foreground">
-                    ·
-                  </span>
                   <span className="truncate">{story.text}</span>
                 </Link>
               ))}
@@ -383,30 +377,27 @@ function MarketAssetItem({
       <div
         className={
           grid
-            ? 'col-span-2 flex h-full min-w-0 items-center justify-between gap-2 border-t border-border-subtle pt-2'
+            ? 'col-span-2 flex h-full min-w-0 items-center justify-between gap-2 pt-1'
             : 'col-start-4 row-start-1 flex items-center justify-self-end @min-[760px]:col-start-5'
         }
       >
         {grid && (
-          <div className="min-w-0 flex-1 space-y-0.5 text-xs tabular-nums">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
             <p
-              className="flex min-w-0 items-center gap-2"
+              className="flex min-w-0 items-center gap-1.5"
               title={`${activitySource} · ${ui('markets.turnover24h')}`}
             >
-              <span className="shrink-0 text-muted-foreground">
-                {ui('markets.turnover')}
-              </span>
               <span className="truncate">
                 {formatMarketActivity(convertedTurnover, currency, language)}
               </span>
             </p>
+            <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+              ·
+            </span>
             <p
-              className="flex min-w-0 items-center gap-2"
+              className="flex min-w-0 items-center gap-1.5"
               title={`${activitySource} · ${ui('markets.volume24h')}`}
             >
-              <span className="shrink-0 text-muted-foreground">
-                {ui('markets.volume')}
-              </span>
               <span className="truncate">
                 {formatMarketActivity(volume, asset.symbol, language)}
               </span>
