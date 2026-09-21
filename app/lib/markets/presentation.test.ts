@@ -4,6 +4,7 @@ import test from 'node:test';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 import {
+  formatConvertedMarketPrice,
   formatMarketChange,
   formatMarketPrice,
   marketAssetName,
@@ -77,4 +78,12 @@ test('asset links only permit navigable HTTP(S) URLs, not script or data payload
   ]) {
     assert.equal(safeExternalMarketUrl(value), null);
   }
+});
+
+test('converted prices use the selected fiat unit and retain tiny token precision', () => {
+  assert.equal(formatConvertedMarketPrice(111140170.4, 'KRW', 'ko'), '111,140,170원');
+  assert.equal(formatConvertedMarketPrice(81596.41, 'USD', 'en'), '$81,596.41');
+  assert.equal(formatConvertedMarketPrice(0.00000281, 'USD', 'en'), '$0.00000281');
+  assert.equal(formatConvertedMarketPrice(0.03815, 'KRW', 'ko'), '0.03815원');
+  assert.equal(formatConvertedMarketPrice(null, 'KRW', 'ko'), '—');
 });

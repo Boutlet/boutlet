@@ -2,6 +2,7 @@ import { data, type LoaderFunctionArgs } from 'react-router';
 
 import { getRequestContext } from '../lib/request-context';
 import { env } from '../lib/utils';
+import { getAllExchangeRates } from '../services/exchanges/tickers.service';
 import { withControllerErrorLog } from '../services/logs/error-log.service';
 
 export const rootLoader = withControllerErrorLog(
@@ -13,7 +14,11 @@ export const rootLoader = withControllerErrorLog(
         ? env('GOOGLE_ANALYTICS_MEASUREMENT_ID')
         : null;
     // sync 데이터
-    const [t, user] = await Promise.all([ctx.localize('common'), ctx.getUser()]);
+    const [t, user, exchangeRates] = await Promise.all([
+      ctx.localize('common'),
+      ctx.getUser(),
+      getAllExchangeRates(),
+    ]);
     const awsCfDomainUrl = env('AWS_CF_DOMAIN_URL');
     return data({
       // sync 데이터
@@ -22,6 +27,7 @@ export const rootLoader = withControllerErrorLog(
       lang: ctx.getLanguage(),
       ssrTheme: ctx.getTheme(),
       currency: ctx.getCurrency(),
+      exchangeRates,
       user,
       awsCfDomainUrl,
       cookie: request.headers.get('cookie') ?? '',

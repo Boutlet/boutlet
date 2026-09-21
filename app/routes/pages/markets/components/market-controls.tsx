@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from '~/components/ui/primitives/select';
 import { toast } from '~/components/ui/primitives/toast';
+import { SvgRenderer } from '~/components/ui/svg-renderer';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { marketExchangeName } from '~/lib/markets/presentation';
 import { MARKET_VENUES } from '~/lib/markets/queries';
@@ -90,7 +91,7 @@ export function MarketAssetLogo({
   asset: CryptoAsset;
   large?: boolean;
 }) {
-  return (
+  const fallback = (
     <Avatar
       src={asset.logo?.small || asset.logo?.medium || undefined}
       alt=""
@@ -99,6 +100,17 @@ export function MarketAssetLogo({
       className={large ? 'size-14 shrink-0' : 'size-10 shrink-0'}
       fallback={asset.symbol.slice(0, 2)}
     />
+  );
+  return asset.logoSvg ? (
+    <SvgRenderer
+      svg={asset.logoSvg}
+      className={
+        large ? 'size-14 shrink-0 rounded-full' : 'size-10 shrink-0 rounded-full'
+      }
+      fallback={fallback}
+    />
+  ) : (
+    fallback
   );
 }
 export function MarketWatchButton({

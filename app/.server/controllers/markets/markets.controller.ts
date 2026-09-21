@@ -28,7 +28,6 @@ import type {
   MarketDetailData,
   MarketDetailQuery,
   MarketsAssetsData,
-  MarketsData,
   MarketStoriesData,
 } from '~/lib/markets/types';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
@@ -140,26 +139,8 @@ async function storiesData(
 export const marketsLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'marketsLoader' },
   async (args: LoaderFunctionArgs) => {
-    const ctx = getRequestContext(args.context);
-    const scope = await getHomePostsScope(ctx);
-    const partial = createPartialLoader(args, 'marketsLoader');
-    const [assets, posts] = await Promise.all([
-      assetData(args, scope),
-      partial('posts', () =>
-        loadMarketPosts({
-          scope,
-          signal: args.request.signal,
-          theme: ctx.getTheme() ?? 'dark',
-        }),
-      ),
-    ]);
-    const result: MarketsData = {
-      ...assets,
-      scope,
-      posts,
-      errors: { ...assets.errors, posts: posts === null },
-    };
-    return data(result, { headers: PRIVATE_LIST_HEADERS });
+    const scope = await getHomePostsScope(getRequestContext(args.context));
+    return data(await assetData(args, scope), { headers: PRIVATE_LIST_HEADERS });
   },
 );
 
@@ -242,30 +223,5 @@ export const marketStoriesLoader = withControllerErrorLog(
     return data(await storiesData(args, scope, getSymbol(args), query, true), {
       headers: PRIVATE_LIST_HEADERS,
     });
-  },
-);
-
-export const marketPostsLoader = withControllerErrorLog(
-  { kind: 'loader', operation: 'marketPostsLoader' },
-  async (args: LoaderFunctionArgs) => {
-    const ctx = getRequestContext(args.context);
-    const scope = await getHomePostsScope(ctx);
-    const query = getMarketListQuery(
-      new URL(args.request.url).searchParams,
-      scope.language,
-    );
-    const partial = createPartialLoader(args, 'marketPostsLoader');
-    const posts = await partial('posts', () =>
-      loadMarketPosts({
-        scope,
-        cursor: query.cursor,
-        signal: args.request.signal,
-        theme: ctx.getTheme() ?? 'dark',
-      }),
-    );
-    return data(
-      { scope, posts, errors: { posts: posts === null } },
-      { headers: PRIVATE_LIST_HEADERS },
-    );
   },
 );

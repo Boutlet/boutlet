@@ -28,10 +28,9 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 type Props = {
   scope: HomePostsScope;
   page: HomePostsPage | null;
-  symbol?: string;
+  symbol: string;
   range?: MarketRange;
   reload: () => void;
-  layout?: 'list' | 'masonry';
 };
 export function MarketPostFeed(props: Props) {
   const root = useRootLoaderData();
@@ -49,7 +48,6 @@ function MarketPostFeedContent({
   symbol,
   range,
   reload,
-  layout = 'list',
 }: Props) {
   const ui = useUiTranslation();
   const client = useQueryClient();
@@ -64,7 +62,7 @@ function MarketPostFeedContent({
         scope,
         {
           market: true,
-          relatedAssets: symbol ? [symbol] : undefined,
+          relatedAssets: [symbol],
           from,
           to,
           excludeBlockedUsers: true,
@@ -77,13 +75,11 @@ function MarketPostFeedContent({
           params.set('from', String(from));
           params.set('to', String(to));
         }
-        if (cursor) params.set(symbol ? 'postsCursor' : 'cursor', cursor);
+        if (cursor) params.set('postsCursor', cursor);
         const data = await requestMarketResource<
           Pick<MarketStoriesData, 'scope' | 'posts' | 'errors'>
         >(
-          symbol
-            ? `/resources/markets/${encodeURIComponent(symbol)}/stories`
-            : '/resources/markets/posts',
+          `/resources/markets/${encodeURIComponent(symbol)}/stories`,
           params,
           signal,
           scope,
@@ -124,22 +120,20 @@ function MarketPostFeedContent({
     return query.isError ? (
       <PostFeedError retry={() => void query.refetch()} />
     ) : (
-      <PostFeedSkeleton layout={layout} />
+      <PostFeedSkeleton layout="list" />
     );
   return (
     <div className="space-y-4">
       {items.length === 0 ? (
         <p className="rounded-2xl border border-border-subtle px-5 py-14 text-center text-sm text-muted-foreground">
-          {ui(symbol ? 'markets.noRelatedPosts' : 'markets.noMarketPosts')}
+          {ui('markets.noRelatedPosts')}
         </p>
       ) : (
         <VirtualMasonry
           items={items}
           getItemKey={(post) => post.id}
           scrollElement={scrollElement}
-          columns={layout === 'list' ? 1 : undefined}
-          minColumnWidth={300}
-          maxColumns={3}
+          columns={1}
           gap={16}
           estimateSize={400}
           renderItem={(post) => {

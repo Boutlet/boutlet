@@ -2,7 +2,7 @@
 
 ## Routes and boundaries
 
-- `/markets`: Warehouse asset directory, selected exchange prices, browser-local watchlist, and market-related posts.
+- `/markets`: Warehouse asset directory, selected exchange prices, browser-local watchlist, and cursor-based infinite scrolling.
 - `/markets/:symbol`: exchange price, SVG chart, and post/news timeline. Search, venue, order, interval, tab, and selected time range live in URL parameters.
 - `/resources/markets/*`: same-origin loaders for candles and independent list pagination; do not put them under Fastify’s `/api/*` proxy.
 - `.server/services/markets`: Warehouse transport and access-controlled post queries. Existing Server and Warehouse contracts are unchanged.
@@ -15,13 +15,21 @@
 
 Watchlists are stored in this browser (maximum 20 symbols) and synchronized across tabs. Server-backed account watchlists can replace this hook without changing row components.
 
+## List presentation and currency
+
+The directory defaults to equal-row grid layout. Mobile always uses grid; list/grid controls appear at the shared tablet breakpoint (800px). `useMarketView` holds the presentation choice separately from the query, so switching layouts keeps loaded pages and filters. The filter toolbar reuses the feed scroll-reveal behavior. Asset keyword input searches after a 300ms debounce, defers during IME composition, and clears immediately without a submit button. List layout is centered within a `max-w-5xl` container; grid layout uses the available width. Cards show the selected currency first, the source quote on every item, and aggregate rolling 24-hour change (not the venue's daily-close change).
+
+The root loader exposes `exchangeRates`, backed by existing Redis DATA `exchangeRate:*` keys. `useExchangeRates` and `convertCurrencyAmount` share conversion logic across components: direct rate, inverse rate, then USD cross-rate. No fixed FX or stablecoin peg is assumed. Redis reads are batched/cached with bounded latency; missing rates show an unavailable converted price while preserving the native quote.
+
+`MarketAssetLogo` prefers Warehouse vector logos using the reusable `SvgRenderer`. It preserves source viewBoxes, scopes gradient/clip references per instance, and sanitizes self-contained SVG after hydration. Raster/avatar placeholders also cover SSR and invalid vectors.
+
 ## Chart and content
 
 The chart uses native SVG without a charting dependency. Pure scale/window/marker calculations live in `chart-math.ts`; the candle layer is memoized separately from pointer interactions. Price/chart subscriptions are isolated from story feeds. Chart and timeline timestamps start in UTC for hydration, then consistently use the reader’s browser timezone.
 
 Hourly and daily intervals use epoch-millisecond opening times. Content filters use half-open intervals `[from, to)`; the inclusive Warehouse news endpoint receives `to - 1`. Nearby markers are grouped to remain usable at narrow widths. Markers represent the most recent 100 accessible posts and 100 news items, not all historical content. Pagination remains available in the timeline.
 
-Posts use `relatedAssets` for symbol matching. The directory feed uses weekly engagement sorting and matches `crypto` category OR any explicit related asset. The existing database currently primarily uses editorial categories. Rendering reuses V2 post cards, comments, reactions, translation controls, view tracking and signed file resources.
+Asset rows show up to two latest accessible related story summaries without hydrating full post documents. Price and story regions reserve fixed space in both layouts; positive/negative changes use the shared financial color tokens. The detail timeline uses `relatedAssets` for symbol matching, with newest posts first. Rendering reuses V2 post cards, comments, reactions, translation controls, view tracking and signed file resources.
 
 ## Extending and verifying
 

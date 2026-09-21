@@ -1,26 +1,29 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
 import { Link } from 'react-router';
+import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
-import { Button } from '~/components/ui/primitives/button';
+import { useCurrency } from '~/hooks/use-currency';
+import { useExchangeRates } from '~/hooks/use-exchange-rates';
+import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
+import { convertCurrencyAmount, type ExchangeRates } from '~/lib/currency/exchange-rates';
 import { useUiTranslation } from '~/lib/i18n';
 import { requestMarketResource } from '~/lib/markets/market-request';
 import {
+  formatConvertedMarketPrice,
   formatMarketChange,
   formatMarketPrice,
   marketAssetName,
   marketPath,
 } from '~/lib/markets/presentation';
-import type {
-  MarketsAssetsData,
-  MarketsData,
-  MarketStorySummary,
-} from '~/lib/markets/types';
+import type { MarketsAssetsData, MarketStorySummary } from '~/lib/markets/types';
 import { useMarketTicker, useMarketTickerStream } from '~/lib/markets/use-market-tickers';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
+import type { MarketLayout } from '~/stores/use-market-view';
 
 import { MarketAssetLogo, MarketError, MarketWatchButton } from './market-controls';
 
@@ -28,14 +31,20 @@ export function MarketAssetList({
   data,
   bookmarks,
   toggle,
+  paginationEnabled,
+  layout,
 }: {
-  data: MarketsData;
+  paginationEnabled: boolean;
+  layout: MarketLayout;
+  data: MarketsAssetsData;
   bookmarks: string[];
   toggle: (symbol: string) => boolean;
 }) {
   const ui = useUiTranslation();
+  const [currency] = useCurrency();
+  const exchangeRates = useExchangeRates();
   const query = useInfiniteQuery({
-    queryKey: ['markets', 'assets', data.scope, data.query],
+    queryKey: ['markets', 'assets', 'related-stories-v2', data.scope, data.query],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({
@@ -69,6 +78,17 @@ export function MarketAssetList({
     retry: false,
     refetchOnWindowFocus: false,
   });
+  const { fetchNextPage } = query;
+  const loadMore = useCallback(
+    () => fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
+  const sentinelRef = useInfiniteListSentinel({
+    enabled: Boolean(
+      paginationEnabled && query.hasNextPage && !query.isFetching && !query.isError,
+    ),
+    loadMore,
+  });
   const pages = query.data?.pages;
   const tickers = useMemo(() => pages?.flatMap((page) => page.tickers) ?? [], [pages]);
   useMarketTickerStream(tickers);
@@ -86,7 +106,7 @@ export function MarketAssetList({
     () =>
       Object.assign({}, ...(pages?.map((page) => page.storiesBySymbol) ?? [])) as Record<
         string,
-        MarketStorySummary
+        MarketStorySummary[]
       >,
     [pages],
   );
@@ -113,16 +133,18 @@ export function MarketAssetList({
       </p>
     );
   return (
-    <div>
-      <div
-        aria-hidden="true"
-        className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2rem] gap-5 border-y border-border-subtle px-2 py-4 text-xs text-muted-foreground @min-[780px]:grid"
-      >
-        <span>{ui('markets.asset')}</span>
-        <span>{ui('markets.priceChange')}</span>
-        <span>{ui('markets.relatedStories')}</span>
-        <span />
-      </div>
+    <div className={cn('@container w-full', layout === 'list' && 'mx-auto max-w-5xl')}>
+      {layout === 'list' && (
+        <div
+          aria-hidden="true"
+          className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2rem] gap-5 border-y border-border-subtle px-2 py-2.5 text-xs text-muted-foreground @min-[660px]:grid"
+        >
+          <span>{ui('markets.asset')}</span>
+          <span>{ui('markets.priceChange')}</span>
+          <span>{ui('markets.relatedStories')}</span>
+          <span />
+        </div>
+      )}
       {items.length === 0 ? (
         <p className="border-y border-border-subtle py-16 text-center text-sm text-muted-foreground">
           {ui(
@@ -130,13 +152,22 @@ export function MarketAssetList({
           )}
         </p>
       ) : (
-        <ul className="divide-y divide-border-subtle border-b border-border-subtle">
+        <ul
+          className={
+            layout === 'grid'
+              ? 'grid grid-cols-1 gap-3 @min-[660px]:grid-cols-2 @min-[1100px]:grid-cols-3'
+              : 'divide-y divide-border-subtle border-b border-border-subtle'
+          }
+        >
           {items.map((asset) => (
-            <MarketAssetRow
+            <MarketAssetItem
               key={asset.symbol}
               asset={asset}
+              layout={layout}
+              currency={currency}
+              exchangeRates={exchangeRates}
               ticker={tickersByBase.get(asset.symbol)}
-              story={stories[asset.symbol]}
+              stories={stories[asset.symbol] ?? []}
               data={data}
               bookmarked={bookmarks.includes(asset.symbol)}
               toggle={toggle}
@@ -144,40 +175,47 @@ export function MarketAssetList({
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div
+        ref={sentinelRef}
+        className="flex flex-wrap items-center justify-between gap-3 py-4"
+      >
         <p className="text-xs text-muted-foreground">
           {ui('markets.assetCount', { count: items.length })}
         </p>
-        {query.hasNextPage && (
-          <Button
-            size="sm"
-            appearance="outline"
-            tone="neutral"
-            loading={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage({ cancelRefetch: false })}
-          >
-            {ui('markets.moreAssets')}
-          </Button>
+        {query.isFetchingNextPage && (
+          <p role="status" className="text-xs text-muted-foreground">
+            {ui('markets.loadingAssets')}
+          </p>
         )}
       </div>
-      {query.isError && <MarketError retry={() => void query.refetch()} />}
+      {query.isError && (
+        <MarketError
+          retry={() => void (query.isFetchNextPageError ? loadMore() : query.refetch())}
+        />
+      )}
     </div>
   );
 }
-function MarketAssetRow({
+function MarketAssetItem({
   asset,
   ticker: initialTicker,
-  story,
+  stories,
   data,
   bookmarked,
   toggle,
+  layout,
+  currency,
+  exchangeRates,
 }: {
   asset: CryptoAsset;
   ticker?: WarehouseTicker;
-  story?: MarketStorySummary;
-  data: MarketsData;
+  stories: MarketStorySummary[];
+  data: MarketsAssetsData;
   bookmarked: boolean;
   toggle: (symbol: string) => boolean;
+  layout: MarketLayout;
+  currency: string;
+  exchangeRates: ExchangeRates;
 }) {
   const ui = useUiTranslation();
   const { language } = data.scope;
@@ -187,20 +225,41 @@ function MarketAssetRow({
     initialTicker,
   );
   const price = ticker?.lastPrice ?? asset.stats?.price;
-  const change = ticker?.lastPriceChangePercent ?? asset.stats?.priceChangePct24h;
-  const preview = story
-    ? getPostArticlePreview({ ...story, i18n: story.i18n as SafePost['i18n'] }, language)
-    : null;
+  const nativeQuote = ticker?.quote ?? asset.stats?.quoteAsset ?? 'USD';
+  const converted = convertCurrencyAmount(price, nativeQuote, currency, exchangeRates);
+  // Venue ticker change can use the UTC daily close. The asset stats provide
+  // the rolling 24-hour change; do not label the daily-close change as 24 hours.
+  const change = asset.stats?.priceChangePct24h;
+  const relatedStories = stories.slice(0, 2).map((story) => {
+    const preview = getPostArticlePreview(
+      { ...story, i18n: story.i18n as SafePost['i18n'] },
+      language,
+    );
+    return { id: story.id, text: preview.title || preview.description };
+  });
   const path = marketPath(asset.symbol, exchange, quote);
+  const grid = layout === 'grid';
+  const direction =
+    Number.isFinite(change) && change !== 0 ? (change > 0 ? 'up' : 'down') : null;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 gap-y-3 px-1 py-5 @min-[780px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2rem] @min-[780px]:gap-x-5 @min-[780px]:py-6">
+    <li
+      className={cn(
+        'grid min-w-0 items-center',
+        grid
+          ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
+          : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] gap-x-3 gap-y-2 px-1 py-3 @min-[660px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_2rem] @min-[660px]:gap-x-5',
+      )}
+    >
       <Link
         to={path}
-        className="flex min-w-0 items-center gap-3 rounded-md outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 items-center gap-2.5 rounded-md outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MarketAssetLogo asset={asset} />
         <div className="min-w-0">
-          <h2 className="truncate text-sm font-semibold sm:text-base">
+          <h2
+            className="truncate text-sm font-semibold"
+            title={marketAssetName(asset, language)}
+          >
             {marketAssetName(asset, language)}
           </h2>
           <span className="text-xs text-muted-foreground">{asset.symbol}</span>
@@ -208,51 +267,92 @@ function MarketAssetRow({
       </Link>
       <Link
         to={path}
-        className="space-y-1 text-right tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring @min-[780px]:text-left"
+        className={cn(
+          'grid h-16 min-w-0 grid-rows-[1.5rem_1rem_1rem] gap-y-1 rounded-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          grid ? 'text-right' : 'text-left',
+        )}
       >
-        <p className="text-sm font-medium sm:text-base">
-          {formatMarketPrice(
-            price,
-            ticker?.quote ?? asset.stats?.quoteAsset ?? 'USD',
-            language,
-          )}
+        <p
+          className="truncate text-base leading-6 font-semibold tracking-tight"
+          title={converted == null ? ui('markets.conversionUnavailable') : undefined}
+        >
+          {formatConvertedMarketPrice(converted, currency, language)}
+        </p>
+        <p className="truncate text-[11px] leading-4 text-muted-foreground">
+          {formatMarketPrice(price, nativeQuote, language)}
         </p>
         <p
-          className={`text-xs ${change && change > 0 ? 'text-brand-text' : change && change < 0 ? 'text-danger-text' : 'text-muted-foreground'}`}
+          title={ui('markets.aggregateChange24h')}
+          className={cn(
+            'flex items-center gap-1 text-xs leading-4',
+            grid ? 'justify-end' : 'justify-start',
+            direction === 'up'
+              ? 'text-positive'
+              : direction === 'down'
+                ? 'text-negative'
+                : 'text-muted-foreground',
+          )}
         >
-          {formatMarketChange(change, language)}{' '}
-          <span className="text-muted-foreground">
-            {ui(ticker ? 'markets.exchangeChange' : 'markets.change24h')}
-          </span>
+          {direction === 'up' && (
+            <FaCaretUp className="size-2 shrink-0" aria-hidden="true" />
+          )}
+          {direction === 'down' && (
+            <FaCaretDown className="size-2 shrink-0" aria-hidden="true" />
+          )}
+          {formatMarketChange(change, language)}
         </p>
-        {!ticker && (
-          <p className="text-[10px] text-muted-foreground">
-            {ui('markets.aggregatePrice')}
-          </p>
-        )}
       </Link>
-      <div className="col-start-3 row-start-1 justify-self-end @min-[780px]:col-start-4">
-        <MarketWatchButton symbol={asset.symbol} active={bookmarked} toggle={toggle} />
-      </div>
-      <div className="col-span-3 pl-13 @min-[780px]:col-span-1 @min-[780px]:col-start-3 @min-[780px]:row-start-1 @min-[780px]:pl-0">
-        {story && preview ? (
-          <Link
-            to={`/posts/${story.id}`}
-            className="block space-y-1 rounded-sm text-sm outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="text-[11px] text-muted-foreground">
+      <div
+        className={
+          grid
+            ? 'col-span-2 flex h-full min-w-0 items-center gap-2 border-t border-border-subtle pt-2'
+            : 'col-span-3 flex h-14 min-w-0 items-center pl-12 @min-[660px]:col-span-1 @min-[660px]:col-start-3 @min-[660px]:row-start-1 @min-[660px]:h-16 @min-[660px]:pl-0'
+        }
+      >
+        {relatedStories.length > 0 ? (
+          <div className="min-w-0 flex-1 space-y-1">
+            <span className="block text-[10px] leading-3 text-muted-foreground">
               {ui('markets.relatedPost')}
             </span>
-            <p className="line-clamp-2 leading-relaxed">
-              {preview.title || preview.description}
-            </p>
-          </Link>
+            <div className="space-y-1">
+              {relatedStories.map((story) => (
+                <Link
+                  key={story.id}
+                  to={`/posts/${story.id}`}
+                  title={story.text}
+                  className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs leading-4 outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+                    ·
+                  </span>
+                  <span className="truncate">{story.text}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
         ) : (
-          <Link to={path} className="text-xs text-muted-foreground hover:text-brand-text">
+          <Link
+            to={path}
+            className="line-clamp-1 min-w-0 flex-1 text-xs leading-4 text-muted-foreground hover:text-brand-text @min-[660px]:line-clamp-2"
+          >
             {ui('markets.exploreAssetStories', { symbol: asset.symbol })}
           </Link>
         )}
+        {grid && (
+          <div className="shrink-0 self-end">
+            <MarketWatchButton
+              symbol={asset.symbol}
+              active={bookmarked}
+              toggle={toggle}
+            />
+          </div>
+        )}
       </div>
+      {!grid && (
+        <div className="col-start-3 row-start-1 justify-self-end @min-[660px]:col-start-4">
+          <MarketWatchButton symbol={asset.symbol} active={bookmarked} toggle={toggle} />
+        </div>
+      )}
     </li>
   );
 }

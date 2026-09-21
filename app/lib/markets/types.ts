@@ -46,13 +46,8 @@ export type MarketsAssetsData = {
   query: MarketListQuery;
   assets: WarehouseItemsData<CryptoAsset> | null;
   tickers: WarehouseTicker[];
-  storiesBySymbol: Record<string, MarketStorySummary>;
+  storiesBySymbol: Record<string, MarketStorySummary[]>;
   errors: { assets: boolean; tickers: boolean; stories: boolean };
-};
-export type MarketsData = MarketsAssetsData & {
-  scope: HomePostsScope;
-  posts: HomePostsPage | null;
-  errors: MarketsAssetsData['errors'] & { posts: boolean };
 };
 export type MarketDetailData = Omit<MarketStoriesData, 'errors'> & {
   asset: CryptoAsset;

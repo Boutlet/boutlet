@@ -13,7 +13,7 @@ import { toHomePostsPage } from '../posts/home-posts.dto';
 import { searchPostsList } from '../posts/posts-list.service';
 import { buildBlockedAuthorFilter } from '../posts/utils/build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from '../posts/utils/build-channel-post-access-filter';
-import { toMarketStorySummary } from './market-story.dto';
+import { selectMarketRowStories } from './select-market-row-stories';
 
 export function loadMarketPosts({
   scope,
@@ -24,7 +24,7 @@ export function loadMarketPosts({
   theme = 'dark',
 }: {
   scope: HomePostsScope;
-  symbol?: string;
+  symbol: string;
   range?: MarketRange;
   cursor?: string | null;
   signal: AbortSignal;
@@ -33,14 +33,9 @@ export function loadMarketPosts({
   signal.throwIfAborted();
   return searchPostsList({
     userId: scope.viewerId ?? undefined,
-    relatedAssets: symbol ? [symbol] : undefined,
-    orderBy: symbol ? 'desc' : 'weekly-engagement-desc',
+    relatedAssets: [symbol],
+    orderBy: 'desc',
     additionalWhere: {
-      // Existing posts use editorial categories; explicit asset links provide
-      // market relevance until a dedicated crypto category is populated.
-      ...(!symbol && {
-        OR: [{ categories: { has: 'crypto' } }, { relatedAssets: { isEmpty: false } }],
-      }),
       ...(range?.from !== null &&
         range?.from !== undefined &&
         range.to !== null && {
@@ -86,37 +81,19 @@ async function accessibleMarketPostWhere(
   };
 }
 
-/** One small batch for the directory, without hydrating full documents per symbol. */
+/** Small preview batches, narrowed as each symbol receives its two latest stories. */
 export async function loadMarketRowStories(
   scope: HomePostsScope,
   symbols: string[],
   signal: AbortSignal,
-): Promise<Record<string, MarketStorySummary>> {
+): Promise<Record<string, MarketStorySummary[]>> {
   if (symbols.length === 0) return {};
-  const rows = await prisma.post.findMany({
+  return selectMarketRowStories({
+    reader: prisma.post,
     where: await accessibleMarketPostWhere(scope, symbols, signal),
-    orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
-    take: 200,
-    select: {
-      id: true,
-      title: true,
-      previewText: true,
-      lang: true,
-      i18n: true,
-      relatedAssets: true,
-      publishedAt: true,
-    },
+    symbols,
+    signal,
   });
-  signal.throwIfAborted();
-  const requested = new Set(symbols);
-  const stories: Record<string, MarketStorySummary> = {};
-  for (const post of rows) {
-    for (const symbol of post.relatedAssets) {
-      if (!requested.has(symbol) || stories[symbol] || !post.publishedAt) continue;
-      stories[symbol] = toMarketStorySummary(post);
-    }
-  }
-  return stories;
 }
 
 /** Independent of the selected candle, so choosing one never removes chart markers. */

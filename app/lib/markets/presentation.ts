@@ -37,6 +37,30 @@ export function formatMarketPrice(
   ).format(price);
   return `${value} ${quote}`;
 }
+/** Display fiat in the reader's currency without rounding tiny assets down to zero. */
+export function formatConvertedMarketPrice(
+  price: number | null | undefined,
+  currency: string,
+  language: string,
+) {
+  if (price == null || !Number.isFinite(price) || price <= 0) return '—';
+  const options: Intl.NumberFormatOptions =
+    price < 1
+      ? { maximumSignificantDigits: 4 }
+      : {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: currency === 'KRW' && price >= 100 ? 0 : 2,
+        };
+  if (currency === 'KRW' && language.startsWith('ko')) {
+    return `${new Intl.NumberFormat(language, options).format(price)}원`;
+  }
+  return new Intl.NumberFormat(language, {
+    style: 'currency',
+    currency,
+    ...options,
+  }).format(price);
+}
+
 export function formatMarketChange(value: number | null | undefined, language: string) {
   if (value == null || !Number.isFinite(value)) return '—';
   return `${new Intl.NumberFormat(language, { signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}%`;

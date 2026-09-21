@@ -1,5 +1,5 @@
-import { Search, Star, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Star } from 'lucide-react';
+import { useEffect } from 'react';
 import {
   type HeadersFunction,
   useNavigation,
@@ -10,11 +10,13 @@ import {
 import { marketsLoader } from '~/.server/controllers/markets/markets.controller';
 import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
+import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 import { MARKET_ORDERS } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
+import { useMarketView } from '~/stores/use-market-view';
 
 import type { Route } from './+types/markets';
 import { MarketAssetList } from './components/market-asset-list';
@@ -23,13 +25,17 @@ import {
   MarketSelect,
   MarketVenueSelect,
 } from './components/market-controls';
-import { MarketPostFeed } from './components/market-post-feed';
+import { MarketSearch } from './components/market-search';
+import { MarketToolbar } from './components/market-toolbar';
 
 export const loader = marketsLoader;
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
 export default function MarketsPage({ loaderData: data }: Route.ComponentProps) {
   const ui = useUiTranslation();
   const root = useRootLoaderData();
+  const { layout, setLayout } = useMarketView();
+  const isTabletOrDesktop = useTabletOrDesktopQuery();
+  const visibleLayout = isTabletOrDesktop ? layout : 'grid';
   const revalidator = useRevalidator();
   const navigation = useNavigation();
   const [params, setParams] = useSearchParams();
@@ -53,18 +59,18 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
     next.delete('cursor');
     setParams(next, { replace: true, preventScrollReset: true });
   }, [data.query.view, data.query.symbols, ready, symbols, params, setParams]);
-  const update = (changes: Record<string, string>) => {
+  const update = (changes: Record<string, string>, options?: { replace?: boolean }) => {
     const next = new URLSearchParams(navigation.location?.search ?? params);
     next.delete('cursor');
+    if ('keyword' in changes) next.delete('q');
     for (const [key, value] of Object.entries(changes)) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
-    setParams(next, { preventScrollReset: true });
+    setParams(next, { preventScrollReset: true, ...options });
   };
   const changeVenue = (venue: MarketVenue) => update(venue);
   const loading = navigation.state !== 'idle';
-  const reload = () => void revalidator.revalidate();
   return (
     <section
       className="@container mx-auto min-w-0 space-y-8"
@@ -80,20 +86,18 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
             : undefined
         }
       />
-      <header className="space-y-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{ui('markets.title')}</h1>
-        <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {ui('markets.description')}
-        </p>
-      </header>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div role="group" aria-label={ui('markets.listFilter')} className="flex gap-2">
+      <div className="space-y-4">
+        <MarketToolbar layout={visibleLayout} onLayoutChange={setLayout}>
+          <div
+            role="group"
+            aria-label={ui('markets.listFilter')}
+            className="flex min-w-0 gap-1.5"
+          >
             <Button
               appearance={data.query.view === 'all' ? 'solid' : 'outline'}
               tone="neutral"
               aria-pressed={data.query.view === 'all'}
-              className="rounded-full shadow-none"
+              className="rounded-full px-3 text-xs shadow-none sm:px-4 sm:text-sm"
               onClick={() => update({ view: '', symbols: '' })}
             >
               {ui('markets.allAssets')}
@@ -102,42 +106,44 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
               appearance={data.query.view === 'watchlist' ? 'solid' : 'outline'}
               tone="neutral"
               aria-pressed={data.query.view === 'watchlist'}
-              className="rounded-full shadow-none"
+              className="rounded-full px-3 text-xs shadow-none sm:px-4 sm:text-sm"
               onClick={() => update({ view: 'watchlist', symbols: symbols.join(',') })}
             >
               <Star className="size-4" aria-hidden="true" />
               {ui('markets.watchlistCount', { count: symbols.length })}
             </Button>
           </div>
-          <MarketSearch
-            key={data.query.keyword}
-            initial={data.query.keyword}
-            loading={loading}
-            onSearch={(keyword) => update({ keyword })}
-          />
-        </div>
+        </MarketToolbar>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span>{ui('markets.referenceMarket')}</span>
             <MarketVenueSelect venue={data.query} onChange={changeVenue} />
           </div>
-          <MarketSelect
-            label={ui('markets.sort')}
-            value={data.query.orderBy}
-            onChange={(orderBy) => update({ orderBy })}
-            options={MARKET_ORDERS.map((order) => ({
-              value: order,
-              label: ui(`markets.order_${order}`),
-            }))}
-          />
+          <div className="flex w-full min-w-0 items-center gap-2 @min-[840px]:w-auto">
+            <MarketSearch
+              keyword={data.query.keyword}
+              onSearch={(keyword) => update({ keyword }, { replace: true })}
+            />
+            <MarketSelect
+              label={ui('markets.sort')}
+              value={data.query.orderBy}
+              onChange={(orderBy) => update({ orderBy })}
+              options={MARKET_ORDERS.map((order) => ({
+                value: order,
+                label: ui(`markets.order_${order}`),
+              }))}
+            />
+          </div>
         </div>
         <div aria-busy={loading || !matches} className={loading ? 'opacity-60' : ''}>
           {matches ? (
             <MarketAssetList
               key={JSON.stringify([data.scope, data.query])}
               data={data}
+              layout={visibleLayout}
               bookmarks={symbols}
               toggle={toggle}
+              paginationEnabled={!loading}
             />
           ) : (
             <p className="py-16 text-center text-sm text-muted-foreground">
@@ -146,71 +152,7 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
           )}
         </div>
       </div>
-      <section
-        className="space-y-5 border-t border-border-subtle pt-7"
-        aria-labelledby="market-posts"
-      >
-        <h2 id="market-posts" className="text-lg font-semibold">
-          {ui('markets.questions')}
-        </h2>
-        {matches && (
-          <MarketPostFeed
-            key={JSON.stringify(data.scope)}
-            scope={data.scope}
-            page={data.posts}
-            reload={reload}
-            layout="masonry"
-          />
-        )}
-      </section>
     </section>
-  );
-}
-function MarketSearch({
-  initial,
-  onSearch,
-  loading,
-}: {
-  initial: string;
-  onSearch: (value: string) => void;
-  loading: boolean;
-}) {
-  const ui = useUiTranslation();
-  const [value, setValue] = useState(initial);
-  return (
-    <form
-      role="search"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSearch(value.trim());
-      }}
-      className="flex w-full items-center gap-2 rounded-xl border border-border-subtle bg-surface-raised py-1.5 pr-1.5 pl-3 @min-[740px]:w-72"
-    >
-      <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <input
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-        maxLength={100}
-        placeholder={ui('markets.searchPlaceholder')}
-        aria-label={ui('markets.searchPlaceholder')}
-        className="w-full min-w-0 bg-transparent text-sm outline-none"
-      />
-      {value && (
-        <Button
-          type="button"
-          size="sm"
-          iconOnly
-          appearance="ghost"
-          aria-label={ui('markets.clearSearch')}
-          onClick={() => setValue('')}
-        >
-          <X className="size-4" aria-hidden="true" />
-        </Button>
-      )}
-      <Button type="submit" size="sm" appearance="soft" loading={loading}>
-        {ui('markets.search')}
-      </Button>
-    </form>
   );
 }
 export function ErrorBoundary() {

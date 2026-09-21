@@ -9,6 +9,7 @@ export { EditIcon } from './edit-icon';
 export { ExploreIcon } from './explore-icon';
 export { FlagIcon } from './flag-icon';
 export { GlobeIcon } from './globe-icon';
+export { GridIcon } from './grid-icon';
 export { HomeIcon } from './home-icon';
 export { Icon, type IconProps } from './icon';
 export { LeaderboardIcon } from './leaderboard-icon';
