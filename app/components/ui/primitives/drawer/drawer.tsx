@@ -130,7 +130,7 @@ export type DrawerPanelProps = DrawerPopupProps & {
   portalProps?: Omit<DrawerPortalProps, 'children'>;
   /** Shows an accessible close icon button inside the popup. */
   showCloseButton?: boolean;
-  /** Shows the directional drag affordance. */
+  /** Shows the drag handle. Bottom/top drawers get a horizontal bar; left/right drawers get a vertical bar. Defaults to true. */
   showGrip?: boolean;
   /** Props for the generated viewport. Use explicit parts for custom children. */
   viewportProps?: Omit<DrawerViewportProps, 'children'>;

@@ -85,7 +85,7 @@ export default function MobileHeader() {
               <Menu aria-hidden="true" />
             </DrawerTrigger>
             <DrawerPanel
-              showGrip
+              showGrip={false}
               closeButtonProps={{ label: '메뉴 닫기' }}
               className="max-w-72"
             >
