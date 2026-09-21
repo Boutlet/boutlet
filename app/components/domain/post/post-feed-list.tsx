@@ -1,5 +1,6 @@
 import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useMemo, useRef } from 'react';
+import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import {
@@ -40,20 +41,23 @@ export function PostFeedSkeleton({ layout = 'masonry' }: { layout?: PostFeedLayo
     <div
       role="status"
       aria-label="포스트 불러오는 중"
-      className={`@container mx-auto w-full ${layout === 'list' ? 'max-w-3xl' : ''}`}
+      className={cn(
+        '@container -mx-4 w-[calc(100%+2rem)] t:mx-auto t:w-full',
+        layout === 'list' && 't:max-w-3xl',
+      )}
     >
       <div
         className={
           layout === 'masonry'
-            ? 'grid grid-cols-1 items-start gap-4 @min-[616px]:grid-cols-2 @min-[932px]:grid-cols-3'
-            : 'flex flex-col gap-4'
+            ? 'grid grid-cols-1 items-start t:gap-4 @min-[616px]:grid-cols-2 @min-[932px]:grid-cols-3'
+            : 'flex flex-col t:gap-4'
         }
       >
         {Array.from({ length: 6 }, (_, index) => (
           <div
             key={index}
             aria-hidden="true"
-            className="space-y-4 rounded-2xl border border-border-subtle p-5"
+            className="space-y-4 border-b border-border-subtle p-5 t:rounded-2xl t:border t:border-border-subtle"
           >
             <Skeleton className="h-10 w-40" />
             <Skeleton className="h-5 w-3/4" />
@@ -277,7 +281,10 @@ function PostFeedListContent({
     <PostReactionMenuProvider>
       <div
         ref={listRef}
-        className={`mx-auto flex w-full flex-col gap-4 ${layout === 'list' ? 'max-w-3xl' : ''}`}
+        className={cn(
+          '-mx-4 flex w-[calc(100%+2rem)] flex-col gap-4 t:mx-auto t:w-full',
+          layout === 'list' && 't:max-w-3xl',
+        )}
         aria-label={label}
       >
         {pinnedFilters && pins.isError && (

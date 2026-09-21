@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
@@ -12,6 +13,7 @@ import { PostMoreMenu } from './components/post-more-menu';
 import { PostPinnedLabel } from './components/post-pinned-label';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
+import { postFeedItemSurfaceClassName } from './post-feed-item-class';
 import {
   getPostArticlePreview,
   getPostArticleThumbnail,
@@ -56,16 +58,16 @@ export function PostArticleItem({
       data-post-type="ARTICLE"
       onClick={navigation.onClick}
       onAuxClick={navigation.onAuxClick}
-      className="min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised p-2"
+      className={cn('min-w-0 overflow-hidden p-0 t:p-2', postFeedItemSurfaceClassName)}
     >
       {pinned && <PostPinnedLabel className="px-3 pt-2 pb-3" />}
       <Link
         to={navigation.to}
         aria-label={title || description || '아티클 보기'}
-        className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="block rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background t:rounded-xl"
       >
         {thumbnail && <PostArticleThumbnail {...thumbnail} refreshFiles={refreshFiles} />}
-        <div className={`space-y-2 px-3 ${thumbnail ? 'pt-5' : 'pt-3'}`}>
+        <div className={`space-y-2 px-5 t:px-3 ${thumbnail ? 'pt-5' : 'pt-3'}`}>
           {title && (
             <h2 className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere">
               {title}
@@ -81,7 +83,7 @@ export function PostArticleItem({
           )}
         </div>
       </Link>
-      <div className="space-y-4 px-3 pt-5 pb-3">
+      <div className="space-y-4 px-5 pt-5 pb-3 t:px-3">
         <PostItemHeader
           post={post}
           language={language}

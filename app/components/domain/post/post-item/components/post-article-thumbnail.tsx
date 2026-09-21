@@ -17,7 +17,7 @@ export function PostArticleThumbnail({
       alt=""
       width={720}
       height={405}
-      className="aspect-video w-full rounded-xl bg-muted"
+      className="aspect-video w-full bg-muted t:rounded-xl"
       imageClassName="object-cover"
       placeholder={
         blurhash ? (

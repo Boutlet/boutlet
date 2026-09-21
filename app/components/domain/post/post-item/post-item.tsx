@@ -14,6 +14,10 @@ import { PostMoreMenu } from './components/post-more-menu';
 import { PostPinnedLabel } from './components/post-pinned-label';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
+import {
+  postFeedItemMediaBleedClassName,
+  postFeedItemSurfaceClassName,
+} from './post-feed-item-class';
 
 export default function PostItem({
   post,
@@ -51,8 +55,8 @@ export default function PostItem({
       onAuxClick={navigation.onAuxClick}
       className={cn(
         'min-w-0 space-y-4 p-5',
-        isFeed &&
-          'cursor-pointer rounded-2xl border border-border-subtle bg-surface-raised has-[[data-post-detail-link]:focus-visible]:ring-2 has-[[data-post-detail-link]:focus-visible]:ring-ring',
+        isFeed && postFeedItemSurfaceClassName,
+        isFeed && postFeedItemMediaBleedClassName,
       )}
     >
       {isFeed && (
