@@ -7,6 +7,7 @@ import type { OkxCandle, OkxCandleInterval } from './types/okx-candle';
 // * 캔들 조회
 // https://www.okx.com/docs-v5/en/#order-book-trading-market-data-get-candlesticks
 interface FetchOkxCandlesArgs {
+  signal?: AbortSignal;
   bar: OkxCandleInterval;
   instId: string; // BTC-USDT
   after?: string; // unix ms
@@ -15,6 +16,7 @@ interface FetchOkxCandlesArgs {
 }
 
 export const fetchOkxCandles = async ({
+  signal,
   bar,
   instId,
   after,
@@ -31,6 +33,7 @@ export const fetchOkxCandles = async ({
   });
   const response = await fetchJson(`${OKX_API_URL}${path}?${query}`, {
     method: 'GET',
+    signal,
   });
   checkOkxError(response);
 

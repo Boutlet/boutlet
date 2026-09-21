@@ -7,6 +7,7 @@ import {
   ExploreIcon,
   HomeIcon,
   LeaderboardIcon,
+  MarketIcon,
 } from '~/components/icons';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
@@ -17,6 +18,7 @@ import SideMenuItem from './side-menu-item';
 const navigationItems = [
   { id: 'home', label: 'shell.home_13a46', icon: HomeIcon, to: '/' },
   { id: 'explore', label: 'shell.explore_f1357', icon: ExploreIcon, to: '/explore' },
+  { id: 'markets', label: 'markets.title', icon: MarketIcon, to: '/markets' },
   { id: 'channels', label: 'shell.channels_0bbf7', icon: ChannelIcon, to: '/channels' },
   {
     id: 'leaderboard',
@@ -56,7 +58,8 @@ export default function SideMenuNavigation() {
               isActive={
                 'to' in item &&
                 (pathname === item.to ||
-                  (item.id === 'channels' && pathname.startsWith('/channels/')))
+                  ((item.id === 'channels' || item.id === 'markets') &&
+                    pathname.startsWith(`${item.to}/`)))
               }
               onClick={
                 'to' in item

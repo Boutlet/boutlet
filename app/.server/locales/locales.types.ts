@@ -8,6 +8,7 @@ export type ErrorJson = ErrorLocaleModule['default'];
 export type NotificationsJson = NotificationsLocaleModule['default'];
 
 export type NamespaceMap = {
+  markets: (typeof import('~/locales/en/markets'))['default'];
   auth: (typeof import('~/locales/en/auth'))['default'];
   channels: (typeof import('~/locales/en/channels'))['default'];
   comments: (typeof import('~/locales/en/comments'))['default'];

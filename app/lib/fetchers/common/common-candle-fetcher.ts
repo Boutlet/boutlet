@@ -31,6 +31,7 @@ export interface CommonCandle {
 
 // * 공통 캔들 조회
 interface FetchCommonCandleArgs {
+  signal?: AbortSignal;
   exchange: Exchange;
   type?: ExchangeType;
   base: string;
@@ -40,6 +41,7 @@ interface FetchCommonCandleArgs {
 }
 
 export const fetchCommonCandle = async ({
+  signal,
   exchange,
   // type = ExchangeType.SPOT,
   base,
@@ -47,10 +49,12 @@ export const fetchCommonCandle = async ({
   unit,
   limit = 200,
 }: FetchCommonCandleArgs) => {
+  signal?.throwIfAborted();
   switch (exchange) {
     case Exchange.COINBASE: {
       const granularity = candleUnitToCoinbaseV3(unit);
       const data = await fetchCoinbaseV3Candles({
+        signal,
         productId: `${base}-${quote}`,
         granularity,
         limit,
@@ -72,6 +76,7 @@ export const fetchCommonCandle = async ({
     case Exchange.BINANCE: {
       const interval = candleUnitToBinance(unit);
       const data = await fetchBinanceCandles({
+        signal,
         symbol: `${base}${quote}`,
         interval,
         limit,
@@ -93,6 +98,7 @@ export const fetchCommonCandle = async ({
     case Exchange.UPBIT: {
       const [timeframe, upbitUnit] = candleUnitToUpbit(unit);
       const data = await fetchUpbitCandles({
+        signal,
         timeframe,
         unit: upbitUnit,
         market: toUpbitMarket(base, quote),
@@ -106,7 +112,7 @@ export const fetchCommonCandle = async ({
         close: candle.trade_price,
         volume: candle.candle_acc_trade_volume,
         quoteVolume: candle.candle_acc_trade_price,
-        timestamp: candle.timestamp,
+        timestamp: Date.parse(`${candle.candle_date_time_utc}Z`),
       }));
       const result: ItemsData<CommonCandle> = {
         items,
@@ -116,6 +122,7 @@ export const fetchCommonCandle = async ({
     case Exchange.BITHUMB: {
       const [timeframe, bithumbUnit] = candleUnitToBithumb(unit);
       const data = await fetchBithumbCandles({
+        signal,
         timeframe,
         unit: bithumbUnit,
         market: toBithumbMarket(base, quote),
@@ -129,7 +136,7 @@ export const fetchCommonCandle = async ({
         close: candle.trade_price,
         volume: candle.candle_acc_trade_volume,
         quoteVolume: candle.candle_acc_trade_price,
-        timestamp: candle.timestamp,
+        timestamp: Date.parse(`${candle.candle_date_time_utc}Z`),
       }));
       const result: ItemsData<CommonCandle> = {
         items,
@@ -139,6 +146,7 @@ export const fetchCommonCandle = async ({
     case Exchange.KRAKEN: {
       const krakenInterval = candleUnitToKraken(unit);
       const data = await fetchKrakenCandles({
+        signal,
         interval: krakenInterval,
         pair: `${base}${quote}`,
       });
@@ -160,6 +168,7 @@ export const fetchCommonCandle = async ({
     case Exchange.OKX: {
       const okxBar = candleUnitToOkx(unit);
       const data = await fetchOkxCandles({
+        signal,
         bar: okxBar,
         instId: `${base}-${quote}`,
         limit: String(limit),
@@ -184,6 +193,7 @@ export const fetchCommonCandle = async ({
       const data = await fetchBitbankCandles(
         `${base.toLowerCase()}_${quote.toLowerCase()}`,
         bitbankType,
+        signal,
       );
       const items: CommonCandle[] = data.items
         .map((candle) => ({

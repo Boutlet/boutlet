@@ -1,0 +1,114 @@
+import type {
+  MarketDetailQuery,
+  MarketListQuery,
+  MarketOrder,
+  MarketRange,
+  MarketVenue,
+} from './types';
+
+export const MARKET_PAGE_SIZE = 20;
+export const MARKET_STORIES_PAGE_SIZE = 20;
+export const MARKET_ORDERS: MarketOrder[] = ['market-cap', 'volume', 'gainers', 'losers'];
+export const MARKET_VENUES: MarketVenue[] = [
+  { exchange: 'upbit', quote: 'KRW' },
+  { exchange: 'bithumb', quote: 'KRW' },
+  { exchange: 'coinbase', quote: 'USD' },
+  { exchange: 'binance', quote: 'USDT' },
+  { exchange: 'kraken', quote: 'USD' },
+  { exchange: 'okx', quote: 'USDT' },
+  { exchange: 'bitbank', quote: 'JPY' },
+];
+
+export function normalizeMarketSymbol(value: string | null | undefined): string | null {
+  const symbol = value?.trim().toUpperCase();
+  return symbol && /^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(symbol) ? symbol : null;
+}
+
+export function getMarketVenue(params: URLSearchParams, language = 'ko'): MarketVenue {
+  const exchange = params.get('exchange');
+  const quote = params.get('quote')?.toUpperCase();
+  return (
+    MARKET_VENUES.find((venue) => venue.exchange === exchange && venue.quote === quote) ??
+    MARKET_VENUES.find((venue) => venue.exchange === exchange) ??
+    MARKET_VENUES[language.startsWith('ko') ? 0 : 2]
+  );
+}
+
+function cursor(params: URLSearchParams, key: string) {
+  const value = params.get(key)?.trim();
+  return value && value.length <= 4096 ? value : null;
+}
+
+/** Half-open candle intervals avoid showing boundary posts in two candles. */
+export function getMarketRange(params: URLSearchParams): MarketRange {
+  const fromText = params.get('from');
+  const toText = params.get('to');
+  const from = Number(fromText);
+  const to = Number(toText);
+  if (
+    !fromText ||
+    !toText ||
+    !Number.isSafeInteger(from) ||
+    !Number.isSafeInteger(to) ||
+    from <= 0 ||
+    to <= from ||
+    to > 8.64e15 ||
+    to - from > 366 * 86_400_000
+  )
+    return { from: null, to: null };
+  return { from, to };
+}
+
+export function getMarketListQuery(
+  params: URLSearchParams,
+  language = 'ko',
+): MarketListQuery {
+  const order = params.get('orderBy');
+  const symbols = [
+    ...new Set(
+      params
+        .getAll('symbols')
+        .flatMap((value) => value.split(','))
+        .map(normalizeMarketSymbol)
+        .filter((symbol): symbol is string => !!symbol),
+    ),
+  ].slice(0, 100);
+  return {
+    ...getMarketVenue(params, language),
+    keyword: (params.get('keyword') ?? params.get('q') ?? '').trim().slice(0, 100),
+    orderBy: MARKET_ORDERS.includes(order as MarketOrder)
+      ? (order as MarketOrder)
+      : 'market-cap',
+    view: params.get('view') === 'watchlist' ? 'watchlist' : 'all',
+    symbols,
+    cursor: cursor(params, 'cursor'),
+  };
+}
+
+export function getMarketDetailQuery(
+  params: URLSearchParams,
+  language = 'ko',
+): MarketDetailQuery {
+  return {
+    ...getMarketVenue(params, language),
+    ...getMarketRange(params),
+    tab: params.get('tab') === 'news' ? 'news' : 'posts',
+    postsCursor: cursor(params, 'postsCursor'),
+    newsCursor: cursor(params, 'newsCursor'),
+  };
+}
+
+export function marketStoriesSearch(query: MarketDetailQuery) {
+  const params = new URLSearchParams({
+    exchange: query.exchange,
+    quote: query.quote,
+    tab: query.tab,
+  });
+  if (query.from !== null && query.to !== null) {
+    params.set('from', String(query.from));
+    params.set('to', String(query.to));
+  }
+  if (query.postsCursor) params.set('postsCursor', query.postsCursor);
+  if (query.newsCursor) params.set('newsCursor', query.newsCursor);
+  return params;
+}

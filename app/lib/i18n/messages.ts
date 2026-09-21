@@ -2,6 +2,7 @@ import enchannels from '~/locales/en/channels';
 import encomments from '~/locales/en/comments';
 import eneditor from '~/locales/en/editor';
 import enexplore from '~/locales/en/explore';
+import enmarkets from '~/locales/en/markets';
 import enposts from '~/locales/en/posts';
 import enprofile from '~/locales/en/profile';
 import enshared from '~/locales/en/shared';
@@ -11,6 +12,7 @@ import kochannels from '~/locales/ko/channels';
 import kocomments from '~/locales/ko/comments';
 import koeditor from '~/locales/ko/editor';
 import koexplore from '~/locales/ko/explore';
+import komarkets from '~/locales/ko/markets';
 import koposts from '~/locales/ko/posts';
 import koprofile from '~/locales/ko/profile';
 import koshared from '~/locales/ko/shared';
@@ -19,6 +21,7 @@ import kowallet from '~/locales/ko/wallet';
 
 export const uiMessages = {
   en: {
+    markets: enmarkets.markets,
     comments: encomments.comments,
     editor: eneditor.editor,
     posts: enposts.posts,
@@ -30,6 +33,7 @@ export const uiMessages = {
     shell: enshell.shell,
   },
   ko: {
+    markets: komarkets.markets,
     comments: kocomments.comments,
     editor: koeditor.editor,
     posts: koposts.posts,

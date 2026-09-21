@@ -7,6 +7,7 @@ import type { BinanceCandle, BinanceCandleInterval } from './types/binance-candl
 // * 캔들 조회
 // https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints#klinecandlestick-data
 interface FetchBinanceCandlesArgs {
+  signal?: AbortSignal;
   interval: BinanceCandleInterval;
   symbol: string; // BTCUSDT
   startTime?: number; // unix ms
@@ -15,6 +16,7 @@ interface FetchBinanceCandlesArgs {
 }
 
 export const fetchBinanceCandles = async ({
+  signal,
   interval,
   symbol,
   startTime,
@@ -29,7 +31,10 @@ export const fetchBinanceCandles = async ({
     endTime,
     limit,
   });
-  const data = await fetchJson(`${BINANCE_API_URL}${path}?${query}`, { method: 'GET' });
+  const data = await fetchJson(`${BINANCE_API_URL}${path}?${query}`, {
+    method: 'GET',
+    signal,
+  });
   checkBinanceError(data);
 
   const result: ItemsData<BinanceCandle> = {

@@ -7,6 +7,7 @@ import type { KrakenCandle, KrakenCandleInterval } from './types/kraken-candle';
 // * 캔들 조회
 // https://docs.kraken.com/api/docs/rest-api/get-ohlc-data
 interface FetchKrakenCandlesArgs {
+  signal?: AbortSignal;
   interval: KrakenCandleInterval;
   pair: string; // BTCUSD
   since?: number; // unix sec
@@ -14,6 +15,7 @@ interface FetchKrakenCandlesArgs {
 }
 
 export const fetchKrakenCandles = async ({
+  signal,
   interval,
   pair,
   since,
@@ -28,6 +30,7 @@ export const fetchKrakenCandles = async ({
   });
   const response = await fetchJson(`${KRAKEN_API_URL}${path}?${query}`, {
     method: 'GET',
+    signal,
   });
   checkKrakenError(response);
 

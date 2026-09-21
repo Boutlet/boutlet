@@ -1,0 +1,55 @@
+import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
+
+const EXCHANGE_NAMES: Record<string, [string, string]> = {
+  upbit: ['업비트', 'Upbit'],
+  bithumb: ['빗썸', 'Bithumb'],
+  binance: ['바이낸스', 'Binance'],
+  coinbase: ['코인베이스', 'Coinbase'],
+  kraken: ['크라켄', 'Kraken'],
+  okx: ['OKX', 'OKX'],
+  bitbank: ['비트뱅크', 'Bitbank'],
+};
+export function marketExchangeName(exchange: string, language: string) {
+  return EXCHANGE_NAMES[exchange]?.[language.startsWith('ko') ? 0 : 1] ?? exchange;
+}
+export function marketAssetName(asset: CryptoAsset, language: string) {
+  return language.startsWith('ko')
+    ? asset.nameI18n?.ko || asset.name || asset.symbol
+    : asset.name || asset.symbol;
+}
+export function formatMarketPrice(
+  price: number | null | undefined,
+  quote: string,
+  language: string,
+) {
+  if (price == null || !Number.isFinite(price) || price <= 0) return '—';
+  const decimals =
+    price < 1
+      ? Math.min(10, Math.max(2, 3 - Math.floor(Math.log10(price))))
+      : (quote === 'KRW' || quote === 'JPY') && price >= 100
+        ? 0
+        : price < 100
+          ? 3
+          : 2;
+  const value = new Intl.NumberFormat(
+    language,
+    price < 1 ? { maximumSignificantDigits: 4 } : { maximumFractionDigits: decimals },
+  ).format(price);
+  return `${value} ${quote}`;
+}
+export function formatMarketChange(value: number | null | undefined, language: string) {
+  if (value == null || !Number.isFinite(value)) return '—';
+  return `${new Intl.NumberFormat(language, { signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}%`;
+}
+export function marketPath(symbol: string, exchange: string, quote: string) {
+  return `/markets/${encodeURIComponent(symbol)}?${new URLSearchParams({ exchange, quote })}`;
+}
+export function safeExternalMarketUrl(value?: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}

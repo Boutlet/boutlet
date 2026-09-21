@@ -14,6 +14,7 @@ export { Icon, type IconProps } from './icon';
 export { LeaderboardIcon } from './leaderboard-icon';
 export { ListIcon } from './list-icon';
 export { MarkdownIcon } from './markdown-icon';
+export { MarketIcon } from './market-icon';
 export { MasonryIcon } from './masonry-icon';
 export { MoonIcon } from './moon-icon';
 export { MoreIcon } from './more-icon';
