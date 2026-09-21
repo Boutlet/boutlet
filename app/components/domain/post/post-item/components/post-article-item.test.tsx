@@ -92,3 +92,36 @@ it('keeps article cards usable without a thumbnail or text metadata', () => {
   assert.match(html, /포스트 더 보기/);
   assert.match(html, /포스트 활동/);
 });
+
+it('places the translation notice between the thumbnail and title with its button outside navigation links', () => {
+  const html = render({
+    ...post,
+    lang: 'KO',
+    title: '원문 제목',
+    previewText: '원문 미리보기',
+    i18n: {
+      title: { en: 'Translated title' },
+      previewText: { en: 'Translated preview' },
+    },
+  });
+  const thumbnail = html.indexOf('data-slot="lazy-image"');
+  const notice = html.indexOf('data-slot="post-translation-notice"');
+  const title = html.indexOf('Translated title</h2>');
+  assert.ok(thumbnail >= 0 && thumbnail < notice && notice < title);
+  assert.match(html, /한국어에서 번역됨/);
+  assert.match(html, />원본 보기<\/button>/);
+  assert.doesNotMatch(html, /원문 제목|원문 미리보기/);
+  const beforeNotice = html.slice(0, notice);
+  assert.equal(
+    (beforeNotice.match(/<a\s/g) ?? []).length,
+    (beforeNotice.match(/<\/a>/g) ?? []).length,
+  );
+});
+
+it('does not show translation controls for untranslated article previews', () => {
+  assert.doesNotMatch(render(post), /data-slot="post-translation-notice"/);
+  assert.doesNotMatch(
+    render({ ...post, lang: 'KO', i18n: { title: { en: ' ' } } }),
+    /data-slot="post-translation-notice"/,
+  );
+});

@@ -4,17 +4,32 @@ import { cn } from 'tailwind-variants';
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
+import {
+  getPostContentTranslation,
+  resolveEffectiveI18nLocale,
+} from '~/components/domain/post/renderer/utils/post-document-i18n';
+import {
+  applyI18nPlainTextToInlineNodes,
+  useResolveInlineI18n,
+} from '~/components/domain/post/renderer/utils/post-inline-i18n';
 import { useUiTranslation } from '~/lib/i18n';
-import { buildPostOutline, type PostOutlineEntry } from '~/lib/posts/post-outline';
+import {
+  buildPostOutline,
+  getPostOutlineText,
+  type PostOutlineEntry,
+} from '~/lib/posts/post-outline';
+import { usePostOriginal } from '~/stores/use-post-translation-view';
 
 import { usePostActiveHeading } from './use-post-active-heading';
 
 export function PostTableOfContents({
   post,
+  language,
   paywallsByKey,
   contentRef,
 }: {
-  post: Pick<SafePost, 'document'>;
+  post: Pick<SafePost, 'id' | 'document' | 'lang'>;
+  language: string;
   paywallsByKey?: RenderPaywallsByKey;
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
@@ -24,6 +39,8 @@ export function PostTableOfContents({
     () => buildPostOutline(document, paywallsByKey),
     [document, paywallsByKey],
   );
+  const { showOriginal } = usePostOriginal(post.id, language);
+  const translation = getPostContentTranslation(post, language, showOriginal);
   const activeBlockId = usePostActiveHeading(entries, contentRef);
   if (entries.length === 0) return null;
 
@@ -74,11 +91,38 @@ export function PostTableOfContents({
               )}
               style={{ paddingInlineStart: `${16 + entry.depth * 16}px` }}
             >
-              {entry.title}
+              <PostOutlineTitle entry={entry} translation={translation} />
             </a>
           </li>
         ))}
       </ol>
     </nav>
   );
+}
+
+function PostOutlineTitle({
+  entry,
+  translation,
+}: {
+  entry: PostOutlineEntry;
+  translation: ReturnType<typeof getPostContentTranslation>;
+}) {
+  const resolved = useResolveInlineI18n({
+    i18nByBlockId: translation.byBlockId,
+    blockId: entry.blockId,
+    key: 'content',
+    locale: resolveEffectiveI18nLocale({
+      postLang: translation.postLang,
+      i18nLocale: translation.locale,
+    }),
+    sourceNodes: entry.sourceNodes,
+  });
+  // Match the body while keeping links and mentions as text inside this anchor.
+  const nodes =
+    resolved.localizedNodes ??
+    (resolved.plainText
+      ? applyI18nPlainTextToInlineNodes(entry.sourceNodes, resolved.plainText)
+      : null) ??
+    entry.sourceNodes;
+  return getPostOutlineText(nodes) || entry.title;
 }

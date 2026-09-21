@@ -196,7 +196,13 @@ export function useResolveInlineI18n({
     snapshot?.requestKey !== requestKey ||
     snapshot.i18nByBlockId !== i18nByBlockId
   ) {
-    return {};
+    // Plain translations are safe to render synchronously, including SSR. Rich
+    // translations replace them only after their source hash has been validated.
+    return {
+      plainText: locale
+        ? readBlockI18nText(i18nByBlockId, blockId, key, locale)
+        : undefined,
+    };
   }
   return snapshot.value;
 }

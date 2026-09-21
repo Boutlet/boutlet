@@ -1,3 +1,4 @@
+import type { SafePost } from '~/common/types/data.types';
 import { normalizeLocale } from '~/lib/utils';
 
 export type PostI18nLocale = 'en' | 'ja' | 'ko';
@@ -6,6 +7,22 @@ export type PostDocumentI18nByBlockId = Record<
   string,
   Record<string, Partial<Record<PostI18nLocale, unknown>>>
 >;
+
+/** Share the requested content language between the body and its outline. */
+export function getPostContentTranslation(
+  post: Pick<SafePost, 'document' | 'lang'>,
+  language: string,
+  showOriginal = false,
+) {
+  return {
+    byBlockId: post.document?.i18nByBlockId as
+      | PostDocumentI18nByBlockId
+      | null
+      | undefined,
+    postLang: post.lang,
+    locale: showOriginal ? null : normalizeLocale(language),
+  };
+}
 
 export function resolveEffectiveI18nLocale(args: {
   postLang?: string | null;

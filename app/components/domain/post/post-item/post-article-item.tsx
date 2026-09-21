@@ -12,8 +12,10 @@ import { PostItemHeader } from './components/post-item-header';
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
 import { PostPinnedLabel } from './components/post-pinned-label';
+import { PostTranslationNotice } from './components/post-translation-notice';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
+import { usePostTranslation } from './hooks/use-post-translation';
 import { postFeedItemSurfaceClassName } from './post-feed-item-class';
 import {
   getPostArticlePreview,
@@ -49,7 +51,15 @@ export function PostArticleItem({
   const ui = useUiTranslation();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const navigation = usePostItemNavigation(post.id);
-  const { title, description } = getPostArticlePreview(post, language);
+  const { showOriginal, setShowOriginal, available } = usePostTranslation(
+    post,
+    language,
+    'preview',
+  );
+  const { title, description } = getPostArticlePreview(
+    post,
+    showOriginal ? null : language,
+  );
   const thumbnail = getPostArticleThumbnail(post, filesById);
   return (
     // The thumbnail/summary link supplies keyboard access to the delegated card surface.
@@ -63,13 +73,29 @@ export function PostArticleItem({
       className={cn('min-w-0 overflow-hidden p-0 t:p-2', postFeedItemSurfaceClassName)}
     >
       {pinned && <PostPinnedLabel className="px-3 pt-2 pb-3" />}
-      <Link
-        to={navigation.to}
-        aria-label={title || description || ui('posts.readArticle_1f46e')}
-        className="block rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background t:rounded-xl"
-      >
-        {thumbnail && <PostArticleThumbnail {...thumbnail} refreshFiles={refreshFiles} />}
-        <div className="space-y-2 px-5 pt-5 t:px-3">
+      {thumbnail && (
+        <Link
+          to={navigation.to}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="block rounded-none t:rounded-xl"
+        >
+          <PostArticleThumbnail {...thumbnail} refreshFiles={refreshFiles} />
+        </Link>
+      )}
+      <div className="space-y-2 px-5 pt-5 t:px-3">
+        {available && (
+          <PostTranslationNotice
+            sourceLanguage={post.lang}
+            showOriginal={showOriginal}
+            onToggle={() => setShowOriginal(!showOriginal)}
+          />
+        )}
+        <Link
+          to={navigation.to}
+          aria-label={title || description || ui('posts.readArticle_1f46e')}
+          className="block space-y-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
           {title && (
             <h2 className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere">
               {title}
@@ -83,8 +109,8 @@ export function PostArticleItem({
           {!title && !description && (
             <h2 className="text-lg font-semibold">{ui('posts.readArticle_1f46e')}</h2>
           )}
-        </div>
-      </Link>
+        </Link>
+      </div>
       <div className="space-y-4 px-5 pt-5 pb-3 t:px-3">
         <PostItemHeader
           post={post}

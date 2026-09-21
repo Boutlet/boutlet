@@ -63,3 +63,14 @@ export function postDetailOptions(
     },
   });
 }
+
+// Action revalidation must not reuse the detail from the previous language/session.
+const reloads = new WeakSet<QueryClient>();
+export function forcePostDetailReload(client: QueryClient) {
+  reloads.add(client);
+}
+export function consumePostDetailReload(client: QueryClient) {
+  const force = reloads.has(client);
+  reloads.delete(client);
+  return force;
+}

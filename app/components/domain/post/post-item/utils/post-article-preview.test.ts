@@ -79,3 +79,22 @@ it('prefers refreshed thumbnail signatures and uses original metadata when previ
     null,
   );
 });
+
+it('bypasses translated metadata when original text is selected', () => {
+  const post = {
+    title: '원문 제목',
+    previewText: '원문 제목\n원문 미리보기',
+    i18n: {
+      title: { en: 'Translated title' },
+      previewText: { en: 'Translated preview' },
+    },
+  } as SafePost;
+  assert.deepEqual(getPostArticlePreview(post, null), {
+    title: '원문 제목',
+    description: '원문 미리보기',
+  });
+  assert.deepEqual(getPostArticlePreview(post, 'en'), {
+    title: 'Translated title',
+    description: 'Translated preview',
+  });
+});

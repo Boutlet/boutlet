@@ -42,6 +42,7 @@ export function PostSidePanel({
       <div className="space-y-12 pt-12">
         <PostTableOfContents
           post={post}
+          language={scope.language}
           paywallsByKey={resources.paywallsByPostId[post.id]}
           contentRef={contentRef}
         />

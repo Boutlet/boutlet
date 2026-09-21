@@ -172,5 +172,11 @@
   "thisPostWasDeletedOrIsNoLongerAvailable_9d640": "삭제되었거나 더 이상 볼 수 없는 포스트예요.",
   "weCouldnTRefreshThisPost_a9f99": "포스트를 갱신하지 못했습니다.",
   "thisUser": "이 사용자",
-  "postByAuthor": "{{name}}님의 포스트"
+  "postByAuthor": "{{name}}님의 포스트",
+  "translatedFromLanguage": "{{language}}에서 번역됨",
+  "originalFromLanguage": "{{language}} 원문",
+  "translatedContent": "번역된 글",
+  "originalContent": "원문",
+  "showOriginal": "원본 보기",
+  "showTranslation": "번역 보기"
 }

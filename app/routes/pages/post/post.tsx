@@ -1,9 +1,10 @@
 import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { type RefObject, useCallback, useLayoutEffect, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
   Link,
+  type ShouldRevalidateFunction,
   useNavigationType,
   useRevalidator,
   useRouteError,
@@ -32,6 +33,8 @@ import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import {
+  consumePostDetailReload,
+  forcePostDetailReload,
   postDetailKey,
   postDetailOptions,
   PostDetailUnavailableError,
@@ -49,6 +52,14 @@ export const handle = { sidePanel: 'page' } satisfies SidePanelRouteHandle;
 
 export const loader = (args: Route.LoaderArgs) => postLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  formMethod,
+  defaultShouldRevalidate,
+}) => {
+  if (formMethod && formMethod.toUpperCase() !== 'GET')
+    forcePostDetailReload(getQueryClient());
+  return defaultShouldRevalidate;
+};
 export async function clientLoader({
   serverLoader,
   request,
@@ -59,11 +70,13 @@ export async function clientLoader({
   const postId = params.postId!;
   const authorHandle =
     'handle' in params && typeof params.handle === 'string' ? params.handle : undefined;
-  const cached = session
-    ? client.getQueryData<InfiniteListData<SafePost, HomePostsPage['resources']>>(
-        postDetailKey(session, postId),
-      )
-    : undefined;
+  const force = consumePostDetailReload(client);
+  const cached =
+    !force && session
+      ? client.getQueryData<InfiniteListData<SafePost, HomePostsPage['resources']>>(
+          postDetailKey(session, postId),
+        )
+      : undefined;
   if (
     session &&
     cached?.pages[0]?.items[0] &&
@@ -99,13 +112,18 @@ export default function PostPage({ loaderData }: Route.ComponentProps) {
       client,
       'generation' in loaderData ? loaderData.generation : undefined,
     );
+  const reload = useCallback(() => {
+    forcePostDetailReload(client);
+    void revalidator.revalidate();
+  }, [client, revalidator]);
+  useEffect(() => {
+    if (!matches && revalidator.state === 'idle') reload();
+  }, [matches, revalidator.state, reload]);
   if (!matches)
     return (
       <div role="status" className="py-10 text-center">
         <p>{ui('posts.yourAccountOrSettingsHaveChanged_61b31')}</p>
-        <Button onClick={() => void revalidator.revalidate()}>
-          {ui('posts.reload_ad8db')}
-        </Button>
+        <Button onClick={reload}>{ui('posts.reload_ad8db')}</Button>
       </div>
     );
   return (

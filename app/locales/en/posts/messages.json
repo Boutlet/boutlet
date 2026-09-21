@@ -172,5 +172,11 @@
   "thisPostWasDeletedOrIsNoLongerAvailable_9d640": "This post was deleted or is no longer available.",
   "weCouldnTRefreshThisPost_a9f99": "We couldn't refresh this post.",
   "thisUser": "this user",
-  "postByAuthor": "A post by {{name}}"
+  "postByAuthor": "A post by {{name}}",
+  "translatedFromLanguage": "Translated from {{language}}",
+  "originalFromLanguage": "Original · {{language}}",
+  "translatedContent": "Translated post",
+  "originalContent": "Original",
+  "showOriginal": "View original",
+  "showTranslation": "View translation"
 }
