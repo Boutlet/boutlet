@@ -179,19 +179,21 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         </div>
       )}
       <PostReactionMenuProvider>
-        <PostItem
-          post={post}
-          scope={scope}
-          language={scope.language}
-          resources={page.resources}
-          presentation="article"
-          expanded
-          onExpandedChange={() => undefined}
-          viewStore={viewStore}
-          registerExposure={registerExposure}
-          refreshFiles={() => refreshCachedPostFiles(client, scope, postId)}
-          onCommentClick={() => setComposeRequest((value) => value + 1)}
-        />
+        <div className="-mx-4 w-[calc(100%+2rem)] t:mx-0 t:w-full">
+          <PostItem
+            post={post}
+            scope={scope}
+            language={scope.language}
+            resources={page.resources}
+            presentation="article"
+            expanded
+            onExpandedChange={() => undefined}
+            viewStore={viewStore}
+            registerExposure={registerExposure}
+            refreshFiles={() => refreshCachedPostFiles(client, scope, postId)}
+            onCommentClick={() => setComposeRequest((value) => value + 1)}
+          />
+        </div>
       </PostReactionMenuProvider>
       <StreamedPostComments scope={scope} postId={postId} page={data.comments}>
         {(initialPage) => (

@@ -13,7 +13,7 @@ export function PostBackToolbar({ label = '뒤로가기' }: { label?: string }) 
     useScrollRevealToolbar({ enabled: isDesktop });
 
   return (
-    <div ref={anchorRef} style={anchorStyle} className="mb-5 shrink-0">
+    <div ref={anchorRef} style={anchorStyle} className="mb-1 shrink-0 t:mb-5">
       <div
         ref={toolbarRef}
         data-post-back-toolbar={mode}
@@ -21,7 +21,7 @@ export function PostBackToolbar({ label = '뒤로가기' }: { label?: string }) 
         inert={mode === 'hidden' || undefined}
         aria-hidden={mode === 'hidden' || undefined}
         className={cn(
-          'flex min-w-0 items-center px-3 py-2',
+          '-mx-4 flex w-[calc(100%+2rem)] min-w-0 items-center px-5 py-2 t:mx-0 t:w-full t:px-3',
           mode !== 'inline' &&
             'z-30 bg-surface/75 shadow-sm ring-1 ring-border-subtle/60 backdrop-blur-lg backdrop-saturate-100',
           animate &&
@@ -34,7 +34,7 @@ export function PostBackToolbar({ label = '뒤로가기' }: { label?: string }) 
           size="sm"
           tone="neutral"
           appearance="ghost"
-          className="text-sm font-normal text-muted-foreground"
+          className="-ml-3 text-sm font-normal text-muted-foreground t:ml-0"
           onClick={() => void navigate(-1)}
         >
           <ArrowLeft aria-hidden="true" />
