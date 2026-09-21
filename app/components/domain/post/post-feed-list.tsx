@@ -18,6 +18,7 @@ import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
+import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uniqueListItems } from '~/lib/lists/infinite-list';
 import { getPostBookmarkState } from '~/lib/posts/bookmarks/bookmark-state';
@@ -49,8 +50,8 @@ export function PostFeedSkeleton({ layout = 'masonry' }: { layout?: PostFeedLayo
       <div
         className={
           layout === 'masonry'
-            ? 'grid grid-cols-1 items-start t:gap-4 @min-[616px]:grid-cols-2 @min-[932px]:grid-cols-3'
-            : 'flex flex-col t:gap-4'
+            ? 'grid grid-cols-1 items-start gap-6 t:gap-4 @min-[616px]:grid-cols-2 @min-[932px]:grid-cols-3'
+            : 'flex flex-col gap-6 t:gap-4'
         }
       >
         {Array.from({ length: 6 }, (_, index) => (
@@ -144,6 +145,7 @@ function PostFeedListContent({
 }) {
   const client = useQueryClient();
   const openComments = useOpenPostComments();
+  const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
   const query = useInfiniteQuery({
     ...postListOptions(client, scope, filters),
     refetchOnMount: !!filters.onlyBookmarked,
@@ -308,7 +310,7 @@ function PostFeedListContent({
             columns={layout === 'list' ? 1 : undefined}
             minColumnWidth={300}
             maxColumns={3}
-            gap={16}
+            gap={itemGap}
             estimateSize={450}
             virtualizerRef={virtualizerRef}
             cacheKey={hashKey([postListKey(scope, filters), layout])}
