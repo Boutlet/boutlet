@@ -140,14 +140,14 @@ export function MarketAssetList({
       {layout === 'list' && (
         <div
           aria-hidden="true"
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-3 border-y border-border-subtle px-1 py-2.5 text-xs text-muted-foreground @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem] @min-[760px]:gap-5"
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-3 border-y border-border-subtle px-1 py-2.5 text-xs text-muted-foreground @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.9fr)_minmax(0,0.65fr)_2rem] @min-[760px]:gap-5"
         >
           <span>{ui('markets.asset')}</span>
           <span>{ui('markets.priceChange')}</span>
-          <span>{ui('markets.turnoverVolume')}</span>
           <span className="hidden @min-[760px]:block">
             {ui('markets.relatedStories')}
           </span>
+          <span>{ui('markets.turnoverVolume')}</span>
           <span />
         </div>
       )}
@@ -271,7 +271,7 @@ function MarketAssetItem({
         'grid min-w-0 items-center',
         grid
           ? 'grid-cols-[minmax(0,1fr)_auto] grid-rows-[4rem_4rem_3.5rem] gap-x-2 gap-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4'
-          : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-x-3 gap-y-2 px-1 py-3 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem] @min-[760px]:gap-x-5',
+          : 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem] gap-x-3 gap-y-2 px-1 py-3 @min-[760px]:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,1.9fr)_minmax(0,0.65fr)_2rem] @min-[760px]:gap-x-5',
       )}
     >
       <Link
@@ -328,7 +328,7 @@ function MarketAssetItem({
         </p>
       </Link>
       {!grid && (
-        <div className="min-w-0 space-y-1 tabular-nums">
+        <div className="col-start-3 row-start-1 min-w-0 space-y-1 tabular-nums @min-[760px]:col-start-4">
           <p
             className="truncate text-sm"
             title={`${activitySource} · ${ui('markets.turnover24h')}`}
@@ -347,7 +347,7 @@ function MarketAssetItem({
         className={
           grid
             ? 'col-span-2 flex h-full min-w-0 items-center border-t border-border-subtle pt-2'
-            : 'col-span-4 flex h-14 min-w-0 items-center pl-12 @min-[760px]:col-span-1 @min-[760px]:col-start-4 @min-[760px]:row-start-1 @min-[760px]:h-16 @min-[760px]:pl-0'
+            : 'col-span-4 flex h-14 min-w-0 items-center pl-12 @min-[760px]:col-span-1 @min-[760px]:col-start-3 @min-[760px]:row-start-1 @min-[760px]:h-16 @min-[760px]:pl-0'
         }
       >
         {relatedStories.length > 0 ? (
