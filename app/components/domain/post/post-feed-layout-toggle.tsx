@@ -1,3 +1,5 @@
+import { cn } from 'tailwind-variants';
+
 import { ListIcon, MasonryIcon } from '~/components/icons';
 import { Toggle } from '~/components/ui/primitives/toggle';
 import { ToggleGroup } from '~/components/ui/primitives/toggle-group';
@@ -6,9 +8,11 @@ export type PostFeedLayout = 'masonry' | 'list';
 export function PostFeedLayoutToggle({
   layout,
   onLayoutChange,
+  className,
 }: {
   layout: PostFeedLayout;
   onLayoutChange: (layout: PostFeedLayout) => void;
+  className?: string;
 }) {
   return (
     <ToggleGroup<PostFeedLayout>
@@ -22,7 +26,10 @@ export function PostFeedLayoutToggle({
       appearance="soft"
       tone="neutral"
       size="sm"
-      className="shrink-0 gap-0.5 rounded-full border border-neutral-border p-1"
+      className={cn(
+        'shrink-0 gap-0.5 rounded-full border border-neutral-border p-1',
+        className,
+      )}
     >
       <Toggle
         value="list"

@@ -65,7 +65,11 @@ export function HomeFeedToolbar({
             최신
           </Button>
         </div>
-        <PostFeedLayoutToggle layout={layout} onLayoutChange={onLayoutChange} />
+        <PostFeedLayoutToggle
+          layout={layout}
+          onLayoutChange={onLayoutChange}
+          className="hidden t:block"
+        />
       </div>
     </div>
   );

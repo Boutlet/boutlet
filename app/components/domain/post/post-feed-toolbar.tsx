@@ -37,7 +37,11 @@ export function PostFeedToolbar({ label, layout, onLayoutChange }: PostFeedToolb
         )}
       >
         <h2 className="font-semibold">{label}</h2>
-        <PostFeedLayoutToggle layout={layout} onLayoutChange={onLayoutChange} />
+        <PostFeedLayoutToggle
+          layout={layout}
+          onLayoutChange={onLayoutChange}
+          className="hidden t:block"
+        />
       </div>
     </div>
   );
