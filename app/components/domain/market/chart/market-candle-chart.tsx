@@ -480,11 +480,11 @@ export const MarketCandleChart = memo(function MarketCandleChart({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-1.5 rounded-sm bg-(--bui-positive)" />
+            <span className="size-1.5 rounded-sm bg-positive" />
             {t('markets.chartRising')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-1.5 rounded-sm bg-(--bui-negative)" />
+            <span className="size-1.5 rounded-sm bg-negative" />
             {t('markets.chartFalling')}
           </span>
           <span>{t('markets.chartTimeZone', { zone })}</span>
