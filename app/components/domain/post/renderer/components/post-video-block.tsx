@@ -192,6 +192,7 @@ export function PostVideoBlock({
 
   return (
     <figure
+      data-post-media="video"
       className={cn(
         'my-3 flex w-full flex-col',
         block.props?.textAlign === 'center' && 'items-center',

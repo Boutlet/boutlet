@@ -2,6 +2,6 @@
 export const postFeedItemSurfaceClassName =
   'cursor-pointer shadow-xs t:shadow-none dark:shadow-none border-border-subtle bg-surface t:rounded-2xl t:border t:border-border-subtle t:bg-surface-raised has-[[data-post-detail-link]:focus-visible]:ring-2 has-[[data-post-detail-link]:focus-visible]:ring-ring';
 
-/** Stretch media past the card padding so images/videos meet the viewport on mobile. */
+/** Stretch image/video past card padding on mobile. Code, tables, and other figures stay inset. */
 export const postFeedItemMediaBleedClassName =
-  '[&_figure]:-mx-5 [&_figure]:w-[calc(100%+2.5rem)] [&_figure_.rounded-xl]:rounded-none t:[&_figure]:mx-0 t:[&_figure]:w-full t:[&_figure_.rounded-xl]:rounded-xl';
+  '[&_figure[data-post-media]]:-mx-5 [&_figure[data-post-media]]:w-[calc(100%+2.5rem)] [@media(max-width:799px)]:[&_figure[data-post-media]>div]:w-full! [@media(max-width:799px)]:[&_figure[data-post-media]>div]:max-w-none! [&_figure[data-post-media]_.rounded-xl]:rounded-none [&_figure[data-post-media]_figcaption]:px-5 t:[&_figure[data-post-media]]:mx-0 t:[&_figure[data-post-media]]:w-full t:[&_figure[data-post-media]_.rounded-xl]:rounded-xl t:[&_figure[data-post-media]_figcaption]:px-0';

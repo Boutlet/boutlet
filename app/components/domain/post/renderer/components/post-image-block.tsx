@@ -143,6 +143,7 @@ export function PostImageBlock({
 
   return (
     <figure
+      data-post-media="image"
       className={cn(
         'my-3 flex w-full flex-col',
         block.align === 'center' && 'items-center',
