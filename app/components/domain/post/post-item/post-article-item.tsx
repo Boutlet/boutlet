@@ -67,7 +67,7 @@ export function PostArticleItem({
         className="block rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background t:rounded-xl"
       >
         {thumbnail && <PostArticleThumbnail {...thumbnail} refreshFiles={refreshFiles} />}
-        <div className={`space-y-2 px-5 t:px-3 ${thumbnail ? 'pt-5' : 'pt-3'}`}>
+        <div className="space-y-2 px-5 pt-5 t:px-3">
           {title && (
             <h2 className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere">
               {title}
