@@ -70,7 +70,6 @@
   "chartLater": "다음 구간",
   "chartKeyboard": "좌우 방향키로 캔들을 살펴보고, +와 - 키로 확대하거나 축소할 수 있어요.",
   "chartMarker": "{{time}}의 콘텐츠 {{count}}개 보기",
-  "chartHint": "차트를 좌우로 움직이거나 확대해보세요. 숫자를 누르면 그때의 이야기를 볼 수 있어요.",
   "chartRising": "상승",
   "chartFalling": "하락",
   "chartTimeZone": "시간 · {{zone}}",

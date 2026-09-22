@@ -70,7 +70,6 @@
   "chartLater": "Later candles",
   "chartKeyboard": "Use the arrow keys to inspect candles, and + or − to zoom.",
   "chartMarker": "See {{count}} stories from {{time}}",
-  "chartHint": "Drag to explore or zoom in. Select a number to see the stories from that time.",
   "chartRising": "Up",
   "chartFalling": "Down",
   "chartTimeZone": "Time · {{zone}}",

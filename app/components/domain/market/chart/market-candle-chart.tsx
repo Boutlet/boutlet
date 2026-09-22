@@ -644,11 +644,6 @@ export const MarketCandleChart = memo(function MarketCandleChart({
           </Button>
         </div>
       </div>
-      {onSelectRange && markers.length > 0 && (
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-          {t('markets.chartHint')}
-        </p>
-      )}
     </div>
   );
 });
