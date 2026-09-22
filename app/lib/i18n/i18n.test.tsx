@@ -67,7 +67,7 @@ it('keeps parallel locale instances isolated and interpolates content only once'
   );
   assert.equal(
     values[1],
-    '바울렛에서 Jin {{count}}님의 프로필과 공개 게시물을 살펴보고, 다양한 생각과 이야기를 만나보세요.',
+    'Boutlet에서 Jin {{count}}님의 프로필과 공개 게시물을 살펴보고, 다양한 생각과 이야기를 만나보세요.',
   );
   assert.equal(uiText('shared.close', {}, 'en'), 'Close');
   assert.equal(uiText('shared.close', {}, 'ko'), '닫기');
