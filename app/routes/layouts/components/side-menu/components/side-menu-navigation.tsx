@@ -18,7 +18,7 @@ import SideMenuItem from './side-menu-item';
 const navigationItems = [
   { id: 'home', label: 'shell.home_13a46', icon: HomeIcon, to: '/' },
   { id: 'explore', label: 'shell.explore_f1357', icon: ExploreIcon, to: '/explore' },
-  { id: 'markets', label: 'markets.title', icon: MarketIcon, to: '/markets' },
+
   { id: 'channels', label: 'shell.channels_0bbf7', icon: ChannelIcon, to: '/channels' },
   {
     id: 'leaderboard',
@@ -40,6 +40,7 @@ const navigationItems = [
     to: '/bookmarks',
     requiresAuth: true,
   },
+  { id: 'markets', label: 'markets.title', icon: MarketIcon, to: '/markets' },
 ] as const;
 
 export default function SideMenuNavigation() {
@@ -51,7 +52,12 @@ export default function SideMenuNavigation() {
     <nav aria-label={ui('shell.mainNavigation_7a81f')} className="shrink-0">
       <ul className="flex flex-col gap-1">
         {navigationItems.map((item) => (
-          <li key={item.id}>
+          <li
+            key={item.id}
+            className={
+              item.id === 'markets' ? 'mt-1 border-t border-border-subtle pt-2' : undefined
+            }
+          >
             <SideMenuItem
               icon={item.icon}
               label={ui(item.label)}

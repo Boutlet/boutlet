@@ -44,7 +44,7 @@ export default function SideMenuContent({
 
         <SideMenuNavigation />
 
-        <div className="mt-auto flex shrink-0 flex-col gap-3">
+        <div className="mt-auto flex shrink-0 flex-col gap-3 border-t border-border-subtle pt-3">
           <div className="flex flex-col gap-1">
             <SideMenuItem
               icon={ComposeIcon}

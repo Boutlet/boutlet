@@ -38,7 +38,9 @@ import { MarketNews } from './components/market-news';
 import { MarketPostFeed } from './components/market-post-feed';
 
 export const loader = marketDetailLoader;
+
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
+
 export default function MarketDetailPage({ loaderData: data }: Route.ComponentProps) {
   const ui = useUiTranslation();
   const root = useRootLoaderData();
@@ -282,6 +284,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
     </section>
   );
 }
+
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ui = useUiTranslation();
   const revalidator = useRevalidator();
