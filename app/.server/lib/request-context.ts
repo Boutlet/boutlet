@@ -25,7 +25,9 @@ export function createRequestContext(
   dependencies: RequestDependencies,
 ) {
   const cookies = (dependencies.createCookies ?? createRequestCookies)(request);
-  const urlLanguage = normalizeLocale(params.langOrSlug ?? '') as Language | null;
+  const urlLanguage = normalizeLocale(
+    params.lang ?? params.langOrSlug ?? '',
+  ) as Language | null;
   let userPromise: Promise<UserSessionData | null> | undefined;
 
   const getLanguage = () => urlLanguage || cookies.getLanguage();

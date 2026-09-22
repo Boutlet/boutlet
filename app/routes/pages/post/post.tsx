@@ -45,6 +45,7 @@ import {
 } from '~/lib/posts/post-detail';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { getQueryClient } from '~/lib/query-client';
+import { normalizeLocale } from '~/lib/utils';
 import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
@@ -75,22 +76,21 @@ export async function clientLoader({
   const client = getQueryClient();
   const { session, generation } = getListSession(client);
   const postId = params.postId!;
-  const authorHandle =
-    'handle' in params && typeof params.handle === 'string' ? params.handle : undefined;
+  const routeLanguage = normalizeLocale(params.lang ?? '');
+  const scopedSession =
+    session && (!routeLanguage || normalizeLocale(session.language) === routeLanguage)
+      ? session
+      : null;
   const force = consumePostDetailReload(client);
   const cached =
-    !force && session
+    !force && scopedSession
       ? client.getQueryData<InfiniteListData<SafePost, HomePostsPage['resources']>>(
-          postDetailKey(session, postId),
+          postDetailKey(scopedSession, postId),
         )
       : undefined;
-  if (
-    session &&
-    cached?.pages[0]?.items[0] &&
-    (!authorHandle || cached.pages[0].items[0]?.author?.handle === authorHandle)
-  )
+  if (scopedSession && cached?.pages[0]?.items[0])
     return {
-      scope: session,
+      scope: scopedSession,
       postId,
       page: cached.pages[0],
       comments: undefined,

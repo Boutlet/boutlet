@@ -28,7 +28,6 @@ export const postLoader = withControllerErrorLog(
     const result = await findPostDetails({
       postId,
       userId: scope.viewerId ?? undefined,
-      authorSlug: params.handle,
     });
     if (
       !result.post ||

@@ -365,18 +365,13 @@ export const createPostTitleSlug = (title: string) => {
 };
 
 // * 포스트 경로 생성 (lang: en|ko|ja 다국어 경로)
-export const getPostPath = (
-  post: Pick<SafePost, 'id'> & { author: { handle: string } },
-  lang?: string | null,
-) => {
-  const base = `/@${post.author.handle}/posts/${post.id}`;
-  return lang ? `${base}/${lang}` : base;
+export const getPostPath = (post: Pick<SafePost, 'id'>, lang?: string | null) => {
+  const base = `/posts/${encodeURIComponent(post.id)}`;
+  return lang ? `${base}/${encodeURIComponent(lang)}` : base;
 };
 
 // * 포스트 수정 경로
-export const getPostEditPath = (
-  post: Pick<SafePost, 'id'> & { author: { handle: string } },
-) => {
+export const getPostEditPath = (post: Pick<SafePost, 'id'>) => {
   return `${getPostPath(post)}/edit`;
 };
 
