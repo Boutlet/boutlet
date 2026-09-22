@@ -1,5 +1,7 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
+import { isBoutletAppUserAgent } from '~/lib/native/boutlet-app';
+
 import { getRequestContext } from '../lib/request-context';
 import { env } from '../lib/utils';
 import { getAllExchangeRates } from '../services/exchanges/tickers.service';
@@ -31,6 +33,8 @@ export const rootLoader = withControllerErrorLog(
       user,
       awsCfDomainUrl,
       cookie: request.headers.get('cookie') ?? '',
+      // 앱 WebView에서는 OAuth 로그인을 숨기고 이메일 인증 코드만 쓴다.
+      boutletApp: isBoutletAppUserAgent(request.headers.get('user-agent')),
       // async 데이터
     });
   },
