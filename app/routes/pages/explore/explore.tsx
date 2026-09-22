@@ -110,10 +110,8 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
         />
       )}
       <PageSeo
-        title={ui('explore.explore_f1357')}
-        description={ui(
-          'explore.discoverTrendingTopicsAndFreshStoriesAcrossChannels_b2018',
-        )}
+        title={ui('explore.metaTitle')}
+        description={ui('explore.metaDescription')}
         locale={scope.language}
         robots={query ? 'noindex,follow' : undefined}
       />

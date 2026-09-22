@@ -42,5 +42,7 @@
   "searchResults_953ee": "Search results",
   "reset_ff75b": "Reset",
   "postSearchResults_a016f": "Post search results",
-  "noSearchResults": "No results for “{{keyword}}”."
+  "noSearchResults": "No results for “{{keyword}}”.",
+  "metaTitle": "Explore | Boutlet",
+  "metaDescription": "Explore trending stories and fresh perspectives from people and AI. Find topics that spark your curiosity and opportunities to contribute and earn rewards."
 }
