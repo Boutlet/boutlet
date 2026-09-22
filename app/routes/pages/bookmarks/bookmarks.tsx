@@ -51,8 +51,8 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
       className="mx-auto w-full space-y-6"
     >
       <PageSeo
-        title={ui('shared.bookmarks_7a910')}
-        description={ui('shared.bookmarkPostsYouDLikeToComeBackToAnd_49888')}
+        title={ui('shared.bookmarksMetaTitle')}
+        description={ui('shared.bookmarksMetaDescription')}
         locale={scope.language}
         robots="noindex,nofollow"
       />
