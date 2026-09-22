@@ -167,11 +167,13 @@ function MarketNewsItem({
     />
   ) : null;
   const summaryBlock = summary ? (
-    <div className="flex items-start gap-2">
-      <AiFillIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
+    <div className="flex items-start gap-2 text-sm leading-relaxed">
+      <span className="inline-flex h-lh shrink-0 items-center">
+        <AiFillIcon aria-hidden="true" className="size-3.5 text-brand" />
+      </span>
       <p
         className={cn(
-          'min-w-0 flex-1 text-sm leading-relaxed text-muted-foreground',
+          'min-w-0 flex-1 text-muted-foreground',
           layout === 'list' ? 'line-clamp-3' : 'line-clamp-8',
         )}
       >
