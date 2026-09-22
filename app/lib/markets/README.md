@@ -3,7 +3,7 @@
 ## Routes and boundaries
 
 - `/markets`: Warehouse asset directory filtered to the selected exchange/quote, venue prices, browser-local watchlist, and cursor-based infinite scrolling.
-- `/markets/:symbol`: exchange price, SVG chart, and post/news timeline. Search, venue, order, interval, tab, and selected time range live in URL parameters.
+- `/markets/:symbol`: coin info and venue tickers on the left, SVG chart on the right (stacked below desktop), and a post/news timeline. Search, venue, order, interval, tab, and selected time range live in URL parameters. The ticker panel shows the selected venue first, other supported venues as text (no exchange logos), and 24-hour turnover only.
 - `/resources/markets/*`: same-origin loaders for candles and independent list pagination; do not put them under Fastify’s `/api/*` proxy.
 - `.server/services/markets`: Warehouse transport and access-controlled post queries. Existing Server and Warehouse contracts are unchanged.
 

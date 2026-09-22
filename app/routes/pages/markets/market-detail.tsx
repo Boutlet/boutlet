@@ -18,24 +18,18 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { useUiTranslation } from '~/lib/i18n';
 import type { MarketChartSelection } from '~/lib/markets/chart-math';
-import { marketAssetName, marketExchangeName } from '~/lib/markets/presentation';
+import { marketAssetName } from '~/lib/markets/presentation';
 import { MARKET_VENUES } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
 
 import type { Route } from './+types/market-detail';
-import {
-  MarketAssetLogo,
-  MarketError,
-  MarketSelect,
-  MarketVenueSelect,
-  MarketWatchButton,
-} from './components/market-controls';
+import { MarketError, MarketSelect, MarketVenueSelect } from './components/market-controls';
 import { MarketLiveChart } from './components/market-live-chart';
-import { MarketLivePrice } from './components/market-live-price';
 import { MarketNews } from './components/market-news';
 import { MarketPostFeed } from './components/market-post-feed';
+import { MarketTickerPanel } from './components/market-ticker-panel';
 
 export const loader = marketDetailLoader;
 
@@ -56,13 +50,14 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
   const unit: CommonCandleUnit = params.get('unit') === '1d' ? '1d' : '1h';
   const availableTickers = useMemo(
     () =>
-      data.tickers.filter(
-        (item) =>
-          item.base === asset.symbol &&
-          item.type === 'spot' &&
-          MARKET_VENUES.some(
-            (venue) => venue.exchange === item.exchange && venue.quote === item.quote,
-          ),
+      MARKET_VENUES.flatMap((venue) =>
+        data.tickers.filter(
+          (item) =>
+            item.base === asset.symbol &&
+            item.type === 'spot' &&
+            item.exchange === venue.exchange &&
+            item.quote === venue.quote,
+        ),
       ),
     [data.tickers, asset.symbol],
   );
@@ -145,83 +140,69 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
         <ArrowLeft aria-hidden="true" className="size-4" />
         {ui('markets.allMarkets')}
       </Link>
-      <header className="flex flex-wrap items-start justify-between gap-5">
-        <div className="flex min-w-0 items-center gap-3">
-          <MarketAssetLogo asset={asset} large />
-          <div className="min-w-0 space-y-1">
+      <div className="grid items-start gap-6 d:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
+        <MarketTickerPanel
+          asset={asset}
+          language={language}
+          venue={venue}
+          tickers={availableTickers}
+          bookmarked={symbols.includes(asset.symbol)}
+          toggle={toggle}
+          onSelectVenue={changeVenue}
+        />
+        <section
+          className="min-w-0 space-y-5 rounded-2xl border border-border-subtle bg-surface-raised p-3 sm:p-5"
+          aria-label={ui('markets.chart')}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <MarketVenueSelect
+              venue={venue}
+              venues={venues.length ? venues : MARKET_VENUES}
+              onChange={changeVenue}
+            />
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
-              <MarketWatchButton
-                symbol={asset.symbol}
-                active={symbols.includes(asset.symbol)}
-                toggle={toggle}
+              <MarketSelect
+                value={unit}
+                label={ui('markets.interval')}
+                options={[
+                  { value: '1h', label: ui('markets.oneHour') },
+                  { value: '1d', label: ui('markets.oneDay') },
+                ]}
+                onChange={(value) => update({ unit: value, from: '', to: '' })}
+              />
+              <MarketSelect
+                value={mode}
+                label={ui('markets.chartStyle')}
+                options={[
+                  { value: 'candle', label: ui('markets.candles') },
+                  { value: 'line', label: ui('markets.line') },
+                ]}
+                onChange={(value) => setMode(value as MarketChartMode)}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
-              {asset.symbol} · {marketExchangeName(venue.exchange, language)} /{' '}
-              {venue.quote}
+          </div>
+          {!venues.length && !data.errors.tickers ? (
+            <p className="py-20 text-center text-sm text-muted-foreground">
+              {ui('markets.chartEmpty')}
             </p>
-          </div>
-        </div>
-        <MarketLivePrice
-          asset={asset}
-          venue={venue}
-          initialTicker={initialTicker}
-          language={language}
-        />
-      </header>
-      <section
-        className="min-w-0 space-y-5 rounded-2xl border border-border-subtle bg-surface-raised p-3 sm:p-5"
-        aria-label={ui('markets.chart')}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <MarketVenueSelect
-            venue={venue}
-            venues={venues.length ? venues : MARKET_VENUES}
-            onChange={changeVenue}
-          />
-          <div className="flex items-center gap-2">
-            <MarketSelect
-              value={unit}
-              label={ui('markets.interval')}
-              options={[
-                { value: '1h', label: ui('markets.oneHour') },
-                { value: '1d', label: ui('markets.oneDay') },
-              ]}
-              onChange={(value) => update({ unit: value, from: '', to: '' })}
+          ) : (
+            <MarketLiveChart
+              symbol={asset.symbol}
+              venue={venue}
+              unit={unit}
+              mode={mode}
+              initialTicker={initialTicker}
+              tickers={data.tickers}
+              markers={matches ? markers : []}
+              selectedRange={rangeSelected ? { from: range.from!, to: range.to! } : null}
+              onSelectRange={selectRange}
             />
-            <MarketSelect
-              value={mode}
-              label={ui('markets.chartStyle')}
-              options={[
-                { value: 'candle', label: ui('markets.candles') },
-                { value: 'line', label: ui('markets.line') },
-              ]}
-              onChange={(value) => setMode(value as MarketChartMode)}
-            />
-          </div>
-        </div>
-        {!venues.length && !data.errors.tickers ? (
-          <p className="py-20 text-center text-sm text-muted-foreground">
-            {ui('markets.chartEmpty')}
-          </p>
-        ) : (
-          <MarketLiveChart
-            symbol={asset.symbol}
-            venue={venue}
-            unit={unit}
-            mode={mode}
-            initialTicker={initialTicker}
-            tickers={data.tickers}
-            markers={matches ? markers : []}
-            selectedRange={rangeSelected ? { from: range.from!, to: range.to! } : null}
-            onSelectRange={selectRange}
-          />
-        )}
-        {data.errors.markers && (
-          <p className="text-xs text-muted-foreground">{ui('markets.markerError')}</p>
-        )}
-      </section>
+          )}
+          {data.errors.markers && (
+            <p className="text-xs text-muted-foreground">{ui('markets.markerError')}</p>
+          )}
+        </section>
+      </div>
       <section
         className="space-y-5"
         aria-labelledby="market-stories"
