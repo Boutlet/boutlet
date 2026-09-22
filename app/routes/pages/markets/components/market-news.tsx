@@ -4,15 +4,17 @@ import { cn } from 'tailwind-variants';
 
 import { VirtualMasonry } from '~/components/data/virtual-masonry';
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
+import AiFillIcon from '~/components/svg/ai/ai-fill.svg?react';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
+import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
 import { requestMarketResource } from '~/lib/markets/market-request';
 import { safeExternalMarketUrl } from '~/lib/markets/presentation';
 import type { MarketRange, MarketStoriesData } from '~/lib/markets/types';
-import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
+import type { News } from '~/lib/warehouse/types/news/news.types';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import { MarketError } from './market-controls';
@@ -31,7 +33,6 @@ export function MarketNews({
   initial: MarketStoriesData['news'];
 }) {
   const ui = useUiTranslation();
-  const timeZone = useMarketTimeZone();
   const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
   const scrollElement = useRootScrollStore((state) => state.rootEl);
   const query = useInfiniteQuery({
@@ -95,78 +96,11 @@ export function MarketNews({
             minColumnWidth={300}
             maxColumns={3}
             gap={itemGap}
-            estimateSize={180}
+            estimateSize={layout === 'list' ? 180 : 360}
             cacheKey={hashKey(['markets', 'news', scope, symbol, range, layout])}
-            renderItem={(item) => {
-              const korean = scope.language.startsWith('ko');
-              const title = (korean ? item.titleKo : item.titleEn) || item.title;
-              const summary =
-                (korean ? item.ref?.summaryKo : item.ref?.summaryEn) ||
-                item.ref?.summary ||
-                item.preview;
-              const href = safeExternalMarketUrl(item.externalPost?.link);
-              const time = new Date(item.publishedAt);
-              return (
-                <article className="space-y-3 rounded-2xl border border-border-subtle bg-surface-raised p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>
-                      {korean
-                        ? item.provider?.nameKo || item.provider?.name
-                        : item.provider?.name}
-                    </span>
-                    {Number.isFinite(time.getTime()) && (
-                      <time dateTime={time.toISOString()}>
-                        {new Intl.DateTimeFormat(scope.language, {
-                          timeZone,
-                          hourCycle: 'h23',
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        }).format(time)}{' '}
-                        {timeZone}
-                      </time>
-                    )}
-                  </div>
-                  <div className="flex items-start gap-4">
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <h3 className="text-base leading-snug font-semibold">
-                        {href ? (
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="rounded-sm outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            {title}
-                            <ArrowUpRight
-                              aria-hidden="true"
-                              className="ml-1 inline size-3.5"
-                            />
-                          </a>
-                        ) : (
-                          title
-                        )}
-                      </h3>
-                      {summary && (
-                        <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-                          {summary}
-                        </p>
-                      )}
-                    </div>
-                    {item.thumbnail?.smallUrl && (
-                      <LazyImage
-                        src={item.thumbnail.smallUrl}
-                        alt=""
-                        className="h-16 w-20 shrink-0 rounded-lg"
-                        imageClassName="object-cover"
-                      />
-                    )}
-                  </div>
-                </article>
-              );
-            }}
+            renderItem={(item) => (
+              <MarketNewsItem item={item} language={scope.language} layout={layout} />
+            )}
           />
         </div>
       )}
@@ -184,5 +118,100 @@ export function MarketNews({
         </div>
       )}
     </div>
+  );
+}
+
+function MarketNewsItem({
+  item,
+  language,
+  layout,
+}: {
+  item: News;
+  language: string;
+  layout: PostFeedLayout;
+}) {
+  const korean = language.startsWith('ko');
+  const title = (korean ? item.titleKo : item.titleEn) || item.title;
+  const summary =
+    (korean ? item.ref?.summaryKo : item.ref?.summaryEn) ||
+    item.ref?.summary ||
+    item.preview;
+  const href = safeExternalMarketUrl(item.externalPost?.link);
+  const publishedAt = Date.parse(item.publishedAt);
+  const heading = (
+    <h3 className="min-w-0 text-base leading-snug font-semibold">
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-sm outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {title}
+          <ArrowUpRight aria-hidden="true" className="ml-1 inline size-3.5" />
+        </a>
+      ) : (
+        title
+      )}
+    </h3>
+  );
+  const thumbnail = item.thumbnail?.smallUrl ? (
+    <LazyImage
+      src={item.thumbnail.smallUrl}
+      alt=""
+      className={cn(
+        'shrink-0 rounded-lg',
+        layout === 'list' ? 'h-20 w-24' : 'h-16 w-20',
+      )}
+      imageClassName="object-cover"
+    />
+  ) : null;
+  const summaryBlock = summary ? (
+    <div className="flex items-start gap-2">
+      <AiFillIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
+      <p
+        className={cn(
+          'min-w-0 flex-1 text-sm leading-relaxed text-muted-foreground',
+          layout === 'list' ? 'line-clamp-3' : 'line-clamp-8',
+        )}
+      >
+        {summary}
+      </p>
+    </div>
+  ) : null;
+  return (
+    <article className="space-y-3 rounded-2xl border border-border-subtle bg-surface-raised p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {korean ? item.provider?.nameKo || item.provider?.name : item.provider?.name}
+        </span>
+        {Number.isFinite(publishedAt) && (
+          <time
+            dateTime={item.publishedAt}
+            suppressHydrationWarning
+            className="shrink-0 whitespace-nowrap"
+          >
+            {getTimeAgo(item.publishedAt, language)}
+          </time>
+        )}
+      </div>
+      {layout === 'list' ? (
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            {heading}
+            {summaryBlock}
+          </div>
+          {thumbnail}
+        </div>
+      ) : (
+        <>
+          <div className="flex items-start gap-4">
+            <div className="min-w-0 flex-1">{heading}</div>
+            {thumbnail}
+          </div>
+          {summaryBlock}
+        </>
+      )}
+    </article>
   );
 }
