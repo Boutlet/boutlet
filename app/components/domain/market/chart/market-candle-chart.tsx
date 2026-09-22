@@ -249,10 +249,7 @@ export const MarketCandleChart = memo(function MarketCandleChart({
       candles.length,
       Math.max(12, Math.min(300, Math.round(window.count * factor))),
     );
-    // Zoom toward the inspected candle; otherwise keep the current right edge anchored.
-    const ratio = hovered ? (hoverIndex + 0.5) / window.count : 1;
-    const anchor = window.start + ratio * window.count;
-    setEnd(Math.round(anchor + (1 - ratio) * count), count);
+    setEnd(window.end, count);
   }
   const zoomBy = useRef(zoom);
   zoomBy.current = zoom;
