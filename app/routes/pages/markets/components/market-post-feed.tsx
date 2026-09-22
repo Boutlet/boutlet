@@ -1,8 +1,6 @@
-import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { hashKey, useQueryClient } from '@tanstack/react-query';
 import { cn } from 'tailwind-variants';
 
-import type { SafePost } from '~/common/types/data.types';
 import { VirtualMasonry } from '~/components/data/virtual-masonry';
 import { PostCommentsOverlayProvider } from '~/components/domain/post/comments/post-comments-overlay';
 import { useOpenPostComments } from '~/components/domain/post/comments/post-comments-overlay-context';
@@ -17,16 +15,15 @@ import { Button } from '~/components/ui/primitives/button';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
-import { createInfiniteListOptions, uniqueListItems } from '~/lib/lists/infinite-list';
-import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
-import { requestMarketResource } from '~/lib/markets/market-request';
-import type { MarketRange, MarketStoriesData } from '~/lib/markets/types';
+import type { MarketRange } from '~/lib/markets/types';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
+
+import { useMarketPosts } from './use-market-stories';
 
 type Props = {
   scope: HomePostsScope;
@@ -46,76 +43,19 @@ export function MarketPostFeed(props: Props) {
     </PostCommentsOverlayProvider>
   );
 }
-function MarketPostFeedContent({
-  scope,
-  page,
-  symbol,
-  range,
-  layout,
-  reload,
-}: Props) {
+function MarketPostFeedContent({ scope, page, symbol, range, layout, reload }: Props) {
   const ui = useUiTranslation();
   const client = useQueryClient();
   const openComments = useOpenPostComments();
   const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
   const from = range?.from ?? null;
   const to = range?.to ?? null;
-  const query = useInfiniteQuery({
-    ...createInfiniteListOptions<SafePost, HomePostsPage['resources']>({
-      queryKey: [
-        'lists',
-        'posts',
-        scope,
-        {
-          market: true,
-          relatedAssets: [symbol],
-          from,
-          to,
-          excludeBlockedUsers: true,
-        },
-      ],
-      fetchPage: async ({ cursor, signal }) => {
-        const generation = getListSession(client).generation;
-        const params = new URLSearchParams({ tab: 'posts' });
-        if (from !== null && to !== null) {
-          params.set('from', String(from));
-          params.set('to', String(to));
-        }
-        if (cursor) params.set('postsCursor', cursor);
-        const data = await requestMarketResource<
-          Pick<MarketStoriesData, 'scope' | 'posts' | 'errors'>
-        >(
-          `/resources/markets/${encodeURIComponent(symbol)}/stories`,
-          params,
-          signal,
-          scope,
-        );
-        if (!isListGenerationCurrent(client, generation))
-          throw new ListScopeChangedError();
-        if (data.errors.posts || !data.posts) throw new Error('Market posts unavailable');
-        return data.posts;
-      },
-    }),
-    initialData: page ? { pages: [page], pageParams: [null] } : undefined,
-    initialDataUpdatedAt: page?.fetchedAt,
+  const { query, items, resources } = useMarketPosts({
+    scope,
+    symbol,
+    range,
+    initial: page,
   });
-  const items = useMemo(
-    () => (query.data ? uniqueListItems(query.data) : []),
-    [query.data],
-  );
-  const resources = useMemo(() => {
-    const merged: HomePostsPage['resources'] = {
-      filesById: {},
-      linkPreviewsById: {},
-      codeHtmlsByPostId: {},
-      paywallsByPostId: {},
-      lockedPaywallsByPostId: {},
-    };
-    for (const item of query.data?.pages ?? [])
-      for (const key of Object.keys(merged) as (keyof typeof merged)[])
-        Object.assign(merged[key], item.resources[key]);
-    return merged;
-  }, [query.data]);
   const scrollElement = useRootScrollStore((state) => state.rootEl);
   const { viewStore, registerExposure } = usePostViews(scrollElement);
   const expanded = usePostFeedView((state) => state.expandedPosts);

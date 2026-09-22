@@ -1,4 +1,4 @@
-import { hashKey, useInfiniteQuery } from '@tanstack/react-query';
+import { hashKey } from '@tanstack/react-query';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from 'tailwind-variants';
 
@@ -10,7 +10,6 @@ import { Button } from '~/components/ui/primitives/button';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
-import { requestMarketResource } from '~/lib/markets/market-request';
 import { safeExternalMarketUrl } from '~/lib/markets/presentation';
 import type { MarketRange, MarketStoriesData } from '~/lib/markets/types';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
@@ -18,6 +17,7 @@ import type { News } from '~/lib/warehouse/types/news/news.types';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import { MarketError } from './market-controls';
+import { useMarketNews } from './use-market-stories';
 
 export function MarketNews({
   scope,
@@ -35,38 +35,7 @@ export function MarketNews({
   const ui = useUiTranslation();
   const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
   const scrollElement = useRootScrollStore((state) => state.rootEl);
-  const query = useInfiniteQuery({
-    queryKey: ['markets', 'news', scope, symbol, range],
-    initialPageParam: null as string | null,
-    queryFn: async ({ pageParam, signal }) => {
-      const params = new URLSearchParams({ tab: 'news' });
-      if (range.from !== null && range.to !== null) {
-        params.set('from', String(range.from));
-        params.set('to', String(range.to));
-      }
-      if (pageParam) params.set('newsCursor', pageParam);
-      const data = await requestMarketResource<MarketStoriesData>(
-        `/resources/markets/${encodeURIComponent(symbol)}/stories`,
-        params,
-        signal,
-        scope,
-      );
-      if (data.errors.news || !data.news) throw new Error('Market news unavailable');
-      return data.news;
-    },
-    initialData: initial ? { pages: [initial], pageParams: [null] } : undefined,
-    getNextPageParam: (last, _pages, _param, params) =>
-      last.cursor && !params.includes(last.cursor) ? last.cursor : undefined,
-    staleTime: 60_000,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  const items = [
-    ...new Map(
-      query.data?.pages.flatMap((page) => page.items).map((item) => [item.id, item]) ??
-        [],
-    ).values(),
-  ];
+  const { query, items } = useMarketNews({ scope, symbol, range, initial });
   if (!query.data)
     return query.isError ? (
       <MarketError retry={() => void query.refetch()} />
@@ -122,7 +91,7 @@ export function MarketNews({
   );
 }
 
-function MarketNewsItem({
+export function MarketNewsItem({
   item,
   language,
   layout,

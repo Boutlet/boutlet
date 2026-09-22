@@ -110,10 +110,11 @@ export function getMarketDetailQuery(
   params: URLSearchParams,
   language = 'ko',
 ): MarketDetailQuery {
+  const tab = params.get('tab');
   return {
     ...getMarketVenue(params, language),
     ...getMarketRange(params),
-    tab: params.get('tab') === 'news' ? 'news' : 'posts',
+    tab: tab === 'all' || tab === 'news' ? tab : 'posts',
     postsCursor: cursor(params, 'postsCursor'),
     newsCursor: cursor(params, 'newsCursor'),
   };

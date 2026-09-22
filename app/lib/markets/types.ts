@@ -16,7 +16,7 @@ export type MarketListQuery = MarketVenue & {
 };
 export type MarketDetailQuery = MarketVenue &
   MarketRange & {
-    tab: 'posts' | 'news';
+    tab: 'all' | 'posts' | 'news';
     postsCursor: string | null;
     newsCursor: string | null;
   };

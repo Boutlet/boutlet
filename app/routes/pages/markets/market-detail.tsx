@@ -32,7 +32,12 @@ import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/market-detail';
-import { MarketError, MarketSelect, MarketVenueSelect } from './components/market-controls';
+import { MarketAllStories } from './components/market-all-stories';
+import {
+  MarketError,
+  MarketSelect,
+  MarketVenueSelect,
+} from './components/market-controls';
 import { MarketLiveChart } from './components/market-live-chart';
 import { MarketNews } from './components/market-news';
 import { MarketPostFeed } from './components/market-post-feed';
@@ -229,6 +234,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <TabsList aria-label={ui('markets.storyType')}>
+              <TabsTab value="all">{ui('markets.allStories')}</TabsTab>
               <TabsTab value="posts">{ui('markets.posts')}</TabsTab>
               <TabsTab value="news">{ui('markets.news')}</TabsTab>
               <TabsIndicator />
@@ -256,6 +262,20 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
               />
             </div>
           </div>
+          <TabsPanel value="all" className="pt-5">
+            {matches && (
+              <MarketAllStories
+                key={JSON.stringify([scope, asset.symbol, range])}
+                symbol={asset.symbol}
+                scope={scope}
+                range={range}
+                layout={layout}
+                posts={data.posts}
+                news={data.news}
+                reload={reload}
+              />
+            )}
+          </TabsPanel>
           <TabsPanel value="posts" className="pt-5">
             {matches && (
               <MarketPostFeed

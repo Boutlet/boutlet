@@ -99,8 +99,8 @@ async function storiesData(
 ): Promise<MarketStoriesData> {
   const partial = createPartialLoader(args, 'marketStoriesLoader');
   const theme = getRequestContext(args.context).getTheme() ?? 'dark';
-  const loadPosts = !onlyActiveTab || query.tab === 'posts';
-  const loadNews = !onlyActiveTab || query.tab === 'news';
+  const loadPosts = !onlyActiveTab || query.tab !== 'news';
+  const loadNews = !onlyActiveTab || query.tab !== 'posts';
   const [posts, news] = await Promise.all([
     loadPosts
       ? partial('posts', () =>

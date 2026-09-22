@@ -76,11 +76,13 @@ describe('market URL query boundary', () => {
   it('round-trips selected candle, venue, tab and independent story cursors', () => {
     const query = getMarketDetailQuery(
       new URLSearchParams(
-        'exchange=binance&quote=USDT&tab=news&from=1750000000000&to=1750003600000&postsCursor=p2&newsCursor=n2',
+        'exchange=binance&quote=USDT&tab=all&from=1750000000000&to=1750003600000&postsCursor=p2&newsCursor=n2',
       ),
     );
     assert.deepEqual(getMarketDetailQuery(marketStoriesSearch(query)), query);
-    assert.equal(query.tab, 'news');
+    assert.equal(query.tab, 'all');
+    assert.equal(getMarketDetailQuery(new URLSearchParams('tab=news')).tab, 'news');
+    assert.equal(getMarketDetailQuery(new URLSearchParams('tab=untrusted')).tab, 'posts');
   });
 
   it('uses 30-minute candles by default and only accepts exposed intervals', () => {
