@@ -47,6 +47,12 @@ export function formatMarketPrice(
   ).format(price);
   return `${value} ${quote}`;
 }
+const FIAT_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  JPY: '¥',
+  KRW: '₩',
+};
+
 /** Display fiat in the reader's currency without rounding tiny assets down to zero. */
 export function formatConvertedMarketPrice(
   price: number | null | undefined,
@@ -62,14 +68,10 @@ export function formatConvertedMarketPrice(
           maximumFractionDigits:
             (currency === 'KRW' || currency === 'JPY') && price >= 100 ? 0 : 2,
         };
-  if (currency === 'KRW' && language.startsWith('ko')) {
-    return `${new Intl.NumberFormat(language, options).format(price)}원`;
-  }
-  return new Intl.NumberFormat(language, {
-    style: 'currency',
-    currency,
-    ...options,
-  }).format(price);
+  const amount = new Intl.NumberFormat(language, options).format(price);
+  if (currency === 'KRW' && language.startsWith('ko')) return `${amount}원`;
+  const symbol = FIAT_SYMBOLS[currency];
+  return symbol ? `${symbol}${amount}` : `${amount} ${currency}`;
 }
 
 /** Compact market activity, retaining sub-unit volume rather than reporting zero. */
