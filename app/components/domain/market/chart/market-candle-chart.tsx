@@ -341,7 +341,7 @@ export const MarketCandleChart = memo(function MarketCandleChart({
 
   return (
     <div ref={container} className={cn('min-w-0', className)} aria-busy={isLoading}>
-      <div className="mb-3 flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
+      <div className="mb-3 flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 px-4 text-[11px] text-muted-foreground tabular-nums t:px-0">
         {current && (
           <>
             <time
@@ -573,7 +573,7 @@ export const MarketCandleChart = memo(function MarketCandleChart({
           </div>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-4 t:px-0">
         <div className="flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-1.5 rounded-sm bg-positive" />

@@ -74,7 +74,7 @@ export const MarketLiveChart = memo(function MarketLiveChart({
       {candles.error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+          className="flex flex-wrap items-center justify-between gap-2 px-4 text-xs text-muted-foreground t:px-0"
         >
           <p>{ui('markets.loadError')}</p>
           <Button appearance="ghost" tone="neutral" size="xs" onClick={candles.refresh}>

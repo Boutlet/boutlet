@@ -149,7 +149,7 @@ export function MarketNewsItem({
     </div>
   ) : null;
   return (
-    <article className="space-y-3 rounded-2xl border border-border-subtle bg-surface-raised p-5">
+    <article className="space-y-3 bg-surface p-5 shadow-xs dark:shadow-none t:rounded-2xl t:border t:border-border-subtle t:bg-surface-raised t:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {korean ? item.provider?.nameKo || item.provider?.name : item.provider?.name}

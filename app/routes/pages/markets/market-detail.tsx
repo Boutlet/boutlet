@@ -165,10 +165,10 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
           onSelectVenue={changeVenue}
         />
         <section
-          className="min-w-0 space-y-5 rounded-2xl border border-border-subtle bg-surface-raised p-3 sm:p-5"
+          className="-mx-4 min-w-0 space-y-5 border-y border-border-subtle bg-surface py-5 t:mx-0 t:rounded-2xl t:border t:bg-surface-raised t:p-5"
           aria-label={ui('markets.chart')}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 t:px-0">
             <MarketVenueSelect
               venue={venue}
               venues={venues.length ? venues : MARKET_VENUES}
@@ -201,7 +201,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
             </div>
           </div>
           {!venues.length && !data.errors.tickers ? (
-            <p className="py-20 text-center text-sm text-muted-foreground">
+            <p className="px-4 py-20 text-center text-sm text-muted-foreground t:px-0">
               {ui('markets.chartEmpty')}
             </p>
           ) : (
@@ -218,7 +218,9 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
             />
           )}
           {data.errors.markers && (
-            <p className="text-xs text-muted-foreground">{ui('markets.markerError')}</p>
+            <p className="px-4 text-xs text-muted-foreground t:px-0">
+              {ui('markets.markerError')}
+            </p>
           )}
         </section>
       </div>
