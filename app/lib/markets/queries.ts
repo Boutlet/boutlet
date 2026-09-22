@@ -114,7 +114,7 @@ export function getMarketDetailQuery(
   return {
     ...getMarketVenue(params, language),
     ...getMarketRange(params),
-    tab: tab === 'all' || tab === 'news' ? tab : 'posts',
+    tab: tab === 'posts' || tab === 'news' ? tab : 'all',
     postsCursor: cursor(params, 'postsCursor'),
     newsCursor: cursor(params, 'newsCursor'),
   };

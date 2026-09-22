@@ -81,8 +81,10 @@ describe('market URL query boundary', () => {
     );
     assert.deepEqual(getMarketDetailQuery(marketStoriesSearch(query)), query);
     assert.equal(query.tab, 'all');
+    assert.equal(getMarketDetailQuery(new URLSearchParams()).tab, 'all');
+    assert.equal(getMarketDetailQuery(new URLSearchParams('tab=posts')).tab, 'posts');
     assert.equal(getMarketDetailQuery(new URLSearchParams('tab=news')).tab, 'news');
-    assert.equal(getMarketDetailQuery(new URLSearchParams('tab=untrusted')).tab, 'posts');
+    assert.equal(getMarketDetailQuery(new URLSearchParams('tab=untrusted')).tab, 'all');
   });
 
   it('uses 30-minute candles by default and only accepts exposed intervals', () => {
