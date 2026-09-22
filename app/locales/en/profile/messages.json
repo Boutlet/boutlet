@@ -109,6 +109,6 @@
   "pleaseCheckTheAddress_9a7a9": "Please check the address.",
   "unblockUser": "Unblock @{{handle}}?",
   "confirmHandleInstruction": "Enter {{handle}} without the @. Match the capitalization and spacing exactly.",
-  "profileDescription": "Explore {{name}}’s profile and stories.",
+  "profileDescription": "Explore posts and ideas from {{profile}} on Boutlet. Visit their profile and discover what they’re sharing.",
   "imageProcessingFailed": "We couldn’t process this image. Please try another one."
 }

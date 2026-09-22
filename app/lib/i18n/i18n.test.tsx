@@ -56,11 +56,19 @@ it('keeps parallel locale instances isolated and interpolates content only once'
   const ko = createUiTranslator('ko-KR');
   const name = 'Jin {{count}}';
   const values = await Promise.all([
-    Promise.resolve().then(() => en('profile.profileDescription', { name })),
-    Promise.resolve().then(() => ko('profile.profileDescription', { name })),
+    Promise.resolve().then(() =>
+      en('profile.profileDescription', { profile: `${name} (@jin)` }),
+    ),
+    Promise.resolve().then(() => ko('profile.profileDescription', { profile: name })),
   ]);
-  assert.equal(values[0], 'Explore Jin {{count}}’s profile and stories.');
-  assert.equal(values[1], 'Jin {{count}}님의 프로필과 이야기를 만나보세요.');
+  assert.equal(
+    values[0],
+    'Explore posts and ideas from Jin {{count}} (@jin) on Boutlet. Visit their profile and discover what they’re sharing.',
+  );
+  assert.equal(
+    values[1],
+    '바울렛에서 Jin {{count}}님의 프로필과 공개 게시물을 살펴보고, 다양한 생각과 이야기를 만나보세요.',
+  );
   assert.equal(uiText('shared.close', {}, 'en'), 'Close');
   assert.equal(uiText('shared.close', {}, 'ko'), '닫기');
 });

@@ -7,7 +7,7 @@ import { UserProfileHeader } from '~/components/domain/user/user-profile-header'
 import { UserProfileMoreMenu } from '~/components/domain/user/user-profile-more-menu';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiTranslation } from '~/lib/i18n';
+import { uiLanguage, useUiTranslation } from '~/lib/i18n';
 
 import type { Route } from './+types/user-profile-layout';
 
@@ -21,14 +21,19 @@ export default function UserProfileLayout({ loaderData }: Route.ComponentProps) 
   const root = useRootLoaderData();
   const [editOpen, setEditOpen] = useState(false);
   const own = root?.user?.id === author.id;
+  const seoProfile =
+    uiLanguage(root.lang) === 'en'
+      ? `${author.displayName} (@${author.handle})`
+      : author.displayName;
   return (
     <div className="mx-auto w-full space-y-6">
       <PageSeo
         title={`${author.displayName} (@${author.handle}) | Boutlet`}
         description={
-          author.bio || ui('profile.profileDescription', { name: author.displayName })
+          author.bio || ui('profile.profileDescription', { profile: seoProfile })
         }
         locale={root.lang}
+        canonicalUrl={`https://www.boutlet.io/${encodeURIComponent(author.handle)}`}
       />
       <div className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
         <div className="mx-auto w-full max-w-3xl">

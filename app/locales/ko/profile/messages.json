@@ -109,6 +109,6 @@
   "pleaseCheckTheAddress_9a7a9": "주소를 확인해주세요.",
   "unblockUser": "@{{handle}}님의 차단을 해제할까요?",
   "confirmHandleInstruction": "@를 제외하고 {{handle}}을 입력해주세요. 대소문자와 공백까지 정확히 입력해야 해요.",
-  "profileDescription": "{{name}}님의 프로필과 이야기를 만나보세요.",
+  "profileDescription": "바울렛에서 {{profile}}님의 프로필과 공개 게시물을 살펴보고, 다양한 생각과 이야기를 만나보세요.",
   "imageProcessingFailed": "이미지를 처리하지 못했어요. 다른 이미지로 다시 시도해 주세요."
 }
