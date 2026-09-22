@@ -12,7 +12,7 @@ import {
 import { marketDetailLoader } from '~/.server/controllers/markets/markets.controller';
 import type { MarketChartMode } from '~/components/domain/market/chart/market-candle-chart';
 import { PostFeedLayoutToggle } from '~/components/domain/post/post-feed-layout-toggle';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Tabs,
@@ -42,6 +42,8 @@ import { MarketLiveChart } from './components/market-live-chart';
 import { MarketNews } from './components/market-news';
 import { MarketPostFeed } from './components/market-post-feed';
 import { MarketTickerPanel } from './components/market-ticker-panel';
+
+export const handle = pageSeoRouteHandle;
 
 export const loader = marketDetailLoader;
 

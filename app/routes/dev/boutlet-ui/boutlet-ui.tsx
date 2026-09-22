@@ -1,6 +1,6 @@
 import { type LoaderFunctionArgs, redirect, useLocation, useParams } from 'react-router';
 
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import Logo from '~/components/svg/logo-icon.svg?react';
 
 import {
@@ -12,6 +12,8 @@ import {
 import { ComponentNavigation } from './components/component-navigation';
 import { ComponentPreview } from './components/component-preview';
 import { ThemeToggle } from './components/theme-toggle';
+
+export const handle = pageSeoRouteHandle;
 
 export function loader({ params }: LoaderFunctionArgs) {
   if (!import.meta.env.DEV) {

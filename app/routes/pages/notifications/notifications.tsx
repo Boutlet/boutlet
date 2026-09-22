@@ -3,7 +3,7 @@ import { type HeadersFunction, useRevalidator } from 'react-router';
 
 import { notificationsLoader } from '~/.server/controllers/notifications/notifications.controller';
 import { NotificationIcon } from '~/components/icons';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { scrollToInstantNoRaf } from '~/lib/scroll';
@@ -13,6 +13,7 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import type { Route } from './+types/notifications';
 import { NotificationList, NotificationSkeleton } from './components/notification-list';
 
+export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => notificationsLoader(args);
 export const headers: HeadersFunction = () => ({
   'Cache-Control': 'private, no-store',

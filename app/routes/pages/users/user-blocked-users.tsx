@@ -9,7 +9,7 @@ import {
 
 import { userBlockedUsersLoader } from '~/.server/controllers/users/user-profile.controller';
 import { BlockedUsersList } from '~/components/domain/user/blocked-users-list';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
@@ -18,6 +18,7 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import type { Route } from './+types/user-blocked-users';
 
+export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => userBlockedUsersLoader(args);
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
 

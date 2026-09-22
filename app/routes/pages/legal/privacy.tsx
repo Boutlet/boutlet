@@ -2,10 +2,12 @@ import {
   createLegalPageLoader,
   legalPageHeaders,
 } from '~/.server/controllers/legal/legal.controller';
+import { pageSeoRouteHandle } from '~/components/page-seo';
 
 import type { Route } from './+types/privacy';
 import { LegalDocumentPage } from './components/legal-document-page';
 
+export const handle = pageSeoRouteHandle;
 export const loader = createLegalPageLoader('privacy');
 export const headers = legalPageHeaders;
 

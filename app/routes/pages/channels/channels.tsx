@@ -3,7 +3,7 @@ import { useCallback, useEffect } from 'react';
 import { type HeadersFunction, useRevalidator } from 'react-router';
 
 import { channelsLoader } from '~/.server/controllers/channels/channels.controller';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Popover,
@@ -23,6 +23,7 @@ import { useUiTranslation } from '~/lib/i18n';
 import type { Route } from './+types/channels';
 import { ChannelDirectoryCard } from './components/channel-directory-card';
 
+export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => channelsLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
   'Cache-Control':

@@ -8,7 +8,7 @@ import {
 } from 'react-router';
 
 import { marketsLoader } from '~/.server/controllers/markets/markets.controller';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -28,6 +28,7 @@ import {
 import { MarketSearch } from './components/market-search';
 import { MarketToolbar } from './components/market-toolbar';
 
+export const handle = pageSeoRouteHandle;
 export const loader = marketsLoader;
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
 export default function MarketsPage({ loaderData: data }: Route.ComponentProps) {

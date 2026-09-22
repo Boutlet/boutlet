@@ -11,7 +11,11 @@ import {
 
 import { exploreLoader } from '~/.server/controllers/explore/explore.controller';
 import { PostFeedSkeleton } from '~/components/domain/post/post-feed-list';
-import { PageSeo } from '~/components/page-seo';
+import {
+  PageSeo,
+  type PageSeoRouteHandle,
+  pageSeoRouteHandle,
+} from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ExploreCategory } from '~/lib/explore/explore.types';
@@ -28,7 +32,10 @@ import { ExploreSearchFeed } from './components/explore-search-feed';
 import { ExploreSearchForm } from './components/explore-search-form';
 import { ExploreSidePanel } from './components/explore-side-panel';
 
-export const handle = { sidePanel: 'page' } satisfies SidePanelRouteHandle;
+export const handle = {
+  ...pageSeoRouteHandle,
+  sidePanel: 'page',
+} satisfies SidePanelRouteHandle & PageSeoRouteHandle;
 
 export const loader = (args: Route.LoaderArgs) => exploreLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({

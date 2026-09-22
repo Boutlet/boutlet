@@ -5,12 +5,13 @@ import { userProfileLoader } from '~/.server/controllers/users/user-profile.cont
 import { EditProfileDialog } from '~/components/domain/user/edit-profile-dialog';
 import { UserProfileHeader } from '~/components/domain/user/user-profile-header';
 import { UserProfileMoreMenu } from '~/components/domain/user/user-profile-more-menu';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 
 import type { Route } from './+types/user-profile-layout';
 
+export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => userProfileLoader(args);
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
 

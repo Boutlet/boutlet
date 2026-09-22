@@ -10,7 +10,6 @@ import {
 
 import { homeLoader } from '~/.server/controllers/home/home.controller';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
-import { PageSeo } from '~/components/page-seo';
 import { useUiTranslation } from '~/lib/i18n';
 import { loadCachedList } from '~/lib/lists/cached-list-loader';
 import {
@@ -103,11 +102,6 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       aria-label={ui('shared.homeFeed_ed71c')}
       className="mx-auto w-full space-y-6"
     >
-      <PageSeo
-        title={root.t.meta.title}
-        description={root.t.meta.description}
-        locale={scope.language}
-      />
       <HomeFeedToolbar
         layout={layout}
         onLayoutChange={setLayout}

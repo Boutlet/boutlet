@@ -1,7 +1,9 @@
 import { LeaderboardIcon } from '~/components/icons';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
+
+export const handle = pageSeoRouteHandle;
 
 export default function LeaderboardPage() {
   const ui = useUiTranslation();

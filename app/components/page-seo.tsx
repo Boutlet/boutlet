@@ -3,6 +3,18 @@ import { uiLanguage } from '~/lib/i18n/translate';
 
 const DEFAULT_IMAGE_URL = 'https://cdn.boutlet.io/images/medium/logo-thumbnail.png';
 
+export type PageSeoRouteHandle = { pageSeo: true };
+export const pageSeoRouteHandle = { pageSeo: true } satisfies PageSeoRouteHandle;
+
+export function isPageSeoRouteHandle(handle: unknown): handle is PageSeoRouteHandle {
+  return (
+    typeof handle === 'object' &&
+    handle !== null &&
+    'pageSeo' in handle &&
+    handle.pageSeo === true
+  );
+}
+
 export interface PageSeoProps {
   title: string;
   description: string;

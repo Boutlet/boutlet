@@ -24,7 +24,7 @@ import PostFeedList, {
   PostFeedSkeleton,
 } from '~/components/domain/post/post-feed-list';
 import { GlobeIcon, PostIcon, UsersIcon } from '~/components/icons';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
@@ -42,6 +42,8 @@ import { usePostFeedView } from '~/stores/use-post-feed-view';
 import type { Route } from './+types/channel-detail';
 import { ChannelCategoryIcon } from './components/channel-category-icon';
 import { ChannelFollowButton } from './components/channel-follow-button';
+
+export const handle = pageSeoRouteHandle;
 
 export const loader = (args: Route.LoaderArgs) => channelDetailLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({

@@ -21,7 +21,7 @@ import {
 import { composeLoader } from '~/.server/controllers/compose/compose.controller';
 import type { ChannelPreview } from '~/common/types/data.types';
 import { ComposeIcon } from '~/components/icons';
-import { PageSeo } from '~/components/page-seo';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { DraftBundleResult } from '~/lib/api/posts/types/post.types';
@@ -39,6 +39,7 @@ import type { Route } from './+types/compose';
 const PostEditor = lazy(() => import('~/components/domain/post/editor/post-editor'));
 const subscribe = () => () => {};
 
+export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => composeLoader(args);
 
 export async function clientLoader({ serverLoader, request }: Route.ClientLoaderArgs) {

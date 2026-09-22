@@ -18,7 +18,11 @@ import { PostCommentsSection } from '~/components/domain/post/comments/post-comm
 import { StreamedPostComments } from '~/components/domain/post/comments/streamed-post-comments';
 import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
 import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
-import { PageSeo } from '~/components/page-seo';
+import {
+  PageSeo,
+  type PageSeoRouteHandle,
+  pageSeoRouteHandle,
+} from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -48,7 +52,10 @@ import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
 import { PostSidePanel } from './components/post-side-panel';
 
-export const handle = { sidePanel: 'page' } satisfies SidePanelRouteHandle;
+export const handle = {
+  ...pageSeoRouteHandle,
+  sidePanel: 'page',
+} satisfies SidePanelRouteHandle & PageSeoRouteHandle;
 
 export const loader = (args: Route.LoaderArgs) => postLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
