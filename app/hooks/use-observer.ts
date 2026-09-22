@@ -11,7 +11,7 @@ interface UseObserverReturn {
   isSupported: boolean;
 }
 
-const useObserver = <T = any>(
+export const useObserver = <T = any>(
   items: T[],
   callback: () => void,
   options: UseObserverOptions = {
@@ -55,5 +55,3 @@ const useObserver = <T = any>(
 
   return { observerTarget, isSupported };
 };
-
-export default useObserver;

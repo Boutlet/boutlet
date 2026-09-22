@@ -13,7 +13,7 @@ import {
   SelectScrollUpArrow,
   SelectTrigger,
   SelectValue,
-} from '~/components-v2/ui/primitives/select';
+} from '~/components/ui/primitives/select';
 
 export type StorySelectOption<Value extends string> = {
   label: string;

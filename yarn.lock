@@ -680,7 +680,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/runtime@npm:^7.29.2":
+"@babel/runtime@npm:^7.29.7":
   version: 7.29.7
   resolution: "@babel/runtime@npm:7.29.7"
   checksum: 10c0/ca11572f7146b21e0bde6a9ed4bb6a89eafbee5f0944c7eb54d0d8a2dac962c33638a1d611e14faa71dfbb92b4b5f9236232208568a6b7d5c6f3f39ddb91771e
@@ -759,12 +759,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@base-ui/react@npm:^1.7.0":
-  version: 1.7.0
-  resolution: "@base-ui/react@npm:1.7.0"
+"@base-ui/react@npm:^1.8.0":
+  version: 1.8.0
+  resolution: "@base-ui/react@npm:1.8.0"
   dependencies:
-    "@babel/runtime": "npm:^7.29.2"
-    "@base-ui/utils": "npm:0.3.2"
+    "@babel/runtime": "npm:^7.29.7"
+    "@base-ui/utils": "npm:0.4.0"
     "@floating-ui/react-dom": "npm:^2.1.9"
     "@floating-ui/utils": "npm:^0.2.12"
     use-sync-external-store: "npm:^1.6.0"
@@ -781,15 +781,15 @@ __metadata:
       optional: true
     date-fns:
       optional: true
-  checksum: 10c0/05bc69f68431ff30a5fac98d8e75c77af7c27749d10aeac10ab7f26843a0a8b49ca5cff32654aad1a107cb7f44aeb1705c15138c9c7f7ddc19d6321fbb263e4d
+  checksum: 10c0/bf3faa8891fe6c9695a07b30caa3349f9ffc067f0efd381bb6ed12d68400a2d273ab0f764dd07c5cc6b25f5bc6df6a5688e0164d4e2500ad07efaec8bdd88896
   languageName: node
   linkType: hard
 
-"@base-ui/utils@npm:0.3.2":
-  version: 0.3.2
-  resolution: "@base-ui/utils@npm:0.3.2"
+"@base-ui/utils@npm:0.4.0":
+  version: 0.4.0
+  resolution: "@base-ui/utils@npm:0.4.0"
   dependencies:
-    "@babel/runtime": "npm:^7.29.2"
+    "@babel/runtime": "npm:^7.29.7"
     "@floating-ui/utils": "npm:^0.2.12"
     reselect: "npm:^5.2.0"
     use-sync-external-store: "npm:^1.6.0"
@@ -800,49 +800,15 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/b523339f350679915550605e59754b5db9806a41a3b390d6f6adad29fedc0caf084c8ad1bad6bb62a463360593382defb7d3ea941a94404ed9db0142fdae5800
+  checksum: 10c0/dd32220d13d42ed2cf0d0ae18e02bf9ece5c54d6a26e49c9449514d66d38b1fee51c875f7d9d21484a326b7a8a2c33c95be620e8a5976b7b6f3bfa27572b6baf
   languageName: node
   linkType: hard
 
-"@coinbase/cdp-sdk@npm:^1.55.0":
-  version: 1.55.0
-  resolution: "@coinbase/cdp-sdk@npm:1.55.0"
+"@boutlet/blocknote-code-block@npm:0.47.3":
+  version: 0.47.3
+  resolution: "@boutlet/blocknote-code-block@npm:0.47.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40boutlet%2Fblocknote-code-block%2F0.47.3%2Fa67744e78594e9417105f3675f08f4706785da0e"
   dependencies:
-    "@solana-program/system": "npm:^0.10.0"
-    "@solana-program/token": "npm:^0.9.0"
-    "@solana/kit": "npm:^5.5.1"
-    abitype: "npm:1.0.6"
-    axios: "npm:1.16.0"
-    axios-retry: "npm:^4.5.0"
-    bs58: "npm:^6.0.0"
-    jose: "npm:^6.2.0"
-    md5: "npm:^2.3.0"
-    uncrypto: "npm:^0.1.3"
-    viem: "npm:^2.47.0"
-    zod: "npm:^3.25.76"
-  peerDependencies:
-    "@x402/core": ^2.21.0
-    "@x402/evm": ^2.21.0
-    "@x402/extensions": ^2.21.0
-    "@x402/svm": ^2.21.0
-  peerDependenciesMeta:
-    "@x402/core":
-      optional: true
-    "@x402/evm":
-      optional: true
-    "@x402/extensions":
-      optional: true
-    "@x402/svm":
-      optional: true
-  checksum: 10c0/0fae7f1aa8cf83f2c5b5b2b9c21f0bc97ce7cf2adbb3d9645402b9fd21595a2862d0b74eda3c6ed8d8bc7c56dd4f9c81efcf73e0530bde8839bc4544eb0f59c7
-  languageName: node
-  linkType: hard
-
-"@crispy43/blocknote-code-block@npm:0.47.4":
-  version: 0.47.4
-  resolution: "@crispy43/blocknote-code-block@npm:0.47.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40crispy43%2Fblocknote-code-block%2F0.47.4%2F590c84cba2333c51cdeef92c6ef263eaf204835a"
-  dependencies:
-    "@crispy43/blocknote-core": "npm:0.47.4"
+    "@boutlet/blocknote-core": "npm:0.47.3"
     "@shikijs/core": "npm:^3"
     "@shikijs/engine-javascript": "npm:^3"
     "@shikijs/langs": "npm:^3"
@@ -850,14 +816,14 @@ __metadata:
     "@shikijs/themes": "npm:^3"
     "@shikijs/types": "npm:^3"
   peerDependencies:
-    "@crispy43/blocknote-core": 0.47.4
-  checksum: 10c0/385178747677fa19f17f81a526a6ce7b8cdcdbdc44a991a0b463610248c310d44a65b3306928324b834ef6b39b98eae505fe28cb94446e8cdfe921f2356db734
+    "@boutlet/blocknote-core": 0.47.3
+  checksum: 10c0/12252f78b6187ade7c8650dc9b62691ad1eeda3da6d70a87bdc841e0411c363a2a9a413329e413ab453568d393d29ffbf5d9e02a63a3350f159c58fb5b614b10
   languageName: node
   linkType: hard
 
-"@crispy43/blocknote-core@npm:0.47.4":
-  version: 0.47.4
-  resolution: "@crispy43/blocknote-core@npm:0.47.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40crispy43%2Fblocknote-core%2F0.47.4%2F0f0a29537f6678af2906524ca5f47d223b2f2c21"
+"@boutlet/blocknote-core@npm:0.47.3":
+  version: 0.47.3
+  resolution: "@boutlet/blocknote-core@npm:0.47.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40boutlet%2Fblocknote-core%2F0.47.3%2F63133d04a9dd988cc05b27eaa330569ec7eadca6"
   dependencies:
     "@emoji-mart/data": "npm:^1.2.1"
     "@handlewithcare/prosemirror-inputrules": "npm:^0.1.4"
@@ -898,16 +864,16 @@ __metadata:
     y-prosemirror: "npm:^1.3.7"
     y-protocols: "npm:^1.0.6"
     yjs: "npm:^13.6.27"
-  checksum: 10c0/a8e8cecf96f81151e9497ead9642d7f13f1006d0cd50ad7b82b4773839820624d19ae0f884fe0cfadba832221d591dfe7e9f84eafe2e56c335fa3fe34e131637
+  checksum: 10c0/e078fed3a96787f27dbeecf7656dea118b0573cab7b614dc5e4faed26a04795c0f1d6ced6f44f31ad23399190d3b47e664a8a16cfa708ad9768efd30bba263eb
   languageName: node
   linkType: hard
 
-"@crispy43/blocknote-mantine@npm:0.47.4":
-  version: 0.47.4
-  resolution: "@crispy43/blocknote-mantine@npm:0.47.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40crispy43%2Fblocknote-mantine%2F0.47.4%2F0cab37a2177934e1ef70fc26d9a7dd46c04d79fd"
+"@boutlet/blocknote-mantine@npm:0.47.3":
+  version: 0.47.3
+  resolution: "@boutlet/blocknote-mantine@npm:0.47.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40boutlet%2Fblocknote-mantine%2F0.47.3%2F759ee4c326a2a0f1247d6a64f58b11ffedd4183e"
   dependencies:
-    "@crispy43/blocknote-core": "npm:0.47.4"
-    "@crispy43/blocknote-react": "npm:0.47.4"
+    "@boutlet/blocknote-core": "npm:0.47.3"
+    "@boutlet/blocknote-react": "npm:0.47.3"
     react-icons: "npm:^5.5.0"
   peerDependencies:
     "@mantine/core": ^8.3.11
@@ -915,15 +881,15 @@ __metadata:
     "@mantine/utils": ^6.0.22
     react: ^18.0 || ^19.0 || >= 19.0.0-rc
     react-dom: ^18.0 || ^19.0 || >= 19.0.0-rc
-  checksum: 10c0/41ca05aa2fab0da8cb175ddc9532455a51d87fbd28165bd7ce2a3af35cab365b837c7d7a507aad01b115c6d373a9a5f813c1a7f07d1fc5b0230f04db103285fb
+  checksum: 10c0/a0f9248d0a1f5e9f3a3bad9ba08acab867831b34823ef7f74fdce4e9d16420fb425ed86ec960f2fc614b0db84b6c732e35e363168752f8f07f3dd571f2f345de
   languageName: node
   linkType: hard
 
-"@crispy43/blocknote-react@npm:0.47.4":
-  version: 0.47.4
-  resolution: "@crispy43/blocknote-react@npm:0.47.4::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40crispy43%2Fblocknote-react%2F0.47.4%2F674814ad3c5bc8654cf9030e9071df4d7c3323a9"
+"@boutlet/blocknote-react@npm:0.47.3":
+  version: 0.47.3
+  resolution: "@boutlet/blocknote-react@npm:0.47.3::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40boutlet%2Fblocknote-react%2F0.47.3%2Fc6415ff898a4e1c0a7e925e48084b3e1036ded65"
   dependencies:
-    "@crispy43/blocknote-core": "npm:0.47.4"
+    "@boutlet/blocknote-core": "npm:0.47.3"
     "@emoji-mart/data": "npm:^1.2.1"
     "@floating-ui/react": "npm:^0.27.18"
     "@floating-ui/utils": "npm:^0.2.10"
@@ -940,7 +906,41 @@ __metadata:
   peerDependencies:
     react: ^18.0 || ^19.0 || >= 19.0.0-rc
     react-dom: ^18.0 || ^19.0 || >= 19.0.0-rc
-  checksum: 10c0/5b05d73d238d68985995a7150ab2cb0f8b931aabb51acf635242dc870e6a011f490de43b78217a32481dc486815967b1a017b64efbc0069175d0ac6414cda691
+  checksum: 10c0/072e5e3334abe6cd8808b8f73634a15ff1339b4f5a9e3a83449148bfd97cd1777764d634798869ce6d17c4f23e967d29be45525865e3fa0393c1ab1caaf5b482
+  languageName: node
+  linkType: hard
+
+"@coinbase/cdp-sdk@npm:^1.55.0":
+  version: 1.55.0
+  resolution: "@coinbase/cdp-sdk@npm:1.55.0"
+  dependencies:
+    "@solana-program/system": "npm:^0.10.0"
+    "@solana-program/token": "npm:^0.9.0"
+    "@solana/kit": "npm:^5.5.1"
+    abitype: "npm:1.0.6"
+    axios: "npm:1.16.0"
+    axios-retry: "npm:^4.5.0"
+    bs58: "npm:^6.0.0"
+    jose: "npm:^6.2.0"
+    md5: "npm:^2.3.0"
+    uncrypto: "npm:^0.1.3"
+    viem: "npm:^2.47.0"
+    zod: "npm:^3.25.76"
+  peerDependencies:
+    "@x402/core": ^2.21.0
+    "@x402/evm": ^2.21.0
+    "@x402/extensions": ^2.21.0
+    "@x402/svm": ^2.21.0
+  peerDependenciesMeta:
+    "@x402/core":
+      optional: true
+    "@x402/evm":
+      optional: true
+    "@x402/extensions":
+      optional: true
+    "@x402/svm":
+      optional: true
+  checksum: 10c0/0fae7f1aa8cf83f2c5b5b2b9c21f0bc97ce7cf2adbb3d9645402b9fd21595a2862d0b74eda3c6ed8d8bc7c56dd4f9c81efcf73e0530bde8839bc4544eb0f59c7
   languageName: node
   linkType: hard
 
@@ -3506,10 +3506,29 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@tanstack/react-virtual@npm:^3.14.12":
+  version: 3.14.12
+  resolution: "@tanstack/react-virtual@npm:3.14.12"
+  dependencies:
+    "@tanstack/virtual-core": "npm:3.17.10"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+  checksum: 10c0/6a92572744048e1624829eeab240ff71cbb95cfb85c2da21909aa9ab6af9dbe6af20990053e1266fc1688fe1c871b917bb4943c891923e0d18eb418e0c2e85fd
+  languageName: node
+  linkType: hard
+
 "@tanstack/store@npm:0.7.7, @tanstack/store@npm:^0.7.7":
   version: 0.7.7
   resolution: "@tanstack/store@npm:0.7.7"
   checksum: 10c0/bf90fa957bd97336d7dbc0d7b87379b5fe4baea030efef8a93fe4e49ac1c8bc929247d1a9f84b16a1642e386b67fe53be14df8d5415efdf85f83733ccdf8877a
+  languageName: node
+  linkType: hard
+
+"@tanstack/virtual-core@npm:3.17.10":
+  version: 3.17.10
+  resolution: "@tanstack/virtual-core@npm:3.17.10"
+  checksum: 10c0/773523cf005cffba604dfbf058585fca073d636d19298bdd972df7a23de192a8c116295726b29dfffb554712e4f82efa81394921b7fc50e5d6a2cf734a031e8c
   languageName: node
   linkType: hard
 
@@ -5072,12 +5091,12 @@ __metadata:
   dependencies:
     "@aws-sdk/client-secrets-manager": "npm:^3.1118.0"
     "@aws-sdk/cloudfront-signer": "npm:^3.1116.0"
-    "@base-ui/react": "npm:^1.7.0"
+    "@base-ui/react": "npm:^1.8.0"
+    "@boutlet/blocknote-code-block": "npm:0.47.3"
+    "@boutlet/blocknote-core": "npm:0.47.3"
+    "@boutlet/blocknote-mantine": "npm:0.47.3"
+    "@boutlet/blocknote-react": "npm:0.47.3"
     "@coinbase/cdp-sdk": "npm:^1.55.0"
-    "@crispy43/blocknote-code-block": "npm:0.47.4"
-    "@crispy43/blocknote-core": "npm:0.47.4"
-    "@crispy43/blocknote-mantine": "npm:0.47.4"
-    "@crispy43/blocknote-react": "npm:0.47.4"
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/modifiers": "npm:^9.0.0"
     "@dnd-kit/sortable": "npm:^10.0.0"
@@ -5090,8 +5109,14 @@ __metadata:
     "@react-router/dev": "npm:^8.3.0"
     "@react-router/node": "npm:^8.3.0"
     "@react-router/serve": "npm:^8.3.0"
+    "@shikijs/core": "npm:^3"
+    "@shikijs/engine-javascript": "npm:^3"
+    "@shikijs/langs": "npm:^3"
+    "@shikijs/themes": "npm:^3"
+    "@shikijs/types": "npm:^3"
     "@tailwindcss/vite": "npm:^4.3.3"
     "@tanstack/react-query": "npm:^5.102.5"
+    "@tanstack/react-virtual": "npm:^3.14.12"
     "@tiptap/extensions": "npm:^3.19.0"
     "@types/node": "npm:^25.2.0"
     "@types/react": "npm:^19.2.18"
@@ -5134,7 +5159,7 @@ __metadata:
     lint-staged: "npm:^16.2.7"
     lucide-react: "npm:^1.34.0"
     mongoose: "npm:^8.21.0"
-    motion: "npm:^13.1.1"
+    motion: "npm:^13.2.0"
     motion-plus: "npm:^1.5.1"
     numbro: "npm:^2.5.0"
     prettier: "npm:^3.8.1"
@@ -7134,11 +7159,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"framer-motion@npm:^13.1.1":
-  version: 13.1.1
-  resolution: "framer-motion@npm:13.1.1"
+"framer-motion@npm:^13.2.0":
+  version: 13.2.0
+  resolution: "framer-motion@npm:13.2.0"
   dependencies:
-    motion-dom: "npm:^13.1.1"
+    motion-dom: "npm:^13.2.0"
     motion-utils: "npm:^13.0.0"
     tslib: "npm:^2.4.0"
   peerDependencies:
@@ -7149,7 +7174,7 @@ __metadata:
       optional: true
     react-dom:
       optional: true
-  checksum: 10c0/db1601442047bbd06286ef9fd5c9af06b4530984dc0cd0f77dffa8590a8dbcac92db05e992b62041455b55db6791bdfba8cd7c0aaa920a2325eba2c277fb7baa
+  checksum: 10c0/b381cf2c6f9def6ae169c096f9f873b0dafc8343fbdc78cc3d27e3ede2e8f682b22e1160a1f8cde07f263993aecab2c94239a43702fe4f06eccaeba109fcff13
   languageName: node
   linkType: hard
 
@@ -9754,12 +9779,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"motion-dom@npm:^13.1.1":
-  version: 13.1.1
-  resolution: "motion-dom@npm:13.1.1"
+"motion-dom@npm:^13.2.0":
+  version: 13.2.0
+  resolution: "motion-dom@npm:13.2.0"
   dependencies:
     motion-utils: "npm:^13.0.0"
-  checksum: 10c0/c7697e6937920f9f584c04d59fe8589e7bbca18a85d2cf1ec7cf4ee229fb29054dda41bec6db2dde4fdf43436f17cfc2a3bbab06d2d9f8232dfa7921e0382d20
+  checksum: 10c0/009725cf822940fcd10e20492cfd0be50f11db9b5f1b374dd2fddbe2bc53db80c7f44d02c8bf68e2b9baaa8335aba45bd2a860176b3c23685ca8b59ca69db6b7
   languageName: node
   linkType: hard
 
@@ -9847,11 +9872,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"motion@npm:^13.1.1":
-  version: 13.1.1
-  resolution: "motion@npm:13.1.1"
+"motion@npm:^13.2.0":
+  version: 13.2.0
+  resolution: "motion@npm:13.2.0"
   dependencies:
-    framer-motion: "npm:^13.1.1"
+    framer-motion: "npm:^13.2.0"
     tslib: "npm:^2.4.0"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
@@ -9861,7 +9886,7 @@ __metadata:
       optional: true
     react-dom:
       optional: true
-  checksum: 10c0/e02155269114c3757e1bf73abb2d5dd58cbb47f5f60465690e78ed94152e21b14a94680a6be29299b8d5fc8df34a5d78167e7948e2d2b849b55c26ad58690eb6
+  checksum: 10c0/3943e36a0848f39a3633fb822bc2230966cf8e215fd243d0cd39a62b1799c89ca75fdc07f964b9633b962a3ace845525f4c4b2f63860a7268e9d13cc1667ad4a
   languageName: node
   linkType: hard
 

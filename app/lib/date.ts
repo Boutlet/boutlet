@@ -1,68 +1,30 @@
-import 'dayjs/locale/ko';
 import 'dayjs/locale/ja';
+import 'dayjs/locale/ko';
 
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
+
+import { uiLanguage } from '~/lib/i18n/translate';
+import enDate from '~/locales/en/shared/date.json';
+import jaDate from '~/locales/ja/shared/date.json';
+import koDate from '~/locales/ko/shared/date.json';
 dayjs.extend(relativeTime);
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-dayjs.locale('ko', {
-  relativeTime: {
-    future: '%s 후',
-    past: '%s 전',
-    s: '%d초', // ← 기본은 "몇 초"인데 숫자 표현으로 변경
-    m: '1분',
-    mm: '%d분',
-    h: '1시간',
-    hh: '%d시간',
-    d: '1일',
-    dd: '%d일',
-    M: '1개월',
-    MM: '%d개월',
-    y: '1년',
-    yy: '%d년',
-  },
-});
+// Register both dictionaries without changing dayjs' global locale.
+dayjs.locale('ko', { relativeTime: koDate.relativeTime }, true);
+dayjs.locale('ja', { relativeTime: jaDate.relativeTime }, true);
+dayjs.locale('en', { relativeTime: enDate.relativeTime }, true);
 
-dayjs.locale('en', {
-  relativeTime: {
-    future: 'in %s',
-    past: '%s ago',
-    s: '%d sec', // ← "a few seconds" → "%d seconds"
-    m: '1 min',
-    mm: '%d min',
-    h: '1 hour',
-    hh: '%d hours',
-    d: '1 day',
-    dd: '%d days',
-    M: '1 month',
-    MM: '%d months',
-    y: '1 year',
-    yy: '%d years',
-  },
-});
-
-dayjs.locale('ja', {
-  relativeTime: {
-    future: '%s後',
-    past: '%s前',
-    s: '%d秒', // ← "数秒" → "%d秒"
-    m: '1分',
-    mm: '%d分',
-    h: '1時間',
-    hh: '%d時間',
-    d: '1日',
-    dd: '%d日',
-    M: '1ヶ月',
-    MM: '%dヶ月',
-    y: '1年',
-    yy: '%d年',
-  },
-});
+const dateCopy = {
+  en: enDate,
+  ja: jaDate,
+  ko: koDate,
+} as const;
 
 type TimeAgoOptions = {
   /** 최소 단위 (기본: 'minute') */
@@ -87,57 +49,46 @@ export const getTimeAgo = (
   locale: string = 'en',
   options: TimeAgoOptions = {},
 ) => {
-  const originalLocale = dayjs.locale();
+  const language = uiLanguage(locale);
   const { minUnit = 'minute', subMinuteLabel, forceFutureLabel = false } = options;
 
-  const defaultsByLocale = {
-    ko: { past: '방금 전', future: '잠시 후' },
-    en: { past: 'just now', future: 'soon' },
-    ja: { past: 'たった今', future: 'まもなく' },
-  } as const;
+  const fallback = dateCopy[language];
+  const now = dayjs().locale(language);
+  const target = dayjs(date).locale(language);
+  const diffMs = target.diff(now); // >0: 미래, <0: 과거
+  const absMs = Math.abs(diffMs);
+  const future = diffMs > 0;
 
-  try {
-    dayjs.locale(locale);
-    const now = dayjs();
-    const target = dayjs(date);
-    const diffMs = target.diff(now); // >0: 미래, <0: 과거
-    const absMs = Math.abs(diffMs);
-    const future = diffMs > 0;
+  const labelPast = subMinuteLabel?.past ?? fallback.past;
+  const labelFuture = subMinuteLabel?.future ?? fallback.future;
 
-    const fallback = (defaultsByLocale as any)[locale] ?? defaultsByLocale.en;
-    const labelPast = subMinuteLabel?.past ?? fallback.past;
-    const labelFuture = subMinuteLabel?.future ?? fallback.future;
-
-    // ✅ 카운트다운 플래그: 과거면 무조건 future 라벨만
-    if (!future && forceFutureLabel) {
-      return labelFuture;
-    }
-
-    if (minUnit === 'minute') {
-      // 1분 미만은 초를 무시하고 라벨로 처리
-      if (absMs < 60_000) {
-        return future ? labelFuture : labelPast;
-      }
-      // 분 단위 반올림 표기
-      const minutes = Math.round(absMs / 60_000);
-      const roundedTarget = future
-        ? now.add(minutes, 'minute')
-        : now.subtract(minutes, 'minute');
-      return future ? now.to(roundedTarget) : roundedTarget.from(now);
-    }
-
-    // minUnit === 'second' : 초 단위까지 표기
-    const seconds = Math.round(absMs / 1000);
-    if (seconds === 0) {
-      return future ? labelFuture : forceFutureLabel ? labelFuture : labelPast;
-    }
-    const roundedSecTarget = future
-      ? now.add(seconds, 'second')
-      : now.subtract(seconds, 'second');
-    return future ? now.to(roundedSecTarget) : roundedSecTarget.from(now);
-  } finally {
-    dayjs.locale(originalLocale);
+  // ✅ 카운트다운 플래그: 과거면 무조건 future 라벨만
+  if (!future && forceFutureLabel) {
+    return labelFuture;
   }
+
+  if (minUnit === 'minute') {
+    // 1분 미만은 초를 무시하고 라벨로 처리
+    if (absMs < 60_000) {
+      return future ? labelFuture : labelPast;
+    }
+    // 분 단위 반올림 표기
+    const minutes = Math.round(absMs / 60_000);
+    const roundedTarget = future
+      ? now.add(minutes, 'minute')
+      : now.subtract(minutes, 'minute');
+    return future ? now.to(roundedTarget) : roundedTarget.from(now);
+  }
+
+  // minUnit === 'second' : 초 단위까지 표기
+  const seconds = Math.round(absMs / 1000);
+  if (seconds === 0) {
+    return future ? labelFuture : forceFutureLabel ? labelFuture : labelPast;
+  }
+  const roundedSecTarget = future
+    ? now.add(seconds, 'second')
+    : now.subtract(seconds, 'second');
+  return future ? now.to(roundedSecTarget) : roundedSecTarget.from(now);
 };
 
 // * UTC 현재 시간

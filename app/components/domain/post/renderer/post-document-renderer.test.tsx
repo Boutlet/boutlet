@@ -1,0 +1,124 @@
+/// <reference types="node" />
+
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+
+import { PostDocumentRenderer } from './post-document-renderer';
+
+const text = (value: string) => [{ type: 'text' as const, text: value }];
+
+describe('post document server rendering', () => {
+  const document: PostDocumentV1 = {
+    version: 1,
+    blocks: Array.from({ length: 7 }, (_, index) => ({
+      id: `paragraph-${index}`,
+      type: 'paragraph',
+      content: text(`본문_${index}`),
+    })),
+  };
+
+  it('renders the full document with no hidden measurement tree when clamp is disabled', () => {
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer document={document} clamp={false} className="article-root" />,
+    );
+    assert.equal((markup.match(/data-post-block-id=/g) ?? []).length, 7);
+    assert.equal((markup.match(/article-root/g) ?? []).length, 1);
+    assert.match(markup, /본문_6/);
+    assert.doesNotMatch(markup, /post-measurements|aria-busy|max-height|펼치기/);
+  });
+
+  it('bounds the initial preview and only emits the possible prefix for measurement', () => {
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer document={document} clamp={{ lines: 2 }} />,
+    );
+    assert.equal((markup.match(/data-post-block-id=/g) ?? []).length, 2);
+    assert.match(markup, /max-height:48px;overflow:hidden/);
+    assert.match(markup, /aria-busy="true"/);
+    assert.match(markup, /aria-hidden="true" inert="" data-slot="post-measurements"/);
+    assert.match(markup, /본문_0/);
+    assert.match(markup, /본문_1/);
+    assert.doesNotMatch(markup, /본문_[2-6]/);
+  });
+
+  it('restores an expanded virtual row without emitting a collapsed preview or measurement tree', () => {
+    let expansionChanges = 0;
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer
+        document={document}
+        clamp={{
+          lines: 2,
+          expanded: true,
+          onExpandedChange: () => {
+            expansionChanges += 1;
+          },
+        }}
+      />,
+    );
+    assert.equal((markup.match(/data-post-block-id=/g) ?? []).length, 7);
+    assert.match(markup, /data-expanded="true"/);
+    assert.match(markup, /본문_6/);
+    assert.doesNotMatch(markup, /post-measurements|aria-busy|max-height|펼치기/);
+    assert.equal(expansionChanges, 0);
+  });
+
+  it('keeps a controlled collapsed row within its initial line budget', () => {
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer document={document} clamp={{ lines: 2, expanded: false }} />,
+    );
+    assert.equal((markup.match(/data-post-block-id=/g) ?? []).length, 2);
+    assert.match(markup, /max-height:48px;overflow:hidden/);
+    assert.doesNotMatch(markup, /data-expanded|본문_[2-6]/);
+  });
+
+  it('normalizes fractional and invalid initial budgets consistently with the clamp planner', () => {
+    const fractional = renderToStaticMarkup(
+      <PostDocumentRenderer document={document} clamp={{ lines: 2.8 }} />,
+    );
+    const invalid = renderToStaticMarkup(
+      <PostDocumentRenderer document={document} clamp={{ lines: NaN }} />,
+    );
+    assert.match(fractional, /max-height:48px/);
+    assert.equal((fractional.match(/data-post-block-id=/g) ?? []).length, 2);
+    assert.match(invalid, /max-height:120px/);
+    assert.equal((invalid.match(/data-post-block-id=/g) ?? []).length, 5);
+    assert.doesNotMatch(invalid, /NaN/);
+  });
+
+  it('keeps an atomic media block out of the hidden measurement subtree', () => {
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer
+        document={{
+          version: 1,
+          blocks: [
+            { id: 'video', type: 'video', fileId: 'missing' },
+            { id: 'paragraph', type: 'paragraph', content: text('비디오 다음 본문') },
+          ],
+        }}
+        clamp={{ lines: 4 }}
+      />,
+    );
+    assert.equal((markup.match(/동영상을 불러올 수 없습니다/g) ?? []).length, 1);
+    assert.equal((markup.match(/비디오 다음 본문/g) ?? []).length, 2);
+  });
+
+  it('renders missing-media fallback text in Korean without root-loader data', () => {
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer
+        document={{
+          version: 1,
+          blocks: [
+            { id: 'image', type: 'image', fileId: 'missing-image' },
+            { id: 'video', type: 'video', fileId: 'missing-video' },
+          ],
+        }}
+      />,
+    );
+    assert.match(markup, /이미지를 불러올 수 없습니다/);
+    assert.match(markup, /동영상을 불러올 수 없습니다/);
+    assert.doesNotMatch(markup, /<img\b|<video\b/);
+  });
+});

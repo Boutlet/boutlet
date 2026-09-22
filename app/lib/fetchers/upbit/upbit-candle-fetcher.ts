@@ -11,6 +11,7 @@ import { checkUpbitError, UPBIT_API_URL } from './upbit-utils';
 // * 캔들 조회
 // https://docs.upbit.com/kr/reference/list-candles-seconds
 interface FetchUpbitCandlesArgs {
+  signal?: AbortSignal;
   timeframe: UpbitCandleTimeframe;
   unit?: UpbitCandleMinUnit;
   market: string;
@@ -19,6 +20,7 @@ interface FetchUpbitCandlesArgs {
 }
 
 export const fetchUpbitCandles = async ({
+  signal,
   timeframe,
   unit,
   market,
@@ -34,7 +36,10 @@ export const fetchUpbitCandles = async ({
     to,
     count,
   });
-  const data = await fetchJson(`${UPBIT_API_URL}${path}?${query}`, { method: 'GET' });
+  const data = await fetchJson(`${UPBIT_API_URL}${path}?${query}`, {
+    method: 'GET',
+    signal,
+  });
   checkUpbitError(data);
 
   const result: ItemsData<UpbitCandle> = {

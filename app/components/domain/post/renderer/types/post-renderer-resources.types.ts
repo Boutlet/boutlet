@@ -1,0 +1,51 @@
+export interface RenderFileVariant {
+  key?: string | null;
+  url?: string | null;
+  mimeType?: string | null;
+  bytes?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface RenderFileCache {
+  version?: number;
+  original?: {
+    key?: string | null;
+    url?: string | null;
+    mimeType?: string | null;
+    bytes?: number | null;
+    width?: number | null;
+    height?: number | null;
+    blurhash?: string | null;
+    dominantColorHex?: string | null;
+  } | null;
+  imageVariants?: {
+    small?: RenderFileVariant | null;
+    medium?: RenderFileVariant | null;
+    large?: RenderFileVariant | null;
+    xlarge?: RenderFileVariant | null;
+  } | null;
+  preview?: RenderFileVariant | null;
+  thumbnail?: {
+    sm?: RenderFileVariant | null;
+    md?: RenderFileVariant | null;
+    lg?: RenderFileVariant | null;
+  } | null;
+  videoVariants?: Record<string, RenderFileVariant | null> | null;
+  /** Current API spelling; thumbnail remains supported for existing documents. */
+  thumbnails?: RenderFileCache['thumbnail'];
+}
+
+export interface RenderFile {
+  id: string;
+  mimeType: string | null;
+  publicUrl: string | null;
+  renderCache: RenderFileCache | null;
+  width?: number | null;
+  height?: number | null;
+  blurhash?: string | null;
+  dominantColorHex?: string | null;
+}
+
+export type RenderFilesById = Record<string, RenderFile>;
+export type RenderCodeHtmlsById = Record<string, string>;

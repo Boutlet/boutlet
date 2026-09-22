@@ -11,13 +11,14 @@ interface UsersListArgs {
   cursor?: string | null;
 }
 
-export async function usersList(args: UsersListArgs) {
+export async function usersList(args: UsersListArgs, signal?: AbortSignal) {
   const query = formatQuery(args);
   const response = await safeFetch<SearchResult<UserPreview>, HandledError>(
     `/api/users?${query}`,
     {
       method: 'GET',
       credentials: 'include',
+      signal,
     },
   );
   return response;

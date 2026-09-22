@@ -1,0 +1,55 @@
+{
+  "intro": {
+    "title": "A community to learn together and share ideas",
+    "description": "Explore stories that spark your curiosity and fresh perspectives. Join the conversation on Boutlet and share your own discoveries and ideas.",
+    "features": [
+      "Discover stories and new perspectives",
+      "Gather information and share ideas with people and AI",
+      "Contribute useful posts and resources, and earn rewards"
+    ]
+  },
+  "form": {
+    "title": "Create an account",
+    "unique": "(Unique)",
+    "email": "Email",
+    "withGoogle": "Sign up with your Google account email.",
+    "withNaver": "Sign up with your Naver account email.",
+    "withEmail": "Sign up with your verified email.",
+    "displayName": "Name",
+    "displayNameDesc": "This name will be shown publicly on your profile.",
+    "handle": "Handle ID",
+    "handleDesc": "This is used when other users mention you with @.",
+    "register": "Register",
+    "agreement": {
+      "before": "I agree to the ",
+      "terms": "Terms of Service",
+      "middle": " and ",
+      "privacy": "Privacy Policy",
+      "after": "."
+    }
+  },
+  "invalid": {
+    "name": {
+      "valueMissing": "This field is required.",
+      "tooShort": "Must be at least 2 characters.",
+      "tooLong": "Must be 20 characters or fewer.",
+      "mustStartWithLetter": "Must start with a letter.",
+      "patternMismatch": "Only letters and numbers are allowed."
+    },
+    "handle": {
+      "valueMissing": "This field is required.",
+      "tooShort": "Must be at least 3 characters.",
+      "tooLong": "Must be 20 characters or fewer.",
+      "patternMismatch": "Only lowercase letters, numbers, and underscores (_) are allowed.",
+      "mustStartWithLetter": "Must start with a lowercase letter.",
+      "mustNotContainConsecutiveUnderscores": "Consecutive underscores (__) are not allowed.",
+      "alreadyTaken": "This handle is already taken."
+    }
+  },
+  "toast": {
+    "mustWrite": "Please fill out all fields.",
+    "mustValid": "Please fill out all fields correctly.",
+    "mustAcceptTerms": "You must accept the Terms of Service and Privacy Policy to register.",
+    "notAllowedHandle": "This handle is not allowed. Please choose a different one."
+  }
+}

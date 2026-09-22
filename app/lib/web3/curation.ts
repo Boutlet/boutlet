@@ -9,6 +9,7 @@ import {
 import { giwaSepolia } from 'wagmi/chains';
 
 import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
+import { uiText } from '~/lib/i18n';
 
 export const CURATION_VAULT_ABI = parseAbi([
   'function paused() view returns (bool)',
@@ -183,7 +184,7 @@ export function assertCurationPoolCreator(
     state.pool.creatorAddress !== zeroAddress &&
     state.pool.creatorAddress.toLowerCase() !== expectedCreator.toLowerCase()
   ) {
-    throw new Error('큐레이션 풀의 온체인 creator 정보가 일치하지 않습니다.');
+    throw new Error(uiText('wallet.theCurationPoolSOnChainCreatorDoesnTMatch_a85fe'));
   }
 }
 
@@ -195,7 +196,7 @@ export async function readCurationOnchainState(
   const context = getCurationContractContext(details);
   const block = await rpcClient.getBlock({ blockTag: 'latest' });
   if (block.number == null) {
-    throw new Error('최신 온체인 블록을 확인할 수 없습니다.');
+    throw new Error(uiText('wallet.weCouldnTCheckTheLatestOnChainBlock_efaaa'));
   }
 
   const poolStatePromise = rpcClient.multicall({

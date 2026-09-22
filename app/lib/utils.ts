@@ -1,16 +1,10 @@
 import Big from 'big.js';
 import { Buffer } from 'buffer';
-import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 import { formatUnits } from 'viem';
 
 import { MENTION_MARKUP_RE } from '~/common/regex';
 import type { SafePost } from '~/common/types/data.types';
 import type { ToJson, ToSafeJson } from '~/common/types/serialize.types';
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
 
 // * localize 템플릿 문자열 치환
 export const interpolate = (
@@ -371,20 +365,22 @@ export const createPostTitleSlug = (title: string) => {
 };
 
 // * 포스트 경로 생성 (lang: en|ko|ja 다국어 경로)
-export const getPostPath = (
-  post: Pick<SafePost, 'id'> & { author: { handle: string } },
-  lang?: 'en' | 'ko' | 'ja' | null,
-) => {
-  const base = `/@${post.author.handle}/posts/${post.id}`;
-  return lang ? `${base}/${lang}` : base;
+export const getPostPath = (post: Pick<SafePost, 'id'>, lang?: string | null) => {
+  const base = `/posts/${encodeURIComponent(post.id)}`;
+  return lang ? `${base}/${encodeURIComponent(lang)}` : base;
 };
 
 // * 포스트 수정 경로
-export const getPostEditPath = (
-  post: Pick<SafePost, 'id'> & { author: { handle: string } },
-) => {
+export const getPostEditPath = (post: Pick<SafePost, 'id'>) => {
   return `${getPostPath(post)}/edit`;
 };
+
+// * 언어 정규화
+export function normalizeLocale(lang: string): 'en' | 'ja' | 'ko' | null {
+  const base = lang.split('-')[0]?.toLowerCase();
+  if (base === 'en' || base === 'ja' || base === 'ko') return base;
+  return null;
+}
 
 // * 메타 텍스트 정규화
 export const normalizeMetaText = (text: string) => {

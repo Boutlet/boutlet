@@ -12,6 +12,7 @@ import { isPaywallContentAccessible } from './paywall-free-unlock';
 type PostWithPaywalls = {
   id: string;
   authorId?: string | null;
+  thumbnailFileId?: string | null;
   document?: {
     structure?: unknown | null;
   } | null;
@@ -328,6 +329,8 @@ export function buildLockedPaywallsByPostIdFromPaywalls(
 
 export function collectAllFileIdsFromPost(post: PostWithPaywalls): string[] {
   const ids = new Set<string>();
+  // Article covers can be independent of the document's image blocks.
+  if (post.thumbnailFileId) ids.add(post.thumbnailFileId);
 
   for (const fileId of collectFileIdsFromStructure(
     (post.document?.structure as PostDocumentV1 | null) ?? null,

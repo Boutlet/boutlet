@@ -1,0 +1,117 @@
+import { XIcon } from 'lucide-react';
+import { cn } from 'tailwind-variants';
+
+import { Network } from '~/common/network';
+import AssetIcon from '~/components/icons/asset-icon';
+import NetworkIcon from '~/components/icons/network-icon';
+import { Button } from '~/components/ui/primitives/button';
+// import { Currency } from '~/common/config';
+// import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
+// import { useCurrency } from '~/hooks/use-currency';
+import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
+import { useUiTranslation } from '~/lib/i18n';
+import { toComma } from '~/lib/utils';
+
+// * 결제 옵션 카드
+interface Props {
+  lockedPaywall: LockedPaywall;
+  onCancel: () => void;
+  onPay?: (optionId: string) => void;
+  existThumbnail?: boolean;
+  className?: string;
+}
+
+export default function PaywallOptions({
+  lockedPaywall,
+  onCancel,
+  onPay,
+  existThumbnail,
+  className,
+}: Props) {
+  const ui = useUiTranslation();
+  // const [currency] = useCurrency();
+
+  const totalOptions = lockedPaywall.options.length;
+
+  return (
+    <div
+      className={cn(
+        'bg-input/80 relative flex h-60 flex-col gap-4 p-4 @lg:px-5 @xl:px-6 @xl:py-6',
+        { 'h-72 gap-8': existThumbnail },
+        className,
+      )}
+    >
+      <div className="">
+        <h2 className="text-[15px]">{ui('wallet.legacySelectPaymentOption')}</h2>
+        <div className="absolute top-3 right-3 z-1 flex items-center gap-4">
+          <Button
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              onCancel();
+            }}
+          >
+            <XIcon />
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex-1 space-y-3">
+        {lockedPaywall.options.map((option) => (
+          <Button
+            key={option.id}
+            className={cn('w-full justify-between px-3 @sm:px-3.5 @lg:px-4.5 @xl:px-5', {
+              'h-11': totalOptions === 1,
+              'h-10': !existThumbnail && totalOptions === 2,
+              'h-9': !existThumbnail && totalOptions > 2,
+            })}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              onPay?.(option.id);
+            }}
+            // disabled={status !== 'idle' || isFetching}
+          >
+            <div className="flex shrink-0 items-baseline gap-1.25">
+              <AssetIcon
+                symbol={option.tokenSymbol}
+                className="relative top-px size-3 rounded-full"
+              />
+              <span>
+                <span className="text-[14px]">{toComma(option.priceDisplay)}</span>
+                <span className="ml-0.5 text-[13.5px]">{option.tokenSymbol}</span>
+                {/* {currency !== Currency.USD && (
+                  <span className="ml-1.25 text-[12px] text-muted-foreground/85">
+                    (
+                    <FiatDecimalsValue
+                      value={Number(option.priceDisplay)}
+                      quote={option.tokenSymbol}
+                      className="px-px text-sm text-muted-foreground/85"
+                      symbolClassName="text-[11px]"
+                      valueClassName="text-[12.5px]"
+                      decimalsClassName="text-[11.5px]"
+                      maxDecimals={currency === Currency.JPY ? 2 : 1}
+                    />
+                    )
+                  </span>
+                )} */}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 text-foreground/80">
+              <NetworkIcon network={option.network} className="size-3.5" />
+              <span>{ui('wallet.network_' + option.network)}</span>
+              {option.network === Network.GIWA_SEPOLIA && (
+                <span>{ui('wallet.network_testnet')}</span>
+              )}
+            </div>
+          </Button>
+        ))}
+      </div>
+
+      <div className="text-xs text-muted-foreground/80">
+        {ui('wallet.legacyX402MethodDisclaimer')}
+      </div>
+    </div>
+  );
+}

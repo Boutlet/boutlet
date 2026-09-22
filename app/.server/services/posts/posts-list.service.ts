@@ -4,6 +4,7 @@ import {
   ChannelVisibility,
   PostStatus,
   PostType,
+  type Prisma,
 } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
@@ -21,6 +22,7 @@ import {
   buildAccessiblePostPaywallWhereInput,
   buildLockedPostPaywallWhereInput,
 } from './utils/build-accessible-post-paywall-filter';
+import { buildBlockedAuthorFilter } from './utils/build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from './utils/build-channel-post-access-filter';
 import {
   buildMergedCodeHtmlsByDocuments,
@@ -34,6 +36,7 @@ import {
   collectLockedThumbnailFileIdsFromPaywalls,
   filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
+import { buildPostReactionSummaries } from './utils/build-post-reaction-summaries';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPosts } from './utils/collect-link-preview-ids';
 import { maskPremiumPostDocumentIfLocked } from './utils/paywall-free-unlock';
@@ -45,6 +48,11 @@ import {
   postCurationPoolSummarySelect,
   publicPostScalarSelect,
 } from './utils/post-response-select';
+import { selectEngagementPostIds } from './utils/select-engagement-posts';
+import {
+  getEngagementWindowDays,
+  selectWindowedPostIds,
+} from './utils/select-windowed-posts';
 
 export const postPreviewSelect = {
   id: true,
@@ -77,18 +85,29 @@ interface SearchPostsListArgs {
   bannedChannelSlugs?: string[];
   onlyArticleChannelSlugs?: string[];
   authorId?: string;
+  excludeBlockedUsers?: boolean; // 기본 true, 사용자 페이지에서는 false
   relatedAssets?: string[];
   onlyBookmarked?: boolean;
   onlyPinned?: boolean;
   pinScope?: 'user' | 'channel';
   keyword?: string;
   theme?: 'light' | 'dark';
-  /** @web-only root trending feed — not in boutlet-server */
-  orderBy?: 'desc' | 'asc' | 'latest-bookmark' | 'reaction-comment-desc';
-  /** @web-only root trending feed — not in boutlet-server */
+  /** Only engagement-desc is web-only; other sorts match the posts API. */
+  orderBy?:
+    | 'desc'
+    | 'asc'
+    | 'latest-bookmark'
+    | 'reaction-comment-desc'
+    | 'weekly-engagement-desc'
+    | 'three-day-engagement-desc'
+    | 'engagement-desc';
+  /** @web-only curated/trending feeds — not in boutlet-server */
   recentDays?: number;
   limit?: number;
   cursor?: string | null;
+  signal?: AbortSignal;
+  /** Server-only discovery constraints, reapplied before hydrating post resources. */
+  additionalWhere?: Prisma.PostWhereInput;
 }
 
 export const searchPostsList = async ({
@@ -99,6 +118,7 @@ export const searchPostsList = async ({
   bannedChannelSlugs,
   onlyArticleChannelSlugs,
   authorId,
+  excludeBlockedUsers = true,
   relatedAssets,
   onlyBookmarked,
   onlyPinned,
@@ -109,6 +129,8 @@ export const searchPostsList = async ({
   recentDays,
   limit,
   cursor,
+  signal,
+  additionalWhere,
 }: SearchPostsListArgs) => {
   let orderByValue: any;
   switch (orderBy) {
@@ -132,6 +154,18 @@ export const searchPostsList = async ({
   }
 
   const keywordTrimmed = keyword?.trim();
+  const windowDays = getEngagementWindowDays(orderBy);
+  if (windowDays && onlyPinned)
+    throw new InvalidException('Windowed sorting cannot be combined with pinned sorting');
+
+  if (
+    orderBy === 'engagement-desc' &&
+    (!recentDays || !(channelId || channelSlug) || cursor || onlyPinned || onlyBookmarked)
+  ) {
+    throw new InvalidException(
+      'engagement-desc requires one channel and recentDays, without pagination, pins or bookmarks',
+    );
+  }
 
   if (onlyBookmarked && !userId) {
     throw new InvalidException('userId is required when onlyBookmarked is true');
@@ -291,9 +325,12 @@ export const searchPostsList = async ({
       ? {
           not: null,
           gte: publishedAtSince,
+          ...(orderBy === 'engagement-desc' ? { lte: new Date() } : {}),
         }
       : { not: null },
     AND: [
+      ...(additionalWhere ? [additionalWhere] : []),
+      buildBlockedAuthorFilter(userId, excludeBlockedUsers),
       buildChannelPostAccessFilter({ userId, accessibleChannelIds }),
       ...(bannedChannelSlugs?.length
         ? [
@@ -464,12 +501,6 @@ export const searchPostsList = async ({
         },
       },
     },
-    reactions: {
-      select: {
-        userId: true,
-        kind: true,
-      },
-    },
     ...(userId && {
       bookmarks: {
         where: {
@@ -483,26 +514,49 @@ export const searchPostsList = async ({
   };
 
   let result: any;
-  if (orderBy === OrderBy.LATEST_BOOKMARK) {
-    const bookmarkResult = await searchPrisma(prisma.postBookmark, {
-      where: {
-        userId,
-        post: {
-          is: postWhere,
-        },
-      } as any,
-      include: {
-        post: {
-          select: postSelect,
-        },
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      limit,
-      cursor,
+  if (orderBy === 'engagement-desc') {
+    const rankedIds = await selectEngagementPostIds({
+      reader: prisma.post,
+      where: postWhere as Prisma.PostWhereInput,
+      limit: limit ?? 7,
+      signal,
     });
+    signal?.throwIfAborted();
+    // Reapply publication, visibility and blocked-author filters when hydrating.
+    const posts = rankedIds.length
+      ? await prisma.post.findMany({
+          where: { AND: [postWhere as Prisma.PostWhereInput, { id: { in: rankedIds } }] },
+          select: postSelect as Prisma.PostSelect,
+        })
+      : [];
+    const postsById = new Map(posts.map((post) => [post.id, post]));
+    result = {
+      cursor: null,
+      items: rankedIds.flatMap((id) => {
+        const post = postsById.get(id);
+        return post ? [post] : [];
+      }),
+    };
+  } else if (orderBy === OrderBy.LATEST_BOOKMARK) {
+    const bookmarkWhere: Prisma.PostBookmarkWhereInput = {
+      userId: userId!,
+      post: { is: postWhere as Prisma.PostWhereInput },
+    };
+    const [bookmarkResult, totalCount] = await Promise.all([
+      searchPrisma(prisma.postBookmark, {
+        where: bookmarkWhere,
+        include: { post: { select: postSelect } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        limit,
+        cursor,
+      }),
+      // Count the same accessible bookmarks before applying pagination.
+      prisma.postBookmark.count({ where: bookmarkWhere }),
+    ]);
 
     result = {
       ...bookmarkResult,
+      totalCount,
       items: bookmarkResult.items.map((bookmark: any) => bookmark.post),
     };
   } else if (onlyPinned && pinScope === 'user') {
@@ -549,6 +603,32 @@ export const searchPostsList = async ({
       ...pinnedResult,
       items: pinnedResult.items.map((pinned: any) => pinned.post),
     };
+  } else if (windowDays) {
+    const ranked = await selectWindowedPostIds({
+      windowDays,
+      reader: prisma.post,
+      where: postWhere as Prisma.PostWhereInput,
+      limit,
+      cursor,
+      signal,
+    });
+    // Reapply access filters before hydrating documents and signing resources.
+    const posts = ranked.ids.length
+      ? await prisma.post.findMany({
+          where: {
+            AND: [postWhere as Prisma.PostWhereInput, { id: { in: ranked.ids } }],
+          },
+          select: postSelect as Prisma.PostSelect,
+        })
+      : [];
+    const postsById = new Map(posts.map((post) => [post.id, post]));
+    result = {
+      cursor: ranked.cursor,
+      items: ranked.ids.flatMap((id) => {
+        const post = postsById.get(id);
+        return post ? [post] : [];
+      }),
+    };
   } else {
     result = await searchPrisma(prisma.post, {
       where: postWhere,
@@ -563,13 +643,16 @@ export const searchPostsList = async ({
     (post) => maskPremiumPostDocumentIfLocked(post as any),
   );
   const postIds = filteredItems.map((post) => post.id);
-  const lockedPaywalls = postIds.length
-    ? await prisma.postPaywall.findMany({
-        where: buildLockedPostPaywallWhereInput({ userId, postIds }),
-        orderBy: [{ createdAt: 'asc' }],
-        select: lockedPostPaywallSelect,
-      })
-    : [];
+  const [lockedPaywalls, reactionSummaries] = await Promise.all([
+    postIds.length
+      ? prisma.postPaywall.findMany({
+          where: buildLockedPostPaywallWhereInput({ userId, postIds }),
+          orderBy: [{ createdAt: 'asc' }],
+          select: lockedPostPaywallSelect,
+        })
+      : Promise.resolve([]),
+    buildPostReactionSummaries(prisma, postIds, userId),
+  ]);
   const accessibleFileIds = collectAllAccessibleFileIdsFromPosts(filteredItems as any);
   const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
   const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
@@ -602,7 +685,16 @@ export const searchPostsList = async ({
 
   return {
     ...result,
-    items: filteredItems,
+    items: filteredItems.map((post) => {
+      const reactionSummary = reactionSummaries.get(post.id)!;
+      return {
+        ...post,
+        reactionSummary,
+        reactionCount: reactionSummary.total,
+        // Older consumers still accept this field; feed clients use the summary.
+        reactions: [],
+      };
+    }),
     filesById,
     linkPreviewsById,
     codeHtmlsByPostId,

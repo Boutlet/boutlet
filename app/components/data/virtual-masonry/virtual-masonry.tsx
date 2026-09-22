@@ -1,0 +1,360 @@
+import {
+  defaultRangeExtractor,
+  type Range,
+  useVirtualizer,
+} from '@tanstack/react-virtual';
+import {
+  type CSSProperties,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import {
+  getMasonryFallbackTemplate,
+  getMasonryLayout,
+  getMasonryScrollMargin,
+} from './layout';
+import { masonryMeasurements } from './measurement-cache';
+
+export type VirtualMasonryHandle = {
+  /** Absolute offset in the supplied scroll element, even for an unmounted item. */
+  getItemOffset: (id: string) => number | null;
+  subscribe: (listener: () => void) => () => void;
+};
+
+export type VirtualMasonryProps<T> = {
+  items: readonly T[];
+  getItemKey: (item: T, index: number) => string;
+  renderItem: (item: T, index: number) => ReactNode;
+  scrollElement: HTMLElement | null;
+  /** Undefined selects responsive masonry; 1 selects a single vertical list. */
+  columns?: number;
+  minColumnWidth?: number;
+  maxColumns?: number;
+  gap?: number;
+  estimateSize?: number | ((item: T, index: number) => number);
+  overscan?: number;
+  /** Bound rich card mounting before measurement, including warm-cache returns. */
+  initialItemCount?: number;
+  /** Include data/auth scope and view in this key. Measured heights live in memory. */
+  cacheKey?: string;
+  containerRef?: Ref<HTMLDivElement>;
+  virtualizerRef?: Ref<VirtualMasonryHandle>;
+  className?: string;
+  'aria-label'?: string;
+};
+
+type Geometry = { width: number; scrollMargin: number };
+
+/** Vertical, variable-height lanes in an existing scrollport; data fetching stays outside. */
+export function VirtualMasonry<T>({
+  items,
+  getItemKey,
+  renderItem,
+  scrollElement,
+  columns,
+  minColumnWidth = 300,
+  maxColumns = 3,
+  gap = 16,
+  estimateSize = 450,
+  overscan = 4,
+  initialItemCount = 20,
+  cacheKey,
+  containerRef,
+  virtualizerRef,
+  className,
+  'aria-label': ariaLabel,
+}: VirtualMasonryProps<T>) {
+  const elementRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<Pick<VirtualMasonryHandle, 'getItemOffset'> | null>(null);
+  const listeners = useRef(new Set<() => void>());
+  const [geometry, setGeometry] = useState<Geometry | null>(null);
+
+  const notify = useCallback(() => {
+    for (const listener of listeners.current) listener();
+  }, []);
+  useImperativeHandle(containerRef, () => elementRef.current!, []);
+  useImperativeHandle(
+    virtualizerRef,
+    () => ({
+      getItemOffset: (id) => innerRef.current?.getItemOffset(id) ?? null,
+      subscribe(listener) {
+        listeners.current.add(listener);
+        return () => {
+          listeners.current.delete(listener);
+        };
+      },
+    }),
+    [],
+  );
+
+  useLayoutEffect(() => {
+    const element = elementRef.current;
+    if (!element || !scrollElement) return;
+    let frame = 0;
+    const readGeometry = () => {
+      const rect = element.getBoundingClientRect();
+      const next = {
+        width: rect.width,
+        scrollMargin: getMasonryScrollMargin({
+          containerTop: rect.top,
+          scrollTop: scrollElement.scrollTop,
+          scrollElementTop: scrollElement.getBoundingClientRect().top,
+          scrollElementBorderTop: scrollElement.clientTop,
+        }),
+      };
+      setGeometry((previous) =>
+        previous &&
+        Math.abs(previous.width - next.width) < 0.1 &&
+        Math.abs(previous.scrollMargin - next.scrollMargin) < 0.1
+          ? previous
+          : next,
+      );
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(readGeometry);
+    };
+    readGeometry();
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    observer?.observe(element);
+    observer?.observe(scrollElement);
+    if (element.parentElement) observer?.observe(element.parentElement);
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', schedule);
+    };
+  }, [scrollElement]);
+
+  const layout = getMasonryLayout({
+    width: geometry?.width ?? 0,
+    columns,
+    minColumnWidth,
+    maxColumns,
+    gap,
+  });
+  const measured = Boolean(scrollElement && geometry && geometry.width > 0);
+  const fallbackCount = Number.isFinite(initialItemCount)
+    ? Math.max(1, Math.floor(initialItemCount))
+    : 20;
+  // Width changes invalidate heights even if the lane count remains unchanged.
+  const signature = JSON.stringify([
+    cacheKey,
+    layout.columns,
+    Math.round(layout.columnWidth * 10) / 10,
+    layout.gap,
+  ]);
+
+  return (
+    <div
+      ref={elementRef}
+      className={className}
+      role="list"
+      aria-label={ariaLabel}
+      data-virtual-masonry=""
+      data-columns={measured ? layout.columns : undefined}
+      style={{ minWidth: 0, overflowAnchor: 'none' }}
+    >
+      {measured ? (
+        <MeasuredMasonry
+          key={signature}
+          items={items}
+          getItemKey={getItemKey}
+          renderItem={renderItem}
+          scrollElement={scrollElement!}
+          layout={layout}
+          scrollMargin={geometry!.scrollMargin}
+          estimateSize={estimateSize}
+          overscan={overscan}
+          cacheKey={cacheKey ? signature : undefined}
+          handleRef={innerRef}
+          notify={notify}
+        />
+      ) : (
+        // Server and initial hydration use the same readable DOM without guessing
+        // viewport dimensions. Virtual positioning starts only after measurement.
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: getMasonryFallbackTemplate({
+              columns,
+              minColumnWidth,
+              maxColumns,
+              gap,
+            }),
+            alignItems: 'start',
+            gap: layout.gap,
+          }}
+        >
+          {items.slice(0, fallbackCount).map((item, index) => (
+            <div
+              key={getItemKey(item, index)}
+              role="listitem"
+              data-list-item-id={getItemKey(item, index)}
+              aria-posinset={index + 1}
+              aria-setsize={items.length}
+              style={{ minWidth: 0 }}
+            >
+              {renderItem(item, index)}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type MeasuredProps<T> = Pick<
+  VirtualMasonryProps<T>,
+  'items' | 'getItemKey' | 'renderItem' | 'estimateSize' | 'overscan' | 'cacheKey'
+> & {
+  scrollElement: HTMLElement;
+  layout: ReturnType<typeof getMasonryLayout>;
+  scrollMargin: number;
+  handleRef: Ref<Pick<VirtualMasonryHandle, 'getItemOffset'>>;
+  notify: () => void;
+};
+
+function MeasuredMasonry<T>({
+  items,
+  getItemKey,
+  renderItem,
+  scrollElement,
+  layout,
+  scrollMargin,
+  estimateSize,
+  overscan,
+  cacheKey,
+  handleRef,
+  notify,
+}: MeasuredProps<T>) {
+  'use no memo'; // TanStack Virtual exposes mutable instance measurements.
+
+  const [initialMeasurements] = useState(() =>
+    cacheKey ? masonryMeasurements.get(cacheKey) : undefined,
+  );
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const indices = useMemo(
+    () => new Map(items.map((item, index) => [getItemKey(item, index), index])),
+    [getItemKey, items],
+  );
+  const keyAt = useCallback(
+    (index: number) => getItemKey(items[index], index),
+    [getItemKey, items],
+  );
+  const estimate = useCallback(
+    (index: number) => {
+      const height =
+        typeof estimateSize === 'function'
+          ? estimateSize(items[index], index)
+          : estimateSize;
+      return Number.isFinite(height) && height! > 0 ? height! : 450;
+    },
+    [estimateSize, items],
+  );
+  const rangeExtractor = useCallback(
+    (range: Range) => {
+      const indexes = defaultRangeExtractor(range);
+      const focusedIndex = focusedKey === null ? undefined : indices.get(focusedKey);
+      return focusedIndex === undefined || indexes.includes(focusedIndex)
+        ? indexes
+        : [...indexes, focusedIndex].sort((a, b) => a - b);
+    },
+    [focusedKey, indices],
+  );
+  // This component opts out of compilation and reads the mutable measurements on every render.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer<HTMLElement, HTMLDivElement>({
+    count: items.length,
+    getScrollElement: () => scrollElement,
+    getItemKey: keyAt,
+    estimateSize: estimate,
+    lanes: layout.columns,
+    laneAssignmentMode: 'measured',
+    gap: layout.gap,
+    overscan,
+    scrollMargin,
+    initialOffset: () => scrollElement.scrollTop,
+    initialRect: { width: scrollElement.clientWidth, height: scrollElement.clientHeight },
+    initialMeasurementsCache: initialMeasurements,
+    rangeExtractor,
+    useAnimationFrameWithResizeObserver: true,
+  });
+  const virtualItems = virtualizer.getVirtualItems();
+  const height = virtualizer.getTotalSize();
+
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      getItemOffset(id) {
+        const index = indices.get(id);
+        if (index === undefined) return null;
+        virtualizer.getTotalSize();
+        return virtualizer.measurementsCache[index]?.start ?? null;
+      },
+    }),
+    [indices, virtualizer],
+  );
+
+  useLayoutEffect(() => {
+    notify();
+  });
+  useLayoutEffect(
+    () => () => {
+      if (cacheKey) masonryMeasurements.set(cacheKey, virtualizer.takeSnapshot());
+    },
+    [cacheKey, virtualizer],
+  );
+
+  return (
+    <div
+      data-virtual-masonry-spacer=""
+      style={{ height, width: '100%', position: 'relative' }}
+      onFocusCapture={(event) => {
+        const item = (event.target as HTMLElement).closest<HTMLElement>(
+          '[data-list-item-id]',
+        );
+        setFocusedKey(item?.dataset.listItemId ?? null);
+      }}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+          setFocusedKey(null);
+      }}
+    >
+      {virtualItems.map((virtualItem) => {
+        const style: CSSProperties = {
+          position: 'absolute',
+          top: 0,
+          left: virtualItem.lane * (layout.columnWidth + layout.gap),
+          width: layout.columnWidth,
+          minWidth: 0,
+          display: 'flow-root',
+          transform: `translateY(${virtualItem.start - scrollMargin}px)`,
+        };
+        return (
+          <div
+            key={virtualItem.key}
+            ref={virtualizer.measureElement}
+            data-index={virtualItem.index}
+            data-list-item-id={virtualItem.key}
+            role="listitem"
+            aria-posinset={virtualItem.index + 1}
+            aria-setsize={items.length}
+            style={style}
+          >
+            {renderItem(items[virtualItem.index], virtualItem.index)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

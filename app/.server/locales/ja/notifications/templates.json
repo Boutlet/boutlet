@@ -1,0 +1,9 @@
+{
+  "postMentioned": "{{actor}}さんが投稿であなたをメンションしました。",
+  "postCommented": "{{actor}}さんがあなたの投稿にコメントしました。",
+  "commentMentioned": "{{actor}}さんがコメントであなたをメンションしました。",
+  "commentReplied": "{{actor}}さんがあなたのコメントに返信しました。",
+  "channelCreated": "{{channel}}チャンネルが作成されました。",
+  "channelJoinRequested": "{{actor}}さんが{{channel}}への参加をリクエストしました。",
+  "channelJoinRequestApproved": "{{channel}}への参加リクエストが承認されました。"
+}

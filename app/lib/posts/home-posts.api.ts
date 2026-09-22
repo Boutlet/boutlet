@@ -1,0 +1,121 @@
+import { postsList } from '~/lib/api/posts/posts-list.api';
+import { type FetchJsonResult, safeFetch } from '~/lib/fetch';
+import { uiText } from '~/lib/i18n';
+
+import { isRecord, toHomePostsPage } from './home-posts.dto';
+import {
+  HOME_POSTS_QUERY,
+  HOME_POSTS_SCOPE_HEADER,
+  type HomePostsFilesResponse,
+  type HomePostsMeta,
+  type HomePostsPage,
+  type HomePostsScope,
+  isSameHomePostsScope,
+} from './home-posts.types';
+import type { PostListFilters } from './post-list';
+
+export class ListScopeChangedError extends Error {
+  constructor() {
+    super(uiText('posts.yourAccountOrListSettingsHaveChanged_e21f9'));
+    this.name = 'ListScopeChangedError';
+  }
+}
+
+function requestOptions(scope: HomePostsScope, signal: AbortSignal): RequestInit {
+  return {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
+    credentials: 'include',
+    cache: 'no-store',
+    headers: { [HOME_POSTS_SCOPE_HEADER]: JSON.stringify(scope) },
+  };
+}
+
+function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope) {
+  if (response.ok === false) {
+    if (
+      response.status === 409 &&
+      isRecord(response.data) &&
+      response.data.code === 'LIST_SCOPE_CHANGED'
+    ) {
+      throw new ListScopeChangedError();
+    }
+    if (response.cause) throw response.cause;
+    throw new Error(
+      uiText(
+        'posts.weCouldnTLoadTheListValue_9548e',
+        { p0: response.status ?? 'network' },
+        scope.language,
+      ),
+    );
+  }
+  const result = response.data;
+  if (!isRecord(result) || !isRecord(result.meta) || !isRecord(result.meta.scope)) {
+    throw new TypeError(
+      uiText('posts.weCouldnTReadThePostListDetails_6aa78', {}, scope.language),
+    );
+  }
+  const { meta } = result;
+  const actual = meta.scope as Record<string, unknown>;
+  if (
+    !(actual.viewerId === null || typeof actual.viewerId === 'string') ||
+    typeof actual.language !== 'string' ||
+    typeof meta.fetchedAt !== 'number' ||
+    !Number.isFinite(meta.fetchedAt) ||
+    meta.fetchedAt < 0
+  )
+    throw new TypeError(
+      uiText('posts.weCouldnTReadThePostListDetails_6aa78', {}, scope.language),
+    );
+  if (!isSameHomePostsScope(actual as HomePostsScope, scope))
+    throw new ListScopeChangedError();
+  return {
+    result,
+    meta: {
+      scope: { viewerId: actual.viewerId, language: actual.language },
+      fetchedAt: meta.fetchedAt,
+    } as HomePostsMeta,
+  };
+}
+
+export async function fetchPostListPage(
+  scope: HomePostsScope,
+  cursor: string | null,
+  signal: AbortSignal,
+  filters: PostListFilters = HOME_POSTS_QUERY,
+): Promise<HomePostsPage> {
+  signal.throwIfAborted();
+  const response = await postsList(
+    { ...filters, ...(cursor && { cursor }) },
+    requestOptions(scope, signal),
+  );
+  signal.throwIfAborted();
+  const { result, meta } = readResponse(response, scope);
+  return toHomePostsPage(result, meta.fetchedAt);
+}
+
+export async function refreshHomePostFiles(
+  scope: HomePostsScope,
+  postId: string,
+  signal: AbortSignal,
+): Promise<HomePostsFilesResponse> {
+  signal.throwIfAborted();
+  const options = requestOptions(scope, signal);
+  const response = await safeFetch('/api/posts/files/refresh', {
+    ...options,
+    method: 'POST',
+    headers: { ...options.headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ postIds: [postId] }),
+  });
+  signal.throwIfAborted();
+  const { result, meta } = readResponse(response, scope);
+  if (!isRecord(result.filesById))
+    throw new TypeError(
+      uiText('posts.weCouldnTReadTheFileResponse_a3f22', {}, scope.language),
+    );
+  return {
+    scope: meta.scope,
+    filesById: result.filesById as HomePostsFilesResponse['filesById'],
+  };
+}
+
+export const fetchHomePostsPage = fetchPostListPage;

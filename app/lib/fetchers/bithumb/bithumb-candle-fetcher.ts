@@ -11,6 +11,7 @@ import type {
 // * 캔들 조회
 // https://apidocs.bithumb.com/reference/%EB%B6%84minute-%EC%BA%94%EB%93%A4-1
 interface FetchBithumbCandlesArgs {
+  signal?: AbortSignal;
   timeframe: BithumbCandleTimeframe;
   unit?: BithumbCandleMinUnit;
   market: string;
@@ -19,6 +20,7 @@ interface FetchBithumbCandlesArgs {
 }
 
 export const fetchBithumbCandles = async ({
+  signal,
   timeframe,
   unit,
   market,
@@ -34,7 +36,10 @@ export const fetchBithumbCandles = async ({
     to,
     count,
   });
-  const data = await fetchJson(`${BITHUMB_API_URL}${path}?${query}`, { method: 'GET' });
+  const data = await fetchJson(`${BITHUMB_API_URL}${path}?${query}`, {
+    method: 'GET',
+    signal,
+  });
   checkBithumbError(data);
 
   const result: ItemsData<BithumbCandle> = {

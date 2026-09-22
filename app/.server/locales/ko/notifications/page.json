@@ -1,0 +1,20 @@
+{
+  "title": "알림",
+  "readAll": "모두 읽기",
+  "allRead": "모든 알림을 읽음 처리했어요.",
+  "empty": "아직 알림이 없어요.",
+  "needLogin": "알림을 확인하려면 로그인해주세요.",
+  "login": "로그인",
+  "loading": "알림을 불러오고 있어요…",
+  "loadMore": "더 보기",
+  "retry": "다시 시도",
+  "loadError": "알림을 불러오지 못했어요. 다시 시도해주세요.",
+  "readError": "알림을 읽음 처리하지 못했어요. 다시 시도해주세요.",
+  "unread": "읽지 않은 알림",
+  "read": "읽은 알림",
+  "unknownActor": "사용자",
+  "unknownChannel": "채널",
+  "fallback": "새로운 알림이 있어요.",
+  "deletedComment": "삭제된 댓글이에요.",
+  "unavailable": "더 이상 볼 수 없는 콘텐츠예요."
+}

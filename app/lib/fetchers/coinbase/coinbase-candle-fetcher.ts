@@ -17,6 +17,7 @@ import type {
 // * 캔들 조회
 // https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles#get-product-candles
 interface FetchCoinbaseCandlesArgs {
+  signal?: AbortSignal;
   granularity: CoinbaseGranularity;
   productId: string; // BTC-USD
   start?: string; // ISO 8601 timestamp
@@ -24,6 +25,7 @@ interface FetchCoinbaseCandlesArgs {
 }
 
 export const fetchCoinbaseCandles = async ({
+  signal,
   granularity,
   productId,
   start,
@@ -35,7 +37,10 @@ export const fetchCoinbaseCandles = async ({
     start,
     end,
   });
-  const data = await fetchJson(`${COINBASE_API_URL}${path}?${query}`, { method: 'GET' });
+  const data = await fetchJson(`${COINBASE_API_URL}${path}?${query}`, {
+    method: 'GET',
+    signal,
+  });
   checkCoinbaseError(data);
 
   const result: ItemsData<CoinbaseCandle> = {
@@ -48,6 +53,7 @@ export const fetchCoinbaseCandles = async ({
 // * V3 캔들 조회 (JWT 필요)
 // https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/public/get-public-product-candles
 interface FetchCoinbaseV3CandlesArgs {
+  signal?: AbortSignal;
   granularity: CoinbaseV3Granularity;
   productId: string; // BTC-USD
   start?: string; // ISO 8601 timestamp
@@ -56,6 +62,7 @@ interface FetchCoinbaseV3CandlesArgs {
 }
 
 export const fetchCoinbaseV3Candles = async ({
+  signal,
   granularity,
   productId,
   start,
@@ -70,10 +77,13 @@ export const fetchCoinbaseV3Candles = async ({
     limit,
   });
   const jwtPath = path + (query ? `?${query}` : '');
+  signal?.throwIfAborted();
   const jwt = await coinbaseJwt(jwtPath, 'GET');
+  signal?.throwIfAborted();
   if (!jwt) throw new Error('Failed to get Coinbase JWT');
   const data = await fetchJson(`${COINBASE_V3_API_URL}${path}?${query}`, {
     method: 'GET',
+    signal,
     headers: {
       Authorization: `Bearer ${jwt}`,
     },

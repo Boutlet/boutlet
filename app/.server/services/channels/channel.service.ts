@@ -56,15 +56,10 @@ export const getChannelSelect = (memberId?: string, postCountSince?: Date) => {
         posts: {
           where: {
             status: PostStatus.PUBLISHED,
-            publishedAt: postCountSince
-              ? {
-                  not: null,
-                  gte: countSince,
-                }
-              : {
-                  gte: countSince,
-                  lte: now.toDate(),
-                },
+            publishedAt: {
+              gte: countSince,
+              lte: now.toDate(),
+            },
             visibility: {
               in: [PostVisibility.PUBLIC, PostVisibility.UNLISTED],
             },

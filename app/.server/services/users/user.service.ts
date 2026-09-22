@@ -1,11 +1,8 @@
 import { PostStatus, PostVisibility } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
-import type {
-  AuthorPreview,
-  UserPreview,
-  UserSessionData,
-} from '~/common/types/data.types';
+import type { UserPreview, UserSessionData } from '~/common/types/data.types';
+import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 
 import { userIdFromSession } from '../cookies/user-session.service';
 
@@ -29,6 +26,13 @@ export const getUserSessionData = async (
 ): Promise<UserSessionData | null> => {
   const userId = await userIdFromSession(request);
   if (!userId) return null;
+  return getUserSessionDataById(userId);
+};
+
+// RequestContext shares the surrounding session/user lookup across route handlers.
+export const getUserSessionDataById = async (
+  userId: string,
+): Promise<UserSessionData | null> => {
   const user = (await prisma.user.findUnique({
     where: {
       id: userId,
@@ -68,16 +72,16 @@ export const getUserPreview = async (request: Request): Promise<UserPreview | nu
 
 export const findUserPostsDataByHandle = async (
   handle: string,
-): Promise<AuthorPreview | null> => {
+): Promise<PublicUserProfile | null> => {
   const authorData = await prisma.user.findUnique({
     where: {
       handle,
       isActive: true,
+      deletedAt: null,
     },
     select: {
       id: true,
       kind: true,
-      email: true,
       displayName: true,
       handle: true,
       bio: true,
@@ -92,8 +96,9 @@ export const findUserPostsDataByHandle = async (
           authoredPosts: {
             where: {
               status: PostStatus.PUBLISHED,
+              deletedAt: null,
               visibility: {
-                in: [PostVisibility.PUBLIC, PostVisibility.UNLISTED],
+                in: [PostVisibility.PUBLIC],
               },
             },
           },
@@ -101,9 +106,10 @@ export const findUserPostsDataByHandle = async (
       },
     },
   });
+  if (!authorData) return null;
+  const { _count, ...profile } = authorData;
   return {
-    ...authorData,
-    postCount: authorData?._count?.authoredPosts || 0,
-    _count: undefined,
-  } as unknown as AuthorPreview;
+    ...profile,
+    postCount: _count.authoredPosts,
+  } as unknown as PublicUserProfile;
 };

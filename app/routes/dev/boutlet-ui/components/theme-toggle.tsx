@@ -1,6 +1,6 @@
 import { FiMoon, FiSun } from 'react-icons/fi';
 
-import { Button } from '~/components-v2/ui/primitives/button';
+import { Button } from '~/components/ui/primitives/button';
 import { Theme, useTheme } from '~/hooks/use-theme';
 
 export function ThemeToggle() {

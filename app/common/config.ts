@@ -5,15 +5,20 @@ export const LANGUAGES = ['en-US', 'ja-JP', 'ko-KR'] as const;
 export const DEFAULT_LANGUAGE = 'ko-KR'; // 기본 언어
 export enum Language {
   EN = 'en',
-  KO = 'ko',
   JA = 'ja',
+  KO = 'ko',
 }
+export const OG_LOCALES: Record<Language, string> = {
+  [Language.EN]: 'en_US',
+  [Language.JA]: 'ja_JP',
+  [Language.KO]: 'ko_KR',
+};
 
 // * 통화 설정
 export enum Currency {
   USD = 'USD',
-  KRW = 'KRW',
   JPY = 'JPY',
+  KRW = 'KRW',
 }
 export const DEFAULT_CURRENCY = Currency.USD; // 기본 통화
 
@@ -37,21 +42,6 @@ export const PayableNetworks = [Network.GIWA_SEPOLIA] as const;
 
 // * Protected 리소스 TTL
 export const PROTECTED_RESOURCE_TTL_SEC = 900; // 15분
-
-// * 채널 슬러그
-export const CRYPTO_RESEARCH_SLUG = 'crypto-research';
-export const CRYPTO_NEWS_SLUG = 'crypto-news';
-export const BUG_BOUNTY_SLUG = 'bug-bounty';
-
-// * Feed 메인 밴 채널 슬러그
-export const FEED_MAIN_BANNED_CHANNEL_SLUGS: string[] = [
-  /* BUG_BOUNTY_SLUG */
-] as const;
-
-// * Feed 메인 아티클만 조회 채널 슬러그
-export const FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS: string[] = [
-  // CRYPTO_RESEARCH_SLUG,
-] as const;
 
 // * 기본 프로필 색상
 export const DEFAULT_PROFILE_COLORS = [

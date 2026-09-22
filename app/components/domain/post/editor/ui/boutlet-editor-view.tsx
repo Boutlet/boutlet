@@ -1,0 +1,192 @@
+import '@boutlet/blocknote-react/style.css';
+import '../styles/editor.css';
+
+import type {
+  BlockNoteEditor,
+  BlockSchema,
+  InlineContentSchema,
+  StyleSchema,
+} from '@boutlet/blocknote-core';
+import {
+  FilePanelExtension,
+  filterSuggestionItems,
+  FormattingToolbarExtension,
+  getDefaultSlashMenuItems,
+  LinkToolbarExtension,
+  SideMenuExtension,
+  TableHandlesExtension,
+} from '@boutlet/blocknote-core/extensions';
+import {
+  type BlockNoteViewProps,
+  BlockNoteViewRaw,
+  type DefaultReactSuggestionItem,
+  FilePanelController,
+  FormattingToolbarController,
+  LinkToolbarController,
+  SideMenuController,
+  SuggestionMenuController,
+  TableHandlesController,
+} from '@boutlet/blocknote-react';
+import {
+  CheckSquareIcon,
+  CodeIcon,
+  Heading1Icon,
+  Heading2Icon,
+  Heading3Icon,
+  Heading4Icon,
+  Heading5Icon,
+  Heading6Icon,
+  ImageIcon,
+  ListIcon,
+  ListOrderedIcon,
+  MinusIcon,
+  PilcrowIcon,
+  QuoteIcon,
+  TableIcon,
+  VideoIcon,
+} from 'lucide-react';
+import { useCallback } from 'react';
+import { cn } from 'tailwind-variants';
+
+import { TooltipProvider } from '~/components/ui/primitives/tooltip';
+
+import { EditorFilePanel } from './editor-file-panel';
+import { EditorFormattingToolbar } from './editor-formatting-toolbar';
+import { EditorLinkToolbar } from './editor-link-toolbar';
+import { EditorSideMenu } from './editor-side-menu';
+import { EditorSuggestionMenu } from './editor-suggestion-menu';
+import {
+  EditorTableCellHandle,
+  EditorTableExtendButton,
+  EditorTableHandle,
+} from './editor-table-handles';
+
+const slashIcons = {
+  paragraph: PilcrowIcon,
+  heading: Heading1Icon,
+  heading_2: Heading2Icon,
+  heading_3: Heading3Icon,
+  heading_4: Heading4Icon,
+  heading_5: Heading5Icon,
+  heading_6: Heading6Icon,
+  bullet_list: ListIcon,
+  numbered_list: ListOrderedIcon,
+  check_list: CheckSquareIcon,
+  quote: QuoteIcon,
+  image: ImageIcon,
+  video: VideoIcon,
+  table: TableIcon,
+  code_block: CodeIcon,
+  divider: MinusIcon,
+};
+
+export type BoutletEditorViewProps<
+  B extends BlockSchema,
+  I extends InlineContentSchema,
+  S extends StyleSchema,
+> = Pick<
+  BlockNoteViewProps<B, I, S>,
+  'editor' | 'theme' | 'editable' | 'onChange' | 'onSelectionChange'
+> & {
+  className?: string;
+  getMentionItems?: (query: string) => Promise<DefaultReactSuggestionItem[]>;
+  getSlashMenuItems?: (query: string) => Promise<DefaultReactSuggestionItem[]>;
+};
+
+export function getBoutletSlashMenuItems<
+  B extends BlockSchema,
+  I extends InlineContentSchema,
+  S extends StyleSchema,
+>(editor: BlockNoteEditor<B, I, S>): DefaultReactSuggestionItem[] {
+  return getDefaultSlashMenuItems(editor)
+    .filter((item) => item.key in slashIcons)
+    .map((item) => {
+      const Icon = slashIcons[item.key as keyof typeof slashIcons];
+      return { ...item, icon: <Icon className="size-5" /> };
+    });
+}
+
+/** BlockNote owns selection and floating positions; V2 owns the visible controls. */
+export function BoutletEditorView<
+  B extends BlockSchema,
+  I extends InlineContentSchema,
+  S extends StyleSchema,
+>({
+  editor,
+  theme,
+  editable = true,
+  onChange,
+  onSelectionChange,
+  className,
+  getMentionItems,
+  getSlashMenuItems,
+}: BoutletEditorViewProps<B, I, S>) {
+  const getDefaultItems = useCallback(
+    async (query: string) =>
+      filterSuggestionItems(getBoutletSlashMenuItems(editor), query),
+    [editor],
+  );
+  return (
+    <TooltipProvider>
+      <BlockNoteViewRaw
+        editor={editor}
+        theme={theme}
+        editable={editable}
+        onChange={onChange}
+        onSelectionChange={onSelectionChange}
+        className={cn('boutlet-editor', className)}
+        formattingToolbar={false}
+        linkToolbar={false}
+        slashMenu={false}
+        emojiPicker={false}
+        sideMenu={false}
+        filePanel={false}
+        tableHandles={false}
+        comments={false}
+      >
+        {editable && (
+          <>
+            {editor.getExtension(FormattingToolbarExtension) && (
+              <FormattingToolbarController formattingToolbar={EditorFormattingToolbar} />
+            )}
+            {editor.getExtension(LinkToolbarExtension) && (
+              <LinkToolbarController linkToolbar={EditorLinkToolbar} />
+            )}
+            {editor.getExtension(SideMenuExtension) && (
+              <SideMenuController
+                sideMenu={EditorSideMenu}
+                floatingUIOptions={{
+                  useFloatingOptions: {
+                    placement: 'left-end',
+                  },
+                }}
+              />
+            )}
+            {editor.getExtension(FilePanelExtension) && (
+              <FilePanelController filePanel={EditorFilePanel} />
+            )}
+            {editor.getExtension(TableHandlesExtension) && (
+              <TableHandlesController
+                tableHandle={EditorTableHandle}
+                tableCellHandle={EditorTableCellHandle}
+                extendButton={EditorTableExtendButton}
+              />
+            )}
+            <SuggestionMenuController
+              triggerCharacter="/"
+              getItems={getSlashMenuItems ?? getDefaultItems}
+              suggestionMenuComponent={EditorSuggestionMenu}
+            />
+            {getMentionItems && (
+              <SuggestionMenuController
+                triggerCharacter="@"
+                getItems={getMentionItems}
+                suggestionMenuComponent={EditorSuggestionMenu}
+              />
+            )}
+          </>
+        )}
+      </BlockNoteViewRaw>
+    </TooltipProvider>
+  );
+}

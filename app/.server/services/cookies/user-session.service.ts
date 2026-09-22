@@ -7,12 +7,16 @@ export interface UserSessionValue {
   refreshedAt: number;
 }
 
+// The caller has already verified the session cookie. No cookie parsing here.
+export const readUserSession = (sessionKey: string) =>
+  getRedisJson<UserSessionValue>(sessionKey, RedisDB.SESSION);
+
 // * 유저 세션
 export const userSession = async (request: Request) => {
   const sessionCookie = await userSessionCookie(request);
   let sessionKey = sessionCookie.sessionKey;
   let sessionValue: UserSessionValue | null = sessionKey
-    ? await getRedisJson<UserSessionValue>(sessionKey, RedisDB.SESSION)
+    ? await readUserSession(sessionKey)
     : null;
 
   if (sessionKey && !sessionValue) {

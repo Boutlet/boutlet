@@ -16,6 +16,7 @@ import type {
   CurationActionPrepareResult,
   PostCurationDetails,
 } from '~/lib/api/curation/types/curation.types';
+import { uiText, useUiTranslation } from '~/lib/i18n';
 import {
   assertCurationPoolCreator,
   type CurationTransactionAction,
@@ -68,23 +69,27 @@ function resolveAction(
 ): CurationTransactionAction {
   if (operation === 'claim') {
     if (position.state !== 'ACTIVE' && position.state !== 'WITHDRAWING') {
-      throw new Error('Claim 가능한 온체인 큐레이션 포지션이 없습니다.');
+      throw new Error(
+        uiText('wallet.thereAreNoOnChainCurationPositionsToClaimFrom_d0a7d'),
+      );
     }
     if (position.pendingRewardAtomic === 0n) {
-      throw new Error('현재 Claim 가능한 큐레이션 보상이 없습니다.');
+      throw new Error(uiText('wallet.youDonTHaveAnyCurationRewardsToClaimYet_60cc1'));
     }
     return 'CLAIM';
   }
 
   if (position.state === 'ACTIVE') return 'REQUEST_EXIT';
   if (position.state !== 'WITHDRAWING') {
-    throw new Error('언스테이크 가능한 온체인 큐레이션 포지션이 없습니다.');
+    throw new Error(
+      uiText('wallet.thereAreNoOnChainCurationPositionsAvailableToUnstake_ae3d8'),
+    );
   }
   if (
     position.withdrawalAvailableAtSeconds === 0n ||
     position.withdrawalAvailableAtSeconds > blockTimestampSeconds
   ) {
-    throw new Error('아직 언스테이크 출금 쿨다운이 종료되지 않았습니다.');
+    throw new Error(uiText('wallet.theUnstakingCooldownHasnTEndedYet_57f66'));
   }
   return 'FINALIZE_EXIT';
 }
@@ -103,6 +108,7 @@ function actionFunctionName(action: CurationTransactionAction) {
 }
 
 export function useCurationAction() {
+  const ui = useUiTranslation();
   const connection = useConnection();
   const connectors = useConnectors();
   const publicClient = usePublicClient({ chainId: giwaSepolia.id });
@@ -117,10 +123,10 @@ export function useCurationAction() {
     async (details: PostCurationDetails) => {
       const expectedAddress = details.account?.address;
       if (!expectedAddress) {
-        throw new Error('GIWA Sepolia에 등록된 EOA 지갑이 필요합니다.');
+        throw new Error(ui('wallet.youLlNeedAnEoaWalletRegisteredOnGiwaSepolia_26334'));
       }
       if (checkConnectors(connectors)) {
-        throw new Error('MetaMask와 같은 EVM 지갑을 설치해주세요.');
+        throw new Error(ui('wallet.pleaseInstallAnEvmWalletSuchAsMetamask_176f2'));
       }
 
       setStep('connecting');
@@ -134,10 +140,13 @@ export function useCurationAction() {
         walletAddress = connected.accounts[0];
         walletChainId = connected.chainId;
       }
-      if (!walletAddress) throw new Error('지갑 연결에 실패했습니다.');
+      if (!walletAddress) throw new Error(ui('wallet.weCouldnTConnectYourWallet_b80aa'));
       if (walletAddress.toLowerCase() !== expectedAddress.toLowerCase()) {
         throw new Error(
-          `등록된 지갑(${expectedAddress.slice(0, 6)}…${expectedAddress.slice(-4)})으로 계정을 변경해주세요.`,
+          ui('wallet.switchToYourRegisteredWalletValueValue_f7798', {
+            p0: expectedAddress.slice(0, 6),
+            p1: expectedAddress.slice(-4),
+          }),
         );
       }
       if (walletChainId !== details.network.chainId) {
@@ -152,6 +161,7 @@ export function useCurationAction() {
       connection.status,
       connectors,
       switchChainAsync,
+      ui,
     ],
   );
 
@@ -166,18 +176,19 @@ export function useCurationAction() {
       operation: CurationPositionOperation;
     }): Promise<CurationActionSubmission> => {
       if (isPending) {
-        throw new Error('이미 큐레이션 트랜잭션을 처리하고 있습니다.');
+        throw new Error(ui('wallet.aCurationTransactionIsAlreadyInProgress_a7f42'));
       }
       if (!details.enabled) {
         throw new Error(
-          details.disabledReason || '현재 이 큐레이션 포지션을 관리할 수 없습니다.',
+          details.disabledReason ||
+            ui('wallet.thisCurationPositionCanTBeManagedRightNow_ee1b1'),
         );
       }
       if (!details.account) {
-        throw new Error('GIWA Sepolia에 등록된 EOA 지갑이 필요합니다.');
+        throw new Error(ui('wallet.youLlNeedAnEoaWalletRegisteredOnGiwaSepolia_26334'));
       }
       if (!publicClient) {
-        throw new Error('GIWA Sepolia 온체인 클라이언트를 초기화하지 못했습니다.');
+        throw new Error(ui('wallet.weCouldnTInitializeTheGiwaSepoliaClient_f81bf'));
       }
 
       setIsPending(true);
@@ -190,7 +201,7 @@ export function useCurationAction() {
         const context = getCurationContractContext(details);
         assertCurationPoolCreator(onchain, context.creatorAddress);
         if (!onchain.position) {
-          throw new Error('큐레이션 지갑의 온체인 포지션을 확인할 수 없습니다.');
+          throw new Error(ui('wallet.weCouldnTCheckYourWalletSOnChainCuration_fea69'));
         }
 
         const action = resolveAction(
@@ -206,7 +217,7 @@ export function useCurationAction() {
             vaultAddress: context.vaultAddress,
           });
         } catch {
-          throw new Error('큐레이션 트랜잭션 온체인 시뮬레이션에 실패했습니다.');
+          throw new Error(ui('wallet.theCurationTransactionSimulationFailed_9a809'));
         }
 
         const data = encodeCurationActionCall(action, context.postId);
@@ -271,7 +282,9 @@ export function useCurationAction() {
         if (reportResponse.ok === false) {
           throw apiError(
             reportResponse,
-            `트랜잭션은 제출되었지만 서버 보고에 실패했습니다. tx: ${txHash}`,
+            ui('wallet.yourTransactionWasSubmittedButWeCouldnTNotifyThe_514b9', {
+              p0: txHash,
+            }),
           );
         }
 
@@ -280,14 +293,14 @@ export function useCurationAction() {
       } catch (error) {
         setStep('idle');
         if (isUserRejected(error)) {
-          throw new Error('지갑 요청이 취소되었습니다.');
+          throw new Error(ui('wallet.walletRequestCancelled_d5e27'));
         }
         throw error;
       } finally {
         setIsPending(false);
       }
     },
-    [ensureWallet, isPending, publicClient, sendTransactionAsync],
+    [ensureWallet, isPending, publicClient, sendTransactionAsync, ui],
   );
 
   const reset = useCallback(() => {

@@ -1,38 +1,35 @@
 import { data, type LoaderFunctionArgs } from 'react-router';
 
-import { localize } from '~/.server/lib/localization';
-import { languageCookie } from '~/.server/services/cookies/cookie.service';
-import type { Language } from '~/common/config';
-import { getHomeUrlLocale } from '~/lib/seo/home-meta';
-import { normalizePostI18nLocale } from '~/routes/layouts/components/post/renderer/utils/post-document-i18n';
+import { createStreamedList } from '~/.server/lib/create-streamed-list';
+import { getRequestContext } from '~/.server/lib/request-context';
+import {
+  reportControllerError,
+  withControllerErrorLog,
+} from '~/.server/services/logs/error-log.service';
+import { PRIVATE_LIST_HEADERS } from '~/.server/services/posts/home-posts.dto';
+import {
+  getHomePostsScope,
+  loadHomePostsPage,
+} from '~/.server/services/posts/home-posts.service';
+import { getHomeFeedSort, homePostsFilter } from '~/lib/posts/home-posts.types';
 
-export const homePageLoader = async ({ request }: LoaderFunctionArgs) => {
-  const urlLocale = getHomeUrlLocale(new URL(request.url).pathname);
-  const [{ language, setLanguage }, t] = await Promise.all([
-    languageCookie(request),
-    localize(request, 'home', urlLocale),
-  ]);
-
-  const payload = { t, urlLocale };
-
-  // /en|/ko|/ja 접속 시 language 쿠키 동기화
-  if (urlLocale && urlLocale !== language) {
-    return data(payload, {
-      headers: { 'Set-Cookie': setLanguage(urlLocale as Language) },
+export const homeLoader = withControllerErrorLog(
+  { kind: 'loader', operation: 'homeLoader' },
+  async ({ request, context }: LoaderFunctionArgs) => {
+    const scope = await getHomePostsScope(getRequestContext(context));
+    const sort = getHomeFeedSort(new URL(request.url).searchParams.get('sort'));
+    const filters = homePostsFilter(sort);
+    const posts = createStreamedList({
+      signal: request.signal,
+      load: (signal) => loadHomePostsPage({ scope, filters, signal }),
+      reportError: (error) =>
+        reportControllerError(error, {
+          request,
+          context,
+          kind: 'loader',
+          operation: 'homeLoader.posts',
+        }),
     });
-  }
-
-  return payload;
-};
-
-export const postPageLoader = async ({ request, params }: LoaderFunctionArgs) => {
-  const { langOrSlug } = params;
-  const urlLocale = normalizePostI18nLocale(langOrSlug ?? '');
-  const t = await localize(request, 'channel', urlLocale);
-  return { t };
-};
-
-export const notificationsPageLoader = async ({ request }: LoaderFunctionArgs) => {
-  const t = await localize(request, 'notifications');
-  return { t };
-};
+    return data({ scope, sort, filters, posts }, { headers: PRIVATE_LIST_HEADERS });
+  },
+);

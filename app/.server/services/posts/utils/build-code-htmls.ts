@@ -4,7 +4,12 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
-import { type BundledLanguage, codeToHtml } from '~/lib/shiki/shiki.bundle';
+import { highlightCode } from '~/lib/shiki/code-highlight';
+import { createCodeHighlightCache } from '~/lib/shiki/code-highlight-cache';
+
+export { normalizeCodeLanguage } from '~/lib/shiki/code-highlight-config';
+
+const highlightCodeCached = createCodeHighlightCache({ highlight: highlightCode });
 
 export type CodeHtmlsById = Record<string, string>;
 export type CodeHtmlsByPostId = Record<string, CodeHtmlsById>;
@@ -15,46 +20,6 @@ type PostWithDocumentLike = {
     structure?: unknown;
   } | null;
 };
-
-const SUPPORTED_LANGUAGES = new Set<BundledLanguage>([
-  'typescript',
-  'ts',
-  'cts',
-  'mts',
-  'javascript',
-  'js',
-  'cjs',
-  'mjs',
-  'tsx',
-  'jsx',
-  'json',
-  'shellscript',
-  'bash',
-  'sh',
-  'shell',
-  'zsh',
-  'css',
-  'html',
-]);
-
-export function normalizeCodeLanguage(language?: string): BundledLanguage {
-  const lang = language?.trim().toLowerCase();
-
-  if (!lang) return 'typescript';
-
-  if (lang === 'ts') return 'typescript';
-  if (lang === 'js') return 'javascript';
-
-  if (lang === 'sh' || lang === 'shell' || lang === 'shellscript') {
-    return 'bash';
-  }
-
-  if (SUPPORTED_LANGUAGES.has(lang as BundledLanguage)) {
-    return lang as BundledLanguage;
-  }
-
-  return 'typescript';
-}
 
 export function isCodeBlock(block: PostBlock): block is CodeBlock {
   return block.type === 'code';
@@ -71,9 +36,10 @@ export function parsePostDocumentStructure(value: unknown): PostDocumentV1 | nul
   return doc as PostDocumentV1;
 }
 
+// The optional theme argument remains compatible with existing callers; HTML contains both themes.
 export async function buildCodeHtmlsById(
   document?: PostDocumentV1 | null,
-  theme: 'light' | 'dark' = 'dark',
+  _theme: 'light' | 'dark' = 'dark',
 ): Promise<CodeHtmlsById> {
   if (!document?.blocks?.length) {
     return {};
@@ -84,15 +50,10 @@ export async function buildCodeHtmlsById(
     return {};
   }
 
-  const shikiTheme = theme === 'dark' ? 'tokyo-night' : 'one-light';
-
   const entries = await Promise.all(
     codeBlocks.map(async (block) => {
       try {
-        const html = await codeToHtml(block.code || '', {
-          lang: normalizeCodeLanguage(block.language),
-          theme: shikiTheme,
-        });
+        const html = await highlightCodeCached(block.code || '', block.language);
 
         return [block.id, html] as const;
       } catch (error) {

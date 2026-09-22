@@ -1,0 +1,21 @@
+import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
+import { type HomePostsScope, isSameHomePostsScope } from '~/lib/posts/home-posts.types';
+
+/** Same-origin route resources keep Warehouse credentials on the server. */
+export async function requestMarketResource<T>(
+  path: string,
+  params: URLSearchParams,
+  signal: AbortSignal,
+  scope?: HomePostsScope,
+): Promise<T> {
+  const response = await fetch(`${path}?${params}`, {
+    signal,
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error(`Market resource failed (${response.status})`);
+  const result = await response.json();
+  if (scope && (!result.scope || !isSameHomePostsScope(scope, result.scope)))
+    throw new ListScopeChangedError();
+  return result as T;
+}

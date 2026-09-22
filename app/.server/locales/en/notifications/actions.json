@@ -1,0 +1,9 @@
+{
+  "approve": "Approve",
+  "reject": "Reject",
+  "approved": "Approved",
+  "rejected": "Rejected",
+  "approveSuccess": "Channel join request approved.",
+  "rejectSuccess": "Channel join request rejected.",
+  "error": "Could not update the join request. Please try again."
+}

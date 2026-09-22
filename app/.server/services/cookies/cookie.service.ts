@@ -1,240 +1,126 @@
 import * as cookie from 'cookie';
-import { createCookie } from 'react-router';
 
-import {
-  Currency,
-  DEFAULT_CURRENCY,
-  DEFAULT_SIDE_PANEL_WIDTH,
-  Language,
-} from '~/common/config';
-import { Exchange } from '~/common/constants';
-import type { ChartMode } from '~/components/motion/chart/chart';
+import { Currency, DEFAULT_CURRENCY, Language } from '~/common/config';
 import { isCurrency } from '~/hooks/use-currency';
 import { isLanguage } from '~/hooks/use-language';
 import { isTheme, type Theme } from '~/hooks/use-theme';
-import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
-import { SideBarPosition, SideBarTab } from '~/stores/use-side-bar-store';
 
-import { getAcceptLanguage } from '../../lib/localization';
+import { currencyForAcceptLanguage, getAcceptLanguage } from '../../lib/request-language';
 import { env } from '../../lib/utils';
 import { signCookie, verifySignedCookie } from './utils/cookie-utils';
 
-// * 언어 쿠키
+type CookieOptions = {
+  getSecret: () => string;
+  isSecure: () => boolean;
+};
+
+const defaultOptions: CookieOptions = {
+  getSecret: () => env('SESSION_SECRET'),
+  isSecure: () => env('NODE_ENV') === 'production',
+};
+
+/** One instance per request. Reads are lazy; setters also update this request. */
+export function createRequestCookies(request: Request, options = defaultOptions) {
+  let parsed: ReturnType<typeof cookie.parse> | undefined;
+  const verified = new Map<string, string | null>();
+  let acceptedLanguage: Language | undefined;
+  let language: Language | undefined;
+  let theme: Theme | null | undefined;
+  let currency: Currency | undefined;
+
+  function read(name: string): string | null {
+    if (verified.has(name)) return verified.get(name)!;
+    parsed ??= cookie.parse(request.headers.get('Cookie') || '');
+    const signedValue = parsed[name];
+    const value = signedValue
+      ? verifySignedCookie(signedValue, options.getSecret())
+      : null;
+    verified.set(name, value);
+    return value;
+  }
+
+  function acceptLanguage() {
+    return (acceptedLanguage ??= getAcceptLanguage(request));
+  }
+
+  function serialize(name: string, value: string) {
+    return cookie.serialize(name, signCookie(value, options.getSecret()), {
+      secure: options.isSecure(),
+      sameSite: 'lax',
+      httpOnly: true,
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+
+  return {
+    getLanguage(): Language {
+      if (language === undefined) {
+        const value = read('language');
+        language = isLanguage(value) ? (value as Language) : acceptLanguage();
+      }
+      return language;
+    },
+    getTheme(): Theme | null {
+      if (theme === undefined) {
+        const value = read('theme');
+        theme = isTheme(value) ? value : null;
+      }
+      return theme;
+    },
+    getCurrency(): Currency {
+      if (currency === undefined) {
+        const value = read('currency');
+        // Preserve missing/invalid signature vs. signed unsupported currency.
+        currency = !value
+          ? currencyForAcceptLanguage(request.headers.get('accept-language'))
+          : isCurrency(value as Currency)
+            ? (value as Currency)
+            : DEFAULT_CURRENCY;
+      }
+      return currency;
+    },
+    getUserSessionKey: () => read('user'),
+    getVisitorSessionKey: () => read('visitor'),
+    setLanguage(value: Language) {
+      const header = serialize('language', value);
+      language = value;
+      return header;
+    },
+    setTheme(value: Theme) {
+      const header = serialize('theme', value);
+      theme = value;
+      return header;
+    },
+    setCurrency(value: Currency) {
+      const header = serialize('currency', value);
+      currency = value;
+      return header;
+    },
+  };
+}
+
+// Compatibility for non-router callers. Route loaders/actions use RequestContext
+// so all reads share a single reader instead of creating one per helper call.
 export const languageCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.language;
-  let value: string | null = null;
-  if (signedValue) {
-    value = verifySignedCookie(signedValue, env('SESSION_SECRET'));
-  }
-  return {
-    language: (isLanguage(value) ? value : getAcceptLanguage(request)) as Language,
-    setLanguage: (newValue: string) => {
-      const signedValue = signCookie(newValue, env('SESSION_SECRET'));
-      return cookie.serialize('language', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365,
-      });
-    },
-  };
+  const cookies = createRequestCookies(request);
+  return { language: cookies.getLanguage(), setLanguage: cookies.setLanguage };
 };
 
-// * 테마 쿠키
 export const themeCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.theme;
-  let value: string | null = null;
-  if (signedValue) {
-    value = verifySignedCookie(signedValue, env('SESSION_SECRET'));
-  }
-  return {
-    theme: isTheme(value) ? value : null,
-    setTheme: (newValue: Theme) => {
-      const signedValue = signCookie(newValue, env('SESSION_SECRET'));
-      return cookie.serialize('theme', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365,
-      });
-    },
-  };
+  const cookies = createRequestCookies(request);
+  return { theme: cookies.getTheme(), setTheme: cookies.setTheme };
 };
 
-// * 통화 쿠키
 export const currencyCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.currency;
-  let value: string | null = null;
-  if (signedValue) {
-    value = verifySignedCookie(signedValue, env('SESSION_SECRET'));
-  }
-  if (!value) {
-    const lang = getAcceptLanguage(request);
-    if (lang === Language.KO) {
-      value = Currency.KRW;
-    } else if (lang === Language.JA) {
-      value = Currency.JPY;
-    } else {
-      value = DEFAULT_CURRENCY;
-    }
-  }
-  return {
-    currency: isCurrency(value as Currency) ? value : DEFAULT_CURRENCY,
-    setCurrency: (newValue: string) => {
-      const signedValue = signCookie(newValue, env('SESSION_SECRET'));
-      return cookie.serialize('currency', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365,
-      });
-    },
-  };
+  const cookies = createRequestCookies(request);
+  return { currency: cookies.getCurrency(), setCurrency: cookies.setCurrency };
 };
 
-// * 사이드바 설정 쿠키
-interface SideBarCookieValue {
-  tab: SideBarTab | null;
-  width: number;
-  position: SideBarPosition;
-  feedChannels: string[];
-  selectedFeedChannel: string | null;
-}
+export const visitorSessionCookie = async (request: Request) => ({
+  sessionKey: createRequestCookies(request).getVisitorSessionKey(),
+});
 
-export const sideBarCookie = async (request: Request) => {
-  const sideBarCookie = createCookie('side-bar', {
-    secure: true,
-    sameSite: 'lax',
-    httpOnly: true,
-    path: '/',
-    maxAge: 60 * 60 * 24 * 365,
-  });
-  const value = ((await sideBarCookie.parse(
-    request.headers.get('Cookie'),
-  )) as SideBarCookieValue) ?? {
-    tab: SideBarTab.FEED, // 피드 기본 탭
-    width: DEFAULT_SIDE_PANEL_WIDTH,
-    position: SideBarPosition.RIGHT,
-    feedChannels: [],
-    selectedFeedChannel: null,
-  };
-  return {
-    sideBar: value,
-    setSideBar: (newValue: {
-      tab?: SideBarTab | null;
-      width?: number;
-      position?: SideBarPosition;
-      feedChannels?: string[];
-      selectedFeedChannel?: string | null;
-    }) => {
-      return sideBarCookie.serialize({
-        ...value,
-        ...newValue,
-      } as SideBarCookieValue);
-    },
-  };
-};
-
-// * 마켓 티커 설정 쿠키
-interface CryptoTickerCookieValue {
-  exchanges?: Exchange[];
-  bookmarks?: string[]; // 즐겨찾기 심볼
-  chartUnit?: CommonCandleUnit;
-  mode?: ChartMode;
-}
-
-export const cryptoTickerCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.cryptoTicker;
-  let value: CryptoTickerCookieValue | null = null;
-  if (signedValue) {
-    value = JSON.parse(verifySignedCookie(signedValue, env('SESSION_SECRET')));
-  } else {
-    const lang = getAcceptLanguage(request);
-    if (lang === Language.KO) {
-      value = {
-        exchanges: [
-          Exchange.UPBIT,
-          Exchange.COINBASE,
-          Exchange.BINANCE,
-          Exchange.BITHUMB,
-          Exchange.BITBANK,
-          Exchange.KRAKEN,
-          Exchange.OKX,
-        ],
-      };
-    } else if (lang === Language.JA) {
-      value = {
-        exchanges: [
-          Exchange.BITBANK,
-          Exchange.COINBASE,
-          Exchange.BINANCE,
-          Exchange.UPBIT,
-          Exchange.KRAKEN,
-          Exchange.OKX,
-          Exchange.BITHUMB,
-        ],
-      };
-    } else {
-      value = {
-        exchanges: [
-          Exchange.COINBASE,
-          Exchange.BINANCE,
-          Exchange.UPBIT,
-          Exchange.KRAKEN,
-          Exchange.BITBANK,
-          Exchange.OKX,
-          Exchange.BITHUMB,
-        ],
-      };
-    }
-  }
-  return {
-    cryptoTicker: value,
-    setCryptoTicker: (newValue: CryptoTickerCookieValue) => {
-      const signedValue = signCookie(
-        JSON.stringify({ ...value, ...newValue }),
-        env('SESSION_SECRET'),
-      );
-      return cookie.serialize('cryptoTicker', signedValue, {
-        secure: env('NODE_ENV') === 'production',
-        sameSite: 'lax',
-        httpOnly: true,
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365,
-      });
-    },
-  };
-};
-
-// * 방문자 세션 쿠키
-export const visitorSessionCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.visitor;
-  let sessionKey: string | null = null;
-  if (signedValue) {
-    sessionKey = verifySignedCookie(signedValue, env('SESSION_SECRET'));
-  }
-  return {
-    sessionKey,
-  };
-};
-
-// * 유저 세션 쿠키
-export const userSessionCookie = async (request: Request) => {
-  const cookies = cookie.parse(request.headers.get('Cookie') || '');
-  const signedValue = cookies.user;
-  let sessionKey: string | null = null;
-  if (signedValue) {
-    sessionKey = verifySignedCookie(signedValue, env('SESSION_SECRET'));
-  }
-  return {
-    sessionKey,
-  };
-};
+export const userSessionCookie = async (request: Request) => ({
+  sessionKey: createRequestCookies(request).getUserSessionKey(),
+});

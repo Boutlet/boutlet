@@ -1,275 +1,164 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect } from 'react';
 import {
-  Link,
-  type LoaderFunctionArgs,
-  type MetaFunction,
-  useLoaderData,
+  type HeadersFunction,
+  type ShouldRevalidateFunction,
+  useRevalidator,
+  useRouteLoaderData,
+  useSearchParams,
 } from 'react-router';
 
-import { homePageLoader } from '~/.server/controllers/home/home.controller';
+import { homeLoader } from '~/.server/controllers/home/home.controller';
+import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
+import { useUiTranslation } from '~/lib/i18n';
+import { uiLanguage } from '~/lib/i18n/translate';
+import { loadCachedList } from '~/lib/lists/cached-list-loader';
 import {
-  FEED_MAIN_BANNED_CHANNEL_SLUGS,
-  FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
-} from '~/common/config';
+  getHomeFeedSort,
+  type HomeFeedSort,
+  homePostsFilter,
+  homePostsKey,
+} from '~/lib/posts/home-posts.types';
 import {
-  useFeedNewPostsScrollClear,
-  useFeedPendingScrollAdjust,
-} from '~/hooks/use-feed/use-feed-new-posts-scroll';
-import useMainFeedList from '~/hooks/use-feed/use-main-feed-list';
-import { useLanguage } from '~/hooks/use-language';
-import useObserver from '~/hooks/use-observer';
-import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { postsList } from '~/lib/api/posts/posts-list.api';
-import { restoreScrollWithRetry, scrollToInstant } from '~/lib/scroll';
-import { buildHomeMetaTags, resolveHomePageLocale } from '~/lib/seo/home-meta';
-import { getPostPath } from '~/lib/utils';
-import NewPostsButton from '~/routes/layouts/components/feed/new-posts-button';
-import PostArticleItem from '~/routes/layouts/components/feed/post-article-item';
-import PostItem from '~/routes/layouts/components/feed/post-item';
-import PostPremiumItem from '~/routes/layouts/components/feed/post-premium-item';
-import PostSkeleton from '~/routes/layouts/components/feed/post-skeleton';
-import { useRefreshSignedFiles } from '~/routes/layouts/components/post/renderer/hooks/use-refresh-signed-files';
-import { FEED, useFeedStore } from '~/stores/use-feed-store';
-import { useFullscreenStore } from '~/stores/use-fullscreen-store';
-import { useRootScrollStore } from '~/stores/use-root-scroll-store';
-import { useSideMenuStore } from '~/stores/use-side-menu-store';
+  consumeHomePostsReload,
+  forceHomePostsReload,
+} from '~/lib/posts/home-posts-cache';
+import { getQueryClient } from '~/lib/query-client';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import type { loader as rootLoader } from '~/root';
 
-export const loader = async (args: LoaderFunctionArgs) => {
-  return homePageLoader(args);
-};
+import type { Route as RootRoute } from '../../../+types/root';
+import type { Route } from './+types/home';
+import { HomeFeedToolbar } from './components/home-feed-toolbar';
+import HomePostsList, {
+  HomePostsError,
+  HomePostsInitialError,
+  HomePostsSkeleton,
+} from './components/home-posts-list';
+import { useHomeFeedView } from './components/use-home-feed-view';
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
-  const parentMeta = matches.flatMap((m) => m.meta ?? []);
-  const stripped = parentMeta.filter((d) => {
-    if ('title' in d) return false;
-    if (
-      'name' in d &&
-      typeof d.name === 'string' &&
-      [
-        'description',
-        'twitter:card',
-        'twitter:site',
-        'twitter:url',
-        'twitter:title',
-        'twitter:description',
-        'twitter:image',
-        'robots',
-      ].includes(d.name)
-    ) {
-      return false;
-    }
-    if (
-      'property' in d &&
-      typeof d.property === 'string' &&
-      d.property.startsWith('og:')
-    ) {
-      return false;
-    }
-    if (
-      'tagName' in d &&
-      d.tagName === 'link' &&
-      (d.rel === 'canonical' || d.rel === 'alternate')
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  const urlLocale = loaderData?.urlLocale ?? null;
-  const pageLocale = resolveHomePageLocale(urlLocale, 'ko');
-
-  return [
-    ...stripped,
-    ...buildHomeMetaTags({
-      title: loaderData.t.meta.title,
-      description: loaderData.t.meta.description,
-      pageLocale,
-      urlLocale,
+export const handle = pageSeoRouteHandle;
+export const meta: Route.MetaFunction = ({ loaderData, matches, error }) => {
+  const root = matches.find((match) => match?.id === 'root')?.loaderData as
+    | RootRoute.ComponentProps['loaderData']
+    | undefined;
+  if (error || !loaderData || !root) return [];
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: 'https://www.boutlet.io/',
+      name: root.t.meta.title,
+      description: root.t.meta.description,
+      language: uiLanguage(root.lang),
+      type: 'CollectionPage',
     }),
-  ];
+  );
 };
 
-export default function HomePage() {
-  const { urlLocale } = useLoaderData<typeof loader>();
-  const [language, setLanguage] = useLanguage();
-  const syncedLocaleRef = useRef<string | null>(null);
+export const loader = (args: Route.LoaderArgs) => homeLoader(args);
 
-  // /en|/ko|/ja 접속 시 language 쿠키 동기화
-  useEffect(() => {
-    if (!urlLocale || urlLocale === language) return;
-    if (syncedLocaleRef.current === urlLocale) return;
-    syncedLocaleRef.current = urlLocale;
-    setLanguage(urlLocale);
-  }, [urlLocale, language, setLanguage]);
+export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
 
-  const { t } = useRootLoaderData();
-  const {
-    posts,
-    addPosts,
-    postsCursor,
-    setPostsCursor,
-    filesById,
-    addFilesById,
-    codeHtmlsByPostId,
-    addCodeHtmlsByPostId,
-    paywallsByPostId,
-    addPaywallsByPostId,
-    lockedPaywallsByPostId,
-    addLockedPaywallsByPostId,
-    shouldRestoreListScroll,
-    newPostsCount,
-    setNewPostsCount,
-  } = useFeedStore();
-  const { refreshFile } = useRefreshSignedFiles();
-  const { handleImageClick } = useFullscreenStore();
-  const { handleCommentOpen } = useSideMenuStore();
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  formMethod,
+  defaultShouldRevalidate,
+}) => {
+  if (formMethod && formMethod.toUpperCase() !== 'GET')
+    forceHomePostsReload(getQueryClient());
+  return defaultShouldRevalidate;
+};
 
-  // 포스트 클릭 (상세 페이지로)
-  const handleClick = () => {
-    const scrollTop = useRootScrollStore.getState().getScrollTop();
-    useFeedStore.getState().setListScroll(FEED, scrollTop);
-  };
-
-  // 글로벌 맵 머지
-  const mergeGlobalMaps = (data: {
-    filesById?: any;
-    codeHtmlsByPostId?: any;
-    paywallsByPostId?: any;
-    lockedPaywallsByPostId?: any;
-  }) => {
-    if (data.filesById) addFilesById(data.filesById);
-    if (data.codeHtmlsByPostId) addCodeHtmlsByPostId(data.codeHtmlsByPostId);
-    if (data.paywallsByPostId) addPaywallsByPostId(data.paywallsByPostId);
-    if (data.lockedPaywallsByPostId)
-      addLockedPaywallsByPostId(data.lockedPaywallsByPostId);
-  };
-
-  // 무한스크롤
-  const [isLoading, setIsLoading] = useState(false);
-  const morePostsList = () => {
-    if (isLoading || !postsCursor) return;
-    setIsLoading(true);
-    postsList({
-      bannedChannelSlugs: FEED_MAIN_BANNED_CHANNEL_SLUGS,
-      onlyArticleChannelSlugs: FEED_MAIN_ONLY_ARTICLE_CHANNEL_SLUGS,
-      orderBy: 'desc',
-      limit: 40,
-      cursor: postsCursor,
-    })
-      .then(({ ok, data }) => {
-        if (ok === false) {
-          return console.error(data.error?.message || 'Post list fetch failed');
-        }
-        if (!data.items) return;
-        addPosts(data.items);
-        setPostsCursor(data.cursor || null);
-        mergeGlobalMaps(data);
-      })
-      .catch((error) => console.error(error))
-      .finally(() => {
-        setIsLoading(false);
-      });
-  };
-  const { observerTarget } = useObserver(posts ?? [], morePostsList, {
-    threshold: 1,
-    rootMargin: '50px',
+export async function clientLoader({ serverLoader, request }: Route.ClientLoaderArgs) {
+  const client = getQueryClient();
+  const sort = getHomeFeedSort(new URL(request.url).searchParams.get('sort'));
+  const filters = homePostsFilter(sort);
+  const result = await loadCachedList({
+    client,
+    request,
+    queryKey: (scope) => homePostsKey(scope, sort),
+    force: consumeHomePostsReload(client),
+    serverLoader: async () => {
+      const { scope, posts } = await serverLoader();
+      return { scope, page: posts };
+    },
   });
+  return {
+    scope: result.scope,
+    sort,
+    filters,
+    posts: result.page,
+    generation: result.generation,
+  };
+}
 
-  // 스크롤 복원
-  useLayoutEffect(() => {
-    if (!shouldRestoreListScroll) return;
-    const feedStore = useFeedStore.getState();
-    const rootStore = useRootScrollStore.getState();
-    const el = rootStore.getRootEl();
-    const top = feedStore.getListScroll(FEED);
-    feedStore.consumeRestoreListScroll();
-    if (!el) return;
-    scrollToInstant(el, top);
-    if (top <= 0) return;
-    restoreScrollWithRetry(el, top, {
-      maxAttempts: 12,
-      tolerance: 2,
-    });
-  }, [shouldRestoreListScroll]);
-
-  // 새 포스트 알림
-  useMainFeedList(FEED);
-  useFeedPendingScrollAdjust(posts, ['root']);
-  const clearNewPostsBanner = useCallback(() => {
-    setNewPostsCount(null);
-  }, [setNewPostsCount]);
-  useFeedNewPostsScrollClear({
-    scrollTargets: ['root'],
-    clear: clearNewPostsBanner,
-  });
-
-  // 페이지 벗어날 때 스크롤 복원 요청
+export default function HomePage({ loaderData }: Route.ComponentProps) {
+  const ui = useUiTranslation();
+  const client = useQueryClient();
+  const { sort, filters } = loaderData;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const layout = useHomeFeedView((state) => state.layout);
+  const setLayout = useHomeFeedView((state) => state.setLayout);
+  const root = useRouteLoaderData<typeof rootLoader>('root');
+  const revalidator = useRevalidator();
+  const reload = useCallback(() => {
+    forceHomePostsReload(client);
+    void revalidator.revalidate();
+  }, [client, revalidator]);
+  const scope = loaderData.scope;
+  const matchesViewer =
+    (root.user?.id ?? null) === scope.viewerId && root.lang === scope.language;
   useEffect(() => {
-    return () => {
-      useFeedStore.getState().requestRestoreListScroll();
-    };
-  }, []);
-
+    if (!matchesViewer && revalidator.state === 'idle') reload();
+  }, [matchesViewer, revalidator.state, reload]);
+  const generation = 'generation' in loaderData ? loaderData.generation : undefined;
+  const changeSort = (next: HomeFeedSort) => {
+    if (next === sort) return;
+    const params = new URLSearchParams(searchParams);
+    if (next === 'recommended') params.delete('sort');
+    else params.set('sort', next);
+    setSearchParams(params, { preventScrollReset: true });
+  };
   return (
-    <div className="flex h-full w-full justify-center">
-      <div className="@container relative bottom-8 flex h-full w-full max-w-130 flex-col gap-8">
-        <div className="sticky top-12 z-10 flex justify-center">
-          <div className="absolute">
-            {newPostsCount && (
-              <NewPostsButton
-                count={newPostsCount}
-                scrollTargets={['root']}
-                onAfterScrollToTop={clearNewPostsBanner}
-              />
-            )}
-          </div>
-        </div>
-        <div className="flex h-full w-full flex-col gap-8 pt-4 t:px-1 t:pt-5 d:pt-6">
-          {posts?.map((post) => (
-            <Link key={post.id} to={getPostPath(post)}>
-              {post.accessMode === 'PREMIUM' ? (
-                <PostPremiumItem
-                  post={post}
-                  paywallsByKey={paywallsByPostId[post.id] || {}}
-                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-                  onClick={handleClick}
-                  onCommentClick={handleCommentOpen}
-                  showChannel={true}
-                />
-              ) : post.type === 'ARTICLE' && post.thumbnailFile ? (
-                <PostArticleItem
-                  post={post}
-                  onClick={handleClick}
-                  onCommentClick={handleCommentOpen}
-                  showChannel={true}
-                />
-              ) : (
-                <PostItem
-                  post={post}
-                  filesById={filesById}
-                  codeHtmlsById={codeHtmlsByPostId[post.id] || {}}
-                  paywallsByKey={paywallsByPostId[post.id] || {}}
-                  lockedPaywallsByKey={lockedPaywallsByPostId[post.id] || {}}
-                  onClick={handleClick}
-                  onCommentClick={handleCommentOpen}
-                  onImageClick={handleImageClick}
-                  onRefreshFile={refreshFile}
-                  showChannel={true}
-                />
-              )}
-            </Link>
-          ))}
-          {(!posts || isLoading) && <PostSkeleton />}
-          {posts?.length === 0 && (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              {t.sideBar.feed.noFeed}
-            </p>
-          )}
-          {observerTarget && (
-            <div ref={observerTarget} className="relative bottom-200 h-px w-px" />
-          )}
-        </div>
-      </div>
-    </div>
+    <section
+      aria-label={ui('shared.homeFeed_ed71c')}
+      className="mx-auto w-full space-y-6"
+    >
+      <PageSeo
+        title={root.t.meta.title}
+        description={root.t.meta.description}
+        locale={root.lang}
+        canonicalUrl="https://www.boutlet.io/"
+      />
+      <HomeFeedToolbar
+        layout={layout}
+        onLayoutChange={setLayout}
+        sort={sort}
+        onSortChange={changeSort}
+      />
+      {matchesViewer ? (
+        <StreamedInfiniteListBoundary
+          key={JSON.stringify([scope, sort])}
+          queryKey={homePostsKey(scope, sort)}
+          page={loaderData.posts}
+          generation={generation}
+          fallback={<HomePostsSkeleton layout={layout} />}
+          staleElement={
+            <HomePostsError retry={reload} loading={revalidator.state !== 'idle'} />
+          }
+          errorElement={
+            <HomePostsInitialError scope={scope} filters={filters} reload={reload} />
+          }
+        >
+          <HomePostsList
+            scope={scope}
+            filters={filters}
+            reload={reload}
+            layout={layout}
+          />
+        </StreamedInfiniteListBoundary>
+      ) : (
+        <HomePostsSkeleton layout={layout} />
+      )}
+    </section>
   );
 }

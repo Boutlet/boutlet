@@ -8,7 +8,7 @@ export enum MediaQuery {
   TABLET_OR_DESKTOP = '(min-width: 800px)',
 }
 
-export default function useMediaQuery(query: string) {
+export const useMediaQuery = (query: string) => {
   const [matches, setMatches] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       return window.matchMedia(query).matches;
@@ -35,7 +35,7 @@ export default function useMediaQuery(query: string) {
   }, [query]);
 
   return matches;
-}
+};
 
 export const useMobileQuery = () => {
   return useMediaQuery(MediaQuery.MOBILE);

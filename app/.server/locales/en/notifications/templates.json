@@ -1,0 +1,9 @@
+{
+  "postMentioned": "{{actor}} mentioned you in a post.",
+  "postCommented": "{{actor}} commented on your post.",
+  "commentMentioned": "{{actor}} mentioned you in a comment.",
+  "commentReplied": "{{actor}} replied to your comment.",
+  "channelCreated": "The {{channel}} channel has been created.",
+  "channelJoinRequested": "{{actor}} requested to join {{channel}}.",
+  "channelJoinRequestApproved": "Your request to join {{channel}} has been approved."
+}

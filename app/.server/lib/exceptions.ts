@@ -6,6 +6,7 @@ export class HttpException extends Error {
   path?: string;
   constructor(status: number, message: string, path?: string) {
     super(message);
+    this.name = new.target.name;
     this.status = status;
     this.message = message;
     this.path = path;

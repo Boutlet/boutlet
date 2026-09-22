@@ -2,6 +2,7 @@ import type {
   LinkPreviewStatus,
   PostAccessMode,
   PostPaywallScope,
+  PostType,
   UserFileAttachmentRole,
   UserFileKind,
   UserFileStatus,
@@ -12,7 +13,7 @@ import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   RenderCodeHtmlsById,
   RenderFileCache,
-} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+} from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 
 export type DraftBundleFile = {
   id: string;
@@ -219,6 +220,7 @@ export type LockedPaywall = {
 export type DraftBundleDraft = {
   id: string;
   title: string | null;
+  type: PostType;
   accessMode: PostAccessMode;
   settlementNetwork: string | null;
   settlementCaip: string | null;
@@ -278,6 +280,7 @@ export type FindPostResult = {
 };
 
 export type PostsListResult = {
+  totalCount?: number;
   cursor: string | null;
   items: SafePost[];
   filesById: Record<string, SignedFile>;
@@ -323,6 +326,7 @@ export type PublishPostInput = {
 
 /** postsListSchema querystring */
 export type PostsListArgs = {
+  excludeBlockedUsers?: boolean;
   authorId?: string;
   channelId?: string;
   channelSlug?: string;
@@ -334,7 +338,32 @@ export type PostsListArgs = {
   onlyPinned?: boolean;
   pinScope?: 'user' | 'channel';
   keyword?: string;
-  orderBy?: 'desc' | 'asc' | 'latest-bookmark';
+  orderBy?:
+    | 'desc'
+    | 'asc'
+    | 'latest-bookmark'
+    | 'reaction-comment-desc'
+    | 'weekly-engagement-desc'
+    | 'three-day-engagement-desc';
   limit?: number;
   cursor?: string | null;
+};
+
+/** Authorized edit-data endpoint; it intentionally does not return a public SafePost. */
+export type PostEditDataResult = Pick<
+  DraftBundleResult,
+  'filesById' | 'linkPreviewsById' | 'paywallsByKey' | 'attachments'
+> & {
+  post:
+    | (Pick<
+        DraftBundleDraft,
+        'id' | 'title' | 'accessMode' | 'channel' | 'updatedAt' | 'document'
+      > & {
+        authorId: string;
+        // Older edit-data responses omit the classification. Do not guess it locally.
+        type?: PostType;
+        lastEditedAt: string | null;
+        publishedAt: string | null;
+      })
+    | null;
 };

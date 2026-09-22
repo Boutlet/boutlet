@@ -1,0 +1,22 @@
+/// One qualified human read per account and post, shared by every reading surface.
+model PostRead {
+  postId      String         @db.VarChar(32)
+  userId      String         @db.VarChar(32)
+  source      PostReadSource
+  firstReadAt DateTime       @default(now()) @db.Timestamptz(6)
+  post        Post           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([postId, firstReadAt])
+  @@index([userId])
+  @@map("post_reads")
+}
+
+enum PostReadSource {
+  FEED_EXPAND
+  FEED_SHORT
+  DETAIL
+  COMMENTS_EXPAND
+  COMMENTS_SHORT
+}

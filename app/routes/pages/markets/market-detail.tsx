@@ -1,0 +1,351 @@
+import { ArrowLeft, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type HeadersFunction,
+  isRouteErrorResponse,
+  Link,
+  useNavigation,
+  useRevalidator,
+  useSearchParams,
+} from 'react-router';
+
+import { marketDetailLoader } from '~/.server/controllers/markets/markets.controller';
+import type { MarketChartMode } from '~/components/domain/market/chart/market-candle-chart';
+import { PostFeedLayoutToggle } from '~/components/domain/post/post-feed-layout-toggle';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
+import { Button } from '~/components/ui/primitives/button';
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from '~/components/ui/primitives/tabs';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
+import type { MarketChartSelection } from '~/lib/markets/chart-math';
+import { marketAssetName } from '~/lib/markets/presentation';
+import { getMarketCandleUnit, MARKET_VENUES } from '~/lib/markets/queries';
+import type { MarketVenue } from '~/lib/markets/types';
+import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
+import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import { usePostFeedView } from '~/stores/use-post-feed-view';
+
+import type { Route } from './+types/market-detail';
+import { MarketAllStories } from './components/market-all-stories';
+import {
+  MarketError,
+  MarketSelect,
+  MarketVenueSelect,
+} from './components/market-controls';
+import { MarketLiveChart } from './components/market-live-chart';
+import { MarketNews } from './components/market-news';
+import { MarketPostFeed } from './components/market-post-feed';
+import { MarketTickerPanel } from './components/market-ticker-panel';
+
+export const handle = pageSeoRouteHandle;
+
+export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+  if (error || !loaderData) return [];
+  const { asset, scope } = loaderData;
+  const ui = createUiTranslator(scope.language);
+  const name = marketAssetName(asset, scope.language);
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: `https://www.boutlet.io/markets/${encodeURIComponent(asset.symbol)}`,
+      name: ui('markets.assetPageTitle', { name, symbol: asset.symbol }),
+      description: ui('markets.assetPageDescription', { name, symbol: asset.symbol }),
+      language: uiLanguage(scope.language),
+      about: { '@type': 'Thing', name, alternateName: asset.symbol },
+    }),
+  );
+};
+
+export const loader = marketDetailLoader;
+
+export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
+
+export default function MarketDetailPage({ loaderData: data }: Route.ComponentProps) {
+  const ui = useUiTranslation();
+  const root = useRootLoaderData();
+  const revalidator = useRevalidator();
+  const navigation = useNavigation();
+  const [params, setParams] = useSearchParams();
+  const { symbols, toggle } = useMarketWatchlist();
+  const { asset, scope, query } = data;
+  const language = scope.language;
+  const timeZone = useMarketTimeZone();
+  const name = marketAssetName(asset, language);
+  const [mode, setMode] = useState<MarketChartMode>('candle');
+  const layout = usePostFeedView((state) => state.layout);
+  const setLayout = usePostFeedView((state) => state.setLayout);
+  const unit = getMarketCandleUnit(params);
+  const availableTickers = useMemo(
+    () =>
+      MARKET_VENUES.flatMap((venue) =>
+        data.tickers.filter(
+          (item) =>
+            item.base === asset.symbol &&
+            item.type === 'spot' &&
+            item.exchange === venue.exchange &&
+            item.quote === venue.quote,
+        ),
+      ),
+    [data.tickers, asset.symbol],
+  );
+  const initialTicker =
+    availableTickers.find(
+      (item) => item.exchange === query.exchange && item.quote === query.quote,
+    ) ?? availableTickers[0];
+  const venue = useMemo(
+    () => ({
+      exchange: initialTicker?.exchange ?? query.exchange,
+      quote: initialTicker?.quote ?? query.quote,
+    }),
+    [initialTicker?.exchange, initialTicker?.quote, query.exchange, query.quote],
+  );
+  const venues = MARKET_VENUES.filter((item) =>
+    availableTickers.some(
+      (ticker) => ticker.exchange === item.exchange && ticker.quote === item.quote,
+    ),
+  );
+  const markers = useMemo(
+    () =>
+      data.markers.map((item) => ({
+        id: `${item.kind}:${item.id}`,
+        timestamp: Date.parse(item.publishedAt),
+      })),
+    [data.markers],
+  );
+  const matches =
+    scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
+  useEffect(() => {
+    if (!matches && revalidator.state === 'idle') void revalidator.revalidate();
+  }, [matches, revalidator]);
+  const update = useCallback(
+    (changes: Record<string, string>) => {
+      const next = new URLSearchParams(navigation.location?.search ?? params);
+      next.delete('postsCursor');
+      next.delete('newsCursor');
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      setParams(next, { preventScrollReset: true });
+    },
+    [navigation.location?.search, params, setParams],
+  );
+  const changeVenue = (next: MarketVenue) => update({ ...next, from: '', to: '' });
+  const range = useMemo(
+    () => ({ from: query.from, to: query.to }),
+    [query.from, query.to],
+  );
+  const selectRange = useCallback(
+    (selected: MarketChartSelection) =>
+      update({ from: String(selected.from), to: String(selected.to) }),
+    [update],
+  );
+  const rangeSelected = range.from !== null && range.to !== null;
+  const rangeLabel = rangeSelected
+    ? new Intl.DateTimeFormat(language, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone,
+      }).formatRange(new Date(range.from!), new Date(range.to!)) + ` ${timeZone}`
+    : null;
+  const reload = () => void revalidator.revalidate();
+  return (
+    <section className="@container mx-auto min-w-0 space-y-7" aria-label={name}>
+      <PageSeo
+        title={ui('markets.assetPageTitle', { name, symbol: asset.symbol })}
+        description={ui('markets.assetPageDescription', {
+          name,
+          symbol: asset.symbol,
+        })}
+        locale={language}
+        canonicalUrl={`https://www.boutlet.io/markets/${encodeURIComponent(asset.symbol)}`}
+      />
+      <Link
+        to={`/markets?${new URLSearchParams({ exchange: venue.exchange, quote: venue.quote })}`}
+        className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        {ui('markets.allMarkets')}
+      </Link>
+      <div className="grid items-start gap-6 d:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
+        <MarketTickerPanel
+          asset={asset}
+          language={language}
+          venue={venue}
+          tickers={availableTickers}
+          bookmarked={symbols.includes(asset.symbol)}
+          toggle={toggle}
+          onSelectVenue={changeVenue}
+        />
+        <section
+          className="-mx-4 min-w-0 space-y-5 border-y border-border-subtle bg-surface py-5 t:mx-0 t:rounded-2xl t:border t:bg-surface-raised t:p-5"
+          aria-label={ui('markets.chart')}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 t:px-0">
+            <MarketVenueSelect
+              venue={venue}
+              venues={venues.length ? venues : MARKET_VENUES}
+              onChange={changeVenue}
+            />
+            <div className="flex items-center gap-2">
+              <MarketSelect
+                value={unit}
+                label={ui('markets.interval')}
+                options={[
+                  { value: '1m', label: ui('markets.oneMinute') },
+                  { value: '5m', label: ui('markets.fiveMinutes') },
+                  { value: '10m', label: ui('markets.tenMinutes') },
+                  { value: '30m', label: ui('markets.thirtyMinutes') },
+                  { value: '1h', label: ui('markets.oneHour') },
+                  { value: '4h', label: ui('markets.fourHours') },
+                  { value: '1d', label: ui('markets.oneDay') },
+                ]}
+                onChange={(value) => update({ unit: value, from: '', to: '' })}
+              />
+              <MarketSelect
+                value={mode}
+                label={ui('markets.chartStyle')}
+                options={[
+                  { value: 'candle', label: ui('markets.candles') },
+                  { value: 'line', label: ui('markets.line') },
+                ]}
+                onChange={(value) => setMode(value as MarketChartMode)}
+              />
+            </div>
+          </div>
+          {!venues.length && !data.errors.tickers ? (
+            <p className="px-4 py-20 text-center text-sm text-muted-foreground t:px-0">
+              {ui('markets.chartEmpty')}
+            </p>
+          ) : (
+            <MarketLiveChart
+              symbol={asset.symbol}
+              venue={venue}
+              unit={unit}
+              mode={mode}
+              initialTicker={initialTicker}
+              tickers={data.tickers}
+              markers={matches ? markers : []}
+              selectedRange={rangeSelected ? { from: range.from!, to: range.to! } : null}
+              onSelectRange={selectRange}
+            />
+          )}
+          {data.errors.markers && (
+            <p className="px-4 text-xs text-muted-foreground t:px-0">
+              {ui('markets.markerError')}
+            </p>
+          )}
+        </section>
+      </div>
+      <section
+        className="space-y-5"
+        aria-label={ui('markets.storiesAtTheTime')}
+        aria-busy={navigation.state !== 'idle' || !matches}
+      >
+        <Tabs
+          appearance="underline"
+          value={query.tab}
+          onValueChange={(value) => update({ tab: String(value) })}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <TabsList aria-label={ui('markets.storyType')}>
+              <TabsTab value="all">{ui('markets.allStories')}</TabsTab>
+              <TabsTab value="posts">{ui('markets.posts')}</TabsTab>
+              <TabsTab value="news">{ui('markets.news')}</TabsTab>
+              <TabsIndicator />
+            </TabsList>
+            <div className="flex items-center gap-2">
+              {rangeLabel && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span>{rangeLabel}</span>
+                  <Button
+                    appearance="ghost"
+                    tone="neutral"
+                    size="sm"
+                    iconOnly
+                    aria-label={ui('markets.clearRange')}
+                    onClick={() => update({ from: '', to: '' })}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+              <PostFeedLayoutToggle
+                layout={layout}
+                onLayoutChange={setLayout}
+                className="hidden t:block"
+              />
+            </div>
+          </div>
+          <TabsPanel value="all" className="pt-5">
+            {matches && (
+              <MarketAllStories
+                key={JSON.stringify([scope, asset.symbol, range])}
+                symbol={asset.symbol}
+                scope={scope}
+                range={range}
+                layout={layout}
+                posts={data.posts}
+                news={data.news}
+                reload={reload}
+              />
+            )}
+          </TabsPanel>
+          <TabsPanel value="posts" className="pt-5">
+            {matches && (
+              <MarketPostFeed
+                key={JSON.stringify([scope, asset.symbol, range])}
+                symbol={asset.symbol}
+                scope={scope}
+                page={data.posts}
+                range={range}
+                layout={layout}
+                reload={reload}
+              />
+            )}
+          </TabsPanel>
+          <TabsPanel value="news" className="pt-5">
+            {matches && (
+              <MarketNews
+                key={JSON.stringify([scope, asset.symbol, range])}
+                symbol={asset.symbol}
+                scope={scope}
+                range={range}
+                layout={layout}
+                initial={data.news}
+              />
+            )}
+          </TabsPanel>
+        </Tabs>
+      </section>
+    </section>
+  );
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const ui = useUiTranslation();
+  const revalidator = useRevalidator();
+  return (
+    <div className="py-10 text-center">
+      {isRouteErrorResponse(error) && error.status === 404 ? (
+        <p className="py-8 text-muted-foreground">{ui('markets.assetNotFound')}</p>
+      ) : (
+        <MarketError retry={() => void revalidator.revalidate()} />
+      )}
+      <Link to="/markets" className="text-sm text-brand-text">
+        {ui('markets.allMarkets')}
+      </Link>
+    </div>
+  );
+}

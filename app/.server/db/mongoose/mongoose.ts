@@ -2,13 +2,6 @@ import type { Schema } from 'mongoose';
 import mongoose from 'mongoose';
 
 import { env } from '~/.server/lib/utils';
-import type { ToJson } from '~/common/types';
-
-declare module 'mongoose' {
-  interface Document {
-    toJSON(): ToJson<this>;
-  }
-}
 
 const MONGODB_URI = env('MONGODB_URI');
 
@@ -21,27 +14,26 @@ const connectionOptions = {
 
 // TODO: DB에 따라 enum 설정
 export enum MongoDB {
-  Warehouse = 'warehouse',
-  Social = 'social',
+  BOUTLET = 'boutlet',
 }
 
 // TODO: 기본 DB 설정
-const DEFAULT_DB = MongoDB.Warehouse;
+const DEFAULT_DB = MongoDB.BOUTLET;
 
 // * Mongoose Connections
 export const connections = {
-  [MongoDB.Warehouse]: mongoose.createConnection(
-    `${MONGODB_URI}/${MongoDB.Warehouse}`,
-    connectionOptions,
-  ),
-  [MongoDB.Social]: mongoose.createConnection(
-    `${MONGODB_URI}/${MongoDB.Social}`,
+  [MongoDB.BOUTLET]: mongoose.createConnection(
+    `${MONGODB_URI}/${MongoDB.BOUTLET}`,
     connectionOptions,
   ),
 };
 
 // * 모델 생성 함수
-export const generateModel = <T>(dbs: MongoDB[], modelName: string, schema: Schema) => {
+export const generateModel = <T>(
+  dbs: MongoDB[],
+  modelName: string,
+  schema: Schema<T>,
+) => {
   const models: Record<MongoDB, mongoose.Model<T> | undefined> = {} as any;
   dbs.forEach((db) => {
     if (!connections[db]) {
@@ -65,7 +57,7 @@ const dynamicModelCache = new Map<string, mongoose.Model<any>>();
 export const getDynamicCollectionModel = <T>(
   db: MongoDB,
   modelName: string,
-  schema: Schema,
+  schema: Schema<T>,
   collectionName: string,
 ): mongoose.Model<T> => {
   const conn = connections[db];

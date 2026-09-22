@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import './components-v2/styles/tokens.css';
+@import './components/styles/tokens.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -9,8 +9,6 @@
   --breakpoint-t: 800px; /* Tablet */
   --breakpoint-d: 1280px; /* Desktop */
   --breakpoint-x: 1680px; /* Desktop Large */
-  --animate-rounded-top-animation: rounded-top-animation 0.3s ease-in-out forwards;
-  --animate-rounded-bottom-animation: rounded-bottom-animation 0.3s ease-in-out forwards;
 
   /* * 컨테이너쿼리 breakpoint */
   --container-8xl: 88rem; /* 1408px */
@@ -20,36 +18,6 @@
   --container-12xl: 120rem; /* 1920px */
   --container-13xl: 128rem; /* 2048px */
   --container-14xl: 136rem; /* 2176px */
-
-  @keyframes rounded-top-animation {
-    0% {
-      top: -10px;
-    }
-    100% {
-      top: -38px;
-    }
-  }
-
-  @keyframes rounded-bottom-animation {
-    0% {
-      bottom: -10px;
-    }
-    100% {
-      bottom: -38px;
-    }
-  }
-
-  @keyframes star-pop {
-    0% {
-      transform: scale(1);
-    }
-    65% {
-      transform: scale(1.18);
-    }
-    100% {
-      transform: scale(1);
-    }
-  }
 
   @keyframes bookmark-pop {
     0% {
@@ -83,138 +51,39 @@ body {
   }
 }
 
-:root {
-  /* * 레이아웃 오프셋 */
-  --header-m-h: 3rem; /* Mobile */
-  --header-t-h: 3.5rem; /* Tablet */
-  --header-d-h: 3.5rem; /* Desktop */
-  --toast-index: 9999;
-
-  /* * V2 컬러 시스템 호환 별칭 */
-  --brand: var(--bui-brand);
-  --positive: oklch(0.68 0.18 150);
-  --negative: oklch(0.65 0.18 20);
-  --grid: oklch(0.895 0.01 286.286);
-  --background-home: var(--bui-canvas);
-  --background: var(--bui-canvas);
-  --foreground: var(--bui-fg);
-  --primary: var(--bui-brand);
-  --primary-foreground: var(--bui-brand-fg);
-  --secondary: var(--bui-neutral-soft);
-  --secondary-foreground: var(--bui-neutral-text);
-  --border: var(--bui-border);
-  --radius: 0.5rem;
-  --card: var(--bui-surface);
-  --card-foreground: var(--bui-fg);
-  --popover: var(--bui-surface-raised);
-  --popover-foreground: var(--bui-fg);
-  --muted: var(--bui-surface-muted);
-  --muted-foreground: var(--bui-fg-muted);
-  --accent: var(--bui-neutral-soft);
-  --accent-foreground: var(--bui-neutral-text);
-  --destructive: var(--bui-danger);
-  --destructive-foreground: var(--bui-danger-fg);
-  --danger: var(--bui-danger);
-  --danger-foreground: var(--bui-danger-fg);
-  --danger-border: var(--bui-danger-border);
-  --warning: oklch(0.98 0.045 80);
-  --warning-foreground: oklch(0.49 0.17 80);
-  --warning-border: oklch(0.887 0.055 80);
-  --info: oklch(0.98 0.045 262.68);
-  --info-foreground: oklch(0.43 0.077 262.68);
-  --info-border: oklch(0.887 0.055 262.68);
-  --success: oklch(0.98 0.045 150);
-  --success-foreground: oklch(0.49 0.17 150);
-  --success-border: oklch(0.887 0.055 150);
-  --input: oklch(0.972 0.0035 286.375);
-  --ring: var(--bui-focus);
-  --bitcoin: oklch(0.7523 0.1663 62.59);
-  --ethereum: oklch(0.47103 0.11177 274.491);
-  --base-net: oklch(0.5282 0.2628 262.87);
-  --giwa: oklch(0.5579 0.2289 29.23);
-}
-
-/* * Dark 테마 */
-.dark {
-  --positive: oklch(0.7921 0.1501 165.02);
-  --negative: oklch(0.6732 0.2143 24.47);
-  --grid: oklch(0.26 0.01 262.68);
-  --warning: oklch(0.567 0.19 80);
-  --warning-foreground: oklch(0.985 0.055 80);
-  --warning-border: oklch(0.75 0.095 80);
-  --info: oklch(0.47 0.17 191.18);
-  --info-foreground: oklch(0.985 0.055 191.18);
-  --info-border: oklch(0.75 0.095 191.18);
-  --success: oklch(0.51 0.17 165.02);
-  --success-foreground: oklch(0.985 0.055 165.02);
-  --success-border: oklch(0.75 0.095 165.02);
-  --input: oklch(0.21 0.019 262.68);
-  --bitcoin: oklch(0.7523 0.1663 62.59);
-  --ethereum: oklch(53.13% 0.10262 275.718);
-  --base-net: oklch(0.5282 0.2628 262.87);
-  --giwa: oklch(0.5579 0.2289 29.23);
-}
-
-@theme inline {
-  --color-positive: var(--positive);
-  --color-negative: var(--negative);
-  --color-grid: var(--grid);
-  --color-background-home: var(--background-home);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
+@theme {
   --font-sans:
     'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
     'Segoe UI Symbol', 'Noto Color Emoji';
   --font-mono:
     'Geist Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas',
     '"Liberation Mono"', '"Courier New"', 'monospace';
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 2px);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-danger-foreground: var(--danger-foreground);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-warning-border: var(--warning-border);
-  --color-info: var(--info);
-  --color-info-foreground: var(--info-foreground);
-  --color-info-border: var(--info-border);
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --color-success-border: var(--success-border);
-  --color-input: var(--input);
-  --color-bitcoin: var(--bitcoin);
-  --color-ethereum: var(--ethereum);
-  --color-base-net: var(--base-net);
-  --color-giwa: var(--giwa);
-  --color-code-block-background: var(--code-block-background);
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border outline-focus;
     font-family:
-      Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', Inter, sans-serif,
-      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji' !important;
-    border-color: var(--border);
-    outline-color: var(--ring) 50%;
+      Roboto, 'Noto Sans JP', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic',
+      Inter, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+      'Noto Color Emoji' !important;
     scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-color: var(--bui-border) transparent;
+  }
+  /* Keep code and every token monospace despite the global font override above. */
+  .post-code-content,
+  .post-code-content pre,
+  .post-code-content code,
+  .post-code-content span,
+  .boutlet-editor .bn-block-content[data-content-type='codeBlock'] pre,
+  .boutlet-editor .bn-block-content[data-content-type='codeBlock'] code,
+  .boutlet-editor .bn-block-content[data-content-type='codeBlock'] span {
+    font-family: var(--font-mono) !important;
+    font-style: normal !important;
+    font-weight: 400 !important;
   }
   body {
     @apply bg-background text-foreground;
-    background-color: var(--background);
-    color: var(--foreground);
     overscroll-behavior: none;
   }
   html {
@@ -243,7 +112,7 @@ body {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--border);
+    background: var(--bui-border);
     border-radius: 4px;
   }
 }
@@ -281,7 +150,7 @@ body {
     height: 0;
     border-left: 0.2rem solid transparent;
     border-right: 0.2rem solid transparent;
-    border-bottom: 0.3rem solid var(--positive);
+    border-bottom: 0.3rem solid var(--bui-positive);
   }
 
   .arrow-down {
@@ -290,116 +159,7 @@ body {
     height: 0;
     border-left: 0.2rem solid transparent;
     border-right: 0.2rem solid transparent;
-    border-top: 0.3rem solid var(--negative);
-  }
-
-  .lazy-image {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    & > * {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: 50% 50%;
-    }
-  }
-
-  .hover-visible-aside {
-    position: relative;
-    & aside {
-      position: absolute;
-      opacity: 0;
-      transition-duration: 150ms;
-    }
-    &:hover {
-      & aside {
-        opacity: 1;
-      }
-    }
-  }
-
-  /* Legacy modal nesting. V2 uses component-scoped Base UI data attributes and
-     --nested-dialogs, so it intentionally never applies this utility class. */
-  .nested-dialogs {
-    transition: 0.3s !important;
-    &[data-slot='dialog-content'],
-    &[data-slot='alert-dialog-content'] {
-      transition-duration: 100ms !important;
-      &[data-ending-style] {
-        transition-duration: 175ms !important;
-      }
-    }
-    &[data-slot='sheet-content'] {
-      transition-duration: 125ms !important;
-      &[data-ending-style] {
-        transition-duration: 200ms !important;
-      }
-    }
-    &[data-nested-dialog-open] {
-      &::after {
-        content: '' !important;
-        inset: 0 !important;
-        position: absolute !important;
-        border-radius: inherit !important;
-        background-color: color-mix(
-          in oklab,
-          var(--color-black) 25%,
-          transparent
-        ) !important;
-        z-index: 50;
-      }
-      &[data-slot='sheet-content'] {
-        transform: scale(calc(1 - 0.04 * var(--nested-dialogs))) !important;
-      }
-      &[data-slot='dialog-content'] {
-        transform: scale(calc(1 - 0.05 * var(--nested-dialogs))) !important;
-      }
-      [data-vaul-drawer]& {
-        transform: scale(calc(1 - 0.03 * var(--nested-dialogs)))
-          translateY(calc(-24px * var(--nested-dialogs))) !important;
-        @media (min-width: 1280px) {
-          transform: scale(calc(1 - 0.02 * var(--nested-dialogs)))
-            translateX(calc(-20px * var(--nested-dialogs))) !important;
-        }
-      }
-    }
-  }
-
-  /* vaul-base defaults to 500ms; match sheet open 125ms / close 200ms */
-  [data-vaul-drawer] {
-    animation-duration: 125ms !important;
-    transition-duration: 125ms !important;
-  }
-  [data-vaul-drawer]:not([data-open]) {
-    animation-duration: 200ms !important;
-    transition-duration: 200ms !important;
-  }
-  [data-vaul-overlay] {
-    animation-duration: 125ms !important;
-    transition-duration: 125ms !important;
-  }
-  [data-vaul-overlay]:not([data-open]) {
-    animation-duration: 200ms !important;
-    transition-duration: 200ms !important;
-  }
-
-  .star-svg {
-    transition:
-      fill 0.2s ease-in-out,
-      transform 0.2s ease-in-out;
-    transform-origin: center;
-    fill: transparent;
-    path {
-      transition: fill 0.2s ease-in-out;
-      fill: transparent;
-    }
-    &.star-filled {
-      animation: star-pop 0.2s ease-out;
-      path {
-        fill: currentColor;
-      }
-    }
+    border-top: 0.3rem solid var(--bui-negative);
   }
 
   .bookmark-icon-svg {
@@ -416,28 +176,6 @@ body {
       path {
         fill: currentColor;
         stroke-width: 0;
-      }
-    }
-  }
-
-  .list-depth {
-    --marker: '•';
-    --marker-color: currentColor;
-    list-style: none;
-    padding-left: 1.25em;
-    li {
-      position: relative;
-    }
-    li::before {
-      content: var(--marker);
-      color: var(--marker-color);
-      position: absolute;
-      left: -1em;
-    }
-    & ul {
-      --marker: '○';
-      & ul {
-        --marker: '▪';
       }
     }
   }
@@ -462,9 +200,9 @@ body {
       transition: background-color 200ms ease;
     }
     &:hover {
-      scrollbar-color: var(--border) transparent;
+      scrollbar-color: var(--bui-border) transparent;
       &::-webkit-scrollbar-thumb {
-        background-color: var(--border);
+        background-color: var(--bui-border);
       }
     }
   }
@@ -474,41 +212,55 @@ body {
     visibility: visible !important;
   }
   [class$='__input']::placeholder {
-    color: var(--muted-foreground);
+    color: var(--bui-fg-muted);
     opacity: 1; /* Safari 대응 */
   }
   [class$='__input']::selection {
-    background-color: var(--primary);
-    color: var(--primary-foreground);
+    background-color: var(--bui-brand);
+    color: var(--bui-brand-fg);
   }
 
   /* react-easy-crop */
-  .reactEasyCrop_CropArea {
+  .reactEasyCrop_CropArea:not(.reactEasyCrop_CropAreaRound) {
     border-radius: 4rem !important;
   }
 
-  /* CodeBlock */
-  .post-code-block-shiki pre.shiki {
+  /* Plain, server and worker code share metrics so highlighting never changes clamp. */
+  .post-code-content pre {
     margin: 0;
     padding: 1rem;
-    overflow-x: auto;
+    min-width: max-content;
+    overflow: visible;
     font-size: 13.5px;
     line-height: 1.65;
     background: transparent !important;
     border-radius: 0;
+    white-space: pre;
+    overflow-wrap: normal;
+    tab-size: 2;
   }
 
-  .post-code-block-shiki code {
-    font-family:
-      'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace !important;
+  .post-code-content code {
+    display: block;
+    min-height: 1lh;
+  }
+
+  .post-code-content .shiki,
+  .post-code-content .shiki span {
+    color: var(--shiki-light, var(--bui-fg));
+  }
+
+  .dark .post-code-content .shiki,
+  .dark .post-code-content .shiki span {
+    color: var(--shiki-dark, var(--bui-fg));
   }
 
   .inline-code {
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 14.5px;
     font-weight: 500;
-    color: var(--color-positive);
-    background-color: color-mix(in oklab, var(--color-accent) 90%, transparent);
+    color: var(--bui-positive);
+    background-color: color-mix(in oklab, var(--bui-neutral-soft) 90%, transparent);
     padding: 2px 5px;
     border-radius: 4px;
   }

@@ -1,0 +1,43 @@
+import { uiText } from '~/lib/i18n';
+
+import type { PostEditorInstance } from '../schema/post-editor-schema';
+
+// The current Server contract flattens root blocks and only keeps same-kind nested lists.
+// Reject shapes it cannot round-trip rather than let a successful save discard content.
+export function assertEditorDocumentSupported(document: PostEditorInstance['document']) {
+  const visit = (blocks: PostEditorInstance['document'], parentType?: string) => {
+    for (const block of blocks) {
+      if (parentType && parentType !== 'paywall' && block.type !== parentType)
+        throw new Error(uiText('editor.onlyListsOfTheSameTypeCanBeNestedMove_b1e9d'));
+      if (
+        block.children.length &&
+        block.type !== 'paywall' &&
+        !['bulletListItem', 'numberedListItem', 'checkListItem'].includes(block.type)
+      )
+        throw new Error(uiText('editor.blocksOtherThanListsCanTBeIndentedYet_88efd'));
+      if (
+        block.type === 'numberedListItem' &&
+        block.props.start &&
+        Number(block.props.start) !== 1
+      )
+        throw new Error(uiText('editor.pleaseStartYourListAt1_41ea8'));
+      if (
+        block.type === 'table' &&
+        (block.content.headerRows || block.content.headerCols)
+      )
+        throw new Error(
+          uiText('editor.tableHeadersCanTBeSavedYetPleaseChangeThem_58ec0'),
+        );
+      if ((block.type === 'image' || block.type === 'video') && !block.props.url)
+        throw new Error(
+          uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
+        );
+      if (block.type === 'linkPreview' && !block.props.linkPreviewId)
+        throw new Error(
+          uiText('editor.yourLinkPreviewIsStillLoadingIfItFailedRemove_3f548'),
+        );
+      visit(block.children, block.type);
+    }
+  };
+  visit(document);
+}

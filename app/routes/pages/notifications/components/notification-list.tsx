@@ -1,0 +1,276 @@
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { CheckCheck } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { NotificationItem } from '~/components/domain/notifications/notification-item';
+import { NotificationIcon } from '~/components/icons';
+import { Button } from '~/components/ui/primitives/button';
+import { Skeleton } from '~/components/ui/primitives/skeleton';
+import { toast } from '~/components/ui/primitives/toast';
+import { getListSession } from '~/lib/lists/list-session';
+import {
+  fetchNotificationPage,
+  readNotifications,
+} from '~/lib/notifications/notifications.api';
+import {
+  type NotificationDictionary,
+  type NotificationPage,
+  notificationsKey,
+} from '~/lib/notifications/notifications.types';
+import { applyNotificationReads } from '~/lib/notifications/notifications-cache';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
+
+import { useNotificationReader } from '../use-notification-reader';
+
+export function NotificationList({
+  viewerId,
+  initialPage,
+  language,
+  t,
+}: {
+  viewerId: string;
+  initialPage: NotificationPage | null;
+  language: string;
+  t: NotificationDictionary;
+}) {
+  const client = useQueryClient();
+  const queryKey = useMemo(() => notificationsKey(viewerId), [viewerId]);
+  const rootEl = useRootScrollStore((state) => state.rootEl);
+  const [busy, setBusy] = useState(false);
+  // Preserve the unread highlight during this visit, as in V1. Bulk read clears it.
+  const [highlighted, setHighlighted] = useState(
+    () =>
+      new Set(
+        initialPage?.items
+          .filter((item) => item.status === 'UNREAD')
+          .map((item) => item.id),
+      ),
+  );
+  const requests = useRef(new Set<AbortController>());
+  const mounted = useRef(true);
+  const readingAll = useRef(false);
+  const query = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam, signal }) => fetchNotificationPage(pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.cursor ?? undefined,
+    initialData: initialPage ? { pages: [initialPage], pageParams: [null] } : undefined,
+    staleTime: 15_000,
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+  const items = useMemo(
+    () => [
+      ...new Map(
+        (query.data?.pages.flatMap((page) => page.items) ?? []).map((item) => [
+          item.id,
+          item,
+        ]),
+      ).values(),
+    ],
+    [query.data],
+  );
+  const unreadIds = useMemo(
+    () => items.filter((item) => item.status === 'UNREAD').map((item) => item.id),
+    [items],
+  );
+  const unreadCount = query.data?.pages[0]?.unreadCount ?? unreadIds.length;
+  useEffect(() => {
+    setHighlighted((previous) => {
+      const additions = unreadIds.filter((id) => !previous.has(id));
+      return additions.length ? new Set([...previous, ...additions]) : previous;
+    });
+  }, [unreadIds]);
+  useEffect(() => {
+    mounted.current = true;
+    const currentRequests = requests.current;
+    return () => {
+      mounted.current = false;
+      currentRequests.forEach((request) => request.abort());
+    };
+  }, []);
+  const isCurrent = useCallback(
+    () => mounted.current && getListSession(client).session?.viewerId === viewerId,
+    [client, viewerId],
+  );
+  const markRead = useCallback(
+    async (ids: string[] | 'all') => {
+      if (!isCurrent() || readingAll.current)
+        throw new Error('Notification session changed');
+      const controller = new AbortController();
+      requests.current.add(controller);
+      const generation = getListSession(client).generation;
+      const current = () =>
+        isCurrent() &&
+        generation === getListSession(client).generation &&
+        !controller.signal.aborted;
+      if (ids === 'all') {
+        readingAll.current = true;
+        setBusy(true);
+      }
+      try {
+        await client.cancelQueries({ queryKey });
+        await readNotifications(ids, controller.signal);
+        if (!current()) return;
+        client.setQueryData<InfiniteData<NotificationPage>>(queryKey, (data) =>
+          applyNotificationReads(data, ids),
+        );
+        if (ids === 'all') {
+          setHighlighted(new Set());
+          toast.add({ title: t.page.allRead, tone: 'success' });
+        }
+      } catch (error) {
+        if (current())
+          toast.add({
+            id: 'notifications-read-error',
+            title: t.page.readError,
+            tone: 'danger',
+          });
+        throw error;
+      } finally {
+        requests.current.delete(controller);
+        if (ids === 'all') {
+          readingAll.current = false;
+          if (mounted.current) setBusy(false);
+        }
+      }
+    },
+    [client, isCurrent, queryKey, t.page.allRead, t.page.readError],
+  );
+  const observe = useNotificationReader(unreadIds, markRead, rootEl);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = query;
+  useEffect(() => {
+    const target = sentinel.current;
+    if (
+      !target ||
+      !hasNextPage ||
+      isFetching ||
+      isFetchNextPageError ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void fetchNextPage();
+      },
+      { root: rootEl, rootMargin: '160px' },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [rootEl, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
+  return (
+    <>
+      <header className="flex min-h-11 items-center justify-between gap-3 border-b border-border-subtle pb-4">
+        <h1 className="text-xl font-semibold tracking-tight">{t.page.title}</h1>
+        <Button
+          appearance="ghost"
+          tone="neutral"
+          size="sm"
+          disabled={!query.data || (!unreadCount && !highlighted.size)}
+          loading={busy}
+          onClick={() => {
+            void markRead('all').catch(() => {});
+          }}
+        >
+          <CheckCheck className="size-4" aria-hidden="true" />
+          {t.page.readAll}
+        </Button>
+      </header>
+      {query.isPending ? (
+        <NotificationSkeleton label={t.page.loading} />
+      ) : !query.data ? (
+        <div role="alert" className="space-y-4 py-16 text-center">
+          <p className="text-sm text-muted-foreground">{t.page.loadError}</p>
+          <Button
+            appearance="outline"
+            tone="neutral"
+            onClick={() => {
+              void query.refetch();
+            }}
+          >
+            {t.page.retry}
+          </Button>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="flex flex-col items-center gap-4 py-20 text-muted-foreground">
+          <NotificationIcon className="size-9" />
+          <p className="text-sm">{t.page.empty}</p>
+        </div>
+      ) : (
+        <>
+          <ul className="space-y-2">
+            {items.map((notification) => (
+              <NotificationItem
+                key={notification.id}
+                notification={notification}
+                t={t}
+                language={language}
+                highlighted={
+                  notification.status === 'UNREAD' || highlighted.has(notification.id)
+                }
+                observeRef={observe(notification.id)}
+                isCurrent={isCurrent}
+                onResolved={() => {
+                  void client.invalidateQueries({ queryKey });
+                }}
+              />
+            ))}
+          </ul>
+          {query.isError && (
+            <p role="alert" className="text-center text-sm text-danger-text">
+              {t.page.loadError}
+            </p>
+          )}
+          {query.hasNextPage && (
+            <div ref={sentinel} className="flex justify-center py-5">
+              <Button
+                appearance="ghost"
+                tone="neutral"
+                loading={query.isFetchingNextPage}
+                disabled={query.isFetching && !query.isFetchingNextPage}
+                onClick={() => {
+                  void query.fetchNextPage();
+                }}
+              >
+                {query.isFetchNextPageError ? t.page.retry : t.page.loadMore}
+              </Button>
+            </div>
+          )}
+          {query.isError && !query.hasNextPage && (
+            <Button
+              appearance="ghost"
+              tone="neutral"
+              onClick={() => {
+                void query.refetch();
+              }}
+            >
+              {t.page.retry}
+            </Button>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+export function NotificationSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className="space-y-2">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: 5 }, (_, index) => (
+        <div key={index} className="flex gap-4 p-5">
+          <Skeleton className="size-10 shrink-0" radius="full" motion="none" />
+          <div className="flex-1 space-y-3">
+            <Skeleton className="h-4 w-4/5" motion="none" />
+            <Skeleton className="h-3 w-3/5" motion="none" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,86 @@
+import {
+  type BlockNoteEditor,
+  BlockNoteSchema,
+  createCodeBlockSpec,
+  createHeadingBlockSpec,
+  defaultBlockSpecs,
+  defaultInlineContentSpecs,
+  type PartialBlock,
+} from '@boutlet/blocknote-core';
+
+import { uiText } from '~/lib/i18n';
+import { CODE_LANGUAGE_ALIASES } from '~/lib/shiki/code-highlight-config';
+
+import { LinkPreviewSpec } from '../blocks/link-preview';
+import { MentionSpec } from '../blocks/mention';
+import { PaywallSpec } from '../blocks/paywall';
+
+export function createPostEditorSchema(language = 'ko') {
+  return BlockNoteSchema.create({
+    blockSpecs: {
+      paragraph: defaultBlockSpecs.paragraph,
+      heading: createHeadingBlockSpec({
+        levels: [1, 2, 3, 4, 5, 6],
+        allowToggleHeadings: false,
+      }),
+      quote: defaultBlockSpecs.quote,
+      bulletListItem: defaultBlockSpecs.bulletListItem,
+      numberedListItem: defaultBlockSpecs.numberedListItem,
+      checkListItem: defaultBlockSpecs.checkListItem,
+      divider: defaultBlockSpecs.divider,
+      table: defaultBlockSpecs.table,
+      image: defaultBlockSpecs.image,
+      video: defaultBlockSpecs.video,
+      codeBlock: createCodeBlockSpec({
+        defaultLanguage: 'text',
+        indentLineWithTab: true,
+        supportedLanguages: {
+          text: { name: uiText('editor.plainText_87c55', {}, language) },
+          ...Object.fromEntries(
+            [...new Set(Object.values(CODE_LANGUAGE_ALIASES))].map((language) => [
+              language,
+              {
+                name: language,
+                aliases: Object.keys(CODE_LANGUAGE_ALIASES).filter(
+                  (alias) =>
+                    CODE_LANGUAGE_ALIASES[alias] === language && alias !== language,
+                ),
+              },
+            ]),
+          ),
+        },
+        createHighlighter: async () => {
+          const { getSingletonHighlighter } = await import('~/lib/shiki/shiki.bundle');
+          const highlighter = await getSingletonHighlighter({
+            themes: ['one-light', 'tokyo-night'],
+            langs: [],
+          });
+          return {
+            ...highlighter,
+            codeToTokens: (code, options) =>
+              highlighter.codeToTokens(code, {
+                ...options,
+                themes: { light: 'one-light', dark: 'tokyo-night' },
+                defaultColor: false,
+              }),
+          };
+        },
+      }),
+      linkPreview: LinkPreviewSpec(),
+      paywall: PaywallSpec(),
+    },
+    inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },
+  });
+}
+
+export type PostEditorSchema = ReturnType<typeof createPostEditorSchema>;
+export type PostEditorInstance = BlockNoteEditor<
+  PostEditorSchema['blockSchema'],
+  PostEditorSchema['inlineContentSchema'],
+  PostEditorSchema['styleSchema']
+>;
+export type PartialPostEditorBlock = PartialBlock<
+  PostEditorSchema['blockSchema'],
+  PostEditorSchema['inlineContentSchema'],
+  PostEditorSchema['styleSchema']
+>;

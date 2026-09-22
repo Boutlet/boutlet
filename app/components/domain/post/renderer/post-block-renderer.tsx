@@ -1,0 +1,211 @@
+import type { InlineNode } from '~/common/types/post-blocks-v1.types';
+import { useUiTranslation } from '~/lib/i18n';
+
+import { PostCodeBlock } from './components/post-code-block';
+import { PostDividerBlock } from './components/post-divider-block';
+import { PostEmbedBlock } from './components/post-embed-block';
+import { PostHeadingBlock } from './components/post-heading-block';
+import { PostHtmlBlock } from './components/post-html-block';
+import { PostImageBlock } from './components/post-image-block';
+import { PostLinkPreviewBlock } from './components/post-link-preview-block';
+import { PostListBlock } from './components/post-list-block';
+import { PostParagraphBlock } from './components/post-paragraph-block';
+import { PostPaywallBoundary } from './components/post-paywall-boundary';
+import { PostQuoteBlock } from './components/post-quote-block';
+import { PostTableBlock } from './components/post-table-block';
+import { PostVideoBlock } from './components/post-video-block';
+import type { PostBlockRendererProps } from './types/post-renderer.types';
+import { resolveEffectiveI18nLocale } from './utils/post-document-i18n';
+import { useResolveInlineI18n } from './utils/post-inline-i18n';
+
+const EMPTY_INLINE_NODES: InlineNode[] = [];
+
+export function PostBlockRenderer({
+  block,
+  assets,
+  media,
+  translation,
+  presentation,
+  paywall,
+  className,
+  clip,
+  measurement = false,
+  isFirstDocumentBlock = false,
+}: PostBlockRendererProps) {
+  const ui = useUiTranslation();
+  const { filesById, codeHtmlsById } = assets ?? {};
+  const {
+    maxHeight: imageMaxHeight,
+    linkPreviewMaxHeight: linkPreviewImageMaxHeight,
+    onImageFullscreen,
+    onRefreshFile,
+  } = media ?? {};
+  const { byBlockId: i18nByBlockId, locale: i18nLocale, postLang } = translation ?? {};
+  const userPostsType = measurement ? 'none' : (presentation?.mentionMode ?? 'link');
+  const headingSize = presentation?.variant === 'feed' ? 'feed' : 'normal';
+  const effectiveI18nLocale = resolveEffectiveI18nLocale({ postLang, i18nLocale });
+  const contentNodes =
+    block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote'
+      ? block.content
+      : EMPTY_INLINE_NODES;
+  const captionNodes =
+    block.type === 'image' || block.type === 'video'
+      ? (block.caption ?? EMPTY_INLINE_NODES)
+      : EMPTY_INLINE_NODES;
+  const contentI18n = useResolveInlineI18n({
+    i18nByBlockId,
+    blockId: block.id,
+    key: 'content',
+    locale: effectiveI18nLocale,
+    sourceNodes: contentNodes,
+  });
+  const captionI18n = useResolveInlineI18n({
+    i18nByBlockId,
+    blockId: block.id,
+    key: 'caption',
+    locale: effectiveI18nLocale,
+    sourceNodes: captionNodes,
+  });
+
+  switch (block.type) {
+    case 'paragraph':
+      return (
+        <PostParagraphBlock
+          block={block}
+          className={className}
+          {...contentI18n}
+          userPostsType={userPostsType}
+        />
+      );
+
+    case 'heading':
+      return (
+        <PostHeadingBlock
+          block={block}
+          className={className}
+          {...contentI18n}
+          userPostsType={userPostsType}
+          isFirstDocumentBlock={isFirstDocumentBlock}
+          size={headingSize}
+          measurement={measurement}
+        />
+      );
+
+    case 'quote':
+      return (
+        <PostQuoteBlock
+          block={block}
+          className={className}
+          {...contentI18n}
+          userPostsType={userPostsType}
+        />
+      );
+
+    case 'code':
+      return (
+        <PostCodeBlock
+          block={block}
+          className={className}
+          codeHtmlsById={codeHtmlsById}
+          highlight={presentation?.codeHighlight !== 'plain'}
+          clip={clip}
+          measurement={measurement}
+        />
+      );
+
+    case 'divider':
+      return <PostDividerBlock className={className} />;
+
+    case 'list':
+      return (
+        <PostListBlock
+          block={block}
+          className={className}
+          i18nByBlockId={i18nByBlockId}
+          i18nLocale={effectiveI18nLocale}
+          userPostsType={userPostsType}
+        />
+      );
+
+    case 'table':
+      return (
+        <PostTableBlock
+          block={block}
+          measurement={measurement}
+          className={className}
+          clip={clip}
+          i18nByBlockId={i18nByBlockId}
+          i18nLocale={effectiveI18nLocale}
+          userPostsType={userPostsType}
+        />
+      );
+
+    case 'html':
+      return <PostHtmlBlock block={block} className={className} />;
+
+    case 'embed':
+      return <PostEmbedBlock block={block} className={className} />;
+
+    case 'linkPreview':
+      return (
+        <PostLinkPreviewBlock
+          block={block}
+          className={className}
+          imageMaxHeight={linkPreviewImageMaxHeight}
+        />
+      );
+
+    case 'image':
+      return (
+        <PostImageBlock
+          block={block}
+          filesById={filesById}
+          maxHeight={imageMaxHeight}
+          fitWithinMaxHeight={true}
+          onImageFullscreen={onImageFullscreen}
+          onRefreshFile={onRefreshFile}
+          className={className}
+          captionLocalizedNodes={captionI18n.localizedNodes}
+          captionPlainText={captionI18n.plainText}
+          userPostsType={userPostsType}
+        />
+      );
+
+    case 'video':
+      return (
+        <PostVideoBlock
+          block={block}
+          filesById={filesById}
+          maxHeight={imageMaxHeight}
+          fitWithinMaxHeight={true}
+          onRefreshFile={onRefreshFile}
+          className={className}
+          captionLocalizedNodes={captionI18n.localizedNodes}
+          captionPlainText={captionI18n.plainText}
+          userPostsType={userPostsType}
+        />
+      );
+
+    case 'paywall':
+      return (
+        <PostPaywallBoundary
+          paywallBlock={block}
+          paywall={paywall?.byKey?.[block.key]}
+          lockedPaywall={paywall?.lockedByKey?.[block.key]}
+          filesById={filesById}
+          className={className}
+          paidPreviewClassName={paywall?.previewClassName}
+        />
+      );
+
+    default: {
+      const unsupported: never = block;
+      void unsupported;
+      return (
+        <p className="text-sm text-muted-foreground">
+          {ui('posts.thisContentIsnTSupported_129d0')}
+        </p>
+      );
+    }
+  }
+}

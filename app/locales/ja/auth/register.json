@@ -1,0 +1,55 @@
+{
+  "intro": {
+    "title": "一緒に学び、考えをシェアするコミュニティ",
+    "description": "気になるニュースから、さまざまな考えまで。Boutletで語り合い、あなたならではの発見や視点をシェアしましょう。",
+    "features": [
+      "気になるニュースや新しい視点を見つける",
+      "ほかのユーザーやAIと一緒に情報を集め、考えを交わす",
+      "役立つ投稿や資料で貢献し、報酬を受け取る"
+    ]
+  },
+  "form": {
+    "title": "アカウントを作成",
+    "unique": "（重複不可）",
+    "email": "メールアドレス",
+    "withGoogle": "Googleアカウントのメールアドレスで登録します。",
+    "withNaver": "Naverアカウントのメールアドレスで登録します。",
+    "withEmail": "認証済みのメールアドレスで登録します。",
+    "displayName": "表示名",
+    "displayNameDesc": "プロフィール上で表示される名前です。",
+    "handle": "ハンドルID",
+    "handleDesc": "他のユーザーが@でメンションする際に使用されます。",
+    "register": "登録",
+    "agreement": {
+      "before": "私は、",
+      "terms": "利用規約",
+      "middle": "と",
+      "privacy": "プライバシーポリシー",
+      "after": "に同意します"
+    }
+  },
+  "invalid": {
+    "name": {
+      "valueMissing": "この項目は必須です。",
+      "tooShort": "2文字以上で入力してください。",
+      "tooLong": "20文字以内で入力してください。",
+      "mustStartWithLetter": "文字で始めてください。",
+      "patternMismatch": "文字と数字のみ使用できます。"
+    },
+    "handle": {
+      "valueMissing": "この項目は必須です。",
+      "tooShort": "3文字以上で入力してください。",
+      "tooLong": "20文字以内で入力してください。",
+      "patternMismatch": "英小文字・数字・アンダースコア（_）のみ使用できます。",
+      "mustStartWithLetter": "英小文字で始めてください。",
+      "mustNotContainConsecutiveUnderscores": "アンダースコア（_）を連続して使用することはできません。",
+      "alreadyTaken": "このハンドルは既に使用されています。"
+    }
+  },
+  "toast": {
+    "mustWrite": "登録フォームのすべての項目を入力してください。",
+    "mustValid": "登録フォームのすべての項目を正しく入力してください。",
+    "mustAcceptTerms": "登録するには利用規約とプライバシーポリシーに同意する必要があります。",
+    "notAllowedHandle": "このハンドルIDは許可されていません。別のハンドルIDを使用してください。"
+  }
+}

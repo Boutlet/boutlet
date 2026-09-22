@@ -1,40 +1,43 @@
 import type { ComponentType } from 'react';
 
-import { AccordionStory } from './stories/accordion.story';
-import { AlertDialogStory } from './stories/alert-dialog.story';
-import { AutocompleteStory } from './stories/autocomplete.story';
-import { AvatarStory } from './stories/avatar.story';
-import { ButtonStory } from './stories/button.story';
-import { CheckboxStory } from './stories/checkbox.story';
-import { CheckboxGroupStory } from './stories/checkbox-group.story';
-import { CollapsibleStory } from './stories/collapsible.story';
-import { ComboboxStory } from './stories/combobox.story';
-import { DialogStory } from './stories/dialog.story';
-import { DrawerStory } from './stories/drawer.story';
-import { FieldStory } from './stories/field.story';
-import { FieldsetStory } from './stories/fieldset.story';
-import { FormStory } from './stories/form.story';
-import { InputStory } from './stories/input.story';
-import { MenuStory } from './stories/menu.story';
-import { MeterStory } from './stories/meter.story';
-import { NumberFieldStory } from './stories/number-field.story';
-import { OTPFieldStory } from './stories/otp-field.story';
-import { PopoverStory } from './stories/popover.story';
-import { PreviewCardStory } from './stories/preview-card.story';
-import { ProgressStory } from './stories/progress.story';
-import { RadioStory } from './stories/radio.story';
-import { ScrollAreaStory } from './stories/scroll-area.story';
-import { SelectStory } from './stories/select.story';
-import { SeparatorStory } from './stories/separator.story';
-import { SliderStory } from './stories/slider.story';
-import { SwitchStory } from './stories/switch.story';
-import { TabsStory } from './stories/tabs.story';
-import { TextAreaStory } from './stories/text-area.story';
-import { ToastStory } from './stories/toast.story';
-import { ToggleStory } from './stories/toggle.story';
-import { ToggleGroupStory } from './stories/toggle-group.story';
-import { ToolbarStory } from './stories/toolbar.story';
-import { TooltipStory } from './stories/tooltip.story';
+import { postComponentGroup } from './post-catalog';
+import { LoginStory } from './stories/auth/login.story';
+import { AccordionStory } from './stories/primitives/accordion.story';
+import { AlertDialogStory } from './stories/primitives/alert-dialog.story';
+import { AutocompleteStory } from './stories/primitives/autocomplete.story';
+import { AvatarStory } from './stories/primitives/avatar.story';
+import { ButtonStory } from './stories/primitives/button.story';
+import { CheckboxStory } from './stories/primitives/checkbox.story';
+import { CheckboxGroupStory } from './stories/primitives/checkbox-group.story';
+import { CollapsibleStory } from './stories/primitives/collapsible.story';
+import { ComboboxStory } from './stories/primitives/combobox.story';
+import { DialogStory } from './stories/primitives/dialog.story';
+import { DrawerStory } from './stories/primitives/drawer.story';
+import { FieldStory } from './stories/primitives/field.story';
+import { FieldsetStory } from './stories/primitives/fieldset.story';
+import { FormStory } from './stories/primitives/form.story';
+import { InputStory } from './stories/primitives/input.story';
+import { MenuStory } from './stories/primitives/menu.story';
+import { MeterStory } from './stories/primitives/meter.story';
+import { NumberFieldStory } from './stories/primitives/number-field.story';
+import { OTPFieldStory } from './stories/primitives/otp-field.story';
+import { PopoverStory } from './stories/primitives/popover.story';
+import { PreviewCardStory } from './stories/primitives/preview-card.story';
+import { ProgressStory } from './stories/primitives/progress.story';
+import { RadioStory } from './stories/primitives/radio.story';
+import { ScrollAreaStory } from './stories/primitives/scroll-area.story';
+import { SelectStory } from './stories/primitives/select.story';
+import { SeparatorStory } from './stories/primitives/separator.story';
+import { SkeletonStory } from './stories/primitives/skeleton.story';
+import { SliderStory } from './stories/primitives/slider.story';
+import { SwitchStory } from './stories/primitives/switch.story';
+import { TabsStory } from './stories/primitives/tabs.story';
+import { TextAreaStory } from './stories/primitives/text-area.story';
+import { ToastStory } from './stories/primitives/toast.story';
+import { ToggleStory } from './stories/primitives/toggle.story';
+import { ToggleGroupStory } from './stories/primitives/toggle-group.story';
+import { ToolbarStory } from './stories/primitives/toolbar.story';
+import { TooltipStory } from './stories/primitives/tooltip.story';
 
 export type ComponentStoryDefinition = {
   id: string;
@@ -51,244 +54,263 @@ export type ComponentGroupDefinition = {
 
 export const componentCatalog = [
   {
+    id: 'auth',
+    label: 'Auth',
+    stories: [
+      {
+        id: 'login',
+        label: 'Login',
+        description: '이메일 인증 코드 입력과 만료·재전송·미가입 흐름을 확인합니다.',
+        Story: LoginStory,
+      },
+    ],
+  },
+  {
     id: 'primitives',
     label: 'Primitives',
     stories: [
       {
         id: 'accordion',
         label: 'Accordion',
-        description: 'A vertically stacked set of interactive headings and panels.',
+        description: '제목을 눌러 세로로 쌓인 내용 패널을 펼치거나 접습니다.',
         Story: AccordionStory,
       },
       {
         id: 'alert-dialog',
         label: 'Alert Dialog',
         description:
-          'A modal confirmation that requires an explicit response before proceeding.',
+          '작업을 진행하기 전에 사용자가 명시적으로 선택해야 하는 확인 창입니다.',
         Story: AlertDialogStory,
       },
       {
         id: 'autocomplete',
         label: 'Autocomplete',
         description:
-          'A free-form text input that offers filtered suggestions as you type.',
+          '자유롭게 입력하면서 검색어에 맞는 추천 항목을 확인하는 입력창입니다.',
         Story: AutocompleteStory,
       },
       {
         id: 'avatar',
         label: 'Avatar',
         description:
-          'An image, initials, or BlurHash fallback with a shared loading lifecycle.',
+          '로딩 상태에 따라 이미지, 이니셜 또는 BlurHash 미리보기를 표시합니다.',
         Story: AvatarStory,
       },
       {
         id: 'button',
         label: 'Button',
-        description: 'An action primitive with Boutlet appearance and tone variants.',
+        description: 'Boutlet의 표현 방식, 색상, 크기를 적용하는 기본 동작 버튼입니다.',
         Story: ButtonStory,
       },
       {
         id: 'checkbox',
         label: 'Checkbox',
-        description: 'A binary or indeterminate control backed by a native form input.',
+        description:
+          '기본 폼 입력과 연결된 체크박스로 선택, 해제, 부분 선택을 표시합니다.',
         Story: CheckboxStory,
       },
       {
         id: 'checkbox-group',
         label: 'Checkbox Group',
         description:
-          'A shared string-array selection model with optional parent checkbox behavior.',
+          '여러 체크박스의 선택을 문자열 배열로 관리하며, 전체 선택 기능을 추가할 수 있습니다.',
         Story: CheckboxGroupStory,
       },
       {
         id: 'collapsible',
         label: 'Collapsible',
-        description: 'A single disclosure panel controlled by an accessible trigger.',
+        description: '접근성을 지원하는 버튼으로 하나의 내용 패널을 펼치거나 접습니다.',
         Story: CollapsibleStory,
       },
       {
         id: 'combobox',
         label: 'Combobox',
-        description:
-          'A filterable single or multiple selection control with persistent values.',
+        description: '항목을 검색해 하나 또는 여러 개를 선택하고 선택 상태를 유지합니다.',
         Story: ComboboxStory,
       },
       {
         id: 'dialog',
         label: 'Dialog',
         description:
-          'A modal or non-modal popup with composable content, focus management, and typed detached triggers.',
+          '모달 여부, 내용 조합, 포커스 관리와 외부 열기 버튼을 지원하는 다이얼로그입니다.',
         Story: DialogStory,
       },
       {
         id: 'drawer',
         label: 'Drawer',
         description:
-          'A directional edge panel with swipe gestures, snap points, nested stacking, and keyboard awareness.',
+          '화면 가장자리에서 열리며 스와이프, 고정 높이, 중첩 패널과 가상 키보드를 지원합니다.',
         Story: DrawerStory,
       },
       {
         id: 'field',
         label: 'Field',
-        description:
-          'Accessible labeling, description, and validation for form controls.',
+        description: '입력 요소에 접근성 레이블, 설명, 유효성 검사를 연결합니다.',
         Story: FieldStory,
       },
       {
         id: 'fieldset',
         label: 'Fieldset',
-        description:
-          'A native group of related controls with a shared accessible legend.',
+        description: '관련 입력 항목을 접근성을 갖춘 하나의 그룹 제목으로 묶습니다.',
         Story: FieldsetStory,
       },
       {
         id: 'form',
         label: 'Form',
-        description:
-          'A native form with consolidated validation, submission, and server errors.',
+        description: '유효성 검사, 제출, 서버 오류 표시를 통합하는 기본 폼입니다.',
         Story: FormStory,
       },
       {
         id: 'input',
         label: 'Input',
-        description: 'A native text control with Boutlet field states and sizing.',
+        description:
+          'Boutlet의 크기와 입력 상태 스타일을 적용한 기본 텍스트 입력창입니다.',
         Story: InputStory,
       },
       {
         id: 'menu',
         label: 'Menu',
         description:
-          'An action menu with choices, nested popups, and typed detached triggers.',
+          '선택 항목, 하위 팝업, 타입이 지정된 외부 열기 버튼을 지원하는 동작 메뉴입니다.',
         Story: MenuStory,
       },
       {
         id: 'meter',
         label: 'Meter',
-        description: 'A read-only measurement displayed within a known numeric range.',
+        description: '정해진 숫자 범위 안의 측정값을 읽기 전용으로 표시합니다.',
         Story: MeterStory,
       },
       {
         id: 'number-field',
         label: 'Number Field',
-        description: 'A formatted numeric input with stepping and pointer scrubbing.',
+        description: '숫자 형식, 증감 버튼과 드래그 조절을 지원하는 숫자 입력창입니다.',
         Story: NumberFieldStory,
       },
       {
         id: 'otp-field',
         label: 'OTP Field',
         description:
-          'A multi-slot verification code input with paste, validation, and form completion behavior.',
+          '여러 칸으로 나눈 인증 코드 입력창으로 붙여넣기, 문자 검사와 완료 시 제출을 지원합니다.',
         Story: OTPFieldStory,
       },
       {
         id: 'popover',
         label: 'Popover',
         description:
-          'An anchored interactive surface with modal behavior, hover opening, and typed detached triggers.',
+          '기준 요소에 연결된 팝오버로 모달, 마우스 올리기와 외부 열기 버튼을 지원합니다.',
         Story: PopoverStory,
       },
       {
         id: 'preview-card',
         label: 'Preview Card',
         description:
-          'A sighted-user enhancement that previews a link destination on hover or focus.',
+          '링크에 마우스를 올리거나 포커스를 이동하면 대상 정보를 카드로 미리 보여줍니다.',
         Story: PreviewCardStory,
       },
       {
         id: 'progress',
         label: 'Progress',
         description:
-          'A determinate or indeterminate task completion indicator with accessible value text.',
+          '진행률을 알거나 알 수 없는 작업 상태를 접근성 설명과 함께 표시합니다.',
         Story: ProgressStory,
       },
       {
         id: 'radio',
         label: 'Radio',
-        description: 'A single-choice group with native form and keyboard behavior.',
+        description: '기본 폼 및 키보드 동작을 지원하는 단일 선택 그룹입니다.',
         Story: RadioStory,
       },
       {
         id: 'scroll-area',
         label: 'Scroll Area',
         description:
-          'A native scroll container with custom overlay scrollbars and overflow-aware edge fades.',
+          '기본 스크롤 동작에 맞춤 스크롤바와 넘치는 방향의 가장자리 흐림을 더합니다.',
         Story: ScrollAreaStory,
       },
       {
         id: 'select',
         label: 'Select',
-        description: 'An accessible single-selection control built from explicit parts.',
+        description: '개별 구성 요소를 조합해 만드는 접근성을 갖춘 단일 선택 입력입니다.',
         Story: SelectStory,
       },
       {
         id: 'separator',
         label: 'Separator',
-        description: 'A semantic divider for horizontal and vertical content groups.',
+        description: '가로 또는 세로 콘텐츠 그룹을 의미적으로 구분하는 구분선입니다.',
         Story: SeparatorStory,
+      },
+      {
+        id: 'skeleton',
+        label: 'Skeleton',
+        description:
+          'Boutlet의 배경, 모양과 애니메이션으로 콘텐츠가 로딩 중임을 표시합니다.',
+        Story: SkeletonStory,
       },
       {
         id: 'slider',
         label: 'Slider',
-        description: 'A single or multi-thumb range input with precise keyboard control.',
+        description:
+          '하나 이상의 손잡이로 값을 조절하며, 키보드로도 정밀하게 제어할 수 있습니다.',
         Story: SliderStory,
       },
       {
         id: 'switch',
         label: 'Switch',
-        description: 'An immediate on/off setting control backed by a native form input.',
+        description: '기본 폼 입력과 연결되어 설정을 즉시 켜거나 끄는 스위치입니다.',
         Story: SwitchStory,
       },
       {
         id: 'tabs',
         label: 'Tabs',
         description:
-          'A keyboard-navigable set of related panels with animated indicators and content.',
+          '키보드로 관련 패널을 전환하고 선택 표시와 콘텐츠에 전환 효과를 적용합니다.',
         Story: TabsStory,
       },
       {
         id: 'text-area',
         label: 'Text Area',
         description:
-          'A native multiline text control with Input styling and Base UI Field integration.',
+          'Input과 같은 스타일을 사용하고 Base UI Field에 연결되는 여러 줄 입력창입니다.',
         Story: TextAreaStory,
       },
       {
         id: 'toast',
         label: 'Toast',
         description:
-          'Stacked or anchored notifications with a global manager, actions, updates, and swipe dismissal.',
+          '알림을 쌓거나 기준 요소 옆에 표시하며, 동작 버튼·내용 갱신·스와이프 닫기를 지원합니다.',
         Story: ToastStory,
       },
       {
         id: 'toggle',
         label: 'Toggle',
         description:
-          'A controlled or uncontrolled two-state button with an accessible pressed state.',
+          '눌림 상태를 내부 또는 외부에서 관리하는 접근성을 갖춘 토글 버튼입니다.',
         Story: ToggleStory,
       },
       {
         id: 'toggle-group',
         label: 'Toggle Group',
         description:
-          'A single or multiple selection group with shared styling and roving keyboard focus.',
+          '공통 스타일과 키보드 탐색을 사용하는 단일·다중 선택 토글 그룹입니다.',
         Story: ToggleGroupStory,
       },
       {
         id: 'toolbar',
         label: 'Toolbar',
         description:
-          'A directional composite of buttons, toggles, links, popup triggers, and optional inputs.',
+          '버튼, 토글, 링크, 팝업 열기 버튼과 입력창을 가로 또는 세로로 묶는 도구 모음입니다.',
         Story: ToolbarStory,
       },
       {
         id: 'tooltip',
         label: 'Tooltip',
         description:
-          'A supplementary visual label with shared delays, typed detached triggers, and collision-aware positioning.',
+          '표시 지연을 공유하고 외부 버튼 연결과 화면 경계를 고려한 위치 조절을 지원하는 보조 설명입니다.',
         Story: TooltipStory,
       },
     ],
   },
+  postComponentGroup,
 ] as const satisfies readonly ComponentGroupDefinition[];
 
 export const defaultComponentGroup = componentCatalog[0];

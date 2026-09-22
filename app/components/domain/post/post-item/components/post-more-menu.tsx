@@ -1,0 +1,149 @@
+import { useRef, useState } from 'react';
+
+import {
+  DeleteIcon,
+  EditIcon,
+  FlagIcon,
+  MarkdownIcon,
+  MoreIcon,
+  UserBlockIcon,
+} from '~/components/icons';
+import { Button } from '~/components/ui/primitives/button';
+import {
+  Menu,
+  MenuItem,
+  MenuLinkItem,
+  MenuPopup,
+  MenuPortal,
+  MenuPositioner,
+  MenuTrigger,
+} from '~/components/ui/primitives/menu';
+import { useUiTranslation } from '~/lib/i18n';
+
+import {
+  postMenuPermissions,
+  type PostMenuTarget,
+  usePostMore,
+} from './post-more-context';
+import { PostPinMenuItem } from './post-pin-menu-item';
+
+export function PostMoreMenu({
+  post,
+  allowPin = true,
+}: {
+  post: PostMenuTarget;
+  allowPin?: boolean;
+}) {
+  const ui = useUiTranslation();
+  const context = usePostMore();
+  const permissions = postMenuPermissions(post, context?.viewer ?? null);
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const handoffFocus = useRef(false);
+
+  return (
+    <Menu
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) handoffFocus.current = false;
+        setOpen(nextOpen);
+      }}
+    >
+      <MenuTrigger
+        ref={trigger}
+        appearance="unstyled"
+        aria-label={ui('posts.morePostOptions_1e204')}
+        data-no-post-open
+        render={
+          <Button
+            size="sm"
+            appearance="ghost"
+            tone="neutral"
+            iconOnly
+            className="shrink-0 self-start text-muted-foreground"
+          />
+        }
+      >
+        <MoreIcon className="size-5" />
+      </MenuTrigger>
+      <MenuPortal>
+        <MenuPositioner side="bottom" align="end" sideOffset={4} className="z-80">
+          <MenuPopup
+            data-no-post-open
+            finalFocus={() => (handoffFocus.current ? false : trigger.current)}
+            onKeyDownCapture={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                setOpen(false);
+              }
+            }}
+          >
+            <MenuLinkItem
+              href={`/md/posts/${encodeURIComponent(post.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MarkdownIcon /> {ui('posts.viewMarkdown_b3c94')}
+            </MenuLinkItem>
+            {allowPin && context?.viewer?.id === post.authorId && (
+              <PostPinMenuItem post={post} />
+            )}
+            {context && permissions.manage && (
+              <>
+                <MenuItem
+                  disabled={!context.canEdit}
+                  title={
+                    !context.canEdit ? ui('posts.gettingTheEditorReady_94747') : undefined
+                  }
+                  onClick={() => context.requestEdit(post)}
+                >
+                  <EditIcon /> {ui('posts.editPost_7a683')}
+                </MenuItem>
+                <MenuItem
+                  tone="danger"
+                  onClick={() => {
+                    handoffFocus.current = context.requestAction(
+                      'delete',
+                      post,
+                      trigger.current,
+                    );
+                  }}
+                >
+                  <DeleteIcon /> {ui('posts.deletePost_b9c7f')}
+                </MenuItem>
+              </>
+            )}
+            {context && permissions.block && (
+              <MenuItem
+                onClick={() => {
+                  handoffFocus.current = context.requestAction(
+                    'block',
+                    post,
+                    trigger.current,
+                  );
+                }}
+              >
+                <UserBlockIcon /> {ui('posts.blockUser_d0d6d')}
+              </MenuItem>
+            )}
+            {context && permissions.report && (
+              <MenuItem
+                className="text-(--bui-warning-text) data-highlighted:text-(--bui-warning-text)"
+                onClick={() => {
+                  handoffFocus.current = context.requestAction(
+                    'report',
+                    post,
+                    trigger.current,
+                  );
+                }}
+              >
+                <FlagIcon /> {ui('posts.reportPost_be66c')}
+              </MenuItem>
+            )}
+          </MenuPopup>
+        </MenuPositioner>
+      </MenuPortal>
+    </Menu>
+  );
+}
