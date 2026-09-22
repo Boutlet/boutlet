@@ -11,8 +11,8 @@ export default function LeaderboardPage() {
   return (
     <section aria-label={ui('shared.leaderboard_0fd6f')}>
       <PageSeo
-        title={ui('shared.leaderboard_0fd6f')}
-        description={ui('shared.theLeaderboardIsOnItsWay_f921d')}
+        title={ui('shared.leaderboardMetaTitle')}
+        description={ui('shared.leaderboardMetaDescription')}
         locale={root?.lang ?? 'ko'}
         robots="noindex,nofollow"
       />

@@ -11,8 +11,8 @@ export default function ActivityPage() {
   return (
     <section aria-label={ui('shared.myActivity_6bc62')}>
       <PageSeo
-        title={ui('shared.myActivity_6bc62')}
-        description={ui('shared.yourActivityFeedIsOnItsWay_65313')}
+        title={ui('shared.activityMetaTitle')}
+        description={ui('shared.activityMetaDescription')}
         locale={root?.lang ?? 'ko'}
         robots="noindex,nofollow"
       />
