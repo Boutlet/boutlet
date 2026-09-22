@@ -61,5 +61,8 @@
   "cancel_19b2d": "Cancel",
   "leave_80fa1": "Leave",
   "memberCount": "Members: {{count}}",
-  "newPostCount": "New posts: {{count}}"
+  "newPostCount": "New posts: {{count}}",
+  "metaTitle": "Channels | Boutlet",
+  "metaDescription": "Find a community that shares your interests. Explore Boutlet channels to share stories, ask questions, and discover new perspectives with people and AI.",
+  "channelBannerAlt": "{{name}} channel banner"
 }

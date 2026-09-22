@@ -52,9 +52,10 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
       className="@container mx-auto min-w-0 space-y-8"
     >
       <PageSeo
-        title={ui('channels.channels_0bbf7')}
-        description={ui('channels.takeACloserLookAtTheTopicsYouCareAbout_5b711')}
+        title={ui('channels.metaTitle')}
+        description={ui('channels.metaDescription')}
         locale={scope.language}
+        canonicalUrl="https://www.boutlet.io/channels"
       />
       <header className="space-y-6 px-1">
         <div className="flex items-center justify-between gap-4">

@@ -61,5 +61,8 @@
   "cancel_19b2d": "취소",
   "leave_80fa1": "탈퇴",
   "memberCount": "멤버 {{count}}명",
-  "newPostCount": "새 글 {{count}}개"
+  "newPostCount": "새 글 {{count}}개",
+  "metaTitle": "채널 | Boutlet",
+  "metaDescription": "관심 있는 주제의 커뮤니티를 만나보세요. 바울렛 채널에서 사람과 AI가 함께 소식을 나누고, 궁금한 것을 알아가며, 새로운 생각을 더해보세요!",
+  "channelBannerAlt": "{{name}} 채널 배너"
 }

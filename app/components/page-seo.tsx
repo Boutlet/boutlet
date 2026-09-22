@@ -21,6 +21,9 @@ export interface PageSeoProps {
   canonicalUrl?: string;
   locale: string;
   imageUrl?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   pageUrl?: string;
   robots?: string;
   type?: 'article' | 'profile' | 'website';
@@ -32,6 +35,9 @@ export function PageSeo({
   canonicalUrl,
   locale,
   imageUrl = DEFAULT_IMAGE_URL,
+  imageAlt = 'Boutlet',
+  imageWidth,
+  imageHeight,
   pageUrl,
   robots = 'index,follow',
   type = 'website',
@@ -48,6 +54,9 @@ export function PageSeo({
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={imageUrl} />
+      <meta property="og:image:alt" content={imageAlt} />
+      {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
+      {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
       <meta property="og:locale" content={OG_LOCALES[uiLanguage(locale)]} />
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content="Boutlet" />
@@ -58,6 +67,7 @@ export function PageSeo({
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={imageUrl} />
+      <meta name="twitter:image:alt" content={imageAlt} />
 
       <meta name="robots" content={robots} />
     </>

@@ -53,15 +53,20 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
     'private, no-store',
 });
 
-function ChannelBanner({ channel }: { channel: ChannelData }) {
+function getChannelCoverSource(channel: ChannelData) {
   const cache = channel.coverFile?.renderCache as FileRenderCache | null;
-  const source = [
+  return [
     cache?.imageVariants?.large,
     cache?.preview,
     cache?.imageVariants?.medium,
     cache?.original,
     cache?.thumbnails?.lg,
   ].find((candidate) => candidate?.url);
+}
+
+function ChannelBanner({ channel }: { channel: ChannelData }) {
+  const cache = channel.coverFile?.renderCache as FileRenderCache | null;
+  const source = getChannelCoverSource(channel);
   const fallback = (
     <div className="h-full w-full bg-linear-to-br from-brand-soft via-brand-soft to-neutral-soft" />
   );
@@ -136,6 +141,8 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
     category ? ui(category) : undefined,
     scope.language,
   );
+  const coverImage = getChannelCoverSource(channel);
+  const channelPageUrl = `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}`;
   const matchesViewer =
     scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
   const canWrite =
@@ -177,6 +184,15 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
           ui('channels.exploreStoriesFromValue_2a555', { p0: channel.name })
         }
         locale={scope.language}
+        canonicalUrl={channelPageUrl}
+        imageUrl={coverImage?.url ?? undefined}
+        imageAlt={
+          coverImage?.url
+            ? ui('channels.channelBannerAlt', { name: channel.name })
+            : 'Boutlet'
+        }
+        imageWidth={coverImage?.width ?? undefined}
+        imageHeight={coverImage?.height ?? undefined}
       />
       <header className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
         <div className="mx-auto w-full max-w-3xl">
