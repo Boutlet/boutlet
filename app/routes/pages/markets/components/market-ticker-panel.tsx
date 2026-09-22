@@ -11,8 +11,10 @@ import {
   formatMarketActivity,
   formatMarketChange,
   formatMarketPrice,
+  formatMarketPriceGap,
   marketAssetName,
   marketExchangeName,
+  marketPriceGap,
 } from '~/lib/markets/presentation';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketPriceAnimation } from '~/lib/markets/use-market-price-animation';
@@ -60,15 +62,30 @@ function ChangeValue({
   );
 }
 
+function useConvertedLastPrice(initialTicker?: WarehouseTicker) {
+  const [currency] = useCurrency();
+  const exchangeRates = useExchangeRates();
+  const ticker = useMarketTicker(initialTicker?.market, initialTicker);
+  if (!initialTicker) return null;
+  return convertCurrencyAmount(
+    ticker?.lastPrice ?? initialTicker.lastPrice,
+    ticker?.quote ?? initialTicker.quote,
+    currency,
+    exchangeRates,
+  );
+}
+
 const MarketVenueTicker = memo(function MarketVenueTicker({
   ticker: initialTicker,
   language,
   selected,
+  referencePrice,
   onSelect,
 }: {
   ticker: WarehouseTicker;
   language: string;
   selected?: boolean;
+  referencePrice?: number | null;
   onSelect?: () => void;
 }) {
   const ui = useUiTranslation();
@@ -137,6 +154,10 @@ const MarketVenueTicker = memo(function MarketVenueTicker({
       </div>
     );
   }
+  const gapLabel = formatMarketPriceGap(
+    marketPriceGap(converted, referencePrice),
+    language,
+  );
   return (
     <button
       type="button"
@@ -144,11 +165,21 @@ const MarketVenueTicker = memo(function MarketVenueTicker({
       className="min-w-0 space-y-0.5 rounded-lg p-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
     >
       <p className="truncate text-xs font-medium text-muted-foreground">{name}</p>
-      <p
-        className="truncate text-sm font-semibold tracking-tight tabular-nums"
-        title={convertedTitle}
-      >
-        {formatConvertedMarketPrice(converted, currency, language)}
+      <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <span
+          className="truncate text-sm font-semibold tracking-tight tabular-nums"
+          title={convertedTitle}
+        >
+          {formatConvertedMarketPrice(converted, currency, language)}
+        </span>
+        {gapLabel && (
+          <span
+            className="shrink-0 text-[11px] font-normal text-muted-foreground tabular-nums"
+            title={ui('markets.versusSelected')}
+          >
+            {gapLabel}
+          </span>
+        )}
       </p>
       <p className="truncate text-[11px] leading-4 text-muted-foreground tabular-nums">
         {formatMarketPrice(price, nativeQuote, language)}
@@ -185,6 +216,7 @@ export const MarketTickerPanel = memo(function MarketTickerPanel({
     tickers.find(
       (ticker) => ticker.exchange === venue.exchange && ticker.quote === venue.quote,
     ) ?? tickers[0];
+  const referencePrice = useConvertedLastPrice(selected);
   const others = tickers.filter(
     (ticker) =>
       ticker.exchange !== selected?.exchange || ticker.quote !== selected?.quote,
@@ -217,6 +249,7 @@ export const MarketTickerPanel = memo(function MarketTickerPanel({
               key={ticker.market}
               ticker={ticker}
               language={language}
+              referencePrice={referencePrice}
               onSelect={() =>
                 onSelectVenue({ exchange: ticker.exchange, quote: ticker.quote })
               }

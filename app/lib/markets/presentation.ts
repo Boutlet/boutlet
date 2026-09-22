@@ -80,6 +80,27 @@ export function formatMarketChange(value: number | null | undefined, language: s
   if (value == null || !Number.isFinite(value)) return '—';
   return `${new Intl.NumberFormat(language, { signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}%`;
 }
+/** Percent the converted side price sits above (+) or below (-) the selected venue. */
+export function marketPriceGap(
+  price: number | null | undefined,
+  reference: number | null | undefined,
+) {
+  if (
+    price == null ||
+    reference == null ||
+    !Number.isFinite(price) ||
+    !Number.isFinite(reference) ||
+    price <= 0 ||
+    reference <= 0
+  ) {
+    return null;
+  }
+  return ((price - reference) / reference) * 100;
+}
+export function formatMarketPriceGap(value: number | null | undefined, language: string) {
+  if (value == null || !Number.isFinite(value)) return null;
+  return `(${new Intl.NumberFormat(language, { signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}%)`;
+}
 export function marketPath(symbol: string, exchange: string, quote: string) {
   return `/markets/${encodeURIComponent(symbol)}?${new URLSearchParams({ exchange, quote })}`;
 }

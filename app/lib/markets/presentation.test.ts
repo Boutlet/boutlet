@@ -8,6 +8,8 @@ import {
   formatMarketActivity,
   formatMarketChange,
   formatMarketPrice,
+  formatMarketPriceGap,
+  marketPriceGap,
   marketAssetName,
   marketExchangeName,
   marketPath,
@@ -31,6 +33,20 @@ test('missing or invalid prices and changes do not pretend to be zero market dat
   assert.equal(formatMarketChange(0, 'en'), '0.00%');
   assert.equal(formatMarketChange(1.875, 'en'), '+1.88%');
   assert.equal(formatMarketChange(-1.2, 'ko'), '-1.20%');
+});
+
+test('side tickers report how far their converted price sits from the selected venue', () => {
+  assert.equal(marketPriceGap(101, 100), 1);
+  assert.equal(marketPriceGap(99, 100), -1);
+  assert.equal(marketPriceGap(100, 100), 0);
+  for (const value of [null, undefined, NaN, Infinity, 0, -1]) {
+    assert.equal(marketPriceGap(value, 100), null);
+    assert.equal(marketPriceGap(100, value), null);
+  }
+  assert.equal(formatMarketPriceGap(0.104, 'en'), '(+0.10%)');
+  assert.equal(formatMarketPriceGap(-0.07, 'ko'), '(-0.07%)');
+  assert.equal(formatMarketPriceGap(0, 'en'), '(0.00%)');
+  assert.equal(formatMarketPriceGap(null, 'en'), null);
 });
 
 test('Korean asset names use localized metadata and safely fall back to canonical names', () => {

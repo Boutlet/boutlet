@@ -70,6 +70,7 @@
   "chartFalling": "Down",
   "chartTimeZone": "Time · {{zone}}",
   "exchangeChange": "Exchange change",
+  "versusSelected": "Versus the selected market",
   "layout": "Market layout",
   "listView": "List view",
   "gridView": "Grid view",
