@@ -11,9 +11,16 @@ import {
 
 import { marketDetailLoader } from '~/.server/controllers/markets/markets.controller';
 import type { MarketChartMode } from '~/components/domain/market/chart/market-candle-chart';
+import { PostFeedLayoutToggle } from '~/components/domain/post/post-feed-layout-toggle';
 import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
-import { Tabs, TabsList, TabsPanel, TabsTab } from '~/components/ui/primitives/tabs';
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from '~/components/ui/primitives/tabs';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 import type { MarketChartSelection } from '~/lib/markets/chart-math';
@@ -22,6 +29,7 @@ import { getMarketCandleUnit, MARKET_VENUES } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
+import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/market-detail';
 import { MarketError, MarketSelect, MarketVenueSelect } from './components/market-controls';
@@ -46,6 +54,8 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
   const timeZone = useMarketTimeZone();
   const name = marketAssetName(asset, language);
   const [mode, setMode] = useState<MarketChartMode>('candle');
+  const layout = usePostFeedView((state) => state.layout);
+  const setLayout = usePostFeedView((state) => state.setLayout);
   const unit = getMarketCandleUnit(params);
   const availableTickers = useMemo(
     () =>
@@ -123,7 +133,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
         hourCycle: 'h23',
         timeZone,
       }).formatRange(new Date(range.from!), new Date(range.to!)) + ` ${timeZone}`
-    : ui('markets.latestStories');
+    : null;
   const reload = () => void revalidator.revalidate();
   return (
     <section className="@container mx-auto min-w-0 space-y-7" aria-label={name}>
@@ -209,38 +219,43 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
       </div>
       <section
         className="space-y-5"
-        aria-labelledby="market-stories"
+        aria-label={ui('markets.storiesAtTheTime')}
         aria-busy={navigation.state !== 'idle' || !matches}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="market-stories" className="text-lg font-semibold">
-            {ui('markets.storiesAtTheTime')}
-          </h2>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{rangeLabel}</span>
-            {rangeSelected && (
-              <Button
-                appearance="ghost"
-                tone="neutral"
-                size="sm"
-                iconOnly
-                aria-label={ui('markets.clearRange')}
-                onClick={() => update({ from: '', to: '' })}
-              >
-                <X className="size-4" aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-        </div>
         <Tabs
           appearance="underline"
           value={query.tab}
           onValueChange={(value) => update({ tab: String(value) })}
         >
-          <TabsList aria-label={ui('markets.storyType')}>
-            <TabsTab value="posts">{ui('markets.posts')}</TabsTab>
-            <TabsTab value="news">{ui('markets.news')}</TabsTab>
-          </TabsList>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <TabsList aria-label={ui('markets.storyType')}>
+              <TabsTab value="posts">{ui('markets.posts')}</TabsTab>
+              <TabsTab value="news">{ui('markets.news')}</TabsTab>
+              <TabsIndicator />
+            </TabsList>
+            <div className="flex items-center gap-2">
+              {rangeLabel && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span>{rangeLabel}</span>
+                  <Button
+                    appearance="ghost"
+                    tone="neutral"
+                    size="sm"
+                    iconOnly
+                    aria-label={ui('markets.clearRange')}
+                    onClick={() => update({ from: '', to: '' })}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+              <PostFeedLayoutToggle
+                layout={layout}
+                onLayoutChange={setLayout}
+                className="hidden t:block"
+              />
+            </div>
+          </div>
           <TabsPanel value="posts" className="pt-5">
             {matches && (
               <MarketPostFeed
@@ -249,6 +264,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
                 scope={scope}
                 page={data.posts}
                 range={range}
+                layout={layout}
                 reload={reload}
               />
             )}
@@ -260,6 +276,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
                 symbol={asset.symbol}
                 scope={scope}
                 range={range}
+                layout={layout}
                 initial={data.news}
               />
             )}
