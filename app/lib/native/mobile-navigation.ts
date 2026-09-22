@@ -1,0 +1,133 @@
+import { userProfilePath } from '~/lib/users/user-profile.types';
+
+/*
+ * Boutlet React Native 앱 하단 탭의 `web-action`을 웹 라우트와 연결하는 계약.
+ *
+ * 앱은 웹을 WebView로 띄운다. 하단 탭(홈, 채널, 알림, 프로필)은 `destinations.ts`에서
+ * `type: 'web-action'`으로 정의되어 있고, 눌러도 앱이 URL을 직접 바꾸지 않는다.
+ * 대신 WebView 문서에 커스텀 이벤트를 주입하고, 이동은 이 웹앱이 처리한다.
+ *
+ * 1. 문서 로드가 끝나면 앱이 `boutlet:request-mobile-bar` 이벤트를 보낸다.
+ * 2. 웹은 `window.ReactNativeWebView.postMessage`로 아래 JSON을 돌려준다.
+ *      { "type": "boutlet:mobile-bar", "ready": true, "tab": "<MobileTab>" }
+ *    `tab`은 `home | channels | notifications | profile` 중 하나여야 한다.
+ *    값이 다르거나 `ready`가 true가 아니면 앱은 탭 입력을 적용하지 않고,
+ *    15초 동안 준비가 안 되면 "메뉴를 열 수 없습니다"를 띄운다.
+ *    `ready: false`는 그 대기를 다시 거는 신호라 여기서는 보내지 않는다.
+ * 3. 준비가 끝난 뒤 탭을 누르면 앱이 `boutlet:select-mobile-tab` 이벤트를 보낸다.
+ *      detail: { tab: "<MobileTab>" }
+ *    웹이 이 탭에 해당하는 경로로 이동한다.
+ * 4. 앱 하단의 선택 표시는 2번 메시지에 실어 보낸 `tab`만 본다.
+ *    라우트가 바뀌면 맞는 탭을 다시 보내야 강조가 현재 페이지를 따라간다.
+ *
+ * `ReactNativeWebView`는 앱 WebView 안에만 있다. 일반 브라우저에서는
+ * 송신 함수가 아무 것도 하지 않고, 위 이벤트도 오지 않는다.
+ *
+ * 네이티브 쪽 구현: `src/lib/web-navigation.ts`의 `getMobileTabScript`,
+ * `src/components/boutlet-webview.tsx`의 `onMessage`.
+ */
+
+export const MOBILE_TABS = ['home', 'channels', 'notifications', 'profile'] as const;
+
+export type MobileTab = (typeof MOBILE_TABS)[number];
+
+/** 앱이 탭을 눌렀을 때 WebView에 주입하는 이벤트. `detail.tab`이 목적지다. */
+export const SELECT_MOBILE_TAB_EVENT = 'boutlet:select-mobile-tab';
+
+/**
+ * 앱이 문서 로드 직후 보내는 이벤트. 이 이벤트에 답해야 이후의
+ * `boutlet:select-mobile-tab` 주입이 시작된다.
+ */
+export const REQUEST_MOBILE_BAR_EVENT = 'boutlet:request-mobile-bar';
+
+/** 웹 → 앱 준비/선택 탭 메시지의 `type`. */
+export const MOBILE_BAR_MESSAGE_TYPE = 'boutlet:mobile-bar';
+
+export function isMobileTab(value: unknown): value is MobileTab {
+  return MOBILE_TABS.some((tab) => tab === value);
+}
+
+type NativeWebViewBridge = {
+  postMessage: (message: string) => void;
+};
+
+function nativeWebView(): NativeWebViewBridge | null {
+  if (typeof window === 'undefined') return null;
+  const bridge = (window as Window & { ReactNativeWebView?: NativeWebViewBridge })
+    .ReactNativeWebView;
+  if (!bridge || typeof bridge.postMessage !== 'function') return null;
+  return bridge;
+}
+
+/**
+ * 앱에 "모바일 탭을 받아도 된다"와 "지금 선택된 탭"을 함께 알린다.
+ * 브라우저(브리지 없음)에서는 호출해도 효과가 없다.
+ */
+export function postMobileBarReady(tab: MobileTab) {
+  nativeWebView()?.postMessage(
+    JSON.stringify({
+      type: MOBILE_BAR_MESSAGE_TYPE,
+      ready: true,
+      tab,
+    }),
+  );
+}
+
+/** 앱이 주입한 select 이벤트에서 탭 이름을 꺼낸다. 계약 밖 값은 null. */
+export function mobileTabFromEvent(event: Event): MobileTab | null {
+  if (!(event instanceof CustomEvent)) return null;
+  const tab = (event.detail as { tab?: unknown } | null)?.tab;
+  return isMobileTab(tab) ? tab : null;
+}
+
+function normalizePathname(pathname: string): string {
+  let path = pathname;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    path = pathname;
+  }
+  if (path.length > 1) path = path.replace(/\/+$/, '');
+  return path || '/';
+}
+
+/**
+ * 현재 주소가 어떤 하단 탭에 속하는지.
+ * 속하지 않는 주소(글 상세, 탐색, 등록 등)는 null이다.
+ * 호출하는 쪽이 이전에 보고한 탭을 유지해 강조가 홈으로 튀지 않게 한다.
+ */
+export function tabForPathname(
+  pathname: string,
+  profilePath: string | null,
+): MobileTab | null {
+  const path = normalizePathname(pathname);
+  if (path === '/') return 'home';
+  if (path === '/channels' || path.startsWith('/channels/')) return 'channels';
+  if (path === '/notifications') return 'notifications';
+  if (profilePath) {
+    const profile = normalizePathname(profilePath);
+    if (path === profile || path.startsWith(`${profile}/`)) return 'profile';
+  }
+  return null;
+}
+
+/**
+ * `web-action` 탭이 이동할 경로.
+ * 알림과 프로필은 로그인이 필요하다. 그때는 null을 반환하고,
+ * 호출하는 쪽이 로그인 다이얼로그를 연다. 홈과 채널은 항상 이동한다.
+ */
+export function pathForMobileTab(
+  tab: MobileTab,
+  user: { handle: string } | null,
+): string | null {
+  switch (tab) {
+    case 'home':
+      return '/';
+    case 'channels':
+      return '/channels';
+    case 'notifications':
+      return user ? '/notifications' : null;
+    case 'profile':
+      return user?.handle ? userProfilePath(user.handle) : null;
+  }
+}
