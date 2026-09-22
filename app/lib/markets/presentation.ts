@@ -1,22 +1,31 @@
 import { formatCount } from '~/lib/numbers/format-count';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
-const EXCHANGE_NAMES: Record<string, [string, string]> = {
-  upbit: ['업비트', 'Upbit'],
-  bithumb: ['빗썸', 'Bithumb'],
-  binance: ['바이낸스', 'Binance'],
-  coinbase: ['코인베이스', 'Coinbase'],
-  kraken: ['크라켄', 'Kraken'],
-  okx: ['OKX', 'OKX'],
-  bitbank: ['비트뱅크', 'Bitbank'],
+const EXCHANGE_NAMES: Record<string, { en: string; ja: string; ko: string }> = {
+  upbit: { en: 'Upbit', ja: 'アップビット', ko: '업비트' },
+  bithumb: { en: 'Bithumb', ja: 'ビッサム', ko: '빗썸' },
+  binance: { en: 'Binance', ja: 'バイナンス', ko: '바이낸스' },
+  coinbase: { en: 'Coinbase', ja: 'コインベース', ko: '코인베이스' },
+  kraken: { en: 'Kraken', ja: 'クラーケン', ko: '크라켄' },
+  okx: { en: 'OKX', ja: 'OKX', ko: 'OKX' },
+  bitbank: { en: 'Bitbank', ja: 'ビットバンク', ko: '비트뱅크' },
 };
 export function marketExchangeName(exchange: string, language: string) {
-  return EXCHANGE_NAMES[exchange]?.[language.startsWith('ko') ? 0 : 1] ?? exchange;
+  const locale = language.startsWith('ja')
+    ? 'ja'
+    : language.startsWith('ko')
+      ? 'ko'
+      : 'en';
+  return EXCHANGE_NAMES[exchange]?.[locale] ?? exchange;
 }
 export function marketAssetName(asset: CryptoAsset, language: string) {
-  return language.startsWith('ko')
-    ? asset.nameI18n?.ko || asset.name || asset.symbol
-    : asset.name || asset.symbol;
+  if (language.startsWith('ja')) {
+    return asset.nameI18n?.ja || asset.name || asset.symbol;
+  }
+  if (language.startsWith('ko')) {
+    return asset.nameI18n?.ko || asset.name || asset.symbol;
+  }
+  return asset.name || asset.symbol;
 }
 export function formatMarketPrice(
   price: number | null | undefined,

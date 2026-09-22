@@ -8,6 +8,16 @@ import enprofile from '~/locales/en/profile';
 import enshared from '~/locales/en/shared';
 import enshell from '~/locales/en/shell';
 import enwallet from '~/locales/en/wallet';
+import jachannels from '~/locales/ja/channels';
+import jacomments from '~/locales/ja/comments';
+import jaeditor from '~/locales/ja/editor';
+import jaexplore from '~/locales/ja/explore';
+import jamarkets from '~/locales/ja/markets';
+import japosts from '~/locales/ja/posts';
+import japrofile from '~/locales/ja/profile';
+import jashared from '~/locales/ja/shared';
+import jashell from '~/locales/ja/shell';
+import jawallet from '~/locales/ja/wallet';
 import kochannels from '~/locales/ko/channels';
 import kocomments from '~/locales/ko/comments';
 import koeditor from '~/locales/ko/editor';
@@ -31,6 +41,18 @@ export const uiMessages = {
     channels: enchannels.channels,
     explore: enexplore.explore,
     shell: enshell.shell,
+  },
+  ja: {
+    markets: jamarkets.markets,
+    comments: jacomments.comments,
+    editor: jaeditor.editor,
+    posts: japosts.posts,
+    profile: japrofile.profile,
+    shared: jashared.shared,
+    wallet: jawallet.wallet,
+    channels: jachannels.channels,
+    explore: jaexplore.explore,
+    shell: jashell.shell,
   },
   ko: {
     markets: komarkets.markets,

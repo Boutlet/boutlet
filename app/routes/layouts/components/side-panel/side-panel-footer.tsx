@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { uiLanguage } from '~/lib/i18n';
 
 const linkClassName =
   'rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -9,7 +10,7 @@ export function SidePanelFooter() {
   const root = useRootLoaderData();
   const labels = root?.t.legal;
   if (!labels) return null;
-  const language = root.lang?.split('-')[0] === 'en' ? 'en' : 'ko';
+  const language = uiLanguage(root.lang);
 
   return (
     <footer className="mt-auto shrink-0 pt-10 text-xs leading-6 text-muted-foreground">

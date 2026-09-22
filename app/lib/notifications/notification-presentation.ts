@@ -1,4 +1,5 @@
 import type { SafeNotification } from '~/common/types/data.types';
+import { uiLanguage } from '~/lib/i18n/translate';
 
 import type { NotificationDictionary } from './notifications.types';
 
@@ -22,6 +23,7 @@ const templateNames = {
 export function notificationPresentation(
   notification: SafeNotification,
   t: NotificationDictionary,
+  language = 'ko',
 ) {
   const data = object(notification.templateData);
   const actor = object(notification.actorUser ?? data.actor);
@@ -37,7 +39,13 @@ export function notificationPresentation(
   const derivatives = object(cache.derivatives);
   const avatar = text(object(derivatives.md).url) || text(original.url);
   const actorName = text(actor.displayName) || t.page.unknownActor;
-  const channelName = text(channel.name) || t.page.unknownChannel;
+  const locale = uiLanguage(language);
+  const channelName =
+    text(object(object(channel.i18n).name)[locale]) ||
+    text(channel.name) ||
+    t.page.unknownChannel;
+  const postPreview =
+    text(object(object(post.i18n).previewText)[locale]) || text(post.previewText);
   const name = channelTemplate ? channelName : actorName;
   const template = Object.hasOwn(templateNames, notification.templateKey ?? '')
     ? templateNames[notification.templateKey as keyof typeof templateNames]
@@ -61,7 +69,7 @@ export function notificationPresentation(
   const preview =
     template && !channelTemplate
       ? notification.templateKey === 'post.mention'
-        ? text(post.previewText)
+        ? postPreview
         : comment.status === 'DELETED'
           ? t.page.deletedComment
           : text(comment.content)

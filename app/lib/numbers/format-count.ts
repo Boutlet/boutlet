@@ -7,6 +7,12 @@ const COUNT_UNITS = {
     { value: 1_000_000_000, suffix: 'b' },
     { value: 1_000_000_000_000, suffix: 't' },
   ],
+  ja: [
+    { value: 1_000, suffix: '千' },
+    { value: 10_000, suffix: '万' },
+    { value: 100_000_000, suffix: '億' },
+    { value: 1_000_000_000_000, suffix: '兆' },
+  ],
   ko: [
     { value: 1_000, suffix: '천' },
     { value: 10_000, suffix: '만' },
@@ -42,7 +48,8 @@ export function formatCount(value: number | null | undefined, language = 'en') {
 
   // numbro's built-in Korean `average` scales by 1,000 (백만 / 십억),
   // so select the unit explicitly before letting numbro format the mantissa.
-  const units = COUNT_UNITS[language.toLowerCase().split('-')[0] === 'ko' ? 'ko' : 'en'];
+  const locale = language.toLowerCase().split('-')[0];
+  const units = COUNT_UNITS[locale === 'ja' ? 'ja' : locale === 'ko' ? 'ko' : 'en'];
   let unitIndex = 0;
   while (unitIndex + 1 < units.length && count >= units[unitIndex + 1].value) {
     unitIndex += 1;
@@ -61,10 +68,12 @@ export function formatCount(value: number | null | undefined, language = 'en') {
 
 // Stable callbacks let memoized counters skip unrelated card renders.
 const formatEnglishCount = (value: number) => formatCount(value, 'en');
+const formatJapaneseCount = (value: number) => formatCount(value, 'ja');
 const formatKoreanCount = (value: number) => formatCount(value, 'ko');
 
 export function getCountFormatter(language: string) {
-  return language.toLowerCase().split('-')[0] === 'ko'
-    ? formatKoreanCount
-    : formatEnglishCount;
+  const locale = language.toLowerCase().split('-')[0];
+  if (locale === 'ja') return formatJapaneseCount;
+  if (locale === 'ko') return formatKoreanCount;
+  return formatEnglishCount;
 }

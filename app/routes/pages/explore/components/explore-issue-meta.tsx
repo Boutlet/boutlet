@@ -1,4 +1,5 @@
 import type { SafePost } from '~/common/types/data.types';
+import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
 import { formatCount, normalizeCount } from '~/lib/numbers/format-count';
@@ -12,7 +13,7 @@ export function ExploreIssueMeta({
 }) {
   const ui = useUiTranslation();
   const name = post.channel
-    ? post.channel.name
+    ? getLocalizedChannelName(post.channel, language)
     : post.author?.displayName || ui('explore.user_5c50d');
   const commentCount = normalizeCount(post.commentCount);
   const reactionCount = normalizeCount(post.reactionSummary?.total ?? post.reactionCount);

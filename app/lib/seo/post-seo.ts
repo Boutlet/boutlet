@@ -10,6 +10,7 @@ import type {
 } from '~/components/domain/post/renderer/types/post-renderer.types';
 import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 import { readBlockI18nText } from '~/components/domain/post/renderer/utils/post-document-i18n';
+import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { getPostPath, normalizeLocale, normalizeMetaText } from '~/lib/utils';
 
@@ -282,12 +283,11 @@ export function buildPostSeoData({
     : undefined;
   const publishedTime = cleanDate(post.publishedAt);
   const modifiedTime = cleanDate(post.lastEditedAt) ?? publishedTime;
-  const section =
-    typeof post.channel?.name === 'string' && post.channel.name.trim()
-      ? post.channel.name.trim()
-      : typeof post.categories?.[0] === 'string'
-        ? post.categories[0]
-        : undefined;
+  const section = post.channel?.name
+    ? getLocalizedChannelName(post.channel, contentLocale)
+    : typeof post.categories?.[0] === 'string'
+      ? post.categories[0]
+      : undefined;
   const tags = [
     ...new Set(
       (Array.isArray(post.tags) ? post.tags : [])

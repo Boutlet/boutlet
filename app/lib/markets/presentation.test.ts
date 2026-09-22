@@ -9,10 +9,10 @@ import {
   formatMarketChange,
   formatMarketPrice,
   formatMarketPriceGap,
-  marketPriceGap,
   marketAssetName,
   marketExchangeName,
   marketPath,
+  marketPriceGap,
   safeExternalMarketUrl,
 } from './presentation';
 
@@ -49,13 +49,14 @@ test('side tickers report how far their converted price sits from the selected v
   assert.equal(formatMarketPriceGap(null, 'en'), null);
 });
 
-test('Korean asset names use localized metadata and safely fall back to canonical names', () => {
+test('localized asset and exchange names safely fall back to canonical names', () => {
   const asset = {
     symbol: 'BTC',
     name: 'Bitcoin',
-    nameI18n: { ko: '비트코인' },
+    nameI18n: { ja: 'ビットコイン', ko: '비트코인' },
   } as CryptoAsset;
   assert.equal(marketAssetName(asset, 'ko-KR'), '비트코인');
+  assert.equal(marketAssetName(asset, 'ja-JP'), 'ビットコイン');
   assert.equal(marketAssetName(asset, 'en-US'), 'Bitcoin');
   assert.equal(
     marketAssetName({ ...asset, nameI18n: { ko: '', ja: '' } }, 'ko'),
@@ -66,6 +67,7 @@ test('Korean asset names use localized metadata and safely fall back to canonica
     'BTC',
   );
   assert.equal(marketExchangeName('upbit', 'ko'), '업비트');
+  assert.equal(marketExchangeName('upbit', 'ja'), 'アップビット');
   assert.equal(marketExchangeName('upbit', 'en'), 'Upbit');
   assert.equal(marketExchangeName('unknown', 'en'), 'unknown');
 });

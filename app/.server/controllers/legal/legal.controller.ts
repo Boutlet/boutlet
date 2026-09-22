@@ -26,6 +26,7 @@ export const createLegalPageLoader = (kind: LegalDocumentKind) =>
           canonicalUrl: `${BOUTLET_SITE_ORIGIN}/${kind}/${document.language}`,
           alternateUrls: [
             { hrefLang: 'en', href: `${BOUTLET_SITE_ORIGIN}/${kind}/en` },
+            { hrefLang: 'ja', href: `${BOUTLET_SITE_ORIGIN}/${kind}/ja` },
             { hrefLang: 'ko', href: `${BOUTLET_SITE_ORIGIN}/${kind}/ko` },
             { hrefLang: 'x-default', href: `${BOUTLET_SITE_ORIGIN}/${kind}` },
           ],

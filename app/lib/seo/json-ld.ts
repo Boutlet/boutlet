@@ -45,7 +45,7 @@ export function buildPageJsonLd({
         url: BOUTLET_SITE_ORIGIN,
         name: 'Boutlet',
         publisher: { '@id': organizationId },
-        inLanguage: ['en', 'ko'],
+        inLanguage: ['en', 'ja', 'ko'],
       },
       {
         '@type': type,

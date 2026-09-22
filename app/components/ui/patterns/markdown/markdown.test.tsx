@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Markdown } from './markdown';
 
-for (const language of ['ko', 'en']) {
+for (const language of ['ko', 'ja', 'en']) {
   for (const kind of ['terms', 'privacy']) {
     test(`renders the maintained ${kind}.${language}.md document with semantic headings and lists`, () => {
       const content = readFileSync(

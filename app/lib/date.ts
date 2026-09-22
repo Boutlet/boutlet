@@ -1,3 +1,4 @@
+import 'dayjs/locale/ja';
 import 'dayjs/locale/ko';
 
 import dayjs from 'dayjs';
@@ -7,6 +8,7 @@ import utc from 'dayjs/plugin/utc';
 
 import { uiLanguage } from '~/lib/i18n/translate';
 import enDate from '~/locales/en/shared/date.json';
+import jaDate from '~/locales/ja/shared/date.json';
 import koDate from '~/locales/ko/shared/date.json';
 dayjs.extend(relativeTime);
 
@@ -15,7 +17,14 @@ dayjs.extend(timezone);
 
 // Register both dictionaries without changing dayjs' global locale.
 dayjs.locale('ko', { relativeTime: koDate.relativeTime }, true);
+dayjs.locale('ja', { relativeTime: jaDate.relativeTime }, true);
 dayjs.locale('en', { relativeTime: enDate.relativeTime }, true);
+
+const dateCopy = {
+  en: enDate,
+  ja: jaDate,
+  ko: koDate,
+} as const;
 
 type TimeAgoOptions = {
   /** 최소 단위 (기본: 'minute') */
@@ -43,7 +52,7 @@ export const getTimeAgo = (
   const language = uiLanguage(locale);
   const { minUnit = 'minute', subMinuteLabel, forceFutureLabel = false } = options;
 
-  const fallback = language === 'ko' ? koDate : enDate;
+  const fallback = dateCopy[language];
   const now = dayjs().locale(language);
   const target = dayjs(date).locale(language);
   const diffMs = target.diff(now); // >0: 미래, <0: 과거

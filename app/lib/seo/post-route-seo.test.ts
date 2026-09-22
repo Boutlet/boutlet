@@ -21,7 +21,10 @@ const post = {
   title: '원문',
   previewText: '공개 미리보기',
   lang: 'ko',
-  i18n: { title: { en: 'English title' }, previewText: { en: 'Public preview' } },
+  i18n: {
+    title: { en: 'English title', ja: '日本語のタイトル' },
+    previewText: { en: 'Public preview', ja: '公開プレビュー' },
+  },
   author: { id: 'author', displayName: 'Author', handle: 'author' },
   publishedAt: '2026-09-20T00:00:00.000Z',
 } as unknown as SafePost;
@@ -51,6 +54,20 @@ test('request-only metadata follows localized route policy without requiring a q
   assert.equal(seo?.title, 'English title');
   assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1/en');
   assert.ok(seo?.jsonLd);
+});
+
+test('Japanese route metadata uses Japanese copy, locale and canonical URL', () => {
+  const japaneseScope = { viewerId: null, language: 'ja' };
+  const seo = getPostRouteSeo({
+    data: { ...data, scope: japaneseScope },
+    root: { lang: 'ja', user: null },
+    urlLanguage: 'ja',
+  });
+
+  assert.equal(seo?.title, '日本語のタイトル');
+  assert.equal(seo?.description, '公開プレビュー');
+  assert.equal(seo?.ogLocale, 'ja_JP');
+  assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1/ja');
 });
 
 test('live cache changes replace the loader snapshot and respect public-to-private transitions', (t) => {

@@ -133,6 +133,30 @@ test('canonicalizes a missing translation to the explicit source locale', () => 
   );
 });
 
+test('uses Japanese channel i18n for localized article metadata', () => {
+  const japanesePost = {
+    ...post,
+    i18n: {
+      title: { ja: '日本語のタイトル' },
+      previewText: { ja: '日本語の説明' },
+    },
+    channel: {
+      ...post.channel,
+      i18n: { name: { ja: 'リサーチ' } },
+    },
+  } as SafePost;
+  const seo = buildPostSeoData({
+    post: japanesePost,
+    language: 'ja',
+    urlLanguage: 'ja',
+    fallbackText: 'Aliceの投稿',
+  });
+
+  assert.equal(seo.article.section, 'リサーチ');
+  assert.equal(seo.ogLocale, 'ja_JP');
+  assert.equal(work(seo)?.articleSection, 'リサーチ');
+});
+
 test('uses explicit self-canonicals for the source locale and reserves base for x-default', () => {
   const source = buildPostSeoData({
     post,

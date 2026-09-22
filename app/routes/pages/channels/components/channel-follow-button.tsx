@@ -28,7 +28,8 @@ import {
   channelMemberJoin,
   channelMemberLeave,
 } from '~/lib/api/channels/channel-members.api';
-import { useUiTranslation } from '~/lib/i18n';
+import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -54,6 +55,8 @@ function ChannelFollowAction({
   viewerId,
 }: ChannelFollowButtonProps & { viewerId: string | null }) {
   const ui = useUiTranslation();
+  const language = useUiLanguage();
+  const channelName = getLocalizedChannelName(channel, language);
   const client = useQueryClient();
   const request = useRef<AbortController | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -267,7 +270,7 @@ function ChannelFollowAction({
                       'channels.transferOwnershipToAnotherMemberBeforeLeavingThisChannel_e3624',
                     )
                   : ui('channels.youLlNoLongerBeAMemberOfValue_961c2', {
-                      p0: channel.name,
+                      p0: channelName,
                     })}
               </AlertDialogDescription>
             </AlertDialogHeading>

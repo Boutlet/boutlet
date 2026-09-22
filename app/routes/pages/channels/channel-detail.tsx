@@ -31,7 +31,11 @@ import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ChannelFeedSort } from '~/lib/channels/channel-feed';
 import { isChannelWritable } from '~/lib/channels/channel-posting-policy';
-import { getChannelCategoryLabels } from '~/lib/channels/channel-presentation';
+import {
+  getChannelCategoryLabels,
+  getLocalizedChannelDescription,
+  getLocalizedChannelName,
+} from '~/lib/channels/channel-presentation';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
@@ -51,14 +55,14 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
   if (error || !loaderData) return [];
   const { channel, scope } = loaderData;
   const ui = createUiTranslator(scope.language);
+  const name = getLocalizedChannelName(channel, scope.language);
+  const description = getLocalizedChannelDescription(channel, scope.language);
   return jsonLdMeta(
     buildPageJsonLd({
       url: `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}`,
-      name: channel.name,
+      name,
       description:
-        channel.shortDescription ||
-        channel.description ||
-        ui('channels.exploreStoriesFromValue_2a555', { p0: channel.name }),
+        description || ui('channels.exploreStoriesFromValue_2a555', { p0: name }),
       language: uiLanguage(scope.language),
       type: 'CollectionPage',
     }),
@@ -119,7 +123,7 @@ function ChannelBanner({ channel }: { channel: ChannelData }) {
   );
 }
 
-function ChannelAvatar({ channel }: { channel: ChannelData }) {
+function ChannelAvatar({ channel, name }: { channel: ChannelData; name: string }) {
   const cache = channel.currentAvatar?.renderCache as AvatarRenderCache | null;
   const url =
     cache?.derivatives?.lg?.url || cache?.derivatives?.md?.url || cache?.original?.url;
@@ -134,7 +138,7 @@ function ChannelAvatar({ channel }: { channel: ChannelData }) {
         cache?.original?.blurhash ? (
           <AvatarBlurhash hash={cache.original.blurhash} />
         ) : (
-          channel.name.slice(0, 1)
+          name.slice(0, 1)
         )
       }
     />
@@ -156,6 +160,8 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
   const layout = usePostFeedView((state) => state.layout);
   const setLayout = usePostFeedView((state) => state.setLayout);
   const category = CURATED_CHANNELS.find((item) => item.slug === channel.slug)?.category;
+  const channelName = getLocalizedChannelName(channel, scope.language);
+  const channelDescription = getLocalizedChannelDescription(channel, scope.language);
   const categories = getChannelCategoryLabels(
     channel.categories,
     category ? ui(category) : undefined,
@@ -193,22 +199,21 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
 
   return (
     <section
-      aria-label={ui('channels.valueChannel_71eb3', { p0: channel.name })}
+      aria-label={ui('channels.valueChannel_71eb3', { p0: channelName })}
       className="mx-auto w-full min-w-0 space-y-6"
     >
       <PageSeo
-        title={channel.name}
+        title={channelName}
         description={
-          channel.shortDescription ||
-          channel.description ||
-          ui('channels.exploreStoriesFromValue_2a555', { p0: channel.name })
+          channelDescription ||
+          ui('channels.exploreStoriesFromValue_2a555', { p0: channelName })
         }
         locale={scope.language}
         canonicalUrl={channelPageUrl}
         imageUrl={coverImage?.url ?? undefined}
         imageAlt={
           coverImage?.url
-            ? ui('channels.channelBannerAlt', { name: channel.name })
+            ? ui('channels.channelBannerAlt', { name: channelName })
             : 'Boutlet'
         }
         imageWidth={coverImage?.width ?? undefined}
@@ -221,11 +226,11 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row sm:gap-4">
                 <div className="relative -mt-6 shrink-0 rounded-2xl bg-surface ring-4 ring-surface sm:-mt-8">
-                  <ChannelAvatar channel={channel} />
+                  <ChannelAvatar channel={channel} name={channelName} />
                 </div>
                 <div className="min-w-0 space-y-1.5 sm:pt-3">
                   <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
-                    {channel.name}
+                    {channelName}
                   </h1>
                   {categories.length > 0 && (
                     <p className="text-sm text-muted-foreground">
@@ -245,9 +250,9 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
                 </div>
               )}
             </div>
-            {(channel.shortDescription || channel.description) && (
+            {channelDescription && (
               <p className="max-w-3xl text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                {channel.shortDescription || channel.description}
+                {channelDescription}
               </p>
             )}
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
@@ -300,7 +305,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
               filters={filters}
               layout={layout}
               reload={reload}
-              label={ui('channels.postsInValue_a3e8c', { p0: channel.name })}
+              label={ui('channels.postsInValue_a3e8c', { p0: channelName })}
               emptyMessage={ui('channels.noStoriesInThisChannelYet_b1a49')}
             />
           </StreamedInfiniteListBoundary>

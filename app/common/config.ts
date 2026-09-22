@@ -1,17 +1,17 @@
 import { Network } from './network';
 
 // * 언어 설정
-export const LANGUAGES = ['en-US' /* , 'ja-JP' */, 'ko-KR'] as const;
+export const LANGUAGES = ['en-US', 'ja-JP', 'ko-KR'] as const;
 export const DEFAULT_LANGUAGE = 'ko-KR'; // 기본 언어
 export enum Language {
   EN = 'en',
+  JA = 'ja',
   KO = 'ko',
-  // JA = 'ja',
 }
 export const OG_LOCALES: Record<Language, string> = {
   [Language.EN]: 'en_US',
+  [Language.JA]: 'ja_JP',
   [Language.KO]: 'ko_KR',
-  // [Language.JA]: 'ja_JP',
 };
 
 // * 통화 설정

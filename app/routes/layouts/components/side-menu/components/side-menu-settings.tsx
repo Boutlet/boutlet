@@ -30,6 +30,7 @@ const themeOptions = [
 
 const languageLabels: Record<Language, string> = {
   [Language.EN]: 'English',
+  [Language.JA]: '日本語',
   [Language.KO]: 'shell.countSuffix_6e081',
 };
 const languageOptions = Object.values(Language).map((value) => ({

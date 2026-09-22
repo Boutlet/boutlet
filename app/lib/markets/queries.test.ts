@@ -21,6 +21,15 @@ describe('market URL query boundary', () => {
       symbols: [],
       cursor: null,
     });
+    assert.deepEqual(getMarketListQuery(new URLSearchParams(), 'ja-JP'), {
+      exchange: 'bitbank',
+      quote: 'JPY',
+      keyword: '',
+      orderBy: 'market-cap',
+      view: 'all',
+      symbols: [],
+      cursor: null,
+    });
     const query = getMarketListQuery(
       new URLSearchParams('exchange=upbit&quote=USD&orderBy=untrusted'),
       'en',

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
 import en from '../../.server/locales/en/notifications';
+import ja from '../../.server/locales/ja/notifications';
 import ko from '../../.server/locales/ko/notifications';
 import type { SafeNotification } from '../../common/types/data.types';
 import { notificationPresentation } from './notification-presentation';
@@ -20,8 +21,8 @@ const item = (id: string, status = 'UNREAD') =>
     },
   }) as unknown as SafeNotification;
 
-it('every legacy template has meaningful English and Korean copy and destinations', () => {
-  for (const dictionary of [en.notifications, ko.notifications]) {
+it('every legacy template has meaningful localized copy and destinations', () => {
+  for (const dictionary of [en.notifications, ja.notifications, ko.notifications]) {
     for (const key of [
       'post.mention',
       'post.commented',
@@ -53,6 +54,44 @@ it('every legacy template has meaningful English and Korean copy and destination
       assert.equal(!!result.request, key === 'channel.join.requested');
     }
   }
+});
+
+it('uses Japanese channel and post translations in notification presentation', () => {
+  const channel = notificationPresentation(
+    {
+      ...item('channel'),
+      templateKey: 'channel.created',
+      templateData: {
+        channel: {
+          id: 'channel',
+          slug: 'research',
+          name: 'Research',
+          i18n: { name: { ja: 'リサーチ' } },
+        },
+      },
+    } as unknown as SafeNotification,
+    ja.notifications,
+    'ja',
+  );
+  const post = notificationPresentation(
+    {
+      ...item('post'),
+      templateKey: 'post.mention',
+      templateData: {
+        actor: { displayName: 'Jin' },
+        post: {
+          id: 'post',
+          previewText: 'Original preview',
+          i18n: { previewText: { ja: '日本語のプレビュー' } },
+        },
+      },
+    } as unknown as SafeNotification,
+    ja.notifications,
+    'ja',
+  );
+
+  assert.equal(channel.channelName, 'リサーチ');
+  assert.equal(post.preview, '日本語のプレビュー');
 });
 
 it('old or malformed templates render safely and never produce executable or external links', () => {

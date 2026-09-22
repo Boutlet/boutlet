@@ -1,9 +1,11 @@
 import { uiMessages } from './messages';
 
-export type UiLanguage = 'en' | 'ko';
+export type UiLanguage = 'en' | 'ja' | 'ko';
 export type UiParams = Record<string, string | number | null | undefined>;
-export const uiLanguage = (language?: string): UiLanguage =>
-  language?.toLowerCase().split('-')[0] === 'en' ? 'en' : 'ko';
+export const uiLanguage = (language?: string): UiLanguage => {
+  const locale = language?.toLowerCase().split('-')[0];
+  return locale === 'en' || locale === 'ja' ? locale : 'ko';
+};
 export const browserUiLanguage = () =>
   typeof document === 'undefined' ? 'ko' : document.documentElement.lang;
 export function createUiTranslator(language?: string) {

@@ -61,7 +61,8 @@ Do not resolve UI labels at module scope or use a mutable global language.
 Store complete sentences with `{{namedPlaceholders}}` when word order can change.
 Keep user content, identifiers and protocol values out of UI translation.
 Label keys in static menu definitions are resolved when rendering.
-English and Korean are the supported UI languages; language names retain their endonyms.
+English, Japanese and Korean are the supported UI languages; language names retain
+their endonyms.
 
 `yarn locales:check` validates both locale trees, including namespaces, fragments,
 keys and interpolation parameters.

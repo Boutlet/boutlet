@@ -17,6 +17,7 @@ import {
 } from '~/components/ui/primitives/popover';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
@@ -36,7 +37,7 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
       '@type': 'CollectionPage',
       '@id': `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}#webpage`,
       url: `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}`,
-      name: channel.name,
+      name: getLocalizedChannelName(channel, loaderData.scope.language),
     },
   }));
   return jsonLdMeta(

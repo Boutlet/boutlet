@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { SafePost } from '~/common/types/data.types';
 import type { AvatarRenderCache } from '~/common/types/render-cache.types';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
+import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
 import { userProfilePath } from '~/lib/users/user-profile.types';
@@ -60,7 +61,11 @@ export function PostItemHeader({
         </p>
         {(post.channel || post.publishedAt) && (
           <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-            {post.channel && <span className="truncate">{post.channel.name}</span>}
+            {post.channel && (
+              <span className="truncate">
+                {getLocalizedChannelName(post.channel, language)}
+              </span>
+            )}
             {post.channel && post.publishedAt && (
               <span aria-hidden="true" className="shrink-0">
                 ·

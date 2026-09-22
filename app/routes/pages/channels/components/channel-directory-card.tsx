@@ -7,7 +7,11 @@ import type { FileRenderCache } from '~/common/types/render-cache.types';
 import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import type { ChannelHighlightPost } from '~/lib/channels/channel-directory.types';
-import { getChannelCategoryLabels } from '~/lib/channels/channel-presentation';
+import {
+  getChannelCategoryLabels,
+  getLocalizedChannelDescription,
+  getLocalizedChannelName,
+} from '~/lib/channels/channel-presentation';
 import type { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
 import { formatCount } from '~/lib/numbers/format-count';
@@ -90,6 +94,10 @@ export function ChannelDirectoryCard({
   const ui = useUiTranslation();
   const href = `/channels/${config.slug}`;
   const preview = highlight ? getPostArticlePreview(highlight, language) : null;
+  const channelName = channel ? getLocalizedChannelName(channel, language) : null;
+  const channelDescription = channel
+    ? getLocalizedChannelDescription(channel, language)
+    : null;
   const categories = getChannelCategoryLabels(
     channel?.categories ?? [],
     ui(config.category),
@@ -101,7 +109,9 @@ export function ChannelDirectoryCard({
       {channel ? (
         <Link
           to={href}
-          aria-label={ui('channels.viewTheValueChannel_e6078', { p0: channel.name })}
+          aria-label={ui('channels.viewTheValueChannel_e6078', {
+            p0: channelName,
+          })}
           className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <ChannelBanner config={config} channel={channel} />
@@ -121,7 +131,7 @@ export function ChannelDirectoryCard({
                 to={href}
                 className="rounded-sm outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {channel.name}
+                {channelName}
               </Link>
             ) : (
               ui(config.category)
@@ -129,9 +139,7 @@ export function ChannelDirectoryCard({
           </h2>
           <p className="line-clamp-3 min-h-17 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
             {channel
-              ? channel.shortDescription ||
-                channel.description ||
-                ui('channels.shareYourStoriesOnThisTopic_dee29')
+              ? channelDescription || ui('channels.shareYourStoriesOnThisTopic_dee29')
               : ui('channels.thisChannelIsGettingReady_74c99')}
           </p>
           {channel && (
@@ -170,7 +178,9 @@ export function ChannelDirectoryCard({
         {channel ? (
           <Link
             to={href}
-            aria-label={ui('channels.viewTheValueChannel_e6078', { p0: channel.name })}
+            aria-label={ui('channels.viewTheValueChannel_e6078', {
+              p0: channelName,
+            })}
             className="mt-5 flex min-h-11 items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-text transition-colors outline-none hover:bg-brand-soft-hover focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
           >
             {ui('channels.viewChannel_f36e1')}

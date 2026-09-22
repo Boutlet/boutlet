@@ -43,3 +43,13 @@ test('invalid route language falls back to the cookie language', () => {
 
   assert.equal(context.getLanguage(), Language.KO);
 });
+
+test('Japanese route language is accepted ahead of the cookie language', () => {
+  const context = createRequestContext(
+    new Request('https://www.boutlet.io/posts/post/ja'),
+    { lang: 'ja' },
+    dependencies,
+  );
+
+  assert.equal(context.getLanguage(), Language.JA);
+});

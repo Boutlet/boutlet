@@ -21,6 +21,7 @@ test('page graph links stable site IDs and keeps entity identity separate from t
   const [organization, website, page, post] = graphNodes(graph);
   assert.equal(organization['@id'], 'https://www.boutlet.io/#organization');
   assert.deepEqual(website.publisher, { '@id': organization['@id'] });
+  assert.deepEqual(website.inLanguage, ['en', 'ja', 'ko']);
   assert.deepEqual(page.isPartOf, { '@id': website['@id'] });
   assert.equal(page['@id'], 'https://www.boutlet.io/posts/id/en#webpage');
   assert.deepEqual(page.mainEntity, { '@id': post['@id'] });
@@ -57,6 +58,21 @@ test('profile metadata and graph share the routed @handle URL and only public fi
   assert.deepEqual(page.mainEntity, { '@id': person['@id'] });
   assert.equal(person.alternateName, '@jin');
   assert.equal(JSON.stringify(seo.jsonLd).includes('private@example.com'), false);
+});
+
+test('Japanese profile metadata uses Japanese UI copy and language', () => {
+  const author = {
+    id: 'user-id',
+    displayName: 'Jin',
+    handle: 'jin',
+    bio: null,
+  } as unknown as PublicUserProfile;
+  const seo = buildProfileSeoData(author, 'ja-JP');
+  const page = graphNodes(seo.jsonLd).find((node) => node['@type'] === 'ProfilePage')!;
+
+  assert.equal(seo.locale, 'ja');
+  assert.match(seo.description, /[ぁ-んァ-ヶ一-龠]/u);
+  assert.equal(page.inLanguage, 'ja');
 });
 
 test('asset graphs describe their subject without product, offer or live price claims', () => {

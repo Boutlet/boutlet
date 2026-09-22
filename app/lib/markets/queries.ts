@@ -48,10 +48,13 @@ export function normalizeMarketSymbol(value: string | null | undefined): string 
 export function getMarketVenue(params: URLSearchParams, language = 'ko'): MarketVenue {
   const exchange = params.get('exchange');
   const quote = params.get('quote')?.toUpperCase();
+  const defaultVenue = language.startsWith('ja')
+    ? MARKET_VENUES.find((venue) => venue.exchange === 'bitbank')!
+    : MARKET_VENUES[language.startsWith('ko') ? 0 : 2];
   return (
     MARKET_VENUES.find((venue) => venue.exchange === exchange && venue.quote === quote) ??
     MARKET_VENUES.find((venue) => venue.exchange === exchange) ??
-    MARKET_VENUES[language.startsWith('ko') ? 0 : 2]
+    defaultVenue
   );
 }
 

@@ -64,8 +64,9 @@ body {
   * {
     @apply border-border outline-focus;
     font-family:
-      Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', Inter, sans-serif,
-      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji' !important;
+      Roboto, 'Noto Sans JP', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic',
+      Inter, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+      'Noto Color Emoji' !important;
     scrollbar-width: thin;
     scrollbar-color: var(--bui-border) transparent;
   }

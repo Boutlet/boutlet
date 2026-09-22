@@ -132,7 +132,7 @@ describe('rolling count digit planning', () => {
 });
 
 it('animates only a changed displayed digit in localized compact counts', () => {
-  for (const language of ['en', 'ko']) {
+  for (const language of ['en', 'ja', 'ko']) {
     const before = formatCount(41_000, language);
     const unchanged = formatCount(41_001, language);
     assert.equal(before, unchanged);

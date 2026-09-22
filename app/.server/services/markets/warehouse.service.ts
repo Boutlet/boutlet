@@ -161,7 +161,7 @@ export function loadMarketNews({
     {
       orderBy: 'desc',
       symbols: [symbol],
-      lang: language.startsWith('ko') ? 'ko' : 'en',
+      lang: language.startsWith('ja') ? 'ja' : language.startsWith('ko') ? 'ko' : 'en',
       from: range.from,
       // Warehouse uses inclusive bounds; posts use the same interval with lt.
       to: range.to === null ? null : range.to - 1,

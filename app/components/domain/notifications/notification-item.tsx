@@ -32,7 +32,7 @@ export function NotificationItem({
   isCurrent: () => boolean;
   onResolved: () => void;
 }) {
-  const view = notificationPresentation(notification, t);
+  const view = notificationPresentation(notification, t, language);
   const [busy, setBusy] = useState<'approved' | 'rejected' | null>(null);
   const [resolved, setResolved] = useState<'approved' | 'rejected' | null>(null);
   const status = view.request?.status !== 'pending' ? view.request?.status : resolved;

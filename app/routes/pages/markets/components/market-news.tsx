@@ -100,10 +100,16 @@ export function MarketNewsItem({
   language: string;
   layout: PostFeedLayout;
 }) {
+  const japanese = language.startsWith('ja');
   const korean = language.startsWith('ko');
-  const title = (korean ? item.titleKo : item.titleEn) || item.title;
+  const title =
+    (japanese ? item.titleJa : korean ? item.titleKo : item.titleEn) || item.title;
   const summary =
-    (korean ? item.ref?.summaryKo : item.ref?.summaryEn) ||
+    (japanese
+      ? item.ref?.summaryJa
+      : korean
+        ? item.ref?.summaryKo
+        : item.ref?.summaryEn) ||
     item.ref?.summary ||
     item.preview;
   const href = safeExternalMarketUrl(item.externalPost?.link);
@@ -149,7 +155,7 @@ export function MarketNewsItem({
     </div>
   ) : null;
   return (
-    <article className="space-y-3 bg-surface p-5 shadow-xs dark:shadow-none t:rounded-2xl t:border t:border-border-subtle t:bg-surface-raised t:shadow-none">
+    <article className="space-y-3 bg-surface p-5 shadow-xs t:rounded-2xl t:border t:border-border-subtle t:bg-surface-raised t:shadow-none dark:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {korean ? item.provider?.nameKo || item.provider?.name : item.provider?.name}

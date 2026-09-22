@@ -44,6 +44,20 @@ describe('localized compact counts', () => {
     }
   });
 
+  it('uses Japanese ten-thousand scales and native unit labels', () => {
+    for (const [value, expected] of [
+      [999, '999'],
+      [1_000, '1千'],
+      [10_000, '1万'],
+      [41_000, '4.1万'],
+      [123_456_789, '1.2億'],
+      [1_234_567_890_123, '1.2兆'],
+    ] as const) {
+      assert.equal(formatCount(value, 'ja'), expected);
+      assert.equal(formatCount(value, 'ja-JP'), expected);
+    }
+  });
+
   it('promotes rounded values at unit boundaries and normalizes invalid counts', () => {
     assert.equal(formatCount(999_949, 'en'), '999.9k');
     assert.equal(formatCount(999_950, 'en'), '1m');
@@ -61,10 +75,13 @@ describe('localized compact counts', () => {
     const language = numbro.language();
     const defaults = { ...numbro.defaultFormat() };
     const english = getCountFormatter('en');
+    const japanese = getCountFormatter('ja');
     const korean = getCountFormatter('ko');
     assert.equal(getCountFormatter('en-US'), english);
+    assert.equal(getCountFormatter('ja-JP'), japanese);
     assert.equal(getCountFormatter('ko-KR'), korean);
     assert.notEqual(english, korean);
+    assert.notEqual(japanese, korean);
     const results = await Promise.all(
       Array.from({ length: 20 }, async (_, index) => {
         await Promise.resolve();
