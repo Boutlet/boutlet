@@ -31,7 +31,7 @@ const themeOptions = [
 const languageLabels: Record<Language, string> = {
   [Language.EN]: 'English',
   [Language.JA]: '日本語',
-  [Language.KO]: 'shell.countSuffix_6e081',
+  [Language.KO]: '한국어',
 };
 const languageOptions = Object.values(Language).map((value) => ({
   value,
@@ -147,10 +147,7 @@ export default function SideMenuSettings() {
               <SettingSubmenu<Language>
                 label={ui('shell.languages_1a723')}
                 value={language}
-                options={languageOptions.map((option) => ({
-                  ...option,
-                  label: ui(option.label),
-                }))}
+                options={languageOptions}
                 onValueChange={setLanguage}
                 isLoading={isLanguageLoading}
               />
