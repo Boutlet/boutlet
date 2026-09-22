@@ -2,7 +2,7 @@
 
 ## Routes and boundaries
 
-- `/markets`: Warehouse asset directory, selected exchange prices, browser-local watchlist, and cursor-based infinite scrolling.
+- `/markets`: Warehouse asset directory filtered to the selected exchange/quote, venue prices, browser-local watchlist, and cursor-based infinite scrolling.
 - `/markets/:symbol`: exchange price, SVG chart, and post/news timeline. Search, venue, order, interval, tab, and selected time range live in URL parameters.
 - `/resources/markets/*`: same-origin loaders for candles and independent list pagination; do not put them under Fastify’s `/api/*` proxy.
 - `.server/services/markets`: Warehouse transport and access-controlled post queries. Existing Server and Warehouse contracts are unchanged.
@@ -29,7 +29,7 @@ The chart uses native SVG without a charting dependency. Pure scale/window/marke
 
 Hourly and daily intervals use epoch-millisecond opening times. Content filters use half-open intervals `[from, to)`; the inclusive Warehouse news endpoint receives `to - 1`. Nearby markers are grouped to remain usable at narrow widths. Markers represent the most recent 100 accessible posts and 100 news items, not all historical content. Pagination remains available in the timeline.
 
-Asset rows show up to two latest accessible related story summaries without hydrating full post documents. List rows and grid footers show 24-hour turnover converted to the selected display currency together with 24-hour base-asset volume; the watchlist button stays in the row actions. Activity uses the selected venue ticker, falling back to aggregate asset statistics with their own quote when that venue is unavailable. Compact figures reuse `formatCount`, while sub-unit volumes retain their precision. Price and story regions reserve fixed space in both layouts; positive/negative changes use the shared financial color tokens. The detail timeline uses `relatedAssets` for symbol matching, with newest posts first. Rendering reuses V2 post cards, comments, reactions, translation controls, view tracking and signed file resources.
+Asset rows show up to two latest accessible related story summaries without hydrating full post documents. List rows and grid footers show 24-hour turnover converted to the selected display currency together with 24-hour base-asset volume; the watchlist button stays in the row actions. The directory only includes assets with a spot market on the selected venue; activity uses that venue ticker and falls back to aggregate asset statistics only when the live ticker is unavailable. Compact figures reuse `formatCount`, while sub-unit volumes retain their precision. Price and story regions reserve fixed space in both layouts; positive/negative changes use the shared financial color tokens. The detail timeline uses `relatedAssets` for symbol matching, with newest posts first. Rendering reuses V2 post cards, comments, reactions, translation controls, view tracking and signed file resources.
 
 ## Extending and verifying
 

@@ -1,11 +1,17 @@
 import { env } from '~/.server/lib/utils';
 import { withTimeoutSignal } from '~/lib/fetch';
 import {
+  listedMarketAssets,
+  shouldScanAnotherListedPage,
+} from '~/lib/markets/listed-assets';
+import {
+  MARKET_LIST_FETCH_SIZE,
+  MARKET_LIST_SCAN_LIMIT,
   MARKET_PAGE_SIZE,
   MARKET_STORIES_PAGE_SIZE,
   MARKET_VENUES,
 } from '~/lib/markets/queries';
-import type { MarketListQuery, MarketRange } from '~/lib/markets/types';
+import type { MarketListQuery, MarketRange, MarketVenue } from '~/lib/markets/types';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 import type { News } from '~/lib/warehouse/types/news/news.types';
@@ -46,7 +52,11 @@ async function readWarehouse<T>(
   }
 }
 
-export function loadMarketAssets(query: MarketListQuery, signal: AbortSignal) {
+export function loadMarketAssets(
+  query: MarketListQuery,
+  signal: AbortSignal,
+  limit = MARKET_PAGE_SIZE,
+) {
   if (query.view === 'watchlist' && query.symbols.length === 0) {
     return Promise.resolve({
       items: [],
@@ -57,7 +67,7 @@ export function loadMarketAssets(query: MarketListQuery, signal: AbortSignal) {
     '/v1/markets/crypto',
     {
       orderBy: query.orderBy,
-      limit: MARKET_PAGE_SIZE,
+      limit,
       cursor: query.cursor,
       keyword: query.keyword,
       symbols: query.view === 'watchlist' ? query.symbols : undefined,
@@ -65,6 +75,43 @@ export function loadMarketAssets(query: MarketListQuery, signal: AbortSignal) {
     },
     signal,
   );
+}
+
+/** Directory pages skip assets that are not listed on the selected venue. */
+export async function loadListedMarketDirectory(
+  query: MarketListQuery,
+  signal: AbortSignal,
+) {
+  const items: CryptoAsset[] = [];
+  const tickers: WarehouseTicker[] = [];
+  let cursor = query.cursor;
+  let nextCursor: string | null = null;
+  const fetchLimit =
+    query.view === 'watchlist' ? MARKET_PAGE_SIZE : MARKET_LIST_FETCH_SIZE;
+  const scanLimit = query.view === 'watchlist' ? 1 : MARKET_LIST_SCAN_LIMIT;
+  for (let page = 0; page < scanLimit; page++) {
+    const assets = await loadMarketAssets({ ...query, cursor }, signal, fetchLimit);
+    const pageTickers = await loadMarketTickers(
+      assets.items.map((asset) => asset.symbol),
+      signal,
+      query,
+    );
+    items.push(...listedMarketAssets(assets.items, pageTickers, query));
+    tickers.push(...pageTickers);
+    nextCursor = assets.cursor ?? null;
+    cursor = nextCursor;
+    if (
+      !shouldScanAnotherListedPage(
+        items.length,
+        cursor,
+        page,
+        MARKET_PAGE_SIZE,
+        scanLimit,
+      )
+    )
+      break;
+  }
+  return { assets: { items, cursor: nextCursor }, tickers };
 }
 
 export function loadMarketAsset(symbol: string, signal: AbortSignal) {
@@ -75,15 +122,20 @@ export function loadMarketAsset(symbol: string, signal: AbortSignal) {
   );
 }
 
-export function loadMarketTickers(symbols: string[], signal: AbortSignal) {
+export function loadMarketTickers(
+  symbols: string[],
+  signal: AbortSignal,
+  venue?: MarketVenue,
+) {
   if (symbols.length === 0) return Promise.resolve([]);
+  const venues = venue ? [venue] : MARKET_VENUES;
   return readWarehouse<WarehouseItemsData<WarehouseTicker>>(
     '/v1/markets/tickers',
     {
-      exchanges: [...new Set(MARKET_VENUES.map((venue) => venue.exchange))],
+      exchanges: [...new Set(venues.map((item) => item.exchange))],
       type: 'spot',
       bases: symbols,
-      quotes: [...new Set(MARKET_VENUES.map((venue) => venue.quote))],
+      quotes: [...new Set(venues.map((item) => item.quote))],
     },
     signal,
   ).then((result) => result.items);

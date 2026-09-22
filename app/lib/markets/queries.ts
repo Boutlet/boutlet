@@ -7,6 +7,8 @@ import type {
 } from './types';
 
 export const MARKET_PAGE_SIZE = 20;
+export const MARKET_LIST_FETCH_SIZE = 40;
+export const MARKET_LIST_SCAN_LIMIT = 3;
 export const MARKET_STORIES_PAGE_SIZE = 20;
 export const MARKET_ORDERS: MarketOrder[] = ['market-cap', 'volume', 'gainers', 'losers'];
 export const MARKET_VENUES: MarketVenue[] = [

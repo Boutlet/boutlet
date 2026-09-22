@@ -95,16 +95,6 @@ export function MarketAssetList({
   const pages = query.data?.pages;
   const tickers = useMemo(() => pages?.flatMap((page) => page.tickers) ?? [], [pages]);
   useMarketTickerStream(tickers);
-  const items = useMemo(
-    () => [
-      ...new Map(
-        pages
-          ?.flatMap((page) => page.assets?.items ?? [])
-          .map((asset) => [asset.symbol, asset]) ?? [],
-      ).values(),
-    ],
-    [pages],
-  );
   const stories = useMemo(
     () =>
       Object.assign({}, ...(pages?.map((page) => page.storiesBySymbol) ?? [])) as Record<
@@ -126,6 +116,17 @@ export function MarketAssetList({
           .map((ticker) => [ticker.base, ticker]),
       ),
     [tickers, data.query.exchange, data.query.quote],
+  );
+  const items = useMemo(
+    () =>
+      [
+        ...new Map(
+          pages
+            ?.flatMap((page) => page.assets?.items ?? [])
+            .map((asset) => [asset.symbol, asset]) ?? [],
+        ).values(),
+      ].filter((asset) => tickersByBase.has(asset.symbol)),
+    [pages, tickersByBase],
   );
   if (!query.data)
     return query.isError ? (

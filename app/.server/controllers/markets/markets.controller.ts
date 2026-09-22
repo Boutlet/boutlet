@@ -11,8 +11,8 @@ import {
   loadMarketRowStories,
 } from '~/.server/services/markets/posts.service';
 import {
+  loadListedMarketDirectory,
   loadMarketAsset,
-  loadMarketAssets,
   loadMarketNews,
   loadMarketTickers,
   MarketWarehouseError,
@@ -59,23 +59,22 @@ async function assetData(
     scope.language,
   );
   const partial = createPartialLoader(args, 'marketsAssetsLoader');
-  const assets = await partial('assets', () =>
-    loadMarketAssets(query, args.request.signal),
+  const directory = await partial('assets', () =>
+    loadListedMarketDirectory(query, args.request.signal),
   );
-  const symbols = assets?.items.map((asset) => asset.symbol) ?? [];
-  const [tickers, storiesBySymbol] = await Promise.all([
-    partial('tickers', () => loadMarketTickers(symbols, args.request.signal)),
-    partial('stories', () => loadMarketRowStories(scope, symbols, args.request.signal)),
-  ]);
+  const symbols = directory?.assets.items.map((asset) => asset.symbol) ?? [];
+  const storiesBySymbol = await partial('stories', () =>
+    loadMarketRowStories(scope, symbols, args.request.signal),
+  );
   return {
     scope,
     query,
-    assets,
-    tickers: tickers ?? [],
+    assets: directory?.assets ?? null,
+    tickers: directory?.tickers ?? [],
     storiesBySymbol: storiesBySymbol ?? {},
     errors: {
-      assets: assets === null,
-      tickers: tickers === null,
+      assets: directory === null,
+      tickers: directory === null,
       stories: storiesBySymbol === null,
     },
   };
