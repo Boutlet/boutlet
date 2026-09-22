@@ -254,6 +254,26 @@ export const MarketCandleChart = memo(function MarketCandleChart({
     const anchor = window.start + ratio * window.count;
     setEnd(Math.round(anchor + (1 - ratio) * count), count);
   }
+  const zoomBy = useRef(zoom);
+  zoomBy.current = zoom;
+
+  // Native wheel is passive in React, so preventDefault only works on this listener.
+  useEffect(() => {
+    const el = interaction.current;
+    if (!el) return;
+    let last = 0;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const now = performance.now();
+      if (now - last < 80) return;
+      last = now;
+      zoomBy.current(event.deltaY < 0 ? 0.7 : 1.4);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [visible.length]);
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();

@@ -25,7 +25,7 @@ The root loader exposes `exchangeRates`, backed by existing Redis DATA `exchange
 
 ## Chart and content
 
-The chart uses native SVG without a charting dependency. Pure scale/window/marker calculations live in `chart-math.ts`; the candle layer is memoized separately from pointer interactions. The latest close keeps a direction-colored dashed line and right-axis badge in both candle and line modes. Price/chart subscriptions are isolated from story feeds. Chart and timeline timestamps start in UTC for hydration, then consistently use the reader’s browser timezone.
+The chart uses native SVG without a charting dependency. Pure scale/window/marker calculations live in `chart-math.ts`; the candle layer is memoized separately from pointer interactions. The latest close keeps a direction-colored dashed line and right-axis badge in both candle and line modes. Wheel zoom on the plot uses the same window bounds as the toolbar buttons. Price/chart subscriptions are isolated from story feeds. Chart and timeline timestamps start in UTC for hydration, then consistently use the reader’s browser timezone.
 
 Hourly and daily intervals use epoch-millisecond opening times. Content filters use half-open intervals `[from, to)`; the inclusive Warehouse news endpoint receives `to - 1`. Nearby markers are grouped to remain usable at narrow widths. Markers represent the most recent 100 accessible posts and 100 news items, not all historical content. Pagination remains available in the timeline.
 
