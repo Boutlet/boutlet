@@ -90,8 +90,8 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
       aria-label={ui('editor.writeAPost_382e8')}
     >
       <PageSeo
-        title={ui('editor.writeAPost_382e8')}
-        description={ui('editor.shareYourThoughtsAndStoriesInAPost_f6d23')}
+        title={ui('editor.composeMetaTitle')}
+        description={ui('editor.composeMetaDescription')}
         locale={root?.lang ?? 'ko'}
         robots="noindex,nofollow"
       />
