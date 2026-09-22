@@ -150,6 +150,7 @@ function MarketPostFeedContent({
             maxColumns={3}
             gap={itemGap}
             estimateSize={450}
+            overscan={items.length}
             cacheKey={hashKey(['markets', 'posts', scope, symbol, from, to, layout])}
             renderItem={(post) => {
               const props = {
