@@ -1,35 +1,35 @@
-import { useNavigate } from 'react-router';
-
+import { registerLoader } from '~/.server/controllers/auth/register.controller';
+import { registerCopy } from '~/components/domain/auth/register-copy';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
-import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiTranslation } from '~/lib/i18n';
 
 import type { Route } from './+types/register';
+import { RegisterForm } from './components/register-form';
+import { RegisterIntro } from './components/register-intro';
 
 export const handle = pageSeoRouteHandle;
 export const meta: Route.MetaFunction = () => [];
+export const loader = registerLoader;
 
-// The verified identity is retained by Server for the future registration form.
-export default function RegisterPage() {
-  const ui = useUiTranslation();
-  const root = useRootLoaderData();
-  const navigate = useNavigate();
+export default function RegisterPage({ loaderData }: Route.ComponentProps) {
+  const language = useRootLoaderData()?.lang;
+  const copy = registerCopy(language);
+
   return (
-    <section className="mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center gap-4 text-center">
+    <div className="flex min-h-full w-full">
       <PageSeo
-        title={ui('shared.signUpIsGettingReady_79066')}
-        description={ui('shared.weReGettingSignUpReadyPleaseCheckBackShortly_c419a')}
-        locale={root.lang}
+        title={copy.form.title}
+        description={copy.intro.description}
+        locale={language ?? 'ko'}
         robots="noindex,nofollow"
       />
-      <h1 className="text-2xl font-bold">{ui('shared.signUpIsGettingReady_79066')}</h1>
-      <p className="text-sm leading-6 text-muted-foreground">
-        {ui('shared.weReGettingSignUpReadyPleaseCheckBackShortly_c419a')}
-      </p>
-      <Button appearance="outline" tone="neutral" onClick={() => void navigate(-1)}>
-        {ui('shared.back_7badb')}
-      </Button>
-    </section>
+      <RegisterIntro intro={copy.intro} />
+      <RegisterForm
+        copy={copy}
+        registration={loaderData.registration}
+        terms={loaderData.terms}
+        privacy={loaderData.privacy}
+      />
+    </div>
   );
 }
