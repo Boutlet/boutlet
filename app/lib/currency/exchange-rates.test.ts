@@ -24,6 +24,12 @@ test('direct and inverse fiat rates convert native prices in the correct directi
   assert.ok(Math.abs(convertCurrencyAmount(100, 'JPY', 'KRW', rates)! - 980) < 0.00001);
 });
 
+test('USD and KRW amounts convert to JPY through a direct quote or a USD cross-rate', () => {
+  const rates = snapshot({ 'USD-JPY': 150, 'USD-KRW': 1400 });
+  assert.equal(convertCurrencyAmount(100, 'USD', 'JPY', rates), 15000);
+  assert.equal(convertCurrencyAmount(140000, 'KRW', 'JPY', rates), 15000);
+});
+
 test('USDT uses the actual pair and falls back to a USD cross-rate, never a fabricated peg', () => {
   const rates = snapshot({ 'USDT-KRW': 1410, 'USDT-USD': 0.998, 'USD-KRW': 1400 });
   assert.equal(convertCurrencyAmount(100, 'USDT', 'KRW', rates), 141000);

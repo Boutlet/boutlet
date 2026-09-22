@@ -17,7 +17,7 @@ export const OG_LOCALES: Record<Language, string> = {
 // * 통화 설정
 export enum Currency {
   USD = 'USD',
-  // JPY = 'JPY',
+  JPY = 'JPY',
   KRW = 'KRW',
 }
 export const DEFAULT_CURRENCY = Currency.USD; // 기본 통화

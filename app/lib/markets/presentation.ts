@@ -59,7 +59,8 @@ export function formatConvertedMarketPrice(
       ? { maximumSignificantDigits: 4 }
       : {
           minimumFractionDigits: 0,
-          maximumFractionDigits: currency === 'KRW' && price >= 100 ? 0 : 2,
+          maximumFractionDigits:
+            (currency === 'KRW' || currency === 'JPY') && price >= 100 ? 0 : 2,
         };
   if (currency === 'KRW' && language.startsWith('ko')) {
     return `${new Intl.NumberFormat(language, options).format(price)}원`;

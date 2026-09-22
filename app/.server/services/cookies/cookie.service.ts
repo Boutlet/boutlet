@@ -5,7 +5,7 @@ import { isCurrency } from '~/hooks/use-currency';
 import { isLanguage } from '~/hooks/use-language';
 import { isTheme, type Theme } from '~/hooks/use-theme';
 
-import { getAcceptLanguage } from '../../lib/request-language';
+import { currencyForAcceptLanguage, getAcceptLanguage } from '../../lib/request-language';
 import { env } from '../../lib/utils';
 import { signCookie, verifySignedCookie } from './utils/cookie-utils';
 
@@ -73,9 +73,7 @@ export function createRequestCookies(request: Request, options = defaultOptions)
         const value = read('currency');
         // Preserve missing/invalid signature vs. signed unsupported currency.
         currency = !value
-          ? acceptLanguage() === Language.KO
-            ? Currency.KRW
-            : DEFAULT_CURRENCY
+          ? currencyForAcceptLanguage(request.headers.get('accept-language'))
           : isCurrency(value as Currency)
             ? (value as Currency)
             : DEFAULT_CURRENCY;
