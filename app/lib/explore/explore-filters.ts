@@ -28,7 +28,7 @@ export function getExploreChannelSlugs(category: ExploreCategory): CuratedChanne
     case 'society':
       return ['why-trending'];
     case 'trading':
-      return ['crypto-research', 'onchain-lounge'];
+      return ['crypto-trading', 'chung-giwa'];
     case 'ai':
       return ['ai-frontier'];
     default:
