@@ -6,6 +6,7 @@ import {
   Link,
   type ShouldRevalidateFunction,
   useNavigationType,
+  useParams,
   useRevalidator,
   useRouteError,
 } from 'react-router';
@@ -17,12 +18,8 @@ import { usePostCommentsContent } from '~/components/domain/post/comments/post-c
 import { PostCommentsSection } from '~/components/domain/post/comments/post-comments-section';
 import { StreamedPostComments } from '~/components/domain/post/comments/streamed-post-comments';
 import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
-import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
-import {
-  PageSeo,
-  type PageSeoRouteHandle,
-  pageSeoRouteHandle,
-} from '~/components/page-seo';
+import { PostSeo } from '~/components/domain/post/post-seo';
+import { type PageSeoRouteHandle, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -144,6 +141,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
   const ui = useUiTranslation();
   const client = useQueryClient();
   const root = useRootLoaderData();
+  const { lang: urlLanguage } = useParams();
   const { scope, postId } = data;
   const query = useInfiniteQuery({
     ...postDetailOptions(client, scope, postId),
@@ -153,7 +151,6 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
   });
   const page = query.data.pages[0];
   const post = page.items[0];
-  const preview = post ? getPostArticlePreview(post, scope.language) : null;
   const navigationType = useNavigationType();
   const [composeRequest, setComposeRequest] = useState(0);
   const [scrollState, setScrollState] = useState<DetailScrollState>({
@@ -200,23 +197,15 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
       // Fill the viewport below main's responsive top padding, and grow for long posts.
       className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
     >
-      <PageSeo
-        title={
-          preview?.title ||
-          preview?.description.slice(0, 80) ||
-          ui('posts.postByAuthor', {
-            name: post.author?.displayName || ui('posts.user_5c50d'),
-          })
-        }
-        description={
-          preview?.description ||
-          preview?.title ||
-          ui('posts.postByAuthor', {
-            name: post.author?.displayName || ui('posts.user_5c50d'),
-          })
-        }
-        locale={scope.language}
-        type="article"
+      <PostSeo
+        post={post}
+        filesById={page.resources.filesById}
+        paywallsByKey={page.resources.paywallsByPostId[post.id]}
+        language={scope.language}
+        urlLanguage={urlLanguage}
+        fallbackText={ui('posts.postByAuthor', {
+          name: post.author?.displayName || ui('posts.user_5c50d'),
+        })}
       />
       <PostSidePanel
         post={post}
