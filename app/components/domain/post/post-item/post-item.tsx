@@ -34,6 +34,7 @@ export default function PostItem({
   onCommentClick,
   pinned = false,
   allowPin = true,
+  seoSnapshotAt,
 }: Omit<PostItemContentProps, 'headerActions'> & {
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   pinned?: boolean;
@@ -72,6 +73,7 @@ export default function PostItem({
       <PostItemContent
         post={post}
         language={language}
+        seoSnapshotAt={seoSnapshotAt}
         resources={resources}
         refreshFiles={refreshFiles}
         presentation={presentation}

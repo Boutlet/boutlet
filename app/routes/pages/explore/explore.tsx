@@ -21,7 +21,9 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import type { ExploreCategory } from '~/lib/explore/explore.types';
 import { getExploreParams } from '~/lib/explore/explore-filters';
 import { useUiTranslation } from '~/lib/i18n';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
@@ -36,6 +38,20 @@ export const handle = {
   ...pageSeoRouteHandle,
   sidePanel: 'page',
 } satisfies SidePanelRouteHandle & PageSeoRouteHandle;
+
+export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+  if (error || !loaderData || loaderData.query) return [];
+  const ui = createUiTranslator(loaderData.scope.language);
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: 'https://www.boutlet.io/explore',
+      name: ui('explore.metaTitle'),
+      description: ui('explore.metaDescription'),
+      language: uiLanguage(loaderData.scope.language),
+      type: 'CollectionPage',
+    }),
+  );
+};
 
 export const loader = (args: Route.LoaderArgs) => exploreLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
@@ -113,6 +129,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
         title={ui('explore.metaTitle')}
         description={ui('explore.metaDescription')}
         locale={scope.language}
+        canonicalUrl="https://www.boutlet.io/explore"
         robots={query ? 'noindex,follow' : undefined}
       />
       <div className="space-y-4">

@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { type PublicUserProfile } from '~/lib/users/user-profile.types';
+
+import { buildPageJsonLd, jsonLdMeta, type JsonLdNode } from './json-ld';
+import { buildProfileSeoData } from './profile-seo';
+
+function graphNodes(graph: JsonLdNode) {
+  return graph['@graph'] as JsonLdNode[];
+}
+
+test('page graph links stable site IDs and keeps entity identity separate from the page', () => {
+  const graph = buildPageJsonLd({
+    url: 'https://www.boutlet.io/posts/id/en',
+    name: 'A post',
+    language: 'en',
+    mainEntity: { '@id': 'https://www.boutlet.io/posts/id/en#post' },
+    nodes: [{ '@id': 'https://www.boutlet.io/posts/id/en#post', '@type': 'Article' }],
+  });
+  const [organization, website, page, post] = graphNodes(graph);
+  assert.equal(organization['@id'], 'https://www.boutlet.io/#organization');
+  assert.deepEqual(website.publisher, { '@id': organization['@id'] });
+  assert.deepEqual(page.isPartOf, { '@id': website['@id'] });
+  assert.equal(page['@id'], 'https://www.boutlet.io/posts/id/en#webpage');
+  assert.deepEqual(page.mainEntity, { '@id': post['@id'] });
+  assert.equal(page.inLanguage, 'en');
+  assert.equal('description' in page, false);
+});
+
+test('JSON-LD meta uses a Router object descriptor and private pages can clear it', () => {
+  const graph = buildPageJsonLd({
+    url: '/channels',
+    name: '</script><script>bad</script>',
+  });
+  assert.deepEqual(jsonLdMeta(graph), [{ 'script:ld+json': graph }]);
+  assert.deepEqual(jsonLdMeta(null), []);
+  assert.deepEqual(jsonLdMeta(undefined), []);
+});
+
+test('profile metadata and graph share the routed @handle URL and only public fields', () => {
+  const author = {
+    id: 'user-id',
+    displayName: 'Jin',
+    handle: 'jin',
+    bio: 'Hello!',
+    email: 'private@example.com',
+  } as unknown as PublicUserProfile;
+  const seo = buildProfileSeoData(author, 'en');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/@jin');
+  const nodes = graphNodes(seo.jsonLd);
+  const page = nodes.find((node) => node['@type'] === 'ProfilePage')!;
+  const person = nodes.find((node) => node['@type'] === 'Person')!;
+  assert.equal(page.url, seo.canonicalUrl);
+  assert.equal(page.name, seo.title);
+  assert.equal(page.description, seo.description);
+  assert.deepEqual(page.mainEntity, { '@id': person['@id'] });
+  assert.equal(person.alternateName, '@jin');
+  assert.equal(JSON.stringify(seo.jsonLd).includes('private@example.com'), false);
+});
+
+test('asset graphs describe their subject without product, offer or live price claims', () => {
+  const graph = buildPageJsonLd({
+    url: '/markets/BTC',
+    name: 'Bitcoin',
+    about: { '@type': 'Thing', name: 'Bitcoin', alternateName: 'BTC' },
+  });
+  const page = graphNodes(graph)[2];
+  assert.deepEqual(page.about, {
+    '@type': 'Thing',
+    name: 'Bitcoin',
+    alternateName: 'BTC',
+  });
+  assert.equal('offers' in page, false);
+  assert.equal('price' in page, false);
+});

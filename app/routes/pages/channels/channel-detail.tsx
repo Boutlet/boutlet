@@ -34,8 +34,10 @@ import { isChannelWritable } from '~/lib/channels/channel-posting-policy';
 import { getChannelCategoryLabels } from '~/lib/channels/channel-presentation';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { formatCount } from '~/lib/numbers/format-count';
 import { postListKey } from '~/lib/posts/post-list';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
@@ -44,6 +46,24 @@ import { ChannelCategoryIcon } from './components/channel-category-icon';
 import { ChannelFollowButton } from './components/channel-follow-button';
 
 export const handle = pageSeoRouteHandle;
+
+export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+  if (error || !loaderData) return [];
+  const { channel, scope } = loaderData;
+  const ui = createUiTranslator(scope.language);
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}`,
+      name: channel.name,
+      description:
+        channel.shortDescription ||
+        channel.description ||
+        ui('channels.exploreStoriesFromValue_2a555', { p0: channel.name }),
+      language: uiLanguage(scope.language),
+      type: 'CollectionPage',
+    }),
+  );
+};
 
 export const loader = (args: Route.LoaderArgs) => channelDetailLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({

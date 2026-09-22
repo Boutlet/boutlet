@@ -21,6 +21,8 @@ import { usePostFeedView } from '~/stores/use-post-feed-view';
 import type { Route } from './+types/bookmarks';
 import { BookmarksToolbar } from './components/bookmarks-toolbar';
 
+export const meta: Route.MetaFunction = () => [];
+
 export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => bookmarksLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;

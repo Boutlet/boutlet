@@ -22,11 +22,27 @@ import {
   userPinnedPostsFilter,
   userPostsFilter,
 } from '~/lib/posts/post-list';
+import { jsonLdMeta } from '~/lib/seo/json-ld';
+import { buildProfileSeoData } from '~/lib/seo/profile-seo';
 import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/user-posts';
+import type { Route as ProfileRoute } from './+types/user-profile-layout';
 import { UserPostsToolbar } from './components/user-posts-toolbar';
+
+export const meta: Route.MetaFunction = ({ loaderData, matches, error }) => {
+  const parent = matches.find(
+    (match) => match?.id === 'routes/pages/users/user-profile-layout',
+  );
+  const profile = parent?.loaderData as
+    | ProfileRoute.ComponentProps['loaderData']
+    | undefined;
+  if (error || !loaderData || !profile) return [];
+  const { author } = profile;
+  if (loaderData.authorId !== author.id) return [];
+  return jsonLdMeta(buildProfileSeoData(author, loaderData.scope.language).jsonLd);
+};
 
 export const loader = (args: Route.LoaderArgs) => userPostsLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({

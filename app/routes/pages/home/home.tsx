@@ -10,7 +10,9 @@ import {
 
 import { homeLoader } from '~/.server/controllers/home/home.controller';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
+import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { useUiTranslation } from '~/lib/i18n';
+import { uiLanguage } from '~/lib/i18n/translate';
 import { loadCachedList } from '~/lib/lists/cached-list-loader';
 import {
   getHomeFeedSort,
@@ -23,8 +25,10 @@ import {
   forceHomePostsReload,
 } from '~/lib/posts/home-posts-cache';
 import { getQueryClient } from '~/lib/query-client';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import type { loader as rootLoader } from '~/root';
 
+import type { Route as RootRoute } from '../../../+types/root';
 import type { Route } from './+types/home';
 import { HomeFeedToolbar } from './components/home-feed-toolbar';
 import HomePostsList, {
@@ -33,6 +37,23 @@ import HomePostsList, {
   HomePostsSkeleton,
 } from './components/home-posts-list';
 import { useHomeFeedView } from './components/use-home-feed-view';
+
+export const handle = pageSeoRouteHandle;
+export const meta: Route.MetaFunction = ({ loaderData, matches, error }) => {
+  const root = matches.find((match) => match?.id === 'root')?.loaderData as
+    | RootRoute.ComponentProps['loaderData']
+    | undefined;
+  if (error || !loaderData || !root) return [];
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: 'https://www.boutlet.io/',
+      name: root.t.meta.title,
+      description: root.t.meta.description,
+      language: uiLanguage(root.lang),
+      type: 'CollectionPage',
+    }),
+  );
+};
 
 export const loader = (args: Route.LoaderArgs) => homeLoader(args);
 
@@ -102,6 +123,12 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       aria-label={ui('shared.homeFeed_ed71c')}
       className="mx-auto w-full space-y-6"
     >
+      <PageSeo
+        title={root.t.meta.title}
+        description={root.t.meta.description}
+        locale={root.lang}
+        canonicalUrl="https://www.boutlet.io/"
+      />
       <HomeFeedToolbar
         layout={layout}
         onLayoutChange={setLayout}

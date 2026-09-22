@@ -19,11 +19,40 @@ import { Skeleton } from '~/components/ui/primitives/skeleton';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 
 import type { Route } from './+types/channels';
 import { ChannelDirectoryCard } from './components/channel-directory-card';
 
 export const handle = pageSeoRouteHandle;
+export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+  if (error || !loaderData) return [];
+  const ui = createUiTranslator(loaderData.scope.language);
+  const items = loaderData.channels.map((channel, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    item: {
+      '@type': 'CollectionPage',
+      '@id': `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}#webpage`,
+      url: `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}`,
+      name: channel.name,
+    },
+  }));
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: 'https://www.boutlet.io/channels',
+      name: ui('channels.metaTitle'),
+      description: ui('channels.metaDescription'),
+      language: uiLanguage(loaderData.scope.language),
+      type: 'CollectionPage',
+      ...(items.length
+        ? { mainEntity: { '@type': 'ItemList', itemListElement: items } }
+        : {}),
+    }),
+  );
+};
+
 export const loader = (args: Route.LoaderArgs) => channelsLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
   'Cache-Control':

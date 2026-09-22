@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { type HeadersFunction, isRouteErrorResponse, Link, Outlet } from 'react-router';
+import {
+  type HeadersFunction,
+  isRouteErrorResponse,
+  Link,
+  Outlet,
+  useMatches,
+} from 'react-router';
 
 import { userProfileLoader } from '~/.server/controllers/users/user-profile.controller';
 import { EditProfileDialog } from '~/components/domain/user/edit-profile-dialog';
@@ -7,34 +13,34 @@ import { UserProfileHeader } from '~/components/domain/user/user-profile-header'
 import { UserProfileMoreMenu } from '~/components/domain/user/user-profile-more-menu';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { uiLanguage, useUiTranslation } from '~/lib/i18n';
+import { useUiTranslation } from '~/lib/i18n';
+import { buildProfileSeoData } from '~/lib/seo/profile-seo';
 
 import type { Route } from './+types/user-profile-layout';
+
+export const meta: Route.MetaFunction = () => [];
 
 export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => userProfileLoader(args);
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
 
 export default function UserProfileLayout({ loaderData }: Route.ComponentProps) {
-  const ui = useUiTranslation();
+  const isProfilePage = useMatches().at(-1)?.id === 'routes/pages/users/user-posts';
   const { author } = loaderData;
   const root = useRootLoaderData();
   const [editOpen, setEditOpen] = useState(false);
   const own = root?.user?.id === author.id;
-  const seoProfile =
-    uiLanguage(root.lang) === 'en'
-      ? `${author.displayName} (@${author.handle})`
-      : author.displayName;
+  const seo = buildProfileSeoData(author, root.lang);
   return (
     <div className="mx-auto w-full space-y-6">
-      <PageSeo
-        title={`${author.displayName} (@${author.handle}) | Boutlet`}
-        description={
-          author.bio || ui('profile.profileDescription', { profile: seoProfile })
-        }
-        locale={root.lang}
-        canonicalUrl={`https://www.boutlet.io/${encodeURIComponent(author.handle)}`}
-      />
+      {isProfilePage && (
+        <PageSeo
+          title={seo.title}
+          description={seo.description}
+          locale={seo.locale}
+          canonicalUrl={seo.canonicalUrl}
+        />
+      )}
       <div className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
         <div className="mx-auto w-full max-w-3xl">
           <UserProfileHeader

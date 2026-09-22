@@ -39,6 +39,8 @@ import type { Route } from './+types/compose';
 const PostEditor = lazy(() => import('~/components/domain/post/editor/post-editor'));
 const subscribe = () => () => {};
 
+export const meta: Route.MetaFunction = () => [];
+
 export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => composeLoader(args);
 

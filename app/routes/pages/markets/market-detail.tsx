@@ -23,12 +23,14 @@ import {
 } from '~/components/ui/primitives/tabs';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import type { MarketChartSelection } from '~/lib/markets/chart-math';
 import { marketAssetName } from '~/lib/markets/presentation';
 import { getMarketCandleUnit, MARKET_VENUES } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/market-detail';
@@ -44,6 +46,22 @@ import { MarketPostFeed } from './components/market-post-feed';
 import { MarketTickerPanel } from './components/market-ticker-panel';
 
 export const handle = pageSeoRouteHandle;
+
+export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+  if (error || !loaderData) return [];
+  const { asset, scope } = loaderData;
+  const ui = createUiTranslator(scope.language);
+  const name = marketAssetName(asset, scope.language);
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: `https://www.boutlet.io/markets/${encodeURIComponent(asset.symbol)}`,
+      name: ui('markets.assetPageTitle', { name, symbol: asset.symbol }),
+      description: ui('markets.assetPageDescription', { name, symbol: asset.symbol }),
+      language: uiLanguage(scope.language),
+      about: { '@type': 'Thing', name, alternateName: asset.symbol },
+    }),
+  );
+};
 
 export const loader = marketDetailLoader;
 

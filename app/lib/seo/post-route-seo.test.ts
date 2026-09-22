@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { QueryClient } from '@tanstack/react-query';
+
+import type { SafePost } from '~/common/types/data.types';
+import { resetListSession, setListSession } from '~/lib/lists/list-session';
+import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
+import type { HomePostsPage } from '~/lib/posts/home-posts.types';
+import { postDetailKey, PostDetailUnavailableError } from '~/lib/posts/post-detail';
+
+import { getPostRouteSeo, type PostSeoRouteData } from './post-route-seo';
+
+const scope = { viewerId: null, language: 'en' };
+const post = {
+  id: 'post-1',
+  type: 'ARTICLE',
+  status: 'PUBLISHED',
+  visibility: 'PUBLIC',
+  accessMode: 'FREE',
+  title: '원문',
+  previewText: '공개 미리보기',
+  lang: 'ko',
+  i18n: { title: { en: 'English title' }, previewText: { en: 'Public preview' } },
+  author: { id: 'author', displayName: 'Author', handle: 'author' },
+  publishedAt: '2026-09-20T00:00:00.000Z',
+} as unknown as SafePost;
+function page(items: SafePost[] = [post]): HomePostsPage {
+  return {
+    items,
+    nextCursor: null,
+    fetchedAt: Date.parse('2026-09-22T00:00:00Z'),
+    resources: {
+      filesById: {},
+      linkPreviewsById: {},
+      codeHtmlsByPostId: {},
+      paywallsByPostId: {},
+      lockedPaywallsByPostId: {},
+    },
+  };
+}
+const data: PostSeoRouteData = { scope, postId: post.id, page: page() };
+const root = { lang: 'en', user: null };
+const key = postDetailKey(scope, post.id);
+function putPage(client: QueryClient, value: HomePostsPage) {
+  client.setQueryData(key, { pages: [value], pageParams: [null] });
+}
+
+test('request-only metadata follows localized route policy without requiring a query cache', () => {
+  const seo = getPostRouteSeo({ data, root, urlLanguage: 'en' });
+  assert.equal(seo?.title, 'English title');
+  assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1/en');
+  assert.ok(seo?.jsonLd);
+});
+
+test('live cache changes replace the loader snapshot and respect public-to-private transitions', (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  putPage(client, page([{ ...post, i18n: null, title: 'Updated title', lang: 'EN' }]));
+  assert.equal(getPostRouteSeo({ data, root, client })?.title, 'Updated title');
+  putPage(client, page([{ ...post, visibility: 'PRIVATE' }]));
+  assert.equal(getPostRouteSeo({ data, root, client })?.jsonLd, null);
+  putPage(client, page([]));
+  assert.equal(getPostRouteSeo({ data, root, client }), null);
+});
+
+test('unavailable and changed-session errors remove stale cached structured data', (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  for (const error of [new PostDetailUnavailableError(), new ListScopeChangedError()]) {
+    putPage(client, page());
+    client.getQueryCache().find({ queryKey: key })!.setState({ error, status: 'error' });
+    assert.equal(getPostRouteSeo({ data, root, client }), null);
+  }
+  putPage(client, page());
+  client
+    .getQueryCache()
+    .find({ queryKey: key })!
+    .setState({ error: new Error('Offline'), status: 'error' });
+  assert.ok(getPostRouteSeo({ data, root, client })?.jsonLd);
+});
+
+test('scope changes and cache resets cannot revive the previous account metadata', (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  assert.equal(getPostRouteSeo({ data, root: { lang: 'ko' }, client }), null);
+  assert.equal(
+    getPostRouteSeo({ data, root: { lang: 'en', user: { id: 'different' } }, client }),
+    null,
+  );
+  setListSession(client, scope);
+  putPage(client, page());
+  resetListSession(client, false);
+  assert.equal(getPostRouteSeo({ data, root, client }), null);
+  setListSession(client, scope);
+  assert.equal(getPostRouteSeo({ data: { ...data, generation: 0 }, root, client }), null);
+});

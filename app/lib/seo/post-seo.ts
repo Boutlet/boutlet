@@ -1,15 +1,22 @@
 import type { SafePost } from '~/common/types/data.types';
+import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import {
   getPostTranslationSources,
   hasPostPreviewTranslation,
 } from '~/components/domain/post/post-item/utils/post-translation';
-import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
+import type {
+  RenderLockedPaywallsByKey,
+  RenderPaywallsByKey,
+} from '~/components/domain/post/renderer/types/post-renderer.types';
 import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 import { readBlockI18nText } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { getPostPath, normalizeLocale, normalizeMetaText } from '~/lib/utils';
 
 import { BOUTLET_SITE_ORIGIN, DEFAULT_SEO_IMAGE_URL } from './constants';
+import { buildPageJsonLd, type JsonLdNode } from './json-ld';
+import { getPostPublicAccess, isPaywallPubliclyAccessible } from './post-access';
+import { getPostPublicText, postSourceLanguage } from './post-public-text';
 
 export type PostSeoLocale = 'en' | 'ja' | 'ko';
 
@@ -157,7 +164,15 @@ function resolvePostSeoImage(
 }
 
 function postRobots(post: SafePost): PostSeoData['robots'] {
-  if (post.visibility === 'PRIVATE' || post.channel?.visibility === 'PRIVATE') {
+  if (
+    post.status !== 'PUBLISHED' ||
+    post.deletedAt ||
+    !cleanDate(post.publishedAt) ||
+    post.visibility === 'PRIVATE' ||
+    post.visibility === 'FOLLOWERS' ||
+    post.channel?.visibility === 'PRIVATE' ||
+    (post.channel?.status && post.channel.status !== 'ACTIVE')
+  ) {
     return 'noindex,nofollow';
   }
   if (post.visibility === 'UNLISTED') return 'noindex,follow';
@@ -178,6 +193,8 @@ export function buildPostSeoData({
   post,
   filesById,
   paywallsByKey,
+  lockedPaywallsByKey,
+  evaluatedAt = Date.now(),
   language,
   urlLanguage,
   fallbackText,
@@ -185,12 +202,32 @@ export function buildPostSeoData({
   post: SafePost;
   filesById?: Record<string, SeoFile>;
   paywallsByKey?: RenderPaywallsByKey;
+  lockedPaywallsByKey?: RenderLockedPaywallsByKey;
+  /** The same page snapshot timestamp used by the rendered paywall markers. */
+  evaluatedAt?: number;
   language: string;
   urlLanguage?: string | null;
   fallbackText: string;
 }): PostSeoData {
   const originalLocale = normalizeLocale(post.lang) ?? 'ko';
-  const availableLocales = getAvailablePostSeoLocales(post, paywallsByKey);
+  const access = getPostPublicAccess({
+    accessMode: post.accessMode,
+    document: post.document?.structure as unknown as PostDocumentV1 | null,
+    paywallsByKey,
+    lockedPaywallsByKey,
+    now: evaluatedAt,
+  });
+  const publicPaywalls = Object.fromEntries(
+    Object.entries(paywallsByKey ?? {}).filter(([, paywall]) =>
+      isPaywallPubliclyAccessible(paywall, evaluatedAt),
+    ),
+  );
+  // Purchases must not change the SEO content or reveal paid-only translations.
+  const publicPost =
+    post.accessMode === 'PREMIUM' && !access.isAccessibleForFree
+      ? ({ ...post, document: null } as unknown as SafePost)
+      : post;
+  const availableLocales = getAvailablePostSeoLocales(publicPost, publicPaywalls);
   const requestedLocale = normalizeLocale(language);
   const contentLocale =
     requestedLocale && availableLocales.includes(requestedLocale)
@@ -244,7 +281,7 @@ export function buildPostSeoData({
     ? `${BOUTLET_SITE_ORIGIN}${userProfilePath(post.author.handle)}`
     : undefined;
   const publishedTime = cleanDate(post.publishedAt);
-  const modifiedTime = cleanDate(post.lastEditedAt ?? post.updatedAt ?? post.publishedAt);
+  const modifiedTime = cleanDate(post.lastEditedAt) ?? publishedTime;
   const section =
     typeof post.channel?.name === 'string' && post.channel.name.trim()
       ? post.channel.name.trim()
@@ -266,72 +303,118 @@ export function buildPostSeoData({
     section,
     tags,
   };
-  const workType = post.type === 'ARTICLE' ? 'Article' : 'SocialMediaPosting';
-  const isTranslationPage =
-    hasLocalizedRoute && routeLocale !== null && routeLocale !== originalLocale;
-  const representsSourceWork = canonicalUrl === sourceLocaleUrl;
-  const jsonLd: Record<string, unknown> | null = indexable
+  const workType =
+    post.type === 'ARTICLE'
+      ? 'Article'
+      : post.type === 'NOTE'
+        ? 'SocialMediaPosting'
+        : null;
+  const workId = `${canonicalUrl}#post`;
+  const sourceLanguage = postSourceLanguage(post.lang);
+  const publicText = getPostPublicText(publicPost, contentLocale, publicPaywalls);
+  const contentLanguages = new Set(publicText.languages);
+  if (titleSource) {
+    const lang = copy.title ? contentLocale : sourceLanguage;
+    if (lang) contentLanguages.add(lang);
+  }
+  if (descriptionSource) {
+    const lang = copy.description ? contentLocale : sourceLanguage;
+    if (lang) contentLanguages.add(lang);
+  }
+  const languages = [...contentLanguages];
+  const authorName = post.author?.displayName || post.author?.handle;
+  const author: JsonLdNode | undefined = authorName
     ? {
-        '@context': 'https://schema.org',
+        '@type': 'Person',
+        ...(authorUrl && { '@id': `${authorUrl}#person`, url: authorUrl }),
+        name: authorName,
+      }
+    : undefined;
+  const workReference = (locale: PostSeoLocale) => ({
+    '@type': workType,
+    '@id': `${localeUrl(locale)}#post`,
+    url: localeUrl(locale),
+    inLanguage: locale,
+  });
+  // The unqualified URL negotiates a language but remains x-default/self-canonical.
+  // Current localized routes only represent en/ja/ko sources. Do not label other
+  // source languages as Korean merely because the existing URL policy falls back.
+  const hasSourceLanguageRoute = normalizeLocale(post.lang) !== null;
+  const isTranslation =
+    contentLocale !== originalLocale && availableLocales.includes(contentLocale);
+  const work: JsonLdNode | null = workType
+    ? {
         '@type': workType,
-        '@id': canonicalUrl,
-        headline: title,
-        description,
+        '@id': workId,
         url: canonicalUrl,
-        image: [image.url],
-        inLanguage: contentLocale,
-        ...(publishedTime && { datePublished: publishedTime }),
-        ...(modifiedTime && { dateModified: modifiedTime }),
-        author: {
-          '@type': 'Person',
-          name: post.author?.displayName || post.author?.handle || fallbackText,
-          ...(authorUrl && { url: authorUrl }),
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: 'Boutlet',
-          url: BOUTLET_SITE_ORIGIN,
-          logo: {
-            '@type': 'ImageObject',
-            url: DEFAULT_SEO_IMAGE_URL,
-          },
-        },
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': canonicalUrl,
-        },
-        isAccessibleForFree: post.accessMode === 'FREE',
-        ...(post.accessMode === 'BLOCK_PAYWALL' && {
-          hasPart: [
+        // Meta title fallbacks are useful for browser tabs, not invented post headlines.
+        ...(titleSource && { headline: titleSource.replace(/\s+/g, ' ').trim() }),
+        description,
+        ...(image.url !== DEFAULT_SEO_IMAGE_URL && {
+          image: [
             {
-              '@type': 'WebPageElement',
-              isAccessibleForFree: false,
-              cssSelector: '.paywall-block',
+              '@type': 'ImageObject',
+              url: image.url,
+              ...(image.width && { width: image.width }),
+              ...(image.height && { height: image.height }),
             },
           ],
         }),
-        ...(isTranslationPage
-          ? {
-              translationOfWork: {
-                '@type': workType,
-                '@id': sourceLocaleUrl,
-                url: sourceLocaleUrl,
-                inLanguage: originalLocale,
+        ...(languages.length && {
+          inLanguage: languages.length === 1 ? languages[0] : languages,
+        }),
+        ...(publishedTime && { datePublished: publishedTime }),
+        ...(modifiedTime && { dateModified: modifiedTime }),
+        ...(author && { author: authorUrl ? { '@id': `${authorUrl}#person` } : author }),
+        publisher: { '@id': `${BOUTLET_SITE_ORIGIN}/#organization` },
+        mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
+        ...(section && workType === 'Article' && { articleSection: section }),
+        ...(tags.length && { keywords: tags }),
+        ...(publicText.text && {
+          [workType === 'Article' ? 'articleBody' : 'text']: publicText.text,
+        }),
+        ...(Number.isSafeInteger(post.commentCount) &&
+          post.commentCount >= 0 && { commentCount: post.commentCount }),
+        ...(Number.isSafeInteger(post.viewCount) &&
+          post.viewCount >= 0 && {
+            interactionStatistic: [
+              {
+                '@type': 'InteractionCounter',
+                interactionType: { '@type': 'ViewAction' },
+                userInteractionCount: post.viewCount,
               },
+            ],
+          }),
+        isAccessibleForFree: access.isAccessibleForFree,
+        ...(access.paidCssSelectors.length && {
+          hasPart: access.paidCssSelectors.map((cssSelector) => ({
+            '@type': 'WebPageElement',
+            isAccessibleForFree: false,
+            cssSelector,
+          })),
+        }),
+        ...(hasSourceLanguageRoute && isTranslation
+          ? {
+              translationOfWork: workReference(originalLocale),
             }
-          : representsSourceWork && availableLocales.length > 1
+          : hasSourceLanguageRoute && availableLocales.length > 1
             ? {
                 workTranslation: availableLocales
                   .filter((locale) => locale !== originalLocale)
-                  .map((locale) => ({
-                    '@type': workType,
-                    '@id': localeUrl(locale),
-                    url: localeUrl(locale),
-                    inLanguage: locale,
-                  })),
+                  .map(workReference),
               }
             : {}),
       }
+    : null;
+  const jsonLd = indexable
+    ? buildPageJsonLd({
+        url: canonicalUrl,
+        name: title,
+        description,
+        language: contentLocale,
+        ...(work && { mainEntity: { '@id': workId } }),
+        nodes: [...(author && authorUrl ? [author] : []), ...(work ? [work] : [])],
+      })
     : null;
 
   return {

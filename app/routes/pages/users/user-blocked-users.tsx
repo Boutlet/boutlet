@@ -18,6 +18,8 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import type { Route } from './+types/user-blocked-users';
 
+export const meta: Route.MetaFunction = () => [];
+
 export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => userBlockedUsersLoader(args);
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });

@@ -6,6 +6,7 @@ import {
   type LegalDocumentKind,
 } from '~/.server/services/legal/legal-documents';
 import { withControllerErrorLog } from '~/.server/services/logs/error-log.service';
+import { BOUTLET_SITE_ORIGIN } from '~/lib/seo/constants';
 
 export const legalPageHeaders = () => ({
   'Cache-Control': 'private, no-store',
@@ -18,9 +19,16 @@ export const createLegalPageLoader = (kind: LegalDocumentKind) =>
     async ({ context }: LoaderFunctionArgs) => {
       const ctx = getRequestContext(context);
       const { legal } = await ctx.localize('common');
+      const document = getLegalDocument(kind, ctx.getLanguage());
       return data(
         {
-          ...getLegalDocument(kind, ctx.getLanguage()),
+          ...document,
+          canonicalUrl: `${BOUTLET_SITE_ORIGIN}/${kind}/${document.language}`,
+          alternateUrls: [
+            { hrefLang: 'en', href: `${BOUTLET_SITE_ORIGIN}/${kind}/en` },
+            { hrefLang: 'ko', href: `${BOUTLET_SITE_ORIGIN}/${kind}/ko` },
+            { hrefLang: 'x-default', href: `${BOUTLET_SITE_ORIGIN}/${kind}` },
+          ],
           title: legal[kind],
           description:
             kind === 'terms' ? legal.termsDescription : legal.privacyDescription,

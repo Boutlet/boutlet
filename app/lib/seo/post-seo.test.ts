@@ -4,7 +4,17 @@ import test from 'node:test';
 import type { SafePost } from '~/common/types/data.types';
 
 import { DEFAULT_SEO_IMAGE_URL } from './constants';
-import { buildPostSeoData, getAvailablePostSeoLocales } from './post-seo';
+import {
+  buildPostSeoData,
+  getAvailablePostSeoLocales,
+  type PostSeoData,
+} from './post-seo';
+
+function work(seo: PostSeoData) {
+  return (seo.jsonLd?.['@graph'] as Record<string, unknown>[] | undefined)?.find(
+    (node) => node['@type'] === 'Article' || node['@type'] === 'SocialMediaPosting',
+  );
+}
 
 const publishedAt = '2026-09-20T01:02:03.000Z';
 const updatedAt = '2026-09-21T04:05:06.000Z';
@@ -90,15 +100,15 @@ test('builds self-canonical localized metadata with public post image and articl
   assert.deepEqual(seo.article, {
     author: 'https://www.boutlet.io/@alice',
     publishedTime: publishedAt,
-    modifiedTime: updatedAt,
+    modifiedTime: publishedAt,
     section: 'Research',
     tags: ['AI', 'Web3'],
   });
-  assert.equal(seo.jsonLd?.['@type'], 'Article');
-  assert.equal(seo.jsonLd?.inLanguage, 'en');
-  assert.deepEqual(seo.jsonLd?.translationOfWork, {
+  assert.equal(work(seo)?.['@type'], 'Article');
+  assert.equal(work(seo)?.inLanguage, 'en');
+  assert.deepEqual(work(seo)?.translationOfWork, {
     '@type': 'Article',
-    '@id': 'https://www.boutlet.io/posts/post%2Fid/ko',
+    '@id': 'https://www.boutlet.io/posts/post%2Fid/ko#post',
     url: 'https://www.boutlet.io/posts/post%2Fid/ko',
     inLanguage: 'ko',
   });
@@ -149,11 +159,11 @@ test('uses explicit self-canonicals for the source locale and reserves base for 
       href: 'https://www.boutlet.io/posts/post%2Fid/en',
     },
   ]);
-  assert.equal(source.jsonLd?.translationOfWork, undefined);
-  assert.deepEqual(source.jsonLd?.workTranslation, [
+  assert.equal(work(source)?.translationOfWork, undefined);
+  assert.deepEqual(work(source)?.workTranslation, [
     {
       '@type': 'Article',
-      '@id': 'https://www.boutlet.io/posts/post%2Fid/en',
+      '@id': 'https://www.boutlet.io/posts/post%2Fid/en#post',
       url: 'https://www.boutlet.io/posts/post%2Fid/en',
       inLanguage: 'en',
     },
@@ -217,4 +227,234 @@ test('does not advertise restricted posts or expiring protected images', () => {
   assert.deepEqual(seo.ogAlternateLocales, []);
   assert.equal(seo.image.url, DEFAULT_SEO_IMAGE_URL);
   assert.equal(seo.jsonLd, null);
+});
+
+const paragraph = (id: string, text: string) => ({
+  id,
+  type: 'paragraph',
+  content: [{ type: 'text', text }],
+});
+const documentPost = (blocks: unknown[], overrides: Record<string, unknown> = {}) =>
+  ({
+    ...post,
+    document: { structure: { version: 1, blocks }, i18nByBlockId: null },
+    ...overrides,
+  }) as unknown as SafePost;
+const build = (
+  item: SafePost,
+  options: Partial<Parameters<typeof buildPostSeoData>[0]> = {},
+) =>
+  buildPostSeoData({
+    post: item,
+    language: 'ko',
+    urlLanguage: 'ko',
+    fallbackText: 'Alice님의 포스트',
+    evaluatedAt: Date.parse('2026-09-22T00:00:00Z'),
+    ...options,
+  });
+
+test('links distinct page, post, author and publisher entities without inventing a NOTE headline or cover', () => {
+  const seo = build(
+    documentPost([paragraph('body', '제목 없는 실제 본문')], {
+      type: 'NOTE',
+      title: null,
+      previewText: '본문 미리보기',
+      i18n: null,
+      viewCount: 55,
+      commentCount: 3,
+      readCount: 17,
+      reactionCount: 8,
+    }),
+  );
+  const node = work(seo)!;
+  assert.equal(node['@type'], 'SocialMediaPosting');
+  assert.equal(node.headline, undefined);
+  assert.equal(node.image, undefined);
+  assert.equal(node.text, '제목 없는 실제 본문');
+  assert.equal(node.commentCount, 3);
+  assert.deepEqual(node.interactionStatistic, [
+    {
+      '@type': 'InteractionCounter',
+      interactionType: { '@type': 'ViewAction' },
+      userInteractionCount: 55,
+    },
+  ]);
+  assert.deepEqual(node.mainEntityOfPage, { '@id': `${seo.canonicalUrl}#webpage` });
+  assert.deepEqual(node.author, { '@id': 'https://www.boutlet.io/@alice#person' });
+  assert.deepEqual(node.publisher, { '@id': 'https://www.boutlet.io/#organization' });
+  const page = (seo.jsonLd!['@graph'] as Record<string, unknown>[]).find(
+    (node) => node['@type'] === 'WebPage',
+  )!;
+  assert.deepEqual(page.mainEntity, { '@id': `${seo.canonicalUrl}#post` });
+  assert.equal(JSON.stringify(seo.jsonLd).includes('readCount'), false);
+  assert.equal(JSON.stringify(seo.jsonLd).includes('LikeAction'), false);
+});
+
+test('uses the full real headline and content-edit date, not shortened metadata or counter updates', () => {
+  const title = 'A full article title '.repeat(6).trim();
+  const seo = build({
+    ...post,
+    title,
+    i18n: null,
+    lastEditedAt: publishedAt,
+    updatedAt,
+  } as SafePost);
+  assert.equal(seo.title.length, 60);
+  assert.equal(work(seo)?.headline, title);
+  assert.equal(work(seo)?.dateModified, publishedAt);
+});
+
+test('never serializes purchased premium content, private identity or payment resources', () => {
+  const item = documentPost([paragraph('paid', 'PURCHASED SECRET')], {
+    accessMode: 'PREMIUM',
+    author: { ...post.author, email: 'PRIVATE_EMAIL' },
+  });
+  const resources = {
+    premium: {
+      scope: 'POST',
+      freeUnlockEnabled: false,
+      structure: { version: 1, blocks: [paragraph('paid', 'PURCHASED SECRET')] },
+      accesses: [{ userId: 'BUYER_ID', purchase: { txHash: 'SECRET_TX' } }],
+    },
+  };
+  const seo = build(item, { paywallsByKey: resources as never });
+  assert.equal(work(seo)?.isAccessibleForFree, false);
+  assert.equal(work(seo)?.articleBody, undefined);
+  assert.deepEqual(work(seo)?.hasPart, [
+    {
+      '@type': 'WebPageElement',
+      isAccessibleForFree: false,
+      cssSelector: '.post-paid-content',
+    },
+  ]);
+  for (const secret of ['PURCHASED SECRET', 'PRIVATE_EMAIL', 'BUYER_ID', 'SECRET_TX'])
+    assert.equal(JSON.stringify(seo.jsonLd).includes(secret), false);
+});
+
+test('marks only paid blocks and includes only publicly rendered text and translations', () => {
+  const item = documentPost(
+    [paragraph('public', '공개 문단'), { id: 'pay', type: 'paywall', key: 'paid' }],
+    {
+      accessMode: 'BLOCK_PAYWALL',
+      i18n: null,
+      document: {
+        structure: {
+          version: 1,
+          blocks: [
+            paragraph('public', '공개 문단'),
+            { id: 'pay', type: 'paywall', key: 'paid' },
+          ],
+        },
+        i18nByBlockId: { secret: { content: { ja: 'PAID TRANSLATION' } } },
+      },
+    },
+  );
+  const resources = {
+    paid: {
+      scope: 'BLOCK',
+      freeUnlockEnabled: true,
+      freeUnlockAt: '2026-09-23T00:00:00Z',
+      structure: { version: 1, blocks: [paragraph('secret', 'PAID BODY')] },
+    },
+  };
+  const seo = build(item, { paywallsByKey: resources as never });
+  assert.equal(work(seo)?.articleBody, '공개 문단');
+  assert.equal(work(seo)?.isAccessibleForFree, false);
+  assert.equal(JSON.stringify(seo.jsonLd).includes('PAID BODY'), false);
+  assert.equal(
+    seo.alternateUrls.some((entry) => entry.hrefLang === 'ja'),
+    false,
+  );
+  assert.deepEqual(work(seo)?.hasPart, [
+    {
+      '@type': 'WebPageElement',
+      isAccessibleForFree: false,
+      cssSelector: '.post-paid-block',
+    },
+  ]);
+  const unlocked = build(item, {
+    paywallsByKey: resources as never,
+    evaluatedAt: Date.parse('2026-09-23T00:00:00Z'),
+  });
+  assert.equal(work(unlocked)?.isAccessibleForFree, true);
+  assert.equal(work(unlocked)?.hasPart, undefined);
+  assert.equal(work(unlocked)?.articleBody, '공개 문단\n\nPAID BODY');
+});
+
+test('free-unlocked PREMIUM content has public body without paid markers', () => {
+  const item = documentPost([paragraph('body', '이제 공개된 본문')], {
+    accessMode: 'PREMIUM',
+  });
+  const seo = build(item, {
+    paywallsByKey: {
+      premium: {
+        scope: 'POST',
+        freeUnlockEnabled: true,
+        freeUnlockAt: '2026-09-21T00:00:00Z',
+      },
+    } as never,
+  });
+  assert.equal(work(seo)?.isAccessibleForFree, true);
+  assert.equal(work(seo)?.articleBody, '이제 공개된 본문');
+  assert.equal(work(seo)?.hasPart, undefined);
+});
+
+test('partial plain translations reflect source fallback languages and ignore unchecked rich translations', () => {
+  const item = documentPost([], {
+    document: {
+      structure: {
+        version: 1,
+        blocks: [paragraph('a', '원문 하나'), paragraph('b', '원문 둘')],
+      },
+      i18nByBlockId: {
+        a: { content: { en: 'Translated paragraph' } },
+        b: { content: { en: { text: 'UNCHECKED RICH TRANSLATION' } } },
+      },
+    },
+  });
+  const seo = build(item, { language: 'en', urlLanguage: 'en' });
+  assert.equal(work(seo)?.articleBody, 'Translated paragraph\n\n원문 둘');
+  assert.deepEqual(work(seo)?.inLanguage, ['en', 'ko']);
+  assert.equal(JSON.stringify(seo.jsonLd).includes('UNCHECKED RICH'), false);
+});
+
+test('no content graph for unpublished, unlisted, followers-only, deleted or private-channel posts', () => {
+  for (const overrides of [
+    { status: 'DRAFT' },
+    { visibility: 'UNLISTED' },
+    { visibility: 'FOLLOWERS' },
+    { deletedAt: publishedAt },
+    { publishedAt: null },
+    { channel: { ...post.channel, visibility: 'PRIVATE' } },
+    { channel: { ...post.channel, status: 'SUSPENDED' } },
+  ]) {
+    const seo = build({ ...post, ...overrides } as SafePost);
+    assert.equal(seo.jsonLd, null);
+    assert.deepEqual(seo.alternateUrls, []);
+    assert.match(seo.robots, /^noindex/);
+  }
+});
+
+test('unsupported post types keep a WebPage instead of pretending to be a social post', () => {
+  const seo = build({ ...post, type: 'REPOST' } as SafePost);
+  assert.ok(seo.jsonLd);
+  assert.equal(work(seo), undefined);
+});
+
+test('does not invent a Korean original for a source without a supported localized route', () => {
+  const seo = build(
+    documentPost([paragraph('body', 'Texto original')], {
+      lang: 'es',
+      i18n: null,
+      title: 'Título',
+      previewText: 'Descripción',
+    }),
+  );
+  assert.equal(work(seo)?.inLanguage, 'es');
+  const translated = build({ ...post, lang: 'es' } as unknown as SafePost, {
+    language: 'en',
+    urlLanguage: 'en',
+  });
+  assert.equal(work(translated)?.translationOfWork, undefined);
+  assert.equal(work(translated)?.workTranslation, undefined);
 });

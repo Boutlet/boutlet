@@ -1,4 +1,9 @@
-import { hashKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  hashKey,
+  isServer,
+  useInfiniteQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   type HeadersFunction,
@@ -42,6 +47,7 @@ import {
 } from '~/lib/posts/post-detail';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { getQueryClient } from '~/lib/query-client';
+import { getPostRouteSeo } from '~/lib/seo/post-route-seo';
 import { normalizeLocale } from '~/lib/utils';
 import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
@@ -53,7 +59,20 @@ import { PostSidePanel } from './components/post-side-panel';
 export const handle = {
   ...pageSeoRouteHandle,
   sidePanel: 'page',
-} satisfies SidePanelRouteHandle & PageSeoRouteHandle;
+  postSeo: true,
+} satisfies SidePanelRouteHandle & PageSeoRouteHandle & { postSeo: true };
+
+export const meta: Route.MetaFunction = ({ loaderData, params, matches, error }) => {
+  if (error || !loaderData) return [];
+  const root = matches.find((match) => match.id === 'root')?.loaderData;
+  const seo = getPostRouteSeo({
+    data: loaderData,
+    urlLanguage: params.lang,
+    root: root as Parameters<typeof getPostRouteSeo>[0]['root'],
+    client: isServer ? undefined : getQueryClient(),
+  });
+  return seo?.jsonLd ? [{ 'script:ld+json': seo.jsonLd }] : [];
+};
 
 export const loader = (args: Route.LoaderArgs) => postLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
@@ -201,6 +220,8 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         post={post}
         filesById={page.resources.filesById}
         paywallsByKey={page.resources.paywallsByPostId[post.id]}
+        lockedPaywallsByKey={page.resources.lockedPaywallsByPostId[post.id]}
+        evaluatedAt={page.fetchedAt}
         language={scope.language}
         urlLanguage={urlLanguage}
         fallbackText={ui('posts.postByAuthor', {
@@ -230,6 +251,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
             language={scope.language}
             resources={page.resources}
             presentation="article"
+            seoSnapshotAt={page.fetchedAt}
             expanded
             onExpandedChange={() => undefined}
             viewStore={viewStore}

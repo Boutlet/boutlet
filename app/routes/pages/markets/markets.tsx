@@ -13,9 +13,11 @@ import { Button } from '~/components/ui/primitives/button';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { MARKET_ORDERS } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
+import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import { useMarketView } from '~/stores/use-market-view';
 
 import type { Route } from './+types/markets';
@@ -29,6 +31,26 @@ import { MarketSearch } from './components/market-search';
 import { MarketToolbar } from './components/market-toolbar';
 
 export const handle = pageSeoRouteHandle;
+export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+  if (
+    error ||
+    !loaderData ||
+    loaderData.query.keyword ||
+    loaderData.query.view === 'watchlist'
+  )
+    return [];
+  const ui = createUiTranslator(loaderData.scope.language);
+  return jsonLdMeta(
+    buildPageJsonLd({
+      url: 'https://www.boutlet.io/markets',
+      name: ui('markets.metaTitle'),
+      description: ui('markets.metaDescription'),
+      language: uiLanguage(loaderData.scope.language),
+      type: 'CollectionPage',
+    }),
+  );
+};
+
 export const loader = marketsLoader;
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
 export default function MarketsPage({ loaderData: data }: Route.ComponentProps) {

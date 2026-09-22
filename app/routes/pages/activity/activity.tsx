@@ -3,6 +3,10 @@ import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 
+import type { Route } from './+types/activity';
+
+export const meta: Route.MetaFunction = () => [];
+
 export const handle = pageSeoRouteHandle;
 
 export default function ActivityPage() {

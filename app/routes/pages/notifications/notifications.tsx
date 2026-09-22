@@ -13,6 +13,8 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 import type { Route } from './+types/notifications';
 import { NotificationList, NotificationSkeleton } from './components/notification-list';
 
+export const meta: Route.MetaFunction = () => [];
+
 export const handle = pageSeoRouteHandle;
 export const loader = (args: Route.LoaderArgs) => notificationsLoader(args);
 export const headers: HeadersFunction = () => ({

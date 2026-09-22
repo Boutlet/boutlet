@@ -13,12 +13,16 @@ export function LegalDocumentPage({
   language,
   content,
   backLabel,
+  canonicalUrl,
+  alternateUrls,
 }: {
   title: string;
   description: string;
   language: string;
   content: string;
   backLabel: string;
+  canonicalUrl: string;
+  alternateUrls: Array<{ hrefLang: string; href: string }>;
 }) {
   const { pathname } = useLocation();
   const scrollRoot = useRootScrollStore((state) => state.rootEl);
@@ -33,7 +37,13 @@ export function LegalDocumentPage({
       aria-label={title}
       lang={language}
     >
-      <PageSeo title={title} description={description} locale={language} />
+      <PageSeo
+        title={title}
+        description={description}
+        locale={language}
+        canonicalUrl={canonicalUrl}
+        alternateUrls={alternateUrls}
+      />
       <PostBackToolbar label={backLabel} />
       <article className="px-3">
         <Markdown content={content} />
