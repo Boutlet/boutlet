@@ -146,8 +146,12 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
     <section className="@container mx-auto min-w-0 space-y-7" aria-label={name}>
       <PageSeo
         title={ui('markets.assetPageTitle', { name, symbol: asset.symbol })}
-        description={ui('markets.assetPageDescription', { name })}
+        description={ui('markets.assetPageDescription', {
+          name,
+          symbol: asset.symbol,
+        })}
         locale={language}
+        canonicalUrl={`https://www.boutlet.io/markets/${encodeURIComponent(asset.symbol)}`}
       />
       <Link
         to={`/markets?${new URLSearchParams({ exchange: venue.exchange, quote: venue.quote })}`}

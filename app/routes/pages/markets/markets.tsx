@@ -78,9 +78,10 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
       aria-label={ui('markets.title')}
     >
       <PageSeo
-        title={ui('markets.title')}
-        description={ui('markets.description')}
+        title={ui('markets.metaTitle')}
+        description={ui('markets.metaDescription')}
         locale={data.scope.language}
+        canonicalUrl="https://www.boutlet.io/markets"
         robots={
           data.query.keyword || data.query.view === 'watchlist'
             ? 'noindex,follow'
