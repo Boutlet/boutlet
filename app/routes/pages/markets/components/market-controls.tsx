@@ -43,7 +43,7 @@ export function MarketSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectPortal>
-        <SelectPositioner sideOffset={6} align="end">
+        <SelectPositioner sideOffset={6} align="end" alignItemWithTrigger={false}>
           <SelectPopup>
             {options.map((option) => (
               <SelectItem key={option.value} value={option.value}>
