@@ -198,11 +198,13 @@ export function buildPostSeoData({
       : originalLocale;
   const routeLocale = normalizeLocale(urlLanguage ?? '');
   const baseUrl = absolutePostUrl(post);
-  const hasLocalizedRoute =
-    !!routeLocale &&
-    routeLocale !== originalLocale &&
-    availableLocales.includes(routeLocale);
-  const canonicalUrl = hasLocalizedRoute ? absolutePostUrl(post, routeLocale) : baseUrl;
+  const sourceLocaleUrl = absolutePostUrl(post, originalLocale);
+  const hasLocalizedRoute = !!routeLocale && availableLocales.includes(routeLocale);
+  const canonicalUrl = routeLocale
+    ? hasLocalizedRoute
+      ? absolutePostUrl(post, routeLocale)
+      : sourceLocaleUrl
+    : baseUrl;
   const copy = translatedSeoCopy(post, contentLocale);
   const originalTitle = post.title?.trim() ?? '';
   const titleSource = copy.title || originalTitle;
@@ -222,8 +224,7 @@ export function buildPostSeoData({
   const description = normalizeMetaText(descriptionSource || titleSource || fallbackText);
   const robots = postRobots(post);
   const indexable = robots === 'index,follow';
-  const localeUrl = (locale: PostSeoLocale) =>
-    locale === originalLocale ? baseUrl : absolutePostUrl(post, locale);
+  const localeUrl = (locale: PostSeoLocale) => absolutePostUrl(post, locale);
   const alternateUrls = indexable
     ? [
         { hrefLang: 'x-default', href: baseUrl },
@@ -266,7 +267,9 @@ export function buildPostSeoData({
     tags,
   };
   const workType = post.type === 'ARTICLE' ? 'Article' : 'SocialMediaPosting';
-  const isTranslationPage = canonicalUrl !== baseUrl;
+  const isTranslationPage =
+    hasLocalizedRoute && routeLocale !== null && routeLocale !== originalLocale;
+  const representsSourceWork = canonicalUrl === sourceLocaleUrl;
   const jsonLd: Record<string, unknown> | null = indexable
     ? {
         '@context': 'https://schema.org',
@@ -311,12 +314,12 @@ export function buildPostSeoData({
           ? {
               translationOfWork: {
                 '@type': workType,
-                '@id': baseUrl,
-                url: baseUrl,
+                '@id': sourceLocaleUrl,
+                url: sourceLocaleUrl,
                 inLanguage: originalLocale,
               },
             }
-          : availableLocales.length > 1
+          : representsSourceWork && availableLocales.length > 1
             ? {
                 workTranslation: availableLocales
                   .filter((locale) => locale !== originalLocale)

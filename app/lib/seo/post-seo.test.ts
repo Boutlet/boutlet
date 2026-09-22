@@ -71,7 +71,10 @@ test('builds self-canonical localized metadata with public post image and articl
   assert.deepEqual(seo.ogAlternateLocales, ['ko_KR']);
   assert.deepEqual(seo.alternateUrls, [
     { hrefLang: 'x-default', href: 'https://www.boutlet.io/posts/post%2Fid' },
-    { hrefLang: 'ko', href: 'https://www.boutlet.io/posts/post%2Fid' },
+    {
+      hrefLang: 'ko',
+      href: 'https://www.boutlet.io/posts/post%2Fid/ko',
+    },
     {
       hrefLang: 'en',
       href: 'https://www.boutlet.io/posts/post%2Fid/en',
@@ -95,13 +98,13 @@ test('builds self-canonical localized metadata with public post image and articl
   assert.equal(seo.jsonLd?.inLanguage, 'en');
   assert.deepEqual(seo.jsonLd?.translationOfWork, {
     '@type': 'Article',
-    '@id': 'https://www.boutlet.io/posts/post%2Fid',
-    url: 'https://www.boutlet.io/posts/post%2Fid',
+    '@id': 'https://www.boutlet.io/posts/post%2Fid/ko',
+    url: 'https://www.boutlet.io/posts/post%2Fid/ko',
     inLanguage: 'ko',
   });
 });
 
-test('keeps original SEO and canonical when the requested translation is missing', () => {
+test('canonicalizes a missing translation to the explicit source locale', () => {
   const seo = buildPostSeoData({
     post,
     language: 'ja',
@@ -113,11 +116,48 @@ test('keeps original SEO and canonical when the requested translation is missing
   assert.equal(seo.description, '한국어 설명');
   assert.equal(seo.locale, 'ko');
   assert.equal(seo.ogLocale, 'ko_KR');
-  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
   assert.equal(
     seo.alternateUrls.some(({ hrefLang }) => hrefLang === 'ja'),
     false,
   );
+});
+
+test('uses explicit self-canonicals for the source locale and reserves base for x-default', () => {
+  const source = buildPostSeoData({
+    post,
+    language: 'ko',
+    urlLanguage: 'ko',
+    fallbackText: 'Alice님의 포스트',
+  });
+  const base = buildPostSeoData({
+    post,
+    language: 'ko',
+    fallbackText: 'Alice님의 포스트',
+  });
+
+  assert.equal(source.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(base.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
+  assert.deepEqual(base.alternateUrls, [
+    { hrefLang: 'x-default', href: 'https://www.boutlet.io/posts/post%2Fid' },
+    {
+      hrefLang: 'ko',
+      href: 'https://www.boutlet.io/posts/post%2Fid/ko',
+    },
+    {
+      hrefLang: 'en',
+      href: 'https://www.boutlet.io/posts/post%2Fid/en',
+    },
+  ]);
+  assert.equal(source.jsonLd?.translationOfWork, undefined);
+  assert.deepEqual(source.jsonLd?.workTranslation, [
+    {
+      '@type': 'Article',
+      '@id': 'https://www.boutlet.io/posts/post%2Fid/en',
+      url: 'https://www.boutlet.io/posts/post%2Fid/en',
+      inLanguage: 'en',
+    },
+  ]);
 });
 
 test('advertises a locale when an accessible rendered body field has a translation', () => {
