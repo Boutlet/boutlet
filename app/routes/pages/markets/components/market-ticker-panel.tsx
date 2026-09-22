@@ -88,27 +88,51 @@ const MarketVenueTicker = memo(function MarketVenueTicker({
   const name = marketExchangeName(initialTicker.exchange, language);
   const convertedTitle =
     converted == null ? ui('markets.conversionUnavailable') : undefined;
+  const turnover = ticker?.volumeQuote24h ?? initialTicker.volumeQuote24h;
+  const volume = ticker?.volume24h ?? initialTicker.volume24h;
+  const convertedTurnover = convertCurrencyAmount(
+    turnover,
+    nativeQuote,
+    currency,
+    exchangeRates,
+  );
   if (selected) {
     return (
-      <div className="min-w-0 space-y-1">
-        <p className="truncate text-xs font-medium text-muted-foreground">{name}</p>
-        <p
-          ref={priceRef}
-          className="truncate text-3xl font-semibold tracking-tight tabular-nums"
-          title={convertedTitle}
-        >
-          {formatConvertedMarketPrice(converted, currency, language)}
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className="truncate text-sm text-muted-foreground tabular-nums">
-            {formatMarketPrice(price, nativeQuote, language)}
+      <div className="flex min-w-0 items-center justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <p className="truncate text-xs font-medium text-muted-foreground">{name}</p>
+          <p
+            ref={priceRef}
+            className="truncate text-3xl font-semibold tracking-tight tabular-nums"
+            title={convertedTitle}
+          >
+            {formatConvertedMarketPrice(converted, currency, language)}
           </p>
-          <ChangeValue
-            change={change}
-            language={language}
-            className="text-sm"
-            title={ui('markets.exchangeChange')}
-          />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="truncate text-sm text-muted-foreground tabular-nums">
+              {formatMarketPrice(price, nativeQuote, language)}
+            </p>
+            <ChangeValue
+              change={change}
+              language={language}
+              className="text-sm"
+              title={ui('markets.exchangeChange')}
+            />
+          </div>
+        </div>
+        <div className="shrink-0 space-y-0.5 text-right tabular-nums">
+          <p
+            className="whitespace-nowrap text-xs"
+            title={`${name} · ${ui('markets.turnover24h')}`}
+          >
+            {formatMarketActivity(convertedTurnover, currency, language)}
+          </p>
+          <p
+            className="whitespace-nowrap text-[11px] leading-4 text-muted-foreground"
+            title={`${name} · ${ui('markets.volume24h')}`}
+          >
+            {formatMarketActivity(volume, initialTicker.base, language)}
+          </p>
         </div>
       </div>
     );
@@ -139,35 +163,6 @@ const MarketVenueTicker = memo(function MarketVenueTicker({
   );
 });
 
-const MarketVenueTurnover = memo(function MarketVenueTurnover({
-  ticker: initialTicker,
-  language,
-}: {
-  ticker: WarehouseTicker;
-  language: string;
-}) {
-  const ui = useUiTranslation();
-  const [currency] = useCurrency();
-  const exchangeRates = useExchangeRates();
-  const ticker = useMarketTicker(initialTicker.market, initialTicker);
-  const nativeQuote = ticker?.quote ?? initialTicker.quote;
-  const turnover = ticker?.volumeQuote24h ?? initialTicker.volumeQuote24h;
-  const converted = convertCurrencyAmount(turnover, nativeQuote, currency, exchangeRates);
-  return (
-    <p
-      className="flex min-w-0 items-baseline justify-between gap-3 text-sm tabular-nums"
-      title={`${marketExchangeName(initialTicker.exchange, language)} · ${ui('markets.turnover24h')}`}
-    >
-      <span className="truncate text-muted-foreground">
-        {marketExchangeName(initialTicker.exchange, language)}
-      </span>
-      <span className="shrink-0 whitespace-nowrap">
-        {formatMarketActivity(converted, currency, language)}
-      </span>
-    </p>
-  );
-});
-
 export const MarketTickerPanel = memo(function MarketTickerPanel({
   asset,
   language,
@@ -185,7 +180,6 @@ export const MarketTickerPanel = memo(function MarketTickerPanel({
   toggle: (symbol: string) => boolean;
   onSelectVenue: (venue: MarketVenue) => void;
 }) {
-  const ui = useUiTranslation();
   useMarketTickerStream(tickers);
   const selected =
     tickers.find(
@@ -228,22 +222,6 @@ export const MarketTickerPanel = memo(function MarketTickerPanel({
               }
             />
           ))}
-        </div>
-      )}
-      {tickers.length > 0 && (
-        <div className="space-y-2 border-t border-border-subtle pt-4">
-          <h2 className="text-xs font-medium text-muted-foreground">
-            {ui('markets.dailyTurnover')}
-          </h2>
-          <div className="space-y-1.5">
-            {tickers.map((ticker) => (
-              <MarketVenueTurnover
-                key={ticker.market}
-                ticker={ticker}
-                language={language}
-              />
-            ))}
-          </div>
         </div>
       )}
     </aside>
