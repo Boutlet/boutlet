@@ -38,6 +38,69 @@ export interface MarketCandleChartProps {
 }
 
 const EMPTY_MARKERS: MarketChartMarker[] = [];
+const UP = 'var(--bui-positive)';
+const DOWN = 'var(--bui-negative)';
+
+function LastPriceHighlight({
+  candle,
+  left,
+  plotWidth,
+  right,
+  y,
+  domain,
+  label,
+}: {
+  candle: CommonCandle;
+  left: number;
+  plotWidth: number;
+  right: number;
+  y: (value: number) => number;
+  domain: { min: number; max: number };
+  label: string;
+}) {
+  if (candle.close < domain.min || candle.close > domain.max) return null;
+  const lastY = y(candle.close);
+  const color = candle.close >= candle.open ? UP : DOWN;
+  const width = Math.min(right - 2, Math.max(36, label.length * 6.2 + 10));
+  const height = 16;
+  const x = left + plotWidth + 3;
+  const top = Math.min(
+    y(domain.min) - height / 2,
+    Math.max(y(domain.max) - height / 2, lastY - height / 2),
+  );
+  return (
+    <g pointerEvents="none">
+      <line
+        x1={left}
+        x2={left + plotWidth}
+        y1={lastY}
+        y2={lastY}
+        stroke={color}
+        strokeWidth={1}
+        strokeDasharray="2 4"
+      />
+      <line
+        x1={left + plotWidth}
+        x2={x}
+        y1={lastY}
+        y2={lastY}
+        stroke={color}
+        strokeWidth={1}
+      />
+      <rect x={x} y={top} width={width} height={height} rx={4} fill={color} />
+      <text
+        x={x + width / 2}
+        y={top + height / 2}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="white"
+        className="text-[10px] font-semibold tabular-nums"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
 
 /** Stateless market input; interaction state and the visible SVG window stay local. */
 export const MarketCandleChart = memo(function MarketCandleChart({
@@ -121,9 +184,14 @@ export const MarketCandleChart = memo(function MarketCandleChart({
       ),
     [language, intervalMs, timeZone],
   );
+  const last = candles.at(-1);
+  const lastLabel = last ? formatPrice.format(last.close) : '';
   const right = Math.max(
     60,
-    Math.min(100, formatPrice.format(domain.max).length * 6 + 12),
+    Math.min(
+      108,
+      Math.max(formatPrice.format(domain.max).length, lastLabel.length) * 6 + 14,
+    ),
   );
   const left = 8;
   const plotWidth = Math.max(1, width - left - right);
@@ -403,6 +471,17 @@ export const MarketCandleChart = memo(function MarketCandleChart({
                     </>
                   )}
                 </g>
+                {last && (
+                  <LastPriceHighlight
+                    candle={last}
+                    left={left}
+                    plotWidth={plotWidth}
+                    right={right}
+                    y={y}
+                    domain={domain}
+                    label={lastLabel}
+                  />
+                )}
                 {Array.from(
                   new Set(
                     Array.from({ length: tickCount }, (_, index) =>

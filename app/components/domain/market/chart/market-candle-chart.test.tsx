@@ -38,6 +38,24 @@ test('a single flat candle renders finite SVG geometry and a keyboard-accessible
   assert.match(markup, /Time · UTC/);
 });
 
+test('the latest close stays highlighted on the plot and right axis', () => {
+  const up = render(
+    <MarketCandleChart candles={[candle]} intervalMs={3_600_000} pair="BTC/USD" />,
+  );
+  assert.match(up, /stroke-dasharray="2 4"/);
+  assert.match(up, /var\(--bui-positive\)/);
+  assert.match(up, />105</);
+  const down = render(
+    <MarketCandleChart
+      candles={[{ ...candle, close: 95, low: 90 }]}
+      intervalMs={3_600_000}
+    />,
+  );
+  assert.match(down, /stroke-dasharray="2 4"/);
+  assert.match(down, /var\(--bui-negative\)/);
+  assert.match(down, />95</);
+});
+
 test('the loading and empty states avoid a meaningless chart slider', () => {
   const loading = render(
     <MarketCandleChart candles={[]} intervalMs={3_600_000} isLoading />,
