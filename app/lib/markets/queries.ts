@@ -1,3 +1,5 @@
+import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
+
 import type {
   MarketDetailQuery,
   MarketListQuery,
@@ -20,6 +22,23 @@ export const MARKET_VENUES: MarketVenue[] = [
   { exchange: 'okx', quote: 'USDT' },
   { exchange: 'bitbank', quote: 'JPY' },
 ];
+export const MARKET_CANDLE_UNITS: CommonCandleUnit[] = [
+  '1m',
+  '5m',
+  '10m',
+  '30m',
+  '1h',
+  '4h',
+  '1d',
+];
+export const MARKET_CANDLE_UNIT_DEFAULT: CommonCandleUnit = '30m';
+
+export function getMarketCandleUnit(params: URLSearchParams): CommonCandleUnit {
+  const unit = params.get('unit');
+  return MARKET_CANDLE_UNITS.includes(unit as CommonCandleUnit)
+    ? (unit as CommonCandleUnit)
+    : MARKET_CANDLE_UNIT_DEFAULT;
+}
 
 export function normalizeMarketSymbol(value: string | null | undefined): string | null {
   const symbol = value?.trim().toUpperCase();

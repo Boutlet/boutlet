@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  getMarketCandleUnit,
   getMarketDetailQuery,
   getMarketListQuery,
   getMarketRange,
@@ -80,5 +81,13 @@ describe('market URL query boundary', () => {
     );
     assert.deepEqual(getMarketDetailQuery(marketStoriesSearch(query)), query);
     assert.equal(query.tab, 'news');
+  });
+
+  it('uses 30-minute candles by default and only accepts exposed intervals', () => {
+    assert.equal(getMarketCandleUnit(new URLSearchParams()), '30m');
+    assert.equal(getMarketCandleUnit(new URLSearchParams('unit=1h')), '1h');
+    assert.equal(getMarketCandleUnit(new URLSearchParams('unit=10m')), '10m');
+    assert.equal(getMarketCandleUnit(new URLSearchParams('unit=1w')), '30m');
+    assert.equal(getMarketCandleUnit(new URLSearchParams('unit=untrusted')), '30m');
   });
 });

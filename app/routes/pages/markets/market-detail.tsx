@@ -15,11 +15,10 @@ import { PageSeo } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '~/components/ui/primitives/tabs';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { useUiTranslation } from '~/lib/i18n';
 import type { MarketChartSelection } from '~/lib/markets/chart-math';
 import { marketAssetName } from '~/lib/markets/presentation';
-import { MARKET_VENUES } from '~/lib/markets/queries';
+import { getMarketCandleUnit, MARKET_VENUES } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
@@ -47,7 +46,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
   const timeZone = useMarketTimeZone();
   const name = marketAssetName(asset, language);
   const [mode, setMode] = useState<MarketChartMode>('candle');
-  const unit: CommonCandleUnit = params.get('unit') === '1d' ? '1d' : '1h';
+  const unit = getMarketCandleUnit(params);
   const availableTickers = useMemo(
     () =>
       MARKET_VENUES.flatMap((venue) =>
@@ -165,7 +164,12 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
                 value={unit}
                 label={ui('markets.interval')}
                 options={[
+                  { value: '1m', label: ui('markets.oneMinute') },
+                  { value: '5m', label: ui('markets.fiveMinutes') },
+                  { value: '10m', label: ui('markets.tenMinutes') },
+                  { value: '30m', label: ui('markets.thirtyMinutes') },
                   { value: '1h', label: ui('markets.oneHour') },
+                  { value: '4h', label: ui('markets.fourHours') },
                   { value: '1d', label: ui('markets.oneDay') },
                 ]}
                 onChange={(value) => update({ unit: value, from: '', to: '' })}

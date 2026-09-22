@@ -40,6 +40,28 @@ interface FetchCommonCandleArgs {
   limit?: number;
 }
 
+const NATIVE_TEN_MINUTE = new Set([Exchange.UPBIT, Exchange.BITHUMB]);
+
+function aggregateCandles(items: CommonCandle[], intervalMs: number, limit: number) {
+  const groups = new Map<number, CommonCandle>();
+  for (const candle of items) {
+    const timestamp = Math.floor(candle.timestamp / intervalMs) * intervalMs;
+    const existing = groups.get(timestamp);
+    if (!existing) {
+      groups.set(timestamp, { ...candle, timestamp });
+      continue;
+    }
+    existing.high = Math.max(existing.high, candle.high);
+    existing.low = Math.min(existing.low, candle.low);
+    existing.close = candle.close;
+    existing.volume += candle.volume;
+    if (candle.quoteVolume != null) {
+      existing.quoteVolume = (existing.quoteVolume ?? 0) + candle.quoteVolume;
+    }
+  }
+  return [...groups.values()].sort((a, b) => a.timestamp - b.timestamp).slice(-limit);
+}
+
 export const fetchCommonCandle = async ({
   signal,
   exchange,
@@ -50,6 +72,29 @@ export const fetchCommonCandle = async ({
   limit = 200,
 }: FetchCommonCandleArgs) => {
   signal?.throwIfAborted();
+  const sourceUnit =
+    unit === '10m' && !NATIVE_TEN_MINUTE.has(exchange) ? '5m' : unit;
+  const sourceLimit = sourceUnit === unit ? limit : Math.min(200, limit * 2);
+  const result = await fetchExchangeCandles({
+    signal,
+    exchange,
+    base,
+    quote,
+    unit: sourceUnit,
+    limit: sourceLimit,
+  });
+  if (sourceUnit === unit) return result;
+  return { items: aggregateCandles(result.items, 600_000, limit) };
+};
+
+const fetchExchangeCandles = async ({
+  signal,
+  exchange,
+  base,
+  quote,
+  unit,
+  limit = 200,
+}: FetchCommonCandleArgs) => {
   switch (exchange) {
     case Exchange.COINBASE: {
       const granularity = candleUnitToCoinbaseV3(unit);

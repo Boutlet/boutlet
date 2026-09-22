@@ -58,6 +58,9 @@ export const candleUnitToCoinbaseV3 = (unit: CommonCandleUnit) => {
     case '2h':
       granularity = 'TWO_HOUR';
       break;
+    case '4h':
+      granularity = 'FOUR_HOUR';
+      break;
     case '6h':
       granularity = 'SIX_HOUR';
       break;

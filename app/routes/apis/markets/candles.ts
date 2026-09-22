@@ -4,6 +4,7 @@ import { Exchange } from '~/common/constants';
 import { fetchCommonCandle } from '~/lib/fetchers/common/common-candle-fetcher';
 import type { CommonCandleUnit } from '~/lib/fetchers/common/types/types';
 import { normalizeMarketCandles } from '~/lib/markets/candle-updates';
+import { MARKET_CANDLE_UNITS } from '~/lib/markets/queries';
 
 const EXCHANGES = new Set([
   Exchange.BINANCE,
@@ -14,7 +15,7 @@ const EXCHANGES = new Set([
   Exchange.OKX,
   Exchange.BITBANK,
 ]);
-const UNITS = new Set<CommonCandleUnit>(['1h', '1d']);
+const UNITS = new Set<CommonCandleUnit>(MARKET_CANDLE_UNITS);
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const query = new URL(request.url).searchParams;
