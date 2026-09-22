@@ -159,10 +159,7 @@ function MarketNewsItem({
     <LazyImage
       src={item.thumbnail.smallUrl}
       alt=""
-      className={cn(
-        'shrink-0 rounded-lg',
-        layout === 'list' ? 'h-20 w-24' : 'h-16 w-20',
-      )}
+      className={cn('shrink-0 rounded-lg', layout === 'list' ? 'h-20 w-24' : 'h-16 w-20')}
       imageClassName="object-cover"
     />
   ) : null;
@@ -173,7 +170,7 @@ function MarketNewsItem({
       </span>
       <p
         className={cn(
-          'min-w-0 flex-1 text-muted-foreground',
+          'min-w-0 flex-1 text-foreground/70',
           layout === 'list' ? 'line-clamp-3' : 'line-clamp-8',
         )}
       >
