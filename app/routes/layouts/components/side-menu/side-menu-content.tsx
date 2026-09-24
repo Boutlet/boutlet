@@ -33,13 +33,13 @@ export default function SideMenuContent({
 
   return (
     <SideMenuUiContext.Provider value={{ variant, onDismiss }}>
-      <div className={cn('flex min-h-0 flex-1 flex-col gap-6', className)}>
+      <div className={cn('flex min-h-0 flex-1 flex-col gap-3 t:gap-6', className)}>
         <a
           href="/"
           aria-label={ui('shell.goToBoutletHome_46a50')}
-          className="inline-flex w-fit shrink-0 items-center rounded-lg px-3 py-2 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="inline-flex w-fit shrink-0 items-center rounded-lg px-2.5 py-1.5 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus t:px-3 t:py-2"
         >
-          <Logo aria-hidden="true" focusable="false" className="h-5.5 w-auto" />
+          <Logo aria-hidden="true" focusable="false" className="h-4.5 w-auto t:h-5.5" />
         </a>
 
         <SideMenuNavigation />
