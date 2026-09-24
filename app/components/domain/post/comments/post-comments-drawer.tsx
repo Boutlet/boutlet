@@ -23,11 +23,19 @@ export function PostCommentsDrawer({
 }: CommentsShellProps) {
   const ui = useUiTranslation();
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(nextOpen) => {
+        if (!nextOpen) return;
+        const target = composerInputRef.current ?? titleRef.current;
+        if (target) focusWithoutViewportShift(target);
+      }}
+    >
       <DrawerVirtualKeyboardProvider>
         <DrawerPanel
           className="h-[85dvh] data-[swipe-direction=down]:max-h-[85dvh]"
-          initialFocus={() => composerInputRef.current ?? titleRef.current ?? false}
+          initialFocus={false}
           finalFocus={finalFocus}
           closeButtonProps={{ label: ui('comments.closeComments_2f310') }}
         >
@@ -51,4 +59,22 @@ export function PostCommentsDrawer({
       </DrawerVirtualKeyboardProvider>
     </Drawer>
   );
+}
+
+/** iOS pans the visual viewport when focus lands inside a transformed sheet. */
+function focusWithoutViewportShift(target: HTMLElement) {
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  const previousTransition = target.style.transition;
+  const previousTransform = target.style.transform;
+  const previousOpacity = target.style.opacity;
+  target.style.transition = 'none';
+  target.style.opacity = '0';
+  target.style.transform = 'translateY(-2000px)';
+  try {
+    target.focus({ preventScroll: true });
+  } finally {
+    target.style.opacity = previousOpacity;
+    target.style.transform = previousTransform;
+    target.style.transition = previousTransition;
+  }
 }
