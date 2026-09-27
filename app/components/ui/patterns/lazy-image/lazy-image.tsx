@@ -4,6 +4,19 @@ import { cn } from 'tailwind-variants';
 
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 
+// Remember successful requests across feed remounts, without retaining image elements
+// or bitmaps. This is only a loading hint: the current <img> must still finish loading.
+const loadedImageRequests = new Set<string>();
+const MAX_LOADED_IMAGE_REQUESTS = 256;
+
+function rememberLoadedImage(requestKey: string) {
+  loadedImageRequests.delete(requestKey);
+  loadedImageRequests.add(requestKey);
+  if (loadedImageRequests.size > MAX_LOADED_IMAGE_REQUESTS) {
+    loadedImageRequests.delete(loadedImageRequests.values().next().value!);
+  }
+}
+
 export type LazyImageStatus = 'loading' | 'refreshing' | 'loaded' | 'error';
 
 export type LazyImageRefreshUrl = (
@@ -51,7 +64,7 @@ function LazyImageRequest({
   onRefreshError,
   ref,
   alt = '',
-  decoding = 'async',
+  decoding,
   srcSet,
   sizes,
   ...imageProps
@@ -59,6 +72,17 @@ function LazyImageRequest({
   const [resolvedSrc, setResolvedSrc] = useState(src);
   const [status, setStatus] = useState<LazyImageStatus>('loading');
   const [revision, setRevision] = useState(0);
+  const effectiveSrcSet = resolvedSrc === src ? srcSet : undefined;
+  // Keep signed URLs and responsive/CORS variants distinct; a previous success
+  // must not be mistaken for a different resource being available.
+  const requestKey = JSON.stringify([
+    resolvedSrc,
+    effectiveSrcSet ?? '',
+    effectiveSrcSet ? (sizes ?? '') : '',
+    imageProps.crossOrigin ?? '',
+    imageProps.referrerPolicy ?? '',
+  ]);
+  const wasLoadedBefore = loadedImageRequests.has(requestKey);
 
   const imageRef = useRef<HTMLImageElement | null>(null);
   const mountedRef = useRef(true);
@@ -89,30 +113,29 @@ function LazyImageRequest({
     [ref],
   );
 
-  const markLoaded = useCallback(async (image: HTMLImageElement) => {
-    // Keep the placeholder until the browser can paint the actual image. Both
-    // layers then switch in one render, without a fade exposing the background.
-    try {
-      await image.decode?.();
-    } catch {
-      // A decode rejection alone does not mean a successfully loaded image is broken.
-    }
+  const markLoaded = useCallback(
+    (image: HTMLImageElement) => {
+      if (
+        !mountedRef.current ||
+        imageRef.current !== image ||
+        !image.complete ||
+        image.naturalWidth === 0
+      ) {
+        return;
+      }
 
-    if (
-      !mountedRef.current ||
-      imageRef.current !== image ||
-      !image.complete ||
-      image.naturalWidth === 0
-    ) {
-      return;
-    }
-
-    handlingFailureRef.current = false;
-    setStatus('loaded');
-  }, []);
+      // Do not await decode() here: cached images can already be displayed before
+      // the first paint, whereas its promise can keep a placeholder for another frame.
+      rememberLoadedImage(requestKey);
+      handlingFailureRef.current = false;
+      setStatus('loaded');
+    },
+    [requestKey],
+  );
 
   const handleFailure = useCallback(async () => {
     if (handlingFailureRef.current || !mountedRef.current) return;
+    loadedImageRequests.delete(requestKey);
 
     const nextAttempt = refreshAttemptsRef.current + 1;
     if (!refreshUrl || nextAttempt > Math.max(0, maxRefreshAttempts)) {
@@ -142,7 +165,7 @@ function LazyImageRequest({
     } finally {
       handlingFailureRef.current = false;
     }
-  }, [maxRefreshAttempts, onRefreshError, refreshUrl, resolvedSrc]);
+  }, [maxRefreshAttempts, onRefreshError, refreshUrl, requestKey, resolvedSrc]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -159,12 +182,11 @@ function LazyImageRequest({
   useLayoutEffect(() => {
     const image = imageRef.current;
     if (image?.complete && image.naturalWidth > 0) {
-      void markLoaded(image);
+      markLoaded(image);
     }
   }, [markLoaded, resolvedSrc, revision]);
 
   const isLoaded = status === 'loaded';
-  const effectiveSrcSet = resolvedSrc === src ? srcSet : undefined;
   const placeholderContent =
     status === 'error'
       ? (errorFallback ??
@@ -200,10 +222,12 @@ function LazyImageRequest({
         srcSet={effectiveSrcSet}
         sizes={effectiveSrcSet ? sizes : undefined}
         alt={alt}
-        decoding={decoding}
-        loading={loading ?? (lazy === false ? 'eager' : 'lazy')}
+        decoding={decoding ?? (wasLoadedBefore ? 'sync' : 'auto')}
+        loading={
+          wasLoadedBefore ? 'eager' : (loading ?? (lazy === false ? 'eager' : 'lazy'))
+        }
         onLoad={(event) => {
-          void markLoaded(event.currentTarget);
+          markLoaded(event.currentTarget);
           onLoad?.(event);
         }}
         onError={(event) => {
@@ -212,7 +236,9 @@ function LazyImageRequest({
         }}
         className={cn(
           'relative z-1 block h-full w-full',
-          !isLoaded && 'invisible',
+          // Let the browser paint a cached image even before its load event reaches
+          // React. Keep the placeholder underneath in case the cache was evicted.
+          !isLoaded && (!wasLoadedBefore || status === 'error') && 'invisible',
           imageClassName,
         )}
       />
