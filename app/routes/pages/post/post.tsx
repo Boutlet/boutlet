@@ -75,7 +75,9 @@ export const meta: Route.MetaFunction = ({ loaderData, params, matches, error })
 };
 
 export const loader = (args: Route.LoaderArgs) => postLoader(args);
+
 export const headers: HeadersFunction = ({ loaderHeaders }) => loaderHeaders;
+
 export const shouldRevalidate: ShouldRevalidateFunction = ({
   formMethod,
   defaultShouldRevalidate,
@@ -84,6 +86,7 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
     forcePostDetailReload(getQueryClient());
   return defaultShouldRevalidate;
 };
+
 export async function clientLoader({
   serverLoader,
   request,
@@ -122,6 +125,7 @@ export async function clientLoader({
   setListSession(client, result.scope);
   return { ...result, generation: getListSession(client).generation };
 }
+
 export default function PostPage({ loaderData }: Route.ComponentProps) {
   const ui = useUiTranslation();
   const root = useRootLoaderData();
@@ -156,6 +160,7 @@ export default function PostPage({ loaderData }: Route.ComponentProps) {
     />
   );
 }
+
 function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] }) {
   const ui = useUiTranslation();
   const client = useQueryClient();
@@ -281,6 +286,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
     </div>
   );
 }
+
 type DetailScrollState = { ready: boolean; itemCount: number };
 
 /** Start POP restoration after streamed/REST comments have actual DOM geometry. */

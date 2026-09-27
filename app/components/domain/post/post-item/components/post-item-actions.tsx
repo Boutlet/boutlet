@@ -33,6 +33,7 @@ type PostItemActionsProps = {
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   /** Locally projected impressions, before the server confirms the batch. */
   viewCount?: number;
+  className?: string;
 };
 
 const actionClassName = postActionClassName;
@@ -45,6 +46,7 @@ export default function PostItemActions({
   bookmarkControl,
   onCommentClick,
   viewCount: projectedViewCount,
+  className,
 }: PostItemActionsProps) {
   const ui = useUiTranslation();
   const formatCount = getCountFormatter(language);
@@ -64,6 +66,7 @@ export default function PostItemActions({
         size === 'lg'
           ? 'pt-4 [--post-action-emoji-size:1.1875rem] [--post-action-font-size:0.8125rem] [--post-action-gap:0.3125rem] [--post-action-height:2.5rem] [--post-action-icon-size:1.375rem] [--post-action-line-height:1.125rem] [--post-action-padding:0.5625rem]'
           : 'pt-3',
+        className,
       )}
     >
       <div className="flex items-center justify-between gap-1">

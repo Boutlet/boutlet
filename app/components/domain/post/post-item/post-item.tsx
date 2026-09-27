@@ -93,6 +93,7 @@ export default function PostItem({
         language={language}
         store={viewStore}
         onCommentClick={onCommentClick}
+        className={cn({ 'mt-12': !isFeed })}
       />
     </article>
   );

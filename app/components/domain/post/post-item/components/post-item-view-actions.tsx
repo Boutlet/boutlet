@@ -15,6 +15,7 @@ export default function PostItemViewActions({
   scope,
   onCommentClick,
   size = 'sm',
+  className,
 }: {
   post: SafePost;
   language: string;
@@ -22,6 +23,7 @@ export default function PostItemViewActions({
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   store?: PostViewStore;
   size?: PostItemActionsSize;
+  className?: string;
 }) {
   const viewCount = usePostViewCount(store, post.id, post.viewCount);
   return (
@@ -35,6 +37,7 @@ export default function PostItemViewActions({
       reactionControl={
         scope ? <PostItemReactions post={post} scope={scope} /> : undefined
       }
+      className={className}
     />
   );
 }
