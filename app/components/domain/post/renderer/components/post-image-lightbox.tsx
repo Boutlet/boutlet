@@ -50,7 +50,7 @@ export function PostImageLightbox({
           draggable={false}
           onStatusChange={setStatus}
           className="w-full max-w-none shrink-0 t:max-w-full"
-          imageClassName="h-auto max-h-[calc(100dvh-8rem)] w-full max-w-none object-contain t:w-auto t:max-w-full"
+          imageClassName="mx-auto h-auto max-h-[calc(100dvh-8rem)] w-full max-w-none object-contain t:w-auto t:max-w-full"
           errorFallback={false}
         />
         {status === 'error' && (
