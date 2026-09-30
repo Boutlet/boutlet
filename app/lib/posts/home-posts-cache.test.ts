@@ -129,6 +129,47 @@ describe('home post requests and signed file cache', () => {
     );
   });
 
+  it('replaces a pending image with its blocked placeholder without retaining cached URLs', async (t) => {
+    const { client, read } = setup(t);
+    const pending = {
+      ...file('image', 'already-issued'),
+      nsfwStatus: 'PENDING' as const,
+    };
+    client.setQueryData<Data>(key, (data) => ({
+      ...data!,
+      pages: data!.pages.map((page) => ({
+        ...page,
+        resources: {
+          ...page.resources,
+          filesById: { ...page.resources.filesById, image: pending },
+        },
+      })),
+    }));
+    const blocked: SignedFile = {
+      id: 'image',
+      mimeType: 'image/png',
+      nsfwStatus: 'BLOCKED',
+      blockedReason: 'NSFW',
+      publicUrl: null,
+      renderCache: {
+        nsfwStatus: 'BLOCKED',
+        blockedReason: 'NSFW',
+        original: { url: null, key: null, blurhash: 'retained-preview' },
+      },
+    };
+    t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ meta: { scope, fetchedAt: 123 }, filesById: { image: blocked } }),
+    );
+    await refreshCachedPostFiles(client, scope, 'first');
+    for (const page of read().pages) {
+      assert.deepEqual(page.resources.filesById.image, blocked);
+      assert.doesNotMatch(
+        JSON.stringify(page.resources.filesById.image),
+        /already-issued/,
+      );
+    }
+  });
+
   it('does not recreate a removed list when a file refresh finishes', async (t) => {
     const { client } = setup(t);
     const response = deferred<Response>();

@@ -84,6 +84,7 @@
   "youtubeVideo_78412": "YouTube video",
   "weCouldnTLoadTheEmbeddedContent_5b53f": "We couldn't load the embedded content.",
   "weCouldnTLoadTheImage_7abce": "We couldn't load the image.",
+  "imageBlockedAdultContent": "This image cannot be displayed because it was classified as adult content.",
   "enlargeImageValue_866a1": "Enlarge image: {{p0}}",
   "enlargeImage_77607": "Enlarge image",
   "closeImage_b8403": "Close image",

@@ -2,6 +2,7 @@ import { PostStatus, PostVisibility } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { getNowUtc } from '~/.server/lib/utils';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
 export const getChannelSelect = (memberId?: string, postCountSince?: Date) => {
   const now = getNowUtc();
@@ -26,10 +27,10 @@ export const getChannelSelect = (memberId?: string, postCountSince?: Date) => {
     lang: true,
     i18n: true,
     currentAvatar: {
-      select: { renderCache: true },
+      select: { fileId: true, renderCache: true },
     },
     coverFile: {
-      select: { renderCache: true },
+      select: { id: true, renderCache: true },
     },
     ...(memberId && {
       members: {
@@ -76,11 +77,11 @@ export const findChannelById = async (channelId: string, memberId?: string) => {
     select: getChannelSelect(memberId),
   });
 
-  return {
+  return sanitizeNsfwPayload({
     ...channel,
     recentPostCount: channel?._count?.posts ?? 0,
     _count: undefined,
-  };
+  });
 };
 
 export const findChannelBySlug = async (slug: string, memberId?: string) => {
@@ -89,9 +90,9 @@ export const findChannelBySlug = async (slug: string, memberId?: string) => {
     select: getChannelSelect(memberId),
   });
 
-  return {
+  return sanitizeNsfwPayload({
     ...channel,
     recentPostCount: channel?._count?.posts ?? 0,
     _count: undefined,
-  };
+  });
 };

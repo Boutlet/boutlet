@@ -12,10 +12,11 @@ import type { ChannelPreview, SafePost, UserPreview } from '~/common/types/data.
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   RenderCodeHtmlsById,
-  RenderFileCache,
+  RenderFile,
+  RenderFileNsfwMetadata,
 } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 
-export type DraftBundleFile = {
+export type DraftBundleFile = RenderFileNsfwMetadata & {
   id: string;
   mimeType: string | null;
   publicUrl: string | null;
@@ -29,12 +30,7 @@ export type DraftBundleFile = {
   kind: UserFileKind | null;
 };
 
-export type SignedFile = {
-  id: string;
-  mimeType: string | null;
-  publicUrl: string | null;
-  renderCache: RenderFileCache | null;
-};
+export type SignedFile = RenderFile;
 
 export type DraftBundleLinkPreview = {
   id: string;

@@ -2,6 +2,7 @@ import { PostPaywallPurchaseStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
 interface SearchPaywallPurchasesListArgs {
   userId: string;
@@ -32,7 +33,7 @@ export const searchPaywallPurchasesList = async ({
 }: SearchPaywallPurchasesListArgs) => {
   const orderByValue = [{ createdAt: orderBy }, { id: 'asc' as const }];
 
-  return searchPrisma(prisma.postPaywallPurchase, {
+  const result = await searchPrisma(prisma.postPaywallPurchase, {
     where: {
       userId,
       ...(network && { network }),
@@ -69,4 +70,5 @@ export const searchPaywallPurchasesList = async ({
     limit,
     cursor,
   });
+  return sanitizeNsfwPayload(result);
 };

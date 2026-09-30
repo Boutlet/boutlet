@@ -1,6 +1,7 @@
 import { PostStatus, UserFileAttachmentTargetType } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   DraftBundleDraft,
@@ -57,7 +58,7 @@ export const findLatestPostDraft = async (
           displayName: true,
           handle: true,
           currentAvatar: {
-            select: { renderCache: true },
+            select: { fileId: true, renderCache: true },
           },
         },
       },
@@ -72,6 +73,7 @@ export const findLatestPostDraft = async (
           visibility: true,
           currentAvatar: {
             select: {
+              fileId: true,
               renderCache: true,
             },
           },
@@ -206,6 +208,7 @@ export const findLatestPostDraft = async (
         select: {
           id: true,
           mimeType: true,
+          nsfwStatus: true,
           publicUrl: true,
           renderCache: true,
           width: true,
@@ -225,6 +228,7 @@ export const findLatestPostDraft = async (
       {
         id: file.id,
         mimeType: file.mimeType,
+        nsfwStatus: file.nsfwStatus,
         publicUrl: file.publicUrl,
         renderCache: file.renderCache,
         width: file.width,
@@ -374,7 +378,7 @@ export const findLatestPostDraft = async (
       : null,
   };
 
-  return {
+  return sanitizeNsfwPayload({
     draft: draftBundle,
     filesById,
     linkPreviewsById,
@@ -387,5 +391,5 @@ export const findLatestPostDraft = async (
       role: attachment.role,
       sortOrder: attachment.sortOrder,
     })),
-  };
+  });
 };

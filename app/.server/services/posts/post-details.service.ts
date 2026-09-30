@@ -2,6 +2,7 @@ import { ChannelStatus, PostStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException } from '~/.server/lib/exceptions';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
 import {
   buildAccessiblePostPaywallWhereInput,
@@ -58,7 +59,7 @@ export const findPostDetails = async ({
           displayName: true,
           handle: true,
           currentAvatar: {
-            select: { renderCache: true },
+            select: { fileId: true, renderCache: true },
           },
         },
       },
@@ -73,6 +74,7 @@ export const findPostDetails = async ({
           visibility: true,
           currentAvatar: {
             select: {
+              fileId: true,
               renderCache: true,
             },
           },
@@ -80,6 +82,7 @@ export const findPostDetails = async ({
       },
       thumbnailFile: {
         select: {
+          id: true,
           renderCache: true,
         },
       },
@@ -229,12 +232,12 @@ export const findPostDetails = async ({
   const lockedPaywallsByKey =
     buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
 
-  return {
+  return sanitizeNsfwPayload({
     post: filteredPost,
     filesById,
     linkPreviewsById,
     codeHtmlsById,
     paywallsByKey,
     lockedPaywallsByKey,
-  };
+  });
 };

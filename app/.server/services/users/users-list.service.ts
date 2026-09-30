@@ -1,4 +1,5 @@
 import { prisma } from '~/.server/db/prisma/prisma';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
 interface FindUsersArgs {
   ids?: string[];
@@ -42,5 +43,5 @@ export const findUsers = async ({
   if (hasMore) {
     users.pop();
   }
-  return { items: users, offset: hasMore ? offset + limit : null };
+  return sanitizeNsfwPayload({ items: users, offset: hasMore ? offset + limit : null });
 };

@@ -58,18 +58,24 @@ export function resolvePostMediaLayout({
 }
 
 export function resolvePostImage(file?: RenderFile) {
+  const cache = file?.renderCache;
+  const isNsfwBlocked =
+    file?.nsfwStatus === 'BLOCKED' ||
+    cache?.nsfwStatus === 'BLOCKED' ||
+    file?.blockedReason === 'NSFW' ||
+    cache?.blockedReason === 'NSFW';
   const original = file?.renderCache?.original;
   const variants = file?.renderCache?.imageVariants;
   const candidates = new Map<number, string>();
   const add = (variant: RenderFileVariant | undefined | null, fallbackWidth: number) => {
-    if (variant?.url)
+    if (!isNsfwBlocked && variant?.url)
       candidates.set(positiveNumber(variant.width) ?? fallbackWidth, variant.url);
   };
   add(variants?.small, 360);
   add(variants?.medium, 720);
   add(variants?.large, 1200);
   add(variants?.xlarge, 1920);
-  const originalUrl = original?.url || file?.publicUrl;
+  const originalUrl = isNsfwBlocked ? undefined : original?.url || file?.publicUrl;
   if (originalUrl) {
     candidates.set(
       positiveNumber(original?.width) ?? positiveNumber(file?.width) ?? 2000,
@@ -90,6 +96,8 @@ export function resolvePostImage(file?: RenderFile) {
     (candidate) => positiveNumber(candidate?.width) && positiveNumber(candidate?.height),
   );
   return {
+    isNsfwBlocked,
+    nsfwStatus: file?.nsfwStatus ?? cache?.nsfwStatus,
     sources,
     width: dimensions?.width,
     height: dimensions?.height,

@@ -52,6 +52,9 @@ function setup({
       PostStatus: { DRAFT: 'DRAFT' },
       UserFileAttachmentTargetType: {},
     },
+    '~/.server/services/files/nsfw-response.service': {
+      sanitizeNsfwPayload: async (value: unknown) => value,
+    },
     '~/.server/db/prisma/prisma': {
       prisma: {
         post: {
@@ -78,6 +81,9 @@ function setup({
     members: member ? [member] : [],
   };
   const channelModule = load('../../services/channels/compose-channel.service.ts', {
+    '~/.server/services/files/nsfw-response.service': {
+      sanitizeNsfwPayload: async (value: unknown) => value,
+    },
     '~/.server/db/prisma/prisma': {
       prisma: {
         channel: {

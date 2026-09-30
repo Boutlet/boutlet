@@ -84,6 +84,7 @@
   "youtubeVideo_78412": "YouTube動画",
   "weCouldnTLoadTheEmbeddedContent_5b53f": "埋め込みコンテンツを読み込めませんでした。",
   "weCouldnTLoadTheImage_7abce": "画像を読み込めませんでした。",
+  "imageBlockedAdultContent": "成人向けコンテンツと判定されたため、表示できません。",
   "enlargeImageValue_866a1": "画像を拡大：{{p0}}",
   "enlargeImage_77607": "画像を拡大",
   "closeImage_b8403": "画像を閉じる",

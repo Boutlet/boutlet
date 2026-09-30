@@ -1,4 +1,9 @@
-export interface AvatarRenderCache {
+export interface FileNsfwMetadata {
+  nsfwStatus?: 'PENDING' | 'ALLOWED' | 'REVIEW' | 'FAILED' | 'BLOCKED' | null;
+  blockedReason?: 'NSFW' | null;
+}
+
+export interface AvatarRenderCache extends FileNsfwMetadata {
   version: number;
   original?: {
     key?: string | null;
@@ -44,15 +49,15 @@ export interface AvatarRenderCache {
 }
 
 interface FileImageVariant {
-  key: string;
-  url: string;
+  key: string | null;
+  url: string | null;
   mimeType: string;
   bytes: number;
   width: number;
   height: number;
 }
 
-export interface FileRenderCache {
+export interface FileRenderCache extends FileNsfwMetadata {
   version: 1;
   original?: {
     key?: string | null;

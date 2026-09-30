@@ -2,6 +2,7 @@ import { NotificationStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
 import { channelEventPreviewSelect } from '../channels/channel-events.service';
 import { channelRequestPreviewSelect } from '../channels/channel-requests.service';
@@ -89,7 +90,7 @@ export const searchNotificationsList = async ({
     cursor,
   });
 
-  return result;
+  return sanitizeNsfwPayload(result);
 };
 
 export const countUnreadNotifications = async (recipientId: string) => {

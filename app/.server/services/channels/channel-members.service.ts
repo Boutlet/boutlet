@@ -3,6 +3,7 @@ import { ChannelMemberRole, ChannelMemberStatus } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
 import { InvalidException } from '~/.server/lib/exceptions';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import { OrderBy } from '~/common/constants';
 
 import { userPreviewSelect } from '../users/user.service';
@@ -119,8 +120,8 @@ export const searchChannelMembers = async ({
     }),
   ]);
 
-  return {
+  return sanitizeNsfwPayload({
     total,
     ...result,
-  };
+  });
 };

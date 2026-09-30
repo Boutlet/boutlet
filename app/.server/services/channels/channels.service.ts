@@ -1,6 +1,7 @@
 import { ChannelMemberStatus, ChannelStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import type { JoinedChannelPreview } from '~/common/types/data.types';
 
 export const channelPreviewSelect = {
@@ -9,7 +10,7 @@ export const channelPreviewSelect = {
   name: true,
   lang: true,
   i18n: true,
-  currentAvatar: { select: { renderCache: true } },
+  currentAvatar: { select: { fileId: true, renderCache: true } },
 } as const;
 
 export const findChannelsBySlugs = async (slugs: string[]) => {
@@ -23,7 +24,7 @@ export const findChannelsBySlugs = async (slugs: string[]) => {
     select: channelPreviewSelect,
   });
 
-  return result;
+  return sanitizeNsfwPayload(result);
 };
 
 export const findChannelsByJoinedMember = async (userId: string) => {
@@ -45,12 +46,14 @@ export const findChannelsByJoinedMember = async (userId: string) => {
     },
   });
 
-  return result.map(
-    (member) =>
-      ({
-        ...member.channel,
-        channelMemberId: member.id,
-        sortOrder: member.sortOrder,
-      }) as unknown as JoinedChannelPreview,
+  return sanitizeNsfwPayload(
+    result.map(
+      (member) =>
+        ({
+          ...member.channel,
+          channelMemberId: member.id,
+          sortOrder: member.sortOrder,
+        }) as unknown as JoinedChannelPreview,
+    ),
   );
 };

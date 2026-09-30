@@ -1,16 +1,10 @@
 import { signCfUrl } from '~/.server/lib/aws/sign-url';
 import { env } from '~/.server/lib/utils';
-import type { FileRenderCache } from '~/common/types/render-cache.types';
+import type { RenderFile } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
+
+import { projectNsfwFile } from '../../files/nsfw-response';
 
 const CF_DOMAIN = env('AWS_CF_DOMAIN_URL');
-
-type FileLike = {
-  id: string;
-  mimeType: string | null;
-  publicUrl: string | null;
-  renderCache: FileRenderCache | null;
-  [key: string]: unknown;
-};
 
 function isProtectedUrl(url?: string | null) {
   return typeof url === 'string' && url.startsWith(`${CF_DOMAIN}/protected/`);
@@ -21,12 +15,13 @@ async function maybeSignUrl(url?: string | null, ttlSeconds = 120) {
   return signCfUrl(url, ttlSeconds);
 }
 
-export async function signProtectedFilesById<T extends FileLike>(
+export async function signProtectedFilesById<T extends RenderFile>(
   filesById: Record<string, T>,
   ttlSeconds = 120,
 ): Promise<Record<string, T>> {
   const entries = await Promise.all(
     Object.entries(filesById).map(async ([fileId, file]) => {
+      if (file.nsfwStatus === 'BLOCKED') return [fileId, projectNsfwFile(file)] as const;
       const nextRenderCache = file.renderCache ? structuredClone(file.renderCache) : null;
 
       const nextPublicUrl = await maybeSignUrl(file.publicUrl, ttlSeconds);

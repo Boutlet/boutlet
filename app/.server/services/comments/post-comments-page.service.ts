@@ -2,6 +2,7 @@ import { ChannelMemberStatus, ChannelStatus, PostStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import { serializeListValue } from '~/.server/services/posts/home-posts.dto';
 import { buildBlockedAuthorFilter } from '~/.server/services/posts/utils/build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from '~/.server/services/posts/utils/build-channel-post-access-filter';
@@ -51,7 +52,7 @@ const authorSelect = {
   kind: true,
   displayName: true,
   handle: true,
-  currentAvatar: { select: { renderCache: true } },
+  currentAvatar: { select: { fileId: true, renderCache: true } },
 } as const;
 const relations = {
   author: { select: authorSelect },
@@ -82,5 +83,5 @@ export async function loadPostCommentsPage(
     },
   });
   signal.throwIfAborted();
-  return parseCommentsPage(serializeListValue(result), postId);
+  return parseCommentsPage(serializeListValue(await sanitizeNsfwPayload(result)), postId);
 }

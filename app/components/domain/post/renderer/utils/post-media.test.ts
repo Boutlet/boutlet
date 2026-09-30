@@ -24,6 +24,56 @@ describe('post media rendering data', () => {
     assert.equal(image.fullscreenUrl, '/image.png');
   });
 
+  it('keeps blocked preview metadata while rejecting all old original and variant URLs', () => {
+    const image = resolvePostImage({
+      ...file,
+      nsfwStatus: 'BLOCKED',
+      renderCache: {
+        original: {
+          url: '/stale-original.png',
+          width: 800,
+          height: 600,
+          blurhash: 'cached-preview',
+        },
+        imageVariants: { small: { url: '/stale-small.png', width: 360 } },
+      },
+    });
+    assert.equal(image.isNsfwBlocked, true);
+    assert.deepEqual(image.sources, []);
+    assert.equal(image.fullscreenUrl, undefined);
+    assert.equal(image.width, 800);
+    assert.equal(image.height, 600);
+    assert.equal(image.blurhash, 'cached-preview');
+  });
+
+  it('recognizes block metadata at either response level, including the reason fallback', () => {
+    const signals: Partial<RenderFile>[] = [
+      { nsfwStatus: 'BLOCKED' },
+      { blockedReason: 'NSFW' },
+      { renderCache: { nsfwStatus: 'BLOCKED' } },
+      { renderCache: { blockedReason: 'NSFW' } },
+    ];
+    for (const signal of signals) {
+      const image = resolvePostImage({ ...file, ...signal });
+      assert.equal(image.isNsfwBlocked, true);
+      assert.deepEqual(image.sources, []);
+      assert.equal(image.fullscreenUrl, undefined);
+    }
+  });
+
+  it('keeps nonblocked statuses accessible and exposes pending verdicts for refresh', () => {
+    for (const nsfwStatus of ['PENDING', 'ALLOWED', 'REVIEW', 'FAILED', null] as const) {
+      const image = resolvePostImage({ ...file, nsfwStatus });
+      assert.equal(image.isNsfwBlocked, false);
+      assert.equal(image.fullscreenUrl, '/image.png');
+      assert.equal(image.nsfwStatus, nsfwStatus ?? undefined);
+    }
+    assert.equal(
+      resolvePostImage({ ...file, renderCache: { nsfwStatus: 'PENDING' } }).nsfwStatus,
+      'PENDING',
+    );
+  });
+
   it('fits portrait media within a height limit without changing aspect ratio', () => {
     const layout = resolvePostMediaLayout({
       width: 900,

@@ -14,6 +14,7 @@ import {
   InvalidException,
   NotFoundException,
 } from '~/.server/lib/exceptions';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import { DAY, OrderBy } from '~/common/constants';
 
 import { channelPreviewSelect } from '../channels/channels.service';
@@ -66,6 +67,7 @@ export const postPreviewSelect = {
   previewText: true,
   thumbnailFile: {
     select: {
+      id: true,
       renderCache: true,
     },
   },
@@ -408,7 +410,7 @@ export const searchPostsList = async ({
         displayName: true,
         handle: true,
         currentAvatar: {
-          select: { renderCache: true },
+          select: { fileId: true, renderCache: true },
         },
       },
     },
@@ -423,6 +425,7 @@ export const searchPostsList = async ({
         visibility: true,
         currentAvatar: {
           select: {
+            fileId: true,
             renderCache: true,
           },
         },
@@ -430,6 +433,7 @@ export const searchPostsList = async ({
     },
     thumbnailFile: {
       select: {
+        id: true,
         renderCache: true,
       },
     },
@@ -683,7 +687,7 @@ export const searchPostsList = async ({
     lockedPaywalls as any,
   );
 
-  return {
+  return sanitizeNsfwPayload({
     ...result,
     items: filteredItems.map((post) => {
       const reactionSummary = reactionSummaries.get(post.id)!;
@@ -700,5 +704,5 @@ export const searchPostsList = async ({
     codeHtmlsByPostId,
     paywallsByPostId,
     lockedPaywallsByPostId,
-  };
+  });
 };

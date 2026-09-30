@@ -1,6 +1,7 @@
 import { ChannelMemberStatus, PostStatus, PostType, type Prisma } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import { MARKET_STORIES_PAGE_SIZE } from '~/lib/markets/queries';
 import type {
   MarketRange,
@@ -88,12 +89,13 @@ export async function loadMarketRowStories(
   signal: AbortSignal,
 ): Promise<Record<string, MarketStorySummary[]>> {
   if (symbols.length === 0) return {};
-  return selectMarketRowStories({
+  const stories = await selectMarketRowStories({
     reader: prisma.post,
     where: await accessibleMarketPostWhere(scope, symbols, signal),
     symbols,
     signal,
   });
+  return sanitizeNsfwPayload(stories);
 }
 
 /** Independent of the selected candle, so choosing one never removes chart markers. */

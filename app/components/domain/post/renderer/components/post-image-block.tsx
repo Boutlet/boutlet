@@ -7,6 +7,7 @@ import { LazyImage, type LazyImageStatus } from '~/components/ui/patterns/lazy-i
 import { Button } from '~/components/ui/primitives/button';
 import { useUiTranslation } from '~/lib/i18n';
 
+import { usePendingImageScan } from '../hooks/use-pending-image-scan';
 import type { RenderFilesById } from '../types/post-renderer.types';
 import { resolvePostImage, resolvePostMediaLayout } from '../utils/post-media';
 import { PostImageLightbox } from './post-image-lightbox';
@@ -124,6 +125,11 @@ export function PostImageBlock({
 }: PostImageBlockProps) {
   const ui = useUiTranslation();
   const meta = resolvePostImage(filesById?.[block.fileId]);
+  const imageRef = usePendingImageScan({
+    fileId: block.fileId,
+    pending: !meta.isNsfwBlocked && meta.nsfwStatus === 'PENDING',
+    onRefreshFile,
+  });
   const layout = resolvePostMediaLayout({
     ...meta,
     requestedWidth: block.props?.width,
@@ -159,13 +165,32 @@ export function PostImageBlock({
       )}
     >
       <div
+        ref={imageRef}
         className={cn(
           'relative min-w-0 overflow-hidden rounded-xl bg-muted',
           !meta.width && 'min-h-24',
         )}
         style={{ ...layout.containerStyle, ...layout.frameStyle }}
       >
-        {src ? (
+        {meta.isNsfwBlocked ? (
+          <div
+            data-post-image-blocked="nsfw"
+            className="relative flex h-full min-h-24 items-center justify-center bg-muted"
+          >
+            {meta.blurhash && (
+              <div aria-hidden="true" className="absolute inset-0">
+                <Blurhash hash={meta.blurhash} width="100%" height="100%" punch={1} />
+              </div>
+            )}
+            <div aria-hidden="true" className="absolute inset-0 bg-background/75" />
+            <p
+              role="status"
+              className="relative p-4 text-center text-sm font-medium text-foreground"
+            >
+              {ui('posts.imageBlockedAdultContent')}
+            </p>
+          </div>
+        ) : src ? (
           <PostImageAsset
             key={`${block.fileId}:${src}:${srcSet ?? ''}`}
             src={src}

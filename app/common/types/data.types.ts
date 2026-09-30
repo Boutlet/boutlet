@@ -23,20 +23,25 @@ import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
 
 import type { NotificationTemplateKey } from '../notification-template-keys';
 import type { PaywallOption } from './post-blocks-v1.types';
-import type { AvatarRenderCache, FileRenderCache } from './render-cache.types';
+import type {
+  AvatarRenderCache,
+  FileNsfwMetadata,
+  FileRenderCache,
+} from './render-cache.types';
 import type { ToSafeJson } from './serialize.types';
 
 // * Avatar
-export type SafeAvatar = ToSafeJson<Avatar>;
-export type AvatarOnlyCache = {
+export type SafeAvatar = ToSafeJson<Avatar & FileNsfwMetadata>;
+export type AvatarOnlyCache = FileNsfwMetadata & {
   id?: string;
-  renderCache: AvatarRenderCache;
+  fileId?: string;
+  renderCache: AvatarRenderCache | null;
 };
 
 // * File
-export type FileOnlyCache = {
+export type FileOnlyCache = FileNsfwMetadata & {
   id?: string;
-  renderCache: FileRenderCache;
+  renderCache: FileRenderCache | null;
 };
 
 // * User
@@ -110,9 +115,7 @@ export type SafePost = ToSafeJson<
   Post & {
     author: UserPreview;
     channel: ChannelPreview | null;
-    thumbnailFile: {
-      renderCache: FileRenderCache | null;
-    } | null;
+    thumbnailFile: FileOnlyCache | null;
     document: PostDocument;
     reactions: PostReactionOnlyKind[];
     reactionSummary?: ReactionSummary;
@@ -240,12 +243,8 @@ export type ChannelData = {
   tags: string[];
   lang: string;
   i18n: any;
-  currentAvatar: {
-    renderCache: any;
-  } | null;
-  coverFile: {
-    renderCache: any;
-  } | null;
+  currentAvatar: AvatarOnlyCache | null;
+  coverFile: FileOnlyCache | null;
   memberCount: number;
   postCount: number;
   trendingScore: number | null;

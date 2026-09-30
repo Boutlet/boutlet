@@ -1,6 +1,7 @@
 import { PostStatus, PostVisibility } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import type { UserPreview, UserSessionData } from '~/common/types/data.types';
 import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 
@@ -15,6 +16,7 @@ export const userPreviewSelect = {
   bio: true,
   currentAvatar: {
     select: {
+      fileId: true,
       id: true,
       renderCache: true,
     },
@@ -48,13 +50,14 @@ export const getUserSessionDataById = async (
       bio: true,
       currentAvatar: {
         select: {
+          fileId: true,
           id: true,
           renderCache: true,
         },
       },
     },
   })) as any as UserSessionData | null;
-  return user;
+  return sanitizeNsfwPayload(user);
 };
 
 export const getUserPreview = async (request: Request): Promise<UserPreview | null> => {
@@ -67,7 +70,7 @@ export const getUserPreview = async (request: Request): Promise<UserPreview | nu
     },
     select: userPreviewSelect,
   })) as any as UserPreview | null;
-  return user;
+  return sanitizeNsfwPayload(user);
 };
 
 export const findUserPostsDataByHandle = async (
@@ -87,6 +90,7 @@ export const findUserPostsDataByHandle = async (
       bio: true,
       currentAvatar: {
         select: {
+          fileId: true,
           id: true,
           renderCache: true,
         },
@@ -108,8 +112,8 @@ export const findUserPostsDataByHandle = async (
   });
   if (!authorData) return null;
   const { _count, ...profile } = authorData;
-  return {
+  return sanitizeNsfwPayload({
     ...profile,
     postCount: _count.authoredPosts,
-  } as unknown as PublicUserProfile;
+  } as unknown as PublicUserProfile);
 };

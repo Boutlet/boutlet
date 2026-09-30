@@ -1,3 +1,7 @@
+import type { FileNsfwMetadata } from '~/common/types/render-cache.types';
+
+export type RenderFileNsfwMetadata = FileNsfwMetadata;
+
 export interface RenderFileVariant {
   key?: string | null;
   url?: string | null;
@@ -7,7 +11,7 @@ export interface RenderFileVariant {
   height?: number | null;
 }
 
-export interface RenderFileCache {
+export interface RenderFileCache extends RenderFileNsfwMetadata {
   version?: number;
   original?: {
     key?: string | null;
@@ -36,7 +40,7 @@ export interface RenderFileCache {
   thumbnails?: RenderFileCache['thumbnail'];
 }
 
-export interface RenderFile {
+export interface RenderFile extends RenderFileNsfwMetadata {
   id: string;
   mimeType: string | null;
   publicUrl: string | null;
