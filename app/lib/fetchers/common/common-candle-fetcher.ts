@@ -72,8 +72,7 @@ export const fetchCommonCandle = async ({
   limit = 200,
 }: FetchCommonCandleArgs) => {
   signal?.throwIfAborted();
-  const sourceUnit =
-    unit === '10m' && !NATIVE_TEN_MINUTE.has(exchange) ? '5m' : unit;
+  const sourceUnit = unit === '10m' && !NATIVE_TEN_MINUTE.has(exchange) ? '5m' : unit;
   const sourceLimit = sourceUnit === unit ? limit : Math.min(200, limit * 2);
   const result = await fetchExchangeCandles({
     signal,

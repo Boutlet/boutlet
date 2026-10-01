@@ -139,13 +139,13 @@ const MarketVenueTicker = memo(function MarketVenueTicker({
         </div>
         <div className="shrink-0 space-y-0.5 text-right tabular-nums">
           <p
-            className="whitespace-nowrap text-xs"
+            className="text-xs whitespace-nowrap"
             title={`${name} · ${ui('markets.turnover24h')}`}
           >
             {formatMarketActivity(convertedTurnover, currency, language)}
           </p>
           <p
-            className="whitespace-nowrap text-[11px] leading-4 text-muted-foreground"
+            className="text-[11px] leading-4 whitespace-nowrap text-muted-foreground"
             title={`${name} · ${ui('markets.volume24h')}`}
           >
             {formatMarketActivity(volume, initialTicker.base, language)}
@@ -239,9 +239,7 @@ export const MarketTickerPanel = memo(function MarketTickerPanel({
           <p className="text-sm text-muted-foreground">{asset.symbol}</p>
         </div>
       </div>
-      {selected && (
-        <MarketVenueTicker ticker={selected} language={language} selected />
-      )}
+      {selected && <MarketVenueTicker ticker={selected} language={language} selected />}
       {others.length > 0 && (
         <div className="grid grid-cols-2 gap-x-3 gap-y-3">
           {others.map((ticker) => (

@@ -55,7 +55,9 @@ export default function SideMenuNavigation() {
           <li
             key={item.id}
             className={
-              item.id === 'markets' ? 'mt-1 border-t border-border-subtle pt-2' : undefined
+              item.id === 'markets'
+                ? 'mt-1 border-t border-border-subtle pt-2'
+                : undefined
             }
           >
             <SideMenuItem

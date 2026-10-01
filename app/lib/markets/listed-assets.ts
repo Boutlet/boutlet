@@ -17,7 +17,9 @@ export function listedMarketAssets(
   venue: MarketVenue,
 ) {
   const bases = new Set(
-    tickers.filter((ticker) => isListedOnVenue(ticker, venue)).map((ticker) => ticker.base),
+    tickers
+      .filter((ticker) => isListedOnVenue(ticker, venue))
+      .map((ticker) => ticker.base),
   );
   return assets.filter((asset) => bases.has(asset.symbol));
 }

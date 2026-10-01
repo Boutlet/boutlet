@@ -26,7 +26,10 @@ try {
   // action 구현
 } catch (error) {
   return handleControllerError(error, {
-    request, context, kind: 'action', operation: 'settings.themeAction',
+    request,
+    context,
+    kind: 'action',
+    operation: 'settings.themeAction',
   });
 }
 ```

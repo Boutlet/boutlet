@@ -16,10 +16,7 @@ function asset(symbol: string) {
   return { symbol } as CryptoAsset;
 }
 
-function ticker(
-  base: string,
-  values: Partial<WarehouseTicker> = {},
-): WarehouseTicker {
+function ticker(base: string, values: Partial<WarehouseTicker> = {}): WarehouseTicker {
   return {
     market: `${values.exchange ?? 'upbit'}:spot:${base}-${values.quote ?? 'KRW'}`,
     exchange: 'upbit',
@@ -42,10 +39,7 @@ describe('listed market assets', () => {
     assert.equal(isListedOnVenue(ticker('BTC'), venue), true);
     assert.equal(isListedOnVenue(ticker('BTC', { type: 'futures' }), venue), false);
     assert.equal(isListedOnVenue(ticker('BTC', { quote: 'USDT' }), venue), false);
-    assert.equal(
-      isListedOnVenue(ticker('BTC', { exchange: 'bithumb' }), venue),
-      false,
-    );
+    assert.equal(isListedOnVenue(ticker('BTC', { exchange: 'bithumb' }), venue), false);
     assert.deepEqual(
       listedMarketAssets(
         [asset('BTC'), asset('ETH'), asset('RLB')],
