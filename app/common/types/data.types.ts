@@ -54,6 +54,11 @@ export type UserPreview = {
   currentAvatar: AvatarOnlyCache | null;
 };
 
+export type UserSearchItem = Pick<
+  UserPreview,
+  'id' | 'displayName' | 'handle' | 'currentAvatar'
+>;
+
 export type UserSessionData = {
   id: string;
   kind: UserKind;

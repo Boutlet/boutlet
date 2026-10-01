@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
-import type { UserPreview } from '~/common/types/data.types';
+import type { UserSearchItem } from '~/common/types/data.types';
 
 import {
   scheduleExploreUserSearch,
@@ -32,7 +32,7 @@ it('waits 250ms and cancels superseded queries before they are sent', async (t) 
 it('aborts in-flight requests and ignores late results even if the transport ignores cancellation', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let signal: AbortSignal | undefined;
-  let resolve: (users: UserPreview[]) => void = () => {};
+  let resolve: (users: UserSearchItem[]) => void = () => {};
   const results: UserSuggestions[] = [];
   const cancel = scheduleExploreUserSearch(
     'old',
@@ -47,7 +47,7 @@ it('aborts in-flight requests and ignores late results even if the transport ign
   t.mock.timers.tick(250);
   cancel();
   assert.equal(signal?.aborted, true);
-  resolve([{ id: 'stale' } as UserPreview]);
+  resolve([{ id: 'stale' } as UserSearchItem]);
   await Promise.resolve();
   assert.deepEqual(
     results.map((result) => result.status),

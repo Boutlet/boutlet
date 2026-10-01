@@ -1,4 +1,4 @@
-import type { UserPreview } from '~/common/types/data.types';
+import type { UserSearchItem } from '~/common/types/data.types';
 import { usersList } from '~/lib/api/users/users-list.api';
 import { uiText } from '~/lib/i18n';
 
@@ -31,7 +31,7 @@ export class ExploreUserSearchError extends Error {
 export async function searchExploreUsers(
   keyword: string,
   signal?: AbortSignal,
-): Promise<UserPreview[]> {
+): Promise<UserSearchItem[]> {
   signal?.throwIfAborted();
   const normalizedKeyword = normalizeExploreUserKeyword(keyword);
   if (!canSearchExploreUsers(normalizedKeyword)) return [];

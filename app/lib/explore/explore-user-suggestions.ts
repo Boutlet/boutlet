@@ -1,15 +1,15 @@
-import type { UserPreview } from '~/common/types/data.types';
+import type { UserSearchItem } from '~/common/types/data.types';
 
 export const EXPLORE_USER_SEARCH_DELAY = 250;
 export type UserSuggestions = {
   status: 'idle' | 'loading' | 'success' | 'error';
-  users: UserPreview[];
+  users: UserSearchItem[];
 };
 
 /** Cancellation covers both the debounce timer and late/abort-ignoring responses. */
 export function scheduleExploreUserSearch(
   keyword: string,
-  search: (keyword: string, signal: AbortSignal) => Promise<UserPreview[]>,
+  search: (keyword: string, signal: AbortSignal) => Promise<UserSearchItem[]>,
   onResult: (result: UserSuggestions) => void,
 ) {
   const controller = new AbortController();

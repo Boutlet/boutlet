@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
-import type { UserPreview } from '~/common/types/data.types';
+import type { UserSearchItem } from '~/common/types/data.types';
 import { usersList } from '~/lib/api/users/users-list.api';
 
 import {
@@ -11,13 +11,11 @@ import {
   searchExploreUsers,
 } from './explore-user-search';
 
-function user(index: number): UserPreview {
+function user(index: number): UserSearchItem {
   return {
     id: `user-${index}`,
-    kind: 'HUMAN',
     displayName: `사용자 ${index}`,
     handle: `user${index}`,
-    bio: null,
     currentAvatar: {
       id: `avatar-${index}`,
       renderCache: {
@@ -166,7 +164,7 @@ it('cancels before fetch, during fetch, and before accepting a late response', a
 it('keeps the existing usersList result contract for callers that omit a signal', async (t) => {
   const page = { cursor: null, items: [user(1)] };
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(page));
-  const response = await usersList({ keyword: 'user', limit: 20 });
+  const response = await usersList({ keyword: 'user', limit: 10 });
   assert.equal(response.ok, true);
   assert.deepEqual(response.data, page);
 
@@ -218,4 +216,57 @@ it('searches a single complete Korean syllable and two-letter handles', async (t
   for (const keyword of ['가', '@ji', '\u1100\u1161']) await searchExploreUsers(keyword);
   assert.equal(fetch.mock.callCount(), 3);
   assert.equal(normalizeExploreUserKeyword('\u1100\u1161'), '가');
+});
+
+it('accepts the minimal public search response without kind or bio and preserves avatar metadata', async (t) => {
+  const expected: UserSearchItem = {
+    id: 'user',
+    displayName: '홍길동',
+    handle: 'hong',
+    currentAvatar: {
+      id: 'avatar',
+      nsfwStatus: 'ALLOWED',
+      renderCache: {
+        version: 1,
+        derivatives: { xs: { url: 'https://cdn.test/avatar.webp' } },
+      },
+    },
+  };
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ cursor: null, items: [expected] }),
+  );
+  assert.deepEqual(await searchExploreUsers('홍'), [expected]);
+});
+
+it('sends only keyword and limit even if a legacy caller supplies paging or sorting arguments', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ cursor: null, items: [] }),
+  );
+  await usersList({
+    keyword: 'alice',
+    limit: 8,
+    cursor: 'legacy',
+    orderBy: 'desc',
+    handle: 'other',
+  } as any);
+  const parsed = new URL(
+    String(fetch.mock.calls[0].arguments[0]),
+    'https://boutlet.test',
+  );
+  assert.deepEqual([...parsed.searchParams.keys()].sort(), ['keyword', 'limit']);
+});
+
+it('surfaces search rate limits without automatic retries', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      { error: { message: 'Too many user searches. Please try again later.' } },
+      { status: 429, headers: { 'Retry-After': '60' } },
+    ),
+  );
+  await assert.rejects(searchExploreUsers('alice'), {
+    name: 'ExploreUserSearchError',
+    status: 429,
+    message: 'Too many user searches. Please try again later.',
+  });
+  assert.equal(fetch.mock.callCount(), 1);
 });
