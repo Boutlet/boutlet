@@ -15,7 +15,6 @@ function user(index: number): UserPreview {
   return {
     id: `user-${index}`,
     kind: 'HUMAN',
-    email: '',
     displayName: `사용자 ${index}`,
     handle: `user${index}`,
     bio: null,

@@ -10,6 +10,7 @@ import { channelPreviewSelect } from '../channels/channels.service';
 import { commentPreviewSelect } from '../comments/comments-list.service';
 import { postPreviewSelect } from '../posts/posts-list.service';
 import { userPreviewSelect } from '../users/user.service';
+import { sanitizeNotificationTemplateData } from './notification-privacy';
 
 export const notificationDataSelect = {
   id: true,
@@ -90,7 +91,15 @@ export const searchNotificationsList = async ({
     cursor,
   });
 
-  return sanitizeNsfwPayload(result);
+  const publicResult = {
+    ...result,
+    items: result.items.map((notification) => ({
+      ...notification,
+      templateData: sanitizeNotificationTemplateData(notification.templateData),
+    })),
+  };
+
+  return sanitizeNsfwPayload(publicResult);
 };
 
 export const countUnreadNotifications = async (recipientId: string) => {

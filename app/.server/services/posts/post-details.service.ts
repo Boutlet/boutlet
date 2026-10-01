@@ -55,7 +55,6 @@ export const findPostDetails = async ({
         select: {
           id: true,
           kind: true,
-          email: true,
           displayName: true,
           handle: true,
           currentAvatar: {

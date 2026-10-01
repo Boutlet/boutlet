@@ -1,6 +1,8 @@
 import { prisma } from '~/.server/db/prisma/prisma';
 import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
+import { userPreviewSelect } from './user.service';
+
 interface FindUsersArgs {
   ids?: string[];
   handles?: string[];
@@ -30,9 +32,7 @@ export const findUsers = async ({
       ...(name && { name: { contains: name } }),
       ...(isActive !== undefined && { isActive }),
     },
-    include: {
-      currentAvatar: true,
-    },
+    select: userPreviewSelect,
     orderBy: {
       createdAt: orderBy,
     },

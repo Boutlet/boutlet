@@ -48,7 +48,6 @@ export type FileOnlyCache = FileNsfwMetadata & {
 export type UserPreview = {
   id: string;
   kind: UserKind;
-  email: string;
   displayName: string;
   handle: string;
   bio: string | null;
@@ -69,7 +68,6 @@ export type UserSessionData = {
 export type AuthorPreview = {
   id: string;
   kind: UserKind;
-  email: string;
   displayName: string;
   handle: string;
   bio: string | null;

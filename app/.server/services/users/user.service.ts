@@ -7,10 +7,10 @@ import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 
 import { userIdFromSession } from '../cookies/user-session.service';
 
+/** Public user previews never include private account fields. */
 export const userPreviewSelect = {
   id: true,
   kind: true,
-  email: true,
   displayName: true,
   handle: true,
   bio: true,
