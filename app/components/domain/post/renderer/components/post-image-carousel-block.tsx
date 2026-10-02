@@ -180,7 +180,7 @@ function ImageCarouselLightbox({
         >
           <div className="relative min-h-0 flex-1 px-0 py-16 t:px-6">
             <CarouselViewport className="h-full">
-              <CarouselTrack className="h-full">
+              <CarouselTrack className="h-full gap-4 d:gap-0">
                 {block.items.map((item, itemIndex) => (
                   <PostImageCarouselFullscreenSlide
                     key={item.id}
