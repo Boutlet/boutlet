@@ -33,12 +33,15 @@ export function PostImageBlock({
   userPostsType = 'link',
 }: PostImageBlockProps) {
   const meta = resolvePostImage(filesById?.[block.fileId]);
+  const heightLimit =
+    maxHeight && Number.isFinite(maxHeight) && maxHeight > 0 ? maxHeight : undefined;
   const layout = resolvePostMediaLayout({
     ...meta,
     requestedWidth: block.props?.width,
     maxHeight,
     fitWithinMaxHeight,
     stretch: block.align === 'stretch',
+    fallbackAspectRatio: heightLimit && fitWithinMaxHeight ? '4/3' : undefined,
   });
   const sizes =
     block.props?.width || fitWithinMaxHeight
@@ -65,14 +68,21 @@ export function PostImageBlock({
           'relative min-w-0 overflow-hidden rounded-xl bg-muted',
           !meta.width && 'min-h-24',
         )}
-        style={{ ...layout.containerStyle, ...layout.frameStyle }}
+        // Mobile feed cards stretch this frame to full width; keep the height cap too.
+        style={{ ...layout.containerStyle, ...layout.frameStyle, maxHeight: heightLimit }}
       >
         <PostImageMedia
           image={block}
           filesById={filesById}
           targetWidth={layout.targetWidth}
           sizes={sizes}
-          fit={layout.cover ? 'cover' : 'natural'}
+          fit={
+            layout.cover
+              ? 'cover'
+              : heightLimit && fitWithinMaxHeight
+                ? 'contain'
+                : 'natural'
+          }
           onRefreshFile={onRefreshFile}
           onImageFullscreen={onImageFullscreen}
         />

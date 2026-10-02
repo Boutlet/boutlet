@@ -20,6 +20,7 @@ import { resolveEffectiveI18nLocale } from './utils/post-document-i18n';
 import { useResolveInlineI18n } from './utils/post-inline-i18n';
 
 const EMPTY_INLINE_NODES: InlineNode[] = [];
+const FEED_IMAGE_MAX_HEIGHT = 480;
 
 export function PostBlockRenderer({
   block,
@@ -161,7 +162,10 @@ export function PostBlockRenderer({
         <PostImageBlock
           block={block}
           filesById={filesById}
-          maxHeight={imageMaxHeight}
+          maxHeight={
+            imageMaxHeight ??
+            (presentation?.variant === 'feed' ? FEED_IMAGE_MAX_HEIGHT : undefined)
+          }
           fitWithinMaxHeight={true}
           onImageFullscreen={onImageFullscreen}
           onRefreshFile={onRefreshFile}
