@@ -7,6 +7,7 @@ import {
   consumePostDetailReload,
   forcePostDetailReload,
   postDetailKey,
+  postDetailOptions,
   toPostDetailPage,
 } from './post-detail';
 test('detail resources use the same one-page post cache as feed actions', () => {
@@ -44,5 +45,36 @@ test('detail revalidation bypasses the old locale cache once and stays isolated 
   assert.notDeepEqual(
     postDetailKey({ viewerId: null, language: 'en' }, 'post'),
     postDetailKey({ viewerId: null, language: 'ko' }, 'post'),
+  );
+});
+
+test('detail cache reload renews an expired visitor cookie before retrying the same GET', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const responses = [
+    Response.json({ error: { code: 'WEB_SESSION_REQUIRED' } }, { status: 401 }),
+    new Response(null, { status: 204 }),
+    Response.json({ post: { id: 'post/id' }, filesById: { file: { id: 'file' } } }),
+  ];
+  const fetch = t.mock.method(
+    globalThis,
+    'fetch',
+    async (..._args: Parameters<typeof globalThis.fetch>) => responses.shift()!,
+  );
+  const data = await client.fetchInfiniteQuery(
+    postDetailOptions(client, { viewerId: null, language: 'ko' }, 'post/id'),
+  );
+  assert.equal(data.pages[0].items[0].id, 'post/id');
+  assert.deepEqual(data.pages[0].resources.filesById, { file: { id: 'file' } });
+  assert.deepEqual(
+    fetch.mock.calls.map((call) => call.arguments[0]),
+    ['/api/posts/post%2Fid', '/web/session', '/api/posts/post%2Fid'],
+  );
+  assert.deepEqual(fetch.mock.calls[0].arguments[1], fetch.mock.calls[2].arguments[1]);
+  assert.equal(
+    new Headers(fetch.mock.calls[2].arguments[1]?.headers).get(
+      'X-Boutlet-Comment-Viewer',
+    ),
+    'anonymous',
   );
 });

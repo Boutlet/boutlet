@@ -1,7 +1,7 @@
 import type { HandledError } from '~/common/types/common.types';
 import type { UserSearchItem } from '~/common/types/data.types';
-import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
+import { webSessionGet } from '~/lib/web-session-fetch';
 
 interface UsersListArgs {
   keyword: string;
@@ -15,9 +15,9 @@ export async function usersList(args: UsersListArgs, signal?: AbortSignal) {
     keyword: args.keyword,
     ...(args.limit !== undefined && { limit: args.limit }),
   });
-  const response = await safeFetch<UserSearchResult, HandledError>(
+  const response = await webSessionGet<UserSearchResult, HandledError>(
     `/api/users?${query}`,
-    { method: 'GET', credentials: 'include', signal },
+    { signal },
   );
   return response;
 }

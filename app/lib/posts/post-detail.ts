@@ -1,9 +1,9 @@
 import { type QueryClient } from '@tanstack/react-query';
 
-import { safeFetch } from '~/lib/fetch';
 import { uiText } from '~/lib/i18n';
 import { createInfiniteListOptions } from '~/lib/lists/infinite-list';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
+import { webSessionGet } from '~/lib/web-session-fetch';
 
 import { ListScopeChangedError } from './home-posts.api';
 import { isRecord, toHomePostsPage } from './home-posts.dto';
@@ -43,7 +43,7 @@ export function postDetailOptions(
     queryKey: postDetailKey(scope, postId),
     fetchPage: async ({ signal }) => {
       const generation = getListSession(client).generation;
-      const response = await safeFetch(`/api/posts/${encodeURIComponent(postId)}`, {
+      const response = await webSessionGet(`/api/posts/${encodeURIComponent(postId)}`, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
         credentials: 'include',
         cache: 'no-store',

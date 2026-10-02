@@ -1,6 +1,7 @@
 import type { HandledError } from '~/common/types/common.types';
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
+import { webSessionGet } from '~/lib/web-session-fetch';
 
 import type {
   DeletePostResult,
@@ -70,9 +71,8 @@ export async function savePost({
 }
 
 export async function findPost(postId: string) {
-  const response = await safeFetch<FindPostResult, HandledError>(`/api/posts/${postId}`, {
-    method: 'GET',
-    credentials: 'include',
-  });
+  const response = await webSessionGet<FindPostResult, HandledError>(
+    `/api/posts/${postId}`,
+  );
   return response;
 }
