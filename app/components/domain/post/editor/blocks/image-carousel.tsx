@@ -233,6 +233,7 @@ export const ImageCarouselSpec = createReactBlockSpec(
             label={ui('editor.imageSlider')}
             draggable
             align="center"
+            edgeAligned={false}
             containScroll={false}
             navigationVisibility="hover"
             className="@container w-full min-w-0"

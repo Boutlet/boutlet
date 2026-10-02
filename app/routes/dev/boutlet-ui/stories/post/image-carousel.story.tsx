@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import type {
@@ -7,6 +8,7 @@ import type {
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
 import { PostItemContent } from '~/components/domain/post/post-item/components/post-item-content';
+import { postFeedItemMediaBleedClassName } from '~/components/domain/post/post-item/post-feed-item-class';
 import { PostImageCarouselBlock } from '~/components/domain/post/renderer/components/post-image-carousel-block';
 import type { PostI18nLocale } from '~/components/domain/post/renderer/types/post-renderer.types';
 import { Button } from '~/components/ui/primitives/button';
@@ -175,6 +177,7 @@ export function PostImageCarouselStory() {
   const [captions, setCaptions] = useState(true);
   const [showCounter, setShowCounter] = useState(false);
   const [showPagination, setShowPagination] = useState(false);
+  const [edgeAligned, setEdgeAligned] = useState(true);
   const [paginationPosition, setPaginationPosition] =
     useState<PaginationPosition>('bottom-center');
   const [reset, setReset] = useState(0);
@@ -209,7 +212,7 @@ export function PostImageCarouselStory() {
     <>
       <StorySection
         title="이미지 슬라이드"
-        description="비율이 다른 로컬 이미지를 최대 높이 안에서 각 사진의 비율과 폭을 유지해 나란히 표시하며, 옆 사진이 살짝 보입니다. 좌우 버튼은 사진 가운데에 겹쳐 hover·포커스 때 나타납니다. 사진을 누르면 한 장씩 전체보기로 열리고, 좌우 이동 버튼은 항상 보이며 페이지 점은 기본적으로 숨기며, 켜면 이미지 밖에 표시됩니다. 전체 화면에서는 뷰포트 하단 가운데에 고정됩니다. 기존 캡션 데이터가 있어도 캐러셀에서는 표시하지 않습니다."
+        description="비율이 다른 로컬 이미지를 최대 높이 안에서 각 사진의 비율과 폭을 유지해 나란히 표시하며, 옆 사진이 살짝 보입니다. 좌우 버튼은 사진 가운데에 겹쳐 hover·포커스 때 나타납니다. 사진을 누르면 한 장씩 전체보기로 열리고, 좌우 이동 버튼은 항상 보이며 페이지 점은 기본적으로 숨기며, 켜면 이미지 밖에 표시됩니다. 전체 화면에서는 뷰포트 하단 가운데에 고정됩니다. 양끝 맞춤이 기본 적용되어 첫 사진은 왼쪽, 마지막 사진은 오른쪽에 맞춰집니다. 중간 사진은 가운데에 배치하되 좁거나 짧은 트랙에서는 경계를 보정합니다. 전체 화면과 편집기는 기존 정렬을 유지합니다. 기존 캡션 데이터가 있어도 캐러셀에서는 표시하지 않습니다."
       >
         <StoryControls>
           <StorySelectControl
@@ -314,6 +317,14 @@ export function PostImageCarouselStory() {
           <Button
             appearance="soft"
             tone="neutral"
+            aria-pressed={edgeAligned}
+            onClick={() => setEdgeAligned((value) => !value)}
+          >
+            양끝 맞춤: {edgeAligned ? '사용' : '사용 안 함'}
+          </Button>
+          <Button
+            appearance="soft"
+            tone="neutral"
             aria-pressed={captions}
             onClick={() => setCaptions(!captions)}
           >
@@ -360,6 +371,7 @@ export function PostImageCarouselStory() {
                 userPostsType="none"
                 showCounter={showCounter}
                 showPagination={showPagination}
+                edgeAligned={edgeAligned}
                 paginationPosition={paginationPosition}
               />
             </div>
@@ -368,7 +380,7 @@ export function PostImageCarouselStory() {
       </StorySection>
       <StorySection
         title="포스트 문서에서 사용하기"
-        description="위 이미지 수·상태·비율·기존 캡션 데이터·언어·폭 옵션을 같은 문서에 적용합니다. 실제 포스트 캐러셀에서는 페이지 점과 캡션을 표시하지 않으며 일반 Image 블록의 캡션은 유지합니다. 피드의 펼치기, 원문·번역 전환과 상세 본문을 비교합니다. 업로드와 조회수 기록, 서버 갱신 요청은 실행하지 않습니다."
+        description="위 이미지 수·상태·비율·기존 캡션 데이터·언어·폭 옵션을 같은 문서에 적용합니다. 실제 포스트 캐러셀에서는 양끝 맞춤이 기본 적용됩니다. 페이지 점과 캡션은 표시하지 않으며 일반 Image 블록의 캡션은 유지합니다. 실제 피드의 모바일 미디어 여백을 적용하며, 갤러리는 본문 안쪽에서 작은 모서리 반경을 유지합니다. 피드의 펼치기, 원문·번역 전환과 상세 본문을 비교합니다. 업로드와 조회수 기록, 서버 갱신 요청은 실행하지 않습니다."
       >
         <StoryControls>
           <StorySelectControl<DocumentShape>
@@ -416,7 +428,12 @@ export function PostImageCarouselStory() {
               className="mx-auto max-w-full"
               style={{ width: Number(width) }}
             >
-              <div className="space-y-4 rounded-2xl border border-border bg-surface-raised p-5">
+              <div
+                className={cn(
+                  'space-y-4 rounded-2xl border border-border bg-surface-raised p-5',
+                  presentation === 'feed' && postFeedItemMediaBleedClassName,
+                )}
+              >
                 <span className="inline-flex rounded-md bg-neutral-soft px-2 py-1 text-[11px] font-semibold text-muted-foreground">
                   {documentExample.post.type}
                 </span>

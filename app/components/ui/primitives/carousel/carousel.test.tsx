@@ -18,6 +18,7 @@ import {
   CarouselViewport,
   useCarouselState,
 } from './carousel';
+import { edgeAlignedOffset } from './carousel-alignment';
 
 function StateProbe() {
   const { index, count, visibleIndexes } = useCarouselState();
@@ -213,4 +214,63 @@ it('exposes hydration-safe visible slide state and honors controlled selection w
   assert.doesNotMatch(html, /containScroll=|align="center"/);
   const bounded = render(3, 0, { index: 25 });
   assert.match(bounded, /data-state-index="2"/);
+});
+
+function edgeSnaps(viewSize: number, sizes: number[], gap = 12) {
+  const starts = sizes.map((_, i) =>
+    sizes.slice(0, i).reduce((sum, size) => sum + size + gap, 0),
+  );
+  const contentSize = (starts.at(-1) ?? 0) + (sizes.at(-1) ?? 0);
+  return sizes.map(
+    (slideSize, index) =>
+      -starts[index] +
+      edgeAlignedOffset({
+        viewSize,
+        slideSize,
+        slideStart: starts[index],
+        contentSize,
+        index,
+        count: sizes.length,
+      }),
+  );
+}
+
+it('aligns the first and last slides to the track edges and centers intermediate slides', () => {
+  assert.deepEqual(edgeSnaps(500, [300, 250, 400]), [0, -187, -474]);
+});
+
+it('bounds narrow intermediate slides without reversing snaps or removing slide indexes', () => {
+  assert.deepEqual(edgeSnaps(500, [50, 50, 500]), [0, 0, -124]);
+  assert.deepEqual(edgeSnaps(500, [500, 50, 50]), [0, -124, -124]);
+});
+
+it('retains each image index when every image fits, and centers a single image', () => {
+  assert.deepEqual(edgeSnaps(500, [100, 100, 100]), [0, 0, 0]);
+  assert.deepEqual(edgeSnaps(500, [100]), [200]);
+});
+
+it('keeps variable-width snaps ordered and inside the track after resizing or adding images', () => {
+  for (const viewSize of [320, 500, 720]) {
+    for (const sizes of [
+      [90, 350, 120, 500, 50],
+      [90, 350, 120, 500, 50, 200],
+    ]) {
+      const snaps = edgeSnaps(viewSize, sizes);
+      const end =
+        viewSize - sizes.reduce((sum, size) => sum + size, 0) - 12 * (sizes.length - 1);
+      assert.equal(snaps.length, sizes.length);
+      assert.equal(snaps[0], 0);
+      assert.equal(snaps.at(-1), end);
+      snaps.forEach((snap, i) => {
+        assert.ok(snap >= end && snap <= 0);
+        if (i > 0) assert.ok(snap <= snaps[i - 1]);
+      });
+    }
+  }
+});
+
+it('keeps edge alignment opt-in without forwarding the prop to HTML', () => {
+  assert.doesNotMatch(render(3), /data-edge-aligned/);
+  assert.match(render(3, 0, { edgeAligned: true }), /data-edge-aligned="true"/);
+  assert.doesNotMatch(render(3, 0, { edgeAligned: true }), / edgeAligned=/);
 });

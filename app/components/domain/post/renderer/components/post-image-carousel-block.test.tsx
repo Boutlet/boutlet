@@ -49,6 +49,7 @@ function render({
   translation,
   showCounter,
   showPagination,
+  edgeAligned,
   paginationPosition,
   maxHeight,
 }: {
@@ -58,6 +59,7 @@ function render({
   translation?: { [blockId: string]: { [slot: string]: { en: string } } };
   showCounter?: boolean;
   showPagination?: boolean;
+  edgeAligned?: boolean;
   paginationPosition?: PostImageCarouselBlockProps['paginationPosition'];
   maxHeight?: number;
 } = {}) {
@@ -70,6 +72,7 @@ function render({
         i18nLocale="en"
         showCounter={showCounter}
         showPagination={showPagination}
+        edgeAligned={edgeAligned}
         paginationPosition={paginationPosition}
         maxHeight={maxHeight}
       />
@@ -234,4 +237,9 @@ it('hides pagination by default and when disabled without disabling arrows', () 
     visible,
     /data-slot="carousel-indicators"[^>]*data-position="bottom-center"/,
   );
+});
+
+it('enables edge alignment for post rendering by default and allows a centered preview', () => {
+  assert.match(render(), /data-edge-aligned="true"/);
+  assert.doesNotMatch(render({ edgeAligned: false }), /data-edge-aligned/);
 });

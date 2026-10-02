@@ -17,6 +17,7 @@ import { cn } from 'tailwind-variants';
 import { useUiTranslation } from '~/lib/i18n';
 
 import { Button, type ButtonProps } from '../button';
+import { edgeAlignedOffset } from './carousel-alignment';
 
 export type CarouselState = {
   index: number;
@@ -68,6 +69,8 @@ export type CarouselProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   navigationVisibility?: 'hover' | 'always';
   /** Center/end alignment supports slides narrower than the viewport. */
   align?: 'start' | 'center' | 'end';
+  /** Align the first/last slides to the edges, with bounded center snaps in between. */
+  edgeAligned?: boolean;
   /** Use false to keep a separate snap for each slide, including the first/last. */
   containScroll?: 'trimSnaps' | 'keepSnaps' | false;
 };
@@ -80,6 +83,7 @@ export function Carousel({
   draggable = true,
   navigationVisibility = 'hover',
   align = 'start',
+  edgeAligned = false,
   containScroll = 'trimSnaps',
   label,
   className,
@@ -99,9 +103,35 @@ export function Carousel({
   const count = providedCount ?? measuredCount;
   const requestedIndex = controlledIndex ?? localIndex;
   const index = Math.max(0, Math.min(requestedIndex, Math.max(0, count - 1)));
-  const [viewportRef, api] = useEmblaCarousel({
-    align,
-    containScroll,
+  const viewportNode = useRef<HTMLElement | null>(null);
+  const alignToEdges = useCallback(
+    (viewSize: number, slideSize: number, slideIndex: number) => {
+      const track = viewportNode.current?.firstElementChild;
+      const slide = track?.children[slideIndex];
+      const lastSlide = track?.lastElementChild;
+      if (
+        !(track instanceof HTMLElement) ||
+        !(slide instanceof HTMLElement) ||
+        !(lastSlide instanceof HTMLElement)
+      )
+        return (viewSize - slideSize) / 2;
+
+      // Match Embla's offset-based measurements, which ignore the track transform.
+      return edgeAlignedOffset({
+        viewSize,
+        slideSize,
+        slideStart: slide.offsetLeft - track.offsetLeft,
+        contentSize: lastSlide.offsetLeft + lastSlide.offsetWidth - track.offsetLeft,
+        index: slideIndex,
+        count: track.children.length,
+      });
+    },
+    [],
+  );
+  const [emblaViewportRef, api] = useEmblaCarousel({
+    align: edgeAligned ? alignToEdges : align,
+    // Keep every image addressable, including when several snaps share an edge.
+    containScroll: edgeAligned ? false : containScroll,
     slidesToScroll: 1,
     loop: false,
     startIndex: defaultIndex,
@@ -116,6 +146,14 @@ export function Carousel({
       : false,
   });
 
+  const viewportRef: UseEmblaCarouselType[0] = useCallback(
+    (node: HTMLElement | null) => {
+      viewportNode.current = node;
+      emblaViewportRef(node);
+    },
+    [emblaViewportRef],
+  );
+
   const updateIndex = useCallback(
     (next: number) => {
       if (controlledIndex === undefined) setLocalIndex(next);
@@ -126,7 +164,24 @@ export function Carousel({
 
   useEffect(() => {
     if (!api) return;
-    const select = () => updateIndex(api.selectedScrollSnap());
+    let pointerDown = false;
+    const startPointer = () => {
+      pointerDown = true;
+    };
+    const endPointer = () => {
+      pointerDown = false;
+    };
+    const select = () => {
+      const next = api.selectedScrollSnap();
+      const snaps = api.scrollSnapList();
+      // A click/drag settling on a shared edge snap must not select its first image.
+      // Explicit arrows and dots still select each image, even at identical positions.
+      if (edgeAligned && pointerDown && next !== index && snaps[next] === snaps[index]) {
+        api.scrollTo(index, true);
+        return;
+      }
+      updateIndex(next);
+    };
     const measure = () => setMeasuredCount(api.scrollSnapList().length);
     const observeVisible = () => {
       const next = api.slidesInView();
@@ -139,19 +194,32 @@ export function Carousel({
     measure();
     observeVisible();
     api.on('select', select);
+    api.on('pointerDown', startPointer);
+    api.on('pointerUp', endPointer);
     api.on('reInit', measure);
     api.on('slidesInView', observeVisible);
     api.on('reInit', observeVisible);
     return () => {
       api.off('select', select);
+      api.off('pointerDown', startPointer);
+      api.off('pointerUp', endPointer);
       api.off('reInit', measure);
       api.off('slidesInView', observeVisible);
       api.off('reInit', observeVisible);
     };
-  }, [api, updateIndex]);
+  }, [api, updateIndex, edgeAligned, index]);
 
   useEffect(() => {
-    if (api && api.selectedScrollSnap() !== index) api.scrollTo(index, true);
+    if (!api) return;
+    const synchronize = () => {
+      if (api.selectedScrollSnap() !== index) api.scrollTo(index, true);
+    };
+    synchronize();
+    // Option changes rebuild Embla with its initial index; retain the selected image.
+    api.on('reInit', synchronize);
+    return () => {
+      api.off('reInit', synchronize);
+    };
   }, [api, index, count]);
 
   const goTo = useCallback(
@@ -182,6 +250,7 @@ export function Carousel({
         aria-label={props['aria-label'] ?? label ?? ui('shared.carousel')}
         data-slot="carousel"
         data-navigation-visibility={navigationVisibility}
+        data-edge-aligned={edgeAligned || undefined}
         className={cn(
           'group/carousel relative flex min-w-0 flex-col outline-none',
           className,

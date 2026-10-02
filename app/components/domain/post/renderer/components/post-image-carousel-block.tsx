@@ -43,6 +43,8 @@ export type PostImageCarouselBlockProps = {
   showCounter?: boolean;
   /** Show pagination outside the images; hidden by default for posts and fullscreen. */
   showPagination?: boolean;
+  /** Align the first/last image with the inline viewport edges; defaults to true. */
+  edgeAligned?: boolean;
   paginationPosition?: CarouselIndicatorsProps['position'];
   className?: string;
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
@@ -105,7 +107,7 @@ function InlineImageCarouselSlide({
   return (
     <CarouselItem
       index={itemIndex}
-      className="basis-auto self-center overflow-hidden rounded-xl bg-muted"
+      className="basis-auto self-center overflow-hidden rounded-lg bg-muted d:rounded-xl"
       style={{
         // A shared height preserves each image ratio and keeps the track free of letterboxing.
         width: `calc(var(--post-carousel-height) * ${ratio})`,
@@ -172,6 +174,7 @@ function ImageCarouselLightbox({
           onIndexChange={onIndexChange}
           label={ui('posts.imageCarousel')}
           navigationVisibility="always"
+          edgeAligned={false}
           className="h-full w-full min-w-0"
         >
           <div className="relative min-h-0 flex-1 px-0 py-16 t:px-6">
@@ -223,6 +226,7 @@ export function PostImageCarouselBlock({
   maxHeight = 560,
   showCounter = false,
   showPagination = false,
+  edgeAligned = true,
   paginationPosition = 'bottom-center',
   className,
   onImageFullscreen,
@@ -300,6 +304,7 @@ export function PostImageCarouselBlock({
         onIndexChange={changeIndex}
         label={ui('posts.imageCarousel')}
         align="center"
+        edgeAligned={edgeAligned}
         containScroll={false}
         className="@container/post-carousel min-w-0"
         style={

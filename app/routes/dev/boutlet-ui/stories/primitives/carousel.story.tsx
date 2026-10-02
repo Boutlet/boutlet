@@ -24,7 +24,7 @@ import { StorySelectControl } from '../../components/story-select-control';
 type NavigationVisibility = 'hover' | 'always';
 type Alignment = 'start' | 'center' | 'end';
 type Containment = 'trimSnaps' | 'keepSnaps' | 'false';
-type SlideSizing = 'full' | 'mixed';
+type SlideSizing = 'full' | 'mixed' | 'narrow';
 type PaginationPosition =
   | 'top-left'
   | 'top-center'
@@ -46,6 +46,7 @@ export function CarouselStory() {
   const [navigationVisibility, setNavigationVisibility] =
     useState<NavigationVisibility>('hover');
   const [alignment, setAlignment] = useState<Alignment>('start');
+  const [edgeAligned, setEdgeAligned] = useState(false);
   const [containment, setContainment] = useState<Containment>('trimSnaps');
   const [slideSizing, setSlideSizing] = useState<SlideSizing>('mixed');
   const [language, setLanguage] = useState<StoryLanguage>('ko');
@@ -57,7 +58,7 @@ export function CarouselStory() {
     <>
       <StorySection
         title="제어형 Carousel"
-        description="비율이 다른 카드의 옆 내용을 살짝 보이게 하거나, 한 장씩 전체 폭으로 표시합니다. 반투명 좌우 이동 버튼은 콘텐츠 가운데에 겹쳐지며 hover·키보드 포커스 때 나타납니다. 페이지 표시는 콘텐츠 밖에 배치하거나 숨길 수 있습니다. 첫 장의 이전 버튼과 마지막 장의 다음 버튼은 숨겨집니다."
+        description="비율이 다른 카드의 옆 내용을 살짝 보이게 하거나, 한 장씩 전체 폭으로 표시합니다. 반투명 좌우 이동 버튼은 콘텐츠 가운데에 겹쳐지며 hover·키보드 포커스 때 나타납니다. 페이지 표시는 콘텐츠 밖에 배치하거나 숨길 수 있습니다. 첫 장의 이전 버튼과 마지막 장의 다음 버튼은 숨겨집니다. 양끝 맞춤을 켜면 첫 장은 시작, 마지막 장은 끝에 맞추고 중간은 가운데에 배치하되 경계에서 여백이 생기지 않도록 보정합니다."
       >
         <StoryControls>
           <StorySelectControl
@@ -86,6 +87,7 @@ export function CarouselStory() {
             options={[
               { label: '혼합 폭 · 옆 카드 보이기', value: 'mixed' },
               { label: '한 장씩 전체 폭', value: 'full' },
+              { label: '좁은 카드 · 짧은 트랙 확인', value: 'narrow' },
             ]}
             value={slideSizing}
             onValueChange={setSlideSizing}
@@ -109,6 +111,14 @@ export function CarouselStory() {
             value={alignment}
             onValueChange={setAlignment}
           />
+          <Button
+            appearance="soft"
+            tone="neutral"
+            aria-pressed={edgeAligned}
+            onClick={() => setEdgeAligned((current) => !current)}
+          >
+            양끝 맞춤: {edgeAligned ? '사용' : '사용 안 함'}
+          </Button>
           <StorySelectControl<Containment>
             label="끝 여백 처리"
             options={[
@@ -195,6 +205,7 @@ export function CarouselStory() {
               draggable={draggable}
               navigationVisibility={navigationVisibility}
               align={alignment}
+              edgeAligned={edgeAligned}
               containScroll={containment === 'false' ? false : containment}
               label="워크숍 슬라이드"
               className="mx-auto w-full rounded-2xl focus-visible:ring-2 focus-visible:ring-brand"
@@ -202,18 +213,18 @@ export function CarouselStory() {
             >
               <div className="relative min-w-0">
                 <CarouselViewport className="rounded-xl border border-border">
-                  <CarouselTrack
-                    className={slideSizing === 'mixed' ? 'gap-3' : undefined}
-                  >
+                  <CarouselTrack className={slideSizing !== 'full' ? 'gap-3' : undefined}>
                     {Array.from({ length: count }, (_, slideIndex) => (
                       <CarouselItem
                         key={slideIndex}
                         index={slideIndex}
                         style={{
                           flexBasis:
-                            slideSizing === 'mixed'
-                              ? ['82%', '58%', '70%'][slideIndex % 3]
-                              : '100%',
+                            slideSizing === 'narrow'
+                              ? '22%'
+                              : slideSizing === 'mixed'
+                                ? ['82%', '58%', '70%'][slideIndex % 3]
+                                : '100%',
                         }}
                       >
                         <div
@@ -287,6 +298,10 @@ export function CarouselStory() {
                 [
                   'align / containScroll',
                   '가변 폭 슬라이드의 정렬과 끝 여백 처리를 선택합니다.',
+                ],
+                [
+                  'edgeAligned',
+                  '기본값 false입니다. true이면 양끝에 맞추고 중간은 가운데에 배치합니다. 좁거나 짧은 트랙은 경계를 보정하면서 각 슬라이드 index를 유지합니다.',
                 ],
                 [
                   'Indicators position',
