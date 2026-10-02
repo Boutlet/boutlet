@@ -18,6 +18,7 @@ import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 import {
   postFeedItemMediaBleedClassName,
   postFeedItemSurfaceClassName,
+  postItemCarouselGutterClassName,
 } from './post-feed-item-class';
 
 export default function PostItem({
@@ -58,6 +59,7 @@ export default function PostItem({
       onAuxClick={navigation.onAuxClick}
       className={cn(
         'min-w-0 space-y-4 p-5',
+        postItemCarouselGutterClassName,
         isFeed && postFeedItemSurfaceClassName,
         isFeed && postFeedItemMediaBleedClassName,
       )}

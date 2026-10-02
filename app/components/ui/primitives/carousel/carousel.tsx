@@ -30,7 +30,7 @@ export type CarouselState = {
 type CarouselContextValue = CarouselState & {
   viewportRef: UseEmblaCarouselType[0];
   setCount: (count: number) => void;
-  navigationVisibility: 'hover' | 'always';
+  navigationVisibility: 'hover' | 'always' | 'responsive';
 };
 
 const CarouselContext = createContext<CarouselContextValue | null>(null);
@@ -65,8 +65,8 @@ export type CarouselProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   count?: number;
   draggable?: boolean;
   label?: string;
-  /** Floating arrows appear on hover/focus; touch screens always retain controls. */
-  navigationVisibility?: 'hover' | 'always';
+  /** Responsive hides mobile arrows, shows them on tablet, and uses hover/focus on desktop. */
+  navigationVisibility?: 'hover' | 'always' | 'responsive';
   /** Center/end alignment supports slides narrower than the viewport. */
   align?: 'start' | 'center' | 'end';
   /** Align the first/last slides to the edges, with bounded center snaps in between. */
@@ -121,7 +121,11 @@ export function Carousel({
         viewSize,
         slideSize,
         slideStart: slide.offsetLeft - track.offsetLeft,
-        contentSize: lastSlide.offsetLeft + lastSlide.offsetWidth - track.offsetLeft,
+        contentSize:
+          lastSlide.offsetLeft +
+          lastSlide.offsetWidth -
+          track.offsetLeft +
+          (parseFloat(getComputedStyle(track).paddingRight) || 0),
         index: slideIndex,
         count: track.children.length,
       });
@@ -395,7 +399,7 @@ export function CarouselItem({
   );
 }
 
-function navigationClassName(visibility: 'hover' | 'always') {
+function navigationClassName(visibility: 'hover' | 'always' | 'responsive') {
   return cn(
     'absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-background/60 text-foreground shadow-sm hover:bg-background/75 active:-translate-y-1/2 active:bg-background/75 motion-reduce:transition-none',
     visibility === 'hover' && [
@@ -404,6 +408,12 @@ function navigationClassName(visibility: 'hover' | 'always') {
       'group-focus-within/carousel:pointer-events-auto group-focus-within/carousel:opacity-100',
       '[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100',
       '[@media(any-pointer:coarse)]:pointer-events-auto [@media(any-pointer:coarse)]:opacity-100',
+    ],
+    visibility === 'responsive' && [
+      'hidden t:inline-flex',
+      'd:pointer-events-none d:opacity-0',
+      'd:group-hover/carousel:pointer-events-auto d:group-hover/carousel:opacity-100',
+      'd:group-focus-within/carousel:pointer-events-auto d:group-focus-within/carousel:opacity-100',
     ],
   );
 }

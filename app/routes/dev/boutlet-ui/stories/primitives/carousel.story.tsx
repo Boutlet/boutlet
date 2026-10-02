@@ -21,7 +21,7 @@ import {
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
 
-type NavigationVisibility = 'hover' | 'always';
+type NavigationVisibility = 'hover' | 'always' | 'responsive';
 type Alignment = 'start' | 'center' | 'end';
 type Containment = 'trimSnaps' | 'keepSnaps' | 'false';
 type SlideSizing = 'full' | 'mixed' | 'narrow';
@@ -58,7 +58,7 @@ export function CarouselStory() {
     <>
       <StorySection
         title="제어형 Carousel"
-        description="비율이 다른 카드의 옆 내용을 살짝 보이게 하거나, 한 장씩 전체 폭으로 표시합니다. 반투명 좌우 이동 버튼은 콘텐츠 가운데에 겹쳐지며 hover·키보드 포커스 때 나타납니다. 페이지 표시는 콘텐츠 밖에 배치하거나 숨길 수 있습니다. 첫 장의 이전 버튼과 마지막 장의 다음 버튼은 숨겨집니다. 양끝 맞춤을 켜면 첫 장은 시작, 마지막 장은 끝에 맞추고 중간은 가운데에 배치하되 경계에서 여백이 생기지 않도록 보정합니다."
+        description="비율이 다른 카드의 옆 내용을 살짝 보이게 하거나, 한 장씩 전체 폭으로 표시합니다. 반투명 좌우 이동 버튼은 콘텐츠 가운데에 겹쳐집니다. 반응형 표시를 선택하면 모바일에서는 숨기고, 태블릿에서는 항상, 데스크톱에서는 hover·키보드 포커스 때 표시합니다. 페이지 표시는 콘텐츠 밖에 배치하거나 숨길 수 있습니다. 첫 장의 이전 버튼과 마지막 장의 다음 버튼은 숨겨집니다. 양끝 맞춤을 켜면 첫 장은 시작, 마지막 장은 끝에 맞추고 중간은 가운데에 배치하되 경계에서 여백이 생기지 않도록 보정합니다."
       >
         <StoryControls>
           <StorySelectControl
@@ -97,6 +97,10 @@ export function CarouselStory() {
             options={[
               { label: 'Hover · 포커스 시', value: 'hover' },
               { label: '항상 표시', value: 'always' },
+              {
+                label: '반응형 · 모바일 숨김 / 태블릿 표시 / 데스크톱 hover',
+                value: 'responsive',
+              },
             ]}
             value={navigationVisibility}
             onValueChange={setNavigationVisibility}
@@ -293,7 +297,7 @@ export function CarouselStory() {
                 ],
                 [
                   'navigationVisibility',
-                  '기본 hover: hover·포커스 시 표시합니다. always: 항상 표시합니다.',
+                  '기본 hover: hover·포커스 시 표시합니다. always: 항상 표시합니다. responsive: 모바일에서는 숨기고, 태블릿(800px 이상)에서는 항상, 데스크톱(1280px 이상)에서는 hover·포커스 시 표시합니다.',
                 ],
                 [
                   'align / containScroll',

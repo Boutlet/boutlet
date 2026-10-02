@@ -15,3 +15,7 @@ export const postFeedItemMediaBleedClassName = [
   't:[&_figure[data-post-media]:not([data-post-media=image-carousel])_.rounded-xl]:rounded-xl',
   't:[&_figure[data-post-media]:not([data-post-media=image-carousel])_figcaption]:px-0',
 ].join(' ');
+
+/** Match PostItem's mobile body padding at the ends of its full-width carousel track. */
+export const postItemCarouselGutterClassName =
+  '[--post-carousel-edge-gap:1.25rem] t:[--post-carousel-edge-gap:0px]';

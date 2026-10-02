@@ -57,7 +57,7 @@ export type PostImageCarouselBlockProps = {
 function ImageCarouselNavigation({ fullscreen = false }: { fullscreen?: boolean }) {
   const ui = useUiTranslation();
   const buttonClassName = fullscreen
-    ? 'size-11 rounded-full bg-black/30 text-white/90 shadow-sm hover:bg-black/50 hover:text-white focus-visible:ring-white [&_svg]:size-5'
+    ? 'max-t:hidden size-11 rounded-full bg-black/30 text-white/90 shadow-sm hover:bg-black/50 hover:text-white focus-visible:ring-white [&_svg]:size-5'
     : 'size-9 rounded-full bg-background/45 text-foreground shadow-sm backdrop-blur-sm hover:bg-background/65';
   return (
     <>
@@ -292,7 +292,7 @@ export function PostImageCarouselBlock({
       ref={figureRef}
       data-post-media="image-carousel"
       className={cn(
-        'my-3 flex w-full flex-col',
+        '-mx-[var(--post-carousel-edge-gap,0px)] my-3 flex w-[calc(100%+2*var(--post-carousel-edge-gap,0px))] flex-col',
         block.align === 'center' && 'items-center',
         block.align === 'right' && 'items-end',
         className,
@@ -305,18 +305,19 @@ export function PostImageCarouselBlock({
         label={ui('posts.imageCarousel')}
         align="center"
         edgeAligned={edgeAligned}
+        navigationVisibility="responsive"
         containScroll={false}
         className="@container/post-carousel min-w-0"
         style={
           {
             ...containerStyle,
-            '--post-carousel-height': `min(${heightLimit}px, calc(${block.items.length > 1 ? 88 : 100}cqi / ${widestRatio}))`,
+            '--post-carousel-height': `min(${heightLimit}px, calc((100cqi - 2 * var(--post-carousel-edge-gap, 0px)) * ${block.items.length > 1 ? 0.88 : 1} / ${widestRatio}))`,
           } as CSSProperties
         }
       >
         <div className="relative min-w-0">
           <CarouselViewport className="overflow-hidden">
-            <CarouselTrack className="items-center gap-3">
+            <CarouselTrack className="items-center gap-3 px-[var(--post-carousel-edge-gap,0px)]">
               {block.items.map((item, itemIndex) => (
                 <InlineImageCarouselSlide
                   key={item.id}

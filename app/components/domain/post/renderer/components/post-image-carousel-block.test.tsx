@@ -191,7 +191,7 @@ it('keeps individual slide aspect ratios and reserves a glimpse of neighbouring 
   const html = render({ maxHeight: 320 });
   assert.match(
     html,
-    /--post-carousel-height:min\(320px, calc\(88cqi \/ 1\.3333333333333333\)\)/,
+    /--post-carousel-height:min\(320px, calc\(\(100cqi - 2 \* var\(--post-carousel-edge-gap, 0px\)\) \* 0\.88 \/ 1\.3333333333333333\)\)/,
   );
   assert.match(html, /aspect-ratio:800\/600/);
   assert.match(html, /aspect-ratio:400\/1000/);

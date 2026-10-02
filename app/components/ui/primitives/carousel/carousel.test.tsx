@@ -216,11 +216,11 @@ it('exposes hydration-safe visible slide state and honors controlled selection w
   assert.match(bounded, /data-state-index="2"/);
 });
 
-function edgeSnaps(viewSize: number, sizes: number[], gap = 12) {
+function edgeSnaps(viewSize: number, sizes: number[], gap = 12, inset = 0) {
   const starts = sizes.map((_, i) =>
-    sizes.slice(0, i).reduce((sum, size) => sum + size + gap, 0),
+    sizes.slice(0, i).reduce((sum, size) => sum + size + gap, inset),
   );
-  const contentSize = (starts.at(-1) ?? 0) + (sizes.at(-1) ?? 0);
+  const contentSize = (starts.at(-1) ?? 0) + (sizes.at(-1) ?? 0) + inset;
   return sizes.map(
     (slideSize, index) =>
       -starts[index] +
@@ -273,4 +273,25 @@ it('keeps edge alignment opt-in without forwarding the prop to HTML', () => {
   assert.doesNotMatch(render(3), /data-edge-aligned/);
   assert.match(render(3, 0, { edgeAligned: true }), /data-edge-aligned="true"/);
   assert.doesNotMatch(render(3, 0, { edgeAligned: true }), / edgeAligned=/);
+});
+
+it('keeps the first and last image inside track padding while centering middle images', () => {
+  const sizes = [280, 200, 250];
+  const snaps = edgeSnaps(360, sizes, 12, 20);
+  assert.deepEqual(snaps, [0, -232, -434]);
+  assert.equal(20 + snaps[0], 20);
+  const lastEnd = 20 + 280 + 12 + 200 + 12 + 250;
+  assert.equal(lastEnd + snaps[2], 360 - 20);
+  assert.deepEqual(edgeSnaps(360, [280], 12, 20), [20]);
+  assert.deepEqual(edgeSnaps(360, [90, 90], 12, 20), [0, 0]);
+});
+
+it('provides gesture-only mobile, visible tablet, and hover desktop responsive controls', () => {
+  const html = render(3, 1, { navigationVisibility: 'responsive' });
+  assert.match(html, /data-navigation-visibility="responsive"/);
+  assert.match(html, /hidden t:inline-flex/);
+  assert.match(html, /d:pointer-events-none d:opacity-0/);
+  assert.match(html, /d:group-hover\/carousel:opacity-100/);
+  assert.match(html, /d:group-focus-within\/carousel:opacity-100/);
+  assert.doesNotMatch(html, /media\(any-pointer:coarse\)/);
 });
