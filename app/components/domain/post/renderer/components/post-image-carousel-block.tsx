@@ -285,7 +285,7 @@ export function PostImageCarouselBlock({
       ref={figureRef}
       data-post-media="image-carousel"
       className={cn(
-        '-mx-[var(--post-carousel-edge-gap,0px)] my-3 flex w-[calc(100%+2*var(--post-carousel-edge-gap,0px))] flex-col',
+        '-mx-(--post-carousel-edge-gap,0px) my-3 flex w-[calc(100%+2*var(--post-carousel-edge-gap,0px))] flex-col',
         block.align === 'center' && 'items-center',
         block.align === 'right' && 'items-end',
         className,
@@ -310,7 +310,7 @@ export function PostImageCarouselBlock({
       >
         <div className="relative min-w-0">
           <CarouselViewport className="overflow-hidden">
-            <CarouselTrack className="items-center gap-3 px-[var(--post-carousel-edge-gap,0px)]">
+            <CarouselTrack className="items-center gap-2 px-(--post-carousel-edge-gap,0px)">
               {block.items.map((item, itemIndex) => (
                 <InlineImageCarouselSlide
                   key={item.id}

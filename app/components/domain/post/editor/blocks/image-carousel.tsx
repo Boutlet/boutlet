@@ -245,7 +245,7 @@ export const ImageCarouselSpec = createReactBlockSpec(
           >
             <div className="relative">
               <CarouselViewport className="overflow-hidden rounded-xl">
-                <CarouselTrack className="items-center gap-3">
+                <CarouselTrack className="items-center gap-2">
                   {items.map((slide, slideIndex) => {
                     const state = media.uploads[`${block.id}:${slide.id}`];
                     const ratio = ratios[slideIndex] ?? 4 / 3;
@@ -266,7 +266,7 @@ export const ImageCarouselSpec = createReactBlockSpec(
                             : `calc(var(--editor-carousel-height) * ${ratio})`,
                         }}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
                           <div
                             className="relative shrink-0 overflow-hidden rounded-xl bg-muted"
                             style={{
