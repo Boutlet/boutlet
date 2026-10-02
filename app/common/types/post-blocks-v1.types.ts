@@ -15,6 +15,7 @@ export type BlockBase = {
     | 'code'
     | 'list'
     | 'image'
+    | 'imageCarousel'
     | 'video'
     | 'divider'
     | 'html'
@@ -158,6 +159,21 @@ export type ImageBlock = BlockBase & {
   align?: 'left' | 'center' | 'right' | 'stretch';
 };
 
+export const IMAGE_CAROUSEL_MAX_ITEMS = 20;
+
+export type ImageCarouselItem = {
+  id: string;
+  fileId: string;
+  alt?: string;
+  caption?: InlineNode[];
+};
+
+export type ImageCarouselBlock = BlockBase & {
+  type: 'imageCarousel';
+  items: ImageCarouselItem[];
+  align?: 'left' | 'center' | 'right' | 'stretch';
+};
+
 export type VideoBlock = BlockBase & {
   type: 'video';
   fileId: string;
@@ -224,6 +240,7 @@ export type NonPaywallPostBlock =
   | ListBlock
   | CodeBlock
   | ImageBlock
+  | ImageCarouselBlock
   | VideoBlock
   | DividerBlock
   | HtmlBlock

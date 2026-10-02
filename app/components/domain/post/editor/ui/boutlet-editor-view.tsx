@@ -37,6 +37,7 @@ import {
   Heading5Icon,
   Heading6Icon,
   ImageIcon,
+  ImagesIcon,
   ListIcon,
   ListOrderedIcon,
   MinusIcon,
@@ -49,6 +50,7 @@ import { useCallback } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
+import { uiText } from '~/lib/i18n';
 
 import { EditorFilePanel } from './editor-file-panel';
 import { EditorFormattingToolbar } from './editor-formatting-toolbar';
@@ -98,12 +100,29 @@ export function getBoutletSlashMenuItems<
   I extends InlineContentSchema,
   S extends StyleSchema,
 >(editor: BlockNoteEditor<B, I, S>): DefaultReactSuggestionItem[] {
-  return getDefaultSlashMenuItems(editor)
+  const defaults: DefaultReactSuggestionItem[] = getDefaultSlashMenuItems(editor)
     .filter((item) => item.key in slashIcons)
     .map((item) => {
       const Icon = slashIcons[item.key as keyof typeof slashIcons];
       return { ...item, icon: <Icon className="size-5" /> };
     });
+  if ('imageCarousel' in editor.schema.blockSpecs)
+    defaults.push({
+      title: uiText('editor.imageSlider'),
+      subtext: uiText('editor.addPhotos'),
+      aliases: ['carousel', 'slider', 'gallery'],
+      group: uiText('editor.image_981f8'),
+      icon: <ImagesIcon className="size-5" />,
+      onItemClick: () => {
+        const anchor = editor.getTextCursorPosition().block;
+        editor.insertBlocks(
+          [{ type: 'imageCarousel', props: { itemsJson: '[]' } } as never],
+          anchor,
+          'after',
+        );
+      },
+    });
+  return defaults;
 }
 
 /** BlockNote owns selection and floating positions; V2 owns the visible controls. */

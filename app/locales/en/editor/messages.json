@@ -226,5 +226,18 @@
   "weCouldnTLoadTheEditor_fdefe": "We couldn't load the editor.",
   "pleaseCheckYourChannelMembershipAndPostingPermissions_4577e": "Please check your channel membership and posting permissions.",
   "yourDraftIsSafePleaseTryAgainShortly_b6c82": "Your draft is safe. Please try again shortly.",
-  "backToHome_3614f": "Back to home"
+  "backToHome_3614f": "Back to home",
+  "imageSlider": "Image carousel",
+  "addPhotos": "Add photos",
+  "showAsSeparateImages": "Split into image blocks",
+  "showAsSlider": "Turn into an image carousel",
+  "movePhotoEarlier": "Move photo earlier",
+  "movePhotoLater": "Move photo later",
+  "removePhoto": "Remove photo",
+  "retryUpload": "Retry upload",
+  "uploadingPhotos": "Uploading your photos…",
+  "photoUploadFailed": "This photo couldn’t be uploaded. Try again or remove it.",
+  "finishPhotoUploads": "Finish uploading your photos before publishing.",
+  "imageSliderLimit": "You can add up to {{max}} photos to a carousel.",
+  "photoCaption": "Photo caption"
 }

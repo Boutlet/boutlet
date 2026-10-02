@@ -40,5 +40,11 @@
   "removeSelection": "선택 해제",
   "decreaseValue": "값 줄이기",
   "increaseValue": "값 늘리기",
-  "bookmarkCount": "북마크 {{count}}개"
+  "bookmarkCount": "북마크 {{count}}개",
+  "carousel": "슬라이드",
+  "carouselSlide": "슬라이드 항목",
+  "carouselPrevious": "이전 슬라이드",
+  "carouselNext": "다음 슬라이드",
+  "carouselPosition": "{{total}}개 중 {{current}}번째 슬라이드",
+  "carouselGoToSlide": "{{number}}번째 슬라이드로 이동"
 }

@@ -226,5 +226,18 @@
   "weCouldnTLoadTheEditor_fdefe": "작성 화면을 불러오지 못했어요.",
   "pleaseCheckYourChannelMembershipAndPostingPermissions_4577e": "채널 가입 상태와 작성 권한을 확인해주세요.",
   "yourDraftIsSafePleaseTryAgainShortly_b6c82": "초안은 그대로 보관되어 있어요. 잠시 후 다시 시도해주세요.",
-  "backToHome_3614f": "홈으로 돌아가기"
+  "backToHome_3614f": "홈으로 돌아가기",
+  "imageSlider": "이미지 슬라이드",
+  "addPhotos": "사진 추가",
+  "showAsSeparateImages": "이미지 블록으로 분리",
+  "showAsSlider": "이미지 슬라이드로 변경",
+  "movePhotoEarlier": "사진 앞으로 이동",
+  "movePhotoLater": "사진 뒤로 이동",
+  "removePhoto": "사진 삭제",
+  "retryUpload": "업로드 다시 시도",
+  "uploadingPhotos": "사진을 업로드하고 있어요.",
+  "photoUploadFailed": "사진을 업로드하지 못했어요. 다시 시도하거나 삭제해주세요.",
+  "finishPhotoUploads": "사진 업로드를 완료한 뒤 게시해주세요.",
+  "imageSliderLimit": "이미지 슬라이드에는 최대 {{max}}장까지 추가할 수 있어요.",
+  "photoCaption": "사진 설명"
 }

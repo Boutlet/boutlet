@@ -7,6 +7,7 @@ import { PostEmbedBlock } from './components/post-embed-block';
 import { PostHeadingBlock } from './components/post-heading-block';
 import { PostHtmlBlock } from './components/post-html-block';
 import { PostImageBlock } from './components/post-image-block';
+import { PostImageCarouselBlock } from './components/post-image-carousel-block';
 import { PostLinkPreviewBlock } from './components/post-link-preview-block';
 import { PostListBlock } from './components/post-list-block';
 import { PostParagraphBlock } from './components/post-paragraph-block';
@@ -167,6 +168,22 @@ export function PostBlockRenderer({
           className={className}
           captionLocalizedNodes={captionI18n.localizedNodes}
           captionPlainText={captionI18n.plainText}
+          userPostsType={userPostsType}
+        />
+      );
+
+    case 'imageCarousel':
+      return (
+        <PostImageCarouselBlock
+          block={block}
+          filesById={filesById}
+          maxHeight={imageMaxHeight}
+          fitWithinMaxHeight={true}
+          onImageFullscreen={onImageFullscreen}
+          onRefreshFile={onRefreshFile}
+          className={className}
+          i18nByBlockId={i18nByBlockId}
+          i18nLocale={effectiveI18nLocale}
           userPostsType={userPostsType}
         />
       );

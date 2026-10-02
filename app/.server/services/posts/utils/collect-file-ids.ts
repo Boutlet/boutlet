@@ -7,6 +7,11 @@ export function collectFileIdsFromStructure(structure?: PostDocumentV1 | null): 
 
   for (const block of structure.blocks) {
     switch (block.type) {
+      case 'imageCarousel':
+        for (const item of block.items) {
+          if (item.fileId) ids.add(item.fileId);
+        }
+        break;
       case 'image':
       case 'video':
         if (block.fileId) {

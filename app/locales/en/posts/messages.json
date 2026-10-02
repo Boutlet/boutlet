@@ -179,5 +179,10 @@
   "translatedContent": "Translated post",
   "originalContent": "Original",
   "showOriginal": "View original",
-  "showTranslation": "View translation"
+  "showTranslation": "View translation",
+  "imageCarousel": "Image carousel",
+  "previousImage": "Previous image",
+  "nextImage": "Next image",
+  "imagePosition": "Image {{current}} of {{total}}",
+  "goToImage": "Go to image {{number}}"
 }

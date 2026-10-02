@@ -179,5 +179,10 @@
   "translatedContent": "翻訳された投稿",
   "originalContent": "原文",
   "showOriginal": "原文を表示",
-  "showTranslation": "翻訳を表示"
+  "showTranslation": "翻訳を表示",
+  "imageCarousel": "画像スライド",
+  "previousImage": "前の画像",
+  "nextImage": "次の画像",
+  "imagePosition": "{{total}}枚中{{current}}枚目の画像",
+  "goToImage": "{{number}}枚目の画像に移動"
 }

@@ -1,6 +1,12 @@
 import { SideMenuExtension, SuggestionMenu } from '@boutlet/blocknote-core/extensions';
 import { useExtension, useExtensionState } from '@boutlet/blocknote-react';
-import { GripVerticalIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  GripVerticalIcon,
+  ImagesIcon,
+  LayoutListIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
 import {
@@ -12,14 +18,17 @@ import {
   MenuPositioner,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { toast } from '~/components/ui/primitives/toast';
 import { Toolbar, ToolbarButton } from '~/components/ui/primitives/toolbar';
 import { useUiTranslation } from '~/lib/i18n';
 
+import { usePostEditorMediaContext } from '../media/post-editor-media-context';
 import { EditorAction, useBoutletEditor } from './editor-controls';
 
 export function EditorSideMenu() {
   const ui = useUiTranslation();
   const editor = useBoutletEditor();
+  const media = usePostEditorMediaContext();
   const sideMenu = useExtension(SideMenuExtension);
   const suggestionMenu = useExtension(SuggestionMenu);
   const [menuHandle] = useState(createMenuHandle);
@@ -30,6 +39,18 @@ export function EditorSideMenu() {
   const block = useExtensionState(SideMenuExtension, {
     selector: (state) => state?.block,
   });
+  const changeImageLayout = (action: () => void) => {
+    try {
+      action();
+    } catch (cause) {
+      toast.add({
+        title: cause instanceof Error ? cause.message : ui('editor.finishPhotoUploads'),
+        tone: 'danger',
+        appearance: 'soft',
+        timeout: 5000,
+      });
+    }
+  };
   if (!block) return null;
   return (
     <Toolbar
@@ -122,6 +143,24 @@ export function EditorSideMenu() {
                 return false;
               }}
             >
+              {block.type === 'image' && (
+                <MenuItem
+                  onClick={() =>
+                    changeImageLayout(() => media.convertToCarousel(block.id))
+                  }
+                >
+                  <ImagesIcon />
+                  {ui('editor.showAsSlider')}
+                </MenuItem>
+              )}
+              {block.type === 'imageCarousel' && (
+                <MenuItem
+                  onClick={() => changeImageLayout(() => media.separateImages(block.id))}
+                >
+                  <LayoutListIcon />
+                  {ui('editor.showAsSeparateImages')}
+                </MenuItem>
+              )}
               <MenuItem
                 tone="danger"
                 onClick={() => {

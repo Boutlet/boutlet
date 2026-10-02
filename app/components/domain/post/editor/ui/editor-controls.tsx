@@ -1,8 +1,3 @@
-import type {
-  DefaultBlockSchema,
-  DefaultStyleSchema,
-  InlineContentSchema,
-} from '@boutlet/blocknote-core';
 import { useBlockNoteEditor } from '@boutlet/blocknote-react';
 import { ChevronDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -22,11 +17,13 @@ import {
   TooltipTrigger,
 } from '~/components/ui/primitives/tooltip';
 
+import type { PostEditorSchema } from '../schema/post-editor-schema';
+
 export function useBoutletEditor() {
   return useBlockNoteEditor<
-    DefaultBlockSchema,
-    InlineContentSchema,
-    DefaultStyleSchema
+    PostEditorSchema['blockSchema'],
+    PostEditorSchema['inlineContentSchema'],
+    PostEditorSchema['styleSchema']
   >();
 }
 

@@ -226,5 +226,18 @@
   "weCouldnTLoadTheEditor_fdefe": "エディターを読み込めませんでした.",
   "pleaseCheckYourChannelMembershipAndPostingPermissions_4577e": "チャンネルへの参加状況と投稿権限を確認してください.",
   "yourDraftIsSafePleaseTryAgainShortly_b6c82": "下書きは保持されています. しばらくしてからもう一度お試しください.",
-  "backToHome_3614f": "ホームに戻る"
+  "backToHome_3614f": "ホームに戻る",
+  "imageSlider": "画像スライド",
+  "addPhotos": "写真を追加",
+  "showAsSeparateImages": "画像ブロックに分割",
+  "showAsSlider": "画像スライドに変更",
+  "movePhotoEarlier": "写真を前へ移動",
+  "movePhotoLater": "写真を後ろへ移動",
+  "removePhoto": "写真を削除",
+  "retryUpload": "アップロードを再試行",
+  "uploadingPhotos": "写真をアップロードしています。",
+  "photoUploadFailed": "写真をアップロードできませんでした。再試行するか削除してください。",
+  "finishPhotoUploads": "写真のアップロードが完了してから公開してください。",
+  "imageSliderLimit": "画像スライドには最大{{max}}枚まで追加できます。",
+  "photoCaption": "写真の説明"
 }

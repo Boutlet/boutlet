@@ -105,6 +105,65 @@ describe('post document server rendering', () => {
     assert.equal((markup.match(/비디오 다음 본문/g) ?? []).length, 2);
   });
 
+  it('treats an image carousel as one atomic block without duplicating image requests for measurement', () => {
+    const markup = renderToStaticMarkup(
+      <PostDocumentRenderer
+        document={{
+          version: 1,
+          blocks: [
+            {
+              id: 'carousel',
+              type: 'imageCarousel',
+              items: [
+                { id: 'slide-1', fileId: 'photo-1' },
+                { id: 'slide-2', fileId: 'photo-2' },
+                { id: 'slide-3', fileId: 'photo-3' },
+              ],
+            },
+            {
+              id: 'paragraph',
+              type: 'paragraph',
+              content: text('Carousel following text'),
+            },
+          ],
+        }}
+        assets={{
+          filesById: {
+            'photo-1': {
+              id: 'photo-1',
+              mimeType: 'image/png',
+              renderCache: null,
+              publicUrl: '/first.png',
+              width: 800,
+              height: 600,
+            },
+            'photo-2': {
+              id: 'photo-2',
+              mimeType: 'image/png',
+              renderCache: null,
+              publicUrl: '/second.png',
+              width: 800,
+              height: 600,
+            },
+            'photo-3': {
+              id: 'photo-3',
+              mimeType: 'image/png',
+              renderCache: null,
+              publicUrl: '/third.png',
+              width: 800,
+              height: 600,
+            },
+          },
+        }}
+        clamp={{ lines: 4 }}
+      />,
+    );
+    assert.equal((markup.match(/data-post-media="image-carousel"/g) ?? []).length, 1);
+    assert.equal((markup.match(/<img\b/g) ?? []).length, 2);
+    assert.equal((markup.match(/Carousel following text/g) ?? []).length, 2);
+    assert.doesNotMatch(markup, /src="\/third.png"/);
+  });
+
   it('renders missing-media fallback text in Korean without root-loader data', () => {
     const markup = renderToStaticMarkup(
       <PostDocumentRenderer

@@ -11,6 +11,8 @@ import {
 import { uiText } from '~/lib/i18n';
 import { CODE_LANGUAGE_ALIASES } from '~/lib/shiki/code-highlight-config';
 
+import { EditorImageSpec } from '../blocks/image';
+import { ImageCarouselSpec } from '../blocks/image-carousel';
 import { LinkPreviewSpec } from '../blocks/link-preview';
 import { MentionSpec } from '../blocks/mention';
 import { PaywallSpec } from '../blocks/paywall';
@@ -29,7 +31,8 @@ export function createPostEditorSchema(language = 'ko') {
       checkListItem: defaultBlockSpecs.checkListItem,
       divider: defaultBlockSpecs.divider,
       table: defaultBlockSpecs.table,
-      image: defaultBlockSpecs.image,
+      image: EditorImageSpec,
+      imageCarousel: ImageCarouselSpec(),
       video: defaultBlockSpecs.video,
       codeBlock: createCodeBlockSpec({
         defaultLanguage: 'text',

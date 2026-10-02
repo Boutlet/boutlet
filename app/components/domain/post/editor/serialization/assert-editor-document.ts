@@ -1,5 +1,6 @@
 import { uiText } from '~/lib/i18n';
 
+import { parseCarouselItems } from '../media/image-carousel-editor-utils';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 
 // The current Server contract flattens root blocks and only keeps same-kind nested lists.
@@ -28,7 +29,15 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(
           uiText('editor.tableHeadersCanTBeSavedYetPleaseChangeThem_58ec0'),
         );
-      if ((block.type === 'image' || block.type === 'video') && !block.props.url)
+      if (block.type === 'imageCarousel') {
+        const items = parseCarouselItems(block.props.itemsJson);
+        if (!items.length || items.some((item) => !item.fileId))
+          throw new Error(uiText('editor.finishPhotoUploads'));
+      }
+      if (
+        ((block.type === 'image' && !block.props.fileId) || block.type === 'video') &&
+        !block.props.url
+      )
         throw new Error(
           uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
         );

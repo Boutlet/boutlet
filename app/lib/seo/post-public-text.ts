@@ -92,6 +92,12 @@ export function getPostPublicText(
         case 'video':
           if (block.caption?.length) field(block, 'caption', block.caption);
           break;
+        case 'imageCarousel':
+          for (const item of block.items) {
+            if (item.caption?.length)
+              field(block, `item:${item.id}:caption`, item.caption);
+          }
+          break;
         case 'list': {
           const items = (rows: ListItem[]) =>
             rows.forEach((item) => {

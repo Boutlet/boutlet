@@ -40,5 +40,11 @@
   "removeSelection": "選択を解除",
   "decreaseValue": "値を減らす",
   "increaseValue": "値を増やす",
-  "bookmarkCount": "ブックマーク：{{count}}"
+  "bookmarkCount": "ブックマーク：{{count}}",
+  "carousel": "カルーセル",
+  "carouselSlide": "スライド",
+  "carouselPrevious": "前のスライド",
+  "carouselNext": "次のスライド",
+  "carouselPosition": "{{total}}枚中{{current}}枚目のスライド",
+  "carouselGoToSlide": "{{number}}枚目のスライドに移動"
 }

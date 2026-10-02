@@ -179,5 +179,10 @@
   "translatedContent": "번역된 글",
   "originalContent": "원문",
   "showOriginal": "원본 보기",
-  "showTranslation": "번역 보기"
+  "showTranslation": "번역 보기",
+  "imageCarousel": "이미지 슬라이드",
+  "previousImage": "이전 이미지",
+  "nextImage": "다음 이미지",
+  "imagePosition": "{{total}}장 중 {{current}}번째 이미지",
+  "goToImage": "{{number}}번째 이미지로 이동"
 }

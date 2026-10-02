@@ -15,6 +15,8 @@ import type {
 import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
+import { resolvePostImage } from '../../renderer/utils/post-media';
+import { serializeCarouselItems } from '../media/image-carousel-editor-utils';
 import type {
   PartialPostEditorBlock,
   PostEditorSchema,
@@ -100,8 +102,13 @@ function valueAtPath(value: unknown, path: string[]): unknown {
   }
   return value;
 }
-export function resolveEditorFileUrl(file: DraftBundleFile | undefined): string {
-  if (!file) return '';
+export function resolveEditorFileUrl(
+  file:
+    | Pick<DraftBundleFile, 'renderCache' | 'publicUrl' | 'nsfwStatus' | 'blockedReason'>
+    | undefined,
+): string {
+  if (!file || resolvePostImage({ id: '', mimeType: null, ...file }).isNsfwBlocked)
+    return '';
   const paths = [
     ['original', 'url'],
     ['videoVariants', '720p', 'url'],
@@ -263,11 +270,28 @@ function convertBlock(
           },
         },
       ];
+    case 'imageCarousel':
+      return [
+        {
+          id,
+          type: 'imageCarousel',
+          props: {
+            ...propsFor(block),
+            itemsJson: serializeCarouselItems(block.items),
+            align: block.align ?? '',
+            textAlignment:
+              block.align === 'stretch'
+                ? propsFor(block).textAlignment
+                : (block.align ?? propsFor(block).textAlignment),
+            ...(block.props?.width ? { previewWidth: block.props.width } : {}),
+          },
+        },
+      ];
     case 'image':
     case 'video': {
       const file = initial.filesById?.[block.fileId];
       const url = resolveEditorFileUrl(file);
-      if (!url)
+      if (!url && !(block.type === 'image' && file))
         throw new EditorHydrationError(
           uiText('editor.weCouldnTLoadTheAttachmentsEditingHasStoppedTo_cb1e6'),
         );
@@ -285,6 +309,11 @@ function convertBlock(
               type: 'image',
               props: {
                 ...props,
+                fileId: block.fileId,
+                nsfwBlocked: resolvePostImage(file).isNsfwBlocked,
+                blurhash: resolvePostImage(file).blurhash ?? '',
+                align: block.align ?? '',
+                captionJson: block.caption ? JSON.stringify(block.caption) : '',
                 name: block.alt ?? '',
                 textAlignment:
                   block.align === 'stretch'

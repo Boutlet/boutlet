@@ -67,6 +67,11 @@ export function getPostTranslationSources(
         case 'video':
           if (block.caption?.length) add('caption', block.caption);
           break;
+        case 'imageCarousel':
+          for (const item of block.items) {
+            if (item.caption?.length) add(`item:${item.id}:caption`, item.caption);
+          }
+          break;
         case 'list': {
           const visit = (items: ListItem[]) =>
             items.forEach((item) => {

@@ -40,5 +40,11 @@
   "removeSelection": "Remove selection",
   "decreaseValue": "Decrease value",
   "increaseValue": "Increase value",
-  "bookmarkCount": "Bookmarks: {{count}}"
+  "bookmarkCount": "Bookmarks: {{count}}",
+  "carousel": "Carousel",
+  "carouselSlide": "Slide",
+  "carouselPrevious": "Previous slide",
+  "carouselNext": "Next slide",
+  "carouselPosition": "Slide {{current}} of {{total}}",
+  "carouselGoToSlide": "Go to slide {{number}}"
 }
