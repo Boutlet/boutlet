@@ -21,7 +21,18 @@ import {
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
 
-type Navigation = 'both' | 'dots' | 'counter' | 'none';
+type Pagination = 'dots' | 'none';
+type NavigationVisibility = 'hover' | 'always';
+type Alignment = 'start' | 'center' | 'end';
+type Containment = 'trimSnaps' | 'keepSnaps' | 'false';
+type SlideSizing = 'full' | 'mixed';
+type PaginationPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
 type StoryLanguage = 'ko' | 'en' | 'ja';
 
 const slideSurfaces = ['bg-brand-soft', 'bg-neutral-soft', 'bg-warning-soft'] as const;
@@ -29,7 +40,15 @@ const slideSurfaces = ['bg-brand-soft', 'bg-neutral-soft', 'bg-warning-soft'] as
 export function CarouselStory() {
   const [slideCount, setSlideCount] = useState('8');
   const [width, setWidth] = useState('480');
-  const [navigation, setNavigation] = useState<Navigation>('both');
+  const [pagination, setPagination] = useState<Pagination>('dots');
+  const [paginationPosition, setPaginationPosition] =
+    useState<PaginationPosition>('bottom-center');
+  const [showCounter, setShowCounter] = useState(false);
+  const [navigationVisibility, setNavigationVisibility] =
+    useState<NavigationVisibility>('hover');
+  const [alignment, setAlignment] = useState<Alignment>('start');
+  const [containment, setContainment] = useState<Containment>('trimSnaps');
+  const [slideSizing, setSlideSizing] = useState<SlideSizing>('mixed');
   const [language, setLanguage] = useState<StoryLanguage>('ko');
   const [draggable, setDraggable] = useState(true);
   const [index, setIndex] = useState(0);
@@ -39,7 +58,7 @@ export function CarouselStory() {
     <>
       <StorySection
         title="제어형 Carousel"
-        description="외부 상태로 선택한 슬라이드를 관리합니다. 드래그·스와이프, 이전·다음 버튼, 표시점을 조작하거나 Carousel에 포커스를 두고 방향키·Home·End를 눌러 보세요. 첫 장과 마지막 장에서는 이동 버튼이 비활성화됩니다."
+        description="비율이 다른 카드의 옆 내용을 살짝 보이게 하거나, 한 장씩 전체 폭으로 표시합니다. 좌우 이동 버튼은 콘텐츠 가운데에 겹쳐지며 hover·키보드 포커스 때 나타납니다. 첫 장의 이전 버튼과 마지막 장의 다음 버튼은 숨겨집니다."
       >
         <StoryControls>
           <StorySelectControl
@@ -63,17 +82,74 @@ export function CarouselStory() {
             value={width}
             onValueChange={setWidth}
           />
-          <StorySelectControl<Navigation>
-            label="위치 표시"
+          <StorySelectControl<SlideSizing>
+            label="슬라이드 폭"
             options={[
-              { label: '표시점 + 장수', value: 'both' },
-              { label: '표시점', value: 'dots' },
-              { label: '장수', value: 'counter' },
-              { label: '없음', value: 'none' },
+              { label: '혼합 폭 · 옆 카드 보이기', value: 'mixed' },
+              { label: '한 장씩 전체 폭', value: 'full' },
             ]}
-            value={navigation}
-            onValueChange={setNavigation}
+            value={slideSizing}
+            onValueChange={setSlideSizing}
           />
+          <StorySelectControl<NavigationVisibility>
+            label="좌우 버튼 표시"
+            options={[
+              { label: 'Hover · 포커스 시', value: 'hover' },
+              { label: '항상 표시', value: 'always' },
+            ]}
+            value={navigationVisibility}
+            onValueChange={setNavigationVisibility}
+          />
+          <StorySelectControl<Alignment>
+            label="슬라이드 정렬"
+            options={[
+              { label: '시작', value: 'start' },
+              { label: '가운데', value: 'center' },
+              { label: '끝', value: 'end' },
+            ]}
+            value={alignment}
+            onValueChange={setAlignment}
+          />
+          <StorySelectControl<Containment>
+            label="끝 여백 처리"
+            options={[
+              { label: '여백 제거 · trimSnaps', value: 'trimSnaps' },
+              { label: '이동 위치 유지 · keepSnaps', value: 'keepSnaps' },
+              { label: '여백 허용 · false', value: 'false' },
+            ]}
+            value={containment}
+            onValueChange={setContainment}
+          />
+          <StorySelectControl<Pagination>
+            label="페이지 표시"
+            options={[
+              { label: '표시점', value: 'dots' },
+              { label: '숨김', value: 'none' },
+            ]}
+            value={pagination}
+            onValueChange={setPagination}
+          />
+          <StorySelectControl<PaginationPosition>
+            label="페이지 표시 위치"
+            options={[
+              { label: '위 · 왼쪽', value: 'top-left' },
+              { label: '위 · 가운데', value: 'top-center' },
+              { label: '위 · 오른쪽', value: 'top-right' },
+              { label: '아래 · 왼쪽', value: 'bottom-left' },
+              { label: '아래 · 가운데', value: 'bottom-center' },
+              { label: '아래 · 오른쪽', value: 'bottom-right' },
+            ]}
+            value={paginationPosition}
+            onValueChange={setPaginationPosition}
+          />
+          <Button
+            appearance="soft"
+            tone="neutral"
+            aria-pressed={showCounter}
+            onClick={() => setShowCounter((current) => !current)}
+          >
+            장수: {showCounter ? '표시' : '숨김'}
+          </Button>
           <StorySelectControl<StoryLanguage>
             label="컨트롤 언어"
             options={[
@@ -119,16 +195,28 @@ export function CarouselStory() {
               onIndexChange={setIndex}
               count={count}
               draggable={draggable}
+              navigationVisibility={navigationVisibility}
+              align={alignment}
+              containScroll={containment === 'false' ? false : containment}
               label="워크숍 슬라이드"
               className="mx-auto w-full rounded-2xl focus-visible:ring-2 focus-visible:ring-brand"
               style={{ maxWidth: Number(width) }}
             >
               <CarouselViewport className="rounded-xl border border-border">
-                <CarouselTrack>
+                <CarouselTrack className={slideSizing === 'mixed' ? 'gap-3' : undefined}>
                   {Array.from({ length: count }, (_, slideIndex) => (
-                    <CarouselItem key={slideIndex} index={slideIndex}>
+                    <CarouselItem
+                      key={slideIndex}
+                      index={slideIndex}
+                      style={{
+                        flexBasis:
+                          slideSizing === 'mixed'
+                            ? ['82%', '58%', '70%'][slideIndex % 3]
+                            : '100%',
+                      }}
+                    >
                       <div
-                        className={`flex aspect-4/3 flex-col items-center justify-center gap-3 p-6 ${slideSurfaces[slideIndex % slideSurfaces.length]}`}
+                        className={`flex h-72 flex-col items-center justify-center gap-3 px-8 pt-6 pb-12 ${slideSurfaces[slideIndex % slideSurfaces.length]}`}
                       >
                         <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
                           Slide
@@ -144,18 +232,15 @@ export function CarouselStory() {
                   ))}
                 </CarouselTrack>
               </CarouselViewport>
-              <div className="mt-3 flex items-center justify-between gap-1">
-                <CarouselPrevious />
-                <div className="flex min-w-0 flex-col items-center gap-1">
-                  {(navigation === 'both' || navigation === 'dots') && (
-                    <CarouselIndicators />
-                  )}
-                  {(navigation === 'both' || navigation === 'counter') && (
-                    <CarouselCounter className="text-xs text-muted-foreground" />
-                  )}
-                </div>
-                <CarouselNext />
-              </div>
+              <CarouselPrevious />
+              <CarouselNext />
+              {pagination === 'dots' && (
+                <CarouselIndicators position={paginationPosition} />
+              )}
+              <CarouselCounter
+                show={showCounter}
+                className={`absolute top-3 z-10 rounded-full bg-background/85 px-2 py-1 text-xs text-muted-foreground ${paginationPosition === 'top-right' ? 'left-3' : 'right-3'}`}
+              />
             </Carousel>
           </UiLocaleProvider>
           <p className="mt-4 text-center text-xs text-muted-foreground">
@@ -195,6 +280,26 @@ export function CarouselStory() {
                   'Previous / Next / Indicators / Counter',
                   '필요한 이동 버튼과 위치 표시를 조합합니다.',
                 ],
+                [
+                  'navigationVisibility',
+                  '기본 hover: hover·포커스 시 표시합니다. always: 항상 표시합니다.',
+                ],
+                [
+                  'align / containScroll',
+                  '가변 폭 슬라이드의 정렬과 끝 여백 처리를 선택합니다.',
+                ],
+                [
+                  'Indicators position',
+                  '위·아래 × 왼쪽·가운데·오른쪽의 6개 위치입니다. 활성 페이지는 pill로 강조합니다.',
+                ],
+                [
+                  'Counter show',
+                  '기본값 false로 장수를 숨깁니다. true일 때만 표시합니다.',
+                ],
+                [
+                  'Item style.flexBasis',
+                  '전체 폭 또는 서로 다른 폭으로 다음 슬라이드를 살짝 보여줍니다.',
+                ],
                 ['label / aria-label', 'Carousel의 접근성 이름을 지정합니다.'],
                 [
                   'prefers-reduced-motion',
@@ -222,11 +327,12 @@ function UncontrolledCarouselExample() {
   return (
     <StorySection
       title="비제어형과 입력 요소"
-      description="defaultIndex=1로 두 번째 카드에서 시작합니다. 입력창 안에서 방향키·Home·End를 눌러도 슬라이드가 바뀌지 않습니다. 비활성 슬라이드의 입력창은 Tab 포커스에서 제외됩니다."
+      description="defaultIndex=1로 두 번째 카드에서 시작하고 좌우 버튼을 항상 표시합니다. 입력창 안에서 방향키·Home·End를 눌러도 슬라이드가 바뀌지 않습니다. 비활성 슬라이드의 입력창은 Tab 포커스에서 제외됩니다."
     >
       <PreviewCanvas>
         <Carousel
           defaultIndex={1}
+          navigationVisibility="always"
           count={3}
           onIndexChange={setSelected}
           label="슬라이드 안의 입력 요소"
@@ -236,7 +342,7 @@ function UncontrolledCarouselExample() {
             <CarouselTrack>
               {Array.from({ length: 3 }, (_, index) => (
                 <CarouselItem key={index} index={index}>
-                  <div className="grid gap-4 p-6">
+                  <div className="grid gap-4 px-10 pt-6 pb-14">
                     <h3 className="font-bold">카드 {index + 1}</h3>
                     <label
                       htmlFor={`${inputId}-${index}`}
@@ -260,14 +366,14 @@ function UncontrolledCarouselExample() {
               ))}
             </CarouselTrack>
           </CarouselViewport>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <CarouselPrevious />
-            <CarouselCounter
-              className="text-xs text-muted-foreground"
-              render={(index, count) => `${index + 1} / ${count}`}
-            />
-            <CarouselNext />
-          </div>
+          <CarouselPrevious />
+          <CarouselNext />
+          <CarouselIndicators />
+          <CarouselCounter
+            show
+            className="absolute top-3 right-3 rounded-full bg-background/85 px-2 py-1 text-xs text-muted-foreground"
+            render={(index, count) => `${index + 1} / ${count}`}
+          />
         </Carousel>
         <p className="mt-4 text-center text-xs text-muted-foreground">
           선택 이벤트: {selected + 1}번째 카드 ·{' '}

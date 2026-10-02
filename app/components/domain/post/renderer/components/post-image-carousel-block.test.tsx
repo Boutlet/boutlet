@@ -7,7 +7,10 @@ import type { ImageCarouselBlock } from '~/common/types/post-blocks-v1.types';
 import { UiLocaleProvider } from '~/lib/i18n';
 
 import type { RenderFilesById } from '../types/post-renderer.types';
-import { PostImageCarouselBlock } from './post-image-carousel-block';
+import {
+  PostImageCarouselBlock,
+  type PostImageCarouselBlockProps,
+} from './post-image-carousel-block';
 import { PostImageMedia } from './post-image-media';
 
 const block: ImageCarouselBlock = {
@@ -44,11 +47,17 @@ function render({
   assets = files,
   language = 'en',
   translation,
+  showCounter,
+  paginationPosition,
+  maxHeight,
 }: {
   documentBlock?: ImageCarouselBlock;
   assets?: RenderFilesById;
   language?: string;
   translation?: { [blockId: string]: { [slot: string]: { en: string } } };
+  showCounter?: boolean;
+  paginationPosition?: PostImageCarouselBlockProps['paginationPosition'];
+  maxHeight?: number;
 } = {}) {
   return renderToStaticMarkup(
     <UiLocaleProvider language={language}>
@@ -57,6 +66,9 @@ function render({
         filesById={assets}
         i18nByBlockId={translation}
         i18nLocale="en"
+        showCounter={showCounter}
+        paginationPosition={paginationPosition}
+        maxHeight={maxHeight}
       />
     </UiLocaleProvider>,
   );
@@ -70,8 +82,10 @@ it('renders the selected and adjacent images once with inactive slides hidden fr
   assert.match(html, /src="\/photo-b.png"/);
   assert.doesNotMatch(html, /src="\/photo-[cd].png"/);
   assert.equal((html.match(/inert=""/g) ?? []).length, 3);
-  assert.match(html, /Image 1 of 4/);
-  assert.match(html, /Previous image/);
+  assert.doesNotMatch(
+    html,
+    /data-slot="carousel-counter"|data-carousel-control="previous"/,
+  );
   assert.match(html, /Next image/);
   assert.match(html, /aspect-ratio:800\/600/);
   assert.match(html, /object-contain/);
@@ -111,7 +125,7 @@ it('keeps a blocked slide in the count but never emits its stale sources or enla
   });
   assert.match(html, /data-post-image-blocked="nsfw"/);
   assert.match(html, /classified as adult content/);
-  assert.match(html, /Image 1 of 4/);
+  assert.equal((html.match(/data-slot="carousel-item"/g) ?? []).length, 4);
   assert.match(html, /Original caption/);
   assert.doesNotMatch(html, /stale-|Enlarge image: First photo/);
 });
@@ -120,17 +134,14 @@ it('retains an image-carousel document with a single slide while hiding navigati
   const html = render({ documentBlock: { ...block, items: [block.items[0]] } });
   assert.match(html, /data-post-media="image-carousel"/);
   assert.equal((html.match(/<img\b/g) ?? []).length, 1);
-  assert.doesNotMatch(
-    html,
-    /carousel-previous|carousel-next|carousel-counter|carousel-indicators/,
-  );
+  assert.doesNotMatch(html, /data-carousel-control|carousel-counter|carousel-indicators/);
 });
 
 it('uses a stable fallback frame for missing metadata and localizes controls', () => {
   const html = render({ assets: {}, language: 'ko' });
   assert.match(html, /aspect-ratio:4\/3/);
-  assert.match(html, /이전 이미지/);
-  assert.match(html, /4장 중 1번째 이미지/);
+  assert.match(html, /다음 이미지/);
+  assert.doesNotMatch(html, /data-slot="carousel-counter"/);
   assert.match(html, /이미지를 불러올 수 없습니다/);
 });
 
@@ -159,4 +170,44 @@ it('supports editor previews without an enlarge action and avoids fetching dista
     />,
   );
   assert.doesNotMatch(distant, /<img\b|photo-a.png|<button\b/);
+});
+
+it('offers an explicit image-position label while hiding it by default', () => {
+  assert.doesNotMatch(render(), /data-slot="carousel-counter"/);
+  const html = render({ showCounter: true, language: 'ko' });
+  assert.match(html, /data-slot="carousel-counter"/);
+  assert.match(html, /4장 중 1번째 이미지/);
+});
+
+it('keeps individual slide aspect ratios and reserves a glimpse of neighbouring images', () => {
+  const html = render({ maxHeight: 320 });
+  assert.match(
+    html,
+    /--post-carousel-height:min\(320px, calc\(88cqi \/ 1\.3333333333333333\)\)/,
+  );
+  assert.match(html, /aspect-ratio:800\/600/);
+  assert.match(html, /aspect-ratio:400\/1000/);
+  assert.match(
+    html,
+    /width:calc\(var\(--post-carousel-height\) \* 1\.3333333333333333\)/,
+  );
+  assert.match(html, /width:calc\(var\(--post-carousel-height\) \* 0\.4\)/);
+  assert.match(html, /items-center gap-3/);
+  assert.doesNotMatch(html, /object-cover/);
+});
+
+it('supports all pagination placements and separates top pagination from the counter', () => {
+  for (const position of [
+    'top-left',
+    'top-center',
+    'top-right',
+    'bottom-left',
+    'bottom-center',
+    'bottom-right',
+  ] as const) {
+    const html = render({ paginationPosition: position, showCounter: true });
+    assert.match(html, new RegExp(`data-position="${position}"`));
+    const counter = html.match(/<span[^>]*data-slot="carousel-counter"[^>]*>/)?.[0] ?? '';
+    assert.match(counter, position.startsWith('top-') ? /bottom-2/ : /top-2/);
+  }
 });

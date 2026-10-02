@@ -7,7 +7,7 @@ import type {
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
 import { PostItemContent } from '~/components/domain/post/post-item/components/post-item-content';
-import { PostBlockRenderer } from '~/components/domain/post/renderer/post-block-renderer';
+import { PostImageCarouselBlock } from '~/components/domain/post/renderer/components/post-image-carousel-block';
 import type { PostI18nLocale } from '~/components/domain/post/renderer/types/post-renderer.types';
 import { Button } from '~/components/ui/primitives/button';
 import { UiLocaleProvider } from '~/lib/i18n';
@@ -29,6 +29,13 @@ import {
 type Alignment = NonNullable<ImageCarouselBlock['align']>;
 type DocumentShape = 'single-carousel' | 'carousel-image' | 'two-carousels';
 type PostPresentation = 'feed' | 'article';
+type PaginationPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
 const shapeDescriptions: Record<DocumentShape, string> = {
   'single-carousel': 'Carousel 한 개는 사진 장수와 관계없이 이미지 블록 하나로 셉니다.',
   'carousel-image':
@@ -166,6 +173,9 @@ export function PostImageCarouselStory() {
   const [maxHeight, setMaxHeight] = useState('360');
   const [alignment, setAlignment] = useState<Alignment>('center');
   const [captions, setCaptions] = useState(true);
+  const [showCounter, setShowCounter] = useState(false);
+  const [paginationPosition, setPaginationPosition] =
+    useState<PaginationPosition>('bottom-center');
   const [reset, setReset] = useState(0);
   const [remount, setRemount] = useState(0);
   const [shape, setShape] = useState<DocumentShape>('single-carousel');
@@ -198,7 +208,7 @@ export function PostImageCarouselStory() {
     <>
       <StorySection
         title="이미지 슬라이드와 캡션"
-        description="번호가 다른 로컬 SVG 이미지로 순서와 비율을 확인합니다. 스와이프, 방향키, 이전·다음 버튼을 사용하고 사진을 눌러 선택한 이미지부터 전체보기로 열 수 있습니다."
+        description="비율이 다른 로컬 이미지를 최대 높이 안에서 각 사진의 비율과 폭을 유지해 나란히 표시하며, 옆 사진이 살짝 보입니다. 좌우 버튼은 사진 가운데에 겹쳐 hover·포커스 때 나타납니다. 사진을 누르면 한 장씩 전체보기로 열리고, 좌우 이동 버튼은 항상 보이며 페이지 표시는 아래 가운데에 고정됩니다."
       >
         <StoryControls>
           <StorySelectControl
@@ -271,6 +281,27 @@ export function PostImageCarouselStory() {
             value={alignment}
             onValueChange={setAlignment}
           />
+          <StorySelectControl<PaginationPosition>
+            label="페이지 표시 위치"
+            options={[
+              { label: '위 · 왼쪽', value: 'top-left' },
+              { label: '위 · 가운데', value: 'top-center' },
+              { label: '위 · 오른쪽', value: 'top-right' },
+              { label: '아래 · 왼쪽', value: 'bottom-left' },
+              { label: '아래 · 가운데', value: 'bottom-center' },
+              { label: '아래 · 오른쪽', value: 'bottom-right' },
+            ]}
+            value={paginationPosition}
+            onValueChange={setPaginationPosition}
+          />
+          <Button
+            appearance="soft"
+            tone="neutral"
+            aria-pressed={showCounter}
+            onClick={() => setShowCounter((value) => !value)}
+          >
+            장수: {showCounter ? '표시' : '숨김'}
+          </Button>
           <Button
             appearance="soft"
             tone="neutral"
@@ -297,7 +328,7 @@ export function PostImageCarouselStory() {
         <p className="mb-3 text-xs leading-5 text-muted-foreground">
           {resourceState === 'mixed'
             ? '두 번째 사진은 성인 콘텐츠 안내, 세 번째 사진은 파일 없음 상태입니다. 차단된 이미지도 순서와 전체 장수에 포함됩니다.'
-            : '첫 이미지 비율을 기준으로 프레임 높이를 유지합니다. 이미지 한 장일 때는 이동 버튼과 페이지 표시가 숨겨집니다.'}
+            : '혼합 비율에서 세로 사진의 폭과 옆 사진의 peek를 확인하세요. 활성 페이지는 pill로 강조되며 장수는 기본적으로 숨깁니다. 이미지 한 장일 때는 이동 버튼과 페이지 표시가 숨겨집니다.'}
         </p>
         <UiLocaleProvider language={language}>
           <PreviewCanvas className="p-3 t:p-6">
@@ -306,21 +337,20 @@ export function PostImageCarouselStory() {
               className="mx-auto max-w-full"
               style={{ width: Number(width) }}
             >
-              <PostBlockRenderer
+              <PostImageCarouselBlock
                 key={remount}
                 block={{
                   ...fixture.block,
                   align: alignment,
                   props: { width: Number(width) },
                 }}
-                assets={{ filesById: fixture.filesById }}
-                translation={{
-                  byBlockId: fixture.i18nByBlockId,
-                  postLang: 'ko',
-                  locale: language,
-                }}
-                media={{ maxHeight: Number(maxHeight) }}
-                presentation={{ mentionMode: 'none' }}
+                filesById={fixture.filesById}
+                i18nByBlockId={fixture.i18nByBlockId}
+                i18nLocale={language}
+                maxHeight={Number(maxHeight)}
+                userPostsType="none"
+                showCounter={showCounter}
+                paginationPosition={paginationPosition}
               />
             </div>
           </PreviewCanvas>

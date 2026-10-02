@@ -18,12 +18,18 @@ import { useUiTranslation } from '~/lib/i18n';
 
 import { Button, type ButtonProps } from '../button';
 
-type CarouselContextValue = {
-  viewportRef: UseEmblaCarouselType[0];
+export type CarouselState = {
   index: number;
   count: number;
-  setCount: (count: number) => void;
+  /** Empty during SSR; updated whenever Embla's visible slides change. */
+  visibleIndexes: readonly number[];
   goTo: (index: number) => void;
+};
+
+type CarouselContextValue = CarouselState & {
+  viewportRef: UseEmblaCarouselType[0];
+  setCount: (count: number) => void;
+  navigationVisibility: 'hover' | 'always';
 };
 
 const CarouselContext = createContext<CarouselContextValue | null>(null);
@@ -32,6 +38,12 @@ function useCarousel() {
   const context = useContext(CarouselContext);
   if (!context) throw new Error('Carousel components must be used inside Carousel.');
   return context;
+}
+
+/** Read selection and actual visible slides from any child of Carousel. */
+export function useCarouselState(): CarouselState {
+  const { index, count, visibleIndexes, goTo } = useCarousel();
+  return { index, count, visibleIndexes, goTo };
 }
 
 function subscribeReducedMotion(callback: () => void) {
@@ -52,6 +64,12 @@ export type CarouselProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   count?: number;
   draggable?: boolean;
   label?: string;
+  /** Floating arrows appear on hover/focus; touch screens always retain controls. */
+  navigationVisibility?: 'hover' | 'always';
+  /** Center/end alignment supports slides narrower than the viewport. */
+  align?: 'start' | 'center' | 'end';
+  /** Use false to keep a separate snap for each slide, including the first/last. */
+  containScroll?: 'trimSnaps' | 'keepSnaps' | false;
 };
 
 export function Carousel({
@@ -60,6 +78,9 @@ export function Carousel({
   onIndexChange,
   count: providedCount,
   draggable = true,
+  navigationVisibility = 'hover',
+  align = 'start',
+  containScroll = 'trimSnaps',
   label,
   className,
   children,
@@ -74,11 +95,14 @@ export function Carousel({
   );
   const [localIndex, setLocalIndex] = useState(defaultIndex);
   const [measuredCount, setMeasuredCount] = useState(0);
+  const [visibleIndexes, setVisibleIndexes] = useState<number[]>([]);
   const count = providedCount ?? measuredCount;
   const requestedIndex = controlledIndex ?? localIndex;
   const index = Math.max(0, Math.min(requestedIndex, Math.max(0, count - 1)));
   const [viewportRef, api] = useEmblaCarousel({
-    align: 'start',
+    align,
+    containScroll,
+    slidesToScroll: 1,
     loop: false,
     startIndex: defaultIndex,
     watchDrag: draggable
@@ -104,12 +128,25 @@ export function Carousel({
     if (!api) return;
     const select = () => updateIndex(api.selectedScrollSnap());
     const measure = () => setMeasuredCount(api.scrollSnapList().length);
+    const observeVisible = () => {
+      const next = api.slidesInView();
+      setVisibleIndexes((previous) =>
+        previous.length === next.length && previous.every((value, i) => value === next[i])
+          ? previous
+          : next,
+      );
+    };
     measure();
+    observeVisible();
     api.on('select', select);
     api.on('reInit', measure);
+    api.on('slidesInView', observeVisible);
+    api.on('reInit', observeVisible);
     return () => {
       api.off('select', select);
       api.off('reInit', measure);
+      api.off('slidesInView', observeVisible);
+      api.off('reInit', observeVisible);
     };
   }, [api, updateIndex]);
 
@@ -128,7 +165,15 @@ export function Carousel({
 
   return (
     <CarouselContext
-      value={{ viewportRef, index, count, setCount: setMeasuredCount, goTo }}
+      value={{
+        viewportRef,
+        index,
+        count,
+        visibleIndexes,
+        setCount: setMeasuredCount,
+        goTo,
+        navigationVisibility,
+      }}
     >
       <div
         {...props}
@@ -136,7 +181,8 @@ export function Carousel({
         aria-roledescription={ui('shared.carousel')}
         aria-label={props['aria-label'] ?? label ?? ui('shared.carousel')}
         data-slot="carousel"
-        className={cn('relative min-w-0 outline-none', className)}
+        data-navigation-visibility={navigationVisibility}
+        className={cn('group/carousel relative min-w-0 outline-none', className)}
         tabIndex={props.tabIndex ?? 0}
         onKeyDown={(event) => {
           onKeyDown?.(event);
@@ -171,6 +217,17 @@ export function Carousel({
         }}
       >
         {children}
+        {count > 1 && (
+          <span
+            data-slot="carousel-status"
+            className="sr-only"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {ui('shared.carouselPosition', { current: index + 1, total: count })}
+          </span>
+        )}
       </div>
     </CarouselContext>
   );
@@ -266,24 +323,50 @@ export function CarouselItem({
   );
 }
 
-export function CarouselPrevious({ onClick, children, ...props }: ButtonProps) {
+function navigationClassName(visibility: 'hover' | 'always') {
+  return cn(
+    'absolute top-1/2 z-10 -translate-y-1/2 rounded-full shadow-sm active:-translate-y-1/2 motion-reduce:transition-none',
+    visibility === 'hover' && [
+      'pointer-events-none opacity-0',
+      'group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100',
+      'group-focus-within/carousel:pointer-events-auto group-focus-within/carousel:opacity-100',
+      '[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100',
+      '[@media(any-pointer:coarse)]:pointer-events-auto [@media(any-pointer:coarse)]:opacity-100',
+    ],
+  );
+}
+
+/** Floating previous arrow. The first slide has no previous button. */
+export function CarouselPrevious({
+  onClick,
+  children,
+  className,
+  ...props
+}: ButtonProps) {
   const ui = useUiTranslation();
-  const { index, goTo } = useCarousel();
+  const { index, count, goTo, navigationVisibility } = useCarousel();
+  if (count <= 1 || index <= 0) return null;
   return (
     <Button
-      appearance="ghost"
+      appearance="soft"
       tone="neutral"
       iconOnly
       size="sm"
       {...props}
       type="button"
       aria-label={props['aria-label'] ?? ui('shared.carouselPrevious')}
-      data-slot="carousel-previous"
-      disabled={props.disabled || index === 0}
+      data-carousel-control="previous"
+      className={cn(navigationClassName(navigationVisibility), 'left-2', className)}
       onClick={(event) => {
         event.stopPropagation();
         onClick?.(event);
-        if (!event.defaultPrevented) goTo(index - 1);
+        if (event.defaultPrevented) return;
+        // This arrow disappears on the first slide. Preserve keyboard focus.
+        if (index === 1)
+          event.currentTarget
+            .closest<HTMLElement>('[data-slot="carousel"]')
+            ?.focus({ preventScroll: true });
+        goTo(index - 1);
       }}
     >
       {children ?? <ChevronLeft aria-hidden="true" />}
@@ -291,24 +374,32 @@ export function CarouselPrevious({ onClick, children, ...props }: ButtonProps) {
   );
 }
 
-export function CarouselNext({ onClick, children, ...props }: ButtonProps) {
+/** Floating next arrow. The last slide has no next button. */
+export function CarouselNext({ onClick, children, className, ...props }: ButtonProps) {
   const ui = useUiTranslation();
-  const { index, count, goTo } = useCarousel();
+  const { index, count, goTo, navigationVisibility } = useCarousel();
+  if (count <= 1 || index >= count - 1) return null;
   return (
     <Button
-      appearance="ghost"
+      appearance="soft"
       tone="neutral"
       iconOnly
       size="sm"
       {...props}
       type="button"
       aria-label={props['aria-label'] ?? ui('shared.carouselNext')}
-      data-slot="carousel-next"
-      disabled={props.disabled || index >= count - 1}
+      data-carousel-control="next"
+      className={cn(navigationClassName(navigationVisibility), 'right-2', className)}
       onClick={(event) => {
         event.stopPropagation();
         onClick?.(event);
-        if (!event.defaultPrevented) goTo(index + 1);
+        if (event.defaultPrevented) return;
+        // This arrow disappears on the last slide. Preserve keyboard focus.
+        if (index === count - 2)
+          event.currentTarget
+            .closest<HTMLElement>('[data-slot="carousel"]')
+            ?.focus({ preventScroll: true });
+        goTo(index + 1);
       }}
     >
       {children ?? <ChevronRight aria-hidden="true" />}
@@ -316,12 +407,32 @@ export function CarouselNext({ onClick, children, ...props }: ButtonProps) {
   );
 }
 
+export type CarouselIndicatorPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right';
+
+const indicatorPositions: Record<CarouselIndicatorPosition, string> = {
+  'top-left': 'top-3 left-3',
+  'top-center': 'top-3 left-1/2 -translate-x-1/2',
+  'top-right': 'top-3 right-3',
+  'bottom-left': 'bottom-3 left-3',
+  'bottom-center': 'bottom-3 left-1/2 -translate-x-1/2',
+  'bottom-right': 'bottom-3 right-3',
+};
+
 export type CarouselIndicatorsProps = HTMLAttributes<HTMLDivElement> & {
   getLabel?: (index: number) => string;
+  /** Absolute within the Carousel root; className can override placement and styles. */
+  position?: CarouselIndicatorPosition;
 };
 
 export function CarouselIndicators({
   getLabel,
+  position = 'bottom-center',
   className,
   ...props
 }: CarouselIndicatorsProps) {
@@ -334,10 +445,16 @@ export function CarouselIndicators({
     <div
       {...props}
       data-slot="carousel-indicators"
-      className={cn('flex items-center justify-center gap-0.5', className)}
+      data-position={position}
+      className={cn(
+        'absolute z-10 flex w-max max-w-[calc(100%-1rem)] min-w-0 items-center justify-center rounded-full bg-black/35 px-1 py-0.5 text-white backdrop-blur-sm',
+        indicatorPositions[position],
+        className,
+      )}
     >
       {Array.from({ length: visibleCount }, (_, offset) => {
         const itemIndex = start + offset;
+        const active = index === itemIndex;
         return (
           <button
             key={itemIndex}
@@ -346,8 +463,11 @@ export function CarouselIndicators({
               getLabel?.(itemIndex) ??
               ui('shared.carouselGoToSlide', { number: itemIndex + 1 })
             }
-            aria-current={index === itemIndex ? 'true' : undefined}
-            className="flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            aria-current={active ? 'true' : undefined}
+            className={cn(
+              'flex h-5 w-4 min-w-0 shrink items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand',
+              active && 'w-6',
+            )}
             onClick={(event) => {
               event.stopPropagation();
               goTo(itemIndex);
@@ -356,8 +476,8 @@ export function CarouselIndicators({
             <span
               aria-hidden="true"
               className={cn(
-                'size-1.5 rounded-full bg-current opacity-30',
-                index === itemIndex && 'opacity-100',
+                'h-1.5 w-1.5 shrink-0 rounded-full bg-white/60 transition-[width,background-color] duration-200 ease-out motion-reduce:transition-none',
+                active && 'w-4 bg-brand',
               )}
             />
           </button>
@@ -369,18 +489,23 @@ export function CarouselIndicators({
 
 export type CarouselCounterProps = Omit<HTMLAttributes<HTMLSpanElement>, 'children'> & {
   render?: (index: number, count: number) => ReactNode;
+  /** Opt in to supplementary visible position text; defaults to hidden. */
+  show?: boolean;
 };
 
-export function CarouselCounter({ render, className, ...props }: CarouselCounterProps) {
+export function CarouselCounter({
+  show = false,
+  render,
+  className,
+  ...props
+}: CarouselCounterProps) {
   const ui = useUiTranslation();
   const { index, count } = useCarousel();
-  if (count <= 1) return null;
+  if (!show || count <= 1) return null;
   return (
     <span
       {...props}
       data-slot="carousel-counter"
-      aria-live="polite"
-      aria-atomic="true"
       aria-label={ui('shared.carouselPosition', { current: index + 1, total: count })}
       className={cn('text-xs tabular-nums', className)}
     >
