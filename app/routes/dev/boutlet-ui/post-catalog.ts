@@ -9,6 +9,8 @@ import {
   PostTableStory,
 } from './stories/post/content.story';
 import { PostDocumentStory } from './stories/post/document.story';
+import { PostImageCarouselStory } from './stories/post/image-carousel.story';
+import { PostImageCarouselEditorStory } from './stories/post/image-carousel-editor.story';
 import {
   PostImageStory,
   PostLinkPreviewStory,
@@ -121,6 +123,20 @@ export const postComponentGroup = {
       label: 'Image',
       description: '이미지, 캡션, 확대와 로딩 상태를 확인합니다.',
       Story: PostImageStory,
+    },
+    {
+      id: 'image-carousel',
+      label: 'Image Carousel',
+      description:
+        '이미지 슬라이드의 크기·캡션·번역·차단 상태, 전체보기와 포스트 본문 구성을 확인합니다.',
+      Story: PostImageCarouselStory,
+    },
+    {
+      id: 'image-carousel-editor',
+      label: 'Image Carousel Editor',
+      description:
+        '이미지 슬라이드의 순서·캡션 편집, 이미지 블록 전환과 실행 취소·다시 실행을 확인합니다.',
+      Story: PostImageCarouselEditorStory,
     },
     {
       id: 'video',

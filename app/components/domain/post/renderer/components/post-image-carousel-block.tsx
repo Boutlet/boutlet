@@ -90,7 +90,7 @@ function ImageCarouselNavigation({ fullscreen = false }: { fullscreen?: boolean 
     ? 'size-10 rounded-full text-white/85 hover:bg-white/10 hover:text-white focus-visible:ring-white disabled:text-white/30'
     : 'size-8 rounded-full';
   return (
-    <div className="mt-2 flex min-h-8 items-center justify-center gap-2">
+    <div className="mt-2 flex min-h-8 items-center justify-center gap-1 @min-[260px]/post-carousel:gap-2">
       <CarouselPrevious
         appearance="ghost"
         tone="neutral"
@@ -100,9 +100,16 @@ function ImageCarouselNavigation({ fullscreen = false }: { fullscreen?: boolean 
       <CarouselIndicators
         getLabel={(index) => ui('posts.goToImage', { number: index + 1 })}
         className={cn(
-          'max-w-full',
+          'hidden max-w-full @min-[260px]/post-carousel:flex',
           fullscreen && 'text-white [&_button]:focus-visible:ring-white',
         )}
+      />
+      <CarouselCounter
+        className={cn(
+          'text-xs whitespace-nowrap text-muted-foreground @min-[260px]/post-carousel:hidden',
+          fullscreen && 'text-white/75',
+        )}
+        render={(position, count) => `${position + 1} / ${count}`}
       />
       <CarouselNext
         appearance="ghost"
@@ -154,7 +161,7 @@ function ImageCarouselLightbox({
           index={index}
           onIndexChange={onIndexChange}
           label={ui('posts.imageCarousel')}
-          className="w-full min-w-0"
+          className="@container/post-carousel w-full min-w-0"
         >
           <CarouselViewport className="h-[calc(100dvh-8rem)]">
             <CarouselTrack className="h-full">
@@ -266,7 +273,7 @@ export function PostImageCarouselBlock({
         index={selectedIndex}
         onIndexChange={changeIndex}
         label={ui('posts.imageCarousel')}
-        className="min-w-0"
+        className="@container/post-carousel min-w-0"
         style={layout.containerStyle}
       >
         <CarouselViewport

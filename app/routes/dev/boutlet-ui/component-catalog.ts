@@ -7,6 +7,7 @@ import { AlertDialogStory } from './stories/primitives/alert-dialog.story';
 import { AutocompleteStory } from './stories/primitives/autocomplete.story';
 import { AvatarStory } from './stories/primitives/avatar.story';
 import { ButtonStory } from './stories/primitives/button.story';
+import { CarouselStory } from './stories/primitives/carousel.story';
 import { CheckboxStory } from './stories/primitives/checkbox.story';
 import { CheckboxGroupStory } from './stories/primitives/checkbox-group.story';
 import { CollapsibleStory } from './stories/primitives/collapsible.story';
@@ -101,6 +102,13 @@ export const componentCatalog = [
         label: 'Button',
         description: 'Boutlet의 표현 방식, 색상, 크기를 적용하는 기본 동작 버튼입니다.',
         Story: ButtonStory,
+      },
+      {
+        id: 'carousel',
+        label: 'Carousel',
+        description:
+          '슬라이드 수, 드래그·키보드 이동, 위치 표시와 제어·비제어 사용을 확인합니다.',
+        Story: CarouselStory,
       },
       {
         id: 'checkbox',
