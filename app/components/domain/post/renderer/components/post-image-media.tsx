@@ -106,7 +106,7 @@ function PostImageAsset({
               ? ui('posts.enlargeImageValue_866a1', { p0: image.alt })
               : ui('posts.enlargeImage_77607')
           }
-          className="absolute inset-0 h-full w-full cursor-zoom-in rounded-[inherit] border-0 p-0 hover:bg-transparent focus-visible:ring-inset active:translate-y-0 active:scale-100"
+          className="absolute inset-0 h-full w-full cursor-zoom-in rounded-[inherit] border-0 p-0 hover:bg-transparent focus-visible:ring-inset active:translate-y-0 active:scale-100 active:bg-transparent"
           onClick={(event) => {
             event.stopPropagation();
             event.preventDefault();

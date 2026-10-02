@@ -26,6 +26,7 @@ import type {
   RenderFilesById,
 } from '../types/post-renderer.types';
 import { resolvePostImage } from '../utils/post-media';
+import { PostImageCarouselFullscreenSlide } from './post-image-carousel-fullscreen-slide';
 import { PostImageMedia } from './post-image-media';
 
 // Selection belongs to presentation, so swipes do not alter a document or a draft.
@@ -181,21 +182,13 @@ function ImageCarouselLightbox({
             <CarouselViewport className="h-full">
               <CarouselTrack className="h-full">
                 {block.items.map((item, itemIndex) => (
-                  <CarouselItem key={item.id} index={itemIndex} className="h-full">
-                    <PostImageMedia
-                      image={item}
-                      filesById={filesById}
-                      targetWidth={1920}
-                      sizes="100vw"
-                      fit="contain"
-                      fullResolution
-                      lazy={false}
-                      load={itemIndex === index}
-                      active={itemIndex === index}
-                      allowFullscreen={false}
-                      onRefreshFile={onRefreshFile}
-                    />
-                  </CarouselItem>
+                  <PostImageCarouselFullscreenSlide
+                    key={item.id}
+                    item={item}
+                    itemIndex={itemIndex}
+                    filesById={filesById}
+                    onRefreshFile={onRefreshFile}
+                  />
                 ))}
               </CarouselTrack>
             </CarouselViewport>
