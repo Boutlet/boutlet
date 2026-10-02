@@ -4,7 +4,6 @@ import { cn } from 'tailwind-variants';
 import type {
   ImageCarouselBlock,
   ImageCarouselItem,
-  InlineNode,
 } from '~/common/types/post-blocks-v1.types';
 import {
   Carousel,
@@ -26,12 +25,9 @@ import type {
   PostI18nLocale,
   RenderFilesById,
 } from '../types/post-renderer.types';
-import { useResolveInlineI18n } from '../utils/post-inline-i18n';
 import { resolvePostImage } from '../utils/post-media';
 import { PostImageMedia } from './post-image-media';
-import { PostInlineRenderer } from './post-inline-renderer';
 
-const EMPTY_INLINE_NODES: InlineNode[] = [];
 // Selection belongs to presentation, so swipes do not alter a document or a draft.
 // Bound this session-only cache to avoid retaining every post visited in a long feed.
 const rememberedSlides = new Map<string, string>();
@@ -45,6 +41,8 @@ export type PostImageCarouselBlockProps = {
   fitWithinMaxHeight?: boolean;
   /** Show the visual image position label in both inline and fullscreen views. */
   showCounter?: boolean;
+  /** Show pagination outside the images; hidden by default for posts and fullscreen. */
+  showPagination?: boolean;
   paginationPosition?: CarouselIndicatorsProps['position'];
   className?: string;
   i18nByBlockId?: PostDocumentI18nByBlockId | null;
@@ -54,53 +52,11 @@ export type PostImageCarouselBlockProps = {
   onRefreshFile?: (fileId: string) => Promise<void> | void;
 };
 
-function ImageCarouselCaption({
-  blockId,
-  item,
-  i18nByBlockId,
-  i18nLocale,
-  userPostsType,
-  style,
-}: Pick<PostImageCarouselBlockProps, 'i18nByBlockId' | 'i18nLocale' | 'userPostsType'> & {
-  blockId: string;
-  item: ImageCarouselItem;
-  style?: CSSProperties;
-}) {
-  const caption = item.caption ?? EMPTY_INLINE_NODES;
-  const { localizedNodes, plainText } = useResolveInlineI18n({
-    i18nByBlockId,
-    blockId,
-    key: `item:${item.id}:caption`,
-    locale: i18nLocale,
-    sourceNodes: caption,
-  });
-  if (!caption.length && !localizedNodes?.length && !plainText) return null;
-  return (
-    <figcaption
-      style={style}
-      className="mt-1.5 min-w-0 text-center text-xs leading-relaxed wrap-break-word text-muted-foreground"
-    >
-      <PostInlineRenderer
-        nodes={caption}
-        localizedNodes={localizedNodes}
-        plainText={plainText}
-        userPostsType={userPostsType}
-      />
-    </figcaption>
-  );
-}
-
-function ImageCarouselNavigation({
-  fullscreen = false,
-  position = 'bottom-center',
-}: {
-  fullscreen?: boolean;
-  position?: CarouselIndicatorsProps['position'];
-}) {
+function ImageCarouselNavigation({ fullscreen = false }: { fullscreen?: boolean }) {
   const ui = useUiTranslation();
   const buttonClassName = fullscreen
-    ? 'size-11 rounded-full bg-black/45 text-white/90 shadow-sm hover:bg-black/65 hover:text-white focus-visible:ring-white [&_svg]:size-5'
-    : 'size-9 rounded-full bg-background/85 text-foreground shadow-sm backdrop-blur-sm hover:bg-background';
+    ? 'size-11 rounded-full bg-black/30 text-white/90 shadow-sm hover:bg-black/50 hover:text-white focus-visible:ring-white [&_svg]:size-5'
+    : 'size-9 rounded-full bg-background/45 text-foreground shadow-sm backdrop-blur-sm hover:bg-background/65';
   return (
     <>
       <CarouselPrevious
@@ -108,14 +64,6 @@ function ImageCarouselNavigation({
         tone="neutral"
         aria-label={ui('posts.previousImage')}
         className={buttonClassName}
-      />
-      <CarouselIndicators
-        position={fullscreen ? 'bottom-center' : position}
-        getLabel={(index) => ui('posts.goToImage', { number: index + 1 })}
-        className={cn(
-          'rounded-full bg-black/45 px-1.5 py-0.5 text-white shadow-sm backdrop-blur-sm',
-          fullscreen && 'bg-black/55 text-white [&_button]:focus-visible:ring-white',
-        )}
       />
       <CarouselNext
         appearance="ghost"
@@ -189,6 +137,7 @@ function ImageCarouselLightbox({
   onOpenChange,
   returnFocus,
   showCounter,
+  showPagination,
 }: Pick<PostImageCarouselBlockProps, 'block' | 'filesById' | 'onRefreshFile'> & {
   index: number;
   onIndexChange: (index: number) => void;
@@ -196,6 +145,7 @@ function ImageCarouselLightbox({
   onOpenChange: (open: boolean) => void;
   returnFocus: RefObject<HTMLElement | null>;
   showCounter: boolean;
+  showPagination: boolean;
 }) {
   const ui = useUiTranslation();
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -213,7 +163,7 @@ function ImageCarouselLightbox({
           className:
             'top-4 right-4 size-14 rounded-full text-white/80 hover:bg-white/10 hover:text-white focus-visible:ring-white [&_svg]:size-8',
         }}
-        className="m-0 h-dvh max-w-none items-center justify-center gap-0 rounded-none border-0 bg-transparent p-0 px-0 shadow-none data-ending-style:scale-100 data-starting-style:scale-100 t:p-6"
+        className="m-0 h-dvh max-w-none gap-0 rounded-none border-0 bg-transparent p-0 shadow-none data-ending-style:scale-100 data-starting-style:scale-100 t:p-0"
         onClick={(event) => event.stopPropagation()}
       >
         <Carousel
@@ -222,30 +172,38 @@ function ImageCarouselLightbox({
           onIndexChange={onIndexChange}
           label={ui('posts.imageCarousel')}
           navigationVisibility="always"
-          className="w-full min-w-0"
+          className="h-full w-full min-w-0"
         >
-          <CarouselViewport className="h-[calc(100dvh-8rem)]">
-            <CarouselTrack className="h-full">
-              {block.items.map((item, itemIndex) => (
-                <CarouselItem key={item.id} index={itemIndex} className="h-full">
-                  <PostImageMedia
-                    image={item}
-                    filesById={filesById}
-                    targetWidth={1920}
-                    sizes="100vw"
-                    fit="contain"
-                    fullResolution
-                    lazy={false}
-                    load={itemIndex === index}
-                    active={itemIndex === index}
-                    allowFullscreen={false}
-                    onRefreshFile={onRefreshFile}
-                  />
-                </CarouselItem>
-              ))}
-            </CarouselTrack>
-          </CarouselViewport>
-          {block.items.length > 1 && <ImageCarouselNavigation fullscreen />}
+          <div className="relative min-h-0 flex-1 px-0 py-16 t:px-6">
+            <CarouselViewport className="h-full">
+              <CarouselTrack className="h-full">
+                {block.items.map((item, itemIndex) => (
+                  <CarouselItem key={item.id} index={itemIndex} className="h-full">
+                    <PostImageMedia
+                      image={item}
+                      filesById={filesById}
+                      targetWidth={1920}
+                      sizes="100vw"
+                      fit="contain"
+                      fullResolution
+                      lazy={false}
+                      load={itemIndex === index}
+                      active={itemIndex === index}
+                      allowFullscreen={false}
+                      onRefreshFile={onRefreshFile}
+                    />
+                  </CarouselItem>
+                ))}
+              </CarouselTrack>
+            </CarouselViewport>
+            {block.items.length > 1 && <ImageCarouselNavigation fullscreen />}
+          </div>
+          <CarouselIndicators
+            show={showPagination}
+            position="bottom-center"
+            getLabel={(index) => ui('posts.goToImage', { number: index + 1 })}
+            className="mt-0 mb-[max(1rem,env(safe-area-inset-bottom))] shrink-0 [&_button]:focus-visible:ring-white [&_button[aria-current=true]_span]:bg-brand [&_span]:bg-white/50"
+          />
           <CarouselCounter
             show={showCounter}
             className="pointer-events-none absolute top-2 right-16 rounded-full bg-black/55 px-2 py-1 text-[11px] leading-none text-white"
@@ -264,11 +222,9 @@ export function PostImageCarouselBlock({
   filesById,
   maxHeight = 560,
   showCounter = false,
+  showPagination = false,
   paginationPosition = 'bottom-center',
   className,
-  i18nByBlockId,
-  i18nLocale,
-  userPostsType = 'link',
   onImageFullscreen,
   onRefreshFile,
 }: PostImageCarouselBlockProps) {
@@ -353,52 +309,45 @@ export function PostImageCarouselBlock({
           } as CSSProperties
         }
       >
-        <CarouselViewport className="relative overflow-hidden">
-          <CarouselTrack className="items-center gap-3">
-            {block.items.map((item, itemIndex) => (
-              <InlineImageCarouselSlide
-                key={item.id}
-                item={item}
-                itemIndex={itemIndex}
-                selectedIndex={selectedIndex}
-                filesById={filesById}
-                maxHeight={heightLimit}
-                fullscreenOpen={fullscreenOpen}
-                onRefreshFile={onRefreshFile}
-                onImageFullscreen={(image, trigger) => {
-                  if (onImageFullscreen) onImageFullscreen(image);
-                  else {
-                    returnFocusRef.current = trigger;
-                    setFullscreenOpen(true);
-                  }
-                }}
-              />
-            ))}
-          </CarouselTrack>
-        </CarouselViewport>
-        <CarouselCounter
-          show={showCounter}
-          className={cn(
-            'pointer-events-none absolute right-2 rounded-full bg-black/55 px-2 py-1 text-[11px] leading-none text-white',
-            paginationPosition?.startsWith('top-') ? 'bottom-2' : 'top-2',
-          )}
-          render={(position, count) =>
-            ui('posts.imagePosition', { current: position + 1, total: count })
-          }
+        <div className="relative min-w-0">
+          <CarouselViewport className="overflow-hidden">
+            <CarouselTrack className="items-center gap-3">
+              {block.items.map((item, itemIndex) => (
+                <InlineImageCarouselSlide
+                  key={item.id}
+                  item={item}
+                  itemIndex={itemIndex}
+                  selectedIndex={selectedIndex}
+                  filesById={filesById}
+                  maxHeight={heightLimit}
+                  fullscreenOpen={fullscreenOpen}
+                  onRefreshFile={onRefreshFile}
+                  onImageFullscreen={(image, trigger) => {
+                    if (onImageFullscreen) onImageFullscreen(image);
+                    else {
+                      returnFocusRef.current = trigger;
+                      setFullscreenOpen(true);
+                    }
+                  }}
+                />
+              ))}
+            </CarouselTrack>
+          </CarouselViewport>
+          <CarouselCounter
+            show={showCounter}
+            className="pointer-events-none absolute top-2 right-2 rounded-full bg-black/55 px-2 py-1 text-[11px] leading-none text-white"
+            render={(position, count) =>
+              ui('posts.imagePosition', { current: position + 1, total: count })
+            }
+          />
+          {block.items.length > 1 && <ImageCarouselNavigation />}
+        </div>
+        <CarouselIndicators
+          show={showPagination}
+          position={paginationPosition}
+          getLabel={(index) => ui('posts.goToImage', { number: index + 1 })}
         />
-        {block.items.length > 1 && (
-          <ImageCarouselNavigation position={paginationPosition} />
-        )}
       </Carousel>
-      <ImageCarouselCaption
-        key={selectedItem.id}
-        blockId={block.id}
-        item={selectedItem}
-        i18nByBlockId={i18nByBlockId}
-        i18nLocale={i18nLocale}
-        userPostsType={userPostsType}
-        style={containerStyle}
-      />
       {!onImageFullscreen && (
         <ImageCarouselLightbox
           block={block}
@@ -410,6 +359,7 @@ export function PostImageCarouselBlock({
           onOpenChange={setFullscreenOpen}
           returnFocus={returnFocusRef}
           showCounter={showCounter}
+          showPagination={showPagination}
         />
       )}
     </figure>

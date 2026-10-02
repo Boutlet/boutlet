@@ -30,6 +30,8 @@ import {
   type PostEditorInstance,
 } from '~/components/domain/post/editor/schema/post-editor-schema';
 import { BoutletEditorView } from '~/components/domain/post/editor/ui/boutlet-editor-view';
+import { EditorGalleryButton } from '~/components/domain/post/editor/ui/editor-gallery-button';
+import { EditorHeadingMenu } from '~/components/domain/post/editor/ui/editor-heading-menu';
 import { Button } from '~/components/ui/primitives/button';
 import { useTheme } from '~/hooks/use-theme';
 import { uiLanguage, useUiLanguage } from '~/lib/i18n';
@@ -42,7 +44,7 @@ import {
 import { StorySelectControl } from '../../components/story-select-control';
 import { makeImageCarouselFixture } from './image-carousel-fixtures';
 
-type EditorExample = 'ready' | 'mixed';
+type EditorExample = 'ready' | 'mixed' | 'single' | 'limit' | 'empty';
 const UPLOAD_NOTICE =
   '이 예시는 준비된 사진만 편집합니다. 파일 선택·붙여넣기·드롭으로 실제 업로드를 실행하지 않습니다.';
 
@@ -63,7 +65,7 @@ export function PostImageCarouselEditorStory() {
   return (
     <StorySection
       title="이미지 슬라이드 편집기"
-      description="실제 포스트 편집기의 BlockNote 스키마와 미디어 컨트롤입니다. 캡션, 사진 순서와 삭제, 블록 전환, 실행 취소·다시 실행을 확인하세요. 서버 저장과 업로드는 실행하지 않습니다."
+      description="실제 포스트 편집기의 BlockNote 스키마와 미디어 컨트롤입니다. 상단의 사진 추가·일반 이미지 전환, 마지막 사진 오른쪽의 추가 아이콘, 빈 갤러리 중앙의 사진 추가 버튼, 하단 가운데의 현재 사진 안내·순서 이동·삭제를 확인하세요. 갤러리 툴바 버튼으로 새 슬라이드 블록도 추가할 수 있습니다. 하단의 순서 이동·삭제 버튼은 아이콘과 텍스트를 함께 표시합니다. 캡션 입력과 페이지 점 표시는 제공하지 않으며, 서버 저장과 업로드는 실행하지 않습니다."
     >
       <StoryControls className="d:grid-cols-3 x:grid-cols-3">
         <StorySelectControl<EditorExample>
@@ -71,8 +73,11 @@ export function PostImageCarouselEditorStory() {
           value={example}
           onValueChange={setExample}
           options={[
+            { label: '빈 갤러리', value: 'empty' },
             { label: '정상 사진 4장', value: 'ready' },
             { label: '정상·차단·누락 혼합', value: 'mixed' },
+            { label: '사진 1장', value: 'single' },
+            { label: `최대 ${IMAGE_CAROUSEL_MAX_ITEMS}장`, value: 'limit' },
           ]}
         />
         <Button
@@ -102,9 +107,10 @@ function ImageCarouselEditorExample({ example }: { example: EditorExample }) {
     () =>
       makeImageCarouselFixture({
         id: 'workshop-editor-carousel',
-        count: 4,
+        count:
+          example === 'single' ? 1 : example === 'limit' ? IMAGE_CAROUSEL_MAX_ITEMS : 4,
         captions: true,
-        resourceState: example,
+        resourceState: example === 'mixed' ? 'mixed' : 'ready',
         aspect: 'mixed',
       }),
     [example],
@@ -115,13 +121,15 @@ function ImageCarouselEditorExample({ example }: { example: EditorExample }) {
         id: 'workshop-editor-intro',
         type: 'paragraph',
         content:
-          '사진 아래에서 캡션을 수정하고, 화살표로 순서를 바꾸거나 사진을 삭제해보세요.',
+          '사진은 상단 버튼 또는 마지막 사진 오른쪽의 추가 아이콘으로 첨부할 수 있습니다. 일반 이미지 전환은 상단에 있고, 하단 가운데의 아이콘·텍스트 버튼으로 현재 사진의 순서를 바꾸거나 삭제할 수 있습니다.',
       },
       {
         id: fixture.block.id,
         type: 'imageCarousel',
         props: {
-          itemsJson: serializeCarouselItems(fixture.block.items),
+          itemsJson: serializeCarouselItems(
+            example === 'empty' ? [] : fixture.block.items,
+          ),
           align: 'stretch',
         },
       },
@@ -129,10 +137,10 @@ function ImageCarouselEditorExample({ example }: { example: EditorExample }) {
         id: 'workshop-editor-outro',
         type: 'paragraph',
         content:
-          '일반 이미지로 전환한 뒤 다시 슬라이드로 묶어도 사진과 캡션은 유지됩니다.',
+          '일반 이미지로 전환한 뒤 다시 슬라이드로 묶어도 사진과 기존 캡션 데이터는 유지됩니다.',
       },
     ],
-    [fixture],
+    [fixture, example],
   );
   const editorRef = useRef<PostEditorInstance | null>(null);
   const getEditor = useCallback(() => editorRef.current, []);
@@ -215,6 +223,8 @@ function ImageCarouselEditorExample({ example }: { example: EditorExample }) {
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
+        <EditorHeadingMenu editor={editor} disabled={!editable} />
+        <EditorGalleryButton editor={editor} disabled={!editable} />
         <Button
           size="sm"
           appearance="outline"
@@ -300,8 +310,8 @@ function ImageCarouselEditorExample({ example }: { example: EditorExample }) {
       <details className="mt-4 rounded-xl border border-border bg-surface px-4 py-3">
         <summary className="cursor-pointer text-xs font-medium">현재 편집기 JSON</summary>
         <p className="mt-2 text-xs text-muted-foreground">
-          슬라이드 순서와 캡션은 itemsJson에 저장됩니다. 이 예시의 fileId는 로컬 fixture
-          식별자입니다.
+          슬라이드 순서는 itemsJson에 저장됩니다. 기존 캡션 데이터는 화면에 표시하지 않고
+          유지됩니다. 이 예시의 fileId는 로컬 fixture 식별자입니다.
         </p>
         <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-muted p-3 text-[11px] leading-5">
           {JSON.stringify(document, null, 2)}

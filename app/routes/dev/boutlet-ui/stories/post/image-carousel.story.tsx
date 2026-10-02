@@ -174,6 +174,7 @@ export function PostImageCarouselStory() {
   const [alignment, setAlignment] = useState<Alignment>('center');
   const [captions, setCaptions] = useState(true);
   const [showCounter, setShowCounter] = useState(false);
+  const [showPagination, setShowPagination] = useState(false);
   const [paginationPosition, setPaginationPosition] =
     useState<PaginationPosition>('bottom-center');
   const [reset, setReset] = useState(0);
@@ -207,8 +208,8 @@ export function PostImageCarouselStory() {
   return (
     <>
       <StorySection
-        title="이미지 슬라이드와 캡션"
-        description="비율이 다른 로컬 이미지를 최대 높이 안에서 각 사진의 비율과 폭을 유지해 나란히 표시하며, 옆 사진이 살짝 보입니다. 좌우 버튼은 사진 가운데에 겹쳐 hover·포커스 때 나타납니다. 사진을 누르면 한 장씩 전체보기로 열리고, 좌우 이동 버튼은 항상 보이며 페이지 표시는 아래 가운데에 고정됩니다."
+        title="이미지 슬라이드"
+        description="비율이 다른 로컬 이미지를 최대 높이 안에서 각 사진의 비율과 폭을 유지해 나란히 표시하며, 옆 사진이 살짝 보입니다. 좌우 버튼은 사진 가운데에 겹쳐 hover·포커스 때 나타납니다. 사진을 누르면 한 장씩 전체보기로 열리고, 좌우 이동 버튼은 항상 보이며 페이지 점은 기본적으로 숨기며, 켜면 이미지 밖에 표시됩니다. 전체 화면에서는 뷰포트 하단 가운데에 고정됩니다. 기존 캡션 데이터가 있어도 캐러셀에서는 표시하지 않습니다."
       >
         <StoryControls>
           <StorySelectControl
@@ -243,7 +244,7 @@ export function PostImageCarouselStory() {
             onValueChange={setAspect}
           />
           <StorySelectControl<PostI18nLocale>
-            label="UI·캡션 언어"
+            label="UI·본문 언어"
             options={[
               { label: '한국어 · 원문', value: 'ko' },
               { label: 'English · 번역', value: 'en' },
@@ -305,10 +306,18 @@ export function PostImageCarouselStory() {
           <Button
             appearance="soft"
             tone="neutral"
+            aria-pressed={showPagination}
+            onClick={() => setShowPagination((value) => !value)}
+          >
+            페이지 점: {showPagination ? '표시' : '숨김'}
+          </Button>
+          <Button
+            appearance="soft"
+            tone="neutral"
             aria-pressed={captions}
             onClick={() => setCaptions(!captions)}
           >
-            캡션: {captions ? '표시' : '숨김'}
+            기존 캡션 데이터: {captions ? '있음' : '없음'}
           </Button>
           <Button
             appearance="outline"
@@ -328,7 +337,7 @@ export function PostImageCarouselStory() {
         <p className="mb-3 text-xs leading-5 text-muted-foreground">
           {resourceState === 'mixed'
             ? '두 번째 사진은 성인 콘텐츠 안내, 세 번째 사진은 파일 없음 상태입니다. 차단된 이미지도 순서와 전체 장수에 포함됩니다.'
-            : '혼합 비율에서 세로 사진의 폭과 옆 사진의 peek를 확인하세요. 활성 페이지는 pill로 강조되며 장수는 기본적으로 숨깁니다. 이미지 한 장일 때는 이동 버튼과 페이지 표시가 숨겨집니다.'}
+            : '혼합 비율에서 세로 사진의 폭과 옆 사진의 peek를 확인하세요. 페이지 점을 켜면 활성 페이지가 pill로 강조됩니다. 장수와 페이지 점은 기본적으로 숨깁니다. 이미지 한 장일 때는 이동 버튼과 페이지 표시가 숨겨집니다.'}
         </p>
         <UiLocaleProvider language={language}>
           <PreviewCanvas className="p-3 t:p-6">
@@ -350,6 +359,7 @@ export function PostImageCarouselStory() {
                 maxHeight={Number(maxHeight)}
                 userPostsType="none"
                 showCounter={showCounter}
+                showPagination={showPagination}
                 paginationPosition={paginationPosition}
               />
             </div>
@@ -358,7 +368,7 @@ export function PostImageCarouselStory() {
       </StorySection>
       <StorySection
         title="포스트 문서에서 사용하기"
-        description="위 이미지 수·상태·비율·캡션·언어·폭 옵션을 같은 문서에 적용합니다. 피드의 펼치기, 원문·번역 전환과 상세 본문을 비교합니다. 업로드와 조회수 기록, 서버 갱신 요청은 실행하지 않습니다."
+        description="위 이미지 수·상태·비율·기존 캡션 데이터·언어·폭 옵션을 같은 문서에 적용합니다. 실제 포스트 캐러셀에서는 페이지 점과 캡션을 표시하지 않으며 일반 Image 블록의 캡션은 유지합니다. 피드의 펼치기, 원문·번역 전환과 상세 본문을 비교합니다. 업로드와 조회수 기록, 서버 갱신 요청은 실행하지 않습니다."
       >
         <StoryControls>
           <StorySelectControl<DocumentShape>

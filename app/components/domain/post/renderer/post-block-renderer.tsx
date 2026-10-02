@@ -175,6 +175,7 @@ export function PostBlockRenderer({
     case 'imageCarousel':
       return (
         <PostImageCarouselBlock
+          showPagination={false}
           block={block}
           filesById={filesById}
           maxHeight={imageMaxHeight}

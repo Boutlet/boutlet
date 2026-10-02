@@ -182,7 +182,10 @@ export function Carousel({
         aria-label={props['aria-label'] ?? label ?? ui('shared.carousel')}
         data-slot="carousel"
         data-navigation-visibility={navigationVisibility}
-        className={cn('group/carousel relative min-w-0 outline-none', className)}
+        className={cn(
+          'group/carousel relative flex min-w-0 flex-col outline-none',
+          className,
+        )}
         tabIndex={props.tabIndex ?? 0}
         onKeyDown={(event) => {
           onKeyDown?.(event);
@@ -325,7 +328,7 @@ export function CarouselItem({
 
 function navigationClassName(visibility: 'hover' | 'always') {
   return cn(
-    'absolute top-1/2 z-10 -translate-y-1/2 rounded-full shadow-sm active:-translate-y-1/2 motion-reduce:transition-none',
+    'absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-background/60 text-foreground shadow-sm hover:bg-background/75 active:-translate-y-1/2 active:bg-background/75 motion-reduce:transition-none',
     visibility === 'hover' && [
       'pointer-events-none opacity-0',
       'group-hover/carousel:pointer-events-auto group-hover/carousel:opacity-100',
@@ -416,21 +419,24 @@ export type CarouselIndicatorPosition =
   | 'bottom-right';
 
 const indicatorPositions: Record<CarouselIndicatorPosition, string> = {
-  'top-left': 'top-3 left-3',
-  'top-center': 'top-3 left-1/2 -translate-x-1/2',
-  'top-right': 'top-3 right-3',
-  'bottom-left': 'bottom-3 left-3',
-  'bottom-center': 'bottom-3 left-1/2 -translate-x-1/2',
-  'bottom-right': 'bottom-3 right-3',
+  'top-left': 'order-first mb-2 self-start',
+  'top-center': 'order-first mb-2 self-center',
+  'top-right': 'order-first mb-2 self-end',
+  'bottom-left': 'order-last mt-2 self-start',
+  'bottom-center': 'order-last mt-2 self-center',
+  'bottom-right': 'order-last mt-2 self-end',
 };
 
 export type CarouselIndicatorsProps = HTMLAttributes<HTMLDivElement> & {
   getLabel?: (index: number) => string;
-  /** Absolute within the Carousel root; className can override placement and styles. */
+  /** Show the page indicators when there is more than one slide; defaults to true. */
+  show?: boolean;
+  /** Outside the viewport, above or below it; className can override placement and styles. */
   position?: CarouselIndicatorPosition;
 };
 
 export function CarouselIndicators({
+  show = true,
   getLabel,
   position = 'bottom-center',
   className,
@@ -438,7 +444,7 @@ export function CarouselIndicators({
 }: CarouselIndicatorsProps) {
   const ui = useUiTranslation();
   const { index, count, goTo } = useCarousel();
-  if (count <= 1) return null;
+  if (!show || count <= 1) return null;
   const visibleCount = Math.min(count, 7);
   const start = Math.max(0, Math.min(index - 3, count - visibleCount));
   return (
@@ -447,7 +453,7 @@ export function CarouselIndicators({
       data-slot="carousel-indicators"
       data-position={position}
       className={cn(
-        'absolute z-10 flex w-max max-w-[calc(100%-1rem)] min-w-0 items-center justify-center rounded-full bg-black/35 px-1 py-0.5 text-white backdrop-blur-sm',
+        'flex w-max max-w-full min-w-0 items-center justify-center',
         indicatorPositions[position],
         className,
       )}
@@ -476,7 +482,7 @@ export function CarouselIndicators({
             <span
               aria-hidden="true"
               className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-full bg-white/60 transition-[width,background-color] duration-200 ease-out motion-reduce:transition-none',
+                'h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/40 transition-[width,background-color] duration-200 ease-out motion-reduce:transition-none',
                 active && 'w-4 bg-brand',
               )}
             />

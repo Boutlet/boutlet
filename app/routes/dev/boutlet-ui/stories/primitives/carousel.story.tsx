@@ -21,7 +21,6 @@ import {
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
 
-type Pagination = 'dots' | 'none';
 type NavigationVisibility = 'hover' | 'always';
 type Alignment = 'start' | 'center' | 'end';
 type Containment = 'trimSnaps' | 'keepSnaps' | 'false';
@@ -40,7 +39,7 @@ const slideSurfaces = ['bg-brand-soft', 'bg-neutral-soft', 'bg-warning-soft'] as
 export function CarouselStory() {
   const [slideCount, setSlideCount] = useState('8');
   const [width, setWidth] = useState('480');
-  const [pagination, setPagination] = useState<Pagination>('dots');
+  const [showIndicators, setShowIndicators] = useState(true);
   const [paginationPosition, setPaginationPosition] =
     useState<PaginationPosition>('bottom-center');
   const [showCounter, setShowCounter] = useState(false);
@@ -58,7 +57,7 @@ export function CarouselStory() {
     <>
       <StorySection
         title="제어형 Carousel"
-        description="비율이 다른 카드의 옆 내용을 살짝 보이게 하거나, 한 장씩 전체 폭으로 표시합니다. 좌우 이동 버튼은 콘텐츠 가운데에 겹쳐지며 hover·키보드 포커스 때 나타납니다. 첫 장의 이전 버튼과 마지막 장의 다음 버튼은 숨겨집니다."
+        description="비율이 다른 카드의 옆 내용을 살짝 보이게 하거나, 한 장씩 전체 폭으로 표시합니다. 반투명 좌우 이동 버튼은 콘텐츠 가운데에 겹쳐지며 hover·키보드 포커스 때 나타납니다. 페이지 표시는 콘텐츠 밖에 배치하거나 숨길 수 있습니다. 첫 장의 이전 버튼과 마지막 장의 다음 버튼은 숨겨집니다."
       >
         <StoryControls>
           <StorySelectControl
@@ -120,15 +119,14 @@ export function CarouselStory() {
             value={containment}
             onValueChange={setContainment}
           />
-          <StorySelectControl<Pagination>
-            label="페이지 표시"
-            options={[
-              { label: '표시점', value: 'dots' },
-              { label: '숨김', value: 'none' },
-            ]}
-            value={pagination}
-            onValueChange={setPagination}
-          />
+          <Button
+            appearance="soft"
+            tone="neutral"
+            aria-pressed={showIndicators}
+            onClick={() => setShowIndicators((current) => !current)}
+          >
+            페이지 표시: {showIndicators ? '표시' : '숨김'}
+          </Button>
           <StorySelectControl<PaginationPosition>
             label="페이지 표시 위치"
             options={[
@@ -202,45 +200,47 @@ export function CarouselStory() {
               className="mx-auto w-full rounded-2xl focus-visible:ring-2 focus-visible:ring-brand"
               style={{ maxWidth: Number(width) }}
             >
-              <CarouselViewport className="rounded-xl border border-border">
-                <CarouselTrack className={slideSizing === 'mixed' ? 'gap-3' : undefined}>
-                  {Array.from({ length: count }, (_, slideIndex) => (
-                    <CarouselItem
-                      key={slideIndex}
-                      index={slideIndex}
-                      style={{
-                        flexBasis:
-                          slideSizing === 'mixed'
-                            ? ['82%', '58%', '70%'][slideIndex % 3]
-                            : '100%',
-                      }}
-                    >
-                      <div
-                        className={`flex h-72 flex-col items-center justify-center gap-3 px-8 pt-6 pb-12 ${slideSurfaces[slideIndex % slideSurfaces.length]}`}
+              <div className="relative min-w-0">
+                <CarouselViewport className="rounded-xl border border-border">
+                  <CarouselTrack
+                    className={slideSizing === 'mixed' ? 'gap-3' : undefined}
+                  >
+                    {Array.from({ length: count }, (_, slideIndex) => (
+                      <CarouselItem
+                        key={slideIndex}
+                        index={slideIndex}
+                        style={{
+                          flexBasis:
+                            slideSizing === 'mixed'
+                              ? ['82%', '58%', '70%'][slideIndex % 3]
+                              : '100%',
+                        }}
                       >
-                        <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-                          Slide
-                        </span>
-                        <strong className="text-5xl font-black tabular-nums">
-                          {String(slideIndex + 1).padStart(2, '0')}
-                        </strong>
-                        <p className="text-center text-sm text-muted-foreground">
-                          이미지·카드·콘텐츠를 자유롭게 조합하세요.
-                        </p>
-                      </div>
-                    </CarouselItem>
-                  ))}
-                </CarouselTrack>
-              </CarouselViewport>
-              <CarouselPrevious />
-              <CarouselNext />
-              {pagination === 'dots' && (
-                <CarouselIndicators position={paginationPosition} />
-              )}
-              <CarouselCounter
-                show={showCounter}
-                className={`absolute top-3 z-10 rounded-full bg-background/85 px-2 py-1 text-xs text-muted-foreground ${paginationPosition === 'top-right' ? 'left-3' : 'right-3'}`}
-              />
+                        <div
+                          className={`flex h-72 flex-col items-center justify-center gap-3 px-8 pt-6 pb-12 ${slideSurfaces[slideIndex % slideSurfaces.length]}`}
+                        >
+                          <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+                            Slide
+                          </span>
+                          <strong className="text-5xl font-black tabular-nums">
+                            {String(slideIndex + 1).padStart(2, '0')}
+                          </strong>
+                          <p className="text-center text-sm text-muted-foreground">
+                            이미지·카드·콘텐츠를 자유롭게 조합하세요.
+                          </p>
+                        </div>
+                      </CarouselItem>
+                    ))}
+                  </CarouselTrack>
+                </CarouselViewport>
+                <CarouselPrevious />
+                <CarouselNext />
+                <CarouselCounter
+                  show={showCounter}
+                  className="absolute top-3 right-3 z-10 rounded-full bg-background/85 px-2 py-1 text-xs text-muted-foreground"
+                />
+              </div>
+              <CarouselIndicators show={showIndicators} position={paginationPosition} />
             </Carousel>
           </UiLocaleProvider>
           <p className="mt-4 text-center text-xs text-muted-foreground">
@@ -290,7 +290,11 @@ export function CarouselStory() {
                 ],
                 [
                   'Indicators position',
-                  '위·아래 × 왼쪽·가운데·오른쪽의 6개 위치입니다. 활성 페이지는 pill로 강조합니다.',
+                  '콘텐츠 밖의 위·아래 × 왼쪽·가운데·오른쪽 6개 위치입니다. 활성 페이지는 pill로 강조합니다.',
+                ],
+                [
+                  'Indicators show',
+                  '기본값 true입니다. false일 때 페이지 표시와 공간을 숨깁니다.',
                 ],
                 [
                   'Counter show',
@@ -338,42 +342,44 @@ function UncontrolledCarouselExample() {
           label="슬라이드 안의 입력 요소"
           className="mx-auto max-w-md rounded-2xl focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <CarouselViewport className="rounded-xl border border-border bg-background">
-            <CarouselTrack>
-              {Array.from({ length: 3 }, (_, index) => (
-                <CarouselItem key={index} index={index}>
-                  <div className="grid gap-4 px-10 pt-6 pb-14">
-                    <h3 className="font-bold">카드 {index + 1}</h3>
-                    <label
-                      htmlFor={`${inputId}-${index}`}
-                      className="grid gap-2 text-xs font-medium"
-                    >
-                      슬라이드 메모
-                      <Input
-                        id={`${inputId}-${index}`}
-                        placeholder="이 카드에 대한 메모"
-                      />
-                    </label>
-                    <Button
-                      className="justify-self-start"
-                      size="sm"
-                      onClick={() => setConfirmed(index + 1)}
-                    >
-                      이 카드 확인
-                    </Button>
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselTrack>
-          </CarouselViewport>
-          <CarouselPrevious />
-          <CarouselNext />
+          <div className="relative min-w-0">
+            <CarouselViewport className="rounded-xl border border-border bg-background">
+              <CarouselTrack>
+                {Array.from({ length: 3 }, (_, index) => (
+                  <CarouselItem key={index} index={index}>
+                    <div className="grid gap-4 px-10 pt-6 pb-14">
+                      <h3 className="font-bold">카드 {index + 1}</h3>
+                      <label
+                        htmlFor={`${inputId}-${index}`}
+                        className="grid gap-2 text-xs font-medium"
+                      >
+                        슬라이드 메모
+                        <Input
+                          id={`${inputId}-${index}`}
+                          placeholder="이 카드에 대한 메모"
+                        />
+                      </label>
+                      <Button
+                        className="justify-self-start"
+                        size="sm"
+                        onClick={() => setConfirmed(index + 1)}
+                      >
+                        이 카드 확인
+                      </Button>
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselTrack>
+            </CarouselViewport>
+            <CarouselPrevious />
+            <CarouselNext />
+            <CarouselCounter
+              show
+              className="absolute top-3 right-3 rounded-full bg-background/85 px-2 py-1 text-xs text-muted-foreground"
+              render={(index, count) => `${index + 1} / ${count}`}
+            />
+          </div>
           <CarouselIndicators />
-          <CarouselCounter
-            show
-            className="absolute top-3 right-3 rounded-full bg-background/85 px-2 py-1 text-xs text-muted-foreground"
-            render={(index, count) => `${index + 1} / ${count}`}
-          />
         </Carousel>
         <p className="mt-4 text-center text-xs text-muted-foreground">
           선택 이벤트: {selected + 1}번째 카드 ·{' '}

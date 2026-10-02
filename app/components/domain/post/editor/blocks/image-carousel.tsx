@@ -4,7 +4,6 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ImagePlusIcon,
-  ImagesIcon,
   LayoutListIcon,
   RotateCcwIcon,
   Trash2Icon,
@@ -12,10 +11,13 @@ import {
 import { type CSSProperties, useRef, useState } from 'react';
 
 import type { ImageCarouselItem } from '~/common/types/post-blocks-v1.types';
-import { Button, ButtonSpinner } from '~/components/ui/primitives/button';
+import {
+  Button,
+  type ButtonProps,
+  ButtonSpinner,
+} from '~/components/ui/primitives/button';
 import {
   Carousel,
-  CarouselIndicators,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
@@ -23,16 +25,18 @@ import {
   CarouselViewport,
   useCarouselState,
 } from '~/components/ui/primitives/carousel';
-import { Input } from '~/components/ui/primitives/input';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '~/components/ui/primitives/tooltip';
 import { useUiTranslation } from '~/lib/i18n';
 
 import { PostImageMedia } from '../../renderer/components/post-image-media';
 import { resolvePostImage } from '../../renderer/utils/post-media';
 import {
-  carouselCaptionText,
   EDITOR_IMAGE_CAROUSEL_LIMIT,
   parseCarouselItems,
-  serializeCarouselItems,
 } from '../media/image-carousel-editor-utils';
 import {
   type PostEditorMedia,
@@ -64,6 +68,58 @@ function EditorCarouselImage({
       allowFullscreen={false}
       onRefreshFile={media.refreshFile}
     />
+  );
+}
+
+function ImageCarouselAction({
+  label,
+  disabled,
+  tone = 'neutral',
+  onClick,
+  children,
+}: Pick<ButtonProps, 'disabled' | 'tone' | 'onClick' | 'children'> & { label: string }) {
+  return (
+    <Button
+      appearance="ghost"
+      tone={tone}
+      size="sm"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+      {label}
+    </Button>
+  );
+}
+
+function EditorCarouselAddPhoto({
+  disabled,
+  onClick,
+}: Pick<ButtonProps, 'disabled' | 'onClick'>) {
+  const ui = useUiTranslation();
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            data-carousel-no-drag
+            data-carousel-add-photo
+            appearance="outline"
+            tone="neutral"
+            iconOnly
+            aria-label={ui('editor.addPhotos')}
+            disabled={disabled}
+            className="size-12 rounded-xl border-dashed"
+            onClick={onClick}
+          />
+        }
+      >
+        <ImagePlusIcon aria-hidden="true" className="size-5" />
+      </TooltipTrigger>
+      <TooltipContent side="top" size="sm">
+        {ui('editor.addPhotos')}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -101,6 +157,10 @@ export const ImageCarouselSpec = createReactBlockSpec(
       const item = items[currentIndex];
       const upload = item ? media.uploads[`${block.id}:${item.id}`] : undefined;
       const editable = editor.isEditable;
+      const imageWidthLimit =
+        editable && items.length
+          ? `min(${items.length > 1 ? 88 : 100}cqi, calc(100cqi - 4rem))`
+          : `${items.length > 1 ? 88 : 100}cqi`;
       const act = (callback: () => void) => {
         try {
           callback();
@@ -117,133 +177,12 @@ export const ImageCarouselSpec = createReactBlockSpec(
           className="w-full min-w-0 py-2"
           data-editor-image-carousel
         >
-          <Carousel
-            count={items.length}
-            index={currentIndex}
-            onIndexChange={setIndex}
-            label={ui('editor.imageSlider')}
-            draggable
-            align="center"
-            containScroll={false}
-            navigationVisibility="hover"
-            className="@container w-full min-w-0"
-            style={
-              {
-                '--editor-carousel-height': `min(384px, calc(${items.length > 1 ? 88 : 100}cqi / ${maxRatio}))`,
-              } as CSSProperties
-            }
-          >
-            <CarouselViewport className="overflow-hidden rounded-xl">
-              <CarouselTrack className="items-center gap-3">
-                {items.map((slide, slideIndex) => {
-                  const state = media.uploads[`${block.id}:${slide.id}`];
-                  const ratio = ratios[slideIndex] ?? 4 / 3;
-                  const targetWidth = Math.min(
-                    1920,
-                    Math.max(1, Math.round(384 * ratio)),
-                  );
-                  return (
-                    <CarouselItem
-                      key={slide.id}
-                      index={slideIndex}
-                      className="basis-auto self-center overflow-hidden rounded-xl bg-muted"
-                      style={{
-                        width: `calc(var(--editor-carousel-height) * ${ratio})`,
-                        aspectRatio: `${ratio}`,
-                      }}
-                    >
-                      <div className="relative h-full w-full overflow-hidden">
-                        {slide.fileId ? (
-                          <EditorCarouselImage
-                            item={slide}
-                            itemIndex={slideIndex}
-                            media={media}
-                            targetWidth={targetWidth}
-                          />
-                        ) : (
-                          <div className="flex h-full items-center justify-center bg-muted text-sm text-muted-foreground">
-                            {state?.previewUrl && (
-                              <img
-                                src={state.previewUrl}
-                                alt={slide.alt ?? ''}
-                                draggable={false}
-                                className="absolute inset-0 h-full w-full object-contain opacity-50"
-                              />
-                            )}
-                            <div
-                              role="status"
-                              className="relative flex items-center gap-2 rounded-lg bg-background/90 px-3 py-2"
-                            >
-                              {!state || state.status === 'failed' ? (
-                                <>{ui('editor.photoUploadFailed')}</>
-                              ) : (
-                                <>
-                                  <ButtonSpinner className="size-4 animate-spin" />
-                                  {ui('editor.uploadingPhotos')}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </CarouselItem>
-                  );
-                })}
-                {!items.length && (
-                  <CarouselItem index={0}>
-                    <div className="flex aspect-[4/3] max-h-64 items-center justify-center text-muted-foreground">
-                      <ImagesIcon className="size-8" />
-                    </div>
-                  </CarouselItem>
-                )}
-              </CarouselTrack>
-            </CarouselViewport>
-            <CarouselPrevious
-              size="sm"
-              appearance="ghost"
-              tone="neutral"
-              className="size-9 bg-background/85 text-foreground shadow-sm backdrop-blur-sm hover:bg-background"
-            />
-            <CarouselIndicators />
-            <CarouselNext
-              size="sm"
-              appearance="ghost"
-              tone="neutral"
-              className="size-9 bg-background/85 text-foreground shadow-sm backdrop-blur-sm hover:bg-background"
-            />
-          </Carousel>
-          {item?.caption?.length && !editable && (
-            <p className="mt-1 text-center text-xs text-muted-foreground">
-              {carouselCaptionText(item.caption)}
-            </p>
-          )}
-          {editable && item && (
-            <Input
-              aria-label={ui('editor.photoCaption')}
-              placeholder={ui('editor.photoCaption')}
-              value={carouselCaptionText(item.caption)}
-              onChange={(event) => {
-                const caption = event.currentTarget.value;
-                editor.updateBlock(block.id, {
-                  props: {
-                    itemsJson: serializeCarouselItems(
-                      items.map((photo) =>
-                        photo.id === item.id
-                          ? {
-                              ...photo,
-                              caption: caption ? [{ type: 'text', text: caption }] : [],
-                            }
-                          : photo,
-                      ),
-                    ),
-                  },
-                });
-              }}
-              className="mt-2"
-            />
-          )}
           {editable && (
-            <div data-carousel-no-drag className="mt-2 flex flex-wrap items-center gap-1">
+            <div
+              data-carousel-no-drag
+              data-carousel-toolbar
+              className="mb-2 flex flex-wrap items-center gap-1"
+            >
               <input
                 ref={input}
                 type="file"
@@ -285,59 +224,183 @@ export const ImageCarouselSpec = createReactBlockSpec(
                 <LayoutListIcon className="size-4" />
                 {ui('editor.showAsSeparateImages')}
               </Button>
-              {item && (
-                <div className="ml-auto flex gap-1">
-                  {upload?.status === 'failed' && !item.fileId && (
-                    <Button
-                      appearance="ghost"
-                      tone="neutral"
-                      size="sm"
-                      aria-label={ui('editor.retryUpload')}
-                      onClick={() => void media.retryUpload(block.id, item.id)}
-                    >
-                      <RotateCcwIcon className="size-4" />
-                    </Button>
+            </div>
+          )}
+          <Carousel
+            count={items.length}
+            index={currentIndex}
+            onIndexChange={setIndex}
+            label={ui('editor.imageSlider')}
+            draggable
+            align="center"
+            containScroll={false}
+            navigationVisibility="hover"
+            className="@container w-full min-w-0"
+            style={
+              {
+                '--editor-carousel-height': `min(384px, calc(${imageWidthLimit} / ${maxRatio}))`,
+              } as CSSProperties
+            }
+          >
+            <div className="relative">
+              <CarouselViewport className="overflow-hidden rounded-xl">
+                <CarouselTrack className="items-center gap-3">
+                  {items.map((slide, slideIndex) => {
+                    const state = media.uploads[`${block.id}:${slide.id}`];
+                    const ratio = ratios[slideIndex] ?? 4 / 3;
+                    const targetWidth = Math.min(
+                      1920,
+                      Math.max(1, Math.round(384 * ratio)),
+                    );
+                    const showAddButton = editable && slideIndex === items.length - 1;
+                    // The append action belongs to the last image's snap, not another slide.
+                    return (
+                      <CarouselItem
+                        key={slide.id}
+                        index={slideIndex}
+                        className="basis-auto self-center"
+                        style={{
+                          width: showAddButton
+                            ? `calc(var(--editor-carousel-height) * ${ratio} + 4rem)`
+                            : `calc(var(--editor-carousel-height) * ${ratio})`,
+                        }}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="relative shrink-0 overflow-hidden rounded-xl bg-muted"
+                            style={{
+                              width: `calc(var(--editor-carousel-height) * ${ratio})`,
+                              aspectRatio: `${ratio}`,
+                            }}
+                          >
+                            {slide.fileId ? (
+                              <EditorCarouselImage
+                                item={slide}
+                                itemIndex={slideIndex}
+                                media={media}
+                                targetWidth={targetWidth}
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center bg-muted text-sm text-muted-foreground">
+                                {state?.previewUrl && (
+                                  <img
+                                    src={state.previewUrl}
+                                    alt={slide.alt ?? ''}
+                                    draggable={false}
+                                    className="absolute inset-0 h-full w-full object-contain opacity-50"
+                                  />
+                                )}
+                                <div
+                                  role="status"
+                                  className="relative flex items-center gap-2 rounded-lg bg-background/90 px-3 py-2"
+                                >
+                                  {!state || state.status === 'failed' ? (
+                                    <>{ui('editor.photoUploadFailed')}</>
+                                  ) : (
+                                    <>
+                                      <ButtonSpinner className="size-4 animate-spin" />
+                                      {ui('editor.uploadingPhotos')}
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          {showAddButton && (
+                            <EditorCarouselAddPhoto
+                              disabled={items.length >= EDITOR_IMAGE_CAROUSEL_LIMIT}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                input.current?.click();
+                              }}
+                            />
+                          )}
+                        </div>
+                      </CarouselItem>
+                    );
+                  })}
+                  {!items.length && (
+                    <CarouselItem index={0} aria-label={ui('editor.addPhotos')}>
+                      <div className="flex aspect-4/3 max-h-64 w-full items-center justify-center">
+                        {editable && (
+                          <EditorCarouselAddPhoto
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              input.current?.click();
+                            }}
+                          />
+                        )}
+                      </div>
+                    </CarouselItem>
                   )}
-                  <Button
-                    appearance="ghost"
-                    tone="neutral"
-                    size="sm"
-                    disabled={currentIndex === 0}
-                    aria-label={ui('editor.movePhotoEarlier')}
-                    onClick={() => {
-                      media.moveItem(block.id, item.id, -1);
-                      setIndex(currentIndex - 1);
-                    }}
+                </CarouselTrack>
+              </CarouselViewport>
+              <CarouselPrevious
+                size="sm"
+                appearance="ghost"
+                tone="neutral"
+                className="size-9 bg-background/45 text-foreground shadow-sm backdrop-blur-sm hover:bg-background/65"
+              />
+              <CarouselNext
+                size="sm"
+                appearance="ghost"
+                tone="neutral"
+                className="size-9 bg-background/45 text-foreground shadow-sm backdrop-blur-sm hover:bg-background/65"
+              />
+            </div>
+          </Carousel>
+          {editable && item && (
+            <div
+              data-carousel-no-drag
+              data-carousel-edit-controls
+              className="mt-2 flex flex-col items-center gap-1"
+            >
+              <p data-carousel-position className="text-xs text-muted-foreground">
+                {ui('posts.imagePosition', {
+                  current: currentIndex + 1,
+                  total: items.length,
+                })}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {upload?.status === 'failed' && !item.fileId && (
+                  <ImageCarouselAction
+                    label={ui('editor.retryUpload')}
+                    onClick={() => void media.retryUpload(block.id, item.id)}
                   >
-                    <ArrowLeftIcon className="size-4" />
-                  </Button>
-                  <Button
-                    appearance="ghost"
-                    tone="neutral"
-                    size="sm"
-                    disabled={currentIndex === items.length - 1}
-                    aria-label={ui('editor.movePhotoLater')}
-                    onClick={() => {
-                      media.moveItem(block.id, item.id, 1);
-                      setIndex(currentIndex + 1);
-                    }}
-                  >
-                    <ArrowRightIcon className="size-4" />
-                  </Button>
-                  <Button
-                    appearance="ghost"
-                    tone="danger"
-                    size="sm"
-                    aria-label={ui('editor.removePhoto')}
-                    onClick={() => {
-                      media.removeItem(block.id, item.id);
-                      setIndex(Math.max(0, currentIndex - 1));
-                    }}
-                  >
-                    <Trash2Icon className="size-4" />
-                  </Button>
-                </div>
-              )}
+                    <RotateCcwIcon aria-hidden="true" className="size-4" />
+                  </ImageCarouselAction>
+                )}
+                <ImageCarouselAction
+                  disabled={currentIndex === 0}
+                  label={ui('editor.movePhotoEarlier')}
+                  onClick={() => {
+                    media.moveItem(block.id, item.id, -1);
+                    setIndex(currentIndex - 1);
+                  }}
+                >
+                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                </ImageCarouselAction>
+                <ImageCarouselAction
+                  disabled={currentIndex === items.length - 1}
+                  label={ui('editor.movePhotoLater')}
+                  onClick={() => {
+                    media.moveItem(block.id, item.id, 1);
+                    setIndex(currentIndex + 1);
+                  }}
+                >
+                  <ArrowRightIcon aria-hidden="true" className="size-4" />
+                </ImageCarouselAction>
+                <ImageCarouselAction
+                  tone="danger"
+                  label={ui('editor.removePhoto')}
+                  onClick={() => {
+                    media.removeItem(block.id, item.id);
+                    setIndex(Math.max(0, currentIndex - 1));
+                  }}
+                >
+                  <Trash2Icon aria-hidden="true" className="size-4" />
+                </ImageCarouselAction>
+              </div>
             </div>
           )}
           {error && (

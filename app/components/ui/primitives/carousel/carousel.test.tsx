@@ -35,11 +35,13 @@ function render(
   index = 0,
   {
     showCounter,
+    showIndicators,
     position,
     indicatorClassName,
     ...props
   }: Partial<CarouselProps> & {
     showCounter?: boolean;
+    showIndicators?: boolean;
     position?: CarouselIndicatorPosition;
     indicatorClassName?: string;
   } = {},
@@ -47,19 +49,25 @@ function render(
   return renderToStaticMarkup(
     <UiLocaleProvider language="en">
       <Carousel count={count} defaultIndex={index} label="Photos" {...props}>
-        <CarouselViewport>
-          <CarouselTrack>
-            {Array.from({ length: count }, (_, i) => (
-              <CarouselItem key={i} index={i}>
-                Photo {i + 1}
-              </CarouselItem>
-            ))}
-          </CarouselTrack>
-        </CarouselViewport>
-        <CarouselPrevious />
-        <CarouselNext />
-        <CarouselIndicators position={position} className={indicatorClassName} />
-        <CarouselCounter show={showCounter} />
+        <div className="relative min-w-0">
+          <CarouselViewport>
+            <CarouselTrack>
+              {Array.from({ length: count }, (_, i) => (
+                <CarouselItem key={i} index={i}>
+                  Photo {i + 1}
+                </CarouselItem>
+              ))}
+            </CarouselTrack>
+          </CarouselViewport>
+          <CarouselPrevious />
+          <CarouselNext />
+          <CarouselCounter show={showCounter} />
+        </div>
+        <CarouselIndicators
+          show={showIndicators}
+          position={position}
+          className={indicatorClassName}
+        />
         <StateProbe />
       </Carousel>
     </UiLocaleProvider>,
@@ -119,13 +127,13 @@ it('keeps the selected pill in a compact seven-dot window on both ends and in th
       new RegExp(`aria-label="Go to slide ${index + 1}" aria-current="true"`),
     );
     assert.match(html, new RegExp(`${index + 1} / 20`));
-    assert.match(html, /max-w-\[calc\(100%-1rem\)\]/);
+    assert.match(html, /w-max max-w-full/);
     assert.match(html, /w-4 bg-brand/);
     assert.match(html, /motion-reduce:transition-none/);
   }
 });
 
-it('supports all six root-relative indicator placements with bottom-center as default', () => {
+it('positions indicators outside the viewport with all six placements and no background', () => {
   const placements: CarouselIndicatorPosition[] = [
     'top-left',
     'top-center',
@@ -139,15 +147,19 @@ it('supports all six root-relative indicator placements with bottom-center as de
     assert.match(html, new RegExp(`data-position="${position}"`));
     const placement =
       html.match(/data-slot="carousel-indicators"[^>]*class="([^"]+)"/)?.[1] ?? '';
-    assert.match(placement, /absolute/);
-    assert.match(placement, position.startsWith('top') ? /top-3/ : /bottom-3/);
+    assert.match(html, /group\/carousel relative flex min-w-0 flex-col/);
+    assert.doesNotMatch(placement, /absolute|bg-|backdrop-/);
+    assert.match(
+      placement,
+      position.startsWith('top') ? /order-first mb-2/ : /order-last mt-2/,
+    );
     assert.match(
       placement,
       position.endsWith('left')
-        ? /left-3/
+        ? /self-start/
         : position.endsWith('right')
-          ? /right-3/
-          : /left-1\/2/,
+          ? /self-end/
+          : /self-center/,
     );
   }
   assert.match(render(3), /data-position="bottom-center"/);
@@ -156,23 +168,25 @@ it('supports all six root-relative indicator placements with bottom-center as de
 it('lets callers override indicator placement using className', () => {
   const html = render(3, 1, {
     position: 'top-left',
-    indicatorClassName: 'static top-auto left-auto',
+    indicatorClassName: 'fixed bottom-3 left-1/2 order-none mb-0 self-auto',
   });
   const classes =
     html.match(/data-slot="carousel-indicators"[^>]*class="([^"]+)"/)?.[1] ?? '';
-  assert.match(classes, /static/);
-  assert.match(classes, /top-auto/);
-  assert.match(classes, /left-auto/);
-  assert.doesNotMatch(classes, /absolute|top-3|left-3/);
+  assert.match(classes, /fixed/);
+  assert.match(classes, /bottom-3/);
+  assert.match(classes, /left-1\/2/);
+  assert.doesNotMatch(classes, /order-first|mb-2|self-start/);
 });
 
-it('floats arrows inside the root and keeps hover controls available to keyboard and touch users', () => {
+it('floats translucent arrows inside the image wrapper and keeps controls available to keyboard and touch users', () => {
   const html = render(3, 1);
   assert.match(html, /data-navigation-visibility="hover"/);
   assert.match(html, /group\/carousel/);
   assert.match(html, /absolute top-1\/2/);
   assert.match(html, /left-2/);
   assert.match(html, /right-2/);
+  assert.match(html, /bg-background\/60/);
+  assert.match(html, /hover:bg-background\/75/);
   assert.match(html, /group-hover\/carousel:opacity-100/);
   assert.match(html, /group-focus-within\/carousel:opacity-100/);
   assert.match(html, /media\(any-pointer:coarse\)/);
@@ -182,6 +196,14 @@ it('floats arrows inside the root and keeps hover controls available to keyboard
     alwaysVisible,
     /group-hover\/carousel:opacity-100|pointer-events-none opacity-0/,
   );
+});
+
+it('hides page indicators explicitly without removing slide announcements or navigation', () => {
+  const html = render(3, 1, { showIndicators: false });
+  assert.doesNotMatch(html, /data-slot="carousel-indicators"|Go to slide|show="/);
+  assert.match(html, /data-slot="carousel-status"/);
+  assert.match(html, /data-carousel-control="previous"/);
+  assert.match(html, /data-carousel-control="next"/);
 });
 
 it('exposes hydration-safe visible slide state and honors controlled selection with layout options', () => {

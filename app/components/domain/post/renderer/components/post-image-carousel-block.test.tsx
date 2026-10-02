@@ -48,6 +48,7 @@ function render({
   language = 'en',
   translation,
   showCounter,
+  showPagination,
   paginationPosition,
   maxHeight,
 }: {
@@ -56,6 +57,7 @@ function render({
   language?: string;
   translation?: { [blockId: string]: { [slot: string]: { en: string } } };
   showCounter?: boolean;
+  showPagination?: boolean;
   paginationPosition?: PostImageCarouselBlockProps['paginationPosition'];
   maxHeight?: number;
 } = {}) {
@@ -67,6 +69,7 @@ function render({
         i18nByBlockId={translation}
         i18nLocale="en"
         showCounter={showCounter}
+        showPagination={showPagination}
         paginationPosition={paginationPosition}
         maxHeight={maxHeight}
       />
@@ -91,7 +94,7 @@ it('renders the selected and adjacent images once with inactive slides hidden fr
   assert.match(html, /object-contain/);
 });
 
-it('shows a translated caption using the stable slide ID, without using another slide caption', () => {
+it('omits existing and translated captions without reserving caption space', () => {
   const html = render({
     translation: {
       carousel: {
@@ -100,8 +103,10 @@ it('shows a translated caption using the stable slide ID, without using another 
       },
     },
   });
-  assert.match(html, /Translated caption/);
-  assert.doesNotMatch(html, /Original caption|Other caption/);
+  assert.doesNotMatch(
+    html,
+    /<figcaption\b|Translated caption|Original caption|Other caption/,
+  );
 });
 
 it('keeps a blocked slide in the count but never emits its stale sources or enlarge control', () => {
@@ -126,7 +131,7 @@ it('keeps a blocked slide in the count but never emits its stale sources or enla
   assert.match(html, /data-post-image-blocked="nsfw"/);
   assert.match(html, /classified as adult content/);
   assert.equal((html.match(/data-slot="carousel-item"/g) ?? []).length, 4);
-  assert.match(html, /Original caption/);
+  assert.doesNotMatch(html, /Original caption|<figcaption\b/);
   assert.doesNotMatch(html, /stale-|Enlarge image: First photo/);
 });
 
@@ -196,7 +201,7 @@ it('keeps individual slide aspect ratios and reserves a glimpse of neighbouring 
   assert.doesNotMatch(html, /object-cover/);
 });
 
-it('supports all pagination placements and separates top pagination from the counter', () => {
+it('supports all external pagination placements when explicitly enabled', () => {
   for (const position of [
     'top-left',
     'top-center',
@@ -205,9 +210,28 @@ it('supports all pagination placements and separates top pagination from the cou
     'bottom-center',
     'bottom-right',
   ] as const) {
-    const html = render({ paginationPosition: position, showCounter: true });
+    const html = render({
+      paginationPosition: position,
+      showCounter: true,
+      showPagination: true,
+    });
     assert.match(html, new RegExp(`data-position="${position}"`));
     const counter = html.match(/<span[^>]*data-slot="carousel-counter"[^>]*>/)?.[0] ?? '';
-    assert.match(counter, position.startsWith('top-') ? /bottom-2/ : /top-2/);
+    assert.match(counter, /top-2/);
+    const indicators =
+      html.match(/<div[^>]*data-slot="carousel-indicators"[^>]*>/)?.[0] ?? '';
+    assert.doesNotMatch(indicators, /absolute|bg-black|backdrop-blur/);
   }
+});
+
+it('hides pagination by default and when disabled without disabling arrows', () => {
+  assert.doesNotMatch(render(), /data-slot="carousel-indicators"/);
+  const hidden = render({ showPagination: false, paginationPosition: 'top-right' });
+  assert.doesNotMatch(hidden, /data-slot="carousel-indicators"/);
+  assert.match(hidden, /data-carousel-control="next"/);
+  const visible = render({ showPagination: true });
+  assert.match(
+    visible,
+    /data-slot="carousel-indicators"[^>]*data-position="bottom-center"/,
+  );
 });
