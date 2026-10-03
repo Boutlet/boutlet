@@ -47,6 +47,7 @@ export function PostNotionStory() {
     useState<NonNullable<NotionEmbedProps['sourceLinkPosition']>>('below');
   const [language, setLanguage] = useState<'ko' | 'en' | 'ja'>('ko');
   const [width, setWidth] = useState<'mobile' | 'tablet' | 'wide'>('tablet');
+  const [minimumWidth, setMinimumWidth] = useState<'0' | '640' | '720'>('640');
   const mounted = useSyncExternalStore(subscribe, client, server);
   const page = parseNotionUrl(url);
   const block: EmbedBlock | undefined = page
@@ -62,7 +63,7 @@ export function PostNotionStory() {
     <UiLocaleProvider language={language}>
       <StorySection
         title="Notion 위젯"
-        description="웹에 게시한 Notion Site의 공식 페이지 뷰어입니다. 페이지 ID가 포함된 공개 notion.site 주소 또는 공식 Embed this page에서 제공한 iframe의 src URL을 입력하세요. notion.so 원본 링크와 짧은 공개 주소의 자동 확인은 아래 에디터에서 테스트할 수 있습니다. 일반 공유 링크만으로 공개 권한을 가정하지 않습니다."
+        description="웹에 게시한 Notion Site의 공식 페이지 뷰어입니다. 페이지 ID가 포함된 공개 notion.site 주소 또는 공식 Embed this page에서 제공한 iframe의 src URL을 입력하세요. notion.so 원본 링크와 짧은 공개 주소의 자동 확인은 아래 에디터에서 테스트할 수 있습니다. 일반 공유 링크만으로 공개 권한을 가정하지 않습니다. 좁은 카드에서도 기본 문서 폭은 640px이며 가로로 이동해 읽을 수 있습니다. 아래 최소 폭 옵션으로 자동·640px·720px을 비교하세요."
       >
         <StoryControls>
           <label htmlFor={urlId} className="space-y-1 text-xs">
@@ -114,6 +115,16 @@ export function PostNotionStory() {
               { label: '데스크톱 960px', value: 'wide' },
             ]}
           />
+          <StorySelectControl<'0' | '640' | '720'>
+            label="문서 최소 폭"
+            value={minimumWidth}
+            onValueChange={setMinimumWidth}
+            options={[
+              { label: '자동 (제한 없음)', value: '0' },
+              { label: '640px (기본)', value: '640' },
+              { label: '720px', value: '720' },
+            ]}
+          />
         </StoryControls>
         <PreviewCanvas>
           <div
@@ -123,7 +134,12 @@ export function PostNotionStory() {
             }}
           >
             {url ? (
-              <NotionEmbed url={url} context={context} sourceLinkPosition={position} />
+              <NotionEmbed
+                url={url}
+                context={context}
+                sourceLinkPosition={position}
+                minDocumentWidth={Number(minimumWidth)}
+              />
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">

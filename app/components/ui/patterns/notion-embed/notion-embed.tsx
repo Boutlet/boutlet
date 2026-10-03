@@ -15,6 +15,8 @@ export type NotionEmbedProps = {
   context?: 'preview' | 'detail' | 'editor';
   sourceLinkPosition?: 'above' | 'below' | 'hidden';
   lazy?: boolean;
+  /** Minimum native document width. Use 0 to follow the container without horizontal scrolling. */
+  minDocumentWidth?: number;
   className?: string;
 };
 
@@ -25,6 +27,7 @@ export function NotionEmbed({
   context = 'detail',
   sourceLinkPosition = 'below',
   lazy = true,
+  minDocumentWidth = 640,
   className,
 }: NotionEmbedProps) {
   const ui = useUiTranslation();
@@ -43,6 +46,7 @@ export function NotionEmbed({
       context={context}
       sourceLinkPosition={sourceLinkPosition}
       lazy={lazy}
+      minDocumentWidth={minDocumentWidth}
       className={className}
     />
   );
@@ -54,6 +58,7 @@ function NotionViewer({
   context,
   sourceLinkPosition,
   lazy,
+  minDocumentWidth,
   className,
 }: Omit<NotionEmbedProps, 'url'> & {
   resource: NonNullable<ReturnType<typeof parseNotionUrl>>;
@@ -66,6 +71,12 @@ function NotionViewer({
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const pending = !loaded && !failed;
+  const minimumWidth =
+    typeof minDocumentWidth === 'number' &&
+    Number.isFinite(minDocumentWidth) &&
+    minDocumentWidth >= 0
+      ? minDocumentWidth
+      : 640;
   const label = title || ui('notionEmbed.document');
   const sourceLink = (
     <a
@@ -105,26 +116,40 @@ function NotionViewer({
           height: expanded ? 'max(800px, 85dvh)' : context === 'preview' ? 400 : 640,
         }}
       >
-        {started && (
-          <iframe
-            src={resource.embedUrl}
-            title={label}
-            className={cn('h-full w-full border-0', pending && 'opacity-0')}
-            loading={lazy ? 'lazy' : 'eager'}
-            referrerPolicy="strict-origin-when-cross-origin"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
-            allow="fullscreen"
-            allowFullScreen
-            tabIndex={pending || failed ? -1 : undefined}
-            aria-hidden={pending || failed || undefined}
-            onLoad={() => {
-              // Permission/error screens also fire load; Notion remains responsible for access checks.
-              setLoaded(true);
-              setFailed(false);
-            }}
-            onError={() => setFailed(true)}
-          />
-        )}
+        <div
+          data-notion-scroll-viewport
+          role="region"
+          aria-label={label}
+          // The cross-origin document cannot provide keyboard scrolling for this outer viewport.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          className="flex h-full w-full min-w-0 overflow-x-auto overflow-y-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+        >
+          {started && (
+            <iframe
+              src={resource.embedUrl}
+              title={label}
+              className={cn(
+                'block min-h-0 w-full shrink-0 self-stretch border-0',
+                pending && 'opacity-0',
+              )}
+              style={{ minWidth: minimumWidth }}
+              loading={lazy ? 'lazy' : 'eager'}
+              referrerPolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
+              allow="fullscreen"
+              allowFullScreen
+              tabIndex={pending || failed ? -1 : undefined}
+              aria-hidden={pending || failed || undefined}
+              onLoad={() => {
+                // Permission/error screens also fire load; Notion remains responsible for access checks.
+                setLoaded(true);
+                setFailed(false);
+              }}
+              onError={() => setFailed(true)}
+            />
+          )}
+        </div>
         {pending && (
           <Skeleton
             motion="pulse"

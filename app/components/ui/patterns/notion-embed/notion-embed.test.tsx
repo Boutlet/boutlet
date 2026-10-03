@@ -82,6 +82,55 @@ test('feed height is reserved at 400px and expansion stays outside the iframe wi
   );
 });
 
+test('a keyboard-focusable horizontal viewport bounds the wider native document in every context', () => {
+  for (const context of ['preview', 'detail', 'editor'] as const) {
+    const html = renderToStaticMarkup(
+      <NotionEmbed url={url} context={context} lazy={false} />,
+    );
+    const scroller = html.match(/<div[^>]*data-notion-scroll-viewport[^>]*>/)?.[0] ?? '';
+    assert.match(scroller, /role="region"/);
+    assert.match(scroller, /aria-label="Notion 페이지"/);
+    assert.match(scroller, /tabindex="0"/i);
+    for (const token of [
+      'flex',
+      'h-full',
+      'min-w-0',
+      'w-full',
+      'overflow-x-auto',
+      'overflow-y-hidden',
+    ])
+      assert.ok(scroller.includes(token));
+    assert.match(html, /relative w-full overflow-hidden rounded-xl/);
+    assert.match(html, /<iframe[^>]+style="min-width:640px"/);
+    const iframe = html.match(/<iframe[^>]+>/)?.[0] ?? '';
+    assert.match(iframe, /min-h-0/);
+    assert.match(iframe, /shrink-0/);
+    assert.match(iframe, /self-stretch/);
+    assert.doesNotMatch(iframe, /h-full|scroll-hidden/);
+    // Loading/error overlays and captions stay outside the scrollable document.
+    assert.ok(html.indexOf('</iframe></div>') < html.indexOf('data-slot="skeleton"'));
+    assert.ok(html.indexOf('</iframe>') < html.indexOf('<figcaption'));
+  }
+});
+
+test('minimum document width can be wider or automatic without accepting invalid CSS dimensions', () => {
+  for (const [minimum, expected] of [
+    [0, '0'],
+    [720, '720px'],
+    [NaN, '640px'],
+    [Infinity, '640px'],
+    [-1, '640px'],
+  ]) {
+    const html = renderToStaticMarkup(
+      <NotionEmbed url={url} lazy={false} minDocumentWidth={minimum} />,
+    );
+    assert.ok(html.includes(`style="min-width:${expected}"`));
+    assert.doesNotMatch(html, /NaN|Infinity/);
+    assert.match(html, /height:640px/);
+    assert.equal((html.match(/<iframe/g) ?? []).length, 1);
+  }
+});
+
 test('source links can be placed above or hidden without wrapping the viewer in a link', () => {
   const above = renderToStaticMarkup(
     <NotionEmbed url={url} sourceLinkPosition="above" lazy={false} />,
