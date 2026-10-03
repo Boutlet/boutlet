@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Instagramの投稿またはリールのリンクを確認してください。",
+  "post": "Instagramの投稿",
+  "viewOnInstagram": "Instagramで見る",
+  "editLink": "リンクを編集",
+  "linkLabel": "Instagramの投稿またはリールのリンク",
+  "urlPlaceholder": "https://www.instagram.com/p/…",
+  "apply": "適用",
+  "cancel": "キャンセル",
+  "convertToLink": "通常のリンクで表示",
+  "editorLabel": "Instagramの投稿ウィジェット",
+  "unavailable": "投稿を読み込めませんでした。Instagramで確認できます。"
+}

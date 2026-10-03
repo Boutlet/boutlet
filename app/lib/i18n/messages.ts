@@ -2,6 +2,7 @@ import enchannels from '~/locales/en/channels';
 import encomments from '~/locales/en/comments';
 import eneditor from '~/locales/en/editor';
 import enexplore from '~/locales/en/explore';
+import eninstagramEmbed from '~/locales/en/instagramEmbed';
 import enmarkets from '~/locales/en/markets';
 import enposts from '~/locales/en/posts';
 import enprofile from '~/locales/en/profile';
@@ -15,6 +16,7 @@ import jachannels from '~/locales/ja/channels';
 import jacomments from '~/locales/ja/comments';
 import jaeditor from '~/locales/ja/editor';
 import jaexplore from '~/locales/ja/explore';
+import jainstagramEmbed from '~/locales/ja/instagramEmbed';
 import jamarkets from '~/locales/ja/markets';
 import japosts from '~/locales/ja/posts';
 import japrofile from '~/locales/ja/profile';
@@ -28,6 +30,7 @@ import kochannels from '~/locales/ko/channels';
 import kocomments from '~/locales/ko/comments';
 import koeditor from '~/locales/ko/editor';
 import koexplore from '~/locales/ko/explore';
+import koinstagramEmbed from '~/locales/ko/instagramEmbed';
 import komarkets from '~/locales/ko/markets';
 import koposts from '~/locales/ko/posts';
 import koprofile from '~/locales/ko/profile';
@@ -48,6 +51,7 @@ export const uiMessages = {
     shared: enshared.shared,
     wallet: enwallet.wallet,
     threadsEmbed: enthreadsEmbed.threadsEmbed,
+    instagramEmbed: eninstagramEmbed.instagramEmbed,
     xEmbed: enxEmbed.xEmbed,
     youtubeEmbed: enyoutubeEmbed.youtubeEmbed,
     channels: enchannels.channels,
@@ -63,6 +67,7 @@ export const uiMessages = {
     shared: jashared.shared,
     wallet: jawallet.wallet,
     threadsEmbed: jathreadsEmbed.threadsEmbed,
+    instagramEmbed: jainstagramEmbed.instagramEmbed,
     xEmbed: jaxEmbed.xEmbed,
     youtubeEmbed: jayoutubeEmbed.youtubeEmbed,
     channels: jachannels.channels,
@@ -78,6 +83,7 @@ export const uiMessages = {
     shared: koshared.shared,
     wallet: kowallet.wallet,
     threadsEmbed: kothreadsEmbed.threadsEmbed,
+    instagramEmbed: koinstagramEmbed.instagramEmbed,
     xEmbed: koxEmbed.xEmbed,
     youtubeEmbed: koyoutubeEmbed.youtubeEmbed,
     channels: kochannels.channels,

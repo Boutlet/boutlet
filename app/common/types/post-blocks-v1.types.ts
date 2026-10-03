@@ -149,6 +149,7 @@ export type EmbedBlock = BlockBase & {
   startSeconds?: number;
   statusId?: string;
   shortcode?: string;
+  instagramKind?: 'post' | 'reel';
   html?: string;
   title?: string;
   width?: number;

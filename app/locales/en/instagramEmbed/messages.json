@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Please check the Instagram post or reel link.",
+  "post": "Instagram post",
+  "viewOnInstagram": "View on Instagram",
+  "editLink": "Edit link",
+  "linkLabel": "Instagram post or reel link",
+  "urlPlaceholder": "https://www.instagram.com/p/…",
+  "apply": "Apply",
+  "cancel": "Cancel",
+  "convertToLink": "Show as a link",
+  "editorLabel": "Instagram post widget",
+  "unavailable": "This post couldn’t be loaded. You can view it on Instagram."
+}

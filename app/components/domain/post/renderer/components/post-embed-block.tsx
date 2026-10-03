@@ -2,11 +2,16 @@ import { cn } from 'tailwind-variants';
 
 import type { EmbedBlock } from '~/common/types/post-blocks-v1.types';
 import {
+  buildInstagramPostUrl,
+  parseInstagramPostUrl,
+} from '~/common/utils/instagram-post-url';
+import {
   buildThreadsPostUrl,
   parseThreadsPostUrl,
 } from '~/common/utils/threads-post-url';
 import { buildXPostUrl, parseXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
+import { InstagramPostEmbed } from '~/components/ui/patterns/instagram-post-embed';
 import type {
   SocialEmbedPreview,
   SocialEmbedPreviewState,
@@ -127,6 +132,42 @@ export function PostEmbedBlock({
     return (
       <p className={cn('my-4 text-sm text-muted-foreground', className)}>
         {ui('threadsEmbed.invalidLink')}
+      </p>
+    );
+  }
+  if (block.provider === 'instagram') {
+    const url =
+      block.url ??
+      (block.shortcode && buildInstagramPostUrl(block.shortcode, block.instagramKind));
+    if (url && parseInstagramPostUrl(url))
+      return (
+        <InstagramPostEmbed
+          url={url}
+          title={block.title}
+          className={cn('my-4', className)}
+          preview={socialPreview}
+          onPreviewStateChange={onSocialPreviewStateChange}
+        />
+      );
+    const href = block.url && getPostLinkHref(block.url);
+    if (href)
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-no-post-open
+          className={cn(
+            'my-4 inline-block text-brand-text underline underline-offset-2',
+            className,
+          )}
+        >
+          {block.title || block.url}
+        </a>
+      );
+    return (
+      <p className={cn('my-4 text-sm text-muted-foreground', className)}>
+        {ui('instagramEmbed.invalidLink')}
       </p>
     );
   }

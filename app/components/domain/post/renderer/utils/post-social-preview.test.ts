@@ -200,3 +200,82 @@ describe('mixed social feed previews', () => {
     );
   });
 });
+
+describe('Instagram social preview policy', () => {
+  const url = 'https://www.instagram.com/reel/Example_123/';
+  const post: PostBlock = {
+    id: 'instagram',
+    type: 'embed',
+    provider: 'instagram',
+    url,
+    instagramKind: 'reel',
+  };
+  it('recognizes canonical reels and legacy cards regardless of metadata status', () => {
+    const expected = {
+      blockId: 'instagram',
+      provider: 'instagram',
+      url,
+      title: undefined,
+    };
+    assert.deepEqual(getSocialPostPreviewSource(post), expected);
+    assert.deepEqual(
+      getSocialPostPreviewSource({
+        id: 'instagram',
+        type: 'linkPreview',
+        url: url + '?igsh=tracking',
+        status: 'failed',
+      }),
+      expected,
+    );
+  });
+  it('retains ID-only reel kind without repairing invalid supplied URLs', () => {
+    assert.equal(
+      getSocialPostPreviewSource({ ...post, url: undefined, shortcode: 'Example_123' })
+        ?.url,
+      url,
+    );
+    assert.equal(
+      getSocialPostPreviewSource({
+        ...post,
+        instagramKind: undefined,
+        url: undefined,
+        shortcode: 'Example_123',
+      })?.url,
+      'https://www.instagram.com/p/Example_123/',
+    );
+    for (const invalid of [
+      '',
+      'https://www.instagram.com/instagram/',
+      'https://example.com/reel/Example_123/',
+    ])
+      assert.equal(
+        getSocialPostPreviewSource({ ...post, url: invalid, shortcode: 'Example_123' }),
+        null,
+      );
+    assert.equal(getSocialPostPreviewSource({ ...post, provider: 'threads' }), null);
+    assert.equal(getSocialPostPreviewSource({ ...threads, provider: 'instagram' }), null);
+  });
+  it('treats each Instagram widget as one atomic block and shares mixed-provider readiness', () => {
+    const blocks: PostBlock[] = [post, threads, x];
+    const plan = buildClampPlan({ blocks, options: { lines: 6 } });
+    assert.deepEqual(plan.plan, [
+      { blockId: 'instagram', mode: 'full' },
+      { blockId: 'threads', mode: 'full' },
+      { blockId: 'x', mode: 'hidden' },
+    ]);
+    assert.deepEqual(getMeasurementBlocks(blocks, 6), []);
+    const states = new Map([
+      ['instagram', { pending: false, truncated: true }],
+      ['threads', { pending: false, truncated: false }],
+      ['x', { pending: true, truncated: false }],
+    ]);
+    assert.deepEqual(summarizeSocialPostPreviews(['instagram', 'threads'], states), {
+      pending: false,
+      truncated: true,
+    });
+    assert.deepEqual(summarizeSocialPostPreviews(['instagram', 'threads', 'x'], states), {
+      pending: true,
+      truncated: true,
+    });
+  });
+});

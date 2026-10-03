@@ -424,3 +424,129 @@ it('renders a resolved legacy share link as an atomic Threads feed widget withou
   );
   assert.doesNotMatch(markup, /post-measurements|QLje76jNi/);
 });
+
+describe('Instagram feed rendering', () => {
+  const post: PostDocumentV1['blocks'][number] = {
+    id: 'instagram',
+    type: 'embed',
+    provider: 'instagram',
+    url: 'https://www.instagram.com/p/fA9uwTtkSN/',
+    shortcode: 'fA9uwTtkSN',
+    instagramKind: 'post',
+  };
+  const render = (props: Partial<ComponentProps<typeof PostDocumentRenderer>> = {}) =>
+    renderToStaticMarkup(
+      <ThemeProvider specifiedTheme={Theme.dark} themeAction="/api/theme">
+        <PostDocumentRenderer
+          document={{ version: 1, blocks: [post] }}
+          presentation={{ variant: 'feed' }}
+          clamp={{ lines: 9 }}
+          {...props}
+        />
+      </ThemeProvider>,
+    );
+  it('reserves a single Skeleton and expansion slot without duplicating the official widget for measurement', () => {
+    const markup = render();
+    assert.equal((markup.match(/data-instagram-widget-target/g) ?? []).length, 1);
+    assert.match(markup, /data-instagram-preview=""/);
+    assert.match(markup, /data-slot="skeleton"/);
+    assert.match(markup, /data-slot="post-expand-controls" aria-hidden="true" inert=""/);
+    assert.doesNotMatch(markup, /post-measurements|<script|<iframe/);
+  });
+  it('shares one document expansion action between Instagram, Threads and X', () => {
+    const markup = render({
+      document: {
+        version: 1,
+        blocks: [
+          post,
+          {
+            id: 'threads',
+            type: 'embed',
+            provider: 'threads',
+            url: 'https://www.threads.com/@threads/post/DWjTI0cgH5O',
+          },
+          { id: 'x', type: 'embed', provider: 'x', url: 'https://x.com/jack/status/20' },
+        ],
+      },
+    });
+    for (const provider of ['instagram', 'threads', 'x'])
+      assert.equal(
+        (markup.match(new RegExp('data-' + provider + '-widget-target', 'g')) ?? [])
+          .length,
+        1,
+      );
+    assert.equal((markup.match(/data-slot="post-expand-controls"/g) ?? []).length, 1);
+    assert.doesNotMatch(markup, /post-measurements/);
+  });
+  it('renders legacy failed cards and ID-only reels with the correct source', () => {
+    const markup = render({
+      document: {
+        version: 1,
+        blocks: [
+          {
+            id: 'legacy',
+            type: 'linkPreview',
+            url: post.url + '?igsh=tracking',
+            status: 'failed',
+          },
+          {
+            id: 'reel',
+            type: 'embed',
+            provider: 'instagram',
+            shortcode: 'Reel_123',
+            instagramKind: 'reel',
+          },
+        ],
+      },
+    });
+    assert.equal((markup.match(/data-instagram-widget-target/g) ?? []).length, 2);
+    assert.match(markup, /href="https:\/\/www.instagram.com\/reel\/Reel_123\/"/);
+    assert.doesNotMatch(markup, /igsh=|post-measurements/);
+  });
+  it('shows detailed and expanded Instagram widgets without feed cropping', () => {
+    for (const props of [
+      { presentation: { variant: 'article' as const } },
+      { clamp: { lines: 9, expanded: true } },
+      { clamp: { lines: 9, showExpand: false } },
+      { clamp: false as const },
+    ]) {
+      const markup = render(props);
+      assert.equal((markup.match(/data-instagram-widget-target/g) ?? []).length, 1);
+      assert.doesNotMatch(markup, /data-instagram-preview|post-expand-controls/);
+    }
+  });
+  it('never executes supplied Instagram HTML or repairs an invalid URL from its ID', () => {
+    const invalid = render({
+      document: {
+        version: 1,
+        blocks: [
+          {
+            ...post,
+            url: 'javascript:alert(1)',
+            html: '<iframe src="https://evil.example/" />',
+          },
+        ],
+      },
+    });
+    assert.doesNotMatch(
+      invalid,
+      /data-instagram-widget-target|post-expand-controls|evil.example|<iframe/,
+    );
+    assert.match(invalid, /Instagram/);
+    const legacy = render({
+      document: {
+        version: 1,
+        blocks: [
+          {
+            ...post,
+            url: 'https://www.instagram.com/instagram/',
+            html: '<script>alert(1)</script>',
+          },
+        ],
+      },
+    });
+    assert.match(legacy, /href="https:\/\/www.instagram.com\/instagram\/"/);
+    assert.doesNotMatch(legacy, /data-instagram-widget-target|<script/);
+    assert.doesNotMatch(render({ clamp: { lines: 2 } }), /data-instagram-widget-target/);
+  });
+});

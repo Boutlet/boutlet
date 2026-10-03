@@ -1,9 +1,11 @@
 import { cn } from 'tailwind-variants';
 
 import type { LinkPreviewBlock } from '~/common/types/post-blocks-v1.types';
+import { parseInstagramPostUrl } from '~/common/utils/instagram-post-url';
 import { parseThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { parseXPostUrl } from '~/common/utils/x-post-url';
 import { parseYouTubeUrl } from '~/common/utils/youtube-url';
+import { InstagramPostEmbed } from '~/components/ui/patterns/instagram-post-embed';
 import type {
   SocialEmbedPreview,
   SocialEmbedPreviewState,
@@ -41,6 +43,16 @@ export function PostLinkPreviewBlock({
       />
     );
   }
+  if (parseInstagramPostUrl(sourceUrl))
+    return (
+      <InstagramPostEmbed
+        url={sourceUrl}
+        title={block.title}
+        className={cn('my-4', className)}
+        preview={socialPreview}
+        onPreviewStateChange={onSocialPreviewStateChange}
+      />
+    );
   if (parseThreadsPostUrl(sourceUrl))
     return (
       <ThreadsPostEmbed

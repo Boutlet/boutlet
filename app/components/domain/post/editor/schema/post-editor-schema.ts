@@ -13,6 +13,7 @@ import { CODE_LANGUAGE_ALIASES } from '~/lib/shiki/code-highlight-config';
 
 import { EditorImageSpec } from '../blocks/image';
 import { ImageCarouselSpec } from '../blocks/image-carousel';
+import { InstagramEmbedSpec } from '../blocks/instagram-embed';
 import { LinkPreviewSpec } from '../blocks/link-preview';
 import { MentionSpec } from '../blocks/mention';
 import { PaywallSpec } from '../blocks/paywall';
@@ -76,6 +77,7 @@ export function createPostEditorSchema(language = 'ko') {
       youtubeEmbed: YouTubeEmbedSpec(),
       xEmbed: XEmbedSpec(),
       threadsEmbed: ThreadsEmbedSpec(),
+      instagramEmbed: InstagramEmbedSpec(),
       paywall: PaywallSpec(),
     },
     inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },

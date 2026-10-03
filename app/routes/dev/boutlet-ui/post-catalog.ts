@@ -11,6 +11,7 @@ import {
 import { PostDocumentStory } from './stories/post/document.story';
 import { PostImageCarouselStory } from './stories/post/image-carousel.story';
 import { PostImageCarouselEditorStory } from './stories/post/image-carousel-editor.story';
+import { PostInstagramStory } from './stories/post/instagram.story';
 import {
   PostImageStory,
   PostLinkPreviewStory,
@@ -172,6 +173,13 @@ export const postComponentGroup = {
       description:
         '공식 Threads 위젯, 원문 링크·언어·피드 미리보기와 URL 편집을 확인합니다.',
       Story: PostThreadsStory,
+    },
+    {
+      id: 'instagram',
+      label: 'Instagram',
+      description:
+        '공식 포스트·릴스 위젯, Threads SDK 공존, 피드 미리보기와 URL 편집을 확인합니다.',
+      Story: PostInstagramStory,
     },
     {
       id: 'embed',

@@ -7,6 +7,7 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
+import { buildInstagramPostUrl } from '~/common/utils/instagram-post-url';
 import { buildThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { buildXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
@@ -19,6 +20,7 @@ import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import { resolvePostImage } from '../../renderer/utils/post-media';
+import { createInstagramEmbedProps } from '../blocks/instagram-embed-utils';
 import {
   createThreadsEmbedProps,
   threadsPropsFromShareMetadata,
@@ -355,6 +357,14 @@ function convertBlock(
         block.title ?? lookup?.title ?? '',
       );
       if (x) return [{ id, type: 'xEmbed', props: { ...propsFor(block), ...x } }];
+      const instagram = createInstagramEmbedProps(
+        block.url || lookup?.url || '',
+        block.title ?? lookup?.title ?? '',
+      );
+      if (instagram)
+        return [
+          { id, type: 'instagramEmbed', props: { ...propsFor(block), ...instagram } },
+        ];
       const threadsUrl = block.url || lookup?.url || '';
       const threads =
         createThreadsEmbedProps(threadsUrl, block.title ?? lookup?.title ?? '') ||
@@ -427,6 +437,18 @@ function convertBlock(
     case 'html':
       return unsupportedDetail(uiText('editor.htmlBlocks_0051d'));
     case 'embed': {
+      if (block.provider === 'instagram') {
+        const url =
+          block.url ??
+          (block.shortcode &&
+            buildInstagramPostUrl(block.shortcode, block.instagramKind));
+        const instagram = url ? createInstagramEmbedProps(url, block.title) : undefined;
+        if (instagram)
+          return [
+            { id, type: 'instagramEmbed', props: { ...propsFor(block), ...instagram } },
+          ];
+        return unsupportedDetail(uiText('editor.embeddedBlocks_44d6b'));
+      }
       if (block.provider === 'threads') {
         const url =
           block.url ?? (block.shortcode && buildThreadsPostUrl(block.shortcode));

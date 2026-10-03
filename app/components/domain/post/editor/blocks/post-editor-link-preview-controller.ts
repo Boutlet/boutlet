@@ -9,9 +9,13 @@ import {
 } from '../../renderer/utils/link-preview-utils';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 import {
+  createInstagramEmbedProps,
+  instagramAwarePreviewDedupKey,
+  instagramPropsFromParagraph,
+} from './instagram-embed-utils';
+import {
   createPlainThreadsLink,
   createThreadsEmbedProps,
-  threadsAwarePreviewDedupKey,
   threadsPropsFromParagraph,
   threadsPropsFromShareMetadata,
   threadsUrlFromParagraph,
@@ -56,7 +60,7 @@ export function createPostEditorLinkPreviewController(
     }
   };
   const lookup = (block: EditorBlock, url: string, original?: EditorBlock) => {
-    const key = `${block.id}:${threadsAwarePreviewDedupKey(url)}`;
+    const key = `${block.id}:${instagramAwarePreviewDedupKey(url)}`;
     if (pending.has(block.id) || failed.has(key)) return;
     const attempt = { url, controller: new AbortController() };
     pending.set(block.id, attempt);
@@ -108,16 +112,17 @@ export function createPostEditorLinkPreviewController(
         block.type === 'linkPreview' ||
         block.type === 'youtubeEmbed' ||
         block.type === 'xEmbed' ||
-        block.type === 'threadsEmbed'
+        block.type === 'threadsEmbed' ||
+        block.type === 'instagramEmbed'
       )
-        existing.add(threadsAwarePreviewDedupKey(block.props.url));
+        existing.add(instagramAwarePreviewDedupKey(block.props.url));
       return true;
     });
     editor.forEachBlock((block) => {
       const parent = editor.getParentBlock(block.id);
       if (parent && parent.type !== 'paywall') return true;
       if (block.type === 'linkPreview' && parseThreadsShareUrl(block.props.url)) {
-        const key = `${block.id}:${threadsAwarePreviewDedupKey(block.props.url)}`;
+        const key = `${block.id}:${instagramAwarePreviewDedupKey(block.props.url)}`;
         if (pending.has(block.id) || failed.has(key)) return true;
         // Reopened legacy share cards and pasted shares use the same lookup.
         if (block.props.status !== 'pending')
@@ -128,16 +133,18 @@ export function createPostEditorLinkPreviewController(
       if (block.id === currentId || block.type !== 'paragraph') return true;
       const url = extractUrlOnlyFromParagraph(block);
       if (!url) return true;
+      const instagram = instagramPropsFromParagraph(block);
       const x = xPropsFromParagraph(block);
       const threads = threadsPropsFromParagraph(block);
       // Preserve code-styled widget URLs, including unresolved share links.
       if (
+        (!instagram && createInstagramEmbedProps(url)) ||
         (!x && createXEmbedProps(url)) ||
         (!threadsUrlFromParagraph(block) &&
           (createThreadsEmbedProps(url) || parseThreadsShareUrl(url)))
       )
         return true;
-      const key = threadsAwarePreviewDedupKey(url);
+      const key = instagramAwarePreviewDedupKey(url);
       if (existing.has(key) || pending.has(block.id) || failed.has(`${block.id}:${key}`))
         return true;
       existing.add(key);
@@ -160,6 +167,19 @@ export function createPostEditorLinkPreviewController(
         editor.replaceBlocks(
           [block.id],
           [{ id: block.id, type: 'threadsEmbed', props: { ...block.props, ...threads } }],
+        );
+        return true;
+      }
+      if (instagram) {
+        editor.replaceBlocks(
+          [block.id],
+          [
+            {
+              id: block.id,
+              type: 'instagramEmbed',
+              props: { ...block.props, ...instagram },
+            },
+          ],
         );
         return true;
       }

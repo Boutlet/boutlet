@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Instagram 게시물 또는 릴스 링크를 확인해주세요.",
+  "post": "Instagram 게시물",
+  "viewOnInstagram": "Instagram에서 보기",
+  "editLink": "링크 수정",
+  "linkLabel": "Instagram 게시물 또는 릴스 링크",
+  "urlPlaceholder": "https://www.instagram.com/p/…",
+  "apply": "적용",
+  "cancel": "취소",
+  "convertToLink": "일반 링크로 표시",
+  "editorLabel": "Instagram 게시물 위젯",
+  "unavailable": "게시물을 불러오지 못했어요. Instagram에서 확인할 수 있어요."
+}

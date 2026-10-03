@@ -1,5 +1,9 @@
 import type { PostBlock } from '~/common/types/post-blocks-v1.types';
 import {
+  buildInstagramPostUrl,
+  parseInstagramPostUrl,
+} from '~/common/utils/instagram-post-url';
+import {
   buildThreadsPostUrl,
   parseThreadsPostUrl,
 } from '~/common/utils/threads-post-url';
@@ -22,7 +26,11 @@ export function getSocialPostPreviewSource(
         ? (block.url ?? (block.statusId && buildXPostUrl(block.statusId)))
         : block.provider === 'threads'
           ? (block.url ?? (block.shortcode && buildThreadsPostUrl(block.shortcode)))
-          : undefined;
+          : block.provider === 'instagram'
+            ? (block.url ??
+              (block.shortcode &&
+                buildInstagramPostUrl(block.shortcode, block.instagramKind)))
+            : undefined;
   if (!url) return null;
   if (block.type === 'linkPreview' || block.provider === 'x') {
     const post = parseXPostUrl(url);
@@ -40,6 +48,16 @@ export function getSocialPostPreviewSource(
       return {
         blockId: block.id,
         provider: 'threads' as const,
+        url: post.url,
+        title: block.title,
+      };
+  }
+  if (block.type === 'linkPreview' || block.provider === 'instagram') {
+    const post = parseInstagramPostUrl(url);
+    if (post)
+      return {
+        blockId: block.id,
+        provider: 'instagram' as const,
         url: post.url,
         title: block.title,
       };
