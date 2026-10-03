@@ -27,6 +27,7 @@ import {
   PostParagraphStory,
   PostQuoteStory,
 } from './stories/post/text.story';
+import { PostXStory } from './stories/post/x.story';
 import { PostYouTubeStory } from './stories/post/youtube.story';
 
 export const postComponentGroup = {
@@ -156,6 +157,13 @@ export const postComponentGroup = {
       label: 'YouTube',
       description: '공식 영상 위젯, 원문 링크 위치와 편집·링크 자동 전환을 확인합니다.',
       Story: PostYouTubeStory,
+    },
+    {
+      id: 'x',
+      label: 'X',
+      description:
+        '공식 X 포스트 위젯의 원문 링크·언어·화면 폭, 기존 링크 호환과 편집을 확인합니다.',
+      Story: PostXStory,
     },
     {
       id: 'embed',

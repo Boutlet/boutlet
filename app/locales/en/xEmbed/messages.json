@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Please check the X post link.",
+  "post": "X post",
+  "viewOnX": "View on X",
+  "editLink": "Edit link",
+  "linkLabel": "X post link",
+  "urlPlaceholder": "https://x.com/username/status/…",
+  "apply": "Apply",
+  "cancel": "Cancel",
+  "convertToLink": "Show as a link",
+  "editorLabel": "X post widget",
+  "unavailable": "This post couldn’t be loaded. You can view it on X."
+}

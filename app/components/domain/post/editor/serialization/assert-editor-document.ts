@@ -1,3 +1,4 @@
+import { parseXPostUrl } from '~/common/utils/x-post-url';
 import { parseYouTubeUrl } from '~/common/utils/youtube-url';
 import { uiText } from '~/lib/i18n';
 
@@ -42,6 +43,8 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(
           uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
         );
+      if (block.type === 'xEmbed' && !parseXPostUrl(block.props.url))
+        throw new Error(uiText('xEmbed.invalidLink'));
       if (block.type === 'youtubeEmbed' && !parseYouTubeUrl(block.props.url))
         throw new Error(uiText('youtubeEmbed.invalidLink'));
       if (block.type === 'linkPreview' && !block.props.linkPreviewId)

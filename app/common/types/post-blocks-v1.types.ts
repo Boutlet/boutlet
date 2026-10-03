@@ -147,6 +147,7 @@ export type EmbedBlock = BlockBase & {
   url?: string;
   videoId?: string;
   startSeconds?: number;
+  statusId?: string;
   html?: string;
   title?: string;
   width?: number;

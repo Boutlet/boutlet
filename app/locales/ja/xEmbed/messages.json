@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Xのポストリンクを確認してください。",
+  "post": "Xのポスト",
+  "viewOnX": "Xで見る",
+  "editLink": "リンクを編集",
+  "linkLabel": "Xのポストリンク",
+  "urlPlaceholder": "https://x.com/username/status/…",
+  "apply": "適用",
+  "cancel": "キャンセル",
+  "convertToLink": "通常のリンクで表示",
+  "editorLabel": "Xのポストウィジェット",
+  "unavailable": "ポストを読み込めませんでした。Xで確認できます。"
+}

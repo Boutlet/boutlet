@@ -16,6 +16,7 @@ import { ImageCarouselSpec } from '../blocks/image-carousel';
 import { LinkPreviewSpec } from '../blocks/link-preview';
 import { MentionSpec } from '../blocks/mention';
 import { PaywallSpec } from '../blocks/paywall';
+import { XEmbedSpec } from '../blocks/x-embed';
 import { YouTubeEmbedSpec } from '../blocks/youtube-embed';
 
 export function createPostEditorSchema(language = 'ko') {
@@ -72,6 +73,7 @@ export function createPostEditorSchema(language = 'ko') {
       }),
       linkPreview: LinkPreviewSpec(),
       youtubeEmbed: YouTubeEmbedSpec(),
+      xEmbed: XEmbedSpec(),
       paywall: PaywallSpec(),
     },
     inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },

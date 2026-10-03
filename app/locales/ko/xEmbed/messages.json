@@ -1,0 +1,13 @@
+{
+  "invalidLink": "X 포스트 링크를 확인해주세요.",
+  "post": "X 포스트",
+  "viewOnX": "X에서 보기",
+  "editLink": "링크 수정",
+  "linkLabel": "X 포스트 링크",
+  "urlPlaceholder": "https://x.com/username/status/…",
+  "apply": "적용",
+  "cancel": "취소",
+  "convertToLink": "일반 링크로 표시",
+  "editorLabel": "X 포스트 위젯",
+  "unavailable": "포스트를 불러오지 못했어요. X에서 확인할 수 있어요."
+}

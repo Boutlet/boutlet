@@ -7,6 +7,7 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
+import { buildXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
 import type {
   DraftBundleFile,
@@ -17,6 +18,7 @@ import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import { resolvePostImage } from '../../renderer/utils/post-media';
+import { createXEmbedProps } from '../blocks/x-embed-utils';
 import { createYouTubeEmbedProps } from '../blocks/youtube-embed-utils';
 import { serializeCarouselItems } from '../media/image-carousel-editor-utils';
 import type {
@@ -343,6 +345,11 @@ function convertBlock(
       );
       if (youtube)
         return [{ id, type: 'youtubeEmbed', props: { ...propsFor(block), ...youtube } }];
+      const x = createXEmbedProps(
+        block.url || lookup?.url || '',
+        block.title ?? lookup?.title ?? '',
+      );
+      if (x) return [{ id, type: 'xEmbed', props: { ...propsFor(block), ...x } }];
       return [
         {
           id,
@@ -405,6 +412,12 @@ function convertBlock(
     case 'html':
       return unsupportedDetail(uiText('editor.htmlBlocks_0051d'));
     case 'embed': {
+      if (block.provider === 'x') {
+        const url = block.url ?? (block.statusId && buildXPostUrl(block.statusId));
+        const x = url ? createXEmbedProps(url, block.title) : undefined;
+        if (x) return [{ id, type: 'xEmbed', props: { ...propsFor(block), ...x } }];
+        return unsupportedDetail(uiText('editor.embeddedBlocks_44d6b'));
+      }
       const youtubeUrl =
         (block.url && parseYouTubeUrl(block.url)?.url) ||
         (block.videoId && buildYouTubeWatchUrl(block.videoId, block.startSeconds));
