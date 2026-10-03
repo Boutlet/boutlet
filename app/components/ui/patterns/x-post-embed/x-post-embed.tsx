@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { parseXPostUrl, type XPost } from '~/common/utils/x-post-url';
+import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { Theme, useTheme } from '~/hooks/use-theme';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 
@@ -153,19 +154,26 @@ function XPostEmbedInstance({
       className={cn('mx-auto w-full max-w-137.5 min-w-0 space-y-2', className)}
     >
       {sourceLinkPosition === 'above' && <figcaption>{sourceLink}</figcaption>}
-      <div
-        ref={targetRef}
-        data-x-widget-target
-        aria-label={label}
-        aria-busy={status === 'pending'}
-        className={cn(
-          'w-full',
-          // X sets the card theme itself; match its light iframe canvas to preserve transparent corners.
-          '[&_iframe]:block [&_iframe]:rounded-xl [&_iframe]:bg-transparent [&_iframe]:scheme-light',
-          status === 'pending' && 'min-h-60 rounded-xl bg-muted',
-          status === 'failed' && 'hidden',
+      <div className={cn('relative', status === 'failed' && 'hidden')}>
+        <div
+          ref={targetRef}
+          data-x-widget-target
+          aria-label={label}
+          aria-busy={status === 'pending'}
+          className={cn(
+            'w-full',
+            // X sets the card theme itself; match its light iframe canvas to preserve transparent corners.
+            '[&_iframe]:block [&_iframe]:rounded-xl [&_iframe]:bg-transparent [&_iframe]:scheme-light',
+            status === 'pending' && 'min-h-60',
+          )}
+        />
+        {status === 'pending' && (
+          <Skeleton
+            motion="pulse"
+            className="pointer-events-none absolute inset-0 z-10 rounded-xl"
+          />
         )}
-      />
+      </div>
       {status === 'failed' && (
         <p role="status" className="text-xs text-muted-foreground">
           {ui('xEmbed.unavailable')}

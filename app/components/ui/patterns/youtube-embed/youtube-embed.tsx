@@ -1,7 +1,9 @@
 import { ExternalLinkIcon } from 'lucide-react';
+import { useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { buildYouTubeEmbedUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
+import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 
 export type YouTubeEmbedProps = {
@@ -27,6 +29,7 @@ export function YouTubeEmbed({
         {ui('youtubeEmbed.invalidLink')}
       </p>
     );
+  const embedUrl = buildYouTubeEmbedUrl(video, language);
   const sourceLink = (
     <a
       href={video.url}
@@ -45,18 +48,41 @@ export function YouTubeEmbed({
       className={cn('min-w-0 space-y-2', className)}
     >
       {sourceLinkPosition === 'above' && <figcaption>{sourceLink}</figcaption>}
-      <div className="aspect-video min-h-[200px] w-full overflow-hidden rounded-xl bg-muted">
-        <iframe
-          className="h-full min-h-[200px] w-full"
-          src={buildYouTubeEmbedUrl(video, language)}
-          title={title || ui('youtubeEmbed.video')}
-          loading="lazy"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-        />
-      </div>
+      <YouTubePlayer
+        key={embedUrl}
+        src={embedUrl}
+        title={title || ui('youtubeEmbed.video')}
+      />
       {sourceLinkPosition === 'below' && <figcaption>{sourceLink}</figcaption>}
     </figure>
+  );
+}
+
+function YouTubePlayer({ src, title }: { src: string; title: string }) {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <div
+      aria-busy={!loaded}
+      className="relative aspect-video min-h-50 w-full overflow-hidden rounded-xl bg-muted"
+    >
+      <iframe
+        className={cn('h-full min-h-50 w-full', !loaded && 'opacity-0')}
+        src={src}
+        title={title}
+        loading="lazy"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+        onLoad={() => setLoaded(true)}
+      />
+      {!loaded && (
+        <Skeleton
+          motion="pulse"
+          className="pointer-events-none absolute inset-0"
+          radius="none"
+        />
+      )}
+    </div>
   );
 }
