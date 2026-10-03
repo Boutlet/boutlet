@@ -143,7 +143,14 @@ export type HtmlBlock = BlockBase & {
 
 export type EmbedBlock = BlockBase & {
   type: 'embed';
-  provider: 'x' | 'youtube' | 'threads' | 'instagram' | 'google-workspace' | 'custom';
+  provider:
+    | 'x'
+    | 'youtube'
+    | 'threads'
+    | 'instagram'
+    | 'google-workspace'
+    | 'notion'
+    | 'custom';
   url?: string;
   videoId?: string;
   startSeconds?: number;

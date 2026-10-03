@@ -19,6 +19,7 @@ import {
   PostVideoStory,
 } from './stories/post/media.story';
 import { PostMoreStory } from './stories/post/more.story';
+import { PostNotionStory } from './stories/post/notion.story';
 import { PostReactionsStory } from './stories/post/reactions.story';
 import {
   PostChecklistStory,
@@ -188,6 +189,13 @@ export const postComponentGroup = {
       description:
         '공식 문서·설문·차트·일정·Drive 뷰어의 크기, 피드 조작, 링크 편집과 복원을 확인합니다.',
       Story: PostGoogleWorkspaceStory,
+    },
+    {
+      id: 'notion',
+      label: 'Notion',
+      description:
+        '공개 Notion Site 공식 뷰어, 고정 높이·확대·언어·링크 편집과 복원을 확인합니다.',
+      Story: PostNotionStory,
     },
     {
       id: 'embed',

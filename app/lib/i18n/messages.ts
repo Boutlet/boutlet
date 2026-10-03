@@ -5,6 +5,7 @@ import enexplore from '~/locales/en/explore';
 import engoogleWorkspaceEmbed from '~/locales/en/googleWorkspaceEmbed';
 import eninstagramEmbed from '~/locales/en/instagramEmbed';
 import enmarkets from '~/locales/en/markets';
+import ennotionEmbed from '~/locales/en/notionEmbed';
 import enposts from '~/locales/en/posts';
 import enprofile from '~/locales/en/profile';
 import enshared from '~/locales/en/shared';
@@ -20,6 +21,7 @@ import jaexplore from '~/locales/ja/explore';
 import jagoogleWorkspaceEmbed from '~/locales/ja/googleWorkspaceEmbed';
 import jainstagramEmbed from '~/locales/ja/instagramEmbed';
 import jamarkets from '~/locales/ja/markets';
+import janotionEmbed from '~/locales/ja/notionEmbed';
 import japosts from '~/locales/ja/posts';
 import japrofile from '~/locales/ja/profile';
 import jashared from '~/locales/ja/shared';
@@ -35,6 +37,7 @@ import koexplore from '~/locales/ko/explore';
 import kogoogleWorkspaceEmbed from '~/locales/ko/googleWorkspaceEmbed';
 import koinstagramEmbed from '~/locales/ko/instagramEmbed';
 import komarkets from '~/locales/ko/markets';
+import konotionEmbed from '~/locales/ko/notionEmbed';
 import koposts from '~/locales/ko/posts';
 import koprofile from '~/locales/ko/profile';
 import koshared from '~/locales/ko/shared';
@@ -55,6 +58,7 @@ export const uiMessages = {
     wallet: enwallet.wallet,
     threadsEmbed: enthreadsEmbed.threadsEmbed,
     instagramEmbed: eninstagramEmbed.instagramEmbed,
+    notionEmbed: ennotionEmbed.notionEmbed,
     googleWorkspaceEmbed: engoogleWorkspaceEmbed.googleWorkspaceEmbed,
     xEmbed: enxEmbed.xEmbed,
     youtubeEmbed: enyoutubeEmbed.youtubeEmbed,
@@ -72,6 +76,7 @@ export const uiMessages = {
     wallet: jawallet.wallet,
     threadsEmbed: jathreadsEmbed.threadsEmbed,
     instagramEmbed: jainstagramEmbed.instagramEmbed,
+    notionEmbed: janotionEmbed.notionEmbed,
     googleWorkspaceEmbed: jagoogleWorkspaceEmbed.googleWorkspaceEmbed,
     xEmbed: jaxEmbed.xEmbed,
     youtubeEmbed: jayoutubeEmbed.youtubeEmbed,
@@ -89,6 +94,7 @@ export const uiMessages = {
     wallet: kowallet.wallet,
     threadsEmbed: kothreadsEmbed.threadsEmbed,
     instagramEmbed: koinstagramEmbed.instagramEmbed,
+    notionEmbed: konotionEmbed.notionEmbed,
     googleWorkspaceEmbed: kogoogleWorkspaceEmbed.googleWorkspaceEmbed,
     xEmbed: koxEmbed.xEmbed,
     youtubeEmbed: koyoutubeEmbed.youtubeEmbed,

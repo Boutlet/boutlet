@@ -3,11 +3,13 @@ import { cn } from 'tailwind-variants';
 import type { LinkPreviewBlock } from '~/common/types/post-blocks-v1.types';
 import { parseGoogleWorkspaceUrl } from '~/common/utils/google-workspace-url';
 import { parseInstagramPostUrl } from '~/common/utils/instagram-post-url';
+import { parseNotionUrl } from '~/common/utils/notion-url';
 import { parseThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { parseXPostUrl } from '~/common/utils/x-post-url';
 import { parseYouTubeUrl } from '~/common/utils/youtube-url';
 import { GoogleWorkspaceEmbed } from '~/components/ui/patterns/google-workspace-embed';
 import { InstagramPostEmbed } from '~/components/ui/patterns/instagram-post-embed';
+import { NotionEmbed } from '~/components/ui/patterns/notion-embed';
 import type {
   SocialEmbedPreview,
   SocialEmbedPreviewState,
@@ -24,6 +26,7 @@ export function PostLinkPreviewBlock({
   block,
   className,
   workspaceContext = 'detail',
+  documentContext,
   socialPreview,
   onSocialPreviewStateChange,
   imageMaxHeight,
@@ -32,18 +35,28 @@ export function PostLinkPreviewBlock({
   block: LinkPreviewBlock;
   className?: string;
   workspaceContext?: 'preview' | 'detail';
+  documentContext?: 'preview' | 'detail';
   socialPreview?: SocialEmbedPreview;
   onSocialPreviewStateChange?: (state: SocialEmbedPreviewState) => void;
   imageMaxHeight?: number;
   linkPreviewsById?: RenderLinkPreviewsById;
 }) {
   const sourceUrl = getPostLinkPreviewSourceUrl(block, linkPreviewsById);
+  if (parseNotionUrl(sourceUrl))
+    return (
+      <NotionEmbed
+        url={sourceUrl}
+        title={block.title}
+        context={documentContext ?? workspaceContext}
+        className={cn('my-4', className)}
+      />
+    );
   if (parseGoogleWorkspaceUrl(sourceUrl))
     return (
       <GoogleWorkspaceEmbed
         url={sourceUrl}
         title={block.title}
-        context={workspaceContext}
+        context={documentContext ?? workspaceContext}
         className={cn('my-4', className)}
       />
     );

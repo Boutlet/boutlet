@@ -1,0 +1,16 @@
+{
+  "document": "Notionのページ",
+  "openOriginal": "Notionで見る",
+  "expand": "ページを大きく表示",
+  "collapse": "ページを折りたたむ",
+  "invalidLink": "ウェブに公開したNotion Siteのリンクを入力してください。",
+  "unavailable": "ページを読み込めませんでした。Notionで直接確認できます。",
+  "editorLabel": "Notionページウィジェット",
+  "editLink": "リンクを編集",
+  "linkLabel": "Notionページのリンク",
+  "urlPlaceholder": "ウェブに公開したNotion Siteのリンク",
+  "apply": "適用",
+  "cancel": "キャンセル",
+  "convertToLink": "通常のリンクに戻す",
+  "resolving": "公開されたページを確認しています…"
+}

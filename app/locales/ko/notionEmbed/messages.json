@@ -1,0 +1,16 @@
+{
+  "document": "Notion 페이지",
+  "openOriginal": "Notion에서 보기",
+  "expand": "페이지 크게 보기",
+  "collapse": "페이지 접기",
+  "invalidLink": "웹에 게시한 Notion Site 링크를 입력해주세요.",
+  "unavailable": "페이지를 불러오지 못했어요. Notion에서 직접 확인할 수 있어요.",
+  "editorLabel": "Notion 페이지 위젯",
+  "editLink": "링크 수정",
+  "linkLabel": "Notion 페이지 링크",
+  "urlPlaceholder": "웹에 게시한 Notion Site 링크",
+  "apply": "적용",
+  "cancel": "취소",
+  "convertToLink": "일반 링크로 전환",
+  "resolving": "게시된 페이지를 확인하고 있어요…"
+}

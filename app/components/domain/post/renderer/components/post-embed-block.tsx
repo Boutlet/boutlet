@@ -6,6 +6,7 @@ import {
   buildInstagramPostUrl,
   parseInstagramPostUrl,
 } from '~/common/utils/instagram-post-url';
+import { parseNotionUrl } from '~/common/utils/notion-url';
 import {
   buildThreadsPostUrl,
   parseThreadsPostUrl,
@@ -14,6 +15,7 @@ import { buildXPostUrl, parseXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
 import { GoogleWorkspaceEmbed } from '~/components/ui/patterns/google-workspace-embed';
 import { InstagramPostEmbed } from '~/components/ui/patterns/instagram-post-embed';
+import { NotionEmbed } from '~/components/ui/patterns/notion-embed';
 import type {
   SocialEmbedPreview,
   SocialEmbedPreviewState,
@@ -30,23 +32,58 @@ export function PostEmbedBlock({
   block,
   className,
   workspaceContext = 'detail',
+  documentContext,
   socialPreview,
   onSocialPreviewStateChange,
 }: {
   block: EmbedBlock;
   className?: string;
   workspaceContext?: 'preview' | 'detail';
+  documentContext?: 'preview' | 'detail';
   socialPreview?: SocialEmbedPreview;
   onSocialPreviewStateChange?: (state: SocialEmbedPreviewState) => void;
 }) {
   const ui = useUiTranslation();
+  if (block.provider === 'notion') {
+    if (block.url && parseNotionUrl(block.url))
+      return (
+        <NotionEmbed
+          url={block.url}
+          title={block.title}
+          context={documentContext ?? workspaceContext}
+          className={cn('my-4', className)}
+        />
+      );
+    const href = block.url && getPostLinkHref(block.url);
+    if (href)
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-no-post-open
+          className={cn(
+            'my-4 inline-block text-brand-text underline underline-offset-2',
+            className,
+          )}
+        >
+          {block.title || block.url}
+        </a>
+      );
+    // Invalid provider URLs must not fall through to supplied iframe HTML or an ID guess.
+    return (
+      <p className={cn('my-4 text-sm text-muted-foreground', className)}>
+        {ui('notionEmbed.invalidLink')}
+      </p>
+    );
+  }
   if (block.provider === 'google-workspace') {
     if (block.url && parseGoogleWorkspaceUrl(block.url))
       return (
         <GoogleWorkspaceEmbed
           url={block.url}
           title={block.title}
-          context={workspaceContext}
+          context={documentContext ?? workspaceContext}
           aspectRatio={block.workspaceAspectRatio}
           className={cn('my-4', className)}
         />

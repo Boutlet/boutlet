@@ -3,6 +3,7 @@ import {
   parseGoogleFormsShareUrl,
   parseGoogleWorkspaceUrl,
 } from '~/common/utils/google-workspace-url';
+import { parseNotionResolvableUrl, parseNotionUrl } from '~/common/utils/notion-url';
 import {
   parseThreadsPostUrl,
   parseThreadsShareUrl,
@@ -17,6 +18,22 @@ export function getPostLinkPreviewSourceUrl(
 ): string {
   const share = parseThreadsShareUrl(block.url);
   const record = block.linkPreviewId && linkPreviewsById?.[block.linkPreviewId];
+  const notionAlias = parseNotionResolvableUrl(block.url);
+  if (notionAlias && !parseNotionUrl(block.url)) {
+    if (
+      !record ||
+      record.status !== 'SUCCESS' ||
+      parseNotionResolvableUrl(record.url)?.url !== notionAlias.url
+    )
+      return block.url;
+    const resource = parseNotionUrl(record.normalizedUrl);
+    if (
+      !resource ||
+      (notionAlias.documentId && resource.documentId !== notionAlias.documentId)
+    )
+      return block.url;
+    return resource.url;
+  }
   const formShare = parseGoogleFormsShareUrl(block.url);
   if (formShare) {
     if (

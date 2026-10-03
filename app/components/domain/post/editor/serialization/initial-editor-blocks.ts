@@ -26,6 +26,10 @@ import {
 } from '../blocks/google-workspace-embed-utils';
 import { createInstagramEmbedProps } from '../blocks/instagram-embed-utils';
 import {
+  createNotionEmbedProps,
+  notionPropsFromMetadata,
+} from '../blocks/notion-embed-utils';
+import {
   createThreadsEmbedProps,
   threadsPropsFromShareMetadata,
 } from '../blocks/threads-embed-utils';
@@ -350,6 +354,18 @@ function convertBlock(
           : lookup?.status === 'BLOCKED'
             ? 'blocked'
             : 'success');
+      const notion =
+        createNotionEmbedProps(
+          block.url || lookup?.url || '',
+          block.title ?? lookup?.title ?? '',
+        ) ||
+        (lookup &&
+          notionPropsFromMetadata(block.url || lookup.url, {
+            ...lookup,
+            title: block.title ?? lookup.title,
+          }));
+      if (notion)
+        return [{ id, type: 'notionEmbed', props: { ...propsFor(block), ...notion } }];
       const workspace =
         createGoogleWorkspaceEmbedProps(
           block.url || lookup?.url || '',
@@ -459,6 +475,14 @@ function convertBlock(
     case 'html':
       return unsupportedDetail(uiText('editor.htmlBlocks_0051d'));
     case 'embed': {
+      if (block.provider === 'notion') {
+        const notion = block.url
+          ? createNotionEmbedProps(block.url, block.title)
+          : undefined;
+        if (notion)
+          return [{ id, type: 'notionEmbed', props: { ...propsFor(block), ...notion } }];
+        return unsupportedDetail(uiText('editor.embeddedBlocks_44d6b'));
+      }
       if (block.provider === 'google-workspace') {
         const workspace = block.url
           ? createGoogleWorkspaceEmbedProps(block.url, block.title)

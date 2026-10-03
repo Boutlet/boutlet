@@ -1,5 +1,6 @@
 import { parseGoogleWorkspaceUrl } from '~/common/utils/google-workspace-url';
 import { parseInstagramPostUrl } from '~/common/utils/instagram-post-url';
+import { parseNotionUrl } from '~/common/utils/notion-url';
 import { parseThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { parseXPostUrl } from '~/common/utils/x-post-url';
 import { parseYouTubeUrl } from '~/common/utils/youtube-url';
@@ -46,6 +47,8 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(
           uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
         );
+      if (block.type === 'notionEmbed' && !parseNotionUrl(block.props.url))
+        throw new Error(uiText('notionEmbed.invalidLink'));
       if (
         block.type === 'googleWorkspaceEmbed' &&
         !parseGoogleWorkspaceUrl(block.props.url)

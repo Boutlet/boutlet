@@ -1,0 +1,16 @@
+{
+  "document": "Notion page",
+  "openOriginal": "View in Notion",
+  "expand": "Expand page",
+  "collapse": "Collapse page",
+  "invalidLink": "Use the published Notion Site link.",
+  "unavailable": "This page couldn’t be loaded. You can view it in Notion.",
+  "editorLabel": "Notion page widget",
+  "editLink": "Edit link",
+  "linkLabel": "Notion page link",
+  "urlPlaceholder": "Paste a published Notion Site link",
+  "apply": "Apply",
+  "cancel": "Cancel",
+  "convertToLink": "Show as a link",
+  "resolving": "Finding the published page…"
+}

@@ -17,6 +17,7 @@ import { ImageCarouselSpec } from '../blocks/image-carousel';
 import { InstagramEmbedSpec } from '../blocks/instagram-embed';
 import { LinkPreviewSpec } from '../blocks/link-preview';
 import { MentionSpec } from '../blocks/mention';
+import { NotionEmbedSpec } from '../blocks/notion-embed';
 import { PaywallSpec } from '../blocks/paywall';
 import { ThreadsEmbedSpec } from '../blocks/threads-embed';
 import { XEmbedSpec } from '../blocks/x-embed';
@@ -80,6 +81,7 @@ export function createPostEditorSchema(language = 'ko') {
       threadsEmbed: ThreadsEmbedSpec(),
       instagramEmbed: InstagramEmbedSpec(),
       googleWorkspaceEmbed: GoogleWorkspaceEmbedSpec(),
+      notionEmbed: NotionEmbedSpec(),
       paywall: PaywallSpec(),
     },
     inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },

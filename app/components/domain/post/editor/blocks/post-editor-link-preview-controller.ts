@@ -1,4 +1,5 @@
 import { parseGoogleFormsShareUrl } from '~/common/utils/google-workspace-url';
+import { parseNotionResolvableUrl } from '~/common/utils/notion-url';
 import { parseThreadsShareUrl } from '~/common/utils/threads-post-url';
 import { fetchLinkPreviewMetadata } from '~/lib/api/posts/link-preview.api';
 import { uiText } from '~/lib/i18n';
@@ -12,7 +13,6 @@ import type { PostEditorInstance } from '../schema/post-editor-schema';
 import {
   createGoogleWorkspaceEmbedProps,
   createPlainGoogleWorkspaceLink,
-  googleWorkspaceAwarePreviewDedupKey,
   googleWorkspacePropsFromParagraph,
   googleWorkspacePropsFromShareMetadata,
   googleWorkspaceUrlFromParagraph,
@@ -21,6 +21,14 @@ import {
   createInstagramEmbedProps,
   instagramPropsFromParagraph,
 } from './instagram-embed-utils';
+import {
+  createNotionEmbedProps,
+  createPlainNotionLink,
+  notionAwarePreviewDedupKey,
+  notionPropsFromMetadata,
+  notionPropsFromParagraph,
+  notionUrlFromParagraph,
+} from './notion-embed-utils';
 import {
   createPlainThreadsLink,
   createThreadsEmbedProps,
@@ -68,7 +76,7 @@ export function createPostEditorLinkPreviewController(
     }
   };
   const lookup = (block: EditorBlock, url: string, original?: EditorBlock) => {
-    const key = `${block.id}:${googleWorkspaceAwarePreviewDedupKey(url)}`;
+    const key = `${block.id}:${notionAwarePreviewDedupKey(url)}`;
     if (pending.has(block.id) || failed.has(key)) return;
     const attempt = { url, controller: new AbortController() };
     pending.set(block.id, attempt);
@@ -78,12 +86,14 @@ export function createPostEditorLinkPreviewController(
       if (original) editor.replaceBlocks([block.id], [original]);
       else
         editor.updateBlock(block.id, {
-          ...(parseGoogleFormsShareUrl(url)
-            ? createPlainGoogleWorkspaceLink(
-                url,
-                uiText('googleWorkspaceEmbed.openOriginal'),
-              )
-            : createPlainThreadsLink(url, uiText('threadsEmbed.viewOnThreads'))),
+          ...(parseNotionResolvableUrl(url)
+            ? createPlainNotionLink(url, uiText('notionEmbed.openOriginal'))
+            : parseGoogleFormsShareUrl(url)
+              ? createPlainGoogleWorkspaceLink(
+                  url,
+                  uiText('googleWorkspaceEmbed.openOriginal'),
+                )
+              : createPlainThreadsLink(url, uiText('threadsEmbed.viewOnThreads'))),
         });
     };
     void fetchMetadata(url, attempt.controller.signal)
@@ -91,6 +101,32 @@ export function createPostEditorLinkPreviewController(
         if (!isCurrent(block.id, attempt)) return;
         if (!response.ok || !response.data?.id) {
           restore();
+          return;
+        }
+        const notionCandidate = parseNotionResolvableUrl(url);
+        if (
+          notionCandidate &&
+          parseNotionResolvableUrl(response.data.url)?.url !== notionCandidate.url
+        ) {
+          restore();
+          return;
+        }
+        const notion = notionPropsFromMetadata(url, response.data);
+        if (notion) {
+          editor.updateBlock(block.id, {
+            type: 'notionEmbed',
+            props: { ...block.props, ...notion },
+          });
+          return;
+        }
+        if (parseNotionResolvableUrl(url)) {
+          // A private or unresolved alias remains a normal card; do not retry it
+          // on each scan merely because its destination is not embeddable.
+          failed.add(key);
+          editor.updateBlock(block.id, {
+            type: 'linkPreview',
+            props: mapApiResultToBlockProps(response.data),
+          });
           return;
         }
         const workspace = googleWorkspacePropsFromShareMetadata(url, response.data);
@@ -139,15 +175,31 @@ export function createPostEditorLinkPreviewController(
         block.type === 'xEmbed' ||
         block.type === 'threadsEmbed' ||
         block.type === 'instagramEmbed' ||
-        block.type === 'googleWorkspaceEmbed'
+        block.type === 'googleWorkspaceEmbed' ||
+        block.type === 'notionEmbed'
       )
-        existing.add(googleWorkspaceAwarePreviewDedupKey(block.props.url));
+        existing.add(notionAwarePreviewDedupKey(block.props.url));
       return true;
     });
     editor.forEachBlock((block) => {
       const parent = editor.getParentBlock(block.id);
       if (parent && parent.type !== 'paywall') return true;
       if (block.type === 'linkPreview') {
+        const notion =
+          createNotionEmbedProps(block.props.url, block.props.title) ||
+          notionPropsFromMetadata(block.props.url, {
+            url: block.props.url,
+            normalizedUrl: block.props.normalizedUrl,
+            title: block.props.title,
+            status: block.props.status === 'success' ? 'SUCCESS' : block.props.status,
+          });
+        if (notion) {
+          editor.updateBlock(block.id, {
+            type: 'notionEmbed',
+            props: { ...block.props, ...notion },
+          });
+          return true;
+        }
         const workspace = createGoogleWorkspaceEmbedProps(
           block.props.url,
           block.props.title,
@@ -162,10 +214,11 @@ export function createPostEditorLinkPreviewController(
       }
       if (
         block.type === 'linkPreview' &&
-        (parseThreadsShareUrl(block.props.url) ||
+        (parseNotionResolvableUrl(block.props.url) ||
+          parseThreadsShareUrl(block.props.url) ||
           parseGoogleFormsShareUrl(block.props.url))
       ) {
-        const key = `${block.id}:${googleWorkspaceAwarePreviewDedupKey(block.props.url)}`;
+        const key = `${block.id}:${notionAwarePreviewDedupKey(block.props.url)}`;
         if (pending.has(block.id) || failed.has(key)) return true;
         // Reopened legacy share cards and pasted shares use the same lookup.
         if (block.props.status !== 'pending')
@@ -176,12 +229,15 @@ export function createPostEditorLinkPreviewController(
       if (block.id === currentId || block.type !== 'paragraph') return true;
       const url = extractUrlOnlyFromParagraph(block);
       if (!url) return true;
+      const notion = notionPropsFromParagraph(block);
       const workspace = googleWorkspacePropsFromParagraph(block);
       const instagram = instagramPropsFromParagraph(block);
       const x = xPropsFromParagraph(block);
       const threads = threadsPropsFromParagraph(block);
       // Preserve code-styled widget URLs, including unresolved share links.
       if (
+        (!notionUrlFromParagraph(block) &&
+          (createNotionEmbedProps(url) || parseNotionResolvableUrl(url))) ||
         (!googleWorkspaceUrlFromParagraph(block) &&
           (createGoogleWorkspaceEmbedProps(url) || parseGoogleFormsShareUrl(url))) ||
         (!instagram && createInstagramEmbedProps(url)) ||
@@ -190,10 +246,17 @@ export function createPostEditorLinkPreviewController(
           (createThreadsEmbedProps(url) || parseThreadsShareUrl(url)))
       )
         return true;
-      const key = googleWorkspaceAwarePreviewDedupKey(url);
+      const key = notionAwarePreviewDedupKey(url);
       if (existing.has(key) || pending.has(block.id) || failed.has(`${block.id}:${key}`))
         return true;
       existing.add(key);
+      if (notion) {
+        editor.replaceBlocks(
+          [block.id],
+          [{ id: block.id, type: 'notionEmbed', props: { ...block.props, ...notion } }],
+        );
+        return true;
+      }
       if (workspace) {
         editor.replaceBlocks(
           [block.id],
