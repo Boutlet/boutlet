@@ -19,7 +19,10 @@ import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import { resolvePostImage } from '../../renderer/utils/post-media';
-import { createThreadsEmbedProps } from '../blocks/threads-embed-utils';
+import {
+  createThreadsEmbedProps,
+  threadsPropsFromShareMetadata,
+} from '../blocks/threads-embed-utils';
 import { createXEmbedProps } from '../blocks/x-embed-utils';
 import { createYouTubeEmbedProps } from '../blocks/youtube-embed-utils';
 import { serializeCarouselItems } from '../media/image-carousel-editor-utils';
@@ -352,10 +355,14 @@ function convertBlock(
         block.title ?? lookup?.title ?? '',
       );
       if (x) return [{ id, type: 'xEmbed', props: { ...propsFor(block), ...x } }];
-      const threads = createThreadsEmbedProps(
-        block.url || lookup?.url || '',
-        block.title ?? lookup?.title ?? '',
-      );
+      const threadsUrl = block.url || lookup?.url || '';
+      const threads =
+        createThreadsEmbedProps(threadsUrl, block.title ?? lookup?.title ?? '') ||
+        (lookup &&
+          threadsPropsFromShareMetadata(threadsUrl, {
+            ...lookup,
+            title: block.title ?? lookup.title,
+          }));
       if (threads)
         return [{ id, type: 'threadsEmbed', props: { ...propsFor(block), ...threads } }];
       return [

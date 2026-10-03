@@ -37,7 +37,7 @@ export function PostBlockRenderer({
   isFirstDocumentBlock = false,
 }: PostBlockRendererProps) {
   const ui = useUiTranslation();
-  const { filesById, codeHtmlsById } = assets ?? {};
+  const { filesById, codeHtmlsById, linkPreviewsById } = assets ?? {};
   const {
     maxHeight: imageMaxHeight,
     linkPreviewMaxHeight: linkPreviewImageMaxHeight,
@@ -165,6 +165,7 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           imageMaxHeight={linkPreviewImageMaxHeight}
+          linkPreviewsById={linkPreviewsById}
           socialPreview={measurement ? undefined : socialPreview}
           onSocialPreviewStateChange={
             measurement ? undefined : onSocialPreviewStateChange

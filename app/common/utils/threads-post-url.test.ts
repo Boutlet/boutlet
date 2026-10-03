@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { buildThreadsPostUrl, parseThreadsPostUrl } from './threads-post-url';
+import {
+  buildThreadsPostUrl,
+  parseThreadsPostUrl,
+  parseThreadsShareUrl,
+} from './threads-post-url';
 
 const shortcode = 'DaBC_-012xyz';
 const canonical = `https://www.threads.com/@boutlet.io/post/${shortcode}`;
@@ -77,4 +81,46 @@ it('WebApp and Server share the exact same Threads URL contract', () => {
     'utf8',
   );
   assert.equal(client, server);
+});
+
+describe('Threads share URL contract', () => {
+  it('keeps share tokens separate from post shortcodes across old/new domains', () => {
+    for (const host of [
+      'threads.com',
+      'www.threads.com',
+      'threads.net',
+      'www.threads.net',
+    ]) {
+      const url = `http://${host}/share/QLje76jNi/?xmt=tracking#share`;
+      assert.deepEqual(parseThreadsShareUrl(url), {
+        url: 'https://www.threads.com/share/QLje76jNi/',
+        token: 'QLje76jNi',
+      });
+      assert.equal(parseThreadsPostUrl(url), null);
+    }
+  });
+
+  it('accepts a copied link without trailing slash or protocol and preserves token case', () => {
+    assert.equal(
+      parseThreadsShareUrl('www.threads.com/share/QLje76jNi')?.token,
+      'QLje76jNi',
+    );
+  });
+
+  it('rejects unsupported destinations and authored path normalization', () => {
+    for (const url of [
+      'https://threads.com.evil.example/share/QLje76jNi/',
+      'https://user@threads.com/share/QLje76jNi/',
+      'https://threads.com:443/share/QLje76jNi/',
+      'https://threads.com/share/',
+      'https://threads.com/share/token/extra',
+      'https://threads.com/a/../share/token',
+      'https://threads.com/%2e/share/token',
+      'https://threads.com/@author/post/shortcode',
+      'javascript:alert(1)',
+      'https://threads.com/share/token extra',
+      'https://threads.com/share/%51Lje76jNi',
+    ])
+      assert.equal(parseThreadsShareUrl(url), null, url);
+  });
 });

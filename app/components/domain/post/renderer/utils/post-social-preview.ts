@@ -6,12 +6,18 @@ import {
 import { buildXPostUrl, parseXPostUrl } from '~/common/utils/x-post-url';
 import type { SocialEmbedPreviewState } from '~/components/ui/patterns/social-embed/social-embed.types';
 
+import type { RenderLinkPreviewsById } from '../types/post-renderer-resources.types';
+import { getPostLinkPreviewSourceUrl } from './post-link-preview-source';
+
 /** Current and legacy social widgets share read/expansion state, without changing block cost. */
-export function getSocialPostPreviewSource(block: PostBlock) {
+export function getSocialPostPreviewSource(
+  block: PostBlock,
+  linkPreviewsById?: RenderLinkPreviewsById,
+) {
   if (block.type !== 'linkPreview' && block.type !== 'embed') return null;
   const url =
     block.type === 'linkPreview'
-      ? block.url
+      ? getPostLinkPreviewSourceUrl(block, linkPreviewsById)
       : block.provider === 'x'
         ? (block.url ?? (block.statusId && buildXPostUrl(block.statusId)))
         : block.provider === 'threads'

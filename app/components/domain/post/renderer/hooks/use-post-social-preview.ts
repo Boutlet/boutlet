@@ -5,6 +5,7 @@ import type { SocialEmbedPreviewState } from '~/components/ui/patterns/social-em
 import { useOptionalTheme } from '~/hooks/use-theme';
 import { useUiLanguage } from '~/lib/i18n';
 
+import type { RenderLinkPreviewsById } from '../types/post-renderer-resources.types';
 import type { ClampPlanItem } from '../utils/post-document-clamp';
 import {
   getSocialPostPreviewSource,
@@ -18,12 +19,14 @@ export function usePostSocialPreview({
   blocks,
   documentKey,
   planMap,
+  linkPreviewsById,
   track,
 }: {
   blocks: PostBlock[];
   documentKey: string;
   planMap?: ReadonlyMap<string, ClampPlanItem>;
   track: boolean;
+  linkPreviewsById?: RenderLinkPreviewsById;
 }) {
   const language = useUiLanguage();
   const theme = useOptionalTheme();
@@ -32,11 +35,11 @@ export function usePostSocialPreview({
       track
         ? blocks.flatMap((block) => {
             if (planMap?.get(block.id)?.mode === 'hidden') return [];
-            const source = getSocialPostPreviewSource(block);
+            const source = getSocialPostPreviewSource(block, linkPreviewsById);
             return source ? [source] : [];
           })
         : [],
-    [blocks, planMap, track],
+    [blocks, planMap, track, linkPreviewsById],
   );
   const sourceKey = JSON.stringify([documentKey, language, theme, sources]);
   // An A -> B -> A transition still gets a new identity, rejecting late B callbacks.

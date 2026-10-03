@@ -14,12 +14,13 @@ export type LinkPreviewApiResult = {
   cached: boolean;
 };
 
-export async function fetchLinkPreviewMetadata(url: string) {
+export async function fetchLinkPreviewMetadata(url: string, signal?: AbortSignal) {
   return safeFetch<LinkPreviewApiResult, HandledError>(
     `/api/posts/link/metadata?${new URLSearchParams({ url })}`,
     {
       method: 'GET',
       credentials: 'include',
+      signal,
     },
   );
 }

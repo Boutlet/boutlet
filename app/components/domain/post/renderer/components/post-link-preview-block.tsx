@@ -12,6 +12,8 @@ import { ThreadsPostEmbed } from '~/components/ui/patterns/threads-post-embed';
 import { XPostEmbed } from '~/components/ui/patterns/x-post-embed';
 import { YouTubeEmbed } from '~/components/ui/patterns/youtube-embed';
 
+import type { RenderLinkPreviewsById } from '../types/post-renderer-resources.types';
+import { getPostLinkPreviewSourceUrl } from '../utils/post-link-preview-source';
 import { LinkPreviewCard } from './link-preview/link-preview-card';
 
 export function PostLinkPreviewBlock({
@@ -20,36 +22,39 @@ export function PostLinkPreviewBlock({
   socialPreview,
   onSocialPreviewStateChange,
   imageMaxHeight,
+  linkPreviewsById,
 }: {
   block: LinkPreviewBlock;
   className?: string;
   socialPreview?: SocialEmbedPreview;
   onSocialPreviewStateChange?: (state: SocialEmbedPreviewState) => void;
   imageMaxHeight?: number;
+  linkPreviewsById?: RenderLinkPreviewsById;
 }) {
-  if (parseYouTubeUrl(block.url)) {
+  const sourceUrl = getPostLinkPreviewSourceUrl(block, linkPreviewsById);
+  if (parseYouTubeUrl(sourceUrl)) {
     return (
       <YouTubeEmbed
-        url={block.url}
+        url={sourceUrl}
         title={block.title}
         className={cn('my-4', className)}
       />
     );
   }
-  if (parseThreadsPostUrl(block.url))
+  if (parseThreadsPostUrl(sourceUrl))
     return (
       <ThreadsPostEmbed
-        url={block.url}
+        url={sourceUrl}
         title={block.title}
         className={cn('my-4', className)}
         preview={socialPreview}
         onPreviewStateChange={onSocialPreviewStateChange}
       />
     );
-  if (parseXPostUrl(block.url))
+  if (parseXPostUrl(sourceUrl))
     return (
       <XPostEmbed
-        url={block.url}
+        url={sourceUrl}
         title={block.title}
         className={cn('my-4', className)}
         preview={socialPreview}

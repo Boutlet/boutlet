@@ -6,13 +6,17 @@ import { history, redo, undo } from '@tiptap/pm/history';
 import { EditorState, type Transaction } from '@tiptap/pm/state';
 
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type { LinkPreviewApiResult } from '~/lib/api/posts/link-preview.api';
 
+import { createPostEditorLinkPreviewController } from '../blocks/post-editor-link-preview-controller';
 import {
   createPlainThreadsLink,
   createThreadsEmbedProps,
   insertThreadsEmbedFromPaste,
   threadsAwarePreviewDedupKey,
   threadsPropsFromParagraph,
+  threadsPropsFromShareMetadata,
+  threadsUrlFromParagraph,
 } from '../blocks/threads-embed-utils';
 import { createPostEditorSchema } from '../schema/post-editor-schema';
 import { assertEditorDocumentSupported } from './assert-editor-document';
@@ -425,6 +429,371 @@ test('Threads paste does not modify read-only editors or nested authored content
     assert.equal(insertThreadsEmbedFromPaste(editor, url), false);
     assert.deepEqual(editor.document, before);
   } finally {
+    editor._tiptapEditor.destroy();
+  }
+});
+
+const shareUrl = 'https://www.threads.com/share/QLje76jNi/';
+function shareMetadata(normalizedUrl = url): LinkPreviewApiResult {
+  return {
+    id: 'share-preview',
+    url: shareUrl,
+    normalizedUrl,
+    title: null,
+    description: null,
+    image: null,
+    siteName: 'Threads',
+    favicon: null,
+    status: 'SUCCESS',
+    cached: false,
+  };
+}
+function metadataResponse(normalizedUrl = url) {
+  return {
+    ok: true as const,
+    status: 200,
+    headers: new Headers(),
+    data: shareMetadata(normalizedUrl),
+  };
+}
+const settleLookup = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test('share tokens are resolved through metadata instead of being treated as post shortcodes', () => {
+  assert.equal(createThreadsEmbedProps(shareUrl), undefined);
+  assert.equal(
+    threadsPropsFromShareMetadata(shareUrl, shareMetadata())?.shortcode,
+    shortcode,
+  );
+  assert.equal(threadsPropsFromShareMetadata(shareUrl, shareMetadata())?.url, url);
+  for (const normalizedUrl of [
+    shareUrl,
+    'https://example.com/@boutlet/post/C8YcmV2ySg7',
+    'javascript:alert(1)',
+    'https://www.threads.com/@boutlet',
+  ])
+    assert.equal(
+      threadsPropsFromShareMetadata(shareUrl, shareMetadata(normalizedUrl)),
+      undefined,
+    );
+  assert.equal(
+    threadsPropsFromShareMetadata('https://example.com', shareMetadata()),
+    undefined,
+  );
+  assert.equal(
+    threadsAwarePreviewDedupKey(shareUrl),
+    threadsAwarePreviewDedupKey('https://threads.net/share/QLje76jNi/?xmt=AQ'),
+  );
+  assert.notEqual(
+    threadsAwarePreviewDedupKey(shareUrl),
+    threadsAwarePreviewDedupKey('https://threads.com/share/qlje76jni/'),
+  );
+});
+
+test('pasting a share link creates a pending card and resolves it to the actual Threads post', async (t) => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [{ id: 'share', type: 'paragraph' }],
+  });
+  t.mock.method(editor, 'focus', () => {});
+  const calls: string[] = [];
+  let signal: AbortSignal | undefined;
+  const controller = createPostEditorLinkPreviewController(
+    editor,
+    async (value, requestSignal) => {
+      calls.push(value);
+      signal = requestSignal;
+      return metadataResponse();
+    },
+  );
+  try {
+    assert.equal(
+      insertThreadsEmbedFromPaste(editor, 'https://threads.net/share/QLje76jNi/?xmt=AQ'),
+      true,
+    );
+    assert.equal(editor.document[0].id, 'share');
+    assert.equal(editor.document[0].type, 'linkPreview');
+    assert.equal(editor.document[0].props.url, shareUrl);
+    assert.equal(editor.document[0].props.status, 'pending');
+    assert.equal(editor.document[1].type, 'paragraph');
+    assert.equal(editor.getTextCursorPosition().block.id, editor.document[1].id);
+    assert.throws(() => assertEditorDocumentSupported(editor.document));
+    controller.scan();
+    await settleLookup();
+    assert.deepEqual(calls, [shareUrl]);
+    assert.ok(signal instanceof AbortSignal);
+    const resolved = editor.getBlock('share');
+    assert.equal(resolved.type, 'threadsEmbed');
+    if (resolved.type !== 'threadsEmbed') return;
+    assert.equal(resolved.props.url, url);
+    assert.equal(resolved.props.shortcode, shortcode);
+    assert.notEqual(resolved.props.shortcode, 'QLje76jNi');
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('standalone shares resolve only after leaving their paragraph; code, descriptive links and prose stay authored', async () => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [
+      { id: 'share', type: 'paragraph', content: shareUrl },
+      {
+        id: 'coded',
+        type: 'paragraph',
+        content: [{ type: 'text', text: shareUrl, styles: { code: true } }],
+      },
+      { id: 'descriptive', ...createPlainThreadsLink(shareUrl, 'View on Threads') },
+      { id: 'prose', type: 'paragraph', content: `Read ${shareUrl}` },
+      { id: 'next', type: 'paragraph' },
+    ],
+  });
+  const calls: string[] = [];
+  const controller = createPostEditorLinkPreviewController(editor, async (value) => {
+    calls.push(value);
+    return metadataResponse();
+  });
+  try {
+    editor.setTextCursorPosition('share', 'end');
+    controller.scan();
+    assert.equal(calls.length, 0);
+    assert.equal(threadsUrlFromParagraph(editor.document[0]), shareUrl);
+    assert.equal(threadsUrlFromParagraph(editor.document[1]), undefined);
+    editor.setTextCursorPosition('next', 'start');
+    controller.scan();
+    await settleLookup();
+    assert.deepEqual(calls, [shareUrl]);
+    assert.deepEqual(
+      editor.document.slice(0, 4).map((block) => block.type),
+      ['threadsEmbed', 'paragraph', 'paragraph', 'paragraph'],
+    );
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('unresolved shares keep their original URL and are not retried every editor scan', async (t) => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [{ id: 'share', type: 'paragraph' }],
+  });
+  t.mock.method(editor, 'focus', () => {});
+  let calls = 0;
+  const controller = createPostEditorLinkPreviewController(editor, async () => {
+    calls++;
+    return { ok: false as const, cause: new Error('unavailable') };
+  });
+  try {
+    insertThreadsEmbedFromPaste(editor, shareUrl);
+    controller.scan();
+    await settleLookup();
+    assert.equal(editor.document[0].type, 'paragraph');
+    assert.equal(editor.document[0].content[0].type, 'link');
+    assert.equal(editor.document[0].content[0].href, shareUrl);
+    assert.equal(threadsUrlFromParagraph(editor.document[0]), undefined);
+    controller.scan();
+    assert.equal(calls, 1);
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('late responses cannot overwrite an edited/deleted/read-only editor or a disposed controller', async (t) => {
+  for (const action of ['edit', 'delete', 'read-only', 'dispose'] as const) {
+    const editor = BlockNoteEditor.create({
+      schema: createPostEditorSchema(),
+      initialContent: [{ id: 'share', type: 'paragraph' }],
+    });
+    t.mock.method(editor, 'focus', () => {});
+    let resolve!: (value: ReturnType<typeof metadataResponse>) => void;
+    let signal: AbortSignal | undefined;
+    const controller = createPostEditorLinkPreviewController(
+      editor,
+      (_value, requestSignal) => {
+        signal = requestSignal;
+        return new Promise((done) => {
+          resolve = done;
+        });
+      },
+    );
+    try {
+      insertThreadsEmbedFromPaste(editor, shareUrl);
+      controller.scan();
+      if (action === 'edit')
+        editor.updateBlock('share', { type: 'paragraph', content: 'Keep my changes' });
+      if (action === 'delete') editor.removeBlocks(['share']);
+      if (action === 'read-only') editor.isEditable = false;
+      if (action === 'dispose') controller.dispose();
+      else controller.cancelInvalid();
+      const snapshot = editor.document;
+      assert.equal(signal?.aborted, true, action);
+      resolve(metadataResponse());
+      await settleLookup();
+      assert.deepEqual(editor.document, snapshot, action);
+    } finally {
+      controller.dispose();
+      editor._tiptapEditor.destroy();
+    }
+  }
+});
+
+test('Undo and Redo of a pending share cannot revive the old lookup', async (t) => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [{ id: 'share', type: 'paragraph' }],
+  });
+  t.mock.method(editor, 'focus', () => {});
+  const resolvers: Array<(value: ReturnType<typeof metadataResponse>) => void> = [];
+  const signals: AbortSignal[] = [];
+  const controller = createPostEditorLinkPreviewController(editor, (_url, signal) => {
+    signals.push(signal!);
+    return new Promise((resolve) => {
+      resolvers.push(resolve);
+    });
+  });
+  try {
+    insertThreadsEmbedFromPaste(editor, shareUrl);
+    const pending = editor.document[0];
+    controller.scan();
+    editor.updateBlock('share', { type: 'paragraph', content: [] });
+    controller.cancelInvalid();
+    editor.updateBlock('share', pending);
+    controller.scan();
+    assert.equal(signals[0].aborted, true);
+    assert.equal(resolvers.length, 2);
+    resolvers[0](metadataResponse());
+    await settleLookup();
+    assert.equal(editor.document[0].type, 'linkPreview');
+    resolvers[1](metadataResponse('https://www.threads.com/@boutlet/post/NewPost'));
+    await settleLookup();
+    const resolved = editor.getBlock('share');
+    assert.equal(resolved.type, 'threadsEmbed');
+    if (resolved.type === 'threadsEmbed')
+      assert.equal(resolved.props.shortcode, 'NewPost');
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('share preview hydration uses the resolved URL while unresolved legacy cards remain editable', async () => {
+  const blocks = getInitialEditorBlocks({
+    structure: {
+      version: 1,
+      blocks: [
+        {
+          id: 'resolved',
+          type: 'linkPreview',
+          url: shareUrl,
+          linkPreviewId: 'share-preview',
+        },
+        { id: 'legacy', type: 'linkPreview', url: shareUrl, status: 'failed' },
+      ],
+    },
+    linkPreviewsById: { 'share-preview': { ...shareMetadata(), fetchedAt: null } },
+  });
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: blocks,
+  });
+  const controller = createPostEditorLinkPreviewController(editor, async () =>
+    metadataResponse(),
+  );
+  try {
+    assert.equal(editor.document[0].type, 'threadsEmbed');
+    assert.equal(editor.document[0].props.shortcode, shortcode);
+    assert.equal(editor.document[1].type, 'linkPreview');
+    controller.scan();
+    await settleLookup();
+    assert.equal(editor.document[1].type, 'threadsEmbed');
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('share resolution rejects a mismatched token or non-success result and never trusts authored normalizedUrl', async () => {
+  for (const result of [
+    { ...shareMetadata(), url: 'https://www.threads.com/share/OtherToken/' },
+    { ...shareMetadata(), status: 'FAILED' as const },
+    { ...shareMetadata(), status: 'BLOCKED' as const },
+  ])
+    assert.equal(threadsPropsFromShareMetadata(shareUrl, result), undefined);
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [
+      {
+        id: 'authored',
+        type: 'linkPreview',
+        props: { url: shareUrl, normalizedUrl: url, status: 'success' },
+      },
+    ],
+  });
+  let calls = 0;
+  const controller = createPostEditorLinkPreviewController(editor, async () => {
+    calls++;
+    return metadataResponse('https://www.threads.com/@threads/post/ActualPost');
+  });
+  try {
+    controller.scan();
+    assert.equal(editor.document[0].type, 'linkPreview');
+    assert.equal(calls, 1);
+    await settleLookup();
+    const resolved = editor.getBlock('authored');
+    assert.equal(resolved.type, 'threadsEmbed');
+    if (resolved.type === 'threadsEmbed')
+      assert.equal(resolved.props.shortcode, 'ActualPost');
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('the shared lookup controller preserves direct widgets and ordinary metadata fallbacks', async () => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [
+      { id: 'threads', type: 'paragraph', content: url },
+      { id: 'x', type: 'paragraph', content: 'https://x.com/boutlet/status/20' },
+      { id: 'youtube', type: 'paragraph', content: 'https://youtu.be/dQw4w9WgXcQ' },
+      { id: 'ordinary', type: 'paragraph', content: 'https://example.com/' },
+      { id: 'failed', type: 'paragraph', content: 'https://example.com/failed' },
+      { id: 'next', type: 'paragraph' },
+    ],
+  });
+  const calls: string[] = [];
+  const controller = createPostEditorLinkPreviewController(editor, async (value) => {
+    calls.push(value);
+    if (value.endsWith('/failed'))
+      return { ok: false as const, cause: new Error('failed') };
+    return {
+      ...metadataResponse(),
+      data: { ...shareMetadata(), url: value, normalizedUrl: value, siteName: 'Example' },
+    };
+  });
+  try {
+    editor.setTextCursorPosition('next', 'start');
+    controller.scan();
+    await settleLookup();
+    assert.deepEqual(calls, ['https://example.com/', 'https://example.com/failed']);
+    assert.deepEqual(
+      editor.document.slice(0, 5).map((block) => block.type),
+      ['threadsEmbed', 'xEmbed', 'youtubeEmbed', 'linkPreview', 'paragraph'],
+    );
+    const ordinary = editor.getBlock('ordinary');
+    assert.equal(ordinary.type, 'linkPreview');
+    if (ordinary.type === 'linkPreview')
+      assert.equal(ordinary.props.url, 'https://example.com/');
+    assert.equal(editor.document[4].content[0].text, 'https://example.com/failed');
+    controller.scan();
+    assert.equal(calls.length, 2);
+  } finally {
+    controller.dispose();
     editor._tiptapEditor.destroy();
   }
 });

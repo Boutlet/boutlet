@@ -84,6 +84,7 @@ export function PostItemContent({
       }
       assets={{
         filesById: resources.filesById,
+        linkPreviewsById: resources.linkPreviewsById,
         codeHtmlsById: resources.codeHtmlsByPostId[post.id],
       }}
       media={{ onRefreshFile: refreshFiles }}

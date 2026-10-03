@@ -1,8 +1,9 @@
 import { defaultProps } from '@boutlet/blocknote-core';
 import { createReactBlockSpec } from '@boutlet/blocknote-react';
 import { LinkIcon, PencilIcon } from 'lucide-react';
-import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 
+import { parseThreadsShareUrl } from '~/common/utils/threads-post-url';
 import { ThreadsPostEmbed } from '~/components/ui/patterns/threads-post-embed';
 import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
@@ -12,6 +13,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '~/components/ui/primitives/popover';
+import { fetchLinkPreviewMetadata } from '~/lib/api/posts/link-preview.api';
 import { useUiTranslation } from '~/lib/i18n';
 
 import { useBoutletEditor } from '../ui/editor-controls';
@@ -19,6 +21,7 @@ import {
   createPlainThreadsLink,
   createThreadsEmbedProps,
   type ThreadsEditorProps,
+  threadsPropsFromShareMetadata,
 } from './threads-embed-utils';
 
 function EditorThreadsEmbed({
@@ -33,20 +36,71 @@ function EditorThreadsEmbed({
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(props.url);
   const [error, setError] = useState(false);
+  const [pending, setPending] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const offChange = editor.onChange(() => {
+      const current = editor.getBlock(blockId);
+      if (
+        request.current &&
+        (current?.type !== 'threadsEmbed' || current.props.url !== props.url)
+      ) {
+        request.current.abort();
+        request.current = null;
+        setPending(false);
+      }
+    });
+    return () => {
+      offChange();
+      request.current?.abort();
+      request.current = null;
+    };
+  }, [editor, blockId, props.url]);
+  const cancelRequest = () => {
+    request.current?.abort();
+    request.current = null;
+    setPending(false);
+  };
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
-  const apply = () => {
-    if (!editor.isEditable) return;
-    const next = createThreadsEmbedProps(value);
-    if (!next) {
+  const apply = async () => {
+    if (!editor.isEditable || pending) return;
+    let next = createThreadsEmbedProps(value);
+    const share = parseThreadsShareUrl(value);
+    if (!next && !share) {
       setError(true);
       return;
     }
+    if (share) {
+      const controller = new AbortController();
+      request.current = controller;
+      setPending(true);
+      const response = await fetchLinkPreviewMetadata(share.url, controller.signal);
+      if (request.current !== controller || controller.signal.aborted) return;
+      request.current = null;
+      setPending(false);
+      const current = editor.getBlock(blockId);
+      if (
+        !editor.isEditable ||
+        current?.type !== 'threadsEmbed' ||
+        current.props.url !== props.url
+      )
+        return;
+      next =
+        response.ok && response.data?.id
+          ? threadsPropsFromShareMetadata(share.url, response.data)
+          : undefined;
+      if (!next) {
+        setError(true);
+        return;
+      }
+    }
+    if (!next) return;
     const previous = createThreadsEmbedProps(props.url);
     editor.updateBlock(blockId, {
       props: {
         ...next,
-        title: previous?.shortcode === next.shortcode ? props.title : '',
+        title: previous?.shortcode === next.shortcode ? props.title : next.title,
       },
     });
     setEditing(false);
@@ -57,11 +111,12 @@ function EditorThreadsEmbed({
     if (event.key === 'Enter') {
       event.preventDefault();
       event.stopPropagation();
-      apply();
+      void apply();
     }
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
+      cancelRequest();
       setEditing(false);
       editor.focus();
     }
@@ -82,6 +137,7 @@ function EditorThreadsEmbed({
             open={editing}
             onOpenChange={(open) => {
               if (!editor.isEditable) return;
+              cancelRequest();
               if (open) {
                 setValue(props.url);
                 setError(false);
@@ -115,6 +171,7 @@ function EditorThreadsEmbed({
                 ref={inputRef}
                 value={value}
                 onValueChange={(next) => {
+                  cancelRequest();
                   setValue(next);
                   setError(false);
                 }}
@@ -133,11 +190,19 @@ function EditorThreadsEmbed({
                   appearance="ghost"
                   tone="neutral"
                   size="sm"
-                  onClick={() => setEditing(false)}
+                  onClick={() => {
+                    cancelRequest();
+                    setEditing(false);
+                  }}
                 >
                   {ui('threadsEmbed.cancel')}
                 </Button>
-                <Button size="sm" disabled={!value.trim()} onClick={apply}>
+                <Button
+                  size="sm"
+                  loading={pending}
+                  disabled={!value.trim() || pending}
+                  onClick={() => void apply()}
+                >
                   {ui('threadsEmbed.apply')}
                 </Button>
               </div>

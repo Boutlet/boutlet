@@ -390,3 +390,37 @@ describe('Threads feed rendering', () => {
     assert.match(markup, /Threads/);
   });
 });
+
+it('renders a resolved legacy share link as an atomic Threads feed widget without duplicate measurement', () => {
+  const url = 'https://www.threads.com/share/QLje76jNi/';
+  const markup = renderToStaticMarkup(
+    <ThemeProvider specifiedTheme={Theme.dark} themeAction="/api/theme">
+      <PostDocumentRenderer
+        document={{
+          version: 1,
+          blocks: [{ id: 'share', type: 'linkPreview', url, linkPreviewId: 'lookup' }],
+        }}
+        assets={{
+          linkPreviewsById: {
+            lookup: {
+              url,
+              normalizedUrl:
+                'https://www.threads.com/@hyunbbai.com.me/post/DeA7NvpFMP4?xmt=tracking',
+              status: 'SUCCESS',
+            },
+          },
+        }}
+        presentation={{ variant: 'feed' }}
+        clamp={{ lines: 7 }}
+      />
+    </ThemeProvider>,
+  );
+  assert.equal((markup.match(/data-threads-widget-target/g) ?? []).length, 1);
+  assert.match(markup, /data-threads-preview=""/);
+  assert.match(markup, /data-slot="post-expand-controls" aria-hidden="true" inert=""/);
+  assert.match(
+    markup,
+    /href="https:\/\/www.threads.com\/@hyunbbai.com.me\/post\/DeA7NvpFMP4"/,
+  );
+  assert.doesNotMatch(markup, /post-measurements|QLje76jNi/);
+});

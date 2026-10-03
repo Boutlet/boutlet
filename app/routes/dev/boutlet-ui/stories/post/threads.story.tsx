@@ -127,6 +127,36 @@ export function PostThreadsStory() {
         </PreviewCanvas>
       </StorySection>
       <StorySection
+        title="공유 링크 호환"
+        description="에디터에 /share/ 링크를 붙여넣으면 실제 포스트 주소를 조회합니다. 이 예시는 서버에서 이미 확인한 공유 링크 리소스로 기존 카드가 위젯으로 표시되는 상태입니다."
+      >
+        <PreviewCanvas>
+          <PostDocumentRenderer
+            document={{
+              version: 1,
+              blocks: [
+                {
+                  id: 'resolved-share',
+                  type: 'linkPreview',
+                  url: 'https://www.threads.com/share/QLje76jNi/',
+                  linkPreviewId: 'threads-share',
+                },
+              ],
+            }}
+            assets={{
+              linkPreviewsById: {
+                'threads-share': {
+                  url: 'https://www.threads.com/share/QLje76jNi/',
+                  normalizedUrl:
+                    'https://www.threads.com/@hyunbbai.com.me/post/DeA7NvpFMP4',
+                  status: 'SUCCESS',
+                },
+              },
+            }}
+          />
+        </PreviewCanvas>
+      </StorySection>
+      <StorySection
         title="피드 미리보기"
         description="긴 Threads 포스트의 최대 높이와 마스크·더보기, 초기 높이 예약을 확인합니다. 더보기로 두 번째 위젯을 표시해도 기존 iframe은 유지됩니다."
       >

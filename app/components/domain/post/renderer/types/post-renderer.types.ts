@@ -19,6 +19,7 @@ import type {
 import type {
   RenderCodeHtmlsById,
   RenderFilesById,
+  RenderLinkPreviewsById,
 } from './post-renderer-resources.types';
 
 export type { PostDocumentI18nByBlockId, PostI18nLocale };
@@ -30,6 +31,7 @@ export type RenderLockedPaywallsByKey = Record<string, LockedPaywall>;
 export interface PostRenderAssets {
   filesById?: RenderFilesById;
   codeHtmlsById?: RenderCodeHtmlsById;
+  linkPreviewsById?: RenderLinkPreviewsById;
 }
 
 export interface PostMediaOptions {

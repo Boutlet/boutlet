@@ -62,6 +62,7 @@ export function PostDocumentRenderer({
     documentKey,
     planMap: shouldClamp ? planMap : undefined,
     track: presentation?.variant === 'feed',
+    linkPreviewsById: assets?.linkPreviewsById,
   });
   const reserveExpandSlot = socialPreviewEnabled && socialPreviews.hasSocial;
   const options: PostRenderOptions = {
