@@ -143,11 +143,12 @@ export type HtmlBlock = BlockBase & {
 
 export type EmbedBlock = BlockBase & {
   type: 'embed';
-  provider: 'x' | 'youtube' | 'instagram' | 'custom';
+  provider: 'x' | 'youtube' | 'threads' | 'instagram' | 'custom';
   url?: string;
   videoId?: string;
   startSeconds?: number;
   statusId?: string;
+  shortcode?: string;
   html?: string;
   title?: string;
   width?: number;

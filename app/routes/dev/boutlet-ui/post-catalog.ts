@@ -27,6 +27,7 @@ import {
   PostParagraphStory,
   PostQuoteStory,
 } from './stories/post/text.story';
+import { PostThreadsStory } from './stories/post/threads.story';
 import { PostXStory } from './stories/post/x.story';
 import { PostYouTubeStory } from './stories/post/youtube.story';
 
@@ -164,6 +165,13 @@ export const postComponentGroup = {
       description:
         '공식 X 포스트 위젯의 원문 링크·언어·화면 폭, 기존 링크 호환과 편집을 확인합니다.',
       Story: PostXStory,
+    },
+    {
+      id: 'threads',
+      label: 'Threads',
+      description:
+        '공식 Threads 위젯, 원문 링크·언어·피드 미리보기와 URL 편집을 확인합니다.',
+      Story: PostThreadsStory,
     },
     {
       id: 'embed',

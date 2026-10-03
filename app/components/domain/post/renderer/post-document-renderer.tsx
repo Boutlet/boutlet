@@ -6,7 +6,7 @@ import { useUiTranslation } from '~/lib/i18n';
 
 import { PostPaywallBoundary } from './components/post-paywall-boundary';
 import { usePostDocumentClamp } from './hooks/use-post-document-clamp';
-import { usePostXPreview } from './hooks/use-post-x-preview';
+import { usePostSocialPreview } from './hooks/use-post-social-preview';
 import { PostBlockRenderer } from './post-block-renderer';
 import { postDocumentVariants } from './post-renderer.variants';
 import type {
@@ -55,14 +55,15 @@ export function PostDocumentRenderer({
     containerRef,
   } = usePostDocumentClamp({ blocks, options: clamp, documentKey });
   const canExpand = !!clamp && clamp.showExpand !== false;
-  const xPreviewEnabled = presentation?.variant === 'feed' && shouldClamp && canExpand;
-  const xPreviews = usePostXPreview({
+  const socialPreviewEnabled =
+    presentation?.variant === 'feed' && shouldClamp && canExpand;
+  const socialPreviews = usePostSocialPreview({
     blocks,
     documentKey,
     planMap: shouldClamp ? planMap : undefined,
     track: presentation?.variant === 'feed',
   });
-  const reserveExpandSlot = xPreviewEnabled && xPreviews.hasX;
+  const reserveExpandSlot = socialPreviewEnabled && socialPreviews.hasSocial;
   const options: PostRenderOptions = {
     assets,
     media,
@@ -97,18 +98,18 @@ export function PostDocumentRenderer({
           block={block}
           isFirstDocumentBlock={block.id === firstBlockId}
           clip={plan?.mode === 'height' ? { maxHeight: plan.maxHeight } : undefined}
-          xPreview={xPreviewEnabled ? { onExpand: expand } : undefined}
-          onXPreviewStateChange={xPreviews.callbacks.get(block.id)}
+          socialPreview={socialPreviewEnabled ? { onExpand: expand } : undefined}
+          onSocialPreviewStateChange={socialPreviews.callbacks.get(block.id)}
         />
       </div>
     );
   }
 
-  const contentReady = ready && !xPreviews.pending && units.length > 0;
+  const contentReady = ready && !socialPreviews.pending && units.length > 0;
   const truncated =
-    xPreviews.pending || (shouldClamp && (hasHidden || xPreviews.truncated));
+    socialPreviews.pending || (shouldClamp && (hasHidden || socialPreviews.truncated));
   const showExpand =
-    canExpand && shouldClamp && ready && (hasHidden || xPreviews.truncated);
+    canExpand && shouldClamp && ready && (hasHidden || socialPreviews.truncated);
   useEffect(() => {
     onContentStateChange?.({ ready: contentReady, truncated, expanded });
   }, [contentReady, truncated, expanded, onContentStateChange]);
@@ -122,7 +123,7 @@ export function PostDocumentRenderer({
       data-slot="post-document"
       data-expanded={expanded || undefined}
       className={postDocumentVariants({ variant: presentation?.variant, className })}
-      aria-busy={measuring || xPreviews.pending || undefined}
+      aria-busy={measuring || socialPreviews.pending || undefined}
     >
       <div
         ref={bodyRef}

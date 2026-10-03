@@ -288,3 +288,105 @@ describe('feed widget previews', () => {
     assert.equal((markup.match(/Following text/g) ?? []).length, 2);
   });
 });
+
+describe('Threads feed rendering', () => {
+  const post: PostDocumentV1['blocks'][number] = {
+    id: 'threads',
+    type: 'embed',
+    provider: 'threads',
+    url: 'https://www.threads.com/@threads/post/DWjTI0cgH5O',
+  };
+  const render = (props: Partial<ComponentProps<typeof PostDocumentRenderer>> = {}) =>
+    renderToStaticMarkup(
+      <ThemeProvider specifiedTheme={Theme.dark} themeAction="/api/theme">
+        <PostDocumentRenderer
+          document={{ version: 1, blocks: [post] }}
+          presentation={{ variant: 'feed' }}
+          clamp={{ lines: 7 }}
+          {...props}
+        />
+      </ThemeProvider>,
+    );
+
+  it('reserves a single inert expansion slot and Skeleton while the official widget is pending', () => {
+    const markup = render();
+    assert.equal((markup.match(/data-threads-widget-target/g) ?? []).length, 1);
+    assert.match(markup, /data-threads-preview=""/);
+    assert.match(markup, /data-slot="skeleton"/);
+    assert.match(markup, /data-slot="post-expand-controls" aria-hidden="true" inert=""/);
+    assert.doesNotMatch(markup, /post-measurements|<script|<iframe/);
+  });
+
+  it('renders one widget for a legacy failed link card and aligns its source link in the same figure', () => {
+    const markup = render({
+      document: {
+        version: 1,
+        blocks: [
+          {
+            id: 'legacy',
+            type: 'linkPreview',
+            status: 'failed',
+            url: 'https://threads.net/@threads/post/DWjTI0cgH5O',
+          },
+        ],
+      },
+    });
+    assert.equal((markup.match(/data-threads-widget-target/g) ?? []).length, 1);
+    assert.match(
+      markup,
+      /<figcaption><a href="https:\/\/www.threads.com\/@threads\/post\/DWjTI0cgH5O"/,
+    );
+    assert.equal((markup.match(/data-slot="post-expand-controls"/g) ?? []).length, 1);
+    assert.doesNotMatch(markup, /post-measurements/);
+  });
+
+  it('shares one document expansion control between X and Threads', () => {
+    const markup = render({
+      document: {
+        version: 1,
+        blocks: [
+          post,
+          { id: 'x', type: 'embed', provider: 'x', url: 'https://x.com/jack/status/20' },
+        ],
+      },
+    });
+    assert.equal((markup.match(/data-threads-widget-target/g) ?? []).length, 1);
+    assert.equal((markup.match(/data-x-widget-target/g) ?? []).length, 1);
+    assert.equal((markup.match(/data-slot="post-expand-controls"/g) ?? []).length, 1);
+  });
+
+  it('does not crop detailed, expanded, or non-expandable Threads widgets', () => {
+    for (const props of [
+      { presentation: { variant: 'article' as const } },
+      { clamp: { lines: 7, expanded: true } },
+      { clamp: { lines: 7, showExpand: false } },
+      { clamp: false as const },
+    ]) {
+      const markup = render(props);
+      assert.equal((markup.match(/data-threads-widget-target/g) ?? []).length, 1);
+      assert.doesNotMatch(markup, /data-threads-preview|post-expand-controls/);
+    }
+  });
+
+  it('never loads widgets from hidden blocks or untrusted HTML in invalid Threads blocks', () => {
+    assert.doesNotMatch(render({ clamp: { lines: 2 } }), /data-threads-widget-target/);
+    const markup = render({
+      document: {
+        version: 1,
+        blocks: [
+          {
+            ...post,
+            url: 'javascript:alert(1)',
+            html: '<iframe src="https://evil.example/" />',
+            shortcode: 'DWjTI0cgH5O',
+          },
+        ],
+      },
+    });
+    assert.doesNotMatch(
+      markup,
+      /data-threads-widget-target|post-expand-controls|evil.example|<iframe/,
+    );
+    assert.match(markup, /Threads/);
+  });
+});

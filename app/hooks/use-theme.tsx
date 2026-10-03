@@ -231,6 +231,11 @@ export function PreventFlashOnWrongTheme({
   );
 }
 
+/** Read theme when present without making theme-neutral renderers require a provider. */
+export function useOptionalTheme() {
+  return use(ThemeContext)?.[0] ?? null;
+}
+
 export function useTheme() {
   const context = use(ThemeContext);
 

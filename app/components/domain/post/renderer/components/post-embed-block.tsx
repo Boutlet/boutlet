@@ -1,9 +1,18 @@
 import { cn } from 'tailwind-variants';
 
 import type { EmbedBlock } from '~/common/types/post-blocks-v1.types';
+import {
+  buildThreadsPostUrl,
+  parseThreadsPostUrl,
+} from '~/common/utils/threads-post-url';
 import { buildXPostUrl, parseXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
-import { XPostEmbed, type XPostEmbedProps } from '~/components/ui/patterns/x-post-embed';
+import type {
+  SocialEmbedPreview,
+  SocialEmbedPreviewState,
+} from '~/components/ui/patterns/social-embed/social-embed.types';
+import { ThreadsPostEmbed } from '~/components/ui/patterns/threads-post-embed';
+import { XPostEmbed } from '~/components/ui/patterns/x-post-embed';
 import { YouTubeEmbed } from '~/components/ui/patterns/youtube-embed';
 import { useUiTranslation } from '~/lib/i18n';
 
@@ -13,13 +22,13 @@ import { PostSanitizedHtml } from './post-sanitized-html';
 export function PostEmbedBlock({
   block,
   className,
-  xPreview,
-  onXPreviewStateChange,
+  socialPreview,
+  onSocialPreviewStateChange,
 }: {
   block: EmbedBlock;
   className?: string;
-  xPreview?: XPostEmbedProps['preview'];
-  onXPreviewStateChange?: XPostEmbedProps['onPreviewStateChange'];
+  socialPreview?: SocialEmbedPreview;
+  onSocialPreviewStateChange?: (state: SocialEmbedPreviewState) => void;
 }) {
   const ui = useUiTranslation();
   if (block.provider === 'youtube') {
@@ -61,8 +70,8 @@ export function PostEmbedBlock({
           url={url}
           title={block.title}
           className={cn('my-4', className)}
-          preview={xPreview}
-          onPreviewStateChange={onXPreviewStateChange}
+          preview={socialPreview}
+          onPreviewStateChange={onSocialPreviewStateChange}
         />
       );
     const href = block.url && getPostLinkHref(block.url);
@@ -84,6 +93,40 @@ export function PostEmbedBlock({
     return (
       <p className={cn('my-4 text-sm text-muted-foreground', className)}>
         {ui('xEmbed.invalidLink')}
+      </p>
+    );
+  }
+  if (block.provider === 'threads') {
+    const url = block.url ?? (block.shortcode && buildThreadsPostUrl(block.shortcode));
+    if (url && parseThreadsPostUrl(url))
+      return (
+        <ThreadsPostEmbed
+          url={url}
+          title={block.title}
+          className={cn('my-4', className)}
+          preview={socialPreview}
+          onPreviewStateChange={onSocialPreviewStateChange}
+        />
+      );
+    const href = block.url && getPostLinkHref(block.url);
+    if (href)
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-no-post-open
+          className={cn(
+            'my-4 inline-block text-brand-text underline underline-offset-2',
+            className,
+          )}
+        >
+          {block.title || block.url}
+        </a>
+      );
+    return (
+      <p className={cn('my-4 text-sm text-muted-foreground', className)}>
+        {ui('threadsEmbed.invalidLink')}
       </p>
     );
   }

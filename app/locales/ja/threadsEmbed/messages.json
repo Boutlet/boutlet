@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Threadsのポストリンクを確認してください。",
+  "post": "Threadsのポスト",
+  "viewOnThreads": "Threadsで見る",
+  "editLink": "リンクを編集",
+  "linkLabel": "Threadsのポストリンク",
+  "urlPlaceholder": "https://www.threads.com/@username/post/…",
+  "apply": "適用",
+  "cancel": "キャンセル",
+  "convertToLink": "通常のリンクで表示",
+  "editorLabel": "Threadsのポストウィジェット",
+  "unavailable": "ポストを読み込めませんでした。Threadsで確認できます。"
+}

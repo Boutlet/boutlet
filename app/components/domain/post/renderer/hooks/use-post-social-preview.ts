@@ -1,19 +1,20 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { PostBlock } from '~/common/types/post-blocks-v1.types';
-import type { XPostPreviewState } from '~/components/ui/patterns/x-post-embed';
+import type { SocialEmbedPreviewState } from '~/components/ui/patterns/social-embed/social-embed.types';
+import { useOptionalTheme } from '~/hooks/use-theme';
 import { useUiLanguage } from '~/lib/i18n';
 
 import type { ClampPlanItem } from '../utils/post-document-clamp';
 import {
-  getXPostPreviewSource,
-  summarizeXPostPreviews,
-  updateXPostPreviewSnapshot,
-  type XPostPreviewSnapshot,
-} from '../utils/post-x-preview';
+  getSocialPostPreviewSource,
+  type SocialPostPreviewSnapshot,
+  summarizeSocialPostPreviews,
+  updateSocialPostPreviewSnapshot,
+} from '../utils/post-social-preview';
 
 /** Observe visible feed widgets without changing the atomic block/line plan. */
-export function usePostXPreview({
+export function usePostSocialPreview({
   blocks,
   documentKey,
   planMap,
@@ -25,30 +26,37 @@ export function usePostXPreview({
   track: boolean;
 }) {
   const language = useUiLanguage();
+  const theme = useOptionalTheme();
   const sources = useMemo(
     () =>
       track
         ? blocks.flatMap((block) => {
             if (planMap?.get(block.id)?.mode === 'hidden') return [];
-            const source = getXPostPreviewSource(block);
+            const source = getSocialPostPreviewSource(block);
             return source ? [source] : [];
           })
         : [],
     [blocks, planMap, track],
   );
-  const sourceKey = JSON.stringify([documentKey, language, sources]);
+  const sourceKey = JSON.stringify([documentKey, language, theme, sources]);
   // An A -> B -> A transition still gets a new identity, rejecting late B callbacks.
   const scope = useMemo(() => ({ sourceKey }), [sourceKey]);
   const activeScope = useRef(scope);
-  const [snapshot, setSnapshot] = useState<XPostPreviewSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<SocialPostPreviewSnapshot | null>(null);
   useLayoutEffect(() => {
     activeScope.current = scope;
   }, [scope]);
   const update = useCallback(
-    (blockId: string, state: XPostPreviewState) => {
+    (blockId: string, state: SocialEmbedPreviewState) => {
       if (activeScope.current !== scope) return;
       setSnapshot((previous) =>
-        updateXPostPreviewSnapshot(previous, scope, activeScope.current, blockId, state),
+        updateSocialPostPreviewSnapshot(
+          previous,
+          scope,
+          activeScope.current,
+          blockId,
+          state,
+        ),
       );
     },
     [scope],
@@ -58,14 +66,14 @@ export function usePostXPreview({
       new Map(
         sources.map((source) => [
           source.blockId,
-          (state: XPostPreviewState) => update(source.blockId, state),
+          (state: SocialEmbedPreviewState) => update(source.blockId, state),
         ]),
       ),
     [sources, update],
   );
-  const state = summarizeXPostPreviews(
+  const state = summarizeSocialPostPreviews(
     sources.map((source) => source.blockId),
     snapshot?.scope === scope ? snapshot.states : new Map(),
   );
-  return { ...state, hasX: sources.length > 0, callbacks };
+  return { ...state, hasSocial: sources.length > 0, callbacks };
 }

@@ -9,10 +9,11 @@ import {
 } from '../../renderer/utils/link-preview-utils';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 import {
-  createXEmbedProps,
-  xAwarePreviewDedupKey,
-  xPropsFromParagraph,
-} from './x-embed-utils';
+  createThreadsEmbedProps,
+  threadsAwarePreviewDedupKey,
+  threadsPropsFromParagraph,
+} from './threads-embed-utils';
+import { createXEmbedProps, xPropsFromParagraph } from './x-embed-utils';
 import { createYouTubeEmbedProps } from './youtube-embed-utils';
 
 /** Convert standalone URLs after leaving the paragraph, so typing a URL is never interrupted. */
@@ -31,9 +32,10 @@ export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = 
         if (
           block.type === 'linkPreview' ||
           block.type === 'youtubeEmbed' ||
-          block.type === 'xEmbed'
+          block.type === 'xEmbed' ||
+          block.type === 'threadsEmbed'
         )
-          existing.add(xAwarePreviewDedupKey(block.props.url));
+          existing.add(threadsAwarePreviewDedupKey(block.props.url));
         return true;
       });
       editor.forEachBlock((block) => {
@@ -43,9 +45,11 @@ export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = 
         const url = extractUrlOnlyFromParagraph(block);
         if (!url) return true;
         const x = xPropsFromParagraph(block);
-        // Keep code-styled X URLs as authored paragraphs, with no metadata fallback.
-        if (!x && createXEmbedProps(url)) return true;
-        const key = xAwarePreviewDedupKey(url);
+        const threads = threadsPropsFromParagraph(block);
+        // Keep code-styled widget URLs as authored paragraphs, with no metadata fallback.
+        if ((!x && createXEmbedProps(url)) || (!threads && createThreadsEmbedProps(url)))
+          return true;
+        const key = threadsAwarePreviewDedupKey(url);
         if (
           existing.has(key) ||
           pending.has(block.id) ||
@@ -71,6 +75,19 @@ export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = 
           editor.replaceBlocks(
             [block.id],
             [{ id: block.id, type: 'xEmbed', props: { ...block.props, ...x } }],
+          );
+          return true;
+        }
+        if (threads) {
+          editor.replaceBlocks(
+            [block.id],
+            [
+              {
+                id: block.id,
+                type: 'threadsEmbed',
+                props: { ...block.props, ...threads },
+              },
+            ],
           );
           return true;
         }

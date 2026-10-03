@@ -6,7 +6,10 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
-import type { XPostEmbedProps } from '~/components/ui/patterns/x-post-embed';
+import type {
+  SocialEmbedPreview,
+  SocialEmbedPreviewState,
+} from '~/components/ui/patterns/social-embed/social-embed.types';
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 
 import type {
@@ -88,9 +91,9 @@ export interface PostBlockRendererProps extends PostRenderOptions {
   /** Internal: only pure text/code/table bodies are mounted for clamp measurement. */
   measurement?: boolean;
   clip?: { maxHeight: number };
-  /** Internal: X is clipped only in an expandable feed preview, never for measurement. */
-  xPreview?: XPostEmbedProps['preview'];
-  onXPreviewStateChange?: XPostEmbedProps['onPreviewStateChange'];
+  /** Internal: social widgets are clipped only in an expandable feed preview, never for measurement. */
+  socialPreview?: SocialEmbedPreview;
+  onSocialPreviewStateChange?: (state: SocialEmbedPreviewState) => void;
 }
 
 export interface PostDocumentRendererProps extends PostRenderOptions {

@@ -7,6 +7,7 @@ import enposts from '~/locales/en/posts';
 import enprofile from '~/locales/en/profile';
 import enshared from '~/locales/en/shared';
 import enshell from '~/locales/en/shell';
+import enthreadsEmbed from '~/locales/en/threadsEmbed';
 import enwallet from '~/locales/en/wallet';
 import enxEmbed from '~/locales/en/xEmbed';
 import enyoutubeEmbed from '~/locales/en/youtubeEmbed';
@@ -19,6 +20,7 @@ import japosts from '~/locales/ja/posts';
 import japrofile from '~/locales/ja/profile';
 import jashared from '~/locales/ja/shared';
 import jashell from '~/locales/ja/shell';
+import jathreadsEmbed from '~/locales/ja/threadsEmbed';
 import jawallet from '~/locales/ja/wallet';
 import jaxEmbed from '~/locales/ja/xEmbed';
 import jayoutubeEmbed from '~/locales/ja/youtubeEmbed';
@@ -31,6 +33,7 @@ import koposts from '~/locales/ko/posts';
 import koprofile from '~/locales/ko/profile';
 import koshared from '~/locales/ko/shared';
 import koshell from '~/locales/ko/shell';
+import kothreadsEmbed from '~/locales/ko/threadsEmbed';
 import kowallet from '~/locales/ko/wallet';
 import koxEmbed from '~/locales/ko/xEmbed';
 import koyoutubeEmbed from '~/locales/ko/youtubeEmbed';
@@ -44,6 +47,7 @@ export const uiMessages = {
     profile: enprofile.profile,
     shared: enshared.shared,
     wallet: enwallet.wallet,
+    threadsEmbed: enthreadsEmbed.threadsEmbed,
     xEmbed: enxEmbed.xEmbed,
     youtubeEmbed: enyoutubeEmbed.youtubeEmbed,
     channels: enchannels.channels,
@@ -58,6 +62,7 @@ export const uiMessages = {
     profile: japrofile.profile,
     shared: jashared.shared,
     wallet: jawallet.wallet,
+    threadsEmbed: jathreadsEmbed.threadsEmbed,
     xEmbed: jaxEmbed.xEmbed,
     youtubeEmbed: jayoutubeEmbed.youtubeEmbed,
     channels: jachannels.channels,
@@ -72,6 +77,7 @@ export const uiMessages = {
     profile: koprofile.profile,
     shared: koshared.shared,
     wallet: kowallet.wallet,
+    threadsEmbed: kothreadsEmbed.threadsEmbed,
     xEmbed: koxEmbed.xEmbed,
     youtubeEmbed: koyoutubeEmbed.youtubeEmbed,
     channels: kochannels.channels,

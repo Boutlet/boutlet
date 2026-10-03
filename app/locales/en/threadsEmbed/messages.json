@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Please check the Threads post link.",
+  "post": "Threads post",
+  "viewOnThreads": "View on Threads",
+  "editLink": "Edit link",
+  "linkLabel": "Threads post link",
+  "urlPlaceholder": "https://www.threads.com/@username/post/…",
+  "apply": "Apply",
+  "cancel": "Cancel",
+  "convertToLink": "Show as a link",
+  "editorLabel": "Threads post widget",
+  "unavailable": "This post couldn’t be loaded. You can view it on Threads."
+}

@@ -1,0 +1,13 @@
+{
+  "invalidLink": "Threads 포스트 링크를 확인해주세요.",
+  "post": "Threads 포스트",
+  "viewOnThreads": "Threads에서 보기",
+  "editLink": "링크 수정",
+  "linkLabel": "Threads 포스트 링크",
+  "urlPlaceholder": "https://www.threads.com/@username/post/…",
+  "apply": "적용",
+  "cancel": "취소",
+  "convertToLink": "일반 링크로 표시",
+  "editorLabel": "Threads 포스트 위젯",
+  "unavailable": "포스트를 불러오지 못했어요. Threads에서 확인할 수 있어요."
+}

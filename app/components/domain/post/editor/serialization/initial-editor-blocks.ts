@@ -7,6 +7,7 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
+import { buildThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { buildXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
 import type {
@@ -18,6 +19,7 @@ import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import { resolvePostImage } from '../../renderer/utils/post-media';
+import { createThreadsEmbedProps } from '../blocks/threads-embed-utils';
 import { createXEmbedProps } from '../blocks/x-embed-utils';
 import { createYouTubeEmbedProps } from '../blocks/youtube-embed-utils';
 import { serializeCarouselItems } from '../media/image-carousel-editor-utils';
@@ -350,6 +352,12 @@ function convertBlock(
         block.title ?? lookup?.title ?? '',
       );
       if (x) return [{ id, type: 'xEmbed', props: { ...propsFor(block), ...x } }];
+      const threads = createThreadsEmbedProps(
+        block.url || lookup?.url || '',
+        block.title ?? lookup?.title ?? '',
+      );
+      if (threads)
+        return [{ id, type: 'threadsEmbed', props: { ...propsFor(block), ...threads } }];
       return [
         {
           id,
@@ -412,6 +420,16 @@ function convertBlock(
     case 'html':
       return unsupportedDetail(uiText('editor.htmlBlocks_0051d'));
     case 'embed': {
+      if (block.provider === 'threads') {
+        const url =
+          block.url ?? (block.shortcode && buildThreadsPostUrl(block.shortcode));
+        const threads = url ? createThreadsEmbedProps(url, block.title) : undefined;
+        if (threads)
+          return [
+            { id, type: 'threadsEmbed', props: { ...propsFor(block), ...threads } },
+          ];
+        return unsupportedDetail(uiText('editor.embeddedBlocks_44d6b'));
+      }
       if (block.provider === 'x') {
         const url = block.url ?? (block.statusId && buildXPostUrl(block.statusId));
         const x = url ? createXEmbedProps(url, block.title) : undefined;
