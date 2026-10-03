@@ -1165,3 +1165,156 @@ test('saved shared Sheets cards and embeds derive their service and identity fro
     editor._tiptapEditor.destroy();
   }
 });
+
+const sharedSlidesId = '1k0M2zPL2HJrlshyaP7K6NOxkCpuGzqUHEmIO4DywphA';
+const sharedSlides = `https://docs.google.com/presentation/d/${sharedSlidesId}/edit?usp=sharing`;
+const sharedSlidesSource = sharedSlides.replace('?usp=sharing', '');
+
+test('the reported shared Slides URL pastes as a widget and survives one Undo/Redo and draft reopening', (t) => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [{ id: 'shared-slides', type: 'paragraph' }],
+  });
+  t.mock.method(editor, 'focus', () => {});
+  try {
+    const before = editor.transact((tr) => tr.doc.toJSON());
+    let state = EditorState.create({
+      schema: editor.pmSchema,
+      doc: editor.transact((tr) => tr.doc),
+      plugins: [history()],
+    });
+    let insertion: Transaction;
+    editor.transact((tr) => {
+      insertion = tr;
+      assert.equal(insertGoogleWorkspaceEmbedFromPaste(editor, sharedSlides), true);
+    });
+    const block = editor.getBlock('shared-slides');
+    assert.equal(block.type, 'googleWorkspaceEmbed');
+    if (block.type !== 'googleWorkspaceEmbed') return;
+    assert.equal(block.props.url, sharedSlidesSource);
+    assert.equal(block.props.workspaceService, 'slides');
+    assert.equal(block.props.documentId, sharedSlidesId);
+    assert.equal(editor.document[1].type, 'paragraph');
+    assert.equal(editor.getTextCursorPosition().block.id, editor.document[1].id);
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+    state = state.apply(insertion!);
+    const after = state.doc.toJSON();
+    assert.equal(
+      undo(state, (tr) => {
+        state = state.apply(tr);
+      }),
+      true,
+    );
+    assert.deepEqual(state.doc.toJSON(), before);
+    assert.equal(
+      redo(state, (tr) => {
+        state = state.apply(tr);
+      }),
+      true,
+    );
+    assert.deepEqual(state.doc.toJSON(), after);
+    assert.equal(block.props.workspaceAspectRatio, '16:9');
+    editor.updateBlock(block.id, { props: { workspaceAspectRatio: '4:3' } });
+    const reopened = BlockNoteEditor.create({
+      schema: createPostEditorSchema(),
+      initialContent: JSON.parse(JSON.stringify(editor.document)),
+    });
+    assert.deepEqual(reopened.document, editor.document);
+    reopened._tiptapEditor.destroy();
+  } finally {
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('shared Slides paragraphs and old cards upgrade directly while code and descriptive links stay authored', () => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [
+      { id: 'shared-text', type: 'paragraph', content: sharedSlides },
+      {
+        id: 'duplicate',
+        type: 'paragraph',
+        content: sharedSlidesSource.replace('/edit', '/preview'),
+      },
+      {
+        id: 'legacy-card',
+        type: 'linkPreview',
+        props: {
+          url:
+            sharedSlidesSource +
+            '?usp=sharing&slide=id.gd5b15f0a3_5_26#slide=id.gd5b15f0a3_5_26',
+          title: 'Shared slides',
+        },
+      },
+      {
+        id: 'coded',
+        type: 'paragraph',
+        content: [{ type: 'text', text: sharedSlides, styles: { code: true } }],
+      },
+      {
+        id: 'optout',
+        ...createPlainGoogleWorkspaceLink(sharedSlides, 'Open presentation'),
+      },
+      { id: 'next', type: 'paragraph' },
+    ],
+  });
+  const controller = createPostEditorLinkPreviewController(editor, async () => {
+    assert.fail('Supported shared Slides must not request link metadata');
+  });
+  try {
+    editor.setTextCursorPosition('next', 'start');
+    controller.scan();
+    assert.deepEqual(
+      editor.document.map((block) => block.type),
+      [
+        'googleWorkspaceEmbed',
+        'paragraph',
+        'googleWorkspaceEmbed',
+        'paragraph',
+        'paragraph',
+        'paragraph',
+      ],
+    );
+    const card = editor.getBlock('legacy-card');
+    assert.equal(card.type, 'googleWorkspaceEmbed');
+    if (card.type === 'googleWorkspaceEmbed') {
+      assert.equal(card.props.workspaceService, 'slides');
+      assert.equal(card.props.documentId, sharedSlidesId);
+      assert.equal(card.props.title, 'Shared slides');
+      assert.equal(card.props.url, sharedSlidesSource + '?slide=id.gd5b15f0a3_5_26');
+    }
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('saved shared Slides cards and embeds derive their service and identity from the source URL', () => {
+  const editor = createEditor({
+    version: 1,
+    blocks: [
+      { id: 'legacy-slides', type: 'linkPreview', url: sharedSlides, status: 'failed' },
+      {
+        id: 'saved-slides',
+        type: 'embed',
+        provider: 'google-workspace',
+        url: sharedSlidesSource.replace('/edit', '/preview'),
+        workspaceService: 'docs',
+        documentId: 'untrusted',
+      },
+    ],
+  });
+  try {
+    for (const block of editor.document) {
+      assert.equal(block.type, 'googleWorkspaceEmbed');
+      if (block.type !== 'googleWorkspaceEmbed') continue;
+      assert.equal(block.props.url, sharedSlidesSource);
+      assert.equal(block.props.workspaceService, 'slides');
+      assert.equal(block.props.documentId, sharedSlidesId);
+    }
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    editor._tiptapEditor.destroy();
+  }
+});

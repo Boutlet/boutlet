@@ -171,3 +171,27 @@ test('the reported shared Sheets source uses a read-only preview iframe with its
   assert.ok(html.includes(`href="${source}/edit"`));
   assert.doesNotMatch(html, /usp=sharing|\/pub|\/d\/e\//);
 });
+
+test('the reported shared Slides URL creates a preview player without autoplay and retains the original link', () => {
+  const source =
+    'https://docs.google.com/presentation/d/1k0M2zPL2HJrlshyaP7K6NOxkCpuGzqUHEmIO4DywphA';
+  for (const [authoredSuffix, expectedSuffix] of [
+    ['?usp=sharing', ''],
+    ['?usp=sharing#slide=id.gd5b15f0a3_5_26', '?slide=id.gd5b15f0a3_5_26'],
+    ['?slide=id.gd5b15f0a3_5_26#slide=id.gd5b15f0a3_5_26', '?slide=id.gd5b15f0a3_5_26'],
+  ]) {
+    const html = renderToStaticMarkup(
+      <GoogleWorkspaceEmbed
+        url={`${source}/edit${authoredSuffix}`}
+        aspectRatio="4:3"
+        lazy={false}
+      />,
+    );
+    assert.match(html, /data-google-workspace-service="slides"/);
+    assert.ok(html.includes(`src="${source}/preview${expectedSuffix}"`));
+    assert.ok(html.includes(`href="${source}/edit${expectedSuffix}"`));
+    assert.match(html, /aspect-ratio:4 \/ 3/);
+    assert.match(html, /allowFullScreen/i);
+    assert.doesNotMatch(html, /usp=sharing|autoplay=|start=true|\/pub|\/d\/e\//);
+  }
+});

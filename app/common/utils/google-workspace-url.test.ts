@@ -291,6 +291,101 @@ describe('Shared Google Sheets read-only viewer URL contract', () => {
   });
 });
 
+describe('Shared Google Slides read-only viewer URL contract', () => {
+  const sharedId = '1k0M2zPL2HJrlshyaP7K6NOxkCpuGzqUHEmIO4DywphA';
+  const canonical = `https://docs.google.com/presentation/d/${sharedId}/edit`;
+  const viewer = canonical.replace('/edit', '/preview');
+  const slideId = 'id.gd5b15f0a3_5_26';
+
+  it('accepts the exact shared presentation URL and embeds the same read-only player', () => {
+    assert.deepEqual(parseGoogleWorkspaceUrl(`${canonical}?usp=sharing`), {
+      url: canonical,
+      embedUrl: viewer,
+      service: 'slides',
+      documentId: sharedId,
+    });
+  });
+
+  it('normalizes edit and preview endpoints without guessing a published ID', () => {
+    for (const endpoint of ['edit', 'preview']) {
+      const parsed = parseGoogleWorkspaceUrl(
+        `http://docs.google.com/presentation/d/${sharedId}/${endpoint}/?usp=sharing&start=true&loop=true`,
+      );
+      assert.deepEqual(parsed, {
+        url: canonical,
+        embedUrl: viewer,
+        service: 'slides',
+        documentId: sharedId,
+      });
+      assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.url), parsed);
+      assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
+    }
+    assert.equal(
+      parseGoogleWorkspaceUrl(canonical.replace('https://', ''))?.url,
+      canonical,
+    );
+  });
+
+  it('retains access keys and a selected slide from query or share-link fragments', () => {
+    const retained = `${canonical}?resourcekey=0-abc_Def123&slide=${slideId}`;
+    for (const selectors of [
+      `?resourcekey=0-abc_Def123&slide=${slideId}&usp=sharing`,
+      `?usp=sharing&resourcekey=0-abc_Def123#slide=${slideId}`,
+      `?slide=${slideId}&resourcekey=0-abc_Def123#slide=${slideId}`,
+    ]) {
+      const parsed = parseGoogleWorkspaceUrl(`${canonical}${selectors}`);
+      assert.deepEqual(parsed, {
+        url: retained,
+        embedUrl: retained.replace('/edit', '/preview'),
+        service: 'slides',
+        documentId: sharedId,
+      });
+      assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.url), parsed);
+      assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
+    }
+    assert.equal(
+      parseGoogleWorkspaceUrl(`${canonical}#slide=id.p`)?.url,
+      `${canonical}?slide=id.p`,
+    );
+  });
+
+  it('rejects malformed, ambiguous and hostile shared presentation URLs', () => {
+    for (const value of [
+      canonical.replace('/d/', '/d/e/'),
+      canonical.replace('/edit', '/view'),
+      canonical.replace('/edit', '/copy'),
+      canonical.replace('/edit', '/export?format=pdf'),
+      canonical.replace('/edit', '/present'),
+      canonical.replace('/presentation/', '/presentation/u/0/'),
+      canonical.replace('/presentation/', '/other/../presentation/'),
+      canonical.replace('/presentation/', '/%2e/presentation/'),
+      canonical.replace(sharedId, '%31k0M2zPL2HJrlshyaP7K6NOxkCpuGzqUHEmIO4DywphA'),
+      canonical.replace(sharedId, 'a'.repeat(257)),
+      canonical.replace('docs.google.com', 'docs.google.com.evil.test'),
+      canonical.replace('docs.google.com', 'user@docs.google.com'),
+      canonical.replace('docs.google.com', 'docs.google.com:443'),
+      canonical.replace('https:', 'ftp:'),
+      canonical + '/extra',
+      canonical + '//',
+      `${canonical}?resourcekey=`,
+      `${canonical}?resourcekey=bad%2Fkey`,
+      `${canonical}?resourcekey=key&resourcekey=other`,
+      `${canonical}?slide=`,
+      `${canonical}#slide=`,
+      `${canonical}?slide=0`,
+      `${canonical}?slide=id.`,
+      `${canonical}?slide=id.bad%2Fslide`,
+      `${canonical}?slide=${'id.' + 'a'.repeat(129)}`,
+      `${canonical}?slide=id.p&slide=id.p`,
+      `${canonical}#slide=id.p&slide=id.p`,
+      `${canonical}?slide=id.p#slide=id.other`,
+      `javascript:${canonical}`,
+      `<iframe src="${canonical}"></iframe>`,
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null, value);
+  });
+});
+
 describe('Additional official Workspace viewer URL contracts', () => {
   it('uses public Forms responder URLs and keeps prefilled checkbox answers', () => {
     const source = `https://docs.google.com/forms/d/e/${ID}/viewform?entry.10=one&entry.10=two&hl=ko&usp=sf_link&embedded=false`;

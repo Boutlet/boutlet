@@ -167,6 +167,52 @@ describe('Google Workspace post rendering', () => {
     assert.ok(legacy.includes(`href="${source}"`));
   });
 
+  it('renders the reported shared Slides URL in feeds and details and keeps a legacy card slide selector', () => {
+    const source =
+      'https://docs.google.com/presentation/d/1k0M2zPL2HJrlshyaP7K6NOxkCpuGzqUHEmIO4DywphA/edit';
+    for (const feed of [true, false]) {
+      const markup = render(
+        {
+          version: 1,
+          blocks: [
+            {
+              ...block,
+              url: `${source}?usp=sharing`,
+              workspaceService: 'docs',
+              documentId: 'untrusted',
+              workspaceAspectRatio: '4:3',
+            },
+          ],
+        },
+        feed,
+      );
+      assert.match(markup, /data-google-workspace-service="slides"/);
+      assert.ok(
+        markup.includes(`data-google-workspace-context="${feed ? 'preview' : 'detail'}"`),
+      );
+      assert.match(markup, /aspect-ratio:4 \/ 3/);
+      assert.ok(markup.includes(`href="${source}"`));
+      assert.doesNotMatch(
+        markup,
+        /untrusted|usp=sharing|\/pub|post-measurements|height:400px/,
+      );
+    }
+    const legacy = renderToStaticMarkup(
+      <PostLinkPreviewBlock
+        block={{
+          id: 'legacy-slides',
+          type: 'linkPreview',
+          url: `${source}?usp=sharing#slide=id.gd5b15f0a3_5_26`,
+          status: 'failed',
+        }}
+        documentContext="preview"
+      />,
+    );
+    assert.match(legacy, /data-google-workspace-service="slides"/);
+    assert.ok(legacy.includes(`href="${source}?slide=id.gd5b15f0a3_5_26"`));
+    assert.match(legacy, /aspect-ratio:16 \/ 9/);
+  });
+
   it('renders published charts as complete ratio-based viewers, without slicing the chart', () => {
     const markup = render({
       version: 1,

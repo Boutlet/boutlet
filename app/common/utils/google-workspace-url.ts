@@ -16,6 +16,7 @@ export type GoogleWorkspaceSource = {
 
 const DOCUMENT_ID = /^[A-Za-z0-9_-]{1,256}$/;
 const DOCUMENT_TAB = /^t\.[A-Za-z0-9_-]{1,128}$/;
+const SLIDE_ID = /^id\.[A-Za-z0-9_-]{1,128}$/;
 const SHEET_RANGE =
   /^(?:\$?[A-Za-z]{1,4}\$?[1-9]\d{0,7}(?::\$?[A-Za-z]{1,4}\$?[1-9]\d{0,7})?|\$?[A-Za-z]{1,4}:\$?[A-Za-z]{1,4}|\$?[1-9]\d{0,7}:\$?[1-9]\d{0,7})$/;
 const SHEET_PARAMETERS = [
@@ -146,14 +147,19 @@ export function parseGoogleWorkspaceUrl(value: string): GoogleWorkspaceSource | 
       };
     }
     const sharedDocument =
-      /^\/(document|spreadsheets)\/d\/([A-Za-z0-9_-]+)\/(edit|view|preview)\/?$/.exec(
+      /^\/(document|spreadsheets|presentation)\/d\/([A-Za-z0-9_-]+)\/(edit|view|preview)\/?$/.exec(
         source.pathname,
       );
     if (sharedDocument) {
       const [, product, documentId, endpoint] = sharedDocument;
       if (!DOCUMENT_ID.test(documentId)) return null;
-      const service = product === 'document' ? 'docs' : 'sheets';
-      if (service === 'sheets' && endpoint === 'view') return null;
+      const service =
+        product === 'document'
+          ? 'docs'
+          : product === 'spreadsheets'
+            ? 'sheets'
+            : 'slides';
+      if (service !== 'docs' && endpoint === 'view') return null;
       const resourceKey = singleParameter(source, 'resourcekey');
       if (
         resourceKey === null ||
@@ -168,6 +174,17 @@ export function parseGoogleWorkspaceUrl(value: string): GoogleWorkspaceSource | 
         const tab = singleParameter(source, 'tab');
         if (tab === null || (tab !== undefined && !DOCUMENT_TAB.test(tab))) return null;
         if (tab) url.searchParams.set('tab', tab);
+      } else if (service === 'slides') {
+        // Slides share links commonly repeat their selected slide in query and
+        // fragment. Use the read-only player's query format with the same ID.
+        const fragment = new URLSearchParams(source.hash.slice(1));
+        const queryValues = source.searchParams.getAll('slide');
+        const fragmentValues = fragment.getAll('slide');
+        if (queryValues.length > 1 || fragmentValues.length > 1) return null;
+        const values = [...queryValues, ...fragmentValues];
+        if (values.some((value) => !SLIDE_ID.test(value)) || new Set(values).size > 1)
+          return null;
+        if (values.length) url.searchParams.set('slide', values[0]);
       } else {
         if (
           source.searchParams.has('output') &&
