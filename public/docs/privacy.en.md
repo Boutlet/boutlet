@@ -42,10 +42,9 @@ Users may exercise the following rights regarding their personal information at 
 - Request access, correction, or deletion
 - Request account deletion or suspension of processing
 
-## 8. Personal Information Protection Officer
+## 8. Privacy Inquiries
 
-- Officer: Sungjae Jin
-- Contact Email: `cs@bourum.me`
+- Contact Email: `support@boutlet.io`
 
 ## 9. Notice of Changes
 
