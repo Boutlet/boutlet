@@ -29,7 +29,7 @@ for (const [language, label, title] of [
     assert.match(html, /data-x-post-embed/);
     assert.match(html, /data-no-post-open/);
     assert.match(html, /aria-busy="true"/);
-    assert.match(html, /min-h-\[240px\]/);
+    assert.match(html, /min-h-60/);
     assert.match(html, /href="https:\/\/x.com\/jack\/status\/20"/);
     assert.ok(html.includes(label));
     assert.ok(html.includes(`aria-label="${title}"`));

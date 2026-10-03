@@ -150,7 +150,7 @@ function XPostEmbedInstance({
     <figure
       data-x-post-embed
       data-no-post-open
-      className={cn('min-w-0 space-y-2', className)}
+      className={cn('mx-auto w-full max-w-137.5 min-w-0 space-y-2', className)}
     >
       {sourceLinkPosition === 'above' && <figcaption>{sourceLink}</figcaption>}
       <div
@@ -159,7 +159,7 @@ function XPostEmbedInstance({
         aria-label={label}
         aria-busy={status === 'pending'}
         className={cn(
-          'mx-auto w-full max-w-137.5',
+          'w-full',
           // X sets the card theme itself; match its light iframe canvas to preserve transparent corners.
           '[&_iframe]:block [&_iframe]:rounded-xl [&_iframe]:bg-transparent [&_iframe]:scheme-light',
           status === 'pending' && 'min-h-60 rounded-xl bg-muted',
