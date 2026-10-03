@@ -143,13 +143,17 @@ export type HtmlBlock = BlockBase & {
 
 export type EmbedBlock = BlockBase & {
   type: 'embed';
-  provider: 'x' | 'youtube' | 'threads' | 'instagram' | 'custom';
+  provider: 'x' | 'youtube' | 'threads' | 'instagram' | 'google-workspace' | 'custom';
   url?: string;
   videoId?: string;
   startSeconds?: number;
   statusId?: string;
   shortcode?: string;
   instagramKind?: 'post' | 'reel';
+  workspaceService?: 'docs' | 'sheets' | 'slides' | 'forms' | 'calendar' | 'drive';
+  workspaceKind?: 'chart';
+  documentId?: string;
+  workspaceAspectRatio?: '16:9' | '4:3';
   html?: string;
   title?: string;
   width?: number;

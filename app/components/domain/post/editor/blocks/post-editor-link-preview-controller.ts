@@ -1,3 +1,4 @@
+import { parseGoogleFormsShareUrl } from '~/common/utils/google-workspace-url';
 import { parseThreadsShareUrl } from '~/common/utils/threads-post-url';
 import { fetchLinkPreviewMetadata } from '~/lib/api/posts/link-preview.api';
 import { uiText } from '~/lib/i18n';
@@ -9,8 +10,15 @@ import {
 } from '../../renderer/utils/link-preview-utils';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 import {
+  createGoogleWorkspaceEmbedProps,
+  createPlainGoogleWorkspaceLink,
+  googleWorkspaceAwarePreviewDedupKey,
+  googleWorkspacePropsFromParagraph,
+  googleWorkspacePropsFromShareMetadata,
+  googleWorkspaceUrlFromParagraph,
+} from './google-workspace-embed-utils';
+import {
   createInstagramEmbedProps,
-  instagramAwarePreviewDedupKey,
   instagramPropsFromParagraph,
 } from './instagram-embed-utils';
 import {
@@ -60,7 +68,7 @@ export function createPostEditorLinkPreviewController(
     }
   };
   const lookup = (block: EditorBlock, url: string, original?: EditorBlock) => {
-    const key = `${block.id}:${instagramAwarePreviewDedupKey(url)}`;
+    const key = `${block.id}:${googleWorkspaceAwarePreviewDedupKey(url)}`;
     if (pending.has(block.id) || failed.has(key)) return;
     const attempt = { url, controller: new AbortController() };
     pending.set(block.id, attempt);
@@ -70,13 +78,30 @@ export function createPostEditorLinkPreviewController(
       if (original) editor.replaceBlocks([block.id], [original]);
       else
         editor.updateBlock(block.id, {
-          ...createPlainThreadsLink(url, uiText('threadsEmbed.viewOnThreads')),
+          ...(parseGoogleFormsShareUrl(url)
+            ? createPlainGoogleWorkspaceLink(
+                url,
+                uiText('googleWorkspaceEmbed.openOriginal'),
+              )
+            : createPlainThreadsLink(url, uiText('threadsEmbed.viewOnThreads'))),
         });
     };
     void fetchMetadata(url, attempt.controller.signal)
       .then((response) => {
         if (!isCurrent(block.id, attempt)) return;
         if (!response.ok || !response.data?.id) {
+          restore();
+          return;
+        }
+        const workspace = googleWorkspacePropsFromShareMetadata(url, response.data);
+        if (workspace) {
+          editor.updateBlock(block.id, {
+            type: 'googleWorkspaceEmbed',
+            props: { ...block.props, ...workspace },
+          });
+          return;
+        }
+        if (parseGoogleFormsShareUrl(url)) {
           restore();
           return;
         }
@@ -113,16 +138,34 @@ export function createPostEditorLinkPreviewController(
         block.type === 'youtubeEmbed' ||
         block.type === 'xEmbed' ||
         block.type === 'threadsEmbed' ||
-        block.type === 'instagramEmbed'
+        block.type === 'instagramEmbed' ||
+        block.type === 'googleWorkspaceEmbed'
       )
-        existing.add(instagramAwarePreviewDedupKey(block.props.url));
+        existing.add(googleWorkspaceAwarePreviewDedupKey(block.props.url));
       return true;
     });
     editor.forEachBlock((block) => {
       const parent = editor.getParentBlock(block.id);
       if (parent && parent.type !== 'paywall') return true;
-      if (block.type === 'linkPreview' && parseThreadsShareUrl(block.props.url)) {
-        const key = `${block.id}:${instagramAwarePreviewDedupKey(block.props.url)}`;
+      if (block.type === 'linkPreview') {
+        const workspace = createGoogleWorkspaceEmbedProps(
+          block.props.url,
+          block.props.title,
+        );
+        if (workspace) {
+          editor.updateBlock(block.id, {
+            type: 'googleWorkspaceEmbed',
+            props: { ...block.props, ...workspace },
+          });
+          return true;
+        }
+      }
+      if (
+        block.type === 'linkPreview' &&
+        (parseThreadsShareUrl(block.props.url) ||
+          parseGoogleFormsShareUrl(block.props.url))
+      ) {
+        const key = `${block.id}:${googleWorkspaceAwarePreviewDedupKey(block.props.url)}`;
         if (pending.has(block.id) || failed.has(key)) return true;
         // Reopened legacy share cards and pasted shares use the same lookup.
         if (block.props.status !== 'pending')
@@ -133,21 +176,37 @@ export function createPostEditorLinkPreviewController(
       if (block.id === currentId || block.type !== 'paragraph') return true;
       const url = extractUrlOnlyFromParagraph(block);
       if (!url) return true;
+      const workspace = googleWorkspacePropsFromParagraph(block);
       const instagram = instagramPropsFromParagraph(block);
       const x = xPropsFromParagraph(block);
       const threads = threadsPropsFromParagraph(block);
       // Preserve code-styled widget URLs, including unresolved share links.
       if (
+        (!googleWorkspaceUrlFromParagraph(block) &&
+          (createGoogleWorkspaceEmbedProps(url) || parseGoogleFormsShareUrl(url))) ||
         (!instagram && createInstagramEmbedProps(url)) ||
         (!x && createXEmbedProps(url)) ||
         (!threadsUrlFromParagraph(block) &&
           (createThreadsEmbedProps(url) || parseThreadsShareUrl(url)))
       )
         return true;
-      const key = instagramAwarePreviewDedupKey(url);
+      const key = googleWorkspaceAwarePreviewDedupKey(url);
       if (existing.has(key) || pending.has(block.id) || failed.has(`${block.id}:${key}`))
         return true;
       existing.add(key);
+      if (workspace) {
+        editor.replaceBlocks(
+          [block.id],
+          [
+            {
+              id: block.id,
+              type: 'googleWorkspaceEmbed',
+              props: { ...block.props, ...workspace },
+            },
+          ],
+        );
+        return true;
+      }
       const youtube = createYouTubeEmbedProps(url);
       if (youtube) {
         editor.replaceBlocks(

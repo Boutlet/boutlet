@@ -152,6 +152,7 @@ export function PostBlockRenderer({
         <PostEmbedBlock
           block={block}
           className={className}
+          workspaceContext={presentation?.variant === 'feed' ? 'preview' : 'detail'}
           socialPreview={measurement ? undefined : socialPreview}
           onSocialPreviewStateChange={
             measurement ? undefined : onSocialPreviewStateChange
@@ -166,6 +167,7 @@ export function PostBlockRenderer({
           className={className}
           imageMaxHeight={linkPreviewImageMaxHeight}
           linkPreviewsById={linkPreviewsById}
+          workspaceContext={presentation?.variant === 'feed' ? 'preview' : 'detail'}
           socialPreview={measurement ? undefined : socialPreview}
           onSocialPreviewStateChange={
             measurement ? undefined : onSocialPreviewStateChange

@@ -20,6 +20,10 @@ import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import { resolvePostImage } from '../../renderer/utils/post-media';
+import {
+  createGoogleWorkspaceEmbedProps,
+  googleWorkspacePropsFromShareMetadata,
+} from '../blocks/google-workspace-embed-utils';
 import { createInstagramEmbedProps } from '../blocks/instagram-embed-utils';
 import {
   createThreadsEmbedProps,
@@ -346,6 +350,24 @@ function convertBlock(
           : lookup?.status === 'BLOCKED'
             ? 'blocked'
             : 'success');
+      const workspace =
+        createGoogleWorkspaceEmbedProps(
+          block.url || lookup?.url || '',
+          block.title ?? lookup?.title ?? '',
+        ) ||
+        (lookup &&
+          googleWorkspacePropsFromShareMetadata(block.url || lookup.url, {
+            ...lookup,
+            title: block.title ?? lookup.title,
+          }));
+      if (workspace)
+        return [
+          {
+            id,
+            type: 'googleWorkspaceEmbed',
+            props: { ...propsFor(block), ...workspace },
+          },
+        ];
       const youtube = createYouTubeEmbedProps(
         block.url || lookup?.url || '',
         block.title ?? lookup?.title ?? '',
@@ -437,6 +459,24 @@ function convertBlock(
     case 'html':
       return unsupportedDetail(uiText('editor.htmlBlocks_0051d'));
     case 'embed': {
+      if (block.provider === 'google-workspace') {
+        const workspace = block.url
+          ? createGoogleWorkspaceEmbedProps(block.url, block.title)
+          : undefined;
+        if (workspace)
+          return [
+            {
+              id,
+              type: 'googleWorkspaceEmbed',
+              props: {
+                ...propsFor(block),
+                ...workspace,
+                workspaceAspectRatio: block.workspaceAspectRatio ?? '16:9',
+              },
+            },
+          ];
+        return unsupportedDetail(uiText('editor.embeddedBlocks_44d6b'));
+      }
       if (block.provider === 'instagram') {
         const url =
           block.url ??

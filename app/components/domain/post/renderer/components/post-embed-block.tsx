@@ -1,6 +1,7 @@
 import { cn } from 'tailwind-variants';
 
 import type { EmbedBlock } from '~/common/types/post-blocks-v1.types';
+import { parseGoogleWorkspaceUrl } from '~/common/utils/google-workspace-url';
 import {
   buildInstagramPostUrl,
   parseInstagramPostUrl,
@@ -11,6 +12,7 @@ import {
 } from '~/common/utils/threads-post-url';
 import { buildXPostUrl, parseXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
+import { GoogleWorkspaceEmbed } from '~/components/ui/patterns/google-workspace-embed';
 import { InstagramPostEmbed } from '~/components/ui/patterns/instagram-post-embed';
 import type {
   SocialEmbedPreview,
@@ -27,15 +29,51 @@ import { PostSanitizedHtml } from './post-sanitized-html';
 export function PostEmbedBlock({
   block,
   className,
+  workspaceContext = 'detail',
   socialPreview,
   onSocialPreviewStateChange,
 }: {
   block: EmbedBlock;
   className?: string;
+  workspaceContext?: 'preview' | 'detail';
   socialPreview?: SocialEmbedPreview;
   onSocialPreviewStateChange?: (state: SocialEmbedPreviewState) => void;
 }) {
   const ui = useUiTranslation();
+  if (block.provider === 'google-workspace') {
+    if (block.url && parseGoogleWorkspaceUrl(block.url))
+      return (
+        <GoogleWorkspaceEmbed
+          url={block.url}
+          title={block.title}
+          context={workspaceContext}
+          aspectRatio={block.workspaceAspectRatio}
+          className={cn('my-4', className)}
+        />
+      );
+    const href = block.url && getPostLinkHref(block.url);
+    if (href)
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-no-post-open
+          className={cn(
+            'my-4 inline-block text-brand-text underline underline-offset-2',
+            className,
+          )}
+        >
+          {block.title || block.url}
+        </a>
+      );
+    // A provider block cannot fall through to supplied HTML or an unverified iframe.
+    return (
+      <p className={cn('my-4 text-sm text-muted-foreground', className)}>
+        {ui('googleWorkspaceEmbed.invalidLink')}
+      </p>
+    );
+  }
   if (block.provider === 'youtube') {
     const url =
       block.url ||

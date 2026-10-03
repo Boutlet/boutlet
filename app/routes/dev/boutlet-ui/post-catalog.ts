@@ -9,6 +9,7 @@ import {
   PostTableStory,
 } from './stories/post/content.story';
 import { PostDocumentStory } from './stories/post/document.story';
+import { PostGoogleWorkspaceStory } from './stories/post/google-workspace.story';
 import { PostImageCarouselStory } from './stories/post/image-carousel.story';
 import { PostImageCarouselEditorStory } from './stories/post/image-carousel-editor.story';
 import { PostInstagramStory } from './stories/post/instagram.story';
@@ -180,6 +181,13 @@ export const postComponentGroup = {
       description:
         '공식 포스트·릴스 위젯, Threads SDK 공존, 피드 미리보기와 URL 편집을 확인합니다.',
       Story: PostInstagramStory,
+    },
+    {
+      id: 'google-workspace',
+      label: 'Google Workspace',
+      description:
+        '공식 문서·설문·차트·일정·Drive 뷰어의 크기, 피드 조작, 링크 편집과 복원을 확인합니다.',
+      Story: PostGoogleWorkspaceStory,
     },
     {
       id: 'embed',

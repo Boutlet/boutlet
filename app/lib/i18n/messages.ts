@@ -2,6 +2,7 @@ import enchannels from '~/locales/en/channels';
 import encomments from '~/locales/en/comments';
 import eneditor from '~/locales/en/editor';
 import enexplore from '~/locales/en/explore';
+import engoogleWorkspaceEmbed from '~/locales/en/googleWorkspaceEmbed';
 import eninstagramEmbed from '~/locales/en/instagramEmbed';
 import enmarkets from '~/locales/en/markets';
 import enposts from '~/locales/en/posts';
@@ -16,6 +17,7 @@ import jachannels from '~/locales/ja/channels';
 import jacomments from '~/locales/ja/comments';
 import jaeditor from '~/locales/ja/editor';
 import jaexplore from '~/locales/ja/explore';
+import jagoogleWorkspaceEmbed from '~/locales/ja/googleWorkspaceEmbed';
 import jainstagramEmbed from '~/locales/ja/instagramEmbed';
 import jamarkets from '~/locales/ja/markets';
 import japosts from '~/locales/ja/posts';
@@ -30,6 +32,7 @@ import kochannels from '~/locales/ko/channels';
 import kocomments from '~/locales/ko/comments';
 import koeditor from '~/locales/ko/editor';
 import koexplore from '~/locales/ko/explore';
+import kogoogleWorkspaceEmbed from '~/locales/ko/googleWorkspaceEmbed';
 import koinstagramEmbed from '~/locales/ko/instagramEmbed';
 import komarkets from '~/locales/ko/markets';
 import koposts from '~/locales/ko/posts';
@@ -52,6 +55,7 @@ export const uiMessages = {
     wallet: enwallet.wallet,
     threadsEmbed: enthreadsEmbed.threadsEmbed,
     instagramEmbed: eninstagramEmbed.instagramEmbed,
+    googleWorkspaceEmbed: engoogleWorkspaceEmbed.googleWorkspaceEmbed,
     xEmbed: enxEmbed.xEmbed,
     youtubeEmbed: enyoutubeEmbed.youtubeEmbed,
     channels: enchannels.channels,
@@ -68,6 +72,7 @@ export const uiMessages = {
     wallet: jawallet.wallet,
     threadsEmbed: jathreadsEmbed.threadsEmbed,
     instagramEmbed: jainstagramEmbed.instagramEmbed,
+    googleWorkspaceEmbed: jagoogleWorkspaceEmbed.googleWorkspaceEmbed,
     xEmbed: jaxEmbed.xEmbed,
     youtubeEmbed: jayoutubeEmbed.youtubeEmbed,
     channels: jachannels.channels,
@@ -84,6 +89,7 @@ export const uiMessages = {
     wallet: kowallet.wallet,
     threadsEmbed: kothreadsEmbed.threadsEmbed,
     instagramEmbed: koinstagramEmbed.instagramEmbed,
+    googleWorkspaceEmbed: kogoogleWorkspaceEmbed.googleWorkspaceEmbed,
     xEmbed: koxEmbed.xEmbed,
     youtubeEmbed: koyoutubeEmbed.youtubeEmbed,
     channels: kochannels.channels,

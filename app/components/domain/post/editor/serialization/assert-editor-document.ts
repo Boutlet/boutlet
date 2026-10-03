@@ -1,3 +1,4 @@
+import { parseGoogleWorkspaceUrl } from '~/common/utils/google-workspace-url';
 import { parseInstagramPostUrl } from '~/common/utils/instagram-post-url';
 import { parseThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { parseXPostUrl } from '~/common/utils/x-post-url';
@@ -45,6 +46,11 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(
           uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
         );
+      if (
+        block.type === 'googleWorkspaceEmbed' &&
+        !parseGoogleWorkspaceUrl(block.props.url)
+      )
+        throw new Error(uiText('googleWorkspaceEmbed.invalidLink'));
       if (block.type === 'instagramEmbed' && !parseInstagramPostUrl(block.props.url))
         throw new Error(uiText('instagramEmbed.invalidLink'));
       if (block.type === 'threadsEmbed' && !parseThreadsPostUrl(block.props.url))

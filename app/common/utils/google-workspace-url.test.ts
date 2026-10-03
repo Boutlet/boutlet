@@ -1,0 +1,212 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import {
+  parseGoogleFormsShareUrl,
+  parseGoogleWorkspaceUrl,
+} from './google-workspace-url';
+
+const ID = '2PACX-1v_boutletPublished123';
+const DOCS = `https://docs.google.com/document/d/e/${ID}/pub`;
+const SHEETS = `https://docs.google.com/spreadsheets/d/e/${ID}/pubhtml`;
+const SLIDES = `https://docs.google.com/presentation/d/e/${ID}/pub`;
+
+describe('Google Workspace published URL contract', () => {
+  it('normalizes published Docs and builds the official embedded presentation', () => {
+    assert.deepEqual(
+      parseGoogleWorkspaceUrl(
+        `http://docs.google.com/document/d/e/${ID}/pub/?embedded=false&usp=sharing#bookmark`,
+      ),
+      {
+        url: DOCS,
+        embedUrl: `${DOCS}?embedded=true`,
+        service: 'docs',
+        documentId: ID,
+      },
+    );
+    assert.equal(
+      parseGoogleWorkspaceUrl(`  docs.google.com/document/d/e/${ID}/pub  `)?.url,
+      DOCS,
+    );
+  });
+  it('preserves validated sheet content and appearance parameters in a canonical order', () => {
+    const input = `${SHEETS}?chrome=FALSE&range=A1%3AB20&single=true&gid=0&widget=true&headers=false&usp=sharing`;
+    const canonical = `${SHEETS}?gid=0&range=A1%3AB20&single=true&widget=true&headers=false&chrome=false`;
+    assert.deepEqual(parseGoogleWorkspaceUrl(input), {
+      url: canonical,
+      embedUrl: canonical,
+      service: 'sheets',
+      documentId: ID,
+    });
+    for (const range of ['a1:b20', '$A$1:$B$20', 'A:Z', '1:100'])
+      assert.ok(parseGoogleWorkspaceUrl(`${SHEETS}?range=${encodeURIComponent(range)}`));
+  });
+  it('accepts modern and legacy published Slides and disables playback without mutating content', () => {
+    for (const prefix of ['e/', ''])
+      for (const endpoint of ['pub', 'embed']) {
+        const canonical = `https://docs.google.com/presentation/d/${prefix}${ID}/pub`;
+        const parsed = parseGoogleWorkspaceUrl(
+          `https://docs.google.com/presentation/d/${prefix}${ID}/${endpoint}?start=true&loop=true&delayms=1000`,
+        );
+        assert.deepEqual(parsed, {
+          url: canonical,
+          embedUrl:
+            canonical.replace('/pub', '/embed') + '?start=false&loop=false&delayms=3000',
+          service: 'slides',
+          documentId: ID,
+        });
+        assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
+      }
+  });
+  it('rejects sharing/editor/export URLs and unsafe or ambiguous destinations', () => {
+    for (const value of [
+      DOCS.replace('/pub', '/edit'),
+      DOCS.replace('/pub', '/preview'),
+      `https://docs.google.com/document/d/${ID}/pub`,
+      SHEETS.replace('/pubhtml', '/pub?output=csv'),
+      `${SHEETS}?output=csv`,
+      SLIDES.replace('/pub', '/edit'),
+      `https://docs.google.com/forms/d/e/${ID}/edit`,
+      DOCS.replace('docs.google.com', 'docs.google.com.evil.test'),
+      DOCS.replace('docs.google.com', 'user@docs.google.com'),
+      DOCS.replace('docs.google.com', 'docs.google.com:443'),
+      DOCS.replace('https:', 'ftp:'),
+      DOCS.replace('/document/', '/other/../document/'),
+      DOCS.replace('/document/', '/%2e/document/'),
+      DOCS.replace(ID, '%32PACX-1v_test'),
+      DOCS + '/extra',
+      DOCS + '//',
+      DOCS.replace('/document/', '//document/'),
+      DOCS.replace('docs.google.com', 'docs.google.com\\evil.test'),
+      `${SHEETS}?gid=-1`,
+      `${SHEETS}?gid=1&gid=2`,
+      `${SHEETS}?range=not-a-range`,
+      `${SHEETS}?range=`,
+      `${SHEETS}?widget=yes`,
+      `<iframe src="${DOCS}"></iframe>`,
+      `javascript:${DOCS}`,
+      `${DOCS} trailing`,
+      '',
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null, value);
+    assert.equal(parseGoogleWorkspaceUrl(null as any), null);
+  });
+});
+
+describe('Additional official Workspace viewer URL contracts', () => {
+  it('uses public Forms responder URLs and keeps prefilled checkbox answers', () => {
+    const source = `https://docs.google.com/forms/d/e/${ID}/viewform?entry.10=one&entry.10=two&hl=ko&usp=sf_link&embedded=false`;
+    const canonical = `https://docs.google.com/forms/d/e/${ID}/viewform?entry.10=one&entry.10=two&hl=ko`;
+    assert.deepEqual(parseGoogleWorkspaceUrl(source), {
+      url: canonical,
+      embedUrl: canonical + '&embedded=true',
+      service: 'forms',
+      documentId: ID,
+    });
+    for (const value of [
+      source.replace('/viewform', '/edit'),
+      source.replace('/d/e/', '/d/'),
+      'https://forms.gle/ShortForm123',
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null);
+  });
+  it('recognizes only interactive published Charts, leaving image charts as ordinary resources', () => {
+    const canonical = `https://docs.google.com/spreadsheets/d/e/${ID}/pubchart?oid=1234567890&format=interactive`;
+    assert.deepEqual(parseGoogleWorkspaceUrl(canonical + '&usp=sharing'), {
+      url: canonical,
+      embedUrl: canonical,
+      service: 'sheets',
+      documentId: ID,
+      kind: 'chart',
+    });
+    for (const value of [
+      canonical.replace('interactive', 'image'),
+      canonical.replace('1234567890', 'bad'),
+      canonical + '&oid=1',
+      canonical.replace('&format=interactive', ''),
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null);
+  });
+  it('keeps validated multiple Calendar IDs, colors, timezone and display options', () => {
+    const canonical =
+      'https://calendar.google.com/calendar/embed?src=events%40example.com&src=en.south_korea%23holiday%40group.v.calendar.google.com&color=%230000ff&color=%23ff0000&ctz=Asia%2FSeoul&mode=AGENDA&showPrint=0';
+    const parsed = parseGoogleWorkspaceUrl(
+      canonical + '&width=1000&height=600&usp=sharing',
+    );
+    assert.deepEqual(parsed, {
+      url: canonical,
+      embedUrl: canonical,
+      service: 'calendar',
+      documentId: 'events@example.com',
+    });
+    for (const value of [
+      'https://calendar.google.com/calendar/embed',
+      canonical + '&ctz=UTC',
+      canonical.replace('AGENDA', 'bad'),
+      canonical.replace('Asia%2FSeoul', 'Bad%2FZone'),
+      canonical.replace('events%40example.com', 'https%3A%2F%2Fevil.test'),
+      canonical.replace('/embed', '/event?eid=123'),
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null);
+  });
+  it('uses the Drive preview viewer and retains resource keys without guessing file type', () => {
+    const canonical = `https://drive.google.com/file/d/${ID}/view?resourcekey=0-abc_Def123`;
+    assert.deepEqual(parseGoogleWorkspaceUrl(canonical + '&usp=sharing'), {
+      url: canonical,
+      embedUrl: canonical.replace('/view', '/preview'),
+      service: 'drive',
+      documentId: ID,
+    });
+    assert.equal(
+      parseGoogleWorkspaceUrl(canonical.replace('/view', '/preview'))?.url,
+      canonical,
+    );
+    for (const value of [
+      canonical + '&resourcekey=another',
+      canonical.replace('0-abc_Def123', 'bad%2Fkey'),
+      `https://drive.google.com/drive/folders/${ID}`,
+      `https://drive.google.com/open?id=${ID}`,
+      `https://drive.google.com/uc?id=${ID}`,
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null);
+  });
+});
+
+describe('Google Forms short URL contract', () => {
+  it('accepts a single opaque token and rejects hostile destinations', () => {
+    assert.deepEqual(
+      parseGoogleFormsShareUrl(' http://forms.gle/ShortForm123/?usp=sharing '),
+      { url: 'https://forms.gle/ShortForm123', token: 'ShortForm123' },
+    );
+    for (const value of [
+      'https://forms.gle/',
+      'https://forms.gle/a/b',
+      'https://forms.gle//abc',
+      'https://forms.gle/%53hort',
+      'https://forms.gle/x/../Short',
+      'https://forms.gle.evil.test/Short',
+      'https://user@forms.gle/Short',
+      'https://forms.gle:443/Short',
+      'https://forms.gle\\evil.test/Short',
+      'ftp://forms.gle/Short',
+      'javascript:https://forms.gle/Short',
+    ])
+      assert.equal(parseGoogleFormsShareUrl(value), null, value);
+  });
+});
+
+it('keeps the WebApp and Server pure URL contract identical', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const web = await readFile(
+    new URL('./google-workspace-url.ts', import.meta.url),
+    'utf8',
+  );
+  const server = await readFile(
+    new URL(
+      '../../../../server/src/common/utils/google-workspace-url.ts',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  assert.equal(web, server);
+});

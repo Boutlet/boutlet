@@ -11,6 +11,7 @@ import {
 import { uiText } from '~/lib/i18n';
 import { CODE_LANGUAGE_ALIASES } from '~/lib/shiki/code-highlight-config';
 
+import { GoogleWorkspaceEmbedSpec } from '../blocks/google-workspace-embed';
 import { EditorImageSpec } from '../blocks/image';
 import { ImageCarouselSpec } from '../blocks/image-carousel';
 import { InstagramEmbedSpec } from '../blocks/instagram-embed';
@@ -78,6 +79,7 @@ export function createPostEditorSchema(language = 'ko') {
       xEmbed: XEmbedSpec(),
       threadsEmbed: ThreadsEmbedSpec(),
       instagramEmbed: InstagramEmbedSpec(),
+      googleWorkspaceEmbed: GoogleWorkspaceEmbedSpec(),
       paywall: PaywallSpec(),
     },
     inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },

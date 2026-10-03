@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import { UiLocaleProvider } from '~/lib/i18n';
+
+import { GoogleWorkspaceEmbed } from './google-workspace-embed';
+
+const urls = {
+  docs: 'https://docs.google.com/document/d/e/2PACX-WorkshopDocs/pub',
+  sheets:
+    'https://docs.google.com/spreadsheets/d/e/2PACX-WorkshopSheets/pubhtml?gid=42&range=A1:B10',
+  slides: 'https://docs.google.com/presentation/d/e/2PACX-WorkshopSlides/pub',
+  forms: 'https://docs.google.com/forms/d/e/1FAIpQLWorkshopForm/viewform',
+  calendar:
+    'https://calendar.google.com/calendar/embed?src=public%40example.com&ctz=Asia%2FSeoul',
+  drive: 'https://drive.google.com/file/d/WorkshopDriveFile/view?resourcekey=0-workshop',
+  chart:
+    'https://docs.google.com/spreadsheets/d/e/2PACX-WorkshopSheets/pubchart?oid=12345&format=interactive',
+};
+
+for (const [language, source, title] of [
+  ['ko', 'Google에서 보기', 'Google Docs 문서'],
+  ['en', 'Open in Google', 'Google Docs document'],
+  ['ja', 'Googleで見る', 'Google Docsのドキュメント'],
+]) {
+  test(`SSR reserves a localized viewer and Skeleton without fetching its iframe in ${language}`, () => {
+    const html = renderToStaticMarkup(
+      <UiLocaleProvider language={language}>
+        <GoogleWorkspaceEmbed url={urls.docs} />
+      </UiLocaleProvider>,
+    );
+    assert.match(html, /data-google-workspace-embed/);
+    assert.match(html, /data-google-workspace-service="docs"/);
+    assert.match(html, /data-google-workspace-context="detail"/);
+    assert.match(html, /height:640px/);
+    assert.match(html, /data-slot="skeleton"/);
+    assert.match(html, /aria-busy="true"/);
+    assert.ok(html.includes(source));
+    assert.ok(html.includes(`aria-label="${title}"`));
+    assert.doesNotMatch(html, /<iframe|<script/);
+  });
+}
+
+test('document previews reserve 400px and expose a focused expand control outside the iframe', () => {
+  const html = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed url={urls.docs} context="preview" lazy={false} />,
+  );
+  assert.match(html, /height:400px/);
+  assert.match(html, /data-no-post-open/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.ok(html.indexOf('</iframe>') < html.indexOf('aria-expanded='));
+  assert.match(html, /embedded=true/);
+});
+
+test('slides and published charts preserve their ratio instead of clipping viewer controls', () => {
+  for (const url of [urls.slides, urls.chart]) {
+    const html = renderToStaticMarkup(
+      <GoogleWorkspaceEmbed url={url} aspectRatio="4:3" lazy={false} />,
+    );
+    assert.match(html, /aspect-ratio:4 \/ 3/);
+    assert.doesNotMatch(html, /height:400px|height:640px|aria-expanded/);
+  }
+  const slides = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed url={urls.slides} lazy={false} />,
+  );
+  assert.match(slides, /start=false/);
+  assert.match(slides, /loop=false/);
+  assert.match(slides, /allowFullScreen/i);
+});
+
+test('each service creates only its computed official viewer and retains its meaningful source query', () => {
+  for (const [service, url] of Object.entries(urls)) {
+    const html = renderToStaticMarkup(<GoogleWorkspaceEmbed url={url} lazy={false} />);
+    assert.match(html, /<iframe/);
+    assert.match(
+      html,
+      new RegExp(
+        `data-google-workspace-service="${service === 'chart' ? 'sheets' : service}"`,
+      ),
+    );
+    assert.match(html, /referrerPolicy="strict-origin-when-cross-origin"/i);
+    assert.match(
+      html,
+      /sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"/,
+    );
+    assert.doesNotMatch(html, /allow-top-navigation|<script/);
+  }
+  const sheet = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed url={urls.sheets} lazy={false} />,
+  );
+  assert.match(sheet, /gid=42/);
+  assert.match(sheet, /range=A1%3AB10/);
+  const drive = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed url={urls.drive} lazy={false} />,
+  );
+  assert.match(drive, /resourcekey=0-workshop/);
+  assert.match(drive, /\/preview/);
+});
+
+test('forms and wide calendars require explicit interaction in feeds, while editor widgets stay interactive', () => {
+  for (const url of [urls.forms, urls.calendar]) {
+    const preview = renderToStaticMarkup(
+      <GoogleWorkspaceEmbed url={url} context="preview" lazy={false} />,
+    );
+    const editor = renderToStaticMarkup(
+      <GoogleWorkspaceEmbed url={url} context="editor" lazy={false} />,
+    );
+    assert.match(preview, /inert=""/);
+    assert.doesNotMatch(editor, /inert=""/);
+    assert.match(preview, /pointer-events-none/);
+  }
+  const calendar = renderToStaticMarkup(<GoogleWorkspaceEmbed url={urls.calendar} />);
+  assert.match(calendar, /@container\/workspace/);
+  assert.match(calendar, /workspace-calendar-height:160px/);
+  assert.match(calendar, /@max-\[500px\]\/workspace:flex/);
+});
+
+test('source placement does not put a document inside a link', () => {
+  const above = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed url={urls.docs} sourceLinkPosition="above" lazy={false} />,
+  );
+  assert.ok(above.indexOf('</figcaption>') < above.indexOf('<iframe'));
+  const hidden = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed url={urls.docs} sourceLinkPosition="hidden" lazy={false} />,
+  );
+  assert.doesNotMatch(hidden, /<a /);
+  assert.match(hidden, /<iframe/);
+});
+
+test('ordinary edit links, arbitrary iframe hosts and credential URLs cannot create viewers', () => {
+  for (const url of [
+    'https://docs.google.com/document/d/sharedId/edit',
+    'https://docs.google.com.evil.test/document/d/e/pubId/pub',
+    'https://user@docs.google.com/document/d/e/pubId/pub',
+    'javascript:alert(1)',
+  ]) {
+    const html = renderToStaticMarkup(<GoogleWorkspaceEmbed url={url} lazy={false} />);
+    assert.doesNotMatch(html, /<iframe|<script|<a /);
+  }
+});
