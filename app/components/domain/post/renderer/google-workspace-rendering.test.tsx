@@ -62,7 +62,7 @@ describe('Google Workspace post rendering', () => {
     });
   }
 
-  it('upgrades published and shared Docs cards while unsupported shared Sheets remain cards', () => {
+  it('upgrades published and shared Docs cards', () => {
     const legacy = renderToStaticMarkup(
       <PostLinkPreviewBlock
         block={{ id: 'legacy', type: 'linkPreview', url: urls.sheets, status: 'failed' }}
@@ -119,11 +119,52 @@ describe('Google Workspace post rendering', () => {
         block={{
           id: 'shared-sheet',
           type: 'linkPreview',
-          url: 'https://docs.google.com/spreadsheets/d/SharedSheet/edit',
+          url: 'https://docs.google.com/spreadsheets/d/SharedSheet/copy',
         }}
       />,
     );
     assert.doesNotMatch(unsupported, /data-google-workspace-embed|<iframe/);
+  });
+
+  it('renders the reported shared Sheets source in feeds and details and upgrades its legacy card', () => {
+    const source =
+      'https://docs.google.com/spreadsheets/d/1V-n4qIllnwJxW0Dam5QCY4qFds3W41GCAQ0taDZD_VU/edit';
+    for (const feed of [true, false]) {
+      const markup = render(
+        {
+          version: 1,
+          blocks: [
+            {
+              ...block,
+              url: `${source}?usp=sharing`,
+              workspaceService: 'docs',
+              documentId: 'untrusted',
+            },
+          ],
+        },
+        feed,
+      );
+      assert.match(markup, /data-google-workspace-service="sheets"/);
+      assert.ok(
+        markup.includes(`data-google-workspace-context="${feed ? 'preview' : 'detail'}"`),
+      );
+      assert.match(markup, /height:(400|640)px/);
+      assert.ok(markup.includes(`href="${source}"`));
+      assert.doesNotMatch(markup, /untrusted|usp=sharing|\/pub|post-measurements/);
+    }
+    const legacy = renderToStaticMarkup(
+      <PostLinkPreviewBlock
+        block={{
+          id: 'legacy-sheet',
+          type: 'linkPreview',
+          url: `${source}?usp=sharing`,
+          status: 'failed',
+        }}
+        workspaceContext="preview"
+      />,
+    );
+    assert.match(legacy, /data-google-workspace-service="sheets"/);
+    assert.ok(legacy.includes(`href="${source}"`));
   });
 
   it('renders published charts as complete ratio-based viewers, without slicing the chart', () => {

@@ -32,7 +32,7 @@ const calendar =
 const drive = 'https://drive.google.com/file/d/DriveFile123/view?resourcekey=0-Key123';
 const chart =
   'https://docs.google.com/spreadsheets/d/e/2PACX-PublishedSheet/pubchart?oid=123&format=interactive';
-const ordinary = 'https://docs.google.com/spreadsheets/d/EditableSheet/edit?usp=sharing';
+const ordinary = 'https://docs.google.com/spreadsheets/d/EditableSheet/copy?usp=sharing';
 const sharedDocs =
   'https://docs.google.com/document/d/SharedDocument123/edit?usp=sharing';
 
@@ -93,7 +93,7 @@ for (const [service, url] of [
     }
   });
 
-test('legacy published Google cards hydrate without metadata, ordinary shared cards stay cards', () => {
+test('legacy published Google cards hydrate without metadata, unsupported Sheets endpoint cards stay cards', () => {
   const editor = BlockNoteEditor.create({
     schema: createPostEditorSchema(),
     initialContent: getInitialEditorBlocks({
@@ -318,7 +318,7 @@ test('published URL paste inserts a following paragraph and remains a single Und
   }
 });
 
-test('paste does not replace selected text, prose, non-published URLs, read-only or nested content', (t) => {
+test('paste does not replace selected text, prose, unsupported URLs, read-only or nested content', (t) => {
   const editor = BlockNoteEditor.create({
     schema: createPostEditorSchema(),
     initialContent: [
@@ -507,7 +507,7 @@ test('Forms, Calendar, Drive and Sheets charts share direct-paste widget creatio
   }
 });
 
-test('unsupported shared Sheets links keep the existing metadata card flow', async () => {
+test('unsupported Sheets endpoints keep the existing metadata card flow', async () => {
   const editor = BlockNoteEditor.create({
     schema: createPostEditorSchema(),
     initialContent: [
@@ -1010,6 +1010,155 @@ test('saved shared Docs link cards and embeds hydrate using the canonical source
       assert.equal(block.props.url, sharedDocs.replace('?usp=sharing', ''));
       assert.equal(block.props.workspaceService, 'docs');
       assert.equal(block.props.documentId, 'SharedDocument123');
+    }
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    editor._tiptapEditor.destroy();
+  }
+});
+
+const sharedSheetsId = '1V-n4qIllnwJxW0Dam5QCY4qFds3W41GCAQ0taDZD_VU';
+const sharedSheets = `https://docs.google.com/spreadsheets/d/${sharedSheetsId}/edit?usp=sharing`;
+const sharedSheetsSource = sharedSheets.replace('?usp=sharing', '');
+
+test('the reported shared Sheets URL pastes as a widget and survives one Undo/Redo and draft reopening', (t) => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [{ id: 'shared-sheet', type: 'paragraph' }],
+  });
+  t.mock.method(editor, 'focus', () => {});
+  try {
+    const before = editor.transact((tr) => tr.doc.toJSON());
+    let state = EditorState.create({
+      schema: editor.pmSchema,
+      doc: editor.transact((tr) => tr.doc),
+      plugins: [history()],
+    });
+    let insertion: Transaction;
+    editor.transact((tr) => {
+      insertion = tr;
+      assert.equal(insertGoogleWorkspaceEmbedFromPaste(editor, sharedSheets), true);
+    });
+    const block = editor.getBlock('shared-sheet');
+    assert.equal(block.type, 'googleWorkspaceEmbed');
+    if (block.type !== 'googleWorkspaceEmbed') return;
+    assert.equal(block.props.url, sharedSheetsSource);
+    assert.equal(block.props.workspaceService, 'sheets');
+    assert.equal(block.props.documentId, sharedSheetsId);
+    assert.equal(editor.document[1].type, 'paragraph');
+    assert.equal(editor.getTextCursorPosition().block.id, editor.document[1].id);
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+    state = state.apply(insertion!);
+    const after = state.doc.toJSON();
+    assert.equal(
+      undo(state, (tr) => {
+        state = state.apply(tr);
+      }),
+      true,
+    );
+    assert.deepEqual(state.doc.toJSON(), before);
+    assert.equal(
+      redo(state, (tr) => {
+        state = state.apply(tr);
+      }),
+      true,
+    );
+    assert.deepEqual(state.doc.toJSON(), after);
+    const reopened = BlockNoteEditor.create({
+      schema: createPostEditorSchema(),
+      initialContent: JSON.parse(JSON.stringify(editor.document)),
+    });
+    assert.deepEqual(reopened.document, editor.document);
+    reopened._tiptapEditor.destroy();
+  } finally {
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('shared Sheets paragraphs and old cards upgrade directly while code and descriptive links stay authored', () => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [
+      { id: 'shared-text', type: 'paragraph', content: sharedSheets },
+      {
+        id: 'duplicate',
+        type: 'paragraph',
+        content: sharedSheetsSource.replace('/edit', '/preview'),
+      },
+      {
+        id: 'legacy-card',
+        type: 'linkPreview',
+        props: {
+          url: sharedSheetsSource + '?gid=12&range=A1%3AB14',
+          title: 'Shared sheet',
+        },
+      },
+      {
+        id: 'coded',
+        type: 'paragraph',
+        content: [{ type: 'text', text: sharedSheets, styles: { code: true } }],
+      },
+      {
+        id: 'optout',
+        ...createPlainGoogleWorkspaceLink(sharedSheets, 'Open spreadsheet'),
+      },
+      { id: 'next', type: 'paragraph' },
+    ],
+  });
+  const controller = createPostEditorLinkPreviewController(editor, async () => {
+    assert.fail('Supported shared Sheets must not request link metadata');
+  });
+  try {
+    editor.setTextCursorPosition('next', 'start');
+    controller.scan();
+    assert.deepEqual(
+      editor.document.map((block) => block.type),
+      [
+        'googleWorkspaceEmbed',
+        'paragraph',
+        'googleWorkspaceEmbed',
+        'paragraph',
+        'paragraph',
+        'paragraph',
+      ],
+    );
+    const card = editor.getBlock('legacy-card');
+    assert.equal(card.type, 'googleWorkspaceEmbed');
+    if (card.type === 'googleWorkspaceEmbed') {
+      assert.equal(card.props.workspaceService, 'sheets');
+      assert.equal(card.props.documentId, sharedSheetsId);
+      assert.equal(card.props.title, 'Shared sheet');
+      assert.equal(card.props.url, sharedSheetsSource + '?gid=12&range=A1%3AB14');
+    }
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('saved shared Sheets cards and embeds derive their service and identity from the source URL', () => {
+  const editor = createEditor({
+    version: 1,
+    blocks: [
+      { id: 'legacy-sheet', type: 'linkPreview', url: sharedSheets, status: 'failed' },
+      {
+        id: 'saved-sheet',
+        type: 'embed',
+        provider: 'google-workspace',
+        url: sharedSheetsSource.replace('/edit', '/preview'),
+        workspaceService: 'docs',
+        documentId: 'untrusted',
+      },
+    ],
+  });
+  try {
+    for (const block of editor.document) {
+      assert.equal(block.type, 'googleWorkspaceEmbed');
+      if (block.type !== 'googleWorkspaceEmbed') continue;
+      assert.equal(block.props.url, sharedSheetsSource);
+      assert.equal(block.props.workspaceService, 'sheets');
+      assert.equal(block.props.documentId, sharedSheetsId);
     }
     assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
   } finally {

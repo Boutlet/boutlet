@@ -146,27 +146,58 @@ export function parseGoogleWorkspaceUrl(value: string): GoogleWorkspaceSource | 
       };
     }
     const sharedDocument =
-      /^\/document\/d\/([A-Za-z0-9_-]+)\/(edit|view|preview)\/?$/.exec(source.pathname);
+      /^\/(document|spreadsheets)\/d\/([A-Za-z0-9_-]+)\/(edit|view|preview)\/?$/.exec(
+        source.pathname,
+      );
     if (sharedDocument) {
-      const documentId = sharedDocument[1];
+      const [, product, documentId, endpoint] = sharedDocument;
       if (!DOCUMENT_ID.test(documentId)) return null;
+      const service = product === 'document' ? 'docs' : 'sheets';
+      if (service === 'sheets' && endpoint === 'view') return null;
       const resourceKey = singleParameter(source, 'resourcekey');
-      const tab = singleParameter(source, 'tab');
       if (
         resourceKey === null ||
-        (resourceKey !== undefined && !DOCUMENT_ID.test(resourceKey)) ||
-        tab === null ||
-        (tab !== undefined && !DOCUMENT_TAB.test(tab))
+        (resourceKey !== undefined && !DOCUMENT_ID.test(resourceKey))
       )
         return null;
-      // The source keeps its shared file identity. Preview uses the same ID and
-      // Google's existing permissions, rather than inventing a published ID.
-      const url = new URL(`https://docs.google.com/document/d/${documentId}/edit`);
+      // Keep the shared file identity and existing Google permissions. Preview
+      // uses the same ID, rather than inventing a published /d/e/ document.
+      const url = new URL(`https://docs.google.com/${product}/d/${documentId}/edit`);
       if (resourceKey) url.searchParams.set('resourcekey', resourceKey);
-      if (tab) url.searchParams.set('tab', tab);
+      if (service === 'docs') {
+        const tab = singleParameter(source, 'tab');
+        if (tab === null || (tab !== undefined && !DOCUMENT_TAB.test(tab))) return null;
+        if (tab) url.searchParams.set('tab', tab);
+      } else {
+        if (
+          source.searchParams.has('output') &&
+          source.searchParams.get('output') !== 'html'
+        )
+          return null;
+        // Sheets share links can put their tab/range in query or fragment. Keep
+        // one unambiguous selector, including the common ?gid=0#gid=0 form.
+        const fragment = new URLSearchParams(source.hash.slice(1));
+        for (const key of ['gid', 'range'] as const) {
+          const queryValues = source.searchParams.getAll(key);
+          const fragmentValues = fragment.getAll(key);
+          if (queryValues.length > 1 || fragmentValues.length > 1) return null;
+          const values = [...queryValues, ...fragmentValues];
+          if (
+            values.some((value) =>
+              key === 'gid' ? !/^\d{1,10}$/.test(value) : !SHEET_RANGE.test(value),
+            )
+          )
+            return null;
+          const normalized = values.map((value) =>
+            key === 'range' ? value.toUpperCase() : value,
+          );
+          if (new Set(normalized).size > 1) return null;
+          if (normalized.length) url.searchParams.set(key, normalized[0]);
+        }
+      }
       const embedUrl = new URL(url.href);
       embedUrl.pathname = embedUrl.pathname.replace(/\/edit$/, '/preview');
-      return { url: url.href, embedUrl: embedUrl.href, service: 'docs', documentId };
+      return { url: url.href, embedUrl: embedUrl.href, service, documentId };
     }
     const match =
       /^\/(document|spreadsheets|presentation|forms)\/d\/(e\/)?([A-Za-z0-9_-]+)\/(pub|pubhtml|embed|pubchart|viewform)\/?$/.exec(

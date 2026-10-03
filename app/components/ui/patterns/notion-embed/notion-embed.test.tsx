@@ -120,7 +120,7 @@ test('minimum document width can be wider or automatic without accepting invalid
     [NaN, '640px'],
     [Infinity, '640px'],
     [-1, '640px'],
-  ]) {
+  ] as const) {
     const html = renderToStaticMarkup(
       <NotionEmbed url={url} lazy={false} minDocumentWidth={minimum} />,
     );

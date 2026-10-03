@@ -38,7 +38,7 @@ const services = {
   docs: { label: 'Docs', template: 'https://docs.google.com/document/d/…/edit' },
   sheets: {
     label: 'Sheets',
-    template: 'https://docs.google.com/spreadsheets/d/e/…/pubhtml?gid=0&range=A1:B10',
+    template: 'https://docs.google.com/spreadsheets/d/…/edit?gid=0&range=A1:B10',
   },
   slides: { label: 'Slides', template: 'https://docs.google.com/presentation/d/e/…/pub' },
   forms: { label: 'Forms', template: 'https://docs.google.com/forms/d/e/…/viewform' },
@@ -91,7 +91,7 @@ export function PostGoogleWorkspaceStory() {
     <UiLocaleProvider language={language}>
       <StorySection
         title="Google Workspace 위젯"
-        description="Docs·Sheets·Slides·Forms·개별 차트·Calendar·Drive의 공식 뷰어를 확인합니다. 본인의 공개 문서 URL을 입력하세요. Docs는 공유 링크와 ‘웹에 게시’ 링크를 지원하며, 공유 문서는 읽기 전용 preview로 표시됩니다. 방문자가 볼 수 있도록 문서 공유 권한을 설정해주세요. Sheets·Slides는 ‘웹에 게시’ 링크가 필요합니다. 아래 서비스 선택은 URL 입력 예시이며, 실제 서비스는 URL로 판별합니다."
+        description="Docs·Sheets·Slides·Forms·개별 차트·Calendar·Drive의 공식 뷰어를 확인합니다. 본인의 공개 문서 URL을 입력하세요. Docs·Sheets는 공유 링크와 ‘웹에 게시’ 링크를 지원하며, 공유 문서는 읽기 전용 preview로 표시됩니다. 방문자가 볼 수 있도록 문서 공유 권한을 설정해주세요. Slides·개별 차트는 ‘웹에 게시’ 링크가 필요합니다. 아래 서비스 선택은 URL 입력 예시이며, 실제 서비스는 URL로 판별합니다."
       >
         <StoryControls>
           <StorySelectControl<keyof typeof services>

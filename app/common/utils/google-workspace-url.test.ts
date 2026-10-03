@@ -182,6 +182,115 @@ describe('Shared Google Docs read-only viewer URL contract', () => {
   });
 });
 
+describe('Shared Google Sheets read-only viewer URL contract', () => {
+  const sharedId = '1V-n4qIllnwJxW0Dam5QCY4qFds3W41GCAQ0taDZD_VU';
+  const canonical = `https://docs.google.com/spreadsheets/d/${sharedId}/edit`;
+  const viewer = canonical.replace('/edit', '/preview');
+
+  it('accepts the exact shared spreadsheet URL and embeds its existing read-only viewer', () => {
+    assert.deepEqual(parseGoogleWorkspaceUrl(`${canonical}?usp=sharing`), {
+      url: canonical,
+      embedUrl: viewer,
+      service: 'sheets',
+      documentId: sharedId,
+    });
+  });
+
+  it('normalizes edit and preview endpoints without inferring publication or editable embeds', () => {
+    for (const endpoint of ['edit', 'preview']) {
+      const parsed = parseGoogleWorkspaceUrl(
+        `http://docs.google.com/spreadsheets/d/${sharedId}/${endpoint}/?usp=sharing`,
+      );
+      assert.deepEqual(parsed, {
+        url: canonical,
+        embedUrl: viewer,
+        service: 'sheets',
+        documentId: sharedId,
+      });
+      assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
+    }
+    assert.equal(
+      parseGoogleWorkspaceUrl(canonical.replace('https://', ''))?.url,
+      canonical,
+    );
+    for (const endpoint of [
+      'view',
+      'pub',
+      'pubhtml',
+      'copy',
+      'export',
+      'template/preview',
+    ])
+      assert.equal(
+        parseGoogleWorkspaceUrl(canonical.replace('/edit', `/${endpoint}`)),
+        null,
+      );
+    assert.equal(parseGoogleWorkspaceUrl(canonical.replace('/d/', '/d/e/')), null);
+  });
+
+  it('retains safe access keys, tab IDs and cell ranges from query and shared-link fragments', () => {
+    const retained = `${canonical}?resourcekey=0-abc_Def123&gid=123&range=A1%3AB20`;
+    const parsed = parseGoogleWorkspaceUrl(
+      `${canonical}?usp=sharing&range=a1%3Ab20&resourcekey=0-abc_Def123&gid=123#gid=123&range=A1%3AB20`,
+    );
+    assert.deepEqual(parsed, {
+      url: retained,
+      embedUrl: retained.replace('/edit', '/preview'),
+      service: 'sheets',
+      documentId: sharedId,
+    });
+    assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.url), parsed);
+    assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
+    assert.equal(
+      parseGoogleWorkspaceUrl(`${canonical}?usp=sharing#gid=0&range=B2`)?.url,
+      `${canonical}?gid=0&range=B2`,
+    );
+    assert.equal(
+      parseGoogleWorkspaceUrl(`${canonical}?gid=0#gid=0`)?.url,
+      `${canonical}?gid=0`,
+    );
+    assert.equal(
+      parseGoogleWorkspaceUrl(`${canonical}?widget=true&headers=false&chrome=false`)?.url,
+      canonical,
+    );
+  });
+
+  it('rejects ambiguous or malformed selectors and retains the existing destination boundary', () => {
+    for (const value of [
+      `${canonical}?gid=0&gid=0`,
+      `${canonical}#gid=0&gid=0`,
+      `${canonical}?gid=0#gid=1`,
+      `${canonical}?gid=`,
+      `${canonical}#gid=-1`,
+      `${canonical}?gid=12345678901`,
+      `${canonical}?range=A1#range=B2`,
+      `${canonical}?range=A1&range=A1`,
+      `${canonical}#range=A1&range=A1`,
+      `${canonical}?range=`,
+      `${canonical}#range=bad%2Fcells`,
+      `${canonical}?range=A0`,
+      `${canonical}?resourcekey=`,
+      `${canonical}?resourcekey=bad%2Fkey`,
+      `${canonical}?resourcekey=key&resourcekey=other`,
+      `${canonical}?output=csv`,
+      canonical.replace('/spreadsheets/', '/other/../spreadsheets/'),
+      canonical.replace('/spreadsheets/', '/%2e/spreadsheets/'),
+      canonical.replace('/spreadsheets/', '/spreadsheets/u/0/'),
+      canonical.replace(sharedId, '%31V-n4qIllnwJxW0Dam5QCY4qFds3W41GCAQ0taDZD_VU'),
+      canonical.replace(sharedId, 'a'.repeat(257)),
+      canonical.replace('docs.google.com', 'user@docs.google.com'),
+      canonical.replace('docs.google.com', 'docs.google.com:443'),
+      canonical.replace('docs.google.com', 'docs.google.com.evil.test'),
+      canonical.replace('https:', 'ftp:'),
+      canonical + '/extra',
+      canonical + '//',
+      `<iframe src="${canonical}"></iframe>`,
+      `javascript:${canonical}`,
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null, value);
+  });
+});
+
 describe('Additional official Workspace viewer URL contracts', () => {
   it('uses public Forms responder URLs and keeps prefilled checkbox answers', () => {
     const source = `https://docs.google.com/forms/d/e/${ID}/viewform?entry.10=one&entry.10=two&hl=ko&usp=sf_link&embedded=false`;
