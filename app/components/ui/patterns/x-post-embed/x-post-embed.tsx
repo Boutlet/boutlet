@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from
 import { cn } from 'tailwind-variants';
 
 import { parseXPostUrl, type XPost } from '~/common/utils/x-post-url';
+import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { Theme, useTheme } from '~/hooks/use-theme';
@@ -100,6 +101,8 @@ function XPostEmbedInstance({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const layoutObserverRef = useRef<ReturnType<typeof observeXPostLayout> | null>(null);
   const previewCallbackRef = useRef(onPreviewStateChange);
+  const [viewerStarted, setViewerStarted] = useState(false);
+  useVirtualItemRetention(viewerStarted);
   const [status, setStatus] = useState<'pending' | 'ready' | 'failed'>('pending');
   const [layout, setLayout] = useState<XPostLayout>({ previewHeight: 400 });
   const pending = status === 'pending';
@@ -160,6 +163,7 @@ function XPostEmbedInstance({
     const start = async () => {
       if (started || controller.signal.aborted) return;
       started = true;
+      setViewerStarted(true);
       observer?.disconnect();
       try {
         const widgets = await loadXWidgets();

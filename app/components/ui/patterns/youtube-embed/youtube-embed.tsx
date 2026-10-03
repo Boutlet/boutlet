@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { buildYouTubeEmbedUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
+import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 
@@ -60,6 +61,7 @@ export function YouTubeEmbed({
 
 function YouTubePlayer({ src, title }: { src: string; title: string }) {
   const [loaded, setLoaded] = useState(false);
+  useVirtualItemRetention(true);
 
   return (
     <div

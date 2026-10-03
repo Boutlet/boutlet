@@ -1,8 +1,4 @@
-import {
-  defaultRangeExtractor,
-  type Range,
-  useVirtualizer,
-} from '@tanstack/react-virtual';
+import { type Range, useVirtualizer } from '@tanstack/react-virtual';
 import {
   type CSSProperties,
   type ReactNode,
@@ -21,6 +17,8 @@ import {
   getMasonryScrollMargin,
 } from './layout';
 import { masonryMeasurements } from './measurement-cache';
+import { getMountedMasonryIndexes } from './range';
+import { VirtualItemRetentionBoundary } from './use-virtual-item-retention';
 
 export type VirtualMasonryHandle = {
   /** Absolute offset in the supplied scroll element, even for an unmounted item. */
@@ -243,6 +241,26 @@ function MeasuredMasonry<T>({
     cacheKey ? masonryMeasurements.get(cacheKey) : undefined,
   );
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const [retainedItems, setRetainedItems] = useState<ReadonlyMap<string, number>>(
+    () => new Map(),
+  );
+  const retainItem = useCallback((key: string) => {
+    setRetainedItems((previous) => {
+      const next = new Map(previous);
+      next.set(key, (next.get(key) ?? 0) + 1);
+      return next;
+    });
+    return () => {
+      setRetainedItems((previous) => {
+        const count = previous.get(key);
+        if (count === undefined) return previous;
+        const next = new Map(previous);
+        if (count === 1) next.delete(key);
+        else next.set(key, count - 1);
+        return next;
+      });
+    };
+  }, []);
   const indices = useMemo(
     () => new Map(items.map((item, index) => [getItemKey(item, index), index])),
     [getItemKey, items],
@@ -262,14 +280,9 @@ function MeasuredMasonry<T>({
     [estimateSize, items],
   );
   const rangeExtractor = useCallback(
-    (range: Range) => {
-      const indexes = defaultRangeExtractor(range);
-      const focusedIndex = focusedKey === null ? undefined : indices.get(focusedKey);
-      return focusedIndex === undefined || indexes.includes(focusedIndex)
-        ? indexes
-        : [...indexes, focusedIndex].sort((a, b) => a - b);
-    },
-    [focusedKey, indices],
+    (range: Range) =>
+      getMountedMasonryIndexes(range, indices, retainedItems.keys(), focusedKey),
+    [focusedKey, indices, retainedItems],
   );
   // This component opts out of compilation and reads the mutable measurements on every render.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -351,7 +364,12 @@ function MeasuredMasonry<T>({
             aria-setsize={items.length}
             style={style}
           >
-            {renderItem(items[virtualItem.index], virtualItem.index)}
+            <VirtualItemRetentionBoundary
+              itemKey={keyAt(virtualItem.index)}
+              retainItem={retainItem}
+            >
+              {renderItem(items[virtualItem.index], virtualItem.index)}
+            </VirtualItemRetentionBoundary>
           </div>
         );
       })}

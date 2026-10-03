@@ -1,7 +1,7 @@
 # VirtualMasonry
 
 A generic, vertical masonry/list view using `@tanstack/react-virtual`. It owns
-item measurement and visible DOM only; loaders, React Query caches, REST calls,
+item measurement and the mounted DOM range; loaders, React Query caches, REST calls,
 errors, and infinite-scroll status stay in the caller.
 
 ```tsx
@@ -49,6 +49,12 @@ errors, and infinite-scroll status stay in the caller.
   `subscribe(listener)` for the existing `useListScrollRestoration` hook. The
   handle stays stable while geometry is rebuilt. The hook remains responsible
   for history offsets and user cancellation.
+- A stateful child can call `useVirtualItemRetention(active)` to keep its row in
+  the mounted range after loading starts. External widgets use this to preserve
+  their iframe/SDK instance when scrolled offscreen; rows without active widgets
+  still unmount normally. Multiple widgets retain independently and release their
+  claims when removed. Removed posts, route/auth scope changes and geometry
+  rebuilds discard the corresponding DOM; this is not a cross-route iframe cache.
 - A focused item's wrapper remains mounted while scrolling. DOM order follows
   input order and items include list semantics and their loaded-list position.
 - Apply horizontal padding outside this component. Footer/status content must

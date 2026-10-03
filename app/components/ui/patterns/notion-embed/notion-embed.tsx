@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { parseNotionUrl } from '~/common/utils/notion-url';
+import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useUiTranslation } from '~/lib/i18n';
@@ -67,6 +68,7 @@ function NotionViewer({
   const viewportRef = useRef<HTMLDivElement>(null);
   const viewportId = useId();
   const [started, setStarted] = useState(!lazy);
+  useVirtualItemRetention(started);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);

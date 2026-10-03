@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from
 import { cn } from 'tailwind-variants';
 
 import { parseThreadsPostUrl, type ThreadsPost } from '~/common/utils/threads-post-url';
+import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { Theme, useTheme } from '~/hooks/use-theme';
@@ -97,6 +98,8 @@ function ThreadsPostEmbedInstance({
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const observerRef = useRef<ReturnType<typeof observeSocialEmbedLayout> | null>(null);
   const callbackRef = useRef(onPreviewStateChange);
+  const [viewerStarted, setViewerStarted] = useState(false);
+  useVirtualItemRetention(viewerStarted);
   const [status, setStatus] = useState<'pending' | 'ready' | 'failed'>('pending');
   const [layout, setLayout] = useState<SocialEmbedLayout>({ previewHeight: 400 });
   const pending = status === 'pending';
@@ -153,6 +156,7 @@ function ThreadsPostEmbedInstance({
     const start = async () => {
       if (started || controller.signal.aborted) return;
       started = true;
+      setViewerStarted(true);
       visibilityObserver?.disconnect();
       try {
         const widgets = await loadThreadsWidgets();
