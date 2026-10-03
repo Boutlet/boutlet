@@ -29,7 +29,9 @@ for (const [language, label, title] of [
     assert.match(html, /data-x-post-embed/);
     assert.match(html, /data-no-post-open/);
     assert.match(html, /aria-busy="true"/);
-    assert.match(html, /min-h-60/);
+    assert.match(html, /data-x-widget-viewport/);
+    assert.match(html, /--x-preview-height:400px/);
+    assert.match(html, /--x-reserved-height/);
     assert.match(html, /href="https:\/\/x.com\/jack\/status\/20"/);
     assert.ok(html.includes(label));
     assert.ok(html.includes(`aria-label="${title}"`));
@@ -94,4 +96,21 @@ test('an explicitly empty X source is invalid rather than falling back to a cach
     />,
   );
   assert.doesNotMatch(html, /data-x-post-embed|<iframe/);
+});
+
+test('collapsed feed previews reserve responsive space without hiding the source link', () => {
+  const html = render(<XPostEmbed url={url} preview={{ onExpand: () => {} }} />);
+  assert.match(html, /data-x-preview=""/);
+  assert.match(html, /t:\[--x-preview-height:480px\]/);
+  assert.match(html, /height:min\(var\(--x-reserved-height/);
+  assert.match(html, /inert=""/);
+  assert.ok(html.indexOf('data-x-widget-viewport') < html.indexOf('<figcaption>'));
+  const full = render(<XPostEmbed url={url} />);
+  assert.doesNotMatch(full, /data-x-preview=""/);
+  assert.match(full, /height:var\(--x-reserved-height/);
+});
+test('explicit preview caps can be demonstrated in BUI without changing the SDK generation', () => {
+  const html = render(<XPostEmbed url={url} preview={{ maxHeight: 360 }} />);
+  assert.match(html, /--x-preview-height:360px/);
+  assert.doesNotMatch(html, /data-x-truncated=""/);
 });

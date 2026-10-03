@@ -81,7 +81,23 @@ export function loadXWidgets(
   return promise;
 }
 
-/** Bound render time and cancellation, including providers that never settle. */
+type QueuedCreation = {
+  start: () => void;
+  cancel: () => void;
+};
+type CreationQueue = { active: number; waiting: QueuedCreation[] };
+const creationQueues = new WeakMap<XWidgets, CreationQueue>();
+const MAX_CONCURRENT_WIDGETS = 3;
+
+function drain(queue: CreationQueue) {
+  while (queue.active < MAX_CONCURRENT_WIDGETS && queue.waiting.length) {
+    const entry = queue.waiting.shift()!;
+    queue.active++;
+    entry.start();
+  }
+}
+
+/** Bound concurrent generations, render time and cancellation, including queued posts. */
 export function createXPostWidget(
   widgets: XWidgets,
   statusId: string,
@@ -90,38 +106,73 @@ export function createXPostWidget(
   signal: AbortSignal,
   timeoutMs = 15_000,
 ): Promise<HTMLElement> {
+  if (!buildXPostUrl(statusId)) return Promise.reject(new Error('Invalid X post ID'));
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  let queue = creationQueues.get(widgets);
+  if (!queue) {
+    queue = { active: 0, waiting: [] };
+    creationQueues.set(widgets, queue);
+  }
+  const currentQueue = queue;
   return new Promise((resolve, reject) => {
-    if (!buildXPostUrl(statusId)) {
-      reject(new Error('Invalid X post ID'));
-      return;
-    }
-    if (signal.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-    let settled = false;
-    const finish = (element?: HTMLElement, error?: unknown) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
+    let started = false;
+    let consumerSettled = false;
+    let released = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settleConsumer = (element?: HTMLElement, error?: unknown) => {
+      if (consumerSettled) return;
+      consumerSettled = true;
       signal.removeEventListener('abort', aborted);
       if (error) reject(error);
       else if (!element) reject(new Error('X post is unavailable'));
       else resolve(element);
     };
-    const aborted = () => finish(undefined, new DOMException('Aborted', 'AbortError'));
-    const timer = setTimeout(
-      () => finish(undefined, new Error('X post render timed out')),
-      timeoutMs,
-    );
-    signal.addEventListener('abort', aborted, { once: true });
-    try {
-      Promise.resolve(widgets.createTweet(statusId, target, options)).then(
-        (element) => finish(element),
-        (error) => finish(undefined, error),
-      );
-    } catch (error) {
-      finish(undefined, error);
-    }
+    const release = () => {
+      if (released) return;
+      released = true;
+      if (timer) clearTimeout(timer);
+      currentQueue.active--;
+      drain(currentQueue);
+    };
+    const finishGeneration = (element?: HTMLElement, error?: unknown) => {
+      if (released) return;
+      settleConsumer(element, error);
+      release();
+    };
+    const aborted = () => {
+      settleConsumer(undefined, new DOMException('Aborted', 'AbortError'));
+      if (!started) {
+        const index = currentQueue.waiting.indexOf(entry);
+        if (index >= 0) currentQueue.waiting.splice(index, 1);
+      }
+      // The SDK cannot cancel createTweet. Its active slot remains occupied until
+      // the native operation settles or times out, even after the caller unmounts.
+    };
+    const entry: QueuedCreation = {
+      cancel: aborted,
+      start() {
+        started = true;
+        if (signal.aborted) {
+          settleConsumer(undefined, new DOMException('Aborted', 'AbortError'));
+          release();
+          return;
+        }
+        timer = setTimeout(
+          () => finishGeneration(undefined, new Error('X post render timed out')),
+          timeoutMs,
+        );
+        try {
+          Promise.resolve(widgets.createTweet(statusId, target, options)).then(
+            (element) => finishGeneration(element),
+            (error) => finishGeneration(undefined, error),
+          );
+        } catch (error) {
+          finishGeneration(undefined, error);
+        }
+      },
+    };
+    signal.addEventListener('abort', entry.cancel, { once: true });
+    currentQueue.waiting.push(entry);
+    drain(currentQueue);
   });
 }

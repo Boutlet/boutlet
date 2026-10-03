@@ -31,6 +31,8 @@ export function PostBlockRenderer({
   paywall,
   className,
   clip,
+  xPreview,
+  onXPreviewStateChange,
   measurement = false,
   isFirstDocumentBlock = false,
 }: PostBlockRendererProps) {
@@ -146,7 +148,14 @@ export function PostBlockRenderer({
       return <PostHtmlBlock block={block} className={className} />;
 
     case 'embed':
-      return <PostEmbedBlock block={block} className={className} />;
+      return (
+        <PostEmbedBlock
+          block={block}
+          className={className}
+          xPreview={measurement ? undefined : xPreview}
+          onXPreviewStateChange={measurement ? undefined : onXPreviewStateChange}
+        />
+      );
 
     case 'linkPreview':
       return (
@@ -154,6 +163,8 @@ export function PostBlockRenderer({
           block={block}
           className={className}
           imageMaxHeight={linkPreviewImageMaxHeight}
+          xPreview={measurement ? undefined : xPreview}
+          onXPreviewStateChange={measurement ? undefined : onXPreviewStateChange}
         />
       );
 

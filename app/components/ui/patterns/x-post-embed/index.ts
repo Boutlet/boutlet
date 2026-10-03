@@ -1,1 +1,1 @@
-export { XPostEmbed, type XPostEmbedProps } from './x-post-embed';
+export { XPostEmbed, type XPostEmbedProps, type XPostPreviewState } from './x-post-embed';

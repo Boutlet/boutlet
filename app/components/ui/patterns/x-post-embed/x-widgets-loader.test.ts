@@ -225,3 +225,69 @@ test('returning to a previous post uses a fresh widget generation after cancella
   completions[2](targets[2]);
   assert.equal(await newA, targets[2]);
 });
+
+test('at most three native widget generations run while queued cancellation never calls the provider', async () => {
+  const completions: Array<(value: HTMLElement) => void> = [];
+  const started: string[] = [];
+  const widgets: XWidgets = {
+    createTweet: (id) =>
+      new Promise((resolve) => {
+        started.push(id);
+        completions.push(resolve);
+      }),
+  };
+  const controllers = Array.from({ length: 5 }, () => new AbortController());
+  const promises = controllers.map((controller, index) =>
+    createXPostWidget(widgets, String(index + 20), target, options, controller.signal),
+  );
+  assert.deepEqual(started, ['20', '21', '22']);
+  controllers[3].abort();
+  await assert.rejects(promises[3], (error: Error) => error.name === 'AbortError');
+  controllers[0].abort();
+  await assert.rejects(promises[0], (error: Error) => error.name === 'AbortError');
+  assert.deepEqual(started, ['20', '21', '22']);
+  // Caller cancellation does not cancel the native SDK promise or free its slot.
+  completions[0](element);
+  await Promise.resolve();
+  assert.deepEqual(started, ['20', '21', '22', '24']);
+  completions[1](element);
+  completions[2](element);
+  completions[3](element);
+  await Promise.all([promises[1], promises[2], promises[4]]);
+});
+
+test('timed-out native generations release queue slots, including already-aborted callers', async () => {
+  let calls = 0;
+  const widgets: XWidgets = {
+    createTweet: () => {
+      calls++;
+      return calls <= 3 ? new Promise(() => {}) : Promise.resolve(element);
+    },
+  };
+  const controller = new AbortController();
+  const first = createXPostWidget(widgets, '20', target, options, controller.signal, 5);
+  const others = [21, 22].map((id) =>
+    createXPostWidget(
+      widgets,
+      String(id),
+      target,
+      options,
+      new AbortController().signal,
+      5,
+    ),
+  );
+  const rejectedOthers = others.map((pending) => assert.rejects(pending, /timed out/));
+  const next = createXPostWidget(
+    widgets,
+    '23',
+    target,
+    options,
+    new AbortController().signal,
+    5,
+  );
+  controller.abort();
+  await assert.rejects(first, (error: Error) => error.name === 'AbortError');
+  assert.equal(calls, 3);
+  assert.equal(await next, element);
+  await Promise.all(rejectedOthers);
+});

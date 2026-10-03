@@ -3,9 +3,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import { Theme, ThemeProvider } from '~/hooks/use-theme';
 
 import { PostDocumentRenderer } from './post-document-renderer';
 
@@ -179,5 +181,110 @@ describe('post document server rendering', () => {
     assert.match(markup, /이미지를 불러올 수 없습니다/);
     assert.match(markup, /동영상을 불러올 수 없습니다/);
     assert.doesNotMatch(markup, /<img\b|<video\b/);
+  });
+});
+
+describe('feed widget previews', () => {
+  const xDocument: PostDocumentV1 = {
+    version: 1,
+    blocks: [
+      { id: 'x', type: 'embed', provider: 'x', url: 'https://x.com/jack/status/20' },
+    ],
+  };
+  const render = (props: Partial<ComponentProps<typeof PostDocumentRenderer>> = {}) =>
+    renderToStaticMarkup(
+      <ThemeProvider specifiedTheme={Theme.dark} themeAction="/api/theme">
+        <PostDocumentRenderer
+          document={xDocument}
+          presentation={{ variant: 'feed' }}
+          clamp={{ lines: 7 }}
+          {...props}
+        />
+      </ThemeProvider>,
+    );
+
+  it('reserves an inert document expansion slot before a single X widget loads', () => {
+    const markup = render();
+    assert.equal((markup.match(/data-x-widget-target/g) ?? []).length, 1);
+    assert.match(markup, /data-x-preview=""/);
+    assert.equal((markup.match(/data-slot="post-expand-controls"/g) ?? []).length, 1);
+    assert.match(
+      markup,
+      /data-slot="post-expand-controls" aria-hidden="true" inert="" class="invisible"/,
+    );
+    assert.match(markup, /tabindex="-1"/);
+    assert.doesNotMatch(markup, /post-measurements/);
+  });
+
+  it('does not reserve a feed expansion slot for article, expanded, or non-expandable documents', () => {
+    for (const props of [
+      { presentation: { variant: 'article' as const } },
+      { clamp: { lines: 7, expanded: true } },
+      { clamp: { lines: 7, showExpand: false } },
+      { clamp: false as const },
+    ]) {
+      const markup = render(props);
+      assert.equal((markup.match(/data-x-widget-target/g) ?? []).length, 1);
+      assert.doesNotMatch(markup, /post-expand-controls|data-x-preview/);
+    }
+  });
+
+  it('does not reserve X preview controls for YouTube or invalid X URLs', () => {
+    for (const props of [
+      {
+        document: {
+          version: 1 as const,
+          blocks: [
+            {
+              id: 'youtube',
+              type: 'embed' as const,
+              provider: 'youtube' as const,
+              url: 'https://youtu.be/dQw4w9WgXc',
+            },
+          ],
+        },
+      },
+      {
+        document: {
+          version: 1 as const,
+          blocks: [
+            {
+              id: 'invalid-x',
+              type: 'embed' as const,
+              provider: 'x' as const,
+              url: 'https://example.com/',
+            },
+          ],
+        },
+      },
+    ]) {
+      assert.doesNotMatch(render(props), /post-expand-controls/);
+    }
+  });
+
+  it('does not load a hidden X but retains the ordinary document expansion action', () => {
+    const markup = render({ clamp: { lines: 2 } });
+    assert.doesNotMatch(markup, /data-x-widget-target|data-x-preview|class="invisible"/);
+    assert.match(markup, /data-slot="post-expand-controls"/);
+  });
+
+  it('uses the same feed preview policy for legacy X link cards without duplicate widgets', () => {
+    const markup = render({
+      document: {
+        version: 1,
+        blocks: [
+          {
+            id: 'legacy',
+            type: 'linkPreview',
+            url: 'https://twitter.com/jack/status/20',
+          },
+          { id: 'text', type: 'paragraph', content: text('Following text') },
+        ],
+      },
+    });
+    assert.equal((markup.match(/data-x-widget-target/g) ?? []).length, 1);
+    assert.match(markup, /data-x-preview=""/);
+    assert.equal((markup.match(/data-slot="post-expand-controls"/g) ?? []).length, 1);
+    assert.equal((markup.match(/Following text/g) ?? []).length, 2);
   });
 });

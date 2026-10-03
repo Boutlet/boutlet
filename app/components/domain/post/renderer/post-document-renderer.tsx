@@ -6,6 +6,7 @@ import { useUiTranslation } from '~/lib/i18n';
 
 import { PostPaywallBoundary } from './components/post-paywall-boundary';
 import { usePostDocumentClamp } from './hooks/use-post-document-clamp';
+import { usePostXPreview } from './hooks/use-post-x-preview';
 import { PostBlockRenderer } from './post-block-renderer';
 import { postDocumentVariants } from './post-renderer.variants';
 import type {
@@ -53,6 +54,15 @@ export function PostDocumentRenderer({
     registerMeasurement,
     containerRef,
   } = usePostDocumentClamp({ blocks, options: clamp, documentKey });
+  const canExpand = !!clamp && clamp.showExpand !== false;
+  const xPreviewEnabled = presentation?.variant === 'feed' && shouldClamp && canExpand;
+  const xPreviews = usePostXPreview({
+    blocks,
+    documentKey,
+    planMap: shouldClamp ? planMap : undefined,
+    track: presentation?.variant === 'feed',
+  });
+  const reserveExpandSlot = xPreviewEnabled && xPreviews.hasX;
   const options: PostRenderOptions = {
     assets,
     media,
@@ -87,13 +97,18 @@ export function PostDocumentRenderer({
           block={block}
           isFirstDocumentBlock={block.id === firstBlockId}
           clip={plan?.mode === 'height' ? { maxHeight: plan.maxHeight } : undefined}
+          xPreview={xPreviewEnabled ? { onExpand: expand } : undefined}
+          onXPreviewStateChange={xPreviews.callbacks.get(block.id)}
         />
       </div>
     );
   }
 
-  const contentReady = ready && units.length > 0;
-  const truncated = shouldClamp && hasHidden;
+  const contentReady = ready && !xPreviews.pending && units.length > 0;
+  const truncated =
+    xPreviews.pending || (shouldClamp && (hasHidden || xPreviews.truncated));
+  const showExpand =
+    canExpand && shouldClamp && ready && (hasHidden || xPreviews.truncated);
   useEffect(() => {
     onContentStateChange?.({ ready: contentReady, truncated, expanded });
   }, [contentReady, truncated, expanded, onContentStateChange]);
@@ -107,7 +122,7 @@ export function PostDocumentRenderer({
       data-slot="post-document"
       data-expanded={expanded || undefined}
       className={postDocumentVariants({ variant: presentation?.variant, className })}
-      aria-busy={measuring || undefined}
+      aria-busy={measuring || xPreviews.pending || undefined}
     >
       <div
         ref={bodyRef}
@@ -145,22 +160,30 @@ export function PostDocumentRenderer({
         })}
       </div>
 
-      {clamp && clamp.showExpand !== false && shouldClamp && ready && hasHidden && (
-        <Button
-          appearance="ghost"
-          tone="brand"
-          size="sm"
-          className="mt-1 -ml-3"
-          aria-expanded={false}
-          aria-controls={contentId}
-          onClick={(event) => {
-            event.stopPropagation();
-            event.preventDefault();
-            expand();
-          }}
+      {(showExpand || reserveExpandSlot) && (
+        <div
+          data-slot="post-expand-controls"
+          aria-hidden={!showExpand || undefined}
+          inert={!showExpand || undefined}
+          className={!showExpand ? 'invisible' : undefined}
         >
-          {ui('posts.readMore_5eec8')}
-        </Button>
+          <Button
+            appearance="ghost"
+            tone="brand"
+            size="sm"
+            className="mt-1 -ml-3"
+            tabIndex={showExpand ? undefined : -1}
+            aria-expanded={false}
+            aria-controls={contentId}
+            onClick={(event) => {
+              event.stopPropagation();
+              event.preventDefault();
+              expand();
+            }}
+          >
+            {ui('posts.readMore_5eec8')}
+          </Button>
+        </div>
       )}
 
       {shouldClamp && measurementBlocks.length > 0 && (

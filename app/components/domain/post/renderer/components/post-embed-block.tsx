@@ -3,7 +3,7 @@ import { cn } from 'tailwind-variants';
 import type { EmbedBlock } from '~/common/types/post-blocks-v1.types';
 import { buildXPostUrl, parseXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
-import { XPostEmbed } from '~/components/ui/patterns/x-post-embed';
+import { XPostEmbed, type XPostEmbedProps } from '~/components/ui/patterns/x-post-embed';
 import { YouTubeEmbed } from '~/components/ui/patterns/youtube-embed';
 import { useUiTranslation } from '~/lib/i18n';
 
@@ -13,9 +13,13 @@ import { PostSanitizedHtml } from './post-sanitized-html';
 export function PostEmbedBlock({
   block,
   className,
+  xPreview,
+  onXPreviewStateChange,
 }: {
   block: EmbedBlock;
   className?: string;
+  xPreview?: XPostEmbedProps['preview'];
+  onXPreviewStateChange?: XPostEmbedProps['onPreviewStateChange'];
 }) {
   const ui = useUiTranslation();
   if (block.provider === 'youtube') {
@@ -53,7 +57,13 @@ export function PostEmbedBlock({
     const url = block.url ?? (block.statusId && buildXPostUrl(block.statusId));
     if (url && parseXPostUrl(url))
       return (
-        <XPostEmbed url={url} title={block.title} className={cn('my-4', className)} />
+        <XPostEmbed
+          url={url}
+          title={block.title}
+          className={cn('my-4', className)}
+          preview={xPreview}
+          onPreviewStateChange={onXPreviewStateChange}
+        />
       );
     const href = block.url && getPostLinkHref(block.url);
     if (href)
