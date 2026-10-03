@@ -20,7 +20,7 @@ export type GoogleWorkspaceEmbedProps = {
   className?: string;
 };
 
-/** Official published viewers. Google owns access checks and content inside each iframe. */
+/** Official Google viewers. Google owns access checks and content inside each iframe. */
 export function GoogleWorkspaceEmbed({
   url,
   title,

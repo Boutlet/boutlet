@@ -62,7 +62,7 @@ describe('Google Workspace post rendering', () => {
     });
   }
 
-  it('upgrades old published link cards but keeps ordinary shared documents as cards', () => {
+  it('upgrades published and shared Docs cards while unsupported shared Sheets remain cards', () => {
     const legacy = renderToStaticMarkup(
       <PostLinkPreviewBlock
         block={{ id: 'legacy', type: 'linkPreview', url: urls.sheets, status: 'failed' }}
@@ -82,9 +82,48 @@ describe('Google Workspace post rendering', () => {
           }}
         />,
       );
-      assert.doesNotMatch(shared, /data-google-workspace-embed|<iframe/);
-      assert.match(shared, /href="https:\/\/docs.google.com\/document\/d\/file-id\//);
+      assert.match(shared, /data-google-workspace-service="docs"/);
+      assert.match(
+        shared,
+        /href="https:\/\/docs.google.com\/document\/d\/file-id\/edit"/,
+      );
+      assert.doesNotMatch(shared, /\/pub|usp=sharing/);
     }
+  });
+
+  it('renders shared Docs in both feeds and details, deriving identity from the URL', () => {
+    for (const feed of [true, false]) {
+      const markup = render(
+        {
+          version: 1,
+          blocks: [
+            {
+              ...block,
+              url: 'https://docs.google.com/document/d/SharedDocument123/edit?usp=sharing',
+              workspaceService: 'slides',
+              documentId: 'untrusted',
+            },
+          ],
+        },
+        feed,
+      );
+      assert.match(markup, /data-google-workspace-service="docs"/);
+      assert.ok(
+        markup.includes(`data-google-workspace-context="${feed ? 'preview' : 'detail'}"`),
+      );
+      assert.match(markup, /height:(400|640)px/);
+      assert.doesNotMatch(markup, /untrusted|\/pub|usp=sharing/);
+    }
+    const unsupported = renderToStaticMarkup(
+      <PostLinkPreviewBlock
+        block={{
+          id: 'shared-sheet',
+          type: 'linkPreview',
+          url: 'https://docs.google.com/spreadsheets/d/SharedSheet/edit',
+        }}
+      />,
+    );
+    assert.doesNotMatch(unsupported, /data-google-workspace-embed|<iframe/);
   });
 
   it('renders published charts as complete ratio-based viewers, without slicing the chart', () => {

@@ -129,9 +129,9 @@ test('source placement does not put a document inside a link', () => {
   assert.match(hidden, /<iframe/);
 });
 
-test('ordinary edit links, arbitrary iframe hosts and credential URLs cannot create viewers', () => {
+test('unsupported shared endpoints, arbitrary iframe hosts and credential URLs cannot create viewers', () => {
   for (const url of [
-    'https://docs.google.com/document/d/sharedId/edit',
+    'https://docs.google.com/spreadsheets/d/sharedId/edit',
     'https://docs.google.com.evil.test/document/d/e/pubId/pub',
     'https://user@docs.google.com/document/d/e/pubId/pub',
     'javascript:alert(1)',
@@ -139,4 +139,23 @@ test('ordinary edit links, arbitrary iframe hosts and credential URLs cannot cre
     const html = renderToStaticMarkup(<GoogleWorkspaceEmbed url={url} lazy={false} />);
     assert.doesNotMatch(html, /<iframe|<script|<a /);
   }
+});
+
+test('shared Docs uses a read-only preview iframe and keeps an editable original link', () => {
+  const html = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed
+      url="https://docs.google.com/document/d/SharedDocument123/edit?usp=sharing"
+      lazy={false}
+    />,
+  );
+  assert.match(html, /data-google-workspace-service="docs"/);
+  assert.match(
+    html,
+    /src="https:\/\/docs.google.com\/document\/d\/SharedDocument123\/preview"/,
+  );
+  assert.match(
+    html,
+    /href="https:\/\/docs.google.com\/document\/d\/SharedDocument123\/edit"/,
+  );
+  assert.doesNotMatch(html, /usp=|embedded=true|\/pub|\/d\/e\//);
 });

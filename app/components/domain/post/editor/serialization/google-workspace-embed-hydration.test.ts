@@ -32,7 +32,9 @@ const calendar =
 const drive = 'https://drive.google.com/file/d/DriveFile123/view?resourcekey=0-Key123';
 const chart =
   'https://docs.google.com/spreadsheets/d/e/2PACX-PublishedSheet/pubchart?oid=123&format=interactive';
-const ordinary = 'https://docs.google.com/document/d/EditableDocument/edit?usp=sharing';
+const ordinary = 'https://docs.google.com/spreadsheets/d/EditableSheet/edit?usp=sharing';
+const sharedDocs =
+  'https://docs.google.com/document/d/SharedDocument123/edit?usp=sharing';
 
 function createEditor(structure: PostDocumentV1) {
   return BlockNoteEditor.create({
@@ -505,7 +507,7 @@ test('Forms, Calendar, Drive and Sheets charts share direct-paste widget creatio
   }
 });
 
-test('ordinary edit links keep the existing metadata card flow instead of assuming publication', async () => {
+test('unsupported shared Sheets links keep the existing metadata card flow', async () => {
   const editor = BlockNoteEditor.create({
     schema: createPostEditorSchema(),
     initialContent: [
@@ -527,7 +529,7 @@ test('ordinary edit links keep the existing metadata card flow instead of assumi
         title: 'Shared document',
         description: null,
         image: null,
-        siteName: 'Google Docs',
+        siteName: 'Google Sheets',
         favicon: null,
         status: 'SUCCESS' as const,
         cached: true,
@@ -911,6 +913,106 @@ test('restoring a pending Forms share starts a fresh lookup and cannot reuse the
     if (block.type === 'googleWorkspaceEmbed') assert.equal(block.props.url, newForms);
   } finally {
     controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('shared Docs paste creates a read-only widget that survives draft hydration', (t) => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [{ id: 'shared-doc', type: 'paragraph' }],
+  });
+  t.mock.method(editor, 'focus', () => {});
+  try {
+    assert.equal(insertGoogleWorkspaceEmbedFromPaste(editor, sharedDocs), true);
+    const block = editor.document[0];
+    assert.equal(block.type, 'googleWorkspaceEmbed');
+    if (block.type !== 'googleWorkspaceEmbed') return;
+    assert.equal(block.id, 'shared-doc');
+    assert.equal(block.props.url, sharedDocs.replace('?usp=sharing', ''));
+    assert.equal(block.props.workspaceService, 'docs');
+    assert.equal(block.props.documentId, 'SharedDocument123');
+    assert.equal(editor.document[1].type, 'paragraph');
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+    const reopened = BlockNoteEditor.create({
+      schema: createPostEditorSchema(),
+      initialContent: JSON.parse(JSON.stringify(editor.document)),
+    });
+    assert.deepEqual(reopened.document, editor.document);
+    reopened._tiptapEditor.destroy();
+  } finally {
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('shared Docs paragraphs and existing cards become widgets without a metadata lookup', () => {
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [
+      { id: 'shared-paragraph', type: 'paragraph', content: sharedDocs },
+      {
+        id: 'shared-card',
+        type: 'linkPreview',
+        props: {
+          url: sharedDocs.replace('SharedDocument123', 'SharedDocument456'),
+          title: 'Shared document',
+        },
+      },
+      { id: 'next', type: 'paragraph' },
+    ],
+  });
+  const controller = createPostEditorLinkPreviewController(editor, async () => {
+    assert.fail('A supported sharing link must not request metadata');
+  });
+  try {
+    editor.setTextCursorPosition('next', 'start');
+    controller.scan();
+    for (const block of editor.document.slice(0, 2)) {
+      assert.equal(block.type, 'googleWorkspaceEmbed');
+      if (block.type !== 'googleWorkspaceEmbed') continue;
+      assert.equal(
+        block.props.url,
+        sharedDocs
+          .replace('?usp=sharing', '')
+          .replace(
+            'SharedDocument123',
+            block.id === 'shared-card' ? 'SharedDocument456' : 'SharedDocument123',
+          ),
+      );
+      assert.equal(block.props.workspaceService, 'docs');
+    }
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
+    controller.dispose();
+    editor._tiptapEditor.destroy();
+  }
+});
+
+test('saved shared Docs link cards and embeds hydrate using the canonical source', () => {
+  const editor = createEditor({
+    version: 1,
+    blocks: [
+      { id: 'old-card', type: 'linkPreview', url: sharedDocs, status: 'failed' },
+      {
+        id: 'saved-embed',
+        type: 'embed',
+        provider: 'google-workspace',
+        url: sharedDocs.replace('/edit?usp=sharing', '/preview'),
+        workspaceService: 'slides',
+        documentId: 'untrusted',
+      },
+    ],
+  });
+  try {
+    for (const block of editor.document) {
+      assert.equal(block.type, 'googleWorkspaceEmbed');
+      if (block.type !== 'googleWorkspaceEmbed') continue;
+      assert.equal(block.props.url, sharedDocs.replace('?usp=sharing', ''));
+      assert.equal(block.props.workspaceService, 'docs');
+      assert.equal(block.props.documentId, 'SharedDocument123');
+    }
+    assert.doesNotThrow(() => assertEditorDocumentSupported(editor.document));
+  } finally {
     editor._tiptapEditor.destroy();
   }
 });

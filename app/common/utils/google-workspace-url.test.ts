@@ -58,7 +58,7 @@ describe('Google Workspace published URL contract', () => {
         assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
       }
   });
-  it('rejects sharing/editor/export URLs and unsafe or ambiguous destinations', () => {
+  it('rejects unsupported editor/export URLs and unsafe or ambiguous destinations', () => {
     for (const value of [
       DOCS.replace('/pub', '/edit'),
       DOCS.replace('/pub', '/preview'),
@@ -90,6 +90,95 @@ describe('Google Workspace published URL contract', () => {
     ])
       assert.equal(parseGoogleWorkspaceUrl(value), null, value);
     assert.equal(parseGoogleWorkspaceUrl(null as any), null);
+  });
+});
+
+describe('Shared Google Docs read-only viewer URL contract', () => {
+  const sharedId = '1zszU0egcFkAevio4GhPHN3ZBoaAZfR7OM3gfPEJ3jC0';
+  const canonical = `https://docs.google.com/document/d/${sharedId}/edit`;
+  const viewer = canonical.replace('/edit', '/preview');
+
+  it('accepts the exact shared document URL and embeds its read-only viewer', () => {
+    assert.deepEqual(parseGoogleWorkspaceUrl(`${canonical}?usp=sharing`), {
+      url: canonical,
+      embedUrl: viewer,
+      service: 'docs',
+      documentId: sharedId,
+    });
+  });
+
+  it('normalizes shared edit, view and preview endpoints without inferring publication', () => {
+    for (const endpoint of ['edit', 'view', 'preview']) {
+      const parsed = parseGoogleWorkspaceUrl(
+        `http://docs.google.com/document/d/${sharedId}/${endpoint}/?usp=sharing&embedded=true#heading=h.abc`,
+      );
+      assert.deepEqual(parsed, {
+        url: canonical,
+        embedUrl: viewer,
+        service: 'docs',
+        documentId: sharedId,
+      });
+      assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
+    }
+    assert.equal(
+      parseGoogleWorkspaceUrl(`docs.google.com/document/d/${sharedId}/edit`)?.url,
+      canonical,
+    );
+    assert.equal(parseGoogleWorkspaceUrl(canonical.replace('/edit', '/pub')), null);
+  });
+
+  it('retains access keys and a validated document tab in a stable order', () => {
+    const retained = `${canonical}?resourcekey=0-abc_Def123&tab=t.0`;
+    const parsed = parseGoogleWorkspaceUrl(
+      `${canonical}?tab=t.0&usp=sharing&resourcekey=0-abc_Def123`,
+    );
+    assert.deepEqual(parsed, {
+      url: retained,
+      embedUrl: retained.replace('/edit', '/preview'),
+      service: 'docs',
+      documentId: sharedId,
+    });
+    for (const tab of ['t.0', 't.tab123', 't.aB_9-xy']) {
+      assert.equal(
+        parseGoogleWorkspaceUrl(`${canonical}?tab=${tab}`)?.url,
+        `${canonical}?tab=${tab}`,
+      );
+    }
+    assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.url), parsed);
+    assert.deepEqual(parseGoogleWorkspaceUrl(parsed!.embedUrl), parsed);
+  });
+
+  it('rejects malformed or ambiguous selectors and preserves the existing destination boundary', () => {
+    for (const value of [
+      canonical.replace('/d/', '/d/e/'),
+      canonical.replace('/edit', '/export?format=pdf'),
+      canonical.replace('/edit', '/copy'),
+      canonical.replace('/edit', '/pub'),
+      canonical.replace('/document/', '/document/u/0/'),
+      canonical.replace('/document/', '/other/../document/'),
+      canonical.replace('/document/', '/%2e/document/'),
+      canonical.replace(sharedId, '%31zszU0egcFkAevio4GhPHN3ZBoaAZfR7OM3gfPEJ3jC0'),
+      canonical.replace('docs.google.com', 'docs.google.com.evil.test'),
+      canonical.replace('docs.google.com', 'user@docs.google.com'),
+      canonical.replace('docs.google.com', 'docs.google.com:443'),
+      canonical.replace('docs.google.com', 'docs.google.com:8443'),
+      canonical.replace('https:', 'ftp:'),
+      canonical + '/extra',
+      canonical + '//',
+      `${canonical}?resourcekey=`,
+      `${canonical}?resourcekey=bad%2Fkey`,
+      `${canonical}?resourcekey=key&resourcekey=other`,
+      `${canonical}?tab=`,
+      `${canonical}?tab=0`,
+      `${canonical}?tab=t.`,
+      `${canonical}?tab=t.bad%2Ftab`,
+      `${canonical}?tab=t.0&tab=t.1`,
+      `${canonical}?tab=${'t.' + 'a'.repeat(129)}`,
+      canonical.replace(sharedId, 'a'.repeat(257)),
+      `javascript:${canonical}`,
+      `<iframe src="${canonical}"></iframe>`,
+    ])
+      assert.equal(parseGoogleWorkspaceUrl(value), null, value);
   });
 });
 

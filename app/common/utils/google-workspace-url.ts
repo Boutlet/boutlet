@@ -15,6 +15,7 @@ export type GoogleWorkspaceSource = {
 };
 
 const DOCUMENT_ID = /^[A-Za-z0-9_-]{1,256}$/;
+const DOCUMENT_TAB = /^t\.[A-Za-z0-9_-]{1,128}$/;
 const SHEET_RANGE =
   /^(?:\$?[A-Za-z]{1,4}\$?[1-9]\d{0,7}(?::\$?[A-Za-z]{1,4}\$?[1-9]\d{0,7})?|\$?[A-Za-z]{1,4}:\$?[A-Za-z]{1,4}|\$?[1-9]\d{0,7}:\$?[1-9]\d{0,7})$/;
 const SHEET_PARAMETERS = [
@@ -98,7 +99,7 @@ function parseCalendar(source: URL): GoogleWorkspaceSource | null {
   };
 }
 
-/** Only published/viewer endpoints are embeddable; never infer publication from sharing. */
+/** Use published or read-only viewers; sharing links never imply public access. */
 export function parseGoogleWorkspaceUrl(value: string): GoogleWorkspaceSource | null {
   if (typeof value !== 'string') return null;
   const input = value.trim();
@@ -143,6 +144,29 @@ export function parseGoogleWorkspaceUrl(value: string): GoogleWorkspaceSource | 
         service: 'drive',
         documentId: match[1],
       };
+    }
+    const sharedDocument =
+      /^\/document\/d\/([A-Za-z0-9_-]+)\/(edit|view|preview)\/?$/.exec(source.pathname);
+    if (sharedDocument) {
+      const documentId = sharedDocument[1];
+      if (!DOCUMENT_ID.test(documentId)) return null;
+      const resourceKey = singleParameter(source, 'resourcekey');
+      const tab = singleParameter(source, 'tab');
+      if (
+        resourceKey === null ||
+        (resourceKey !== undefined && !DOCUMENT_ID.test(resourceKey)) ||
+        tab === null ||
+        (tab !== undefined && !DOCUMENT_TAB.test(tab))
+      )
+        return null;
+      // The source keeps its shared file identity. Preview uses the same ID and
+      // Google's existing permissions, rather than inventing a published ID.
+      const url = new URL(`https://docs.google.com/document/d/${documentId}/edit`);
+      if (resourceKey) url.searchParams.set('resourcekey', resourceKey);
+      if (tab) url.searchParams.set('tab', tab);
+      const embedUrl = new URL(url.href);
+      embedUrl.pathname = embedUrl.pathname.replace(/\/edit$/, '/preview');
+      return { url: url.href, embedUrl: embedUrl.href, service: 'docs', documentId };
     }
     const match =
       /^\/(document|spreadsheets|presentation|forms)\/d\/(e\/)?([A-Za-z0-9_-]+)\/(pub|pubhtml|embed|pubchart|viewform)\/?$/.exec(
