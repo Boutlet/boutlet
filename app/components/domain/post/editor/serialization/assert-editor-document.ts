@@ -1,3 +1,4 @@
+import { parseYouTubeUrl } from '~/common/utils/youtube-url';
 import { uiText } from '~/lib/i18n';
 
 import { parseCarouselItems } from '../media/image-carousel-editor-utils';
@@ -41,6 +42,8 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(
           uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
         );
+      if (block.type === 'youtubeEmbed' && !parseYouTubeUrl(block.props.url))
+        throw new Error(uiText('youtubeEmbed.invalidLink'));
       if (block.type === 'linkPreview' && !block.props.linkPreviewId)
         throw new Error(
           uiText('editor.yourLinkPreviewIsStillLoadingIfItFailedRemove_3f548'),

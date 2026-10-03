@@ -16,6 +16,7 @@ import { ImageCarouselSpec } from '../blocks/image-carousel';
 import { LinkPreviewSpec } from '../blocks/link-preview';
 import { MentionSpec } from '../blocks/mention';
 import { PaywallSpec } from '../blocks/paywall';
+import { YouTubeEmbedSpec } from '../blocks/youtube-embed';
 
 export function createPostEditorSchema(language = 'ko') {
   return BlockNoteSchema.create({
@@ -70,6 +71,7 @@ export function createPostEditorSchema(language = 'ko') {
         },
       }),
       linkPreview: LinkPreviewSpec(),
+      youtubeEmbed: YouTubeEmbedSpec(),
       paywall: PaywallSpec(),
     },
     inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },

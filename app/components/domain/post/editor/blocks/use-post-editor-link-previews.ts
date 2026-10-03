@@ -9,6 +9,7 @@ import {
   normalizeUrlForDedup,
 } from '../../renderer/utils/link-preview-utils';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
+import { createYouTubeEmbedProps } from './youtube-embed-utils';
 
 /** Convert standalone URLs after leaving the paragraph, so typing a URL is never interrupted. */
 export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = true) {
@@ -23,12 +24,14 @@ export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = 
       const currentId = editor.getTextCursorPosition().block.id;
       const existing = new Set<string>();
       editor.forEachBlock((block) => {
-        if (block.type === 'linkPreview')
+        if (block.type === 'linkPreview' || block.type === 'youtubeEmbed')
           existing.add(normalizeUrlForDedup(block.props.url));
         return true;
       });
       editor.forEachBlock((block) => {
         if (block.id === currentId || block.type !== 'paragraph') return true;
+        const parent = editor.getParentBlock(block.id);
+        if (parent && parent.type !== 'paywall') return true;
         const url = extractUrlOnlyFromParagraph(block);
         if (!url) return true;
         const key = normalizeUrlForDedup(url);
@@ -39,6 +42,20 @@ export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = 
         )
           return true;
         existing.add(key);
+        const youtube = createYouTubeEmbedProps(url);
+        if (youtube) {
+          editor.replaceBlocks(
+            [block.id],
+            [
+              {
+                id: block.id,
+                type: 'youtubeEmbed',
+                props: { ...block.props, ...youtube },
+              },
+            ],
+          );
+          return true;
+        }
         pending.add(block.id);
         editor.replaceBlocks(
           [block.id],

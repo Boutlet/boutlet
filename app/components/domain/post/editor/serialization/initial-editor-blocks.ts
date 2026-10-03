@@ -7,6 +7,7 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
+import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
 import type {
   DraftBundleFile,
   DraftBundleLinkPreview,
@@ -16,6 +17,7 @@ import { uiText } from '~/lib/i18n';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import { resolvePostImage } from '../../renderer/utils/post-media';
+import { createYouTubeEmbedProps } from '../blocks/youtube-embed-utils';
 import { serializeCarouselItems } from '../media/image-carousel-editor-utils';
 import type {
   PartialPostEditorBlock,
@@ -335,6 +337,12 @@ function convertBlock(
           : lookup?.status === 'BLOCKED'
             ? 'blocked'
             : 'success');
+      const youtube = createYouTubeEmbedProps(
+        block.url || lookup?.url || '',
+        block.title ?? lookup?.title ?? '',
+      );
+      if (youtube)
+        return [{ id, type: 'youtubeEmbed', props: { ...propsFor(block), ...youtube } }];
       return [
         {
           id,
@@ -396,8 +404,18 @@ function convertBlock(
     }
     case 'html':
       return unsupportedDetail(uiText('editor.htmlBlocks_0051d'));
-    case 'embed':
+    case 'embed': {
+      const youtubeUrl =
+        (block.url && parseYouTubeUrl(block.url)?.url) ||
+        (block.videoId && buildYouTubeWatchUrl(block.videoId, block.startSeconds));
+      const youtube =
+        block.provider === 'youtube' && youtubeUrl
+          ? createYouTubeEmbedProps(youtubeUrl, block.title)
+          : undefined;
+      if (youtube)
+        return [{ id, type: 'youtubeEmbed', props: { ...propsFor(block), ...youtube } }];
       return unsupportedDetail(uiText('editor.embeddedBlocks_44d6b'));
+    }
     default:
       return unsupportedDetail(uiText('editor.unsupportedBlocks_4b690'));
   }

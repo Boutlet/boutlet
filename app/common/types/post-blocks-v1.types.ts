@@ -145,6 +145,8 @@ export type EmbedBlock = BlockBase & {
   type: 'embed';
   provider: 'x' | 'youtube' | 'instagram' | 'custom';
   url?: string;
+  videoId?: string;
+  startSeconds?: number;
   html?: string;
   title?: string;
   width?: number;

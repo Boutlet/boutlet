@@ -27,6 +27,7 @@ import {
   PostParagraphStory,
   PostQuoteStory,
 } from './stories/post/text.story';
+import { PostYouTubeStory } from './stories/post/youtube.story';
 
 export const postComponentGroup = {
   id: 'post',
@@ -149,6 +150,12 @@ export const postComponentGroup = {
       label: 'Link Preview',
       description: '링크 카드의 메타 정보와 상태를 확인합니다.',
       Story: PostLinkPreviewStory,
+    },
+    {
+      id: 'youtube',
+      label: 'YouTube',
+      description: '공식 영상 위젯, 원문 링크 위치와 편집·링크 자동 전환을 확인합니다.',
+      Story: PostYouTubeStory,
     },
     {
       id: 'embed',

@@ -8,6 +8,7 @@ import enprofile from '~/locales/en/profile';
 import enshared from '~/locales/en/shared';
 import enshell from '~/locales/en/shell';
 import enwallet from '~/locales/en/wallet';
+import enyoutubeEmbed from '~/locales/en/youtubeEmbed';
 import jachannels from '~/locales/ja/channels';
 import jacomments from '~/locales/ja/comments';
 import jaeditor from '~/locales/ja/editor';
@@ -18,6 +19,7 @@ import japrofile from '~/locales/ja/profile';
 import jashared from '~/locales/ja/shared';
 import jashell from '~/locales/ja/shell';
 import jawallet from '~/locales/ja/wallet';
+import jayoutubeEmbed from '~/locales/ja/youtubeEmbed';
 import kochannels from '~/locales/ko/channels';
 import kocomments from '~/locales/ko/comments';
 import koeditor from '~/locales/ko/editor';
@@ -28,6 +30,7 @@ import koprofile from '~/locales/ko/profile';
 import koshared from '~/locales/ko/shared';
 import koshell from '~/locales/ko/shell';
 import kowallet from '~/locales/ko/wallet';
+import koyoutubeEmbed from '~/locales/ko/youtubeEmbed';
 
 export const uiMessages = {
   en: {
@@ -38,6 +41,7 @@ export const uiMessages = {
     profile: enprofile.profile,
     shared: enshared.shared,
     wallet: enwallet.wallet,
+    youtubeEmbed: enyoutubeEmbed.youtubeEmbed,
     channels: enchannels.channels,
     explore: enexplore.explore,
     shell: enshell.shell,
@@ -50,6 +54,7 @@ export const uiMessages = {
     profile: japrofile.profile,
     shared: jashared.shared,
     wallet: jawallet.wallet,
+    youtubeEmbed: jayoutubeEmbed.youtubeEmbed,
     channels: jachannels.channels,
     explore: jaexplore.explore,
     shell: jashell.shell,
@@ -62,6 +67,7 @@ export const uiMessages = {
     profile: koprofile.profile,
     shared: koshared.shared,
     wallet: kowallet.wallet,
+    youtubeEmbed: koyoutubeEmbed.youtubeEmbed,
     channels: kochannels.channels,
     explore: koexplore.explore,
     shell: koshell.shell,
