@@ -4,6 +4,7 @@ import {
   DeleteIcon,
   EditIcon,
   FlagIcon,
+  LinkIcon,
   MarkdownIcon,
   MoreIcon,
   UserBlockIcon,
@@ -18,7 +19,9 @@ import {
   MenuPositioner,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
+import { toast } from '~/components/ui/primitives/toast';
 import { useUiTranslation } from '~/lib/i18n';
+import { getPostPath } from '~/lib/utils';
 
 import {
   postMenuPermissions,
@@ -40,6 +43,15 @@ export function PostMoreMenu({
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const handoffFocus = useRef(false);
+  const copyLink = async () => {
+    try {
+      const url = new URL(getPostPath(post), window.location.origin).href;
+      await navigator.clipboard.writeText(url);
+      toast.add({ title: ui('posts.linkCopied'), tone: 'success' });
+    } catch {
+      toast.add({ title: ui('posts.copyLinkFailed'), tone: 'danger' });
+    }
+  };
 
   return (
     <Menu
@@ -79,6 +91,9 @@ export function PostMoreMenu({
               }
             }}
           >
+            <MenuItem onClick={() => void copyLink()}>
+              <LinkIcon /> {ui('posts.copyLink')}
+            </MenuItem>
             <MenuLinkItem
               href={`/md/posts/${encodeURIComponent(post.id)}`}
               target="_blank"
