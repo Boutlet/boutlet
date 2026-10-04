@@ -90,7 +90,10 @@ function setup() {
       calls.connect++;
       return connection!;
     },
-    challenge: async (args: { address: string; caip: string }, signal: AbortSignal) => {
+    challenge: async (
+      args: { address: string; caip: string; walletProvider?: 'metamask' },
+      signal: AbortSignal,
+    ) => {
       calls.challenge++;
       signals.push(signal);
       assert.deepEqual(args, { address, caip: 'eip155:1' });
@@ -487,3 +490,50 @@ for (const response of [
     assert.equal(fixture.calls.verify, 0);
   });
 }
+
+test('verified MetaMask metadata is included only in the challenge request, while signing and verification remain unchanged', async () => {
+  const fixture = setup();
+  const typed = challenge();
+  const linked: LinkedAccount = { ...account, walletProvider: 'metamask' };
+  fixture.deps.connect = async () => ({
+    ...fixture.deps.getConnection()!,
+    walletProvider: 'metamask',
+  });
+  fixture.deps.challenge = async (args) => {
+    assert.deepEqual(args, { address, caip: 'eip155:1', walletProvider: 'metamask' });
+    return ok(typed);
+  };
+  fixture.deps.sign = async (connection, data) => {
+    assert.equal(connection.walletProvider, 'metamask');
+    assert.equal(data, typed);
+    assert.deepEqual(Object.keys(data.message), [
+      'statement',
+      'wallet',
+      'userId',
+      'nonce',
+      'issuedAt',
+      'expiresAt',
+    ]);
+    assert.equal(data.types.WalletLink.length, 6);
+    return signature;
+  };
+  fixture.deps.verify = async (args) => {
+    assert.deepEqual(args, { nonce: typed.message.nonce, signature });
+    return ok(linked);
+  };
+  const controller = createWalletLinkController(fixture.deps);
+  assert.deepEqual(await controller.link(), linked);
+  assert.equal(controller.getSnapshot().linkedAccount?.walletProvider, 'metamask');
+});
+
+test('legacy injected connections do not infer provider metadata from a MetaMask-looking UID', async () => {
+  const fixture = setup();
+  fixture.setConnection({
+    address,
+    chainId: 1,
+    connectorUid: 'io.metamask-legacy-injected',
+  });
+  const controller = createWalletLinkController(fixture.deps);
+  assert.deepEqual(await controller.link(), account);
+  assert.equal(controller.getSnapshot().linkedAccount?.walletProvider, undefined);
+});

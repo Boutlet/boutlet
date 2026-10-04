@@ -14,6 +14,7 @@ export type WalletLinkConnection = {
   address: Address;
   chainId: number;
   connectorUid: string;
+  walletProvider?: 'metamask';
 };
 export type WalletLinkSession = { userId: string | null; generation: number };
 export type WalletLinkSnapshot = {
@@ -29,7 +30,7 @@ type Dependencies = {
   getSession: () => WalletLinkSession;
   expectedUserId?: string;
   challenge: (
-    args: { address: string; caip: string },
+    args: { address: string; caip: string; walletProvider?: 'metamask' },
     signal: AbortSignal,
   ) => Promise<FetchJsonResult<WalletChallengeResponse, HandledError>>;
   sign: (connection: WalletLinkConnection, data: WalletChallengeResponse) => Promise<Hex>;
@@ -171,7 +172,13 @@ export function createWalletLinkController(deps: Dependencies) {
         const caip = `eip155:${connection.chainId}`;
         const challenge = await wait(
           deps.challenge(
-            { address: connection.address.toLowerCase(), caip },
+            {
+              address: connection.address.toLowerCase(),
+              caip,
+              ...(connection.walletProvider === 'metamask'
+                ? { walletProvider: 'metamask' as const }
+                : {}),
+            },
             attempt.abort.signal,
           ),
           attempt.abort.signal,

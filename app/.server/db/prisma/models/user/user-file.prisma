@@ -51,6 +51,8 @@ model UserFile {
   @@index([userId, kind, status, createdAt])
   @@index([visibility, status, createdAt])
   @@index([checksumKind, checksumValue])
+  @@index([key])
+  @@index([kind, nsfwStatus, id])
   @@map("user_files")
 }
 

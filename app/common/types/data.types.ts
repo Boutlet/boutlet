@@ -87,6 +87,7 @@ export type UserAccountPreview = {
   kind: UserAccountKind;
   isPrimary: boolean;
   label: string | null;
+  walletProvider?: string | null;
   verifiedAt: string | null;
   createdAt: string;
   updatedAt: string;

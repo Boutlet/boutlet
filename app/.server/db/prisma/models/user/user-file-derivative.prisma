@@ -23,6 +23,7 @@ model UserFileDerivative {
 
   @@unique([bucket, key])
   @@index([fileId, type, status])
+  @@index([key])
   @@map("user_file_derivatives")
 }
 

@@ -29,6 +29,7 @@ const account = {
   kind: 'EOA',
   isPrimary: true,
   label: null,
+  walletProvider: 'metamask',
   verifiedAt: null,
   createdAt,
   updatedAt: createdAt,
@@ -74,7 +75,7 @@ function fixture(viewer: string | null = 'owner', query = '') {
   return { loaders, profiles, args, accountReads, profileReads: () => profileReads };
 }
 describe('owner-only linked wallet SSR', () => {
-  it('hydrates the first active account page with private no-store headers and API-compatible JSON dates/nulls', async () => {
+  it('hydrates wallet providers and the first active account page with private no-store headers and API-compatible JSON dates/nulls', async () => {
     const f = fixture();
     const result = await f.loaders.userAccountsLoader(f.args);
     assert.equal(result.data.viewerId, 'owner');

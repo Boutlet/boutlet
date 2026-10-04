@@ -24,6 +24,31 @@ export function walletLinkConnection(config: Config): WalletLinkConnection | nul
   };
 }
 
+async function confirmedMetaMaskConnection(
+  config: Config,
+): Promise<WalletLinkConnection | null> {
+  const current = getConnection(config);
+  const initial = walletLinkConnection(config);
+  if (!initial || !current.connector) return null;
+  const provider = (await current.connector.getProvider()) as
+    | { isMetaMask?: boolean }
+    | undefined;
+  const connection = walletLinkConnection(config);
+  if (
+    !connection ||
+    connection.connectorUid !== initial.connectorUid ||
+    connection.address.toLowerCase() !== initial.address.toLowerCase() ||
+    connection.chainId !== initial.chainId
+  )
+    throw new WalletLinkError('ACCOUNT_MISMATCH', '');
+  if (
+    provider?.isMetaMask === true ||
+    ['io.metamask', 'metaMask', 'metaMaskSDK'].includes(current.connector.id)
+  )
+    return { ...connection, walletProvider: 'metamask' };
+  return null;
+}
+
 const outstanding = new WeakMap<Config, Promise<unknown>>();
 function requestWallet<T>(config: Config, request: () => Promise<T>): Promise<T> {
   if (outstanding.has(config))
@@ -43,19 +68,8 @@ export function createWalletLinkWagmiAdapter(config: Config) {
     watchConnection: (onChange: () => void) => watchConnection(config, { onChange }),
     async connect(): Promise<WalletLinkConnection> {
       if (outstanding.has(config)) throw new WalletLinkError('REQUEST_PENDING', '');
-      const current = getConnection(config);
-      if (current.status === 'connected' && current.connector) {
-        const provider = (await current.connector.getProvider()) as
-          | { isMetaMask?: boolean }
-          | undefined;
-        if (
-          provider?.isMetaMask ||
-          ['io.metamask', 'metaMask', 'metaMaskSDK'].includes(current.connector.id)
-        ) {
-          const connection = walletLinkConnection(config);
-          if (connection) return connection;
-        }
-      }
+      const existing = await confirmedMetaMaskConnection(config);
+      if (existing) return existing;
       // Prefer the discovered EIP-6963 provider. The targeted injected fallback
       // avoids accidentally selecting another extension or importing the SDK.
       const connector =
@@ -63,7 +77,7 @@ export function createWalletLinkWagmiAdapter(config: Config) {
           (item) => item.id === 'io.metamask' || item.id === 'metaMask',
         ) ?? injected({ target: 'metaMask' });
       const connected = await requestWallet(config, () => connect(config, { connector }));
-      const connection = walletLinkConnection(config);
+      const connection = await confirmedMetaMaskConnection(config);
       if (
         !connection ||
         connection.address.toLowerCase() !== connected.accounts[0]?.toLowerCase() ||

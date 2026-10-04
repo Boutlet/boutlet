@@ -79,6 +79,11 @@ function accountFrom(value: unknown, allowRevoked = false): UserAccountPreview |
       value.label === null ||
       (typeof value.label === 'string' && value.label.length <= 100)
     ) ||
+    !(
+      value.walletProvider === undefined ||
+      value.walletProvider === null ||
+      isToken(value.walletProvider, 64)
+    ) ||
     !(value.verifiedAt === null || isDate(value.verifiedAt)) ||
     !isDate(value.createdAt) ||
     !isDate(value.updatedAt)
@@ -92,6 +97,9 @@ function accountFrom(value: unknown, allowRevoked = false): UserAccountPreview |
     kind: value.kind as WalletAccountKind,
     isPrimary: value.isPrimary,
     label: value.label as string | null,
+    ...(value.walletProvider !== undefined && {
+      walletProvider: value.walletProvider as string | null,
+    }),
     verifiedAt: value.verifiedAt as string | null,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,

@@ -157,5 +157,6 @@
   "walletLabelTooLong": "Keep your wallet label within 100 characters.",
   "walletLabelNotConfirmed": "Couldn’t confirm the label update. Please refresh the list.",
   "walletPrimaryNotConfirmed": "Couldn’t confirm the primary wallet change. Please refresh the list.",
-  "walletRemoveNotConfirmed": "Couldn’t confirm the wallet disconnection. Please refresh the list."
+  "walletRemoveNotConfirmed": "Couldn’t confirm the wallet disconnection. Please refresh the list.",
+  "walletConnectedAt": "Connected {{time}}"
 }

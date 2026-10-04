@@ -157,5 +157,6 @@
   "walletLabelTooLong": "ウォレットのラベルは100文字以内で入力してください。",
   "walletLabelNotConfirmed": "ラベルの更新を確認できませんでした。一覧を再読み込みしてください。",
   "walletPrimaryNotConfirmed": "メインウォレットの変更を確認できませんでした。一覧を再読み込みしてください。",
-  "walletRemoveNotConfirmed": "ウォレットの接続解除を確認できませんでした。一覧を再読み込みしてください。"
+  "walletRemoveNotConfirmed": "ウォレットの接続解除を確認できませんでした。一覧を再読み込みしてください。",
+  "walletConnectedAt": "{{time}}に接続"
 }

@@ -1,6 +1,5 @@
 import { Check, Copy } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { base, giwaSepolia, mainnet } from 'wagmi/chains';
 
 import type { UserAccountPreview } from '~/common/types/data.types';
 import { DeleteIcon, EditIcon, MoreIcon, WalletIcon } from '~/components/icons';
@@ -14,7 +13,8 @@ import {
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
 import { toast } from '~/components/ui/primitives/toast';
-import { useUiTranslation } from '~/lib/i18n';
+import { getTimeAgo } from '~/lib/date';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 
 export type WalletAccountAction = 'label' | 'primary' | 'remove';
 export const walletAccountName = (account: UserAccountPreview) =>
@@ -34,18 +34,14 @@ export function WalletAccountItem({
   ) => void;
 }) {
   const ui = useUiTranslation();
+  const language = useUiLanguage();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const handoffFocus = useRef(false);
   const name = walletAccountName(account);
-  const network =
-    account.caip === `eip155:${mainnet.id}`
-      ? ui('wallet.network_ethereum')
-      : account.caip === `eip155:${base.id}`
-        ? ui('wallet.network_base')
-        : account.caip === `eip155:${giwaSepolia.id}`
-          ? `${ui('wallet.network_giwa-sepolia')} Sepolia`
-          : account.caip;
+  const provider =
+    account.walletProvider === 'metamask' ? 'MetaMask' : account.walletProvider;
+  const connectedAt = account.verifiedAt ?? account.createdAt;
   const requestAction = (action: WalletAccountAction) => {
     handoffFocus.current = true;
     setOpen(false);
@@ -102,7 +98,17 @@ export function WalletAccountItem({
             <Copy aria-hidden="true" className="size-3.5" />
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">{network}</p>
+        {provider && (
+          <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+            <span>{provider}</span>
+            <span aria-hidden="true">·</span>
+            <time dateTime={connectedAt} suppressHydrationWarning>
+              {ui('profile.walletConnectedAt', {
+                time: getTimeAgo(connectedAt, language),
+              })}
+            </time>
+          </p>
+        )}
       </div>
       <Menu
         open={open}

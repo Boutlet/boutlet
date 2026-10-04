@@ -297,3 +297,63 @@ it('does not send aborted requests or accept a successful response after caller 
   });
   assert.equal(fetch.mock.callCount(), 1);
 });
+
+it('preserves nullable wallet providers across list and mutation responses without inventing legacy values', async (t) => {
+  let walletProvider: string | null | undefined;
+  t.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
+    const value = {
+      ...account,
+      ...(walletProvider !== undefined && { walletProvider }),
+    };
+    if (init.method === 'GET') return Response.json({ ...page, items: [value] });
+    if (path.endsWith('/label')) return Response.json({ ...value, label: 'Home' });
+    if (path.endsWith('/primary')) return Response.json({ ...value, isPrimary: true });
+    return Response.json({ ...revoked, ...value, caip: revoked.caip });
+  });
+  for (walletProvider of [undefined, null, 'metamask', 'future-wallet', 'x'.repeat(64)]) {
+    const listed = (await listUserAccounts(undefined, null, signal())).items[0];
+    const labeled = await updateUserAccountLabel(account.id, 'Home', signal());
+    const primary = await setPrimaryUserAccount(account.id, signal());
+    const removed = await removeUserAccount(account.id, signal());
+    for (const value of [listed, labeled, primary, removed]) {
+      assert.equal(value.walletProvider, walletProvider);
+      assert.equal(Object.hasOwn(value, 'walletProvider'), walletProvider !== undefined);
+      assert.equal(
+        isUserAccountPreview(
+          walletProvider === undefined ? account : { ...account, walletProvider },
+        ),
+        true,
+      );
+    }
+  }
+});
+
+it('rejects malformed wallet providers instead of hiding invalid list or mutation responses', async (t) => {
+  let walletProvider: unknown;
+  t.mock.method(globalThis, 'fetch', async (_path: string, init: RequestInit) => {
+    const value = { ...account, label: 'Home', walletProvider };
+    return Response.json(init.method === 'GET' ? { ...page, items: [value] } : value);
+  });
+  for (walletProvider of [
+    42,
+    false,
+    {},
+    [],
+    '',
+    ' metamask',
+    'metamask ',
+    'meta\nmask',
+    'meta\u0000mask',
+    'x'.repeat(65),
+  ]) {
+    assert.equal(isUserAccountPreview({ ...account, walletProvider }), false);
+    await assert.rejects(
+      listUserAccounts(undefined, null, signal()),
+      WalletAccountsError,
+    );
+    await assert.rejects(
+      updateUserAccountLabel(account.id, 'Home', signal()),
+      WalletAccountsError,
+    );
+  }
+});

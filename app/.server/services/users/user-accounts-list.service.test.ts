@@ -88,6 +88,9 @@ it('keeps Web SSR and Server API list selection, active ownership and pagination
   assert.deepEqual(Object.keys(defaults.select), schema.required);
   assert.deepEqual(Object.keys(defaults.select), Object.keys(schema.properties));
   assert.equal(schema.properties.label.nullable, true);
+  assert.equal(defaults.select.walletProvider, true);
+  assert.equal(schema.properties.walletProvider.nullable, true);
+  assert.equal(schema.properties.walletProvider.maxLength, 64);
   assert.equal(schema.properties.verifiedAt.nullable, true);
   for (const privateField of ['userId', 'extra', 'revokedAt'])
     assert.equal(privateField in defaults.select, false);

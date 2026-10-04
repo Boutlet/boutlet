@@ -10,6 +10,7 @@ export const userAccountListSelect = {
   kind: true,
   isPrimary: true,
   label: true,
+  walletProvider: true,
   verifiedAt: true,
   createdAt: true,
   updatedAt: true,

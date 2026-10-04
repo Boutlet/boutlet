@@ -4,6 +4,7 @@ import { test, type TestContext } from 'node:test';
 
 import type { Address, EIP1193Provider, Hex } from 'viem';
 import { createConfig, http } from 'wagmi';
+import { connect } from 'wagmi/actions';
 import { mainnet } from 'wagmi/chains';
 import { injected } from 'wagmi/connectors';
 
@@ -36,12 +37,15 @@ const data: WalletChallengeResponse = {
     expiresAt: '2026-10-05T00:05:00.000Z',
   },
 };
-function setup(t: TestContext) {
+function setup(
+  t: TestContext,
+  options: { connectorId?: string; connectorName?: string; isMetaMask?: boolean } = {},
+) {
   const calls: { method: string; params?: readonly unknown[] }[] = [];
   const events = new EventEmitter();
   let sign: () => Promise<Hex> = async () => signature;
   const provider = {
-    isMetaMask: true,
+    isMetaMask: options.isMetaMask ?? true,
     on: events.on.bind(events),
     removeListener: events.removeListener.bind(events),
     async request(args: { method: string; params?: readonly unknown[] }) {
@@ -84,8 +88,8 @@ function setup(t: TestContext) {
     connectors: [
       injected({
         target: {
-          id: 'metaMask',
-          name: 'MetaMask',
+          id: options.connectorId ?? 'metaMask',
+          name: options.connectorName ?? 'MetaMask',
           provider: () => provider as unknown as EIP1193Provider,
         },
       }),
@@ -106,6 +110,7 @@ test('the MetaMask adapter connects and signs the server EIP-712 data without an
   const connection = await adapter.connect();
   assert.equal(connection.address, address);
   assert.equal(connection.chainId, 1);
+  assert.equal(connection.walletProvider, 'metamask');
   assert.equal(await adapter.sign(connection, data), signature);
   const signed = fixture.calls.find((call) => call.method === 'eth_signTypedData_v4');
   assert.equal(signed?.params?.[0], address);
@@ -162,6 +167,60 @@ test('a stale connector snapshot cannot sign through a different provider', asyn
   assert.throws(
     () => adapter.sign({ ...connection, connectorUid: 'different-provider' }, data),
     /connection changed/,
+  );
+  assert.equal(
+    fixture.calls.filter((call) => call.method === 'eth_signTypedData_v4').length,
+    0,
+  );
+});
+
+test('an already connected generic injected MetaMask is identified from its actual provider', async (t) => {
+  const fixture = setup(t, { connectorId: 'injected', connectorName: 'Injected' });
+  await connect(fixture.config, { connector: fixture.config.connectors[0] });
+  const adapter = createWalletLinkWagmiAdapter(fixture.config);
+  const connection = await adapter.connect();
+  assert.equal(connection.walletProvider, 'metamask');
+  assert.equal(connection.connectorUid, fixture.config.connectors[0].uid);
+  assert.equal(adapter.getConnection()?.walletProvider, undefined);
+  assert.equal(await adapter.sign(connection, data), signature);
+});
+
+test('a generic connector called MetaMask is not accepted without a MetaMask provider', async (t) => {
+  const fixture = setup(t, {
+    connectorId: 'injected',
+    connectorName: 'MetaMask',
+    isMetaMask: false,
+  });
+  await connect(fixture.config, { connector: fixture.config.connectors[0] });
+  const adapter = createWalletLinkWagmiAdapter(fixture.config);
+  await assert.rejects(adapter.connect());
+  assert.equal(
+    fixture.calls.filter((call) => call.method === 'eth_signTypedData_v4').length,
+    0,
+  );
+});
+
+test('changing the connection during provider confirmation cannot label or sign the new wallet', async (t) => {
+  const fixture = setup(t);
+  await connect(fixture.config, { connector: fixture.config.connectors[0] });
+  let finish!: (provider: { isMetaMask: true }) => void;
+  t.mock.method(
+    fixture.config.connectors[0],
+    'getProvider',
+    () => new Promise<{ isMetaMask: true }>((resolve) => (finish = resolve)),
+  );
+  const adapter = createWalletLinkWagmiAdapter(fixture.config);
+  const task = adapter.connect();
+  fixture.config.setState((state) => ({
+    ...state,
+    status: 'disconnected',
+    current: null,
+  }));
+  finish({ isMetaMask: true });
+  await assert.rejects(
+    task,
+    (cause: unknown) =>
+      cause instanceof WalletLinkError && cause.code === 'ACCOUNT_MISMATCH',
   );
   assert.equal(
     fixture.calls.filter((call) => call.method === 'eth_signTypedData_v4').length,

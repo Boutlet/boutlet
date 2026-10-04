@@ -64,3 +64,53 @@ for (const request of requests) {
     assert.equal((await request.send()).ok, true);
   });
 }
+
+for (const walletProvider of [undefined, 'metamask'] as const) {
+  test(`challenge sends ${walletProvider ?? 'legacy'} provider metadata without changing the signing response`, async (t) => {
+    const args = {
+      address: `0x${'a'.repeat(40)}`,
+      caip: 'eip155:1',
+      ...(walletProvider ? { walletProvider } : {}),
+    };
+    const typed = {
+      domain: { name: 'Boutlet', version: '1', chainId: 1 },
+      primaryType: 'WalletLink',
+      types: { WalletLink: [{ name: 'wallet', type: 'address' }] },
+      message: { wallet: args.address, nonce: 'nonce' },
+    };
+    t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+      assert.equal(url, '/api/accounts/challenge');
+      assert.equal(init.credentials, 'include');
+      assert.deepEqual(JSON.parse(String(init.body)), args);
+      return Response.json(typed);
+    });
+    const result = await accountsChallenge(args);
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.data, typed);
+  });
+}
+
+for (const walletProvider of [undefined, null, 'metamask'] as const) {
+  test(`verify accepts ${String(walletProvider)} provider metadata and posts only the nonce and signature`, async (t) => {
+    const args = { nonce: 'nonce', signature: `0x${'a'.repeat(130)}` };
+    const linked = {
+      id: 'linked',
+      address: `0x${'a'.repeat(40)}`,
+      caip: 'eip155:1',
+      isPrimary: false,
+      verifiedAt: '2026-10-05T00:00:00.000Z',
+      ...(walletProvider === undefined ? {} : { walletProvider }),
+    };
+    t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+      assert.equal(url, '/api/accounts/verify');
+      assert.deepEqual(JSON.parse(String(init.body)), args);
+      return Response.json(linked);
+    });
+    const result = await accountsVerify(args);
+    assert.equal(result.ok, true);
+    if (result.ok) {
+      assert.equal(result.data.walletProvider, walletProvider);
+      assert.deepEqual(result.data, linked);
+    }
+  });
+}

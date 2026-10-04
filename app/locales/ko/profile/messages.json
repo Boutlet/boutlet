@@ -157,5 +157,6 @@
   "walletLabelTooLong": "지갑 라벨은 100자 이내로 입력해주세요.",
   "walletLabelNotConfirmed": "라벨 저장 결과를 확인하지 못했어요. 목록을 새로고침해주세요.",
   "walletPrimaryNotConfirmed": "기본 지갑 변경 결과를 확인하지 못했어요. 목록을 새로고침해주세요.",
-  "walletRemoveNotConfirmed": "지갑 연결 해제 결과를 확인하지 못했어요. 목록을 새로고침해주세요."
+  "walletRemoveNotConfirmed": "지갑 연결 해제 결과를 확인하지 못했어요. 목록을 새로고침해주세요.",
+  "walletConnectedAt": "{{time}} 연결"
 }

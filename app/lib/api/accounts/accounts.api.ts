@@ -9,6 +9,7 @@ import { safeFetch } from '~/lib/fetch';
 interface AccountsChallengeArgs {
   address: string;
   caip: string;
+  walletProvider?: 'metamask';
 }
 
 export async function accountsChallenge(

@@ -32,6 +32,7 @@ export interface LinkedAccount {
   caip: string;
   isPrimary: boolean;
   verifiedAt: string;
+  walletProvider?: string | null;
 }
 
 export type WalletLinkErrorCode =
