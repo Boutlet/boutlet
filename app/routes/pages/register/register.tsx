@@ -20,7 +20,7 @@ export default function RegisterPage({ loaderData }: Route.ComponentProps) {
       <PageSeo
         title={copy.form.title}
         description={copy.intro.description}
-        locale={language ?? 'ko'}
+        locale={language ?? 'en'}
         robots="noindex,nofollow"
       />
       <RegisterIntro intro={copy.intro} />

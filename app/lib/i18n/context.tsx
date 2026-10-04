@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 
 import { createUiTranslator } from './translate';
 
-const UiLanguageContext = createContext('ko');
+const UiLanguageContext = createContext('en');
 export function UiLocaleProvider({
   language,
   children,

@@ -30,7 +30,7 @@ interface Props {
 
 /** Keep this host outside the menu popup so closing the menu cannot unmount it. */
 export function LogoutDialog({ open, onOpenChange, finalFocus }: Props) {
-  const copy = logoutCopy(useRootLoaderData()?.lang ?? 'ko');
+  const copy = logoutCopy(useRootLoaderData()?.lang ?? 'en');
   const client = useQueryClient();
   const { revalidate } = useRevalidator();
   const cancel = useRef<HTMLButtonElement>(null);

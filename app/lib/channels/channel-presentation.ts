@@ -48,7 +48,7 @@ export function getLocalizedChannelDescription(
 export function getChannelCategoryLabels(
   categories: string[],
   fallback?: string,
-  language = 'ko',
+  language = 'en',
 ): string[] {
   const labelsByCode: Record<string, string> = categoryLabels[uiLanguage(language)];
   const labels = [

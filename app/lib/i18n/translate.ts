@@ -4,10 +4,10 @@ export type UiLanguage = 'en' | 'ja' | 'ko';
 export type UiParams = Record<string, string | number | null | undefined>;
 export const uiLanguage = (language?: string): UiLanguage => {
   const locale = language?.toLowerCase().split('-')[0];
-  return locale === 'en' || locale === 'ja' ? locale : 'ko';
+  return locale === 'ja' || locale === 'ko' ? locale : 'en';
 };
 export const browserUiLanguage = () =>
-  typeof document === 'undefined' ? 'ko' : document.documentElement.lang;
+  typeof document === 'undefined' ? 'en' : document.documentElement.lang;
 export function createUiTranslator(language?: string) {
   const lang = uiLanguage(language);
   return (key: string, params: UiParams = {}): string => {

@@ -85,7 +85,7 @@ export function getMarketRange(params: URLSearchParams): MarketRange {
 
 export function getMarketListQuery(
   params: URLSearchParams,
-  language = 'ko',
+  language = 'en',
 ): MarketListQuery {
   const order = params.get('orderBy');
   const symbols = [
@@ -111,7 +111,7 @@ export function getMarketListQuery(
 
 export function getMarketDetailQuery(
   params: URLSearchParams,
-  language = 'ko',
+  language = 'en',
 ): MarketDetailQuery {
   const tab = params.get('tab');
   return {

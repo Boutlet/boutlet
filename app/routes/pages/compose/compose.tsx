@@ -94,7 +94,7 @@ export default function ComposePage({ loaderData }: Route.ComponentProps) {
       <PageSeo
         title={ui('editor.composeMetaTitle')}
         description={ui('editor.composeMetaDescription')}
-        locale={root?.lang ?? 'ko'}
+        locale={root?.lang ?? 'en'}
         robots="noindex,nofollow"
       />
       {!user ? (

@@ -17,7 +17,7 @@ export default function ActivityPage() {
       <PageSeo
         title={ui('shared.activityMetaTitle')}
         description={ui('shared.activityMetaDescription')}
-        locale={root?.lang ?? 'ko'}
+        locale={root?.lang ?? 'en'}
         robots="noindex,nofollow"
       />
       <div className="flex flex-col items-center gap-5 py-24 text-center">

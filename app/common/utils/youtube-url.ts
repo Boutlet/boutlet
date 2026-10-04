@@ -86,14 +86,14 @@ export function buildYouTubeWatchUrl(
   return url.href;
 }
 
-export function buildYouTubeEmbedUrl(video: YouTubeVideo, language = 'ko'): string {
+export function buildYouTubeEmbedUrl(video: YouTubeVideo, language = 'en'): string {
   const url = new URL(`https://www.youtube-nocookie.com/embed/${video.videoId}`);
   url.searchParams.set('autoplay', '0');
   url.searchParams.set('controls', '1');
   url.searchParams.set('playsinline', '1');
   url.searchParams.set(
     'hl',
-    /^(en|ja|ko)(-|$)/i.test(language) ? language.toLowerCase().split('-')[0] : 'ko',
+    /^(en|ja|ko)(-|$)/i.test(language) ? language.toLowerCase().split('-')[0] : 'en',
   );
   if (video.startSeconds) url.searchParams.set('start', String(video.startSeconds));
   return url.href;

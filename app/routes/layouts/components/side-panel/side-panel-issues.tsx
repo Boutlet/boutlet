@@ -19,7 +19,7 @@ export function SidePanelIssues() {
   const client = useQueryClient();
   const scope: HomePostsScope = {
     viewerId: root?.user?.id ?? null,
-    language: root?.lang ?? 'ko',
+    language: root?.lang ?? 'en',
   };
   const query = useInfiniteQuery({
     ...postListOptions(client, scope, SIDE_PANEL_ISSUES_FILTER),

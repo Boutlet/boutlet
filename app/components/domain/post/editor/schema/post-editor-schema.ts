@@ -23,7 +23,7 @@ import { ThreadsEmbedSpec } from '../blocks/threads-embed';
 import { XEmbedSpec } from '../blocks/x-embed';
 import { YouTubeEmbedSpec } from '../blocks/youtube-embed';
 
-export function createPostEditorSchema(language = 'ko') {
+export function createPostEditorSchema(language = 'en') {
   return BlockNoteSchema.create({
     blockSpecs: {
       paragraph: defaultBlockSpecs.paragraph,

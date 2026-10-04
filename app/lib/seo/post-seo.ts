@@ -86,7 +86,7 @@ export function getAvailablePostSeoLocales(
   post: SafePost,
   paywallsByKey?: RenderPaywallsByKey,
 ): PostSeoLocale[] {
-  const original = normalizeLocale(post.lang) ?? 'ko';
+  const original = normalizeLocale(post.lang) ?? 'en';
   const locales = new Set<PostSeoLocale>([original]);
   for (const locale of POST_SEO_LOCALES) {
     if (locale === original) continue;
@@ -210,7 +210,7 @@ export function buildPostSeoData({
   urlLanguage?: string | null;
   fallbackText: string;
 }): PostSeoData {
-  const originalLocale = normalizeLocale(post.lang) ?? 'ko';
+  const originalLocale = normalizeLocale(post.lang) ?? 'en';
   const access = getPostPublicAccess({
     accessMode: post.accessMode,
     document: post.document?.structure as unknown as PostDocumentV1 | null,

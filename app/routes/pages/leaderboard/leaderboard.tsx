@@ -17,7 +17,7 @@ export default function LeaderboardPage() {
       <PageSeo
         title={ui('shared.leaderboardMetaTitle')}
         description={ui('shared.leaderboardMetaDescription')}
-        locale={root?.lang ?? 'ko'}
+        locale={root?.lang ?? 'en'}
         robots="noindex,nofollow"
       />
       <div className="flex flex-col items-center gap-5 py-24 text-center">

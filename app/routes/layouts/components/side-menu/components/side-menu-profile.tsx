@@ -85,7 +85,7 @@ export default function SideMenuProfile() {
             >
               <MenuPopup className="w-64">
                 <SideMenuProfileMenu
-                  language={root?.lang ?? 'ko'}
+                  language={root?.lang ?? 'en'}
                   onLogout={() => {
                     onDismiss?.();
                     setLogoutOpen(true);
@@ -97,7 +97,7 @@ export default function SideMenuProfile() {
         </Menu>
       ) : (
         <Button ref={profileButton} className="w-full" onClick={openLoginDialog}>
-          {loginCopy(root?.lang ?? 'ko').login}
+          {loginCopy(root?.lang ?? 'en').login}
         </Button>
       )}
       <LogoutDialog

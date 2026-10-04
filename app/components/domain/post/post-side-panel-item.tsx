@@ -23,7 +23,7 @@ type PostSidePanelItemProps = {
 export function PostSidePanelItem({
   post,
   resources,
-  language = 'ko',
+  language = 'en',
   refreshFiles,
   metadataLabel,
 }: PostSidePanelItemProps) {

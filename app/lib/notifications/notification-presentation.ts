@@ -23,7 +23,7 @@ const templateNames = {
 export function notificationPresentation(
   notification: SafeNotification,
   t: NotificationDictionary,
-  language = 'ko',
+  language = 'en',
 ) {
   const data = object(notification.templateData);
   const actor = object(notification.actorUser ?? data.actor);
