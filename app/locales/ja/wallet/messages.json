@@ -119,5 +119,17 @@
   "connectWalletFirst": "続行するにはウォレットを接続してください。",
   "paymentDetailsUnavailable": "支払いの詳細を読み込めませんでした。もう一度お試しください。",
   "paymentOptionUnavailable": "この支払いオプションは利用できません。",
-  "signatureFailed": "支払い署名を作成できませんでした。もう一度お試しください。"
+  "signatureFailed": "支払い署名を作成できませんでした。もう一度お試しください。",
+  "linkDialogTitle": "MetaMaskウォレットを接続",
+  "linkDialogDescription": "MetaMaskで接続するアカウントを選択して、署名を承認してください。",
+  "linkDialogNote": "署名はウォレットの所有確認にのみ使われます。トランザクションやガス代は発生しません。",
+  "linkAction": "接続して署名する",
+  "connecting": "MetaMaskに接続しています…",
+  "challenging": "ウォレットの認証を準備しています…",
+  "signing": "MetaMaskで署名を承認してください。",
+  "verifying": "ウォレットの所有確認をしています…",
+  "connectionChanged": "ウォレットのアカウントまたはネットワークが変更されました。もう一度接続してください。",
+  "sessionChanged": "ログイン情報が変更されました。ページを更新して、もう一度お試しください。",
+  "requestPending": "MetaMaskに前のリクエストが残っています。先に承認またはキャンセルしてください。",
+  "linkSignatureFailed": "認証用の署名を作成できませんでした。もう一度お試しください。"
 }

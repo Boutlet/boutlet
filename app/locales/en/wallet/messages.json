@@ -119,5 +119,17 @@
   "connectWalletFirst": "Connect your wallet to continue.",
   "paymentDetailsUnavailable": "We couldn’t load the payment details. Please try again.",
   "paymentOptionUnavailable": "This payment option isn’t available.",
-  "signatureFailed": "We couldn’t create the payment signature. Please try again."
+  "signatureFailed": "We couldn’t create the payment signature. Please try again.",
+  "linkDialogTitle": "Connect your MetaMask wallet",
+  "linkDialogDescription": "Choose the account you want to link in MetaMask, then approve the signature.",
+  "linkDialogNote": "The signature only confirms that you own this wallet. It won’t create a transaction or cost gas.",
+  "linkAction": "Connect and sign",
+  "connecting": "Connecting to MetaMask…",
+  "challenging": "Preparing wallet verification…",
+  "signing": "Approve the signature in MetaMask.",
+  "verifying": "Verifying wallet ownership…",
+  "connectionChanged": "Your wallet account or network changed. Please connect again.",
+  "sessionChanged": "Your sign-in details changed. Refresh the page and try again.",
+  "requestPending": "An earlier request is still open in MetaMask. Approve or cancel it first.",
+  "linkSignatureFailed": "We couldn’t create your verification signature. Please try again."
 }

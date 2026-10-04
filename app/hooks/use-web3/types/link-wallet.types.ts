@@ -39,7 +39,12 @@ export type WalletLinkErrorCode =
   | 'ACCOUNT_MISMATCH'
   | 'REJECTED'
   | 'CHALLENGE_FAILED'
-  | 'VERIFY_FAILED';
+  | 'VERIFY_FAILED'
+  | 'CANCELLED'
+  | 'REQUEST_PENDING'
+  | 'SESSION_CHANGED'
+  | 'INVALID_CHALLENGE'
+  | 'SIGN_FAILED';
 
 export class WalletLinkError extends Error {
   constructor(

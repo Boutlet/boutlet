@@ -11,8 +11,14 @@ interface AccountsChallengeArgs {
   caip: string;
 }
 
-export async function accountsChallenge(args: AccountsChallengeArgs) {
+export async function accountsChallenge(
+  args: AccountsChallengeArgs,
+  signal?: AbortSignal,
+) {
   return safeFetch<WalletChallengeResponse, HandledError>('/api/accounts/challenge', {
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15_000)])
+      : AbortSignal.timeout(15_000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -27,8 +33,11 @@ interface AccountsVerifyArgs {
   signature: string;
 }
 
-export async function accountsVerify(args: AccountsVerifyArgs) {
+export async function accountsVerify(args: AccountsVerifyArgs, signal?: AbortSignal) {
   return safeFetch<LinkedAccount, HandledError>('/api/accounts/verify', {
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(15_000)])
+      : AbortSignal.timeout(15_000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

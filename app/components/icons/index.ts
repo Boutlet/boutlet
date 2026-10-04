@@ -30,3 +30,4 @@ export { UserBlockIcon } from './user-block-icon';
 export { UserIcon } from './user-icon';
 export { UsersIcon } from './users-icon';
 export { ViewIcon } from './view-icon';
+export { WalletIcon } from './wallet-icon';

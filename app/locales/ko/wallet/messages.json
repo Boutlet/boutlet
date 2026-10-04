@@ -119,5 +119,17 @@
   "connectWalletFirst": "먼저 지갑을 연결해 주세요.",
   "paymentDetailsUnavailable": "결제 정보를 확인하지 못했어요. 다시 시도해 주세요.",
   "paymentOptionUnavailable": "선택한 결제 옵션을 사용할 수 없어요.",
-  "signatureFailed": "결제 서명을 만들지 못했어요. 다시 시도해 주세요."
+  "signatureFailed": "결제 서명을 만들지 못했어요. 다시 시도해 주세요.",
+  "linkDialogTitle": "MetaMask 지갑 연결",
+  "linkDialogDescription": "MetaMask에서 연결할 계정을 선택한 뒤 서명을 승인해주세요.",
+  "linkDialogNote": "서명은 지갑 소유권 확인에만 사용돼요. 트랜잭션이나 가스비가 발생하지 않아요.",
+  "linkAction": "연결하고 서명하기",
+  "connecting": "MetaMask에 연결하고 있어요.",
+  "challenging": "지갑 인증을 준비하고 있어요.",
+  "signing": "MetaMask에서 서명을 승인해주세요.",
+  "verifying": "지갑 소유권을 확인하고 있어요.",
+  "connectionChanged": "지갑 계정이나 네트워크가 변경됐어요. 다시 연결해주세요.",
+  "sessionChanged": "로그인 정보가 변경됐어요. 페이지를 새로고침한 뒤 다시 시도해주세요.",
+  "requestPending": "MetaMask에 이전 요청이 남아 있어요. 먼저 해당 요청을 승인하거나 취소해주세요.",
+  "linkSignatureFailed": "지갑 인증 서명을 만들지 못했어요. 다시 시도해주세요."
 }

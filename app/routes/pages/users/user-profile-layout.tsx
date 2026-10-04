@@ -15,6 +15,7 @@ import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 import { buildProfileSeoData } from '~/lib/seo/profile-seo';
+import { userProfilePath } from '~/lib/users/user-profile.types';
 
 import type { Route } from './+types/user-profile-layout';
 
@@ -46,6 +47,9 @@ export default function UserProfileLayout({ loaderData }: Route.ComponentProps) 
           <UserProfileHeader
             profile={author}
             onEdit={own ? () => setEditOpen(true) : undefined}
+            walletManagementHref={
+              own ? `${userProfilePath(author.handle)}/accounts` : undefined
+            }
             moreMenu={
               own && root?.user ? (
                 <UserProfileMoreMenu

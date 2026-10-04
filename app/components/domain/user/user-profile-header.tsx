@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 
 import { ComposePostButton } from '~/components/domain/post/compose-post-button';
+import { WalletIcon } from '~/components/icons';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import { useUiTranslation } from '~/lib/i18n';
@@ -9,10 +11,12 @@ import type { PublicUserProfile } from '~/lib/users/user-profile.types';
 export function UserProfileHeader({
   profile,
   onEdit,
+  walletManagementHref,
   moreMenu,
 }: {
   profile: PublicUserProfile;
   onEdit?: () => void;
+  walletManagementHref?: string;
   moreMenu?: ReactNode;
 }) {
   const ui = useUiTranslation();
@@ -45,6 +49,18 @@ export function UserProfileHeader({
             <Button appearance="outline" tone="neutral" size="md" onClick={onEdit}>
               {ui('profile.editProfile_d8c7b')}
             </Button>
+            {walletManagementHref && (
+              <Button
+                appearance="outline"
+                tone="neutral"
+                size="md"
+                nativeButton={false}
+                render={<Link to={walletManagementHref} />}
+              >
+                <WalletIcon className="size-4" />
+                {ui('profile.walletManagement')}
+              </Button>
+            )}
             {moreMenu}
           </div>
         )}

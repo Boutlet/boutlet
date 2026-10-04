@@ -86,7 +86,7 @@ export type UserAccountPreview = {
   address: string;
   kind: UserAccountKind;
   isPrimary: boolean;
-  label: string;
+  label: string | null;
   verifiedAt: string | null;
   createdAt: string;
   updatedAt: string;
