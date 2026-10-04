@@ -39,6 +39,7 @@ export type WalletLinkErrorCode =
   | 'ACCOUNT_MISMATCH'
   | 'REJECTED'
   | 'CHALLENGE_FAILED'
+  | 'ADDRESS_ALREADY_LINKED'
   | 'VERIFY_FAILED'
   | 'CANCELLED'
   | 'REQUEST_PENDING'

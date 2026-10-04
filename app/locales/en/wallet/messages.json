@@ -131,5 +131,6 @@
   "connectionChanged": "Your wallet account or network changed. Please connect again.",
   "sessionChanged": "Your sign-in details changed. Refresh the page and try again.",
   "requestPending": "An earlier request is still open in MetaMask. Approve or cancel it first.",
-  "linkSignatureFailed": "We couldn’t create your verification signature. Please try again."
+  "linkSignatureFailed": "We couldn’t create your verification signature. Please try again.",
+  "addressAlreadyLinked": "This wallet address is already linked. Choose a different account in MetaMask, then try connecting again."
 }

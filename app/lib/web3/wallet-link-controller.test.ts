@@ -413,3 +413,77 @@ test('a verification HTTP timeout releases the dialog and permits a fresh challe
   assert.equal(fixture.calls.sign, 2);
   assert.equal(fixture.calls.verify, 2);
 });
+
+test('an already-linked address conflict shows the specific guidance without signing, then allows another wallet', async () => {
+  const fixture = setup();
+  let alreadyLinked = true;
+  const otherAddress = '0x9999999999999999999999999999999999999999' as Address;
+  const fresh = challenge('another-wallet');
+  fresh.message.wallet = otherAddress;
+  const otherAccount = { ...account, address: otherAddress };
+  const controller = createWalletLinkController({
+    ...fixture.deps,
+    challenge: async (args) => {
+      fixture.calls.challenge++;
+      assert.deepEqual(args, {
+        address: alreadyLinked ? address : otherAddress,
+        caip: 'eip155:1',
+      });
+      return alreadyLinked
+        ? {
+            ok: false,
+            status: 409,
+            data: { error: { message: 'Address already linked', path: 'address' } },
+          }
+        : ok(fresh);
+    },
+    verify: async (args) => {
+      fixture.calls.verify++;
+      assert.deepEqual(args, { nonce: fresh.message.nonce, signature });
+      return ok(otherAccount);
+    },
+  });
+  await assert.rejects(controller.link(), errorCode('ADDRESS_ALREADY_LINKED'));
+  assert.equal(controller.getSnapshot().error?.code, 'ADDRESS_ALREADY_LINKED');
+  assert.equal(controller.getSnapshot().error?.message, 'ADDRESS_ALREADY_LINKED');
+  assert.equal(controller.getSnapshot().isPending, false);
+  assert.equal(controller.getSnapshot().linkedAccount, null);
+  assert.equal(fixture.calls.sign, 0);
+  assert.equal(fixture.calls.verify, 0);
+  assert.equal(fixture.watchers.size, 0);
+  alreadyLinked = false;
+  fixture.setConnection({
+    address: otherAddress,
+    chainId: 1,
+    connectorUid: 'metamask-1',
+  });
+  fixture.setChallenge(fresh);
+  assert.deepEqual(await controller.link(), otherAccount);
+  assert.equal(controller.getSnapshot().error, null);
+  assert.equal(fixture.calls.challenge, 2);
+  assert.equal(fixture.calls.sign, 1);
+  assert.equal(fixture.calls.verify, 1);
+});
+
+for (const response of [
+  { status: 409, data: { error: { message: 'Another conflict', path: 'address' } } },
+  { status: 409, data: { error: { message: 'Address already linked', path: 'nonce' } } },
+  {
+    status: 500,
+    data: { error: { message: 'Address already linked', path: 'address' } },
+  },
+  { status: 409, data: undefined },
+]) {
+  test(`unrecognized challenge error remains generic (${response.status}, ${response.data?.error.path ?? 'no payload'}, ${response.data?.error.message ?? 'no message'})`, async () => {
+    const fixture = setup();
+    const controller = createWalletLinkController({
+      ...fixture.deps,
+      challenge: async () => ({ ok: false, ...response }),
+    });
+    await assert.rejects(controller.link(), errorCode('CHALLENGE_FAILED'));
+    assert.equal(controller.getSnapshot().error?.code, 'CHALLENGE_FAILED');
+    assert.equal(controller.getSnapshot().isPending, false);
+    assert.equal(fixture.calls.sign, 0);
+    assert.equal(fixture.calls.verify, 0);
+  });
+}

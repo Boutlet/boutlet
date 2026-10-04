@@ -177,7 +177,17 @@ export function createWalletLinkController(deps: Dependencies) {
           attempt.abort.signal,
         );
         check(attempt);
-        if (!challenge.ok) throw fail('CHALLENGE_FAILED');
+        if (!challenge.ok) {
+          const error =
+            challenge.data && 'error' in challenge.data
+              ? challenge.data.error
+              : undefined;
+          const alreadyLinked =
+            challenge.status === 409 &&
+            error?.path === 'address' &&
+            error.message === 'Address already linked';
+          throw fail(alreadyLinked ? 'ADDRESS_ALREADY_LINKED' : 'CHALLENGE_FAILED');
+        }
         const data = challenge.data;
         const now = (deps.now ?? Date.now)();
         if (

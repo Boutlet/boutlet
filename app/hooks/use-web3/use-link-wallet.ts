@@ -50,6 +50,8 @@ export const useLinkWallet = ({
             case 'REJECTED':
             case 'CANCELLED':
               return ui('wallet.legacyWalletLinkCancelled');
+            case 'ADDRESS_ALREADY_LINKED':
+              return ui('wallet.addressAlreadyLinked');
             case 'INVALID_CHALLENGE':
             case 'CHALLENGE_FAILED':
               return ui('wallet.weCouldnTCreateAVerificationChallenge_84683');

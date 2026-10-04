@@ -131,5 +131,6 @@
   "connectionChanged": "지갑 계정이나 네트워크가 변경됐어요. 다시 연결해주세요.",
   "sessionChanged": "로그인 정보가 변경됐어요. 페이지를 새로고침한 뒤 다시 시도해주세요.",
   "requestPending": "MetaMask에 이전 요청이 남아 있어요. 먼저 해당 요청을 승인하거나 취소해주세요.",
-  "linkSignatureFailed": "지갑 인증 서명을 만들지 못했어요. 다시 시도해주세요."
+  "linkSignatureFailed": "지갑 인증 서명을 만들지 못했어요. 다시 시도해주세요.",
+  "addressAlreadyLinked": "이미 연결된 지갑 주소예요. MetaMask에서 다른 지갑 주소를 선택한 뒤 다시 연결해주세요."
 }
