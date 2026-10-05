@@ -3,9 +3,11 @@ import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import { normalizePostLocale } from '~/common/utils/post-localization';
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
 import {
   getPostContentTranslation,
+  type PostDocumentI18nByBlockId,
   resolveEffectiveI18nLocale,
 } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import {
@@ -39,7 +41,8 @@ export function PostTableOfContents({
     () => buildPostOutline(document, paywallsByKey),
     [document, paywallsByKey],
   );
-  const { showOriginal } = usePostOriginal(post.id, language);
+  const { showOriginal: localOriginal } = usePostOriginal(post.id, language);
+  const showOriginal = normalizePostLocale(post.lang) ? false : localOriginal;
   const translation = getPostContentTranslation(post, language, showOriginal);
   const activeBlockId = usePostActiveHeading(entries, contentRef);
   if (entries.length === 0) return null;
@@ -91,7 +94,19 @@ export function PostTableOfContents({
               )}
               style={{ paddingInlineStart: `${16 + entry.depth * 16}px` }}
             >
-              <PostOutlineTitle entry={entry} translation={translation} />
+              <PostOutlineTitle
+                entry={entry}
+                translation={{
+                  ...translation,
+                  byBlockId:
+                    (entry.paywallKey
+                      ? (paywallsByKey?.[entry.paywallKey]?.i18nByBlockId as
+                          | PostDocumentI18nByBlockId
+                          | null
+                          | undefined)
+                      : undefined) ?? translation.byBlockId,
+                }}
+              />
             </a>
           </li>
         ))}

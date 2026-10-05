@@ -112,3 +112,38 @@ test('scope changes and cache resets cannot revive the previous account metadata
   setListSession(client, scope);
   assert.equal(getPostRouteSeo({ data: { ...data, generation: 0 }, root, client }), null);
 });
+
+test('content URL wins over UI locale while an adaptive base canonical uses the available content', () => {
+  const japaneseUi = { ...data, scope: { ...scope, language: 'ja' } };
+  const rootJa = { ...root, lang: 'ja' };
+  assert.equal(
+    getPostRouteSeo({ data: japaneseUi, root: rootJa, urlLanguage: 'en' })?.title,
+    'English title',
+  );
+  assert.equal(
+    getPostRouteSeo({ data: japaneseUi, root: rootJa, urlLanguage: 'en' })?.canonicalUrl,
+    'https://www.boutlet.io/posts/post-1/en',
+  );
+  assert.equal(
+    getPostRouteSeo({ data, root })?.canonicalUrl,
+    'https://www.boutlet.io/posts/post-1/en',
+  );
+  assert.equal(
+    getPostRouteSeo({ data, root, urlLanguage: 'ko' })?.canonicalUrl,
+    'https://www.boutlet.io/posts/post-1/ko',
+  );
+});
+
+test('a real non-UI source language retains its canonical route while the UI language remains English', () => {
+  const spanishData = {
+    ...data,
+    page: page([{ ...post, lang: 'ES', i18n: null } as unknown as SafePost]),
+  };
+  const seo = getPostRouteSeo({ data: spanishData, root, urlLanguage: 'es' });
+  assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1/es');
+  assert.equal(seo?.locale, 'es');
+  assert.deepEqual(
+    seo?.alternateUrls.map(({ hrefLang }) => hrefLang),
+    ['x-default', 'es'],
+  );
+});

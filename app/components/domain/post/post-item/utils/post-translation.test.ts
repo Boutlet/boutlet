@@ -99,3 +99,29 @@ it('can detect valid rich-only translations and rejects stale rich translations'
     );
   }
 });
+
+it('does not count stored carousel captions that are hidden by the current UI', () => {
+  const item = {
+    ...post,
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          {
+            id: 'gallery',
+            type: 'imageCarousel',
+            items: [
+              {
+                id: 'one',
+                fileId: 'file',
+                caption: [{ type: 'text', text: '원문 캡션' }],
+              },
+            ],
+          },
+        ],
+      },
+      i18nByBlockId: { gallery: { 'item:one:caption': { en: 'Hidden caption' } } },
+    },
+  } as unknown as SafePost;
+  assert.deepEqual(getPostTranslationSources(item, 'en').sources, []);
+});

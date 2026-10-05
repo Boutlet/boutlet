@@ -54,3 +54,13 @@ test('turns a web-action into a path, or null when login is required', () => {
   assert.equal(pathForMobileTab('profile', user), '/@alice');
   assert.equal(pathForMobileTab('profile', { handle: '@alice' }), '/@alice');
 });
+
+test('localized home and channel pages map to the same native tabs', () => {
+  assert.equal(tabForPathname('/en', null), 'home');
+  assert.equal(tabForPathname('/ja/', null), 'home');
+  assert.equal(tabForPathname('/ko/channels/btc', null), 'channels');
+  assert.equal(tabForPathname('/en/explore', null), null);
+  assert.equal(pathForMobileTab('home', null, 'ko'), '/ko');
+  assert.equal(pathForMobileTab('channels', null, 'ja'), '/ja/channels');
+  assert.equal(pathForMobileTab('profile', { handle: 'alice' }, 'ko'), '/@alice');
+});

@@ -30,15 +30,25 @@ structured data adds no database or network requests.
 ## Post policy
 
 `buildPostSeoData` is the shared projection used by normal metadata and JSON-LD.
-It preserves the post routing policy:
+It uses the same public localization policy as SSR, feed navigation and the
+Server sitemap:
 
-- `/posts/:id` is the self-canonical, language-negotiated x-default URL.
-- `/posts/:id/:lang` is self-canonical when that translation is available.
-- A missing translation canonicalizes to the explicit original-language URL.
-- Alternate links list only original/available translations (currently en/ja/ko
-  post URLs). Public metadata never relies on purchased-only translations.
+- `/posts/:id` is the language-negotiated x-default entry. Its canonical is the
+  actual selected source/complete translation suffix, except an unknown source
+  without a selected translation keeps the neutral canonical.
+- `/posts/:id/:lang` is self-canonical for its actual source language or a complete
+  translation. Source languages include en/es/fr/de/ru/ko/ja/zh; translated UI
+  targets are en/ja/ko. UNKNOWN/OTHER are never relabeled as English.
+- An unavailable en/ja/ko translation returns 302 to the source canonical.
+  Unsupported locale values return 404. Valid locale case/region aliases return
+  308 to the normalized suffix.
+- Alternate links include self, actual source and complete translations, plus
+  x-default. Nonindexable posts advertise no language alternatives.
 - `translationOfWork` and `workTranslation` reference the corresponding `#post`
-  entities; they supplement the canonical and hreflang links.
+  entities and agree with the canonical/hreflang set.
+- Completeness requires title/preview where present and every publicly rendered
+  translatable body field. Stale versions/source text/hashes invalidate a
+  translation. Purchased-only text never changes public discovery.
 
 A real title becomes the full headline. A title synthesized for the browser tab
 is not used as an untitled NOTE's headline. Only stable public post images enter
@@ -46,10 +56,11 @@ the work node; the generic site image remains available for OG/Twitter fallback.
 The published date is `publishedAt`; the modified date uses `lastEditedAt`,
 falling back to the published date, never counter/localization updates.
 
-The body extractor whitelists rendered text fields, mirrors synchronous plain
-translations and records source-language fallbacks for partially translated
-content. Rich inline translations are not trusted before their asynchronous
-source-hash validation. Raw HTML/third-party embeds are not serialized as post
+The body extractor whitelists rendered text fields and mirrors synchronous plain
+and rich translations. Rich inline data is validated synchronously against the
+source hash and protected link/mention/code structure, so SSR and client output
+agree from the first render. Incomplete translations are not separate SEO
+variants. Hidden carousel captions are not serialized as visible post text. Raw HTML/third-party embeds are not serialized as post
 text. The graph contains public comment/view counts, not the internal `readCount`
 or a misleading LikeAction for mixed reactions.
 
@@ -57,6 +68,56 @@ SSR uses only the current request's loader. In the browser `RouteJsonLd`
 subscribes to the active detail query; `getPostRouteSeo` follows the same cached
 page as the visible post and suppresses stale data on access/session errors.
 Other queries, including live market ticks, do not trigger this subscription.
+
+## Site language URLs
+
+Public home, explore, channel directory/detail and market directory/detail use
+explicit `/en`, `/ja`, `/ko` prefixes. Existing neutral URLs remain negotiated
+entry points: URL language wins, followed by the saved preference, browser
+language and English default. An explicit locale URL is never redirected based
+on a cookie or guessed visitor language.
+
+`site-path.ts` and `site-seo.ts` share routing/canonical rules. Each indexed public
+page has a self canonical, all three reciprocal language links and the neutral
+x-default URL. Query/fragment state is excluded. `PageSeo` and JSON-LD agree on
+the selected URL and language. Search/watchlist/private pages suppress alternates
+and content graphs. Legal pages keep `/terms/:lang` and `/privacy/:lang` suffixes.
+Personal/profile routes retain their existing URL policy.
+
+The document HTML language follows the post body language when known; the UI
+provider can retain a different en/ja/ko language for an original source outside
+that set. Post translations render the selected body locale explicitly.
+
+Language controls include real anchors in the shared footer and menu. Internal
+public navigation retains the locale prefix. List and market requests carry
+`X-Boutlet-Language`; the Server validates it as en/ja/ko and keeps authentication
+session-derived. A list cache from another language is not reused.
+
+## Server sitemap
+
+The AEO sitemap lists only canonical URLs: 18 localized static URLs, all public
+channel locales, and the actual source/complete public translations of posts.
+No neutral post alias is listed when a language canonical exists. Unknown-source
+posts without complete translations may retain their neutral URL. Indexability
+also excludes inactive/deleted authors and link-only/private/inactive channels;
+SSR and detail API expose the same computed `publicIndexable` flag.
+
+Post and channel XML files split at 50,000 actual URLs, independently of the
+number of database rows. The index includes every generated chunk. Redis stores
+one generation manifest after all of its chunks exist. Missing/invalid pages
+return 404; the old `channels.xml` alias remains available.
+
+Publish/edit/delete and channel/account changes invalidate the catalog. External
+localization worker changes are checked through a revision cache (at most 60
+seconds), with expiry bounded by the next scheduled public unlock. HTTP sitemap
+cache adds up to another 60 seconds. `lastmod` uses publication/edit/localization
+or public-unlock dates rather than engagement counter changes. Locked premium
+bodies are not queried by sitemap generation.
+
+Deploy the Server header support and sitemap changes before or together with
+WebApp. No database migration is needed. After deployment, inspect public raw
+HTML and submit `/sitemap.xml` in Search Console; check representative source,
+translated, missing-translation and paid pages with URL Inspection.
 
 ## Paid content
 
@@ -85,3 +146,6 @@ on the public URL. Valid structured data does not guarantee a rich result.
 References: [React Router meta](https://reactrouter.com/how-to/meta),
 [Google paywall markup](https://developers.google.com/search/docs/appearance/structured-data/paywalled-content),
 [Google discussion/forum markup](https://developers.google.com/search/docs/appearance/structured-data/discussion-forum).
+
+Internationalization references: [Google multilingual sites](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites),
+[Google localized versions](https://developers.google.com/search/docs/specialty/international/localized-versions).

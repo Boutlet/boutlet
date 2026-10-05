@@ -98,3 +98,23 @@ it('bypasses translated metadata when original text is selected', () => {
     description: 'Translated preview',
   });
 });
+
+it('prefers the real original metadata over stale source maps and does not revive removed fields', () => {
+  const post = {
+    lang: 'KO',
+    title: 'Current title',
+    previewText: 'Current preview',
+    i18n: {
+      title: { ko: 'Stale title', en: 'Translated title' },
+      previewText: { ko: 'Stale preview', en: 'Translated preview' },
+    },
+  } as unknown as SafePost;
+  assert.deepEqual(getPostArticlePreview(post, 'ko-KR'), {
+    title: 'Current title',
+    description: 'Current preview',
+  });
+  assert.deepEqual(
+    getPostArticlePreview({ ...post, title: null, previewText: null }, 'en'),
+    { title: '', description: '' },
+  );
+});

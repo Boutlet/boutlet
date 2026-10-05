@@ -11,6 +11,7 @@ import { useExchangeRates } from '~/hooks/use-exchange-rates';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { convertCurrencyAmount, type ExchangeRates } from '~/lib/currency/exchange-rates';
 import { useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { requestMarketResource } from '~/lib/markets/market-request';
 import {
   formatConvertedMarketPrice,
@@ -24,6 +25,7 @@ import {
 import type { MarketsAssetsData, MarketStorySummary } from '~/lib/markets/types';
 import { useMarketPriceAnimation } from '~/lib/markets/use-market-price-animation';
 import { useMarketTicker, useMarketTickerStream } from '~/lib/markets/use-market-tickers';
+import { getPostPath } from '~/lib/utils';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 import type { MarketLayout } from '~/stores/use-market-view';
@@ -260,9 +262,13 @@ function MarketAssetItem({
       { ...story, i18n: story.i18n as SafePost['i18n'] },
       language,
     );
-    return { id: story.id, text: preview.title || preview.description };
+    return {
+      id: story.id,
+      text: preview.title || preview.description,
+      path: getPostPath(story),
+    };
   });
-  const path = marketPath(asset.symbol, exchange, quote);
+  const path = getLocalizedSitePath(marketPath(asset.symbol, exchange, quote), language);
   const grid = layout === 'grid';
   const direction =
     Number.isFinite(change) && change !== 0 ? (change > 0 ? 'up' : 'down') : null;
@@ -356,7 +362,7 @@ function MarketAssetItem({
             {relatedStories.map((story) => (
               <Link
                 key={story.id}
-                to={`/posts/${story.id}`}
+                to={story.path}
                 title={story.text}
                 className="flex min-w-0 items-center gap-1.5 rounded-sm text-xs leading-4 outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
               >

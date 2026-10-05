@@ -1,6 +1,7 @@
 import { OG_LOCALES } from '~/common/config';
 import { uiLanguage } from '~/lib/i18n/translate';
 import { DEFAULT_SEO_IMAGE_URL } from '~/lib/seo/constants';
+import { resolveSitePageSeo } from '~/lib/seo/site-seo';
 
 export type PageSeoRouteHandle = { pageSeo: true };
 export const pageSeoRouteHandle = { pageSeo: true } satisfies PageSeoRouteHandle;
@@ -57,14 +58,30 @@ export function PageSeo({
   type = 'website',
   article,
 }: PageSeoProps) {
-  const resolvedPageUrl = pageUrl ?? canonicalUrl;
+  const indexable = !/\bnoindex\b/i.test(robots);
+  const siteSeo = canonicalUrl
+    ? resolveSitePageSeo(canonicalUrl, locale, indexable)
+    : null;
+  const resolvedCanonicalUrl = siteSeo?.canonicalUrl ?? canonicalUrl;
+  const resolvedLocale = siteSeo?.locale ?? locale;
+  const resolvedAlternateUrls = indexable
+    ? alternateUrls.length
+      ? alternateUrls
+      : (siteSeo?.alternateUrls ?? [])
+    : [];
+  const resolvedOgAlternateLocales = indexable
+    ? ogAlternateLocales.length
+      ? ogAlternateLocales
+      : (siteSeo?.ogAlternateLocales ?? [])
+    : [];
+  const resolvedPageUrl = siteSeo?.canonicalUrl ?? pageUrl ?? resolvedCanonicalUrl;
 
   return (
     <>
       <title>{title}</title>
       <meta name="description" content={description} />
-      {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
-      {alternateUrls.map(({ hrefLang, href }) => (
+      {resolvedCanonicalUrl && <link rel="canonical" href={resolvedCanonicalUrl} />}
+      {resolvedAlternateUrls.map(({ hrefLang, href }) => (
         <link
           key={`${hrefLang}:${href}`}
           rel="alternate"
@@ -81,8 +98,11 @@ export function PageSeo({
       {imageType && <meta property="og:image:type" content={imageType} />}
       {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
       {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
-      <meta property="og:locale" content={ogLocale ?? OG_LOCALES[uiLanguage(locale)]} />
-      {ogAlternateLocales.map((alternateLocale) => (
+      <meta
+        property="og:locale"
+        content={ogLocale ?? OG_LOCALES[uiLanguage(resolvedLocale)]}
+      />
+      {resolvedOgAlternateLocales.map((alternateLocale) => (
         <meta
           key={alternateLocale}
           property="og:locale:alternate"

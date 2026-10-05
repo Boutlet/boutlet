@@ -4,6 +4,7 @@ import { cn } from 'tailwind-variants';
 import type { SafePost } from '~/common/types/data.types';
 import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
+import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
@@ -29,6 +30,7 @@ export type PostArticleItemProps = {
   language: string;
   scope?: HomePostsScope;
   filesById?: HomePostsResources['filesById'];
+  resources?: Pick<HomePostsResources, 'paywallsByPostId' | 'lockedPaywallsByPostId'>;
   refreshFiles?: () => Promise<void>;
   viewStore?: PostViewStore;
   registerExposure?: RegisterPostExposure;
@@ -41,6 +43,7 @@ export function PostArticleItem({
   language,
   scope,
   filesById,
+  resources,
   refreshFiles,
   viewStore,
   registerExposure,
@@ -50,12 +53,24 @@ export function PostArticleItem({
 }: PostArticleItemProps) {
   const ui = useUiTranslation();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
-  const navigation = usePostItemNavigation(post.id);
   const { showOriginal, setShowOriginal, available } = usePostTranslation(
     post,
     language,
     'preview',
   );
+  const postPath = getLocalizedPostPath(
+    post,
+    showOriginal ? null : language,
+    resources
+      ? {
+          paywallsByKey: {
+            ...resources.lockedPaywallsByPostId[post.id],
+            ...resources.paywallsByPostId[post.id],
+          },
+        }
+      : undefined,
+  );
+  const navigation = usePostItemNavigation(post.id, true, postPath);
   const { title, description } = getPostArticlePreview(
     post,
     showOriginal ? null : language,
@@ -115,7 +130,7 @@ export function PostArticleItem({
         <PostItemHeader
           post={post}
           language={language}
-          actions={<PostMoreMenu post={post} allowPin={allowPin} />}
+          actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
         />
         <PostItemViewActions
           post={post}

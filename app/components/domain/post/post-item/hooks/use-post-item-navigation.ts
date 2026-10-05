@@ -19,8 +19,12 @@ const interactiveSelector = [
 ].join(',');
 
 /** Delegate only the noninteractive card surface, including its padding and author row. */
-export function usePostItemNavigation(postId: string, enabled = true) {
-  const to = `/posts/${encodeURIComponent(postId)}`;
+export function usePostItemNavigation(
+  postId: string,
+  enabled = true,
+  detailPath?: string,
+) {
+  const to = detailPath ?? `/posts/${encodeURIComponent(postId)}`;
   const href = useHref(to);
   const navigate = useNavigate();
   const open = useCallback(

@@ -1,6 +1,7 @@
 import type { MetaDescriptor } from 'react-router';
 
 import { BOUTLET_SITE_ORIGIN, DEFAULT_SEO_IMAGE_URL } from './constants';
+import { resolveSitePageSeo } from './site-seo';
 
 export type JsonLdNode = Record<string, unknown>;
 
@@ -26,7 +27,9 @@ export function buildPageJsonLd({
   about,
   nodes = [],
 }: PageJsonLdOptions): JsonLdNode {
-  const canonicalUrl = new URL(url, BOUTLET_SITE_ORIGIN).href;
+  const siteSeo = resolveSitePageSeo(url, language);
+  const canonicalUrl = siteSeo?.canonicalUrl ?? new URL(url, BOUTLET_SITE_ORIGIN).href;
+  const contentLanguage = siteSeo?.locale ?? language;
   const organizationId = `${BOUTLET_SITE_ORIGIN}/#organization`;
   const websiteId = `${BOUTLET_SITE_ORIGIN}/#website`;
   return {
@@ -53,7 +56,7 @@ export function buildPageJsonLd({
         url: canonicalUrl,
         name,
         ...(description ? { description } : {}),
-        ...(language ? { inLanguage: language } : {}),
+        ...(contentLanguage ? { inLanguage: contentLanguage } : {}),
         isPartOf: { '@id': websiteId },
         ...(mainEntity ? { mainEntity } : {}),
         ...(about ? { about } : {}),

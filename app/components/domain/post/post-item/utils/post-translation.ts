@@ -7,9 +7,11 @@ import type {
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
 import {
   getPostContentTranslation,
+  type PostDocumentI18nByBlockId,
   resolveEffectiveI18nLocale,
 } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import {
+  buildRenderBlockI18nMaps,
   buildRenderUnits,
   flattenBlocksForClamp,
 } from '~/components/domain/post/renderer/utils/post-render-units';
@@ -45,18 +47,23 @@ export function getPostTranslationSources(
     i18nLocale: translation.locale,
   });
   const document = post.document?.structure as unknown as PostDocumentV1 | null;
-  const sources: { blockId: string; key: string; sourceNodes: InlineNode[] }[] = [];
-  if (
-    locale &&
-    translation.byBlockId &&
-    document?.version === 1 &&
-    Array.isArray(document.blocks)
-  ) {
-    for (const block of flattenBlocksForClamp(
-      buildRenderUnits({ document, paywallsByKey }),
-    )) {
+  const sources: {
+    blockId: string;
+    key: string;
+    sourceNodes: InlineNode[];
+    i18nByBlockId?: PostDocumentI18nByBlockId | null;
+  }[] = [];
+  if (locale && document?.version === 1 && Array.isArray(document.blocks)) {
+    const units = buildRenderUnits({ document, paywallsByKey });
+    const maps = buildRenderBlockI18nMaps(units, translation.byBlockId);
+    for (const block of flattenBlocksForClamp(units)) {
       const add = (key: string, sourceNodes: InlineNode[]) =>
-        sources.push({ blockId: block.id, key, sourceNodes });
+        sources.push({
+          blockId: block.id,
+          key,
+          sourceNodes,
+          i18nByBlockId: maps.get(block),
+        });
       switch (block.type) {
         case 'paragraph':
         case 'heading':
@@ -67,10 +74,8 @@ export function getPostTranslationSources(
         case 'video':
           if (block.caption?.length) add('caption', block.caption);
           break;
+        // Captions remain in the document format but are hidden by the carousel UI.
         case 'imageCarousel':
-          for (const item of block.items) {
-            if (item.caption?.length) add(`item:${item.id}:caption`, item.caption);
-          }
           break;
         case 'list': {
           const visit = (items: ListItem[]) =>

@@ -26,6 +26,7 @@ type PostWithPaywalls = {
     preview: unknown | null;
     thumbnailFileId?: string | null;
     structure: unknown | null;
+    i18nByBlockId?: unknown | null;
     markdown: string | null;
     contentHash: string | null;
     limitedSaleEnabled: boolean;
@@ -140,6 +141,7 @@ function toDraftBundlePaywall(
     preview: paywall.preview as PostPaywallPreview | null,
     thumbnailFileId: paywall.thumbnailFileId ?? null,
     structure: (paywall.structure as PostDocumentV1 | null) ?? null,
+    i18nByBlockId: (paywall.i18nByBlockId as DraftBundlePaywall['i18nByBlockId']) ?? null,
     markdown: paywall.markdown ?? null,
     contentHash: paywall.contentHash ?? null,
     limitedSaleEnabled: paywall.limitedSaleEnabled,

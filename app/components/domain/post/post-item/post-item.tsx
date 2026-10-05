@@ -1,10 +1,13 @@
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
+import { normalizePostLocale } from '~/common/utils/post-localization';
 import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
+import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
+import { usePostOriginal } from '~/stores/use-post-translation-view';
 
 import {
   PostItemContent,
@@ -47,7 +50,19 @@ export default function PostItem({
   const ui = useUiTranslation();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
-  const navigation = usePostItemNavigation(post.id, isFeed);
+  const { showOriginal } = usePostOriginal(post.id, language);
+  const postPath = getLocalizedPostPath(
+    post,
+    showOriginal && (isFeed || !normalizePostLocale(post.lang)) ? null : language,
+    {
+      paywallsByKey: {
+        ...resources.lockedPaywallsByPostId[post.id],
+        ...resources.paywallsByPostId[post.id],
+      },
+      now: seoSnapshotAt,
+    },
+  );
+  const navigation = usePostItemNavigation(post.id, isFeed, postPath);
   return (
     // The detail link provides keyboard access; delegation covers the remaining card surface.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
@@ -86,7 +101,9 @@ export default function PostItem({
             ? { viewerId: scope.viewerId, surface: isFeed ? 'feed' : 'detail' }
             : undefined
         }
-        headerActions={<PostMoreMenu post={post} allowPin={allowPin} />}
+        headerActions={
+          <PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />
+        }
       />
       <PostItemViewActions
         size={isFeed ? 'sm' : 'lg'}

@@ -1,4 +1,4 @@
-import { data, type LoaderFunctionArgs } from 'react-router';
+import { data, type LoaderFunctionArgs, redirect } from 'react-router';
 
 import { getRequestContext } from '~/.server/lib/request-context';
 import {
@@ -6,6 +6,7 @@ import {
   type LegalDocumentKind,
 } from '~/.server/services/legal/legal-documents';
 import { withControllerErrorLog } from '~/.server/services/logs/error-log.service';
+import { resolveLegalLanguagePath } from '~/lib/i18n/legal-path';
 import { BOUTLET_SITE_ORIGIN } from '~/lib/seo/constants';
 
 export const legalPageHeaders = () => ({
@@ -16,7 +17,12 @@ export const legalPageHeaders = () => ({
 export const createLegalPageLoader = (kind: LegalDocumentKind) =>
   withControllerErrorLog(
     { kind: 'loader', operation: `${kind}Loader` },
-    async ({ context }: LoaderFunctionArgs) => {
+    async ({ context, params, request }: LoaderFunctionArgs) => {
+      const route = resolveLegalLanguagePath(kind, params.langOrSlug);
+      if (route.notFound) throw new Response('Not Found', { status: 404 });
+      if (route.redirectPath) {
+        throw redirect(`${route.redirectPath}${new URL(request.url).search}`, 308);
+      }
       const ctx = getRequestContext(context);
       const { legal } = await ctx.localize('common');
       const document = getLegalDocument(kind, ctx.getLanguage());

@@ -77,7 +77,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
   const matchesViewer =
     scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
   const changingFilters =
-    navigation.state !== 'idle' && navigation.location?.pathname === '/explore';
+    navigation.state !== 'idle' && navigation.location?.pathname === location.pathname;
   const pendingSearch =
     changingFilters && navigation.location
       ? getExploreParams(new URLSearchParams(navigation.location.search))

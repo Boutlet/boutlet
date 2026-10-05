@@ -3,6 +3,7 @@ import { ChannelStatus, PostStatus } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 import { ForbiddenException } from '~/.server/lib/exceptions';
 import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
+import { isPublicIndexablePost } from '~/common/utils/post-indexability';
 
 import {
   buildAccessiblePostPaywallWhereInput,
@@ -54,6 +55,8 @@ export const findPostDetails = async ({
       author: {
         select: {
           id: true,
+          isActive: true,
+          deletedAt: true,
           kind: true,
           displayName: true,
           handle: true,
@@ -71,6 +74,8 @@ export const findPostDetails = async ({
           i18n: true,
           status: true,
           visibility: true,
+          linkOnly: true,
+          deletedAt: true,
           currentAvatar: {
             select: {
               fileId: true,
@@ -102,6 +107,7 @@ export const findPostDetails = async ({
           preview: true,
           thumbnailFileId: true,
           structure: true,
+          i18nByBlockId: true,
           markdown: true,
           contentHash: true,
           limitedSaleEnabled: true,
@@ -201,8 +207,17 @@ export const findPostDetails = async ({
     }
   }
 
+  const publicIndexable = isPublicIndexablePost(post);
+  const { isActive: _authorActive, deletedAt: _authorDeleted, ...author } = post.author;
+  const channel = post.channel
+    ? (({ linkOnly: _linkOnly, deletedAt: _channelDeleted, ...preview }) => preview)(
+        post.channel,
+      )
+    : null;
+  const responsePost = { ...post, author, channel, publicIndexable };
+
   const filteredPost = maskPremiumPostDocumentIfLocked(
-    filterAccessiblePaywallsForPost(post as any, userId) as any,
+    filterAccessiblePaywallsForPost(responsePost as any, userId) as any,
   );
   const lockedPaywalls = await prisma.postPaywall.findMany({
     where: buildLockedPostPaywallWhereInput({ userId, postIds: [postId] }),

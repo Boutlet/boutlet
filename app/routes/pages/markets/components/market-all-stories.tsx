@@ -193,7 +193,11 @@ function MarketAllStoriesContent({
                 post.updatedAt,
               ]);
               return post.type === 'ARTICLE' ? (
-                <PostArticleItem {...props} filesById={posts.resources.filesById} />
+                <PostArticleItem
+                  {...props}
+                  filesById={posts.resources.filesById}
+                  resources={posts.resources}
+                />
               ) : (
                 <PostItem
                   {...props}

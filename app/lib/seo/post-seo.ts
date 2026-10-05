@@ -1,25 +1,24 @@
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import {
-  getPostTranslationSources,
-  hasPostPreviewTranslation,
-} from '~/components/domain/post/post-item/utils/post-translation';
+  getPostLocalization,
+  resolvePostLocaleRoute,
+} from '~/common/utils/post-localization';
 import type {
   RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
 } from '~/components/domain/post/renderer/types/post-renderer.types';
 import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
-import { readBlockI18nText } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { userProfilePath } from '~/lib/users/user-profile.types';
-import { getPostPath, normalizeLocale, normalizeMetaText } from '~/lib/utils';
+import { getPostPath, normalizeMetaText } from '~/lib/utils';
 
 import { BOUTLET_SITE_ORIGIN, DEFAULT_SEO_IMAGE_URL } from './constants';
 import { buildPageJsonLd, type JsonLdNode } from './json-ld';
 import { getPostPublicAccess, isPaywallPubliclyAccessible } from './post-access';
 import { getPostPublicText, postSourceLanguage } from './post-public-text';
 
-export type PostSeoLocale = 'en' | 'ja' | 'ko';
+export type PostSeoLocale = string;
 
 type SeoFile = {
   mimeType?: string | null;
@@ -56,11 +55,15 @@ export type PostSeoData = {
   jsonLd: Record<string, unknown> | null;
 };
 
-const POST_SEO_LOCALES: PostSeoLocale[] = ['en', 'ja', 'ko'];
 const POST_OG_LOCALES: Record<PostSeoLocale, string> = {
   en: 'en_US',
   ja: 'ja_JP',
   ko: 'ko_KR',
+  es: 'es_ES',
+  fr: 'fr_FR',
+  de: 'de_DE',
+  ru: 'ru_RU',
+  zh: 'zh_CN',
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -77,8 +80,10 @@ function localizedText(value: unknown, locale: PostSeoLocale) {
 function translatedSeoCopy(post: SafePost, locale: PostSeoLocale) {
   const i18n = record(post.i18n);
   return {
-    title: localizedText(i18n?.title, locale),
-    description: localizedText(i18n?.previewText, locale),
+    title: post.title?.trim() ? localizedText(i18n?.title, locale) : null,
+    description: post.previewText?.trim()
+      ? localizedText(i18n?.previewText, locale)
+      : null,
   };
 }
 
@@ -86,19 +91,7 @@ export function getAvailablePostSeoLocales(
   post: SafePost,
   paywallsByKey?: RenderPaywallsByKey,
 ): PostSeoLocale[] {
-  const original = normalizeLocale(post.lang) ?? 'en';
-  const locales = new Set<PostSeoLocale>([original]);
-  for (const locale of POST_SEO_LOCALES) {
-    if (locale === original) continue;
-    const source = getPostTranslationSources(post, locale, paywallsByKey);
-    const hasDocumentTranslation = source.sources.some(({ blockId, key }) =>
-      readBlockI18nText(source.byBlockId, blockId, key, source.locale!),
-    );
-    if (hasPostPreviewTranslation(post, locale) || hasDocumentTranslation) {
-      locales.add(locale);
-    }
-  }
-  return [...locales];
+  return getPostLocalization(post, { paywallsByKey }).availableLocales;
 }
 
 function stablePublicUrl(value?: string | null) {
@@ -177,6 +170,7 @@ function postRobots(post: SafePost): PostSeoData['robots'] {
     return 'noindex,nofollow';
   }
   if (post.visibility === 'UNLISTED') return 'noindex,follow';
+  if (post.publicIndexable === false) return 'noindex,nofollow';
   return 'index,follow';
 }
 
@@ -210,7 +204,6 @@ export function buildPostSeoData({
   urlLanguage?: string | null;
   fallbackText: string;
 }): PostSeoData {
-  const originalLocale = normalizeLocale(post.lang) ?? 'en';
   const access = getPostPublicAccess({
     accessMode: post.accessMode,
     document: post.document?.structure as unknown as PostDocumentV1 | null,
@@ -228,22 +221,24 @@ export function buildPostSeoData({
     post.accessMode === 'PREMIUM' && !access.isAccessibleForFree
       ? ({ ...post, document: null } as unknown as SafePost)
       : post;
-  const availableLocales = getAvailablePostSeoLocales(publicPost, publicPaywalls);
-  const requestedLocale = normalizeLocale(language);
-  const contentLocale =
-    requestedLocale && availableLocales.includes(requestedLocale)
-      ? requestedLocale
-      : originalLocale;
-  const routeLocale = normalizeLocale(urlLanguage ?? '');
+  const localization = getPostLocalization(publicPost, {
+    paywallsByKey: publicPaywalls,
+    now: evaluatedAt,
+  });
+  const { sourceLocale: originalLocale, availableLocales } = localization;
+  const routePolicy = resolvePostLocaleRoute({
+    postId: post.id,
+    requestedLocale: urlLanguage,
+    preferredLocale: language,
+    localization,
+  });
+  const contentLocale = routePolicy.contentLocale ?? 'und';
   const baseUrl = absolutePostUrl(post);
-  const sourceLocaleUrl = absolutePostUrl(post, originalLocale);
-  const hasLocalizedRoute = !!routeLocale && availableLocales.includes(routeLocale);
-  const canonicalUrl = routeLocale
-    ? hasLocalizedRoute
-      ? absolutePostUrl(post, routeLocale)
-      : sourceLocaleUrl
-    : baseUrl;
-  const copy = translatedSeoCopy(post, contentLocale);
+  const canonicalUrl = `${BOUTLET_SITE_ORIGIN}${routePolicy.canonicalPath}`;
+  const copy =
+    contentLocale === originalLocale
+      ? { title: null, description: null }
+      : translatedSeoCopy(post, contentLocale);
   const originalTitle = post.title?.trim() ?? '';
   const titleSource = copy.title || originalTitle;
   const originalDescription = post.previewText?.trim() ?? '';
@@ -260,7 +255,7 @@ export function buildPostSeoData({
     .slice(0, 60)
     .trim();
   const description = normalizeMetaText(descriptionSource || titleSource || fallbackText);
-  const robots = postRobots(post);
+  const robots = routePolicy.notFound ? 'noindex,nofollow' : postRobots(post);
   const indexable = robots === 'index,follow';
   const localeUrl = (locale: PostSeoLocale) => absolutePostUrl(post, locale);
   const alternateUrls = indexable
@@ -330,16 +325,13 @@ export function buildPostSeoData({
         name: authorName,
       }
     : undefined;
-  const workReference = (locale: PostSeoLocale) => ({
+  const workReference = (locale: string) => ({
     '@type': workType,
     '@id': `${localeUrl(locale)}#post`,
     url: localeUrl(locale),
     inLanguage: locale,
   });
-  // The unqualified URL negotiates a language but remains x-default/self-canonical.
-  // Current localized routes only represent en/ja/ko sources. Do not label other
-  // source languages as Korean merely because the existing URL policy falls back.
-  const hasSourceLanguageRoute = normalizeLocale(post.lang) !== null;
+  const hasSourceLanguageRoute = originalLocale !== null;
   const isTranslation =
     contentLocale !== originalLocale && availableLocales.includes(contentLocale);
   const work: JsonLdNode | null = workType
@@ -395,7 +387,7 @@ export function buildPostSeoData({
         }),
         ...(hasSourceLanguageRoute && isTranslation
           ? {
-              translationOfWork: workReference(originalLocale),
+              translationOfWork: workReference(originalLocale!),
             }
           : hasSourceLanguageRoute && availableLocales.length > 1
             ? {
@@ -411,7 +403,7 @@ export function buildPostSeoData({
         url: canonicalUrl,
         name: title,
         description,
-        language: contentLocale,
+        ...(contentLocale !== 'und' && { language: contentLocale }),
         ...(work && { mainEntity: { '@id': workId } }),
         nodes: [...(author && authorUrl ? [author] : []), ...(work ? [work] : [])],
       })
@@ -423,7 +415,7 @@ export function buildPostSeoData({
     canonicalUrl,
     pageUrl: canonicalUrl,
     locale: contentLocale,
-    ogLocale: POST_OG_LOCALES[contentLocale],
+    ogLocale: POST_OG_LOCALES[contentLocale] ?? 'en_US',
     ogAlternateLocales,
     alternateUrls,
     image,

@@ -1,3 +1,4 @@
+import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import { type HomePostsScope, isSameHomePostsScope } from '~/lib/posts/home-posts.types';
 
@@ -11,7 +12,10 @@ export async function requestMarketResource<T>(
   const response = await fetch(`${path}?${params}`, {
     signal,
     credentials: 'include',
-    headers: { Accept: 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      ...(scope && { [UI_LANGUAGE_HEADER]: scope.language }),
+    },
   });
   if (!response.ok) throw new Error(`Market resource failed (${response.status})`);
   const result = await response.json();

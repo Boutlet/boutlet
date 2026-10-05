@@ -1,3 +1,4 @@
+import { getLocalizedSitePath, stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
 /*
@@ -100,7 +101,7 @@ export function tabForPathname(
   pathname: string,
   profilePath: string | null,
 ): MobileTab | null {
-  const path = normalizePathname(pathname);
+  const path = normalizePathname(stripSitePathLanguage(pathname));
   if (path === '/') return 'home';
   if (path === '/channels' || path.startsWith('/channels/')) return 'channels';
   if (path === '/notifications') return 'notifications';
@@ -119,12 +120,13 @@ export function tabForPathname(
 export function pathForMobileTab(
   tab: MobileTab,
   user: { handle: string } | null,
+  language?: string,
 ): string | null {
   switch (tab) {
     case 'home':
-      return '/';
+      return language ? getLocalizedSitePath('/', language) : '/';
     case 'channels':
-      return '/channels';
+      return language ? getLocalizedSitePath('/channels', language) : '/channels';
     case 'notifications':
       return user ? '/notifications' : null;
     case 'profile':

@@ -18,7 +18,11 @@ import {
   getLineClampStyle,
   resolveClampOptions,
 } from './utils/post-document-clamp';
-import { buildRenderUnits, flattenBlocksForClamp } from './utils/post-render-units';
+import {
+  buildRenderBlockI18nMaps,
+  buildRenderUnits,
+  flattenBlocksForClamp,
+} from './utils/post-render-units';
 
 export function PostDocumentRenderer({
   document,
@@ -39,6 +43,14 @@ export function PostDocumentRenderer({
     [document, paywall?.byKey],
   );
   const blocks = useMemo(() => flattenBlocksForClamp(units), [units]);
+  const blockI18nMaps = useMemo(
+    () => buildRenderBlockI18nMaps(units, translation?.byBlockId),
+    [units, translation?.byBlockId],
+  );
+  const blockTranslation = (block: PostBlock) => ({
+    ...translation,
+    byBlockId: blockI18nMaps.get(block),
+  });
   // Block IDs identify the document; updating a translation or URL does not collapse it.
   const documentKey = document.blocks
     .map((block) => `${block.type}:${block.id}`)
@@ -96,6 +108,7 @@ export function PostDocumentRenderer({
       >
         <PostBlockRenderer
           {...options}
+          translation={blockTranslation(block)}
           block={block}
           isFirstDocumentBlock={block.id === firstBlockId}
           clip={plan?.mode === 'height' ? { maxHeight: plan.maxHeight } : undefined}
@@ -201,7 +214,7 @@ export function PostDocumentRenderer({
               <div key={block.id} ref={(node) => registerMeasurement(block.id, node)}>
                 <PostBlockRenderer
                   assets={assets}
-                  translation={translation}
+                  translation={blockTranslation(block)}
                   presentation={presentation}
                   block={block}
                   isFirstDocumentBlock={block.id === firstBlockId}

@@ -86,6 +86,27 @@ describe('streamed infinite list cache (channel-shaped fixture)', () => {
     client.clear();
   });
 
+  it('loads the explicit language instead of reusing another locale list', async () => {
+    const client = createQueryClient();
+    setListSession(client, scope);
+    client.setQueryData(key, { pages: [page('old-locale')], pageParams: [null] });
+    const requested = { viewerId: null, language: 'ja' };
+    let called = false;
+    const result = await loadCachedList({
+      client,
+      request: new Request('https://example.com/ja'),
+      queryKey: () => key,
+      serverLoader: async () => {
+        called = true;
+        return { scope: requested, page: Promise.resolve(page('new-locale')) };
+      },
+    });
+    assert.equal(called, true);
+    assert.equal(result.scope.language, 'ja');
+    assert.equal((await result.page)?.items[0].id, 'new-locale');
+    client.clear();
+  });
+
   it('returns an unresolved first page immediately and forced retry obtains a different promise', async () => {
     const client = createQueryClient();
     const first = pending<ReturnType<typeof page>>();

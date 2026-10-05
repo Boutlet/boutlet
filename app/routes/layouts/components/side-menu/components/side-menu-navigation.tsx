@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 
 import {
   ActivityIcon,
@@ -10,7 +10,8 @@ import {
   MarketIcon,
 } from '~/components/icons';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath, stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import SideMenuItem from './side-menu-item';
@@ -47,7 +48,8 @@ export default function SideMenuNavigation() {
   const ui = useUiTranslation();
   const user = useRootLoaderData()?.user;
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const language = useUiLanguage();
+  const sitePathname = stripSitePathLanguage(pathname);
   return (
     <nav aria-label={ui('shell.mainNavigation_7a81f')} className="shrink-0">
       <ul className="flex flex-col gap-1">
@@ -61,22 +63,23 @@ export default function SideMenuNavigation() {
             }
           >
             <SideMenuItem
+              href={getLocalizedSitePath(item.to, language)}
               icon={item.icon}
               label={ui(item.label)}
               isActive={
                 'to' in item &&
-                (pathname === item.to ||
+                (sitePathname === item.to ||
                   ((item.id === 'channels' || item.id === 'markets') &&
-                    pathname.startsWith(`${item.to}/`)))
+                    sitePathname.startsWith(`${item.to}/`)))
               }
               onClick={
                 'to' in item
-                  ? () => {
+                  ? (event) => {
                       if ('requiresAuth' in item && item.requiresAuth && !user) {
+                        event.preventDefault();
                         openLoginDialog();
                         return;
                       }
-                      void navigate(item.to);
                     }
                   : undefined
               }

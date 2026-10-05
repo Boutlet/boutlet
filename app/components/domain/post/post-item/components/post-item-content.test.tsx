@@ -5,11 +5,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
+import { postInlineSourceHash } from '~/common/utils/post-localization';
 import { PostItemContent } from '~/components/domain/post/post-item/components/post-item-content';
 import { UiLocaleProvider } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import { toPostDetailPage } from '~/lib/posts/post-detail';
 import { PostTableOfContents } from '~/routes/pages/post/components/post-table-of-contents';
+import { usePostTranslationView } from '~/stores/use-post-translation-view';
 
 const post = {
   id: 'localized-post',
@@ -66,6 +68,7 @@ function render(
   item: SafePost,
   language: string,
   presentation: 'feed' | 'article' = 'article',
+  suppliedResources: HomePostsResources = resources,
 ) {
   // Exercise the same detail DTO, body, and outline path as PostPage.
   const detailPost = toPostDetailPage({ post: item }, item.id).items[0];
@@ -76,7 +79,7 @@ function render(
           post={detailPost}
           language={language}
           presentation={presentation}
-          resources={resources}
+          resources={suppliedResources}
           refreshFiles={async () => {}}
           expanded
           onExpandedChange={() => {}}
@@ -84,6 +87,7 @@ function render(
         <PostTableOfContents
           post={detailPost}
           language={language}
+          paywallsByKey={suppliedResources.paywallsByPostId[item.id]}
           contentRef={{ current: null }}
         />
       </MemoryRouter>
@@ -130,7 +134,7 @@ it('places the translation notice above the body and omits it when no displayed 
   const notice = html.indexOf('data-slot="post-translation-notice"');
   assert.ok(notice >= 0 && notice < html.indexOf('English heading'));
   assert.match(html, /Translated from Korean/);
-  assert.match(html, />View original<\/button>/);
+  assert.match(html, /href="\/posts\/localized-post\/ko"[^>]*>View original<\/a>/);
   for (const language of ['ko', 'ja']) {
     assert.doesNotMatch(render(post, language), /data-slot="post-translation-notice"/);
   }
@@ -146,4 +150,130 @@ it('places the translation notice above the body and omits it when no displayed 
   } as SafePost;
   // Translated metadata is insufficient when the displayed document has no translation.
   assert.doesNotMatch(render(unrelated, 'en'), /data-slot="post-translation-notice"/);
+});
+
+it('renders validated rich-only headings and formatted prose in SSR without a placeholder pass', () => {
+  const blocks = (
+    post.document!.structure as unknown as {
+      blocks: { id: string; content: unknown[] }[];
+    }
+  ).blocks.slice(0, 2);
+  const item = {
+    ...post,
+    document: {
+      ...post.document,
+      structure: { version: 1, blocks },
+      i18nByBlockId: {
+        heading: {
+          '$inline:content': {
+            en: {
+              version: 1,
+              sourceHash: postInlineSourceHash(blocks[0].content),
+              nodes: [{ type: 'text', text: 'Rich English heading' }],
+            },
+          },
+        },
+        body: {
+          '$inline:content': {
+            en: {
+              version: 1,
+              sourceHash: postInlineSourceHash(blocks[1].content),
+              nodes: [{ type: 'text', text: 'Rich English body', marks: { bold: true } }],
+            },
+          },
+        },
+      },
+    },
+  } as unknown as SafePost;
+  const html = render(item, 'en');
+  assert.equal((html.match(/Rich English heading/g) ?? []).length, 2);
+  assert.match(html, /<strong><span>Rich English body<\/span><\/strong>/);
+  assert.doesNotMatch(html, /원문 제목|원문 본문/);
+  assert.match(html, /Translated from Korean/);
+});
+
+it('original links preserve the real source language and source metadata is never taken from a stale source map', () => {
+  const spanish = { ...post, lang: 'ES' } as unknown as SafePost;
+  assert.match(
+    render(spanish, 'en'),
+    /href="\/posts\/localized-post\/es"[^>]*>View original<\/a>/,
+  );
+  const stale = {
+    ...post,
+    document: null,
+    previewText: 'Actual original preview',
+    i18n: { previewText: { ko: 'Stale original preview', en: 'Translated preview' } },
+  } as unknown as SafePost;
+  assert.match(render(stale, 'ko'), /Actual original preview/);
+  assert.doesNotMatch(render(stale, 'ko'), /Stale original preview/);
+  assert.match(
+    render({ ...post, lang: 'UNKNOWN' } as unknown as SafePost, 'en'),
+    /<button[^>]*>View original<\/button>/,
+  );
+});
+
+it('a persisted feed original-view preference cannot override a known-language detail URL or its outline', (t) => {
+  const key = JSON.stringify([post.id, 'en']);
+  // Seed the selector's server snapshot to model the persisted browser choice.
+  const snapshot = usePostTranslationView.getInitialState();
+  const wasOriginal = snapshot.originals.has(key);
+  snapshot.originals.add(key);
+  t.after(() => {
+    if (!wasOriginal) snapshot.originals.delete(key);
+  });
+  const article = render(post, 'en');
+  assert.equal((article.match(/English heading/g) ?? []).length, 2);
+  assert.match(article, /English body/);
+  assert.doesNotMatch(article, /원문 제목|원문 본문|View translation/);
+  assert.match(article, /href="\/posts\/localized-post\/ko"/);
+  const feed = render({ ...post, type: 'NOTE' }, 'en', 'feed');
+  assert.match(feed, /원문 본문/);
+  assert.doesNotMatch(feed, /English body/);
+  assert.match(feed, /View translation/);
+});
+
+it('a paywall-specific rich heading supplies its outline and translation notice even without a main-document map', () => {
+  const heading = {
+    id: 'unlocked-heading',
+    type: 'heading',
+    level: 2,
+    content: [{ type: 'text', text: '공개된 원문 제목' }],
+  };
+  const item = {
+    ...post,
+    document: {
+      structure: { version: 1, blocks: [{ id: 'gate', type: 'paywall', key: 'open' }] },
+      i18nByBlockId: null,
+    },
+  } as unknown as SafePost;
+  const publicResources = {
+    ...resources,
+    paywallsByPostId: {
+      [item.id]: {
+        open: {
+          key: 'open',
+          scope: 'BLOCK',
+          options: [],
+          freeUnlockEnabled: true,
+          freeUnlockAt: '2026-01-01T00:00:00Z',
+          structure: { version: 1, blocks: [heading] },
+          i18nByBlockId: {
+            'unlocked-heading': {
+              '$inline:content': {
+                en: {
+                  version: 1,
+                  sourceHash: postInlineSourceHash(heading.content),
+                  nodes: [{ type: 'text', text: 'Unlocked rich English heading' }],
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  } as unknown as HomePostsResources;
+  const html = render(item, 'en', 'article', publicResources);
+  assert.match(html, /Translated from Korean/);
+  assert.match(html, /href="#unlocked-heading"[^>]*>Unlocked rich English heading<\/a>/);
+  assert.doesNotMatch(html, /공개된 원문 제목/);
 });

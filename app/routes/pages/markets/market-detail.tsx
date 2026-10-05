@@ -22,7 +22,8 @@ import {
   TabsTab,
 } from '~/components/ui/primitives/tabs';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import type { MarketChartSelection } from '~/lib/markets/chart-math';
 import { marketAssetName } from '~/lib/markets/presentation';
@@ -172,7 +173,10 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
         canonicalUrl={`https://www.boutlet.io/markets/${encodeURIComponent(asset.symbol)}`}
       />
       <Link
-        to={`/markets?${new URLSearchParams({ exchange: venue.exchange, quote: venue.quote })}`}
+        to={getLocalizedSitePath(
+          `/markets?${new URLSearchParams({ exchange: venue.exchange, quote: venue.quote })}`,
+          language,
+        )}
         className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -336,6 +340,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ui = useUiTranslation();
   const revalidator = useRevalidator();
+  const language = useUiLanguage();
   return (
     <div className="py-10 text-center">
       {isRouteErrorResponse(error) && error.status === 404 ? (
@@ -343,7 +348,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       ) : (
         <MarketError retry={() => void revalidator.revalidate()} />
       )}
-      <Link to="/markets" className="text-sm text-brand-text">
+      <Link
+        to={getLocalizedSitePath('/markets', language)}
+        className="text-sm text-brand-text"
+      >
         {ui('markets.allMarkets')}
       </Link>
     </div>

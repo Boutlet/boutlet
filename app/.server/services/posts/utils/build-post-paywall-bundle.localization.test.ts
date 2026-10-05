@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  buildLockedPaywallsByKey,
+  buildPaywallsByKey,
+  filterAccessiblePaywallsForPost,
+} from './build-post-paywall-bundle';
+
+type Post = NonNullable<Parameters<typeof filterAccessiblePaywallsForPost>[0]>;
+type Paywall = NonNullable<Post['paywalls']>[number];
+const createdAt = new Date('2026-01-01T00:00:00Z');
+const mapFor = (text: string) => ({
+  shared: { content: { en: text, ja: `${text} ja` } },
+});
+const structureFor = (text: string) => ({
+  version: 1,
+  blocks: [{ id: 'shared', type: 'paragraph', content: [{ type: 'text', text }] }],
+});
+
+function paywall(key: string, overrides: Partial<Paywall> = {}): Paywall {
+  return {
+    id: `paywall-${key}`,
+    postId: 'post',
+    key,
+    scope: 'BLOCK',
+    title: 'Paywall',
+    description: null,
+    preview: null,
+    thumbnailFileId: null,
+    structure: structureFor(`Source ${key}`),
+    i18nByBlockId: mapFor(`Translation ${key}`),
+    markdown: `Source ${key}`,
+    contentHash: `hash-${key}`,
+    limitedSaleEnabled: false,
+    maxSupply: null,
+    saleEndsAt: null,
+    reserveSeconds: null,
+    freeUnlockEnabled: true,
+    freeUnlockDelaySec: 1,
+    freeUnlockAt: new Date('2000-01-01T00:00:00Z'),
+    status: 'ACTIVE',
+    blockCount: 1,
+    purchaseCount: 0,
+    lastPurchasedAt: null,
+    createdAt,
+    updatedAt: createdAt,
+    options: [],
+    accesses: [],
+    ...overrides,
+  };
+}
+function fixture(): Post {
+  return {
+    id: 'post',
+    authorId: 'author',
+    document: { structure: structureFor('Public post body') },
+    paywalls: [
+      paywall('free-a'),
+      paywall('free-b'),
+      paywall('paid', {
+        freeUnlockEnabled: false,
+        freeUnlockAt: null,
+        structure: structureFor('PRIVATE_PAID_BODY'),
+        i18nByBlockId: mapFor('PRIVATE_PAID_TRANSLATION'),
+        markdown: 'PRIVATE_PAID_MARKDOWN',
+      }),
+    ],
+  };
+}
+
+test('accessible paywall bundles retain each paywall localization map, including overlapping block IDs', () => {
+  const post = fixture();
+  const accessible = filterAccessiblePaywallsForPost(post);
+  const bundle = buildPaywallsByKey(accessible);
+  assert.deepEqual(Object.keys(bundle), ['free-a', 'free-b']);
+  assert.deepEqual(bundle['free-a'].i18nByBlockId, mapFor('Translation free-a'));
+  assert.deepEqual(bundle['free-b'].i18nByBlockId, mapFor('Translation free-b'));
+  assert.deepEqual(bundle['free-a'].structure, post.paywalls?.[0].structure);
+  assert.notDeepEqual(bundle['free-a'].i18nByBlockId, bundle['free-b'].i18nByBlockId);
+});
+
+test('anonymous bundles exclude locked bodies and localization maps while retaining only locked preview metadata', () => {
+  const original = fixture();
+  const accessible = filterAccessiblePaywallsForPost(original);
+  assert.deepEqual(
+    accessible?.paywalls?.map((item) => item.key),
+    ['free-a', 'free-b'],
+  );
+  const bundle = buildPaywallsByKey(accessible);
+  const locked = buildLockedPaywallsByKey({
+    originalPost: original,
+    accessiblePost: accessible,
+  });
+  assert.deepEqual(Object.keys(locked), ['paid']);
+  for (const field of ['structure', 'i18nByBlockId', 'markdown', 'contentHash']) {
+    assert.equal(Object.hasOwn(locked.paid, field), false, field);
+  }
+  assert.doesNotMatch(JSON.stringify({ bundle, locked }), /PRIVATE_PAID_/);
+  assert.equal(
+    original.paywalls?.length,
+    3,
+    'access filtering must not mutate the source',
+  );
+});
+
+test('legacy accessible rows without localization maps remain supported', () => {
+  const row = paywall('legacy');
+  delete row.i18nByBlockId;
+  const bundle = buildPaywallsByKey({ id: 'post', paywalls: [row] });
+  assert.equal(bundle.legacy.i18nByBlockId, null);
+  assert.deepEqual(bundle.legacy.structure, row.structure);
+});

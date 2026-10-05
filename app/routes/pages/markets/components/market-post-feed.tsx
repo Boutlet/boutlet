@@ -106,7 +106,11 @@ function MarketPostFeedContent({ scope, page, symbol, range, layout, reload }: P
               };
               const key = JSON.stringify([scope.viewerId, post.id, post.updatedAt]);
               return post.type === 'ARTICLE' ? (
-                <PostArticleItem {...props} filesById={resources.filesById} />
+                <PostArticleItem
+                  {...props}
+                  filesById={resources.filesById}
+                  resources={resources}
+                />
               ) : (
                 <PostItem
                   {...props}

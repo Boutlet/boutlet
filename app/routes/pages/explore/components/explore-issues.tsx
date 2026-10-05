@@ -16,28 +16,34 @@ import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import type { PostListFilters } from '~/lib/posts/post-list';
+import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import { ExploreIssueMeta } from '~/routes/pages/explore/components/explore-issue-meta';
 
 function ExploreIssue({
   post,
   index,
   language,
-  filesById,
+  resources,
   refreshFiles,
 }: {
   post: SafePost;
   index: number;
   language: string;
-  filesById?: HomePostsPage['resources']['filesById'];
+  resources?: HomePostsPage['resources'];
   refreshFiles: () => Promise<void>;
 }) {
   const ui = useUiTranslation();
-  const thumbnail = getPostArticleThumbnail(post, filesById);
+  const thumbnail = getPostArticleThumbnail(post, resources?.filesById);
   const preview = getPostArticlePreview(post, language);
   return (
     <li>
       <Link
-        to={`/posts/${post.id}`}
+        to={getLocalizedPostPath(post, language, {
+          paywallsByKey: {
+            ...resources?.lockedPaywallsByPostId[post.id],
+            ...resources?.paywallsByPostId[post.id],
+          },
+        })}
         className="group flex items-start gap-3 rounded-lg py-5 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-4 sm:py-6"
       >
         <span
@@ -131,7 +137,7 @@ export function ExploreIssues({
               post={post}
               index={index}
               language={scope.language}
-              filesById={query.data.pages[0]?.resources.filesById}
+              resources={query.data.pages[0]?.resources}
               refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
             />
           ))}

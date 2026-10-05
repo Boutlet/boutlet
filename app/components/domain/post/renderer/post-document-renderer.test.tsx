@@ -1,15 +1,30 @@
 /// <reference types="node" />
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import * as React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
+import ts from 'typescript';
 
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import { postInlineSourceHash } from '~/common/utils/post-localization';
+import * as buttonPrimitive from '~/components/ui/primitives/button';
 import { Theme, ThemeProvider } from '~/hooks/use-theme';
+import * as i18n from '~/lib/i18n';
+import { UiLocaleProvider } from '~/lib/i18n';
 
+import * as clampHook from './hooks/use-post-document-clamp';
+import * as socialHook from './hooks/use-post-social-preview';
+import * as blockRenderer from './post-block-renderer';
 import { PostDocumentRenderer } from './post-document-renderer';
+import * as rendererVariants from './post-renderer.variants';
+import type { RenderPaywallsByKey } from './types/post-renderer.types';
+import * as clampUtils from './utils/post-document-clamp';
+import * as renderUnits from './utils/post-render-units';
 
 const text = (value: string) => [{ type: 'text' as const, text: value }];
 
@@ -92,16 +107,18 @@ describe('post document server rendering', () => {
 
   it('keeps an atomic media block out of the hidden measurement subtree', () => {
     const markup = renderToStaticMarkup(
-      <PostDocumentRenderer
-        document={{
-          version: 1,
-          blocks: [
-            { id: 'video', type: 'video', fileId: 'missing' },
-            { id: 'paragraph', type: 'paragraph', content: text('비디오 다음 본문') },
-          ],
-        }}
-        clamp={{ lines: 4 }}
-      />,
+      <UiLocaleProvider language="ko">
+        <PostDocumentRenderer
+          document={{
+            version: 1,
+            blocks: [
+              { id: 'video', type: 'video', fileId: 'missing' },
+              { id: 'paragraph', type: 'paragraph', content: text('비디오 다음 본문') },
+            ],
+          }}
+          clamp={{ lines: 4 }}
+        />
+      </UiLocaleProvider>,
     );
     assert.equal((markup.match(/동영상을 불러올 수 없습니다/g) ?? []).length, 1);
     assert.equal((markup.match(/비디오 다음 본문/g) ?? []).length, 2);
@@ -168,15 +185,17 @@ describe('post document server rendering', () => {
 
   it('renders missing-media fallback text in Korean without root-loader data', () => {
     const markup = renderToStaticMarkup(
-      <PostDocumentRenderer
-        document={{
-          version: 1,
-          blocks: [
-            { id: 'image', type: 'image', fileId: 'missing-image' },
-            { id: 'video', type: 'video', fileId: 'missing-video' },
-          ],
-        }}
-      />,
+      <UiLocaleProvider language="ko">
+        <PostDocumentRenderer
+          document={{
+            version: 1,
+            blocks: [
+              { id: 'image', type: 'image', fileId: 'missing-image' },
+              { id: 'video', type: 'video', fileId: 'missing-video' },
+            ],
+          }}
+        />
+      </UiLocaleProvider>,
     );
     assert.match(markup, /이미지를 불러올 수 없습니다/);
     assert.match(markup, /동영상을 불러올 수 없습니다/);
@@ -549,4 +568,92 @@ describe('Instagram feed rendering', () => {
     assert.doesNotMatch(legacy, /data-instagram-widget-target|<script/);
     assert.doesNotMatch(render({ clamp: { lines: 2 } }), /data-instagram-widget-target/);
   });
+});
+
+it('renders own-map rich paywall translations on the first SSR body render with legacy global fallback', () => {
+  // Keep the real body, translation hooks, and clamp logic. The transparent boundary
+  // avoids loading the unrelated wallet/payment SVG bundle in the Node test runner.
+  const { outputText } = ts.transpileModule(
+    readFileSync(new URL('./post-document-renderer.tsx', import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    },
+  );
+  const mocks: Record<string, unknown> = {
+    react: React,
+    'react/jsx-runtime': jsxRuntime,
+    '~/components/ui/primitives/button': buttonPrimitive,
+    '~/lib/i18n': i18n,
+    './components/post-paywall-boundary': {
+      PostPaywallBoundary: ({ children }: { children?: ReactNode }) => children,
+    },
+    './hooks/use-post-document-clamp': clampHook,
+    './hooks/use-post-social-preview': socialHook,
+    './post-block-renderer': blockRenderer,
+    './post-renderer.variants': rendererVariants,
+    './utils/post-document-clamp': clampUtils,
+    './utils/post-render-units': renderUnits,
+  };
+  const module = { exports: {} as { PostDocumentRenderer: typeof PostDocumentRenderer } };
+  new Function('require', 'module', 'exports', outputText)(
+    (name: string) => {
+      assert.ok(name in mocks, `Unexpected renderer test import: ${name}`);
+      return mocks[name];
+    },
+    module,
+    module.exports,
+  );
+  const Renderer = module.exports.PostDocumentRenderer;
+  const nodes = [{ type: 'text' as const, text: '공개된 원문' }];
+  const global = { unlocked: { content: { en: 'Legacy English body' } } };
+  const own = {
+    unlocked: {
+      '$inline:content': {
+        en: {
+          version: 1,
+          sourceHash: postInlineSourceHash(nodes),
+          nodes: [{ type: 'text' as const, text: 'Rich unlocked English body' }],
+        },
+      },
+    },
+  };
+  for (const map of [own, null]) {
+    for (const clamp of [false, { lines: 4 }, { lines: 4, expanded: true }] as const) {
+      const markup = renderToStaticMarkup(
+        <UiLocaleProvider language="en">
+          <Renderer
+            document={{
+              version: 1,
+              blocks: [{ id: 'gate', type: 'paywall', key: 'open' }],
+            }}
+            clamp={clamp}
+            translation={{ byBlockId: global, postLang: 'KO', locale: 'en' }}
+            paywall={{
+              byKey: {
+                open: {
+                  key: 'open',
+                  options: [],
+                  scope: 'BLOCK',
+                  freeUnlockEnabled: true,
+                  freeUnlockAt: '2026-01-01T00:00:00Z',
+                  structure: {
+                    version: 1,
+                    blocks: [{ id: 'unlocked', type: 'paragraph', content: nodes }],
+                  },
+                  i18nByBlockId: map,
+                },
+              } as unknown as RenderPaywallsByKey,
+            }}
+          />
+        </UiLocaleProvider>,
+      );
+      assert.match(markup, map ? /Rich unlocked English body/ : /Legacy English body/);
+      assert.doesNotMatch(markup, /공개된 원문/);
+      if (map) assert.doesNotMatch(markup, /Legacy English body/);
+    }
+  }
 });

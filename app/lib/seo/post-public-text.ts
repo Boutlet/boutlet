@@ -5,20 +5,19 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
-import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
 import {
-  readBlockI18nText,
-  resolveEffectiveI18nLocale,
-} from '~/components/domain/post/renderer/utils/post-document-i18n';
+  extractPostInlineText,
+  normalizePostLocale,
+  readPostInlineTranslation,
+} from '~/common/utils/post-localization';
+import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
+import { resolveEffectiveI18nLocale } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import { applyI18nPlainTextToInlineNodes } from '~/components/domain/post/renderer/utils/post-inline-i18n';
 import { normalizeLocale } from '~/lib/utils';
 
 /** Only actual language codes, never infer the content language from the UI default. */
 export function postSourceLanguage(value: string | null | undefined) {
-  const language = value?.toLowerCase().split('-')[0];
-  return language && ['en', 'es', 'fr', 'de', 'ru', 'ko', 'ja', 'zh'].includes(language)
-    ? language
-    : undefined;
+  return normalizePostLocale(value) ?? undefined;
 }
 
 function inlineText(nodes: InlineNode[] = []): string {
@@ -42,8 +41,7 @@ function inlineText(nodes: InlineNode[] = []): string {
 
 /**
  * Call with an anonymous-safe document/paywall map, never an entitlement-filtered
- * map. Mirrors the synchronous renderer: rich translations need asynchronous
- * source-hash validation and are deliberately not read as unchecked JSON here.
+ * map. Uses the same synchronous rich source-hash validation as the renderer.
  */
 export function getPostPublicText(
   post: SafePost,
@@ -65,43 +63,55 @@ export function getPostPublicText(
     const lang = translated ? locale : original;
     if (lang) languages.add(lang);
   };
-  const field = (block: PostBlock, key: string, nodes: InlineNode[]) => {
+  const field = (
+    block: PostBlock,
+    key: string,
+    nodes: InlineNode[],
+    i18nByBlockId: unknown,
+  ) => {
     const translated = locale
-      ? readBlockI18nText(post.document?.i18nByBlockId, block.id, key, locale)
-      : undefined;
-    const resolved = translated
-      ? applyI18nPlainTextToInlineNodes(nodes, translated)
-      : null;
+      ? readPostInlineTranslation({
+          i18nByBlockId,
+          blockId: block.id,
+          key,
+          locale,
+          sourceNodes: nodes,
+        })
+      : {};
+    const resolved =
+      translated.localizedNodes ??
+      (translated.plainText
+        ? applyI18nPlainTextToInlineNodes(nodes, translated.plainText)
+        : null);
     // A mention-only field is intentionally preserved by the renderer.
     add(
-      inlineText(resolved ?? nodes),
-      !!translated && !(nodes.length === 1 && nodes[0].type === 'mention'),
+      extractPostInlineText(resolved ?? nodes),
+      !!resolved && !(nodes.length === 1 && nodes[0].type === 'mention'),
     );
   };
   const visiting = new Set<string>();
-  const visit = (blocks: PostBlock[]) => {
+  const visit = (blocks: PostBlock[], i18nByBlockId: unknown) => {
     for (const block of blocks) {
       switch (block.type) {
         case 'paragraph':
         case 'heading':
         case 'quote':
-          field(block, 'content', block.content);
+          field(block, 'content', block.content, i18nByBlockId);
           if (block.type === 'quote' && block.cite) add(block.cite);
           break;
         case 'image':
         case 'video':
-          if (block.caption?.length) field(block, 'caption', block.caption);
+          if (block.caption?.length)
+            field(block, 'caption', block.caption, i18nByBlockId);
           break;
+        // Carousel captions are stored for Markdown compatibility but hidden in
+        // the current post UI, so they are not visible public article text.
         case 'imageCarousel':
-          for (const item of block.items) {
-            if (item.caption?.length)
-              field(block, `item:${item.id}:caption`, item.caption);
-          }
           break;
         case 'list': {
           const items = (rows: ListItem[]) =>
             rows.forEach((item) => {
-              field(block, `item:${item.id}`, item.content);
+              field(block, `item:${item.id}`, item.content, i18nByBlockId);
               if (item.children) items(item.children);
             });
           items(block.items);
@@ -111,7 +121,7 @@ export function getPostPublicText(
           block.headers?.forEach((cell) => add(inlineText(cell.content)));
           block.rows.forEach((row, r) =>
             row.cells.forEach((cell, c) =>
-              field(block, `row:${r}:cell:${c}`, cell.content),
+              field(block, `row:${r}:cell:${c}`, cell.content, i18nByBlockId),
             ),
           );
           if (block.caption) add(inlineText(block.caption));
@@ -123,7 +133,10 @@ export function getPostPublicText(
           const content = publicPaywalls[block.key]?.structure;
           if (content?.version === 1 && !visiting.has(block.key)) {
             visiting.add(block.key);
-            visit(content.blocks);
+            visit(
+              content.blocks,
+              publicPaywalls[block.key].i18nByBlockId ?? i18nByBlockId,
+            );
             visiting.delete(block.key);
           }
           // Locked previews are not the paid body; describe them via description.
@@ -135,6 +148,7 @@ export function getPostPublicText(
       }
     }
   };
-  if (document?.version === 1 && Array.isArray(document.blocks)) visit(document.blocks);
+  if (document?.version === 1 && Array.isArray(document.blocks))
+    visit(document.blocks, post.document?.i18nByBlockId);
   return { text: parts.join('\n\n') || undefined, languages: [...languages] };
 }

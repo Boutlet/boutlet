@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { uiText } from '~/lib/i18n';
+import { getSitePathLanguage } from '~/lib/i18n/site-path';
 
 import {
   getListSession,
@@ -24,7 +25,13 @@ export async function loadCachedList<Page, Scope extends ListSession>({
   force?: boolean;
 }) {
   const { session, generation } = getListSession(client);
-  if (!force && session && client.getQueryData(queryKey(session as Scope))) {
+  const routeLanguage = getSitePathLanguage(new URL(request.url).pathname);
+  if (
+    !force &&
+    session &&
+    (!routeLanguage || routeLanguage === session.language) &&
+    client.getQueryData(queryKey(session as Scope))
+  ) {
     return { scope: session as Scope, page: undefined, generation };
   }
   const result = await serverLoader();

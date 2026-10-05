@@ -97,6 +97,7 @@ export const findPostPortfolioDetails = async ({
           preview: true,
           thumbnailFileId: true,
           structure: true,
+          i18nByBlockId: true,
           markdown: true,
           contentHash: true,
           limitedSaleEnabled: true,

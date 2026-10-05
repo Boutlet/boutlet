@@ -15,6 +15,7 @@ export interface PostOutlineEntry {
   title: string;
   level: HeadingBlock['level'];
   sourceNodes: InlineNode[];
+  paywallKey?: string;
   depth: number;
 }
 
@@ -48,7 +49,15 @@ export function buildPostOutline(
 ): PostOutlineEntry[] {
   if (document?.version !== 1 || !Array.isArray(document.blocks)) return [];
 
-  const blocks = flattenBlocksForClamp(buildRenderUnits({ document, paywallsByKey }));
+  const units = buildRenderUnits({ document, paywallsByKey });
+  const paywallKeys = new Map(
+    units.flatMap((unit) =>
+      unit.kind === 'paywall-group'
+        ? unit.children.map((block) => [block, unit.paywallBlock.key] as const)
+        : [],
+    ),
+  );
+  const blocks = flattenBlocksForClamp(units);
   const headings = blocks.flatMap((block) => {
     if (block.type !== 'heading') return [];
     const title = getPostOutlineText(block.content);
@@ -60,6 +69,7 @@ export function buildPostOutline(
         title,
         level: block.level,
         sourceNodes: block.content,
+        ...(paywallKeys.has(block) && { paywallKey: paywallKeys.get(block) }),
       },
     ];
   });

@@ -5,6 +5,9 @@ import { it } from 'node:test';
 import * as enums from '@prisma/client';
 import ts from 'typescript';
 
+import * as postIndexability from '~/common/utils/post-indexability';
+import * as postLocalization from '~/common/utils/post-localization';
+
 import { sanitizeNotificationTemplateData } from '../notifications/notification-privacy';
 import { serializeListValue, toHomePostsPage } from '../posts/home-posts.dto';
 
@@ -114,6 +117,7 @@ function fixture() {
   };
   const mocks: Record<string, any> = {
     '@prisma/client': enums,
+    '~/common/utils/post-indexability': postIndexability,
     '~/.server/db/prisma/prisma': { prisma },
     '~/.server/db/prisma/search/search': {
       searchPrisma: async (delegate: any, args: any) => ({
@@ -233,6 +237,7 @@ it('post and user-post loaders serialize public authors, including streamed post
       requirePublishedCommentPost: async () => {},
       loadPostCommentsPage: async () => ({ items: [] }),
     },
+    '~/common/utils/post-localization': postLocalization,
     '~/lib/posts/post-detail': {
       toPostDetailPage: (result: any) => toHomePostsPage({ items: [result.post] }),
     },

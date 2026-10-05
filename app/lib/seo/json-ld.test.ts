@@ -90,3 +90,31 @@ test('asset graphs describe their subject without product, offer or live price c
   assert.equal('offers' in page, false);
   assert.equal('price' in page, false);
 });
+
+test('public page graph uses the same language-specific URL policy as canonical metadata', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    const graph = buildPageJsonLd({
+      url: '/explore',
+      name: 'Explore',
+      language,
+      type: 'CollectionPage',
+    });
+    const [organization, website, page] = graphNodes(graph);
+    assert.equal(page.url, `https://www.boutlet.io/${language}/explore`);
+    assert.equal(page['@id'], `https://www.boutlet.io/${language}/explore#webpage`);
+    assert.equal(page.inLanguage, language);
+    assert.equal(organization['@id'], 'https://www.boutlet.io/#organization');
+    assert.equal(website['@id'], 'https://www.boutlet.io/#website');
+  }
+});
+
+test('an explicit public URL governs the graph language and strips URL state', () => {
+  const graph = buildPageJsonLd({
+    url: '/ko/markets/BTC?q=btc#chart',
+    name: 'Bitcoin',
+    language: 'en',
+  });
+  const page = graphNodes(graph)[2];
+  assert.equal(page.url, 'https://www.boutlet.io/ko/markets/BTC');
+  assert.equal(page.inLanguage, 'ko');
+});

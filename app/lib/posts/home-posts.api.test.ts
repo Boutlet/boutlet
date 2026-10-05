@@ -36,6 +36,7 @@ describe('Fastify home list transport', () => {
       new Headers(options?.headers).get('X-Boutlet-List-Scope'),
       JSON.stringify(scope),
     );
+    assert.equal(new Headers(options?.headers).get('X-Boutlet-Language'), scope.language);
     assert.deepEqual(Object.keys(page.resources).sort(), [
       'codeHtmlsByPostId',
       'filesById',

@@ -7,6 +7,8 @@ import {
 
 import type { Language } from '~/common/config';
 import type { UserSessionData } from '~/common/types/data.types';
+import { readUiLanguageHeader } from '~/lib/i18n/request-language';
+import { getUiRouteLanguage } from '~/lib/i18n/site-path';
 import { normalizeLocale } from '~/lib/utils';
 
 import { createRequestCookies } from '../services/cookies/cookie.service';
@@ -25,12 +27,15 @@ export function createRequestContext(
   dependencies: RequestDependencies,
 ) {
   const cookies = (dependencies.createCookies ?? createRequestCookies)(request);
-  const urlLanguage = normalizeLocale(
-    params.lang ?? params.langOrSlug ?? '',
-  ) as Language | null;
+  const urlLanguage =
+    getUiRouteLanguage(new URL(request.url).pathname) ??
+    (normalizeLocale(params.lang ?? params.langOrSlug ?? '') as Language | null);
   let userPromise: Promise<UserSessionData | null> | undefined;
 
-  const getLanguage = () => urlLanguage || cookies.getLanguage();
+  const resourceLanguage = new URL(request.url).pathname.startsWith('/resources/markets/')
+    ? readUiLanguageHeader(request.headers)
+    : null;
+  const getLanguage = () => urlLanguage || resourceLanguage || cookies.getLanguage();
   const localize = ((namespaces: NamespaceInput = 'common') =>
     dependencies.loadLocale(getLanguage(), namespaces)) as Localizer;
 

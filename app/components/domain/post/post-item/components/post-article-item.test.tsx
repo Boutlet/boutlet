@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 
-import { PostArticleItem } from '../post-article-item';
+import { PostArticleItem, type PostArticleItemProps } from '../post-article-item';
 
 const post = {
   id: 'article-one',
@@ -48,10 +48,10 @@ const post = {
     },
   },
 } as unknown as SafePost;
-const render = (item: SafePost) =>
+const render = (item: SafePost, resources?: PostArticleItemProps['resources']) =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <PostArticleItem post={item} language="en" />
+      <PostArticleItem post={item} language="en" resources={resources} />
     </MemoryRouter>,
   );
 
@@ -62,8 +62,8 @@ it('renders thumbnail, summary, author menu and reusable actions in order withou
     'Article heading</h2>',
     'Preview description',
     'Writer',
-    '포스트 더 보기',
-    '포스트 활동',
+    'More post options',
+    'Post activity',
   ].map((text) => html.indexOf(text));
   assert.ok(
     positions.every(
@@ -72,8 +72,8 @@ it('renders thumbnail, summary, author menu and reusable actions in order withou
   );
   assert.match(html, /href="\/posts\/article-one"/);
   assert.match(html, /loading="lazy"/);
-  assert.match(html, /aria-label="댓글 4개"/);
-  assert.match(html, /aria-label="조회수 640회"/);
+  assert.match(html, /aria-label="Comments: 4"/);
+  assert.match(html, /aria-label="Views: 640"/);
   assert.doesNotMatch(html, /Full document is not a card preview|펼치기/);
   // The author uses the shared avatar header; its lazy primitive mounts the image client-side.
   assert.match(html, /@writer/);
@@ -88,9 +88,9 @@ it('keeps article cards usable without a thumbnail or text metadata', () => {
     previewText: null,
   });
   assert.doesNotMatch(html, /data-slot="lazy-image"/);
-  assert.match(html, /아티클 보기<\/h2>/);
-  assert.match(html, /포스트 더 보기/);
-  assert.match(html, /포스트 활동/);
+  assert.match(html, /Read article<\/h2>/);
+  assert.match(html, /More post options/);
+  assert.match(html, /Post activity/);
 });
 
 it('places the translation notice between the thumbnail and title with its button outside navigation links', () => {
@@ -108,8 +108,8 @@ it('places the translation notice between the thumbnail and title with its butto
   const notice = html.indexOf('data-slot="post-translation-notice"');
   const title = html.indexOf('Translated title</h2>');
   assert.ok(thumbnail >= 0 && thumbnail < notice && notice < title);
-  assert.match(html, /한국어에서 번역됨/);
-  assert.match(html, />원본 보기<\/button>/);
+  assert.match(html, /Translated from Korean/);
+  assert.match(html, />View original<\/button>/);
   assert.doesNotMatch(html, /원문 제목|원문 미리보기/);
   const beforeNotice = html.slice(0, notice);
   assert.equal(
@@ -123,5 +123,38 @@ it('does not show translation controls for untranslated article previews', () =>
   assert.doesNotMatch(
     render({ ...post, lang: 'KO', i18n: { title: { en: ' ' } } }),
     /data-slot="post-translation-notice"/,
+  );
+});
+
+it('article navigation uses the complete paywall context and stays neutral when resources are absent', () => {
+  const premium = {
+    ...post,
+    lang: 'KO',
+    accessMode: 'PREMIUM',
+    i18n: {
+      title: { en: 'Translated title' },
+      previewText: { en: 'Translated preview' },
+    },
+  } as SafePost;
+  assert.match(render(premium), /href="\/posts\/article-one"/);
+  const resources = {
+    paywallsByPostId: {
+      'article-one': {
+        free: {
+          scope: 'POST',
+          freeUnlockEnabled: true,
+          freeUnlockAt: '2000-01-01T00:00:00Z',
+        },
+      },
+    },
+    lockedPaywallsByPostId: {
+      'article-one': { paid: { scope: 'POST', freeUnlockEnabled: false } },
+    },
+  } as unknown as NonNullable<PostArticleItemProps['resources']>;
+  assert.match(render(premium, resources), /href="\/posts\/article-one\/en"/);
+  assert.match(
+    render(premium, { ...resources, lockedPaywallsByPostId: {} }),
+    /href="\/posts\/article-one\/ko"/,
+    'a fully unlocked premium body needs its own complete translation before navigation may use English',
   );
 });

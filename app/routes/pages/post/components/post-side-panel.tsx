@@ -30,11 +30,13 @@ export function PostSidePanel({
   scope,
   resources,
   contentRef,
+  contentLanguage,
 }: {
   post: SafePost;
   scope: HomePostsScope;
   resources: HomePostsResources;
   contentRef: RefObject<HTMLDivElement | null>;
+  contentLanguage?: string | null;
 }) {
   const desktop = useDesktopQuery();
   return (
@@ -42,7 +44,9 @@ export function PostSidePanel({
       <div className="space-y-12 pt-12">
         <PostTableOfContents
           post={post}
-          language={scope.language}
+          language={
+            contentLanguage === undefined ? scope.language : (contentLanguage ?? '')
+          }
           paywallsByKey={resources.paywallsByPostId[post.id]}
           contentRef={contentRef}
         />

@@ -29,7 +29,9 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
 export function useNativeMobileNavigation() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const user = useRootLoaderData()?.user ?? null;
+  const root = useRootLoaderData();
+  const user = root?.user ?? null;
+  const language = root?.lang;
   const profilePath = user?.handle ? userProfilePath(user.handle) : null;
   // 탭에 속하지 않는 주소에서는 마지막으로 알려진 탭을 유지한다.
   const reportedTab = useRef<MobileTab>('home');
@@ -50,7 +52,7 @@ export function useNativeMobileNavigation() {
       const tab = mobileTabFromEvent(event);
       if (!tab) return;
 
-      const destination = pathForMobileTab(tab, user);
+      const destination = pathForMobileTab(tab, user, language);
       // 로그인 전 알림/프로필은 페이지를 바꾸지 않는다.
       // 선택 표시도 현재 화면에 남겨 둔다.
       if (!destination) {
@@ -72,5 +74,5 @@ export function useNativeMobileNavigation() {
       window.removeEventListener(REQUEST_MOBILE_BAR_EVENT, onRequestBar);
       window.removeEventListener(SELECT_MOBILE_TAB_EVENT, onSelectTab);
     };
-  }, [navigate, pathname, user]);
+  }, [navigate, pathname, user, language]);
 }

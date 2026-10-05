@@ -1,4 +1,5 @@
 import type { SafePost } from '~/common/types/data.types';
+import { normalizePostLocale } from '~/common/utils/post-localization';
 import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 
@@ -18,18 +19,29 @@ export function localizedText(
 }
 
 export function getPostPreviewText(
-  post: Pick<SafePost, 'previewText' | 'i18n'>,
+  post: Pick<SafePost, 'previewText' | 'i18n'> & { lang?: string | null },
   language: string | null,
 ) {
-  return localizedText(post.i18n?.previewText, language, post.previewText);
+  if (!post.previewText?.trim()) return '';
+  const sourceLocale = normalizePostLocale(post.lang);
+  return localizedText(
+    post.i18n?.previewText,
+    sourceLocale && normalizePostLocale(language) === sourceLocale ? null : language,
+    post.previewText,
+  );
 }
 
 export function getPostArticlePreview(
-  post: Pick<SafePost, 'title' | 'previewText' | 'i18n'>,
+  post: Pick<SafePost, 'title' | 'previewText' | 'i18n'> & { lang?: string | null },
   language: string | null,
 ) {
   const i18n = post.i18n as { title?: unknown; previewText?: unknown } | null;
-  const title = localizedText(i18n?.title, language, post.title);
+  const sourceLocale = normalizePostLocale(post.lang);
+  const title = localizedText(
+    post.title?.trim() ? i18n?.title : null,
+    sourceLocale && normalizePostLocale(language) === sourceLocale ? null : language,
+    post.title,
+  );
   let description = getPostPreviewText(post, language);
   // Generated previews can repeat the heading. Only strip a complete title prefix.
   if (title && description.startsWith(title)) {

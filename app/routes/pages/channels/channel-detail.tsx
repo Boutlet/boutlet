@@ -5,6 +5,7 @@ import {
   type HeadersFunction,
   isRouteErrorResponse,
   Link,
+  useLocation,
   useNavigation,
   useRevalidator,
   useSearchParams,
@@ -37,7 +38,8 @@ import {
   getLocalizedChannelName,
 } from '~/lib/channels/channel-presentation';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { formatCount } from '~/lib/numbers/format-count';
 import { postListKey } from '~/lib/posts/post-list';
@@ -156,6 +158,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
   const client = useQueryClient();
   const revalidator = useRevalidator();
   const navigation = useNavigation();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const layout = usePostFeedView((state) => state.layout);
   const setLayout = usePostFeedView((state) => state.setLayout);
@@ -194,8 +197,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
   };
   const fallback = <PostFeedSkeleton layout={layout} />;
   const changingSort =
-    navigation.state !== 'idle' &&
-    navigation.location?.pathname === `/channels/${channel.slug}`;
+    navigation.state !== 'idle' && navigation.location?.pathname === location.pathname;
 
   return (
     <section
@@ -319,6 +321,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ui = useUiTranslation();
+  const language = useUiLanguage();
   const revalidator = useRevalidator();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
@@ -343,7 +346,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           {ui('channels.tryAgain_0c767')}
         </Button>
       )}
-      <Link to="/channels" className="block text-sm font-medium text-brand-text">
+      <Link
+        to={getLocalizedSitePath('/channels', language)}
+        className="block text-sm font-medium text-brand-text"
+      >
         {ui('channels.exploreChannels_36f37')}
       </Link>
     </section>

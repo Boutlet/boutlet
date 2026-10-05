@@ -4,7 +4,14 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
@@ -18,6 +25,10 @@ import {
 
 import { postLoader } from '~/.server/controllers/post/post.controller';
 import type { SafePost } from '~/common/types/data.types';
+import {
+  getPostLocalization,
+  resolvePostLocaleRoute,
+} from '~/common/utils/post-localization';
 import { PostCommentsProvider } from '~/components/domain/post/comments';
 import { usePostCommentsContent } from '~/components/domain/post/comments/post-comments-context';
 import { PostCommentsSection } from '~/components/domain/post/comments/post-comments-section';
@@ -29,6 +40,7 @@ import { Button } from '~/components/ui/primitives/button';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uiText, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import {
   getListSession,
   isListGenerationCurrent,
@@ -107,14 +119,33 @@ export async function clientLoader({
           postDetailKey(scopedSession, postId),
         )
       : undefined;
-  if (scopedSession && cached?.pages[0]?.items[0])
-    return {
-      scope: scopedSession,
+  if (scopedSession && cached?.pages[0]?.items[0]) {
+    const page = cached.pages[0];
+    const policy = resolvePostLocaleRoute({
       postId,
-      page: cached.pages[0],
-      comments: undefined,
-      generation,
-    };
+      requestedLocale: params.lang,
+      preferredLocale: scopedSession.language,
+      localization: getPostLocalization(page.items[0], {
+        paywallsByKey: {
+          ...page.resources.lockedPaywallsByPostId[postId],
+          ...page.resources.paywallsByPostId[postId],
+        },
+        now: page.fetchedAt,
+      }),
+    });
+    if (policy.notFound) throw new Response('Post language not found', { status: 404 });
+    // Availability can change after a localization job; only the server redirects
+    // missing translations, using a fresh snapshot instead of this cached one.
+    if (!policy.redirect)
+      return {
+        scope: scopedSession,
+        postId,
+        page,
+        comments: undefined,
+        generation,
+        contentLanguage: policy.contentLocale,
+      };
+  }
   const result = await serverLoader();
   void result.comments.catch(() => undefined);
   request.signal.throwIfAborted();
@@ -175,6 +206,55 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
   });
   const page = query.data.pages[0];
   const post = page.items[0];
+  const localePolicy = post
+    ? resolvePostLocaleRoute({
+        postId,
+        requestedLocale: urlLanguage,
+        preferredLocale: scope.language,
+        localization: getPostLocalization(post, {
+          paywallsByKey: {
+            ...page.resources.lockedPaywallsByPostId[postId],
+            ...page.resources.paywallsByPostId[postId],
+          },
+          now: page.fetchedAt,
+        }),
+      })
+    : null;
+  const contentLanguage = localePolicy
+    ? localePolicy.contentLocale
+    : data.contentLanguage;
+  const revalidator = useRevalidator();
+  const checkedLocaleSnapshot = useRef<string | null>(null);
+  const localeNotFound = localePolicy?.notFound;
+  const localeRedirect = localePolicy?.redirect?.path;
+  useEffect(() => {
+    if (!localeNotFound && !localeRedirect) {
+      checkedLocaleSnapshot.current = null;
+      return;
+    }
+    const snapshot = JSON.stringify([
+      postId,
+      urlLanguage,
+      page.fetchedAt,
+      localeRedirect,
+      localeNotFound,
+    ]);
+    if (revalidator.state !== 'idle' || checkedLocaleSnapshot.current === snapshot)
+      return;
+    checkedLocaleSnapshot.current = snapshot;
+    // An edit may invalidate a language route after loading. Validate each new
+    // response snapshot once on the server, which owns the redirect or 404.
+    forcePostDetailReload(client);
+    void revalidator.revalidate();
+  }, [
+    client,
+    localeNotFound,
+    localeRedirect,
+    page.fetchedAt,
+    postId,
+    revalidator,
+    urlLanguage,
+  ]);
   const navigationType = useNavigationType();
   const [composeRequest, setComposeRequest] = useState(0);
   const [scrollState, setScrollState] = useState<DetailScrollState>({
@@ -209,7 +289,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
             ? query.error.message
             : ui('posts.thisPostWasDeletedOrIsNoLongerAvailable_9d640')}
         </p>
-        <Link to="/" className="text-primary">
+        <Link to={getLocalizedSitePath('/', root?.lang ?? 'en')} className="text-primary">
           {ui('posts.backToHome_3614f')}
         </Link>
       </div>
@@ -218,6 +298,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
     <div
       ref={listRef}
       data-post-detail
+      lang={contentLanguage ?? undefined}
       // Fill the viewport below main's responsive top padding, and grow for long posts.
       className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
     >
@@ -238,6 +319,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         scope={scope}
         resources={page.resources}
         contentRef={listRef}
+        contentLanguage={contentLanguage}
       />
       <PostBackToolbar className="hidden t:block" />
       {query.isRefetchError && (
@@ -253,7 +335,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
           <PostItem
             post={post}
             scope={scope}
-            language={scope.language}
+            language={contentLanguage ?? ''}
             resources={page.resources}
             presentation="article"
             seoSnapshotAt={page.fetchedAt}
@@ -330,6 +412,7 @@ function PostDetailComments({
 
 export function ErrorBoundary() {
   const ui = useUiTranslation();
+  const root = useRootLoaderData();
   const error = useRouteError();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
@@ -339,7 +422,10 @@ export function ErrorBoundary() {
           ? ui('posts.thisPostCouldnTBeFoundOrIsnTAvailable_fe321')
           : ui('posts.weCouldnTLoadThisPost_600e2')}
       </p>
-      <Link to="/" className="text-primary text-sm">
+      <Link
+        to={getLocalizedSitePath('/', root?.lang ?? 'en')}
+        className="text-primary text-sm"
+      >
         {ui('posts.backToHome_3614f')}
       </Link>
     </div>

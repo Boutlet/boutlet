@@ -105,6 +105,8 @@ export type DraftBundlePaywall = {
   preview: PostPaywallPreview | null;
   thumbnailFileId: string | null;
   structure: PostDocumentV1 | null;
+  /** Optional for older responses; rich payloads are validated against each source block. */
+  i18nByBlockId?: unknown;
   markdown: string | null;
   contentHash: string | null;
   limitedSaleEnabled: boolean;

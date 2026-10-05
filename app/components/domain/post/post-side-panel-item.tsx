@@ -11,6 +11,7 @@ import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
+import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 
 type PostSidePanelItemProps = {
   post: SafePost;
@@ -37,7 +38,12 @@ export function PostSidePanelItem({
 
   return (
     <Link
-      to={`/posts/${encodeURIComponent(post.id)}`}
+      to={getLocalizedPostPath(post, language, {
+        paywallsByKey: {
+          ...resources.lockedPaywallsByPostId[post.id],
+          ...resources.paywallsByPostId[post.id],
+        },
+      })}
       className="group flex min-w-0 items-center gap-3 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="min-w-0 flex-1">

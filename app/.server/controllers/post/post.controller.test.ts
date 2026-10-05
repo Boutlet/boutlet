@@ -1,0 +1,259 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { data, redirect } from 'react-router';
+import ts from 'typescript';
+
+import type { SafePost } from '~/common/types/data.types';
+import * as localization from '~/common/utils/post-localization';
+import { toPostDetailPage } from '~/lib/posts/post-detail';
+
+import {
+  PRIVATE_LIST_HEADERS,
+  serializeListValue,
+} from '../../services/posts/home-posts.dto';
+
+const source = {
+  id: 'post-1',
+  status: 'PUBLISHED',
+  visibility: 'PUBLIC',
+  accessMode: 'FREE',
+  lang: 'KO',
+  title: '원문 제목',
+  previewText: '원문 요약',
+  publishedAt: '2026-10-01T00:00:00Z',
+  deletedAt: null,
+  i18n: { title: { en: 'English title' }, previewText: { en: 'English summary' } },
+  document: {
+    structure: {
+      version: 1,
+      blocks: [
+        { id: 'body', type: 'paragraph', content: [{ type: 'text', text: '원문 본문' }] },
+      ],
+    },
+    i18nByBlockId: { body: { content: { en: 'English body' } } },
+  },
+} as unknown as SafePost;
+
+function fixture({
+  post = source,
+  language = 'en',
+  paywallsByKey = {},
+  lockedPaywallsByKey = {},
+}: {
+  post?: SafePost;
+  language?: string;
+  paywallsByKey?: Record<string, unknown>;
+  lockedPaywallsByKey?: Record<string, unknown>;
+} = {}) {
+  const calls: string[] = [];
+  const { outputText } = ts.transpileModule(
+    readFileSync(new URL('./post.controller.ts', import.meta.url), 'utf8'),
+    {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    },
+  );
+  const mocks: Record<string, unknown> = {
+    'react-router': { data, redirect },
+    '~/.server/lib/create-streamed-list': {
+      createStreamedList: () => {
+        calls.push('comments');
+        return Promise.resolve({ items: [] });
+      },
+    },
+    '~/.server/lib/request-context': { getRequestContext: (context: unknown) => context },
+    '~/.server/services/comments/post-comments-page.service': {
+      requirePublishedCommentPost: async () => {
+        calls.push('permission');
+      },
+      loadPostCommentsPage: async () => ({ items: [] }),
+    },
+    '~/.server/services/logs/error-log.service': {
+      withControllerErrorLog: (_info: unknown, handler: unknown) => handler,
+      reportControllerError: () => {},
+    },
+    '~/.server/services/posts/home-posts.dto': {
+      PRIVATE_LIST_HEADERS,
+      serializeListValue,
+    },
+    '~/.server/services/posts/home-posts.service': {
+      getHomePostsScope: async () => ({ viewerId: null, language }),
+    },
+    '~/.server/services/posts/post-details.service': {
+      findPostDetails: async () => {
+        calls.push('post');
+        return { post, paywallsByKey, lockedPaywallsByKey };
+      },
+    },
+    '~/common/utils/post-localization': localization,
+    '~/lib/posts/post-detail': { toPostDetailPage },
+  };
+  const module = {
+    exports: {} as {
+      postLoader: (args: unknown) => Promise<{
+        data: {
+          contentLanguage: string | null;
+          scope: { language: string };
+          comments: Promise<unknown>;
+        };
+        init?: ResponseInit;
+      }>;
+    },
+  };
+  new Function('require', 'module', 'exports', outputText)(
+    (name: string) => {
+      assert.ok(name in mocks, `Unexpected import ${name}`);
+      return mocks[name];
+    },
+    module,
+    module.exports,
+  );
+  return {
+    calls,
+    load: (lang?: string) =>
+      module.exports.postLoader({
+        request: new Request(
+          `https://www.boutlet.io/posts/post-1${lang ? `/${lang}` : ''}`,
+          {
+            headers: { Cookie: 'language=ja', 'Accept-Language': 'ja' },
+          },
+        ),
+        context: {},
+        params: { postId: source.id, ...(lang && { lang }) },
+      }),
+  };
+}
+
+async function rejection(
+  fixtureValue: ReturnType<typeof fixture>,
+  lang: string,
+  status: number,
+  location?: string,
+) {
+  await assert.rejects(fixtureValue.load(lang), (error: unknown) => {
+    assert.ok(error instanceof Response);
+    assert.equal(error.status, status);
+    assert.equal(error.headers.get('Location'), location ?? null);
+    if (status === 302)
+      assert.equal(error.headers.get('Cache-Control'), 'private, no-store');
+    return true;
+  });
+  assert.deepEqual(fixtureValue.calls, ['permission', 'post']);
+}
+
+test('an explicit content language wins over the viewer preference without changing the UI scope', async () => {
+  for (const [language, route, expected] of [
+    ['en', 'ko', 'ko'],
+    ['ja', 'en', 'en'],
+  ]) {
+    const current = fixture({ language });
+    const result = await current.load(route);
+    assert.equal(result.data.contentLanguage, expected);
+    assert.equal(result.data.scope.language, language);
+    assert.deepEqual(current.calls, ['permission', 'post', 'comments']);
+    assert.equal(
+      new Headers(result.init?.headers).get('Vary'),
+      'Cookie, Accept-Language',
+    );
+    assert.equal(
+      new Headers(result.init?.headers).get('Cache-Control'),
+      'private, no-store',
+    );
+  }
+});
+test('partial or missing translations redirect to the source before any comments stream starts', async () => {
+  await rejection(fixture(), 'ja', 302, '/posts/post-1/ko');
+  await rejection(
+    fixture({
+      post: {
+        ...source,
+        document: { ...source.document, i18nByBlockId: {} },
+      } as SafePost,
+    }),
+    'en',
+    302,
+    '/posts/post-1/ko',
+  );
+});
+test('valid locale aliases redirect permanently, while unsupported locales return 404', async () => {
+  await rejection(fixture(), 'EN-us', 308, '/posts/post-1/en');
+  for (const lang of ['xx', 'es', 'en_US']) await rejection(fixture(), lang, 404);
+});
+test('unqualified requests adapt to complete content, falling back to the real original language', async () => {
+  assert.equal((await fixture({ language: 'en' }).load()).data.contentLanguage, 'en');
+  assert.equal((await fixture({ language: 'ja' }).load()).data.contentLanguage, 'ko');
+  const spanish = {
+    ...source,
+    lang: 'ES',
+    i18n: null,
+    document: null,
+  } as unknown as SafePost;
+  assert.equal((await fixture({ post: spanish }).load()).data.contentLanguage, 'es');
+  assert.equal((await fixture({ post: spanish }).load('es')).data.contentLanguage, 'es');
+});
+test('unknown original language falls back to base without assigning a false English locale', async () => {
+  const post = {
+    ...source,
+    lang: 'UNKNOWN',
+    i18n: null,
+    document: null,
+  } as unknown as SafePost;
+  assert.equal((await fixture({ post }).load()).data.contentLanguage, null);
+  await rejection(fixture({ post }), 'en', 302, '/posts/post-1');
+});
+test('buyer-visible paid fields do not add languages or block otherwise complete public translations', async () => {
+  const paidPost = {
+    ...source,
+    accessMode: 'BLOCK_PAYWALL',
+    document: {
+      ...source.document,
+      structure: {
+        version: 1,
+        blocks: [
+          ...(source.document.structure as unknown as { blocks: unknown[] }).blocks,
+          { id: 'gate', type: 'paywall', key: 'paid' },
+        ],
+      },
+    },
+  } as unknown as SafePost;
+  const privatePaid = {
+    scope: 'BLOCK',
+    freeUnlockEnabled: false,
+    structure: {
+      version: 1,
+      blocks: [
+        {
+          id: 'private',
+          type: 'paragraph',
+          content: [{ type: 'text', text: '미번역 유료 본문' }],
+        },
+      ],
+    },
+  };
+  const result = await fixture({
+    post: paidPost,
+    paywallsByKey: { paid: privatePaid },
+  }).load('en');
+  assert.equal(result.data.contentLanguage, 'en');
+});
+
+test('one unlocked POST gate cannot make the main premium document public while another remains locked', async () => {
+  const post = {
+    ...source,
+    accessMode: 'PREMIUM',
+    document: { ...source.document, i18nByBlockId: {} },
+  } as unknown as SafePost;
+  const result = await fixture({
+    post,
+    paywallsByKey: {
+      open: {
+        scope: 'POST',
+        freeUnlockEnabled: true,
+        freeUnlockAt: '2026-01-01T00:00:00Z',
+      },
+    },
+    lockedPaywallsByKey: { closed: { scope: 'POST', freeUnlockEnabled: false } },
+  }).load('en');
+  assert.equal(result.data.contentLanguage, 'en');
+});

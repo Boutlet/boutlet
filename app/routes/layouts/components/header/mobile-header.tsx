@@ -14,13 +14,15 @@ import {
 } from '~/components/ui/primitives/drawer';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
 
 import SideMenuContent from '../side-menu/side-menu-content';
 
 export default function MobileHeader() {
   const ui = useUiTranslation();
+  const language = useUiLanguage();
   const location = useLocation();
   const isDesktop = useDesktopQuery();
   const loginOpen = useLoginDialogStore((state) => state.open);
@@ -57,7 +59,7 @@ export default function MobileHeader() {
         )}
       >
         <Link
-          to="/"
+          to={getLocalizedSitePath('/', language)}
           aria-label={ui('shell.goToBoutletHome_46a50')}
           className="inline-flex w-fit shrink-0 items-center rounded-lg px-2 py-1 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
@@ -67,7 +69,7 @@ export default function MobileHeader() {
         <div className="flex items-center gap-1">
           <Button
             nativeButton={false}
-            render={<Link to="/explore" />}
+            render={<Link to={getLocalizedSitePath('/explore', language)} />}
             appearance="ghost"
             tone="neutral"
             iconOnly

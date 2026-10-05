@@ -1,6 +1,7 @@
 import type { PostBlock, PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 
 import type { RenderPaywallsByKey, RenderUnit } from '../types/post-renderer.types';
+import type { PostDocumentI18nByBlockId } from './post-document-i18n';
 import { removeTrailingEmptyParagraph } from './post-remove-trailing-empty';
 
 export function buildRenderUnits(params: {
@@ -60,4 +61,23 @@ export function flattenBlocksForClamp(units: RenderUnit[]): PostBlock[] {
   }
 
   return blocks;
+}
+
+/** Keep each paywall's translation map scoped to its own child block objects. */
+export function buildRenderBlockI18nMaps(
+  units: RenderUnit[],
+  byBlockId?: PostDocumentI18nByBlockId | null,
+): ReadonlyMap<PostBlock, PostDocumentI18nByBlockId | null | undefined> {
+  const maps = new Map<PostBlock, PostDocumentI18nByBlockId | null | undefined>();
+  for (const unit of units) {
+    if (unit.kind === 'block') maps.set(unit.block, byBlockId);
+    else {
+      const map = (unit.paywall.i18nByBlockId ?? byBlockId) as
+        | PostDocumentI18nByBlockId
+        | null
+        | undefined;
+      for (const block of unit.children) maps.set(block, map);
+    }
+  }
+  return maps;
 }

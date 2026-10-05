@@ -7,7 +7,11 @@ import type { PostBlock, PostDocumentV1 } from '~/common/types/post-blocks-v1.ty
 
 import type { RenderPaywallsByKey } from '../types/post-renderer.types';
 import { removeTrailingEmptyParagraph } from './post-remove-trailing-empty';
-import { buildRenderUnits, flattenBlocksForClamp } from './post-render-units';
+import {
+  buildRenderBlockI18nMaps,
+  buildRenderUnits,
+  flattenBlocksForClamp,
+} from './post-render-units';
 
 const empty = (id: string): PostBlock => ({ id, type: 'paragraph', content: [] });
 const text = (id: string): PostBlock => ({
@@ -96,4 +100,26 @@ describe('post document normalization', () => {
       ['locked'],
     );
   });
+});
+
+it('scopes paywall translation maps by block identity and preserves legacy document fallback', () => {
+  const root = text('same-id');
+  const child = text('same-id');
+  const global = { 'same-id': { content: { en: 'Public English' } } };
+  const own = { 'same-id': { content: { en: 'Paywall English' } } };
+  const document: PostDocumentV1 = {
+    version: 1,
+    blocks: [root, { id: 'gate', type: 'paywall', key: 'open' }],
+  };
+  for (const value of [own, null, undefined]) {
+    const units = buildRenderUnits({
+      document,
+      paywallsByKey: {
+        open: { structure: { version: 1, blocks: [child] }, i18nByBlockId: value },
+      } as unknown as RenderPaywallsByKey,
+    });
+    const maps = buildRenderBlockI18nMaps(units, global);
+    assert.equal(maps.get(root), global);
+    assert.equal(maps.get(child), value ?? global);
+  }
 });

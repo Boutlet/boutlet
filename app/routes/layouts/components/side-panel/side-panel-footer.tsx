@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
 
+import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uiLanguage, useUiTranslation } from '~/lib/i18n';
 
@@ -9,6 +10,7 @@ const linkClassName =
 
 export function SidePanelFooter() {
   const ui = useUiTranslation();
+  const [, setLanguage, isLanguageLoading, getLanguageHref] = useLanguage();
   const root = useRootLoaderData();
   const labels = root?.t.legal;
   if (!labels) return null;
@@ -53,6 +55,37 @@ export function SidePanelFooter() {
         <a href="mailto:support@boutlet.io" className={linkClassName}>
           support@boutlet.io
         </a>
+        <ul
+          aria-label={ui('shell.languages_1a723')}
+          className="mt-3 flex flex-wrap items-center gap-x-2"
+        >
+          {(
+            [
+              ['en', 'English'],
+              ['ja', '日本語'],
+              ['ko', '한국어'],
+            ] as const
+          ).map(([locale, label], index) => (
+            <li key={locale} className="flex items-center gap-x-2">
+              {index > 0 && <span aria-hidden="true">·</span>}
+              <a
+                href={getLanguageHref(locale)}
+                lang={locale}
+                aria-current={language === locale ? 'true' : undefined}
+                aria-disabled={isLanguageLoading || undefined}
+                className={linkClassName}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                    return;
+                  event.preventDefault();
+                  if (!isLanguageLoading) setLanguage(locale);
+                }}
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
       </nav>
     </footer>
   );

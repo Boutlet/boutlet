@@ -4,7 +4,8 @@ import { cn } from 'tailwind-variants';
 import { ComposeIcon, NotificationIcon, UserIcon } from '~/components/icons';
 import Logo from '~/components/svg/logo.svg?react';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -26,6 +27,7 @@ export default function SideMenuContent({
   className,
 }: SideMenuContentProps) {
   const ui = useUiTranslation();
+  const language = useUiLanguage();
   const user = useRootLoaderData()?.user;
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,7 +37,7 @@ export default function SideMenuContent({
     <SideMenuUiContext.Provider value={{ variant, onDismiss }}>
       <div className={cn('flex min-h-0 flex-1 flex-col gap-3 t:gap-6', className)}>
         <a
-          href="/"
+          href={getLocalizedSitePath('/', language)}
           aria-label={ui('shell.goToBoutletHome_46a50')}
           className="inline-flex w-fit shrink-0 items-center rounded-lg px-2.5 py-1.5 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus t:px-3 t:py-2"
         >

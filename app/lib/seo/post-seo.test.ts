@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { SafePost } from '~/common/types/data.types';
+import { postInlineSourceHash } from '~/common/utils/post-localization';
 
 import { DEFAULT_SEO_IMAGE_URL } from './constants';
 import {
@@ -171,7 +172,7 @@ test('uses explicit self-canonicals for the source locale and reserves base for 
   });
 
   assert.equal(source.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
-  assert.equal(base.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
+  assert.equal(base.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
   assert.deepEqual(base.alternateUrls, [
     { hrefLang: 'x-default', href: 'https://www.boutlet.io/posts/post%2Fid' },
     {
@@ -194,9 +195,11 @@ test('uses explicit self-canonicals for the source locale and reserves base for 
   ]);
 });
 
-test('advertises a locale when an accessible rendered body field has a translation', () => {
+test('advertises a body-only locale when every publicly rendered prose field has a translation', () => {
   const bodyTranslated = {
     ...post,
+    title: null,
+    previewText: null,
     i18n: null,
     document: {
       structure: {
@@ -423,7 +426,7 @@ test('free-unlocked PREMIUM content has public body without paid markers', () =>
   assert.equal(work(seo)?.hasPart, undefined);
 });
 
-test('partial plain translations reflect source fallback languages and ignore unchecked rich translations', () => {
+test('partial or unchecked translations do not create independent language variants', () => {
   const item = documentPost([], {
     document: {
       structure: {
@@ -437,8 +440,13 @@ test('partial plain translations reflect source fallback languages and ignore un
     },
   });
   const seo = build(item, { language: 'en', urlLanguage: 'en' });
-  assert.equal(work(seo)?.articleBody, 'Translated paragraph\n\n원문 둘');
-  assert.deepEqual(work(seo)?.inLanguage, ['en', 'ko']);
+  assert.equal(work(seo)?.articleBody, '원문 하나\n\n원문 둘');
+  assert.equal(work(seo)?.inLanguage, 'ko');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(
+    seo.alternateUrls.some(({ hrefLang }) => hrefLang === 'en'),
+    false,
+  );
   assert.equal(JSON.stringify(seo.jsonLd).includes('UNCHECKED RICH'), false);
 });
 
@@ -465,7 +473,7 @@ test('unsupported post types keep a WebPage instead of pretending to be a social
   assert.equal(work(seo), undefined);
 });
 
-test('does not invent a Korean original for a source without a supported localized route', () => {
+test('preserves the real Spanish source route and links its complete English translation', () => {
   const seo = build(
     documentPost([paragraph('body', 'Texto original')], {
       lang: 'es',
@@ -473,12 +481,207 @@ test('does not invent a Korean original for a source without a supported localiz
       title: 'Título',
       previewText: 'Descripción',
     }),
+    { language: 'es', urlLanguage: 'es' },
   );
   assert.equal(work(seo)?.inLanguage, 'es');
   const translated = build({ ...post, lang: 'es' } as unknown as SafePost, {
     language: 'en',
     urlLanguage: 'en',
   });
-  assert.equal(work(translated)?.translationOfWork, undefined);
+  assert.deepEqual(work(translated)?.translationOfWork, {
+    '@type': 'Article',
+    '@id': 'https://www.boutlet.io/posts/post%2Fid/es#post',
+    url: 'https://www.boutlet.io/posts/post%2Fid/es',
+    inLanguage: 'es',
+  });
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/es');
+  assert.equal(
+    seo.alternateUrls.some(({ hrefLang }) => hrefLang === 'es'),
+    true,
+  );
   assert.equal(work(translated)?.workTranslation, undefined);
+});
+
+test('rich-only complete translations populate localized canonical, metadata and JSON-LD on the first render', () => {
+  const body = paragraph('body', '원문 본문');
+  const item = documentPost([body], {
+    document: {
+      structure: { version: 1, blocks: [body] },
+      i18nByBlockId: {
+        body: {
+          '$inline:content': {
+            en: {
+              version: 1,
+              sourceHash: postInlineSourceHash(body.content),
+              nodes: [{ type: 'text', text: 'Rich English body' }],
+            },
+          },
+        },
+      },
+    },
+  });
+  const seo = build(item, { language: 'ko', urlLanguage: 'en' });
+  assert.equal(seo.locale, 'en');
+  assert.equal(seo.title, 'English title');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/en');
+  assert.equal(work(seo)?.articleBody, 'Rich English body');
+  assert.equal(work(seo)?.inLanguage, 'en');
+});
+
+test('unknown original language never acquires a fake en hreflang or graph language', () => {
+  const seo = build(
+    { ...post, lang: 'UNKNOWN', i18n: null, document: null } as unknown as SafePost,
+    { language: 'en', urlLanguage: undefined },
+  );
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
+  assert.deepEqual(
+    seo.alternateUrls.map(({ hrefLang }) => hrefLang),
+    ['x-default'],
+  );
+  assert.equal(work(seo)?.inLanguage, undefined);
+  const page = (seo.jsonLd?.['@graph'] as Record<string, unknown>[]).find(
+    (node) => node['@type'] === 'WebPage',
+  )!;
+  assert.equal(page.inLanguage, undefined);
+});
+
+test('author and channel public-indexability metadata can disable search exposure without denying a view', () => {
+  const seo = buildPostSeoData({
+    post: { ...post, publicIndexable: false } as SafePost,
+    language: 'en',
+    urlLanguage: 'en',
+    fallbackText: 'Post',
+  });
+  assert.equal(seo.robots, 'noindex,nofollow');
+  assert.equal(seo.jsonLd, null);
+  assert.deepEqual(seo.alternateUrls, []);
+});
+
+test('hidden carousel captions never create translated content notices or public article text', () => {
+  const item = {
+    ...post,
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          {
+            id: 'gallery',
+            type: 'imageCarousel',
+            items: [
+              {
+                id: 'one',
+                fileId: 'file',
+                caption: [{ type: 'text', text: 'Hidden source caption' }],
+              },
+            ],
+          },
+        ],
+      },
+      i18nByBlockId: {
+        gallery: { 'item:one:caption': { en: 'Hidden translated caption' } },
+      },
+    },
+  } as unknown as SafePost;
+  const seo = buildPostSeoData({
+    post: item,
+    language: 'en',
+    urlLanguage: 'en',
+    fallbackText: 'Post',
+  });
+  assert.equal(seo.locale, 'en');
+  assert.equal(work(seo)?.articleBody, undefined);
+  assert.doesNotMatch(JSON.stringify(seo.jsonLd), /Hidden (source|translated) caption/);
+});
+
+test('removed source metadata cannot reappear from dangling translated metadata', () => {
+  const item = {
+    ...post,
+    title: null,
+    previewText: null,
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          { id: 'body', type: 'paragraph', content: [{ type: 'text', text: '본문' }] },
+        ],
+      },
+      i18nByBlockId: { body: { content: { en: 'English body' } } },
+    },
+  } as unknown as SafePost;
+  const seo = buildPostSeoData({
+    post: item,
+    language: 'en',
+    urlLanguage: 'en',
+    fallbackText: 'Post by Alice',
+  });
+  assert.equal(seo.locale, 'en');
+  assert.equal(seo.title, 'Post by Alice');
+  assert.equal(work(seo)?.headline, undefined);
+  assert.doesNotMatch(JSON.stringify(seo.jsonLd), /English title|English description/);
+});
+
+test('unlisted posts retain noindex,follow even when omitted from the public sitemap', () => {
+  const seo = buildPostSeoData({
+    post: { ...post, visibility: 'UNLISTED', publicIndexable: false } as SafePost,
+    language: 'en',
+    urlLanguage: 'en',
+    fallbackText: 'Post',
+  });
+  assert.equal(seo.robots, 'noindex,follow');
+  assert.equal(seo.jsonLd, null);
+  assert.deepEqual(seo.alternateUrls, []);
+});
+
+test('publicly unlocked BLOCK content uses its own validated translation map with legacy document fallback', () => {
+  const publicBlock = paragraph('public', '공개 본문');
+  const unlockedBlock = paragraph('unlocked', '이제 공개된 원문');
+  const own = {
+    unlocked: {
+      '$inline:content': {
+        en: {
+          version: 1,
+          sourceHash: postInlineSourceHash(unlockedBlock.content),
+          nodes: [{ type: 'text', text: 'Publicly unlocked English body' }],
+        },
+      },
+    },
+  };
+  const item = documentPost([publicBlock, { id: 'gate', type: 'paywall', key: 'open' }], {
+    accessMode: 'BLOCK_PAYWALL',
+    document: {
+      structure: {
+        version: 1,
+        blocks: [publicBlock, { id: 'gate', type: 'paywall', key: 'open' }],
+      },
+      i18nByBlockId: {
+        public: { content: { en: 'English public body' } },
+        unlocked: { content: { en: 'Legacy English body' } },
+      },
+    },
+  });
+  const gate = {
+    scope: 'BLOCK',
+    freeUnlockEnabled: true,
+    freeUnlockAt: '2026-09-21T00:00:00Z',
+    structure: { version: 1, blocks: [unlockedBlock] },
+    i18nByBlockId: own,
+  };
+  const seo = build(item, {
+    language: 'en',
+    urlLanguage: 'en',
+    paywallsByKey: { open: gate } as never,
+  });
+  assert.equal(seo.locale, 'en');
+  assert.equal(
+    work(seo)?.articleBody,
+    'English public body\n\nPublicly unlocked English body',
+  );
+  assert.equal(work(seo)?.inLanguage, 'en');
+  assert.doesNotMatch(JSON.stringify(seo.jsonLd), /이제 공개된 원문|Legacy English body/);
+  const legacy = build(item, {
+    language: 'en',
+    urlLanguage: 'en',
+    paywallsByKey: { open: { ...gate, i18nByBlockId: null } } as never,
+  });
+  assert.equal(work(legacy)?.articleBody, 'English public body\n\nLegacy English body');
 });

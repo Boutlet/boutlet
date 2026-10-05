@@ -1,6 +1,7 @@
 import { postsList } from '~/lib/api/posts/posts-list.api';
 import { type FetchJsonResult, safeFetch } from '~/lib/fetch';
 import { uiText } from '~/lib/i18n';
+import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
 
 import { isRecord, toHomePostsPage } from './home-posts.dto';
 import {
@@ -26,7 +27,10 @@ function requestOptions(scope: HomePostsScope, signal: AbortSignal): RequestInit
     signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
     credentials: 'include',
     cache: 'no-store',
-    headers: { [HOME_POSTS_SCOPE_HEADER]: JSON.stringify(scope) },
+    headers: {
+      [HOME_POSTS_SCOPE_HEADER]: JSON.stringify(scope),
+      [UI_LANGUAGE_HEADER]: scope.language,
+    },
   };
 }
 

@@ -14,7 +14,9 @@ import {
 } from '~/lib/channels/channel-presentation';
 import type { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { formatCount } from '~/lib/numbers/format-count';
+import { getPostPath } from '~/lib/utils';
 
 import { ChannelCategoryIcon } from './channel-category-icon';
 
@@ -92,7 +94,7 @@ export function ChannelDirectoryCard({
   language,
 }: ChannelDirectoryCardProps) {
   const ui = useUiTranslation();
-  const href = `/channels/${config.slug}`;
+  const href = getLocalizedSitePath(`/channels/${config.slug}`, language);
   const preview = highlight ? getPostArticlePreview(highlight, language) : null;
   const channelName = channel ? getLocalizedChannelName(channel, language) : null;
   const channelDescription = channel
@@ -157,7 +159,7 @@ export function ChannelDirectoryCard({
           </h3>
           {highlight && preview ? (
             <Link
-              to={`/posts/${highlight.id}`}
+              to={getPostPath(highlight)}
               className="mt-3 flex flex-1 flex-col rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-surface-raised"
             >
               <p className="line-clamp-2 text-base leading-snug font-medium wrap-anywhere hover:text-brand-text">

@@ -117,6 +117,7 @@ export type PostCurationPoolSummary = ToSafeJson<
 
 export type SafePost = ToSafeJson<
   Post & {
+    publicIndexable?: boolean;
     author: UserPreview;
     channel: ChannelPreview | null;
     thumbnailFile: FileOnlyCache | null;

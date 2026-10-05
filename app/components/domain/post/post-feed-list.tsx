@@ -227,6 +227,7 @@ function PostFeedListContent({
             scope={scope}
             language={scope.language}
             filesById={resources.filesById}
+            resources={resources}
             refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
             viewStore={viewStore}
             registerExposure={registerExposure}

@@ -1,6 +1,6 @@
 import { Clock3, Search, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { Form, Link, useSubmit } from 'react-router';
+import { Form, Link, useLocation, useSubmit } from 'react-router';
 
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
@@ -25,6 +25,7 @@ export function ExploreSearchForm({
   viewerId?: string | null;
 }) {
   const ui = useUiTranslation();
+  const { pathname } = useLocation();
   const [value, setValue] = useState(query);
   const [focused, setFocused] = useState(false);
   const compositionRef = useRef(false);
@@ -73,7 +74,7 @@ export function ExploreSearchForm({
     const params = new URLSearchParams();
     if (keyword) params.set('q', keyword);
     if (sort === 'latest') params.set('sort', sort);
-    void submit(params, { method: 'get', action: '/explore' });
+    void submit(params, { method: 'get', action: pathname });
   };
   const focusResults = () => {
     panelRef.current?.querySelector<HTMLElement>('[data-search-result]')?.focus();
@@ -121,7 +122,7 @@ export function ExploreSearchForm({
     >
       <Form
         method="get"
-        action="/explore"
+        action={pathname}
         role="search"
         onSubmit={(event) => {
           event.preventDefault();

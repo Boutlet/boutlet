@@ -1,10 +1,13 @@
-import type { ComponentProps, ComponentType } from 'react';
+import type { ComponentProps, ComponentType, MouseEventHandler } from 'react';
+import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
-type SideMenuItemProps = ComponentProps<'button'> & {
+type SideMenuItemProps = Omit<ComponentProps<'button'>, 'onClick'> & {
+  onClick?: MouseEventHandler<HTMLElement>;
   icon: ComponentType<{ className?: string }>;
   label: string;
   isActive?: boolean;
+  href?: string;
 };
 
 export default function SideMenuItem({
@@ -12,21 +15,39 @@ export default function SideMenuItem({
   label,
   isActive = false,
   className,
+  href,
   ...props
 }: SideMenuItemProps) {
+  const itemClassName = cn(
+    'flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus t:h-11 t:gap-3 t:rounded-xl t:px-3 t:text-base',
+    isActive ? 'text-foreground' : 'text-muted-foreground',
+    className,
+  );
+  const content = (
+    <>
+      <Icon className="size-4 shrink-0 t:size-5" />
+      <span>{label}</span>
+    </>
+  );
+  if (href)
+    return (
+      <Link
+        to={href}
+        aria-current={isActive ? 'page' : undefined}
+        className={itemClassName}
+        onClick={props.onClick}
+      >
+        {content}
+      </Link>
+    );
   return (
     <button
       type="button"
       aria-current={isActive ? 'page' : undefined}
       {...props}
-      className={cn(
-        'flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-sm font-medium transition-colors outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus t:h-11 t:gap-3 t:rounded-xl t:px-3 t:text-base',
-        isActive ? 'text-foreground' : 'text-muted-foreground',
-        className,
-      )}
+      className={itemClassName}
     >
-      <Icon className="size-4 shrink-0 t:size-5" />
-      <span>{label}</span>
+      {content}
     </button>
   );
 }

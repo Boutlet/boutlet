@@ -49,6 +49,7 @@ type SettingSubmenuProps<Value extends string> = {
     value: Value;
     label: string;
     icon?: ComponentType<{ className?: string }>;
+    href?: string;
   }[];
   onValueChange: (value: Value) => void;
   isLoading?: boolean;
@@ -90,11 +91,32 @@ function SettingSubmenu<Value extends string>({
               onValueChange={onValueChange}
             >
               {options.map(
-                ({ value: optionValue, label: optionLabel, icon: OptionIcon }) => (
+                ({ value: optionValue, label: optionLabel, icon: OptionIcon, href }) => (
                   <MenuRadioItem
                     key={optionValue}
                     value={optionValue}
                     disabled={isLoading}
+                    nativeButton={href ? false : undefined}
+                    render={
+                      href ? (
+                        <a
+                          href={href}
+                          lang={optionValue}
+                          aria-label={optionLabel}
+                          onClick={(event) => {
+                            // Retain a crawlable/native destination and persist preferences on normal selection.
+                            if (
+                              event.button === 0 &&
+                              !event.metaKey &&
+                              !event.ctrlKey &&
+                              !event.shiftKey &&
+                              !event.altKey
+                            )
+                              event.preventDefault();
+                          }}
+                        />
+                      ) : undefined
+                    }
                   >
                     <MenuRadioItemIndicator />
                     {OptionIcon && <OptionIcon className="size-4" />}
@@ -113,7 +135,7 @@ function SettingSubmenu<Value extends string>({
 export default function SideMenuSettings() {
   const ui = useUiTranslation();
   const [theme, setTheme] = useTheme();
-  const [language, setLanguage, isLanguageLoading] = useLanguage();
+  const [language, setLanguage, isLanguageLoading, getLanguageHref] = useLanguage();
   const [currency, setCurrency, isCurrencyLoading] = useCurrency();
   const { variant } = useSideMenuUi();
   const isDrawer = variant === 'drawer';
@@ -147,7 +169,10 @@ export default function SideMenuSettings() {
               <SettingSubmenu<Language>
                 label={ui('shell.languages_1a723')}
                 value={language}
-                options={languageOptions}
+                options={languageOptions.map((option) => ({
+                  ...option,
+                  href: getLanguageHref(option.value),
+                }))}
                 onValueChange={setLanguage}
                 isLoading={isLanguageLoading}
               />

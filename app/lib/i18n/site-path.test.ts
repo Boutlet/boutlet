@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { Language } from '~/common/config';
+
+import {
+  getLocalizedSitePath,
+  getSitePathLanguage,
+  getUiRouteLanguage,
+  isLocalizedSitePath,
+  stripSitePathLanguage,
+} from './site-path';
+
+test('public localized paths preserve state and replace an existing locale', () => {
+  assert.equal(getLocalizedSitePath('/', 'en'), '/en');
+  assert.equal(getLocalizedSitePath('/?sort=latest#feed', 'ko'), '/ko?sort=latest#feed');
+  assert.equal(
+    getLocalizedSitePath('/ja/explore?q=hello#results', 'ko'),
+    '/ko/explore?q=hello#results',
+  );
+  assert.equal(
+    getLocalizedSitePath('/markets/BTC?exchange=upbit&quote=KRW', 'en'),
+    '/en/markets/BTC?exchange=upbit&quote=KRW',
+  );
+  assert.equal(getLocalizedSitePath('/channels/crypto/', 'ja-JP'), '/ja/channels/crypto');
+  assert.equal(stripSitePathLanguage('/ko?q=hello'), '/?q=hello');
+  assert.equal(
+    stripSitePathLanguage('/ja/channels/crypto#posts'),
+    '/channels/crypto#posts',
+  );
+});
+
+test('prefixes apply only to implemented public routes', () => {
+  for (const path of [
+    '/',
+    '/explore',
+    '/markets',
+    '/markets/BTC',
+    '/channels',
+    '/channels/crypto',
+  ]) {
+    assert.equal(isLocalizedSitePath(path), true);
+    assert.equal(getSitePathLanguage(getLocalizedSitePath(path, 'ko')), Language.KO);
+  }
+  for (const path of [
+    '/posts/1/en',
+    '/terms/ko',
+    '/privacy/ja',
+    '/@jin',
+    '/@jin/accounts',
+    '/compose',
+    '/leaderboard',
+    '/resources/markets/assets',
+    '//outside.example/markets',
+    'https://outside.example/markets',
+  ]) {
+    assert.equal(isLocalizedSitePath(path), false);
+    assert.equal(getLocalizedSitePath(path, 'ko'), path);
+  }
+  assert.equal(getSitePathLanguage('/en/@jin'), null);
+  assert.equal(getSitePathLanguage('/fr/explore'), null);
+  assert.equal(getLocalizedSitePath('/explore', 'es'), '/explore');
+});
+
+test('UI URL language recognizes post and legal suffixes but never mislabels other source languages', () => {
+  assert.equal(getUiRouteLanguage('/posts/id/ko'), Language.KO);
+  assert.equal(getUiRouteLanguage('/posts/id/en-US'), Language.EN);
+  assert.equal(getUiRouteLanguage('/privacy/ja'), Language.JA);
+  assert.equal(getUiRouteLanguage('/posts/id/es'), null);
+  assert.equal(getUiRouteLanguage('/posts/id/edit'), null);
+  assert.equal(getUiRouteLanguage('/@en'), null);
+});
+
+test('case-insensitive route aliases retain stable language and lowercase static canonical segments', () => {
+  assert.equal(getSitePathLanguage('/KO/EXPLORE'), Language.KO);
+  assert.equal(getUiRouteLanguage('/POSTS/id/JA'), Language.JA);
+  assert.equal(getLocalizedSitePath('/KO/EXPLORE?q=test', 'ko'), '/ko/explore?q=test');
+  assert.equal(getLocalizedSitePath('/EN/MARKETS/BTC', 'en'), '/en/markets/BTC');
+  assert.equal(
+    getLocalizedSitePath('/JA/CHANNELS/Mixed-Case', 'ja'),
+    '/ja/channels/Mixed-Case',
+  );
+});
