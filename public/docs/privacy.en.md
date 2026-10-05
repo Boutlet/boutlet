@@ -4,12 +4,13 @@
 
 The Company collects only the minimum personal information necessary to provide the Service.
 
-| Category | Collected Information          |
-| -------- | ------------------------------ |
-| Required | Email address, name, handle ID |
-| Optional | Profile image (avatar)         |
+| Category                                      | Collected Information          |
+| --------------------------------------------- | ------------------------------ |
+| Required                                      | Email address, name, handle ID |
+| Optional                                      | Profile image (avatar)         |
+| Optional — when connecting an external wallet | External Web3 wallet address   |
 
-**※ The Company does not store private keys or seed phrases.**
+**※ The Company does not collect or store users’ private keys or seed phrases.**
 
 ## 2. Purpose of Collection and Use of Personal Information
 

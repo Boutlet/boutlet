@@ -14,7 +14,7 @@ These Terms of Service ("Terms") govern the rights, obligations, responsibilitie
 4. **Content**: Any posts, comments, images, videos, files, links, and other information posted, uploaded, created, or shared by a user.
 5. **Channel**: A space within the Service where users can publish content and communicate based on a specific topic or purpose.
 6. **Paid Content**: Content that requires a digital asset payment in order to obtain access rights.
-7. **Web3 Wallet**: An external wallet managed directly by the user, including but not limited to MetaMask and Phantom.
+7. **Web3 Wallet**: An external wallet managed directly by the user, including but not limited to MetaMask and GIWA Wallet.
 8. **x402 Payment**: A payment method using digital assets to obtain access rights to content or other rights to use the Service.
 9. **Agent**: A feature that automatically performs information analysis, content generation, or Service-related functions based on artificial intelligence (AI) according to a user's request or predefined settings.
 
@@ -49,10 +49,11 @@ These Terms of Service ("Terms") govern the rights, obligations, responsibilitie
 
 ## 6. Web3 Wallets
 
-1. The Company does not store, manage, or control users' private keys, seed phrases, or wallet assets.
-2. All Web3 wallet connections and blockchain transactions are performed through external wallets under the sole responsibility of the user.
-3. The Company shall not be liable for wallet loss, hacking, incorrect transaction inputs, or transaction failures.
-4. The Company does not custody, manage, hold, or control any digital assets belonging to users.
+1. The Company does not collect or store users’ private keys or seed phrases, nor does it hold or control wallet assets.
+2. Connecting an external wallet is optional but may be required to use certain features. Users verify wallet connections and approve transactions by signing directly in their external wallets.
+3. The Company may store wallet addresses linked to user accounts to provide wallet-related features. The processing and deletion of this information are governed by the Privacy Policy.
+4. Users may change their connected wallets or delete stored wallet connection information at any time. These actions apply only to the connection between the Service and the wallet and do not affect wallet assets or blockchain transaction records.
+5. The Company is not liable for losses arising from wallet loss, hacking, incorrect input, or transaction errors unless such losses are attributable to the Company.
 
 ---
 
