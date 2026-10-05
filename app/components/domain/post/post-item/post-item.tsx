@@ -39,7 +39,7 @@ export default function PostItem({
   pinned = false,
   allowPin = true,
   seoSnapshotAt,
-}: Omit<PostItemContentProps, 'headerActions'> & {
+}: Omit<PostItemContentProps, 'headerActions' | 'postPath'> & {
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   pinned?: boolean;
   allowPin?: boolean;
@@ -95,6 +95,7 @@ export default function PostItem({
         resources={resources}
         refreshFiles={refreshFiles}
         presentation={presentation}
+        postPath={postPath}
         expanded={expanded}
         onExpandedChange={onExpandedChange}
         readTracking={

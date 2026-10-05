@@ -53,6 +53,8 @@ export interface PostContentTranslation {
 export interface PostPresentationOptions {
   variant?: 'article' | 'feed';
   mentionMode?: 'link' | 'none';
+  /** Feed widget clicks open this post detail path. Omit for interactive standalone previews. */
+  feedEmbedLinkTo?: string;
   /** Auto uses server HTML first, then visible-only browser highlighting. */
   codeHighlight?: 'auto' | 'plain';
 }

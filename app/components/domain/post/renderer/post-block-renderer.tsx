@@ -15,8 +15,10 @@ import { PostPaywallBoundary } from './components/post-paywall-boundary';
 import { PostQuoteBlock } from './components/post-quote-block';
 import { PostTableBlock } from './components/post-table-block';
 import { PostVideoBlock } from './components/post-video-block';
+import { PostWidgetPreview } from './components/post-widget-preview';
 import type { PostBlockRendererProps } from './types/post-renderer.types';
 import { resolveEffectiveI18nLocale } from './utils/post-document-i18n';
+import { isPostExternalWidget } from './utils/post-external-widget';
 import { useResolveInlineI18n } from './utils/post-inline-i18n';
 
 const EMPTY_INLINE_NODES: InlineNode[] = [];
@@ -149,30 +151,50 @@ export function PostBlockRenderer({
 
     case 'embed':
       return (
-        <PostEmbedBlock
-          block={block}
-          className={className}
-          documentContext={presentation?.variant === 'feed' ? 'preview' : 'detail'}
-          socialPreview={measurement ? undefined : socialPreview}
-          onSocialPreviewStateChange={
-            measurement ? undefined : onSocialPreviewStateChange
+        <PostWidgetPreview
+          to={
+            presentation?.variant === 'feed' &&
+            !measurement &&
+            isPostExternalWidget(block, linkPreviewsById)
+              ? presentation.feedEmbedLinkTo
+              : undefined
           }
-        />
+        >
+          <PostEmbedBlock
+            block={block}
+            className={className}
+            documentContext={presentation?.variant === 'feed' ? 'preview' : 'detail'}
+            socialPreview={measurement ? undefined : socialPreview}
+            onSocialPreviewStateChange={
+              measurement ? undefined : onSocialPreviewStateChange
+            }
+          />
+        </PostWidgetPreview>
       );
 
     case 'linkPreview':
       return (
-        <PostLinkPreviewBlock
-          block={block}
-          className={className}
-          imageMaxHeight={linkPreviewImageMaxHeight}
-          linkPreviewsById={linkPreviewsById}
-          documentContext={presentation?.variant === 'feed' ? 'preview' : 'detail'}
-          socialPreview={measurement ? undefined : socialPreview}
-          onSocialPreviewStateChange={
-            measurement ? undefined : onSocialPreviewStateChange
+        <PostWidgetPreview
+          to={
+            presentation?.variant === 'feed' &&
+            !measurement &&
+            isPostExternalWidget(block, linkPreviewsById)
+              ? presentation.feedEmbedLinkTo
+              : undefined
           }
-        />
+        >
+          <PostLinkPreviewBlock
+            block={block}
+            className={className}
+            imageMaxHeight={linkPreviewImageMaxHeight}
+            linkPreviewsById={linkPreviewsById}
+            documentContext={presentation?.variant === 'feed' ? 'preview' : 'detail'}
+            socialPreview={measurement ? undefined : socialPreview}
+            onSocialPreviewStateChange={
+              measurement ? undefined : onSocialPreviewStateChange
+            }
+          />
+        </PostWidgetPreview>
       );
 
     case 'image':

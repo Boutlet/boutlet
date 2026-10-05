@@ -28,6 +28,8 @@ export type PostItemContentProps = {
   resources: HomePostsPage['resources'];
   refreshFiles: () => Promise<void>;
   presentation?: 'feed' | 'article';
+  /** PostItem supplies its locale- and access-aware detail path for feed widget links. */
+  postPath?: string;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   headerActions?: ReactNode;
@@ -43,6 +45,7 @@ export function PostItemContent({
   resources,
   refreshFiles,
   presentation = 'feed',
+  postPath,
   expanded,
   onExpandedChange,
   headerActions,
@@ -84,7 +87,10 @@ export function PostItemContent({
       translation={getPostContentTranslation(post, language, showOriginal)}
       bodyRef={readTracking ? setBody : undefined}
       onContentStateChange={readTracking ? setContentState : undefined}
-      presentation={{ variant: presentation }}
+      presentation={{
+        variant: presentation,
+        feedEmbedLinkTo: presentation === 'feed' ? postPath : undefined,
+      }}
       clamp={
         presentation === 'feed' ? { lines: 7, expanded, onExpandedChange } : undefined
       }
