@@ -24,14 +24,14 @@ const dependencies = {
   createCookies: () => cookies,
 };
 
-test('post route language takes priority over cookie and legacy legal params', () => {
+test('post route content language cannot override cookie UI language through URL or params', () => {
   const context = createRequestContext(
     new Request('https://www.boutlet.io/posts/post/en'),
     { lang: 'en', langOrSlug: 'ko' },
     dependencies,
   );
 
-  assert.equal(context.getLanguage(), Language.EN);
+  assert.equal(context.getLanguage(), Language.KO);
 });
 
 test('invalid route language falls back to the cookie language', () => {
@@ -44,14 +44,14 @@ test('invalid route language falls back to the cookie language', () => {
   assert.equal(context.getLanguage(), Language.KO);
 });
 
-test('Japanese route language is accepted ahead of the cookie language', () => {
+test('Japanese post content does not change the cookie UI language', () => {
   const context = createRequestContext(
     new Request('https://www.boutlet.io/posts/post/ja'),
     { lang: 'ja' },
     dependencies,
   );
 
-  assert.equal(context.getLanguage(), Language.JA);
+  assert.equal(context.getLanguage(), Language.KO);
 });
 
 test('each public URL prefix overrides cookies without relying on route params', () => {
@@ -101,4 +101,41 @@ test('market resources accept a validated explicit language without changing doc
     dependencies,
   );
   assert.equal(page.getLanguage(), Language.KO);
+});
+
+test('post UI language uses saved preference before browser language, then defaults to English', () => {
+  const options = { getSecret: () => 'test-secret', isSecure: () => false };
+  const preferred = createRequestCookies(new Request('https://www.boutlet.io'), options);
+  const cookie = preferred.setLanguage(Language.KO).split(';', 1)[0];
+  const realCookies = {
+    ...dependencies,
+    createCookies: (request: Request) => createRequestCookies(request, options),
+  };
+  for (const [headers, expected] of [
+    [{ Cookie: cookie, 'Accept-Language': 'ja-JP' }, Language.KO],
+    [{ 'Accept-Language': 'ja-JP' }, Language.JA],
+    [{ 'Accept-Language': 'fr-FR' }, Language.EN],
+    [{}, Language.EN],
+  ] as const) {
+    const context = createRequestContext(
+      new Request('https://www.boutlet.io/posts/post/en', { headers }),
+      { lang: 'en' },
+      realCookies,
+    );
+    assert.equal(context.getLanguage(), expected);
+  }
+});
+
+test('legal page language keeps precedence over the saved UI preference', () => {
+  for (const [path, language] of [
+    ['/terms/en-US', Language.EN],
+    ['/privacy/ja', Language.JA],
+  ] as const) {
+    const context = createRequestContext(
+      new Request(`https://www.boutlet.io${path}`),
+      { langOrSlug: language },
+      dependencies,
+    );
+    assert.equal(context.getLanguage(), language);
+  }
 });

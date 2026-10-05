@@ -4,6 +4,7 @@ import { cn } from 'tailwind-variants';
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import { normalizePostLocale } from '~/common/utils/post-localization';
+import { getPostTextLanguage } from '~/components/domain/post/renderer/components/post-content-language-context';
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
 import {
   getPostContentTranslation,
@@ -139,5 +140,15 @@ function PostOutlineTitle({
       ? applyI18nPlainTextToInlineNodes(entry.sourceNodes, resolved.plainText)
       : null) ??
     entry.sourceNodes;
-  return getPostOutlineText(nodes) || entry.title;
+  return (
+    <span
+      lang={getPostTextLanguage(
+        translation.postLang,
+        translation.locale,
+        Boolean(resolved.localizedNodes || resolved.plainText),
+      )}
+    >
+      {getPostOutlineText(nodes) || entry.title}
+    </span>
+  );
 }

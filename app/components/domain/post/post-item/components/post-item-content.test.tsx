@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router';
 import type { SafePost } from '~/common/types/data.types';
 import { postInlineSourceHash } from '~/common/utils/post-localization';
 import { PostItemContent } from '~/components/domain/post/post-item/components/post-item-content';
+import PostItem from '~/components/domain/post/post-item/post-item';
 import { UiLocaleProvider } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import { toPostDetailPage } from '~/lib/posts/post-detail';
@@ -69,11 +70,12 @@ function render(
   language: string,
   presentation: 'feed' | 'article' = 'article',
   suppliedResources: HomePostsResources = resources,
+  uiLanguage = language,
 ) {
   // Exercise the same detail DTO, body, and outline path as PostPage.
   const detailPost = toPostDetailPage({ post: item }, item.id).items[0];
   return renderToStaticMarkup(
-    <UiLocaleProvider language={language}>
+    <UiLocaleProvider language={uiLanguage}>
       <MemoryRouter>
         <PostItemContent
           post={detailPost}
@@ -274,6 +276,66 @@ it('a paywall-specific rich heading supplies its outline and translation notice 
   } as unknown as HomePostsResources;
   const html = render(item, 'en', 'article', publicResources);
   assert.match(html, /Translated from Korean/);
-  assert.match(html, /href="#unlocked-heading"[^>]*>Unlocked rich English heading<\/a>/);
+  assert.match(
+    html,
+    /href="#unlocked-heading"[^>]*><span lang="en">Unlocked rich English heading<\/span><\/a>/,
+  );
   assert.doesNotMatch(html, /공개된 원문 제목/);
+});
+
+it('renders English URL content and outline while Korean header, dates and translation controls keep the UI locale', () => {
+  const item = {
+    ...post,
+    channel: {
+      name: 'Original channel',
+      i18n: { name: { en: 'English channel', ko: '한국어 채널' } },
+    },
+    publishedAt: new Date().toISOString(),
+  } as unknown as SafePost;
+  const html = render(item, 'en', 'article', resources, 'ko');
+  assert.match(html, /English heading/);
+  assert.match(html, /English body/);
+  assert.match(html, /한국어 채널/);
+  assert.match(html, /방금 전/);
+  assert.match(html, /한국어에서 번역됨/);
+  assert.match(html, />원본 보기<\/a>/);
+  assert.match(html, /aria-label="포스트 목차"/);
+  assert.doesNotMatch(html, /English channel|just now|Translated from Korean/);
+  // Only author text carries its content language; translated and fallback text differ.
+  assert.match(html, /lang="en"[^>]*><span[^>]*><strong><span>English body/);
+  assert.match(html, /lang="ko"[^>]*>[^<]*<span[^>]*><span>번역 없는 문단/);
+  assert.match(
+    html,
+    /href="#stable-anchor"[^>]*><span lang="en">English heading<\/span>/,
+  );
+});
+
+it('post activity counts use the global UI locale even when the detail body is English', () => {
+  const item = {
+    ...post,
+    viewCount: 10_000,
+    commentCount: 10_000,
+    bookmarkCount: 0,
+    reactionCount: 0,
+    reactions: [],
+  } as unknown as SafePost;
+  const html = renderToStaticMarkup(
+    <UiLocaleProvider language="ko">
+      <MemoryRouter>
+        <PostItem
+          post={item}
+          language="en"
+          presentation="article"
+          resources={resources}
+          refreshFiles={async () => {}}
+          expanded
+          onExpandedChange={() => {}}
+        />
+      </MemoryRouter>
+    </UiLocaleProvider>,
+  );
+  assert.match(html, /English body/);
+  assert.match(html, /1만/);
+  assert.doesNotMatch(html, /10k/);
+  assert.match(html, /aria-label="조회수 10,000회"/);
 });

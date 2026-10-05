@@ -2,11 +2,17 @@ import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
-import { useUiTranslation } from '~/lib/i18n';
+import { getPostTextLanguage } from '~/components/domain/post/renderer/components/post-content-language-context';
+import {
+  readPostDescriptionI18n,
+  readPostTitleI18n,
+} from '~/components/domain/post/renderer/utils/post-document-i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
+import { normalizeLocale } from '~/lib/utils';
 
 import { PostArticleThumbnail } from './components/post-article-thumbnail';
 import { PostItemHeader } from './components/post-item-header';
@@ -52,6 +58,7 @@ export function PostArticleItem({
   allowPin = true,
 }: PostArticleItemProps) {
   const ui = useUiTranslation();
+  const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const { showOriginal, setShowOriginal, available } = usePostTranslation(
     post,
@@ -112,12 +119,28 @@ export function PostArticleItem({
           className="block space-y-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           {title && (
-            <h2 className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere">
+            <h2
+              lang={getPostTextLanguage(
+                post.lang,
+                language,
+                !showOriginal &&
+                  !!readPostTitleI18n(post.i18n, normalizeLocale(language) ?? ''),
+              )}
+              className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere"
+            >
               {title}
             </h2>
           )}
           {description && (
-            <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75">
+            <p
+              lang={getPostTextLanguage(
+                post.lang,
+                language,
+                !showOriginal &&
+                  !!readPostDescriptionI18n(post.i18n, normalizeLocale(language) ?? ''),
+              )}
+              className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75"
+            >
               {description}
             </p>
           )}
@@ -129,12 +152,12 @@ export function PostArticleItem({
       <div className="space-y-4 px-5 pt-5 pb-3 t:px-3">
         <PostItemHeader
           post={post}
-          language={language}
+          language={uiLanguage}
           actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
         />
         <PostItemViewActions
           post={post}
-          language={language}
+          language={uiLanguage}
           scope={scope}
           store={viewStore}
           onCommentClick={onCommentClick}

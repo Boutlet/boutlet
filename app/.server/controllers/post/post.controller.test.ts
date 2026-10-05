@@ -257,3 +257,26 @@ test('one unlocked POST gate cannot make the main premium document public while 
   }).load('en');
   assert.equal(result.data.contentLanguage, 'en');
 });
+
+test('a neutral image post retains the UI preference and redirects former language URLs before comments', async () => {
+  const media = {
+    ...source,
+    lang: 'EN',
+    title: null,
+    previewText: null,
+    i18n: null,
+    document: {
+      structure: {
+        version: 1,
+        blocks: [{ id: 'photo', type: 'image', fileId: 'photo' }],
+      },
+      i18nByBlockId: null,
+    },
+  } as unknown as SafePost;
+  const neutral = fixture({ post: media, language: 'ko' });
+  const result = await neutral.load();
+  assert.equal(result.data.contentLanguage, null);
+  assert.equal(result.data.scope.language, 'ko');
+  await rejection(fixture({ post: media, language: 'ko' }), 'en', 302, '/posts/post-1');
+  await rejection(fixture({ post: media, language: 'ko' }), 'xx', 404);
+});

@@ -24,6 +24,8 @@ export type PublicLocalizationPaywall = {
 export type PostLocalization = {
   sourceLocale: string | null;
   availableLocales: string[];
+  /** Proven textless public content has one URL, independent of its stored source language. */
+  languageNeutral?: boolean;
 };
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -232,6 +234,123 @@ function fieldsForDocument(
   }
   return fields;
 }
+/** URL labels and mentions are neutral; authored link labels and other prose are not. */
+function languageNeutralInline(value: unknown, optional = false): boolean {
+  if (optional && value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  return value.every((value) => {
+    const node = record(value);
+    if (!node) return false;
+    switch (node.type) {
+      case 'text':
+        return typeof node.text === 'string' && !translatableText(node.text);
+      case 'link':
+        return typeof node.href === 'string' && languageNeutralInline(node.children);
+      case 'mention':
+        return typeof node.handle === 'string';
+      case 'br':
+        return true;
+      default:
+        return false;
+    }
+  });
+}
+/** Missing/unknown bodies and unpaid gates cannot prove the absence of authored prose. */
+function languageNeutralDocument(
+  structure: unknown,
+  paywalls: Record<string, PublicLocalizationPaywall>,
+  now: number,
+  visiting = new Set<string>(),
+): boolean {
+  const document = record(structure);
+  if (document?.version !== 1 || !Array.isArray(document.blocks)) return false;
+  return document.blocks.every((value) => {
+    const block = record(value);
+    if (!block || typeof block.id !== 'string') return false;
+    switch (block.type) {
+      case 'paragraph':
+      case 'heading':
+        return languageNeutralInline(block.content);
+      case 'quote':
+        return languageNeutralInline(block.content) && !translatableText(block.cite);
+      case 'image':
+      case 'video':
+        return (
+          typeof block.fileId === 'string' && languageNeutralInline(block.caption, true)
+        );
+      case 'imageCarousel':
+        // Carousel captions are retained in Markdown but deliberately hidden in post UI.
+        return (
+          Array.isArray(block.items) &&
+          block.items.every((item) => typeof record(item)?.fileId === 'string')
+        );
+      case 'divider':
+        return true;
+      case 'list': {
+        const neutralItems = (items: unknown): boolean =>
+          Array.isArray(items) &&
+          items.every((value) => {
+            const item = record(value);
+            return (
+              !!item &&
+              languageNeutralInline(item.content) &&
+              (item.children === undefined || neutralItems(item.children))
+            );
+          });
+        return neutralItems(block.items);
+      }
+      case 'table': {
+        const neutralCells = (cells: unknown): boolean =>
+          Array.isArray(cells) &&
+          cells.every((cell) => languageNeutralInline(record(cell)?.content));
+        return (
+          languageNeutralInline(block.caption, true) &&
+          (block.headers === undefined || neutralCells(block.headers)) &&
+          Array.isArray(block.rows) &&
+          block.rows.every((row) => neutralCells(record(row)?.cells))
+        );
+      }
+      case 'code':
+        // Without a prose parser, keep code containing letters conservatively language-specific.
+        return typeof block.code === 'string' && !translatableText(block.code);
+      case 'embed':
+        // Official widgets contain external content; generated metadata is not authored post prose.
+        return [
+          'x',
+          'youtube',
+          'threads',
+          'instagram',
+          'google-workspace',
+          'notion',
+        ].includes(String(block.provider));
+      case 'linkPreview':
+        return (
+          typeof block.url === 'string' &&
+          (block.edited !== true ||
+            (!translatableText(block.title) && !translatableText(block.description)))
+        );
+      case 'paywall': {
+        if (!languageNeutralInline(block.preview, true)) return false;
+        const key = typeof block.key === 'string' ? block.key : '';
+        const paywall = paywalls[key];
+        if (!paywall || !publiclyAccessible(paywall, now) || visiting.has(key))
+          return false;
+        visiting.add(key);
+        const neutral = languageNeutralDocument(
+          paywall.structure,
+          paywalls,
+          now,
+          visiting,
+        );
+        visiting.delete(key);
+        return neutral;
+      }
+      // Raw HTML, custom widgets and future block types require an explicit visibility policy.
+      default:
+        return false;
+    }
+  });
+}
 /** Eligible translations cover every public, translatable field, independent of purchases. */
 export function getPostLocalization(
   post: PostLocalizationInput,
@@ -260,6 +379,12 @@ export function getPostLocalization(
   const metadata = ['title', 'previewText'].filter((key) =>
     translatableText(post[key as 'title' | 'previewText']),
   );
+  if (
+    publicDocument &&
+    !metadata.length &&
+    languageNeutralDocument(post.document?.structure, paywallsByKey, now)
+  )
+    return { sourceLocale, availableLocales: [], languageNeutral: true };
   const version = record(post.i18n)?.localizationVersion;
   const stale =
     (version !== undefined && (typeof version !== 'number' || version < 2)) ||
@@ -319,8 +444,10 @@ export function resolvePostLocaleRoute({
 } {
   const base = `/posts/${encodeURIComponent(postId)}`;
   const path = (locale: string | null) => (locale ? `${base}/${locale}` : base);
-  const { sourceLocale, availableLocales } = localization;
+  const { sourceLocale, availableLocales, languageNeutral } = localization;
   const preferred = normalizePostLocale(preferredLocale);
+  if (!requestedLocale && languageNeutral)
+    return { contentLocale: null, canonicalPath: base, notFound: false };
   if (!requestedLocale) {
     const contentLocale =
       preferred && availableLocales.includes(preferred) ? preferred : sourceLocale;
@@ -336,6 +463,13 @@ export function resolvePostLocaleRoute({
       contentLocale: sourceLocale,
       canonicalPath: path(sourceLocale),
       notFound: true,
+    };
+  if (languageNeutral)
+    return {
+      contentLocale: null,
+      canonicalPath: base,
+      notFound: false,
+      redirect: { status: 302, path: base },
     };
   if (!availableLocales.includes(requested))
     return {

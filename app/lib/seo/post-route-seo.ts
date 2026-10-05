@@ -1,7 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { SafePost } from '~/common/types/data.types';
-import { createUiTranslator } from '~/lib/i18n';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
 import type { InfiniteListData } from '~/lib/lists/types';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
@@ -60,7 +59,6 @@ export function getPostRouteSeo({
   const post = page?.items[0];
   if (!post || post.id !== data.postId) return null;
 
-  const ui = createUiTranslator(data.scope.language);
   return buildPostSeoData({
     post,
     filesById: page.resources.filesById,
@@ -69,8 +67,5 @@ export function getPostRouteSeo({
     evaluatedAt: page.fetchedAt,
     language: data.scope.language,
     urlLanguage,
-    fallbackText: ui('posts.postByAuthor', {
-      name: post.author?.displayName || ui('posts.user_5c50d'),
-    }),
   });
 }

@@ -57,15 +57,16 @@ import {
   postDetailOptions,
   PostDetailUnavailableError,
 } from '~/lib/posts/post-detail';
+import { validateCachedPostDetailLocale } from '~/lib/posts/post-detail-locale';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { getQueryClient } from '~/lib/query-client';
 import { getPostRouteSeo } from '~/lib/seo/post-route-seo';
-import { normalizeLocale } from '~/lib/utils';
 import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
+import { PostContentLanguageLinks } from './components/post-content-language-links';
 import { PostSidePanel } from './components/post-side-panel';
 
 export const handle = {
@@ -107,11 +108,9 @@ export async function clientLoader({
   const client = getQueryClient();
   const { session, generation } = getListSession(client);
   const postId = params.postId!;
-  const routeLanguage = normalizeLocale(params.lang ?? '');
-  const scopedSession =
-    session && (!routeLanguage || normalizeLocale(session.language) === routeLanguage)
-      ? session
-      : null;
+  // The cache scope describes the viewer and global UI preference. A post's
+  // explicit content language is validated separately and does not change it.
+  const scopedSession = session;
   const force = consumePostDetailReload(client);
   const cached =
     !force && scopedSession
@@ -121,29 +120,21 @@ export async function clientLoader({
       : undefined;
   if (scopedSession && cached?.pages[0]?.items[0]) {
     const page = cached.pages[0];
-    const policy = resolvePostLocaleRoute({
+    const locale = validateCachedPostDetailLocale({
+      page,
       postId,
       requestedLocale: params.lang,
       preferredLocale: scopedSession.language,
-      localization: getPostLocalization(page.items[0], {
-        paywallsByKey: {
-          ...page.resources.lockedPaywallsByPostId[postId],
-          ...page.resources.paywallsByPostId[postId],
-        },
-        now: page.fetchedAt,
-      }),
     });
-    if (policy.notFound) throw new Response('Post language not found', { status: 404 });
-    // Availability can change after a localization job; only the server redirects
-    // missing translations, using a fresh snapshot instead of this cached one.
-    if (!policy.redirect)
+    // The server validates redirects and unavailable locales from a fresh snapshot.
+    if (locale)
       return {
         scope: scopedSession,
         postId,
         page,
         comments: undefined,
         generation,
-        contentLanguage: policy.contentLocale,
+        contentLanguage: locale.contentLanguage,
       };
   }
   const result = await serverLoader();
@@ -206,18 +197,21 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
   });
   const page = query.data.pages[0];
   const post = page.items[0];
-  const localePolicy = post
+  const localization = post
+    ? getPostLocalization(post, {
+        paywallsByKey: {
+          ...page.resources.lockedPaywallsByPostId[postId],
+          ...page.resources.paywallsByPostId[postId],
+        },
+        now: page.fetchedAt,
+      })
+    : null;
+  const localePolicy = localization
     ? resolvePostLocaleRoute({
         postId,
         requestedLocale: urlLanguage,
         preferredLocale: scope.language,
-        localization: getPostLocalization(post, {
-          paywallsByKey: {
-            ...page.resources.lockedPaywallsByPostId[postId],
-            ...page.resources.paywallsByPostId[postId],
-          },
-          now: page.fetchedAt,
-        }),
+        localization,
       })
     : null;
   const contentLanguage = localePolicy
@@ -298,7 +292,6 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
     <div
       ref={listRef}
       data-post-detail
-      lang={contentLanguage ?? undefined}
       // Fill the viewport below main's responsive top padding, and grow for long posts.
       className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
     >
@@ -310,9 +303,6 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         evaluatedAt={page.fetchedAt}
         language={scope.language}
         urlLanguage={urlLanguage}
-        fallbackText={ui('posts.postByAuthor', {
-          name: post.author?.displayName || ui('posts.user_5c50d'),
-        })}
       />
       <PostSidePanel
         post={post}
@@ -322,6 +312,11 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         contentLanguage={contentLanguage}
       />
       <PostBackToolbar className="hidden t:block" />
+      <PostContentLanguageLinks
+        postId={postId}
+        contentLanguage={contentLanguage}
+        availableLocales={localization?.availableLocales ?? []}
+      />
       {query.isRefetchError && (
         <div role="alert" className="mb-4 text-sm text-muted-foreground">
           {ui('posts.weCouldnTRefreshThisPost_a9f99')}{' '}

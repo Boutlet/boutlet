@@ -10,6 +10,7 @@ import {
 } from '../utils/post-content-colors';
 import { applyI18nPlainTextToInlineNodes } from '../utils/post-inline-i18n';
 import { getPostLinkHref } from '../utils/post-link-url';
+import { usePostTextLanguage } from './post-content-language-context';
 
 function textStyleToClassName(node: Extract<InlineNode, { type: 'text' }>): string {
   return cn(
@@ -32,6 +33,7 @@ function renderInlineNode(
   node: InlineNode,
   key: React.Key,
   userPostsType: 'link' | 'none' = 'link',
+  language?: string,
 ): ReactNode {
   switch (node.type) {
     case 'text': {
@@ -86,6 +88,7 @@ function renderInlineNode(
             key={key}
             nodes={node.children}
             userPostsType={userPostsType}
+            language={language}
           />
         );
       return (
@@ -97,7 +100,11 @@ function renderInlineNode(
           rel="noreferrer noopener"
           className="text-brand-text underline underline-offset-2 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-brand-ring"
         >
-          <PostInlineRenderer nodes={node.children} userPostsType={userPostsType} />
+          <PostInlineRenderer
+            nodes={node.children}
+            userPostsType={userPostsType}
+            language={language}
+          />
         </a>
       );
     }
@@ -116,18 +123,23 @@ export function PostInlineRenderer({
   plainText,
   userPostsType = 'link',
   className,
+  language,
 }: {
   nodes?: InlineNode[];
   localizedNodes?: InlineNode[] | null;
   plainText?: string | null;
   userPostsType?: 'link' | 'none';
   className?: string;
+  /** Propagates the resolved language to nested links. */
+  language?: string;
 }) {
+  const textLanguage = usePostTextLanguage(Boolean(localizedNodes || plainText?.trim()));
+  const contentLanguage = language ?? textLanguage;
   if (localizedNodes) {
     return (
-      <span className={cn(className)}>
+      <span lang={contentLanguage} className={cn(className)}>
         {localizedNodes.map((node, index) =>
-          renderInlineNode(node, `${node.type}-${index}`, userPostsType),
+          renderInlineNode(node, `${node.type}-${index}`, userPostsType, contentLanguage),
         )}
       </span>
     );
@@ -138,16 +150,21 @@ export function PostInlineRenderer({
     const mergedNodes = applyI18nPlainTextToInlineNodes(nodes, trimmed);
     if (mergedNodes) {
       return (
-        <span className={cn(className)}>
+        <span lang={contentLanguage} className={cn(className)}>
           {mergedNodes.map((node, index) =>
-            renderInlineNode(node, `${node.type}-${index}`, userPostsType),
+            renderInlineNode(
+              node,
+              `${node.type}-${index}`,
+              userPostsType,
+              contentLanguage,
+            ),
           )}
         </span>
       );
     }
 
     return (
-      <span className={cn(className)}>
+      <span lang={contentLanguage} className={cn(className)}>
         {renderInlinePlainTextWithLineBreaks(trimmed)}
       </span>
     );
@@ -156,9 +173,9 @@ export function PostInlineRenderer({
   if (!nodes?.length) return null;
 
   return (
-    <span className={cn(className)}>
+    <span lang={contentLanguage} className={cn(className)}>
       {nodes.map((node, index) =>
-        renderInlineNode(node, `${node.type}-${index}`, userPostsType),
+        renderInlineNode(node, `${node.type}-${index}`, userPostsType, contentLanguage),
       )}
     </span>
   );

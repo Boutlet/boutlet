@@ -55,7 +55,6 @@ test('builds self-canonical localized metadata with public post image and articl
     post,
     language: 'en-US',
     urlLanguage: 'en',
-    fallbackText: 'Post by Alice',
     filesById: {
       cover: {
         mimeType: 'image/jpeg',
@@ -120,7 +119,6 @@ test('canonicalizes a missing translation to the explicit source locale', () => 
     post,
     language: 'ja',
     urlLanguage: 'ja',
-    fallbackText: 'Alice님의 포스트',
   });
 
   assert.equal(seo.title, '한국어 제목');
@@ -150,7 +148,6 @@ test('uses Japanese channel i18n for localized article metadata', () => {
     post: japanesePost,
     language: 'ja',
     urlLanguage: 'ja',
-    fallbackText: 'Aliceの投稿',
   });
 
   assert.equal(seo.article.section, 'リサーチ');
@@ -163,12 +160,10 @@ test('uses explicit self-canonicals for the source locale and reserves base for 
     post,
     language: 'ko',
     urlLanguage: 'ko',
-    fallbackText: 'Alice님의 포스트',
   });
   const base = buildPostSeoData({
     post,
     language: 'ko',
-    fallbackText: 'Alice님의 포스트',
   });
 
   assert.equal(source.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
@@ -225,7 +220,6 @@ test('advertises a body-only locale when every publicly rendered prose field has
     post: bodyTranslated,
     language: 'ja',
     urlLanguage: 'ja',
-    fallbackText: 'Alice님의 포스트',
   });
 
   assert.deepEqual(getAvailablePostSeoLocales(bodyTranslated), ['ko', 'ja']);
@@ -239,7 +233,6 @@ test('does not advertise restricted posts or expiring protected images', () => {
     post: { ...post, visibility: 'PRIVATE' } as SafePost,
     language: 'en',
     urlLanguage: 'en',
-    fallbackText: 'Post by Alice',
     filesById: {
       cover: {
         mimeType: 'image/jpeg',
@@ -275,7 +268,6 @@ const build = (
     post: item,
     language: 'ko',
     urlLanguage: 'ko',
-    fallbackText: 'Alice님의 포스트',
     evaluatedAt: Date.parse('2026-09-22T00:00:00Z'),
     ...options,
   });
@@ -550,7 +542,6 @@ test('author and channel public-indexability metadata can disable search exposur
     post: { ...post, publicIndexable: false } as SafePost,
     language: 'en',
     urlLanguage: 'en',
-    fallbackText: 'Post',
   });
   assert.equal(seo.robots, 'noindex,nofollow');
   assert.equal(seo.jsonLd, null);
@@ -586,7 +577,6 @@ test('hidden carousel captions never create translated content notices or public
     post: item,
     language: 'en',
     urlLanguage: 'en',
-    fallbackText: 'Post',
   });
   assert.equal(seo.locale, 'en');
   assert.equal(work(seo)?.articleBody, undefined);
@@ -612,10 +602,9 @@ test('removed source metadata cannot reappear from dangling translated metadata'
     post: item,
     language: 'en',
     urlLanguage: 'en',
-    fallbackText: 'Post by Alice',
   });
   assert.equal(seo.locale, 'en');
-  assert.equal(seo.title, 'Post by Alice');
+  assert.equal(seo.title, 'A post by Alice');
   assert.equal(work(seo)?.headline, undefined);
   assert.doesNotMatch(JSON.stringify(seo.jsonLd), /English title|English description/);
 });
@@ -625,7 +614,6 @@ test('unlisted posts retain noindex,follow even when omitted from the public sit
     post: { ...post, visibility: 'UNLISTED', publicIndexable: false } as SafePost,
     language: 'en',
     urlLanguage: 'en',
-    fallbackText: 'Post',
   });
   assert.equal(seo.robots, 'noindex,follow');
   assert.equal(seo.jsonLd, null);
@@ -684,4 +672,71 @@ test('publicly unlocked BLOCK content uses its own validated translation map wit
     paywallsByKey: { open: { ...gate, i18nByBlockId: null } } as never,
   });
   assert.equal(work(legacy)?.articleBody, 'English public body\n\nLegacy English body');
+});
+
+test('an untitled translated content URL keeps the same fallback metadata across UI languages', () => {
+  const item = documentPost([paragraph('body', '원문 본문')], {
+    title: null,
+    previewText: null,
+    document: {
+      structure: { version: 1, blocks: [paragraph('body', '원문 본문')] },
+      i18nByBlockId: { body: { content: { en: 'English body' } } },
+    },
+  });
+  const englishUi = build(item, { language: 'en', urlLanguage: 'en' });
+  const koreanUi = build(item, { language: 'ko', urlLanguage: 'en' });
+  assert.equal(englishUi.title, 'A post by Alice');
+  assert.equal(koreanUi.title, englishUi.title);
+  assert.equal(koreanUi.description, englishUi.description);
+  assert.deepEqual(koreanUi.jsonLd, englishUi.jsonLd);
+  assert.equal(work(koreanUi)?.articleBody, 'English body');
+  assert.equal(work(koreanUi)?.inLanguage, 'en');
+});
+
+test('media-only posts have a single neutral canonical without invented language variants', () => {
+  const item = documentPost(
+    [
+      { id: 'photo', type: 'image', fileId: 'photo', alt: 'photo.jpg' },
+      { id: 'gallery', type: 'imageCarousel', items: [{ id: 'one', fileId: 'one' }] },
+    ],
+    { lang: 'EN', title: null, previewText: null, i18n: null },
+  );
+  const englishUi = build(item, { language: 'en', urlLanguage: undefined });
+  const koreanUi = build(item, { language: 'ko', urlLanguage: undefined });
+  assert.equal(englishUi.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
+  assert.equal(koreanUi.canonicalUrl, englishUi.canonicalUrl);
+  assert.equal(koreanUi.locale, 'und');
+  assert.deepEqual(koreanUi.alternateUrls, []);
+  assert.deepEqual(koreanUi.ogAlternateLocales, []);
+  assert.deepEqual(getAvailablePostSeoLocales(item), []);
+  assert.deepEqual(koreanUi.jsonLd, englishUi.jsonLd);
+  assert.equal(work(koreanUi)?.inLanguage, undefined);
+  assert.equal(work(koreanUi)?.translationOfWork, undefined);
+  assert.equal(work(koreanUi)?.workTranslation, undefined);
+  const page = (koreanUi.jsonLd?.['@graph'] as Record<string, unknown>[]).find(
+    (node) => node['@type'] === 'WebPage',
+  )!;
+  assert.equal(page.inLanguage, undefined);
+});
+
+test('a locked body does not turn a post into neutral media-only content', () => {
+  const item = documentPost(
+    [
+      { id: 'photo', type: 'image', fileId: 'photo' },
+      { id: 'gate', type: 'paywall', key: 'locked' },
+    ],
+    {
+      lang: 'EN',
+      title: null,
+      previewText: null,
+      i18n: null,
+      accessMode: 'BLOCK_PAYWALL',
+    },
+  );
+  const seo = build(item, { language: 'ko', urlLanguage: 'en' });
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/en');
+  assert.deepEqual(
+    seo.alternateUrls.map(({ hrefLang }) => hrefLang),
+    ['x-default', 'en'],
+  );
 });

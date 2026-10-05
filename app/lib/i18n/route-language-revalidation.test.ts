@@ -9,11 +9,21 @@ test('root revalidates language navigation even when static route prefixes have 
   for (const [current, next] of [
     ['/en/explore', '/ko/explore'],
     ['/ja', '/'],
-    ['/posts/id/en', '/posts/id/ko'],
     ['/terms/ja', '/terms/ko'],
   ]) {
     assert.equal(shouldRevalidateRouteLanguage(url(current), url(next), false), true);
   }
+});
+
+test('post content-language navigation honors the existing root revalidation policy', () => {
+  assert.equal(
+    shouldRevalidateRouteLanguage(url('/posts/id/en'), url('/posts/id/ko'), false),
+    false,
+  );
+  assert.equal(
+    shouldRevalidateRouteLanguage(url('/posts/id/en'), url('/posts/id/ko'), true),
+    true,
+  );
 });
 
 test('same language navigation honors the existing router revalidation policy', () => {

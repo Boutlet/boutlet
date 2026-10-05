@@ -147,3 +147,25 @@ test('a real non-UI source language retains its canonical route while the UI lan
     ['x-default', 'es'],
   );
 });
+
+test('a cached English body remains indexable with Korean UI scope and stable SEO metadata', (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const koreanScope = { viewerId: null, language: 'ko' };
+  const koreanData = { ...data, scope: koreanScope };
+  setListSession(client, koreanScope);
+  client.setQueryData(postDetailKey(koreanScope, post.id), {
+    pages: [page()],
+    pageParams: [null],
+  });
+  const seo = getPostRouteSeo({
+    data: koreanData,
+    root: { lang: 'ko', user: null },
+    urlLanguage: 'en',
+    client,
+  });
+  assert.equal(seo?.locale, 'en');
+  assert.equal(seo?.title, 'English title');
+  assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1/en');
+  assert.ok(seo?.jsonLd);
+});

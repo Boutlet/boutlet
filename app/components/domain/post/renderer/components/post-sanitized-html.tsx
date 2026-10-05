@@ -3,6 +3,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 
 import { useUiTranslation } from '~/lib/i18n';
 
+import { usePostTextLanguage } from './post-content-language-context';
+
 const subscribe = () => () => {};
 const serverSnapshot = () => null;
 
@@ -15,6 +17,7 @@ export function PostSanitizedHtml({
   className?: string;
 }) {
   const ui = useUiTranslation();
+  const sourceLanguage = usePostTextLanguage(false);
   const cleanHtml = useMemo(
     () => (typeof DOMPurify.sanitize === 'function' ? DOMPurify.sanitize(html) : null),
     [html],
@@ -28,6 +31,10 @@ export function PostSanitizedHtml({
       </span>
     </div>
   ) : (
-    <div className={className} dangerouslySetInnerHTML={{ __html: sanitized }} />
+    <div
+      lang={sourceLanguage}
+      className={className}
+      dangerouslySetInnerHTML={{ __html: sanitized }}
+    />
   );
 }

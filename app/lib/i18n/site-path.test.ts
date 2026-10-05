@@ -62,9 +62,11 @@ test('prefixes apply only to implemented public routes', () => {
   assert.equal(getLocalizedSitePath('/explore', 'es'), '/explore');
 });
 
-test('UI URL language recognizes post and legal suffixes but never mislabels other source languages', () => {
-  assert.equal(getUiRouteLanguage('/posts/id/ko'), Language.KO);
-  assert.equal(getUiRouteLanguage('/posts/id/en-US'), Language.EN);
+test('post content suffixes never override UI preferences while legal pages remain localized', () => {
+  assert.equal(getUiRouteLanguage('/posts/id/ko'), null);
+  assert.equal(getUiRouteLanguage('/posts/id/en-US'), null);
+  assert.equal(getUiRouteLanguage('/posts/id/ja'), null);
+  assert.equal(getUiRouteLanguage('/terms/en-US'), Language.EN);
   assert.equal(getUiRouteLanguage('/privacy/ja'), Language.JA);
   assert.equal(getUiRouteLanguage('/posts/id/es'), null);
   assert.equal(getUiRouteLanguage('/posts/id/edit'), null);
@@ -73,7 +75,8 @@ test('UI URL language recognizes post and legal suffixes but never mislabels oth
 
 test('case-insensitive route aliases retain stable language and lowercase static canonical segments', () => {
   assert.equal(getSitePathLanguage('/KO/EXPLORE'), Language.KO);
-  assert.equal(getUiRouteLanguage('/POSTS/id/JA'), Language.JA);
+  assert.equal(getUiRouteLanguage('/POSTS/id/JA'), null);
+  assert.equal(getUiRouteLanguage('/PRIVACY/JA'), Language.JA);
   assert.equal(getLocalizedSitePath('/KO/EXPLORE?q=test', 'ko'), '/ko/explore?q=test');
   assert.equal(getLocalizedSitePath('/EN/MARKETS/BTC', 'en'), '/en/markets/BTC');
   assert.equal(

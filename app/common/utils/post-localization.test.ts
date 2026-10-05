@@ -356,3 +356,267 @@ test('unknown original languages remain at the base URL without false English ro
     { status: 302, path: '/posts/id' },
   );
 });
+
+const mediaOnly = {
+  lang: 'KO',
+  accessMode: 'FREE',
+  title: null,
+  previewText: null,
+  document: {
+    structure: {
+      version: 1,
+      blocks: [{ id: 'image', type: 'image', fileId: 'image-file', alt: 'photo.jpg' }],
+    },
+  },
+};
+
+test('complete media-only documents use one neutral URL without changing their stored source language', () => {
+  for (const lang of ['KO', 'ES', 'UNKNOWN']) {
+    const post = { ...mediaOnly, lang };
+    const localization = getPostLocalization(post);
+    assert.equal(localization.languageNeutral, true);
+    assert.equal(localization.sourceLocale, normalizePostLocale(lang));
+    assert.deepEqual(localization.availableLocales, []);
+    assert.equal(post.lang, lang);
+    for (const preferredLocale of ['en', 'ko', 'ja'])
+      assert.deepEqual(
+        resolvePostLocaleRoute({ postId: 'media/id', preferredLocale, localization }),
+        {
+          contentLocale: null,
+          canonicalPath: '/posts/media%2Fid',
+          notFound: false,
+        },
+      );
+    for (const requestedLocale of [
+      'en',
+      'ko',
+      'ja',
+      'EN-us',
+      ...(lang === 'ES' ? ['es'] : []),
+    ])
+      assert.deepEqual(
+        resolvePostLocaleRoute({ postId: 'media/id', requestedLocale, localization }),
+        {
+          contentLocale: null,
+          canonicalPath: '/posts/media%2Fid',
+          notFound: false,
+          redirect: { status: 302, path: '/posts/media%2Fid' },
+        },
+      );
+    for (const requestedLocale of ['xx', 'en_US', '../en', 'fr'])
+      assert.equal(
+        resolvePostLocaleRoute({ postId: 'media/id', requestedLocale, localization })
+          .notFound,
+        true,
+      );
+  }
+});
+
+test('emoji, numbers, URL-only labels and official external widgets do not invent an authored language', () => {
+  const blocks = [
+    ...mediaOnly.document.structure.blocks,
+    paragraph('emoji', '📷 123.45'),
+    {
+      id: 'url',
+      type: 'paragraph',
+      content: [
+        {
+          type: 'link',
+          href: 'https://example.com',
+          children: text('https://example.com'),
+        },
+      ],
+    },
+    {
+      id: 'mention',
+      type: 'paragraph',
+      content: [{ type: 'mention', handle: 'author' }],
+    },
+    {
+      id: 'external',
+      type: 'embed',
+      provider: 'youtube',
+      videoId: 'video',
+      title: 'Generated YouTube title',
+    },
+    {
+      id: 'preview',
+      type: 'linkPreview',
+      url: 'https://example.com',
+      title: 'External fetched title',
+    },
+  ];
+  assert.equal(
+    getPostLocalization({ ...mediaOnly, document: { structure: { version: 1, blocks } } })
+      .languageNeutral,
+    true,
+  );
+});
+
+test('visible authored title, preview, captions, headings, table labels and link labels prevent neutral URLs', () => {
+  for (const field of ['title', 'previewText'])
+    assert.equal(
+      getPostLocalization({ ...mediaOnly, [field]: '설명' }).languageNeutral,
+      undefined,
+    );
+  const blocks = [
+    { id: 'image', type: 'image', fileId: 'file', caption: text('사진 설명') },
+    { id: 'video', type: 'video', fileId: 'file', caption: text('영상 설명') },
+    { id: 'heading', type: 'heading', content: text('제목') },
+    { id: 'quote', type: 'quote', content: [], cite: '인용 출처' },
+    {
+      id: 'list',
+      type: 'list',
+      items: [
+        { id: 'parent', content: [], children: [{ id: 'child', content: text('내용') }] },
+      ],
+    },
+    { id: 'table', type: 'table', headers: [{ content: text('항목') }], rows: [] },
+    { id: 'table-caption', type: 'table', caption: text('표 설명'), rows: [] },
+    {
+      id: 'link-label',
+      type: 'paragraph',
+      content: [
+        { type: 'link', href: 'https://example.com', children: text('설명 링크') },
+      ],
+    },
+    {
+      id: 'preview',
+      type: 'linkPreview',
+      url: 'https://example.com',
+      edited: true,
+      title: '사용자 작성 제목',
+    },
+  ];
+  for (const block of blocks)
+    assert.equal(
+      getPostLocalization({
+        ...mediaOnly,
+        document: { structure: { version: 1, blocks: [block] } },
+      }).languageNeutral,
+      undefined,
+      block.id,
+    );
+});
+
+test('hidden carousel captions remain structural metadata rather than visible post language', () => {
+  const post = {
+    ...mediaOnly,
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          {
+            id: 'gallery',
+            type: 'imageCarousel',
+            items: [
+              { id: 'one', fileId: 'file', caption: text('마크다운에만 남기는 캡션') },
+            ],
+          },
+        ],
+      },
+    },
+  };
+  assert.equal(getPostLocalization(post).languageNeutral, true);
+});
+
+test('thin, malformed and unsupported documents never prove language neutrality', () => {
+  for (const document of [
+    undefined,
+    null,
+    {},
+    { structure: null },
+    { structure: { version: 2, blocks: [] } },
+    { structure: { version: 1, blocks: [{ id: 'unknown', type: 'future-block' }] } },
+    {
+      structure: {
+        version: 1,
+        blocks: [
+          {
+            id: 'raw-html',
+            type: 'html',
+            html: '<img src="https://example.com/image.jpg">',
+          },
+        ],
+      },
+    },
+  ]) {
+    const localization = getPostLocalization({ ...mediaOnly, document });
+    assert.equal(localization.languageNeutral, undefined);
+    assert.deepEqual(localization.availableLocales, ['ko']);
+  }
+});
+
+test('premium bodies remain language-specific until every POST gate is publicly free and the full document is known', () => {
+  const now = Date.parse('2026-10-05T00:00:00Z');
+  const open = {
+    scope: 'POST',
+    freeUnlockEnabled: true,
+    freeUnlockAt: '2026-10-04T00:00:00Z',
+  };
+  const premium = { ...mediaOnly, accessMode: 'PREMIUM' };
+  for (const paywallsByKey of [
+    {},
+    { gate: { ...open, freeUnlockEnabled: false } },
+    { gate: { ...open, freeUnlockAt: '2026-10-06T00:00:00Z' } },
+    { gate: open, locked: { scope: 'POST' } },
+  ])
+    assert.equal(
+      getPostLocalization(premium, { now, paywallsByKey }).languageNeutral,
+      undefined,
+    );
+  assert.equal(
+    getPostLocalization(premium, { now, paywallsByKey: { gate: open } }).languageNeutral,
+    true,
+  );
+  assert.equal(
+    getPostLocalization(
+      { ...premium, document: null },
+      { now, paywallsByKey: { gate: open } },
+    ).languageNeutral,
+    undefined,
+  );
+});
+
+test('missing, locked, unknown and newly public block paywalls cannot hide authored prose behind a neutral URL', () => {
+  const now = Date.parse('2026-10-05T00:00:00Z');
+  const post = {
+    ...mediaOnly,
+    accessMode: 'BLOCK_PAYWALL',
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          ...mediaOnly.document.structure.blocks,
+          { id: 'gate', type: 'paywall', key: 'paid' },
+        ],
+      },
+    },
+  };
+  const freeGate = {
+    scope: 'BLOCK',
+    freeUnlockEnabled: true,
+    freeUnlockAt: '2026-10-04T00:00:00Z',
+    structure: mediaOnly.document.structure,
+  };
+  for (const paywallsByKey of [
+    {},
+    { paid: { ...freeGate, freeUnlockEnabled: false } },
+    { paid: { ...freeGate, freeUnlockAt: '2026-10-06T00:00:00Z' } },
+    { paid: { ...freeGate, structure: undefined } },
+    {
+      paid: {
+        ...freeGate,
+        structure: { version: 1, blocks: [paragraph('paid', '유료 본문')] },
+      },
+    },
+  ])
+    assert.equal(
+      getPostLocalization(post, { now, paywallsByKey }).languageNeutral,
+      undefined,
+    );
+  assert.equal(
+    getPostLocalization(post, { now, paywallsByKey: { paid: freeGate } }).languageNeutral,
+    true,
+  );
+});

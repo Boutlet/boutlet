@@ -37,3 +37,32 @@ test('paid post links require a paywall metadata context and otherwise use a neu
     );
   }
 });
+
+test('complete textless media posts link to the same neutral URL in every UI language', () => {
+  const media = {
+    id: 'image/post',
+    lang: 'KO',
+    accessMode: 'FREE',
+    document: {
+      structure: { version: 1, blocks: [{ id: 'image', type: 'image', fileId: 'file' }] },
+    },
+  };
+  for (const language of ['en', 'ja', 'ko'])
+    assert.equal(getLocalizedPostPath(media, language), '/posts/image%2Fpost');
+  assert.equal(
+    getLocalizedPostPath({ ...media, document: null }, 'en'),
+    '/posts/image%2Fpost/ko',
+  );
+  const premium = { ...media, accessMode: 'PREMIUM' };
+  const options = {
+    now: Date.parse('2026-10-05T00:00:00Z'),
+    paywallsByKey: {
+      gate: {
+        scope: 'POST',
+        freeUnlockEnabled: true,
+        freeUnlockAt: '2026-10-04T00:00:00Z',
+      },
+    },
+  };
+  assert.equal(getLocalizedPostPath(premium, 'en', options), '/posts/image%2Fpost');
+});

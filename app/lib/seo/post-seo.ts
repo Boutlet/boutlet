@@ -10,6 +10,7 @@ import type {
 } from '~/components/domain/post/renderer/types/post-renderer.types';
 import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
+import { createUiTranslator } from '~/lib/i18n';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { getPostPath, normalizeMetaText } from '~/lib/utils';
 
@@ -192,7 +193,6 @@ export function buildPostSeoData({
   evaluatedAt = Date.now(),
   language,
   urlLanguage,
-  fallbackText,
 }: {
   post: SafePost;
   filesById?: Record<string, SeoFile>;
@@ -202,7 +202,6 @@ export function buildPostSeoData({
   evaluatedAt?: number;
   language: string;
   urlLanguage?: string | null;
-  fallbackText: string;
 }): PostSeoData {
   const access = getPostPublicAccess({
     accessMode: post.accessMode,
@@ -225,7 +224,11 @@ export function buildPostSeoData({
     paywallsByKey: publicPaywalls,
     now: evaluatedAt,
   });
-  const { sourceLocale: originalLocale, availableLocales } = localization;
+  const {
+    sourceLocale: originalLocale,
+    availableLocales,
+    languageNeutral,
+  } = localization;
   const routePolicy = resolvePostLocaleRoute({
     postId: post.id,
     requestedLocale: urlLanguage,
@@ -233,6 +236,11 @@ export function buildPostSeoData({
     localization,
   });
   const contentLocale = routePolicy.contentLocale ?? 'und';
+  // The same content URL must not acquire a different SEO title from UI preferences.
+  const fallbackUi = createUiTranslator(contentLocale === 'und' ? 'en' : contentLocale);
+  const fallbackText = fallbackUi('posts.postByAuthor', {
+    name: post.author?.displayName || fallbackUi('posts.user_5c50d'),
+  });
   const baseUrl = absolutePostUrl(post);
   const canonicalUrl = `${BOUTLET_SITE_ORIGIN}${routePolicy.canonicalPath}`;
   const copy =
@@ -258,20 +266,22 @@ export function buildPostSeoData({
   const robots = routePolicy.notFound ? 'noindex,nofollow' : postRobots(post);
   const indexable = robots === 'index,follow';
   const localeUrl = (locale: PostSeoLocale) => absolutePostUrl(post, locale);
-  const alternateUrls = indexable
-    ? [
-        { hrefLang: 'x-default', href: baseUrl },
-        ...availableLocales.map((locale) => ({
-          hrefLang: locale,
-          href: localeUrl(locale),
-        })),
-      ]
-    : [];
-  const ogAlternateLocales = indexable
-    ? availableLocales
-        .filter((locale) => locale !== contentLocale)
-        .map((locale) => POST_OG_LOCALES[locale])
-    : [];
+  const alternateUrls =
+    indexable && !languageNeutral
+      ? [
+          { hrefLang: 'x-default', href: baseUrl },
+          ...availableLocales.map((locale) => ({
+            hrefLang: locale,
+            href: localeUrl(locale),
+          })),
+        ]
+      : [];
+  const ogAlternateLocales =
+    indexable && !languageNeutral
+      ? availableLocales
+          .filter((locale) => locale !== contentLocale)
+          .map((locale) => POST_OG_LOCALES[locale])
+      : [];
   const image = resolvePostSeoImage(post, filesById, title);
   const authorUrl = post.author?.handle
     ? `${BOUTLET_SITE_ORIGIN}${userProfilePath(post.author.handle)}`
@@ -305,9 +315,9 @@ export function buildPostSeoData({
         ? 'SocialMediaPosting'
         : null;
   const workId = `${canonicalUrl}#post`;
-  const sourceLanguage = postSourceLanguage(post.lang);
+  const sourceLanguage = languageNeutral ? undefined : postSourceLanguage(post.lang);
   const publicText = getPostPublicText(publicPost, contentLocale, publicPaywalls);
-  const contentLanguages = new Set(publicText.languages);
+  const contentLanguages = new Set(languageNeutral ? [] : publicText.languages);
   if (titleSource) {
     const lang = copy.title ? contentLocale : sourceLanguage;
     if (lang) contentLanguages.add(lang);
@@ -331,7 +341,7 @@ export function buildPostSeoData({
     url: localeUrl(locale),
     inLanguage: locale,
   });
-  const hasSourceLanguageRoute = originalLocale !== null;
+  const hasSourceLanguageRoute = !languageNeutral && originalLocale !== null;
   const isTranslation =
     contentLocale !== originalLocale && availableLocales.includes(contentLocale);
   const work: JsonLdNode | null = workType

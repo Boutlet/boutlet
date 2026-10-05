@@ -35,7 +35,8 @@ Server sitemap:
 
 - `/posts/:id` is the language-negotiated x-default entry. Its canonical is the
   actual selected source/complete translation suffix, except an unknown source
-  without a selected translation keeps the neutral canonical.
+  without a selected translation keeps the neutral canonical. A known media-only
+  document with no authored language-bearing text also uses the neutral canonical.
 - `/posts/:id/:lang` is self-canonical for its actual source language or a complete
   translation. Source languages include en/es/fr/de/ru/ko/ja/zh; translated UI
   targets are en/ja/ko. UNKNOWN/OTHER are never relabeled as English.
@@ -43,7 +44,16 @@ Server sitemap:
   Unsupported locale values return 404. Valid locale case/region aliases return
   308 to the normalized suffix.
 - Alternate links include self, actual source and complete translations, plus
-  x-default. Nonindexable posts advertise no language alternatives.
+  x-default. Nonindexable and language-neutral posts advertise no language alternatives.
+- Language-neutral posts retain their stored source language but have no body locale.
+  Former valid language suffixes return a non-cacheable 302 to `/posts/:id`, since
+  editing the post may introduce text later. Thin/missing documents or locked paid
+  bodies are never classified as neutral merely because public text is absent.
+  Only visible authored text matters; hidden carousel captions and filenames do not.
+- Post URL suffixes select content only. Common UI language follows saved preferences,
+  browser language and English default. SEO fallback copy follows the content locale
+  (English for neutral/unknown content), so UI settings cannot change a suffix URL
+  title/description or structured data.
 - `translationOfWork` and `workTranslation` reference the corresponding `#post`
   entities and agree with the canonical/hreflang set.
 - Completeness requires title/preview where present and every publicly rendered
@@ -84,12 +94,18 @@ the selected URL and language. Search/watchlist/private pages suppress alternate
 and content graphs. Legal pages keep `/terms/:lang` and `/privacy/:lang` suffixes.
 Personal/profile routes retain their existing URL policy.
 
-The document HTML language follows the post body language when known; the UI
-provider can retain a different en/ja/ko language for an original source outside
-that set. Post translations render the selected body locale explicitly.
+The document HTML language follows the common UI language. Post prose, titles,
+visible captions and TOC headings declare their own effective content language.
+Comments, controls and related-post cards retain the UI language. An explicit
+post suffix never overrides the global UI preference. A separate body-language
+control appears when multiple content locales are available, linking directly
+to those post URLs without saving a UI preference.
 
-Language controls include real anchors in the shared footer and menu. Internal
-public navigation retains the locale prefix. List and market requests carry
+Language controls include real anchors in the shared footer and menu. Footer
+links always target the language root (`/en`, `/ja`, `/ko`); a normal click saves
+the global preference before navigating there. Menu settings on a post change
+UI language without rewriting its content suffix. Internal public navigation
+retains the UI locale prefix. List and market requests carry
 `X-Boutlet-Language`; the Server validates it as en/ja/ko and keeps authentication
 session-derived. A list cache from another language is not reused.
 
@@ -98,7 +114,8 @@ session-derived. A list cache from another language is not reused.
 The AEO sitemap lists only canonical URLs: 18 localized static URLs, all public
 channel locales, and the actual source/complete public translations of posts.
 No neutral post alias is listed when a language canonical exists. Unknown-source
-posts without complete translations may retain their neutral URL. Indexability
+posts without complete translations and known language-neutral media posts use
+their neutral URL. Indexability
 also excludes inactive/deleted authors and link-only/private/inactive channels;
 SSR and detail API expose the same computed `publicIndexable` flag.
 

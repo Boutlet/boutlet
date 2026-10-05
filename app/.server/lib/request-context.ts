@@ -27,12 +27,17 @@ export function createRequestContext(
   dependencies: RequestDependencies,
 ) {
   const cookies = (dependencies.createCookies ?? createRequestCookies)(request);
+  const pathname = new URL(request.url).pathname;
+  const isPostPath = /^\/posts(?:\/|$)/i.test(pathname);
+  // A post suffix selects its content, never the surrounding site UI.
   const urlLanguage =
-    getUiRouteLanguage(new URL(request.url).pathname) ??
-    (normalizeLocale(params.lang ?? params.langOrSlug ?? '') as Language | null);
+    getUiRouteLanguage(pathname) ??
+    (isPostPath
+      ? null
+      : (normalizeLocale(params.lang ?? params.langOrSlug ?? '') as Language | null));
   let userPromise: Promise<UserSessionData | null> | undefined;
 
-  const resourceLanguage = new URL(request.url).pathname.startsWith('/resources/markets/')
+  const resourceLanguage = pathname.startsWith('/resources/markets/')
     ? readUiLanguageHeader(request.headers)
     : null;
   const getLanguage = () => urlLanguage || resourceLanguage || cookies.getLanguage();

@@ -17,6 +17,7 @@ import { Theme, ThemeProvider } from '~/hooks/use-theme';
 import * as i18n from '~/lib/i18n';
 import { UiLocaleProvider } from '~/lib/i18n';
 
+import * as contentLanguageContext from './components/post-content-language-context';
 import * as clampHook from './hooks/use-post-document-clamp';
 import * as socialHook from './hooks/use-post-social-preview';
 import * as blockRenderer from './post-block-renderer';
@@ -588,6 +589,7 @@ it('renders own-map rich paywall translations on the first SSR body render with 
     'react/jsx-runtime': jsxRuntime,
     '~/components/ui/primitives/button': buttonPrimitive,
     '~/lib/i18n': i18n,
+    './components/post-content-language-context': contentLanguageContext,
     './components/post-paywall-boundary': {
       PostPaywallBoundary: ({ children }: { children?: ReactNode }) => children,
     },

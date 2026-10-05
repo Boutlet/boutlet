@@ -8,9 +8,10 @@ import {
   type PostReadTracking,
 } from '~/components/domain/post/post-read-tracker';
 import { PostDocumentRenderer } from '~/components/domain/post/renderer';
+import { getPostTextLanguage } from '~/components/domain/post/renderer/components/post-content-language-context';
 import { PostPublicAccessContext } from '~/components/domain/post/renderer/components/post-public-access-context';
 import { getPostContentTranslation } from '~/components/domain/post/renderer/utils/post-document-i18n';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
 import type { ReadContentState } from '~/lib/posts/reads/read-policy';
 import { getPostPublicAccess, POST_PAID_CONTENT_CLASS } from '~/lib/seo/post-access';
@@ -49,6 +50,7 @@ export function PostItemContent({
   seoSnapshotAt,
 }: PostItemContentProps) {
   const ui = useUiTranslation();
+  const uiLanguage = useUiLanguage();
   const [fallbackSnapshotAt] = useState(Date.now);
   const snapshotAt = seoSnapshotAt ?? fallbackSnapshotAt;
   const [body, setBody] = useState<HTMLDivElement | null>(null);
@@ -100,7 +102,7 @@ export function PostItemContent({
   ) : null;
   return (
     <>
-      <PostItemHeader post={post} language={language} actions={headerActions} />
+      <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
       {available && (
         <PostTranslationNotice
           sourceLanguage={post.lang}
@@ -124,6 +126,11 @@ export function PostItemContent({
           <>
             {previewText && (
               <p
+                lang={getPostTextLanguage(
+                  post.lang,
+                  language,
+                  !showOriginal && available,
+                )}
                 className={`${presentation === 'feed' ? 'line-clamp-5' : 'whitespace-pre-wrap'} text-sm leading-relaxed`}
               >
                 {previewText}

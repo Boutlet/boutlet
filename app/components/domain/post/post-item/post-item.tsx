@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { normalizePostLocale } from '~/common/utils/post-localization';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
@@ -48,6 +48,7 @@ export default function PostItem({
   registerExposure?: RegisterPostExposure;
 }) {
   const ui = useUiTranslation();
+  const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
   const { showOriginal } = usePostOriginal(post.id, language);
@@ -109,7 +110,7 @@ export default function PostItem({
         size={isFeed ? 'sm' : 'lg'}
         scope={scope}
         post={post}
-        language={language}
+        language={uiLanguage}
         store={viewStore}
         onCommentClick={onCommentClick}
         className={cn({ 'mt-12': !isFeed })}

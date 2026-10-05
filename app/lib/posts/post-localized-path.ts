@@ -16,7 +16,11 @@ export function getLocalizedPostPath(
     !options?.paywallsByKey
   )
     return getPostPath(post);
-  const { sourceLocale, availableLocales } = getPostLocalization(post, options);
+  const { sourceLocale, availableLocales, languageNeutral } = getPostLocalization(
+    post,
+    options,
+  );
+  if (languageNeutral) return getPostPath(post);
   const preferred = normalizePostLocale(language);
   const locale =
     preferred && availableLocales.includes(preferred) ? preferred : sourceLocale;

@@ -10,7 +10,9 @@ const linkClassName =
 
 export function SidePanelFooter() {
   const ui = useUiTranslation();
-  const [, setLanguage, isLanguageLoading, getLanguageHref] = useLanguage();
+  const [, setLanguage, isLanguageLoading, getLanguageHref] = useLanguage({
+    destination: 'root',
+  });
   const root = useRootLoaderData();
   const labels = root?.t.legal;
   if (!labels) return null;
@@ -75,7 +77,13 @@ export function SidePanelFooter() {
                 aria-disabled={isLanguageLoading || undefined}
                 className={linkClassName}
                 onClick={(event) => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                  if (
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
                     return;
                   event.preventDefault();
                   if (!isLanguageLoading) setLanguage(locale);

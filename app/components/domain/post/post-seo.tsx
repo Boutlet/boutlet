@@ -11,7 +11,6 @@ export function PostSeo({
   evaluatedAt,
   language,
   urlLanguage,
-  fallbackText,
 }: {
   post: SafePost;
   filesById: HomePostsResources['filesById'];
@@ -20,7 +19,6 @@ export function PostSeo({
   evaluatedAt: number;
   language: string;
   urlLanguage?: string | null;
-  fallbackText: string;
 }) {
   const seo = buildPostSeoData({
     post,
@@ -30,7 +28,6 @@ export function PostSeo({
     evaluatedAt,
     language,
     urlLanguage,
-    fallbackText,
   });
 
   return (
