@@ -6,10 +6,6 @@ import {
   UserRejectedRequestError,
 } from 'viem';
 import {
-  injected,
-  useConnect,
-  useConnection,
-  useConnectors,
   usePublicClient,
   useSendTransaction,
   useSignTypedData,
@@ -33,7 +29,10 @@ import {
   readCurationOnchainState,
   simulateCurationStake,
 } from '~/lib/web3/curation';
-import { checkConnectors } from '~/lib/web3/wagmi';
+import { wagmiConfig } from '~/lib/web3/wagmi';
+
+import { useExternalWallet } from './use-external-wallet';
+import { assertOperationWallet, requestOperationWallet } from './utils/wallet-operation';
 
 const STAKE_ATTEMPT_STORAGE_KEY = 'boutlet:curation-stake-attempt';
 
@@ -159,10 +158,8 @@ function assertStakeAuthorization(args: {
 
 export function useCurationStake() {
   const ui = useUiTranslation();
-  const connection = useConnection();
-  const connectors = useConnectors();
+  const { ensureConnection, beginWalletRequest } = useExternalWallet();
   const publicClient = usePublicClient({ chainId: giwaSepolia.id });
-  const { mutateAsync: connectAsync } = useConnect();
   const { mutateAsync: switchChainAsync } = useSwitchChain();
   const { mutateAsync: signTypedDataAsync } = useSignTypedData();
   const { mutateAsync: sendTransactionAsync } = useSendTransaction();
@@ -176,24 +173,9 @@ export function useCurationStake() {
       if (!expectedAddress) {
         throw new Error(ui('wallet.youLlNeedAnEoaWalletRegisteredOnGiwaSepolia_26334'));
       }
-      if (checkConnectors(connectors)) {
-        throw new Error(ui('wallet.pleaseInstallAnEvmWalletSuchAsMetamask_176f2'));
-      }
-
       setStep('connecting');
-      let walletAddress = connection.address;
-      let walletChainId = connection.chainId;
-      if (
-        (connection.status !== 'connected' && connection.status !== 'reconnecting') ||
-        !walletAddress
-      ) {
-        const connected = await connectAsync({ connector: injected() });
-        walletAddress = connected.accounts[0];
-        walletChainId = connected.chainId;
-      }
-      if (!walletAddress) {
-        throw new Error(ui('wallet.weCouldnTConnectYourWallet_b80aa'));
-      }
+      const wallet = await ensureConnection();
+      const walletAddress = wallet.address;
       if (walletAddress.toLowerCase() !== expectedAddress.toLowerCase()) {
         throw new Error(
           ui('wallet.switchToYourRegisteredWalletValueValue_f7798', {
@@ -202,20 +184,19 @@ export function useCurationStake() {
           }),
         );
       }
-      if (walletChainId !== details.network.chainId) {
-        await switchChainAsync({ chainId: giwaSepolia.id });
+      assertOperationWallet(wagmiConfig, wallet);
+      if ((await wallet.connector.getChainId()) !== details.network.chainId) {
+        await requestOperationWallet(wagmiConfig, wallet, beginWalletRequest, () =>
+          switchChainAsync({
+            chainId: giwaSepolia.id,
+            connector: wallet.connector,
+          }),
+        );
       }
-      return walletAddress;
+      assertOperationWallet(wagmiConfig, wallet, details.network.chainId);
+      return wallet;
     },
-    [
-      connectAsync,
-      connection.address,
-      connection.chainId,
-      connection.status,
-      connectors,
-      switchChainAsync,
-      ui,
-    ],
+    [beginWalletRequest, ensureConnection, switchChainAsync, ui],
   );
 
   const stake = useCallback(
@@ -247,7 +228,8 @@ export function useCurationStake() {
       const amountAtomic = BigInt(amountAtomicInput);
       setIsPending(true);
       try {
-        const walletAddress = await ensureWallet(details);
+        const wallet = await ensureWallet(details);
+        const walletAddress = wallet.address;
         setStep('authorizing');
 
         const onchain = await readCurationOnchainState(publicClient, details);
@@ -371,19 +353,28 @@ export function useCurationStake() {
           }
 
           setStep('signing-permit');
-          const permitSignature = await signTypedDataAsync({
-            account: walletAddress,
-            domain: permitTemplate.domain,
-            types: permitTemplate.types,
-            primaryType: permitTemplate.primaryType,
-            message: {
-              owner: permitTemplate.message.owner,
-              spender: permitTemplate.message.spender,
-              value: amountAtomic,
-              nonce: onchain.account.permitNonce,
-              deadline: BigInt(permitTemplate.message.deadline),
-            },
-          });
+          const permitSignature = await requestOperationWallet(
+            wagmiConfig,
+            wallet,
+            beginWalletRequest,
+            () =>
+              signTypedDataAsync({
+                account: walletAddress,
+                connector: wallet.connector,
+                domain: permitTemplate.domain,
+                types: permitTemplate.types,
+                primaryType: permitTemplate.primaryType,
+                message: {
+                  owner: permitTemplate.message.owner,
+                  spender: permitTemplate.message.spender,
+                  value: amountAtomic,
+                  nonce: onchain.account.permitNonce,
+                  deadline: BigInt(permitTemplate.message.deadline),
+                },
+              }),
+            context.chainId,
+          );
+          assertOperationWallet(wagmiConfig, wallet, context.chainId);
           const signature = parseSignature(permitSignature);
           const v = Number(signature.v ?? BigInt(signature.yParity + 27));
           const permitStakeArgs = [
@@ -414,12 +405,20 @@ export function useCurationStake() {
         }
 
         setStep('submitting');
-        const txHash = await sendTransactionAsync({
-          account: walletAddress,
-          chainId: context.chainId,
-          to: context.vaultAddress,
-          data,
-        });
+        const txHash = await requestOperationWallet(
+          wagmiConfig,
+          wallet,
+          beginWalletRequest,
+          () =>
+            sendTransactionAsync({
+              account: walletAddress,
+              connector: wallet.connector,
+              chainId: context.chainId,
+              to: context.vaultAddress,
+              data,
+            }),
+          context.chainId,
+        );
 
         setStep('reporting');
         const reportResponse = await reportCurationStakeTransaction(postId, {
@@ -452,7 +451,15 @@ export function useCurationStake() {
         setIsPending(false);
       }
     },
-    [ensureWallet, isPending, publicClient, sendTransactionAsync, signTypedDataAsync, ui],
+    [
+      beginWalletRequest,
+      ensureWallet,
+      isPending,
+      publicClient,
+      sendTransactionAsync,
+      signTypedDataAsync,
+      ui,
+    ],
   );
 
   const reset = useCallback(() => {

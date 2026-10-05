@@ -24,9 +24,7 @@ export function walletLinkConnection(config: Config): WalletLinkConnection | nul
   };
 }
 
-async function confirmedMetaMaskConnection(
-  config: Config,
-): Promise<WalletLinkConnection | null> {
+async function confirmedConnection(config: Config): Promise<WalletLinkConnection | null> {
   const current = getConnection(config);
   const initial = walletLinkConnection(config);
   if (!initial || !current.connector) return null;
@@ -46,7 +44,7 @@ async function confirmedMetaMaskConnection(
     ['io.metamask', 'metaMask', 'metaMaskSDK'].includes(current.connector.id)
   )
     return { ...connection, walletProvider: 'metamask' };
-  return null;
+  return connection;
 }
 
 const outstanding = new WeakMap<Config, Promise<unknown>>();
@@ -62,22 +60,41 @@ function requestWallet<T>(config: Config, request: () => Promise<T>): Promise<T>
   return task;
 }
 
-export function createWalletLinkWagmiAdapter(config: Config) {
+export function createWalletLinkWagmiAdapter(
+  config: Config,
+  options?: {
+    ensureConnection: () => Promise<unknown>;
+    beginWalletRequest: () => () => void;
+  },
+) {
   return {
     getConnection: () => walletLinkConnection(config),
     watchConnection: (onChange: () => void) => watchConnection(config, { onChange }),
     async connect(): Promise<WalletLinkConnection> {
       if (outstanding.has(config)) throw new WalletLinkError('REQUEST_PENDING', '');
-      const existing = await confirmedMetaMaskConnection(config);
+      const existing = await confirmedConnection(config);
       if (existing) return existing;
-      // Prefer the discovered EIP-6963 provider. The targeted injected fallback
-      // avoids accidentally selecting another extension or importing the SDK.
+      if (options) {
+        try {
+          await options.ensureConnection();
+        } catch (cause) {
+          const code =
+            cause && typeof cause === 'object' && 'code' in cause ? cause.code : null;
+          if (code === 'CANCELLED' || code === 'REQUEST_PENDING')
+            throw new WalletLinkError(code, '');
+          throw cause;
+        }
+        const connection = await confirmedConnection(config);
+        if (!connection) throw new Error('Wallet connection changed');
+        return connection;
+      }
+      // Non-React callers keep the discovered/targeted injected fallback.
       const connector =
         config.connectors.find(
           (item) => item.id === 'io.metamask' || item.id === 'metaMask',
         ) ?? injected({ target: 'metaMask' });
       const connected = await requestWallet(config, () => connect(config, { connector }));
-      const connection = await confirmedMetaMaskConnection(config);
+      const connection = await confirmedConnection(config);
       if (
         !connection ||
         connection.address.toLowerCase() !== connected.accounts[0]?.toLowerCase() ||
@@ -87,16 +104,31 @@ export function createWalletLinkWagmiAdapter(config: Config) {
       return connection;
     },
     sign(connection: WalletLinkConnection, data: WalletChallengeResponse) {
-      const current = getConnection(config);
-      if (current.connector?.uid !== connection.connectorUid)
-        throw new Error('Wallet connection changed');
-      return requestWallet(config, () =>
-        signTypedData(config, {
-          ...data,
-          account: connection.address,
-          connector: current.connector,
-        }),
-      );
+      const check = () => {
+        const current = getConnection(config);
+        if (
+          current.status !== 'connected' ||
+          current.connector?.uid !== connection.connectorUid ||
+          current.address?.toLowerCase() !== connection.address.toLowerCase() ||
+          current.chainId !== connection.chainId
+        )
+          throw new WalletLinkError('ACCOUNT_MISMATCH', 'Wallet connection changed');
+        return current;
+      };
+      check();
+      return requestWallet(config, async () => {
+        const current = check();
+        const finish = options?.beginWalletRequest() ?? (() => {});
+        try {
+          return await signTypedData(config, {
+            ...data,
+            account: connection.address,
+            connector: current.connector,
+          });
+        } finally {
+          finish();
+        }
+      });
     },
   };
 }

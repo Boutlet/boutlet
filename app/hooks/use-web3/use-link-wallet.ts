@@ -13,6 +13,7 @@ import { createWalletLinkWagmiAdapter } from '~/lib/web3/wallet-link-wagmi';
 import useRootLoaderData from '../use-root-loader-data';
 import type { LinkedAccount, WalletLinkErrorCode } from './types/link-wallet.types';
 import { WalletLinkError } from './types/link-wallet.types';
+import { useExternalWallet } from './use-external-wallet';
 
 export const useLinkWallet = ({
   userId,
@@ -20,6 +21,7 @@ export const useLinkWallet = ({
 }: { userId?: string; revalidateOnSuccess?: boolean } = {}) => {
   const ui = useUiTranslation();
   const config = useConfig();
+  const externalWallet = useExternalWallet();
   const client = useQueryClient();
   const viewerId = useRootLoaderData()?.user?.id;
   const revalidator = useRevalidator();
@@ -28,7 +30,7 @@ export const useLinkWallet = ({
   const controller = useMemo(
     () =>
       createWalletLinkController({
-        ...createWalletLinkWagmiAdapter(config),
+        ...createWalletLinkWagmiAdapter(config, externalWallet),
         expectedUserId: userId,
         getSession: () => {
           const session = getListSession(client);
@@ -64,7 +66,7 @@ export const useLinkWallet = ({
           }
         },
       }),
-    [client, config, ui, userId],
+    [client, config, externalWallet, ui, userId],
   );
   const state = useSyncExternalStore(
     controller.subscribe,

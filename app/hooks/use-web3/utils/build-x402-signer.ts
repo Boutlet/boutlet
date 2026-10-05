@@ -13,18 +13,26 @@ export type X402EvmSigner = {
 export function buildX402EvmSigner(
   walletClient: WalletClient,
   address: Address,
+  options?: {
+    assertCurrent: () => void;
+    request: <T>(task: () => Promise<T>) => Promise<T>;
+  },
 ): X402EvmSigner {
   return {
     address,
     async signTypedData({ domain, types, primaryType, message }) {
-      // MetaMask는 EIP-712 (eth_signTypedData_v4) 서명을 지원
-      return walletClient.signTypedData({
-        account: address,
-        domain,
-        types,
-        primaryType,
-        message,
-      });
+      options?.assertCurrent();
+      const request = () =>
+        walletClient.signTypedData({
+          account: address,
+          domain,
+          types,
+          primaryType,
+          message,
+        });
+      const signature = await (options ? options.request(request) : request());
+      options?.assertCurrent();
+      return signature;
     },
   };
 }

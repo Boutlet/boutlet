@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { test, type TestContext } from 'node:test';
 
 import type { Address, EIP1193Provider, Hex } from 'viem';
-import { createConfig, http } from 'wagmi';
+import { createConfig, createConnector, http } from 'wagmi';
 import { connect } from 'wagmi/actions';
 import { mainnet } from 'wagmi/chains';
 import { injected } from 'wagmi/connectors';
@@ -15,6 +15,7 @@ import { createWalletLinkWagmiAdapter } from './wallet-link-wagmi';
 
 const address = '0x1234567890123456789012345678901234567890' as Address;
 const signature = `0x${'11'.repeat(65)}` as Hex;
+const otherAddress = '0x2234567890123456789012345678901234567890' as Address;
 const data: WalletChallengeResponse = {
   domain: { name: 'Boutlet', version: '1', chainId: 1 },
   types: {
@@ -185,7 +186,7 @@ test('an already connected generic injected MetaMask is identified from its actu
   assert.equal(await adapter.sign(connection, data), signature);
 });
 
-test('a generic connector called MetaMask is not accepted without a MetaMask provider', async (t) => {
+test('a generic wallet named MetaMask connects without being mislabeled as MetaMask', async (t) => {
   const fixture = setup(t, {
     connectorId: 'injected',
     connectorName: 'MetaMask',
@@ -193,7 +194,8 @@ test('a generic connector called MetaMask is not accepted without a MetaMask pro
   });
   await connect(fixture.config, { connector: fixture.config.connectors[0] });
   const adapter = createWalletLinkWagmiAdapter(fixture.config);
-  await assert.rejects(adapter.connect());
+  const connection = await adapter.connect();
+  assert.equal(connection.walletProvider, undefined);
   assert.equal(
     fixture.calls.filter((call) => call.method === 'eth_signTypedData_v4').length,
     0,
@@ -226,4 +228,184 @@ test('changing the connection during provider confirmation cannot label or sign 
     fixture.calls.filter((call) => call.method === 'eth_signTypedData_v4').length,
     0,
   );
+});
+
+/** A relay-backed EIP-1193 connector: no extension or window.ethereum exists. */
+function setupRemote(t: TestContext) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Reflect.deleteProperty(globalThis, 'window');
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'window', previous);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  const calls: { method: string; params?: readonly unknown[] }[] = [];
+  let accounts: readonly Address[] = [address];
+  let chainId = 1;
+  let sign: () => Promise<Hex> = async () => signature;
+  const provider = {
+    async request(args: { method: string; params?: readonly unknown[] }) {
+      calls.push(args);
+      if (args.method === 'eth_accounts') return accounts;
+      if (args.method === 'eth_chainId') return `0x${chainId.toString(16)}`;
+      if (args.method === 'eth_signTypedData_v4') return sign();
+      throw new Error(`Unexpected remote RPC ${args.method}`);
+    },
+  };
+  const factory = (id: string) =>
+    createConnector((context) => ({
+      id,
+      name: 'External wallet',
+      type: 'walletConnect',
+      async connect(_parameters?: {
+        chainId?: number;
+        isReconnecting?: boolean;
+        withCapabilities?: boolean;
+      }) {
+        return { accounts: accounts as never, chainId };
+      },
+      async disconnect() {},
+      async getAccounts() {
+        return accounts;
+      },
+      async getChainId() {
+        return chainId;
+      },
+      async getProvider() {
+        return provider;
+      },
+      async isAuthorized() {
+        return true;
+      },
+      onAccountsChanged(next) {
+        accounts = next as Address[];
+        context.emitter.emit('change', { accounts });
+      },
+      onChainChanged(next) {
+        chainId = Number(next);
+        context.emitter.emit('change', { chainId });
+      },
+      onDisconnect() {
+        context.emitter.emit('disconnect');
+      },
+    }));
+  const config = createConfig({
+    chains: [mainnet],
+    transports: { [mainnet.id]: http() },
+    storage: null,
+    multiInjectedProviderDiscovery: false,
+    connectors: [factory('walletConnect'), factory('second-wallet')],
+  });
+  let choices = 0;
+  let opened = 0;
+  let closed = 0;
+  const options = {
+    async ensureConnection() {
+      choices++;
+      const connector = config.connectors[0];
+      const result = await connect(config, { connector });
+      return { address: result.accounts[0], connector };
+    },
+    beginWalletRequest() {
+      opened++;
+      return () => {
+        closed++;
+      };
+    },
+  };
+  return {
+    config,
+    calls,
+    options,
+    counts: () => ({ choices, opened, closed }),
+    setSign(next: typeof sign) {
+      sign = next;
+    },
+    changeAccount() {
+      config.connectors[0].onAccountsChanged([otherAddress, address]);
+    },
+    changeChain() {
+      config.connectors[0].onChainChanged('8453');
+    },
+  };
+}
+
+test('the selected WalletConnect connector links and signs EIP-712 without window.ethereum', async (t) => {
+  const fixture = setupRemote(t);
+  const adapter = createWalletLinkWagmiAdapter(fixture.config, fixture.options);
+  const connection = await adapter.connect();
+  assert.equal(typeof globalThis.window, 'undefined');
+  assert.equal(connection.connectorUid, fixture.config.connectors[0].uid);
+  assert.equal(connection.walletProvider, undefined);
+  assert.equal(await adapter.sign(connection, data), signature);
+  assert.deepEqual(fixture.counts(), { choices: 1, opened: 1, closed: 1 });
+  const signed = fixture.calls.find((call) => call.method === 'eth_signTypedData_v4');
+  assert.equal(signed?.params?.[0], address);
+  const typed = JSON.parse(String(signed?.params?.[1]));
+  assert.equal(typed.primaryType, 'WalletLink');
+  assert.deepEqual(typed.message, data.message);
+  assert.ok(
+    !fixture.calls.some((call) => /Transaction|switchEthereumChain/.test(call.method)),
+  );
+  assert.deepEqual(await adapter.connect(), connection);
+  assert.equal(fixture.counts().choices, 1);
+});
+
+test('remote signature handoff remains open until rejection and always cleans up', async (t) => {
+  const fixture = setupRemote(t);
+  const adapter = createWalletLinkWagmiAdapter(fixture.config, fixture.options);
+  const connection = await adapter.connect();
+  let reject!: (reason: Error) => void;
+  fixture.setSign(
+    () =>
+      new Promise<Hex>((_resolve, rejectRequest) => {
+        reject = rejectRequest;
+      }),
+  );
+  const task = adapter.sign(connection, data);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(fixture.counts(), { choices: 1, opened: 1, closed: 0 });
+  await assert.rejects(
+    adapter.sign(connection, data),
+    (cause: unknown) =>
+      cause instanceof WalletLinkError && cause.code === 'REQUEST_PENDING',
+  );
+  reject(new Error('User rejected request'));
+  await assert.rejects(task);
+  assert.deepEqual(fixture.counts(), { choices: 1, opened: 1, closed: 1 });
+  fixture.setSign(async () => signature);
+  assert.equal(await adapter.sign(connection, data), signature);
+});
+
+test('changing the selected account or chain invalidates the previous link signature snapshot', async (t) => {
+  for (const change of ['account', 'chain'] as const) {
+    const fixture = setupRemote(t);
+    const adapter = createWalletLinkWagmiAdapter(fixture.config, fixture.options);
+    const connection = await adapter.connect();
+    if (change === 'account') fixture.changeAccount();
+    else fixture.changeChain();
+    assert.throws(() => adapter.sign(connection, data), /connection changed/);
+    assert.equal(fixture.counts().opened, 0);
+    assert.ok(!fixture.calls.some((call) => call.method === 'eth_signTypedData_v4'));
+  }
+});
+
+test('a connector changed after connecting never receives the old signature prompt', async (t) => {
+  const fixture = setupRemote(t);
+  const adapter = createWalletLinkWagmiAdapter(fixture.config, fixture.options);
+  const connection = await adapter.connect();
+  await connect(fixture.config, { connector: fixture.config.connectors[1] });
+  assert.throws(() => adapter.sign(connection, data), /connection changed/);
+  assert.equal(fixture.counts().opened, 0);
+  assert.ok(!fixture.calls.some((call) => call.method === 'eth_signTypedData_v4'));
+});
+
+test('an account changed before the deferred sign RPC starts cancels the handoff', async (t) => {
+  const fixture = setupRemote(t);
+  const adapter = createWalletLinkWagmiAdapter(fixture.config, fixture.options);
+  const connection = await adapter.connect();
+  const task = adapter.sign(connection, data);
+  fixture.changeAccount();
+  await assert.rejects(task, /connection changed/);
+  assert.equal(fixture.counts().opened, 0);
+  assert.ok(!fixture.calls.some((call) => call.method === 'eth_signTypedData_v4'));
 });
