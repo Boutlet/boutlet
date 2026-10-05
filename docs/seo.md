@@ -87,11 +87,18 @@ entry points: URL language wins, followed by the saved preference, browser
 language and English default. An explicit locale URL is never redirected based
 on a cookie or guessed visitor language.
 
-`site-path.ts` and `site-seo.ts` share routing/canonical rules. Each indexed public
-page has a self canonical, all three reciprocal language links and the neutral
-x-default URL. Query/fragment state is excluded. `PageSeo` and JSON-LD agree on
-the selected URL and language. Search/watchlist/private pages suppress alternates
-and content graphs. Legal pages keep `/terms/:lang` and `/privacy/:lang` suffixes.
+`site-path.ts` and `site-seo.ts` share routing/canonical rules. The neutral home
+`/` is self-canonical and remains the x-default entry, regardless of its negotiated
+display language. Its canonical, OG/Twitter URLs and JSON-LD page URL/ID stay at
+`/`, while metadata copy and graph `inLanguage` follow the rendered language.
+Explicit `/en`, `/ja`, `/ko` homes remain self-canonical for their URL language.
+The home route passes its actual pathname so an explicit home never inherits the
+neutral home's identity. All four homes carry the same reciprocal language links.
+Other neutral public paths retain their aliases to the selected language's
+canonical; explicit localized public pages are self-canonical. Query/fragment
+state is excluded. `PageSeo` and JSON-LD agree on the selected URL and language.
+Search/watchlist/private pages suppress alternates and content graphs. Legal pages
+keep `/terms/:lang` and `/privacy/:lang` suffixes.
 Personal/profile routes retain their existing URL policy.
 
 The document HTML language follows the common UI language. Post prose, titles,
@@ -111,8 +118,9 @@ session-derived. A list cache from another language is not reused.
 
 ## Server sitemap
 
-The AEO sitemap lists only canonical URLs: 18 localized static URLs, all public
-channel locales, and the actual source/complete public translations of posts.
+The AEO sitemap lists only canonical URLs: the neutral home plus 18 localized
+static URLs (19 total), all public channel locales, and the actual source/complete
+public translations of posts.
 No neutral post alias is listed when a language canonical exists. Unknown-source
 posts without complete translations and known language-neutral media posts use
 their neutral URL. Indexability

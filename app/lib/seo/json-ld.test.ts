@@ -118,3 +118,44 @@ test('an explicit public URL governs the graph language and strips URL state', (
   assert.equal(page.url, 'https://www.boutlet.io/ko/markets/BTC');
   assert.equal(page.inLanguage, 'ko');
 });
+
+test('neutral home graph keeps the root identity while preserving the negotiated UI language', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    const graph = buildPageJsonLd({
+      url: '/?sort=recent#feed',
+      name: 'Home',
+      language,
+      type: 'CollectionPage',
+    });
+    const [organization, website, page] = graphNodes(graph);
+    assert.equal(page.url, 'https://www.boutlet.io/');
+    assert.equal(page['@id'], 'https://www.boutlet.io/#webpage');
+    assert.equal(page['@type'], 'CollectionPage');
+    assert.equal(page.inLanguage, language);
+    assert.equal(organization['@id'], 'https://www.boutlet.io/#organization');
+    assert.equal(website['@id'], 'https://www.boutlet.io/#website');
+    assert.deepEqual(page.isPartOf, { '@id': website['@id'] });
+  }
+});
+
+test('explicit locale home graphs keep their own identity and language despite a different UI preference', () => {
+  for (const [language, preference] of [
+    ['en', 'ko-KR'],
+    ['ja', 'en-US'],
+    ['ko', 'ja-JP'],
+  ]) {
+    const graph = buildPageJsonLd({
+      url: `/${language}/?sort=recent#feed`,
+      name: 'Home',
+      language: preference,
+      type: 'CollectionPage',
+    });
+    const [organization, website, page] = graphNodes(graph);
+    assert.equal(page.url, `https://www.boutlet.io/${language}`);
+    assert.equal(page['@id'], `https://www.boutlet.io/${language}#webpage`);
+    assert.equal(page.inLanguage, language);
+    assert.equal(organization['@id'], 'https://www.boutlet.io/#organization');
+    assert.equal(website['@id'], 'https://www.boutlet.io/#website');
+    assert.deepEqual(page.isPartOf, { '@id': website['@id'] });
+  }
+});

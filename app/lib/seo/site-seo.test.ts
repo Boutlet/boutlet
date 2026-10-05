@@ -6,7 +6,6 @@ import { resolveSitePageSeo } from './site-seo';
 const origin = 'https://www.boutlet.io';
 
 for (const path of [
-  '/',
   '/explore',
   '/markets',
   '/markets/BTC',
@@ -36,6 +35,35 @@ for (const path of [
     }
   });
 }
+
+test('the neutral home keeps its canonical identity across negotiated languages and URL state', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    for (const url of ['/', '/?sort=latest#feed', `${origin}/?sort=latest#feed`]) {
+      const seo = resolveSitePageSeo(url, language)!;
+      assert.equal(seo.locale, language);
+      assert.equal(seo.canonicalUrl, `${origin}/`);
+      assert.deepEqual(seo.alternateUrls, [
+        { hrefLang: 'en', href: `${origin}/en` },
+        { hrefLang: 'ja', href: `${origin}/ja` },
+        { hrefLang: 'ko', href: `${origin}/ko` },
+        { hrefLang: 'x-default', href: `${origin}/` },
+      ]);
+    }
+  }
+  assert.equal(resolveSitePageSeo('/')?.canonicalUrl, `${origin}/`);
+  assert.equal(resolveSitePageSeo('/')?.locale, 'en');
+});
+
+test('explicit home locales remain self-canonical regardless of the saved language', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    for (const preference of ['en', 'ja', 'ko']) {
+      const seo = resolveSitePageSeo(`/${language}/?sort=latest#feed`, preference)!;
+      assert.equal(seo.locale, language);
+      assert.equal(seo.canonicalUrl, `${origin}/${language}`);
+      assert.deepEqual(seo.alternateUrls, resolveSitePageSeo('/')!.alternateUrls);
+    }
+  }
+});
 
 test('an explicit canonical locale wins over the preference and strips noncanonical state', () => {
   const seo = resolveSitePageSeo('/ja/markets/BTC?watchlist=1#chart', 'ko')!;

@@ -24,10 +24,10 @@ export function resolveSitePageSeo(url: string, language?: string, indexable = t
   }
   const locale = getSitePathLanguage(parsed.pathname) ?? uiLanguage(language ?? 'en');
   const basePath = stripSitePathLanguage(getLocalizedSitePath(parsed.pathname, locale));
-  const canonicalUrl = new URL(
-    getLocalizedSitePath(basePath, locale),
-    BOUTLET_SITE_ORIGIN,
-  ).href;
+  // The neutral home keeps one identity while its displayed language is negotiated.
+  const canonicalPath =
+    parsed.pathname === '/' ? '/' : getLocalizedSitePath(basePath, locale);
+  const canonicalUrl = new URL(canonicalPath, BOUTLET_SITE_ORIGIN).href;
   return {
     locale,
     canonicalUrl,

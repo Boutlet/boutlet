@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react';
 import {
   type HeadersFunction,
   type ShouldRevalidateFunction,
+  useLocation,
   useRevalidator,
   useRouteLoaderData,
   useSearchParams,
@@ -25,6 +26,7 @@ import {
   forceHomePostsReload,
 } from '~/lib/posts/home-posts-cache';
 import { getQueryClient } from '~/lib/query-client';
+import { BOUTLET_SITE_ORIGIN } from '~/lib/seo/constants';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import type { loader as rootLoader } from '~/root';
 
@@ -39,14 +41,14 @@ import HomePostsList, {
 import { useHomeFeedView } from './components/use-home-feed-view';
 
 export const handle = pageSeoRouteHandle;
-export const meta: Route.MetaFunction = ({ loaderData, matches, error }) => {
+export const meta: Route.MetaFunction = ({ loaderData, matches, error, location }) => {
   const root = matches.find((match) => match?.id === 'root')?.loaderData as
     | RootRoute.ComponentProps['loaderData']
     | undefined;
   if (error || !loaderData || !root) return [];
   return jsonLdMeta(
     buildPageJsonLd({
-      url: 'https://www.boutlet.io/',
+      url: new URL(location.pathname, BOUTLET_SITE_ORIGIN).href,
       name: root.t.meta.title,
       description: root.t.meta.description,
       language: uiLanguage(root.lang),
@@ -92,6 +94,7 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
 }
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
+  const location = useLocation();
   const ui = useUiTranslation();
   const client = useQueryClient();
   const { sort, filters } = loaderData;
@@ -127,7 +130,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
         title={root.t.meta.title}
         description={root.t.meta.description}
         locale={root.lang}
-        canonicalUrl="https://www.boutlet.io/"
+        canonicalUrl={new URL(location.pathname, BOUTLET_SITE_ORIGIN).href}
       />
       <HomeFeedToolbar
         layout={layout}
