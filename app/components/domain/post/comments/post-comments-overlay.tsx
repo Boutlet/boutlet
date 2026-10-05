@@ -11,6 +11,7 @@ import {
 
 import type { SafePost } from '~/common/types/data.types';
 import { PostItemContent } from '~/components/domain/post/post-item';
+import { useNativeMobileOverlayGate } from '~/hooks/use-native-mobile-overlay-gate';
 import { seedStreamedList } from '~/lib/lists/infinite-list';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
@@ -164,11 +165,14 @@ function OverlayContent({
   positions: Map<string, number>;
 }) {
   const client = useQueryClient();
+  const cancelOpen = useCallback(() => onOpenChange(false), [onOpenChange]);
   const mobile = useSyncExternalStore(
     subscribeMobile,
     () => window.matchMedia(mobileQuery).matches,
     () => false,
   );
+  const gate = useNativeMobileOverlayGate(open, cancelOpen, mobile);
+  const visible = gate.open;
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
@@ -179,12 +183,12 @@ function OverlayContent({
     data.current = ui.data;
   }, [ui.data]);
   useEffect(() => {
-    if (!open) return;
+    if (!visible) return;
     void data.current.refresh();
-  }, [open, selected.sequence]);
+  }, [visible, selected.sequence]);
   const positionKey = `${post.id}:${mobile ? 'drawer' : 'dialog'}`;
   useLayoutEffect(() => {
-    if (!scrollElement || !open) return;
+    if (!scrollElement || !visible) return;
     scrollElement.scrollTo({ top: positions.get(positionKey) ?? 0, behavior: 'instant' });
     const remember = () => positions.set(positionKey, scrollElement.scrollTop);
     scrollElement.addEventListener('scroll', remember, { passive: true });
@@ -192,13 +196,14 @@ function OverlayContent({
       remember();
       scrollElement.removeEventListener('scroll', remember);
     };
-  }, [scrollElement, open, positionKey, positions]);
+  }, [scrollElement, visible, positionKey, positions]);
   const Shell = mobile ? PostCommentsDrawer : PostCommentsDialog;
   return (
     <Shell
-      open={open}
+      open={visible}
       expanded={expanded}
       onOpenChange={onOpenChange}
+      onOpenChangeComplete={gate.onOpenChangeComplete}
       finalFocus={finalFocus}
       titleRef={titleRef}
       composerInputRef={composerInputRef}
@@ -215,7 +220,7 @@ function OverlayContent({
             readTracking={{
               viewerId: scope.viewerId,
               surface: 'comments',
-              enabled: open,
+              enabled: visible,
             }}
             expanded={expanded}
             onExpandedChange={setExpanded}
@@ -224,7 +229,7 @@ function OverlayContent({
       )}
       <PostCommentsList
         scrollElement={scrollElement}
-        autoLoad={open && Boolean(scrollElement)}
+        autoLoad={visible && Boolean(scrollElement)}
       />
     </Shell>
   );

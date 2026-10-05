@@ -14,6 +14,7 @@ import type { CommentsShellProps } from './post-comments-dialog';
 export function PostCommentsDrawer({
   open,
   onOpenChange,
+  onOpenChangeComplete,
   children,
   composer,
   scrollRef,
@@ -27,6 +28,7 @@ export function PostCommentsDrawer({
       open={open}
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(nextOpen) => {
+        onOpenChangeComplete?.(nextOpen);
         if (!nextOpen) return;
         const target = composerInputRef.current ?? titleRef.current;
         if (target) focusWithoutViewportShift(target);

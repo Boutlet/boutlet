@@ -27,6 +27,7 @@ import {
   PopoverTrigger,
 } from '~/components/ui/primitives/popover';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
+import { useNativeMobileOverlayGate } from '~/hooks/use-native-mobile-overlay-gate';
 import { useUiTranslation } from '~/lib/i18n';
 import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
@@ -91,15 +92,16 @@ export function PostReactionMenu({
     () => setActive((current) => (current === postId ? null : current)),
     [postId, setActive],
   );
+  const gate = useNativeMobileOverlayGate(open, close, mobile);
   useEffect(() => close, [close]);
   useEffect(() => {
-    if (!open || mobile || !trigger.current) return;
+    if (!gate.open || mobile || !trigger.current) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) close();
     });
     observer.observe(trigger.current);
     return () => observer.disconnect();
-  }, [open, mobile, close]);
+  }, [gate.open, mobile, close]);
   const changeOpen = (next: boolean) => {
     if (next) {
       setActive(postId);
@@ -145,7 +147,12 @@ export function PostReactionMenu({
   );
   if (mobile)
     return (
-      <Drawer open={open} onOpenChange={changeOpen} swipeDirection="down">
+      <Drawer
+        open={gate.open}
+        onOpenChange={changeOpen}
+        onOpenChangeComplete={gate.onOpenChangeComplete}
+        swipeDirection="down"
+      >
         <DrawerTrigger appearance="ghost" tone="neutral" size="sm" render={button} />
         <DrawerPanel
           className="pb-[env(safe-area-inset-bottom)] focus-visible:ring-0"
@@ -162,7 +169,11 @@ export function PostReactionMenu({
       </Drawer>
     );
   return (
-    <Popover open={open} onOpenChange={changeOpen}>
+    <Popover
+      open={gate.open}
+      onOpenChange={changeOpen}
+      onOpenChangeComplete={gate.onOpenChangeComplete}
+    >
       <PopoverTrigger appearance="ghost" tone="neutral" size="sm" render={button} />
       <PopoverContent
         side="top"

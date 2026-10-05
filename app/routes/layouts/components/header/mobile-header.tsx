@@ -17,6 +17,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
 import { PostBackButton } from '~/routes/pages/post/components/post-back-button';
 import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
 
@@ -34,6 +35,7 @@ export default function MobileHeader() {
   const location = useLocation();
   const navigation = useNavigation();
   const isDesktop = useDesktopQuery();
+  const isPostDetail = isPostDetailPathname(location.pathname);
   const backAnchorAbove = useHeaderBackVisible(!isDesktop);
   const loginOpen = useLoginDialogStore((state) => state.open);
   const loginSequence = useLoginDialogStore((state) => state.sequence);
@@ -79,7 +81,7 @@ export default function MobileHeader() {
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        {pendingBack || (mode !== 'inline' && backAnchorAbove) ? (
+        {pendingBack || isPostDetail || (mode !== 'inline' && backAnchorAbove) ? (
           <PostBackButton
             className="shrink-0"
             navigationPending={pendingBack !== null || navigation.state !== 'idle'}

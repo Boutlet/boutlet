@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 
 import {
+  activeNativeMobileBarOverlayCount,
+  subscribeNativeMobileBarOverlays,
+} from '~/lib/native/mobile-bar-overlay';
+import {
   initialMobileBarScrollState,
   nextMobileBarScrollState,
 } from '~/lib/native/mobile-bar-scroll';
@@ -71,6 +75,7 @@ export function useNativeMobileBarVisibility(locationKey: string, pathname: stri
     let touchActive = false;
     let scrollScheduled = false;
     let geometryChanged = false;
+    let overlayLocked = activeNativeMobileBarOverlayCount() > 0;
     const resetIdle = () => {
       clearTimeout(idleTimer);
       if (!touchActive)
@@ -93,16 +98,18 @@ export function useNativeMobileBarVisibility(locationKey: string, pathname: stri
       if (!frame) frame = requestAnimationFrame(update);
     };
     const onScroll = (event: Event) => {
-      if (event.target !== root) return;
+      if (overlayLocked || event.target !== root) return;
       scrollScheduled = true;
       if (userScrolling) resetIdle();
       schedule();
     };
     const onGeometry = () => {
+      if (overlayLocked) return;
       geometryChanged = true;
       schedule();
     };
     const onIntent = (event: Event) => {
+      if (overlayLocked) return;
       if (!usesMainScroller(event.target, root)) return;
       if (event instanceof KeyboardEvent) {
         if (!SCROLL_KEYS.has(event.key)) return;
@@ -120,6 +127,7 @@ export function useNativeMobileBarVisibility(locationKey: string, pathname: stri
       resetIdle();
     };
     const onTouchStart = (event: Event) => {
+      if (overlayLocked) return;
       if (!usesMainScroller(event.target, root)) return;
       // A tap can navigate/restore a list without any scrolling. Only a move
       // enables direction tracking; start a fresh gesture from the actual root.
@@ -129,9 +137,25 @@ export function useNativeMobileBarVisibility(locationKey: string, pathname: stri
       state = nextMobileBarScrollState(state, measure(), { userScroll: false });
     };
     const onTouchEnd = () => {
+      if (overlayLocked) return;
       touchActive = false;
       resetIdle();
     };
+    const stopOverlaySubscription = subscribeNativeMobileBarOverlays(() => {
+      const nextLocked = activeNativeMobileBarOverlayCount() > 0;
+      if (nextLocked === overlayLocked) return;
+      overlayLocked = nextLocked;
+      userScrolling = false;
+      touchActive = false;
+      clearTimeout(idleTimer);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      scrollScheduled = false;
+      geometryChanged = false;
+      // Scroll locking, keyboard/focus and closing can move the underlying root.
+      // Keep its prior visibility and rebase without adding any scroll intent.
+      state = nextMobileBarScrollState(state, measure(), { userScroll: false });
+    });
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onGeometry);
     observer?.observe(root);
@@ -145,6 +169,7 @@ export function useNativeMobileBarVisibility(locationKey: string, pathname: stri
     root.addEventListener('keydown', onIntent);
     window.addEventListener('resize', onGeometry);
     return () => {
+      stopOverlaySubscription();
       observer?.disconnect();
       cancelAnimationFrame(frame);
       clearTimeout(idleTimer);

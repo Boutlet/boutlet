@@ -47,6 +47,8 @@ function harness(scrollTop = 0, native = true) {
   let observer: { callback: () => void; disconnected: boolean };
   const reference = { current: null };
   const messages: boolean[] = [];
+  let overlayCount = 0;
+  const overlaySubscribers = new Set<() => void>();
   const exports: Record<string, (key: string, pathname: string) => void> = {};
   const source = ts.transpileModule(
     readFileSync(
@@ -68,6 +70,14 @@ function harness(scrollTop = 0, native = true) {
           },
         };
       if (id === '~/lib/native/mobile-bar-scroll') return scrollState;
+      if (id === '~/lib/native/mobile-bar-overlay')
+        return {
+          activeNativeMobileBarOverlayCount: () => overlayCount,
+          subscribeNativeMobileBarOverlays: (listener: () => void) => {
+            overlaySubscribers.add(listener);
+            return () => overlaySubscribers.delete(listener);
+          },
+        };
       if (id === '~/lib/native/mobile-navigation')
         return {
           hasNativeMobileBarBridge: () => native,
@@ -129,6 +139,11 @@ function harness(scrollTop = 0, native = true) {
     resize: () => observer.callback(),
     cleanup: () => cleanup?.(),
     disconnected: () => observer.disconnected,
+    lock: (count: number) => {
+      overlayCount = count;
+      for (const subscriber of overlaySubscribers) subscriber();
+    },
+    overlaySubscribers,
   };
 }
 
@@ -265,4 +280,59 @@ test('leaving detail for a regular or edit page restores the usual scroll policy
   app.flush();
   assert.equal(app.messages.at(-1), false);
   app.cleanup();
+});
+
+test('overlay leases freeze the previous scroll visibility and rebase after the last release', () => {
+  const app = harness(500);
+  app.mount('feed');
+  try {
+    app.root.emit('wheel', app.content);
+    app.scroll(516);
+    app.flush();
+    assert.deepEqual(app.messages, [true, false]);
+    app.lock(1);
+    app.root.emit('wheel', app.content);
+    app.scroll(100);
+    app.flush();
+    app.resize();
+    app.flush();
+    app.lock(2);
+    app.lock(1);
+    assert.deepEqual(app.messages, [true, false]);
+    app.window.emit('request-bar');
+    assert.deepEqual(app.messages, [true, false, false]);
+    app.lock(0);
+    assert.equal(app.messages.at(-1), false);
+    app.root.emit('wheel', app.content);
+    app.scroll(85);
+    app.flush();
+    assert.equal(app.messages.at(-1), false);
+    app.scroll(84);
+    app.flush();
+    assert.equal(app.messages.at(-1), true);
+  } finally {
+    app.cleanup();
+  }
+  assert.equal(app.overlaySubscribers.size, 0);
+});
+
+test('acquiring an overlay cancels a queued scroll frame without replacing prior visibility', () => {
+  const app = harness(500);
+  app.mount('feed');
+  try {
+    app.root.emit('wheel', app.content);
+    app.scroll(516);
+    assert.equal(app.frames.size, 1);
+    app.lock(1);
+    assert.equal(app.frames.size, 0);
+    app.flush();
+    assert.deepEqual(app.messages, [true]);
+    app.lock(0);
+    app.root.emit('wheel', app.content);
+    app.scroll(532);
+    app.flush();
+    assert.deepEqual(app.messages, [true, false]);
+  } finally {
+    app.cleanup();
+  }
 });

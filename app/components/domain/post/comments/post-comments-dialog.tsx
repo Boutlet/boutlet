@@ -8,6 +8,7 @@ export type CommentsShellProps = {
   /** Desktop content can use more viewport height after expanding the post. */
   expanded?: boolean;
   onOpenChange: (open: boolean) => void;
+  onOpenChangeComplete?: (open: boolean) => void;
   children: ReactNode;
   composer: ReactNode;
   scrollRef: (element: HTMLDivElement | null) => void;
@@ -19,6 +20,7 @@ export function PostCommentsDialog({
   open,
   expanded = false,
   onOpenChange,
+  onOpenChangeComplete,
   children,
   composer,
   scrollRef,
@@ -28,7 +30,11 @@ export function PostCommentsDialog({
 }: CommentsShellProps) {
   const ui = useUiTranslation();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={onOpenChangeComplete}
+    >
       <DialogContent
         size="lg"
         className={`h-auto min-h-[min(520px,calc(100dvh-3rem))] max-w-126 gap-0 p-0 transition-[max-height,translate,scale,opacity,box-shadow] duration-200 t:p-0 ${
