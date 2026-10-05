@@ -28,8 +28,10 @@ import {
 import { useUiTranslation } from '~/lib/i18n';
 import { createExternalWalletController } from '~/lib/web3/external-wallet-controller';
 import {
+  getMetaMaskInstallUrl,
+  isMetaMaskSession,
+  isMobileWalletEnvironment,
   isWalletConnectUri,
-  type MobileWalletId,
   openMobileWallet,
   WALLET_RESUME_EVENT,
 } from '~/lib/web3/mobile-wallet';
@@ -40,12 +42,12 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
   const connectors = useConnectors();
   const ui = useUiTranslation();
   const [installed, setInstalled] = useState<Connector[]>([]);
-  const [wallet, setWallet] = useState<MobileWalletId>('metamask');
+  const [mobileMode, setMobileMode] = useState(false);
   const [requestCount, setRequestCount] = useState(0);
   const [showRequest, setShowRequest] = useState(true);
   const pendingRequests = useRef(new Set<symbol>());
   const [handoffError, setHandoffError] = useState(false);
-  const [qr, setQr] = useState<string | null>(null);
+  const startingConnection = useRef<Promise<ExternalWalletConnection> | null>(null);
   const request = useRef<{ id: number; topic: string } | null>(null);
   const stopRequests = useRef<() => void>(() => {});
   const current = useCallback((): ExternalWalletConnection | null => {
@@ -58,6 +60,10 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
     () =>
       createExternalWalletController<ExternalWalletConnection, Connector>({
         current,
+        defaultChoice: () =>
+          isMobileWalletEnvironment()
+            ? config.connectors.find((connector) => connector.id === 'walletConnect')
+            : undefined,
         async connect(connector, displayUri) {
           const onMessage = (event: { type: string; data?: unknown }) => {
             if (event.type === 'display_uri' && isWalletConnectUri(event.data))
@@ -69,6 +75,13 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
             const connection = current();
             if (!connection || connection.connector.uid !== connector.uid)
               throw new Error('Wallet connection changed');
+            if (connector.id === 'walletConnect') {
+              const provider = (await connector.getProvider()) as EthereumProvider;
+              if (!isMetaMaskSession(provider.session?.peer?.metadata?.name)) {
+                await disconnect(config, { connector });
+                throw new Error('Connect with MetaMask to continue.');
+              }
+            }
             return connection;
           } finally {
             connector.emitter.off('message', onMessage);
@@ -126,34 +139,30 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [connectors]);
-  useEffect(() => {
-    try {
-      const selected = localStorage.getItem('boutlet:mobile-wallet');
-      if (selected === 'metamask' || selected === 'trust') setWallet(selected);
-    } catch {
-      /* Restricted storage must not stop page rendering. */
-    }
-  }, []);
-  useEffect(() => {
-    let active = true;
-    setQr(null);
-    if (state.uri)
-      void import('qrcode')
-        .then((module) =>
-          module.toDataURL(state.uri!, {
-            width: 320,
-            margin: 2,
-            errorCorrectionLevel: 'M',
-          }),
-        )
-        .then((data) => {
-          if (active) setQr(data);
-        })
-        .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [state.uri]);
+  const ensureConnection = useCallback(() => {
+    if (startingConnection.current) return startingConnection.current;
+    setMobileMode(isMobileWalletEnvironment());
+    setHandoffError(false);
+    const task = (async () => {
+      if (pendingRequests.current.size) throw new Error(ui('wallet.requestPending'));
+      const existing = current();
+      if (existing?.connector.id === 'walletConnect') {
+        const provider = (await existing.connector.getProvider()) as EthereumProvider;
+        if (
+          current()?.connector.uid === existing.connector.uid &&
+          !isMetaMaskSession(provider.session?.peer?.metadata?.name)
+        ) {
+          // Old Trust/other-wallet sessions must not receive a MetaMask handoff.
+          await disconnect(config, { connector: existing.connector });
+        }
+      }
+      return controller.ensureConnection();
+    })().finally(() => {
+      if (startingConnection.current === task) startingConnection.current = null;
+    });
+    startingConnection.current = task;
+    return task;
+  }, [config, controller, current, ui]);
   useEffect(() => {
     const resume = (event?: Event) => {
       const reason = (event as CustomEvent | undefined)?.detail?.reason;
@@ -201,10 +210,6 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
         if (disposed) return;
         const client = provider?.signer?.client;
         if (!client) return;
-        // Cosmetic selection only: the actual signer remains the connected provider.
-        const peerName = provider.session?.peer?.metadata?.name?.toLowerCase() ?? '';
-        if (peerName.includes('trust')) setWallet('trust');
-        else if (peerName.includes('metamask')) setWallet('metamask');
         const sent = (event: { id: number; topic: string }) => {
           if (event.topic === provider.session?.topic)
             request.current = { id: event.id, topic: event.topic };
@@ -224,19 +229,13 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
     return cleanup;
   }, [current, ui]);
   const actions = useMemo(
-    () => ({ ensureConnection: controller.ensureConnection, beginWalletRequest }),
-    [controller, beginWalletRequest],
+    () => ({ ensureConnection, beginWalletRequest }),
+    [ensureConnection, beginWalletRequest],
   );
-  const launch = (selected: MobileWalletId, uri?: string) => {
-    setWallet(selected);
+  const launch = (uri?: string) => {
     setHandoffError(false);
     try {
-      localStorage.setItem('boutlet:mobile-wallet', selected);
-    } catch {
-      /* optional */
-    }
-    try {
-      openMobileWallet(selected, uri, uri ? undefined : (request.current ?? undefined));
+      openMobileWallet('metamask', uri, uri ? undefined : (request.current ?? undefined));
     } catch {
       setHandoffError(true);
     }
@@ -263,7 +262,9 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
               {ui(
                 requestOpen
                   ? 'wallet.returnAfterApproval'
-                  : 'wallet.mobileConnectionDescription',
+                  : mobileMode || state.uri
+                    ? 'wallet.mobileConnectionDescription'
+                    : 'wallet.browserConnectionDescription',
               )}
             </DialogDescription>
           </DialogHeader>
@@ -283,40 +284,36 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
                 <p role="status" className="text-sm">
                   {ui('wallet.waitingForWallet')}
                 </p>
-                <Button type="button" onClick={() => launch(wallet)}>
+                <Button className="w-full" type="button" onClick={() => launch()}>
                   {ui('wallet.openWallet', {
-                    wallet: wallet === 'metamask' ? 'MetaMask' : 'Trust Wallet',
+                    wallet: 'MetaMask',
                   })}
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   {ui('wallet.cancelInWallet')}
                 </p>
               </>
-            ) : state.uri ? (
+            ) : mobileMode || state.uri ? (
               <>
-                {qr && (
-                  <img
-                    src={qr}
-                    alt={ui('wallet.pairingQr')}
-                    width={320}
-                    height={320}
-                    className="mx-auto max-w-full rounded-lg"
-                  />
+                <Button
+                  className="w-full"
+                  type="button"
+                  loading={!!walletConnect && state.busy && !state.uri}
+                  disabled={!state.uri}
+                  onClick={() => state.uri && launch(state.uri)}
+                >
+                  MetaMask
+                </Button>
+                {state.busy && !state.uri && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {ui('wallet.preparingMobileConnection')}
+                  </p>
                 )}
-                <p className="text-sm">{ui('wallet.scanOrOpenWallet')}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" onClick={() => launch('metamask', state.uri!)}>
-                    MetaMask
-                  </Button>
-                  <Button
-                    type="button"
-                    appearance="outline"
-                    tone="neutral"
-                    onClick={() => launch('trust', state.uri!)}
-                  >
-                    Trust Wallet
-                  </Button>
-                </div>
+                {!walletConnect && (
+                  <p role="alert" className="text-sm text-muted-foreground">
+                    {ui('wallet.mobileWalletNotConfigured')}
+                  </p>
+                )}
               </>
             ) : (
               <>
@@ -352,6 +349,17 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
                 )}
               </>
             )}
+            <p className="text-sm text-muted-foreground">
+              {ui('wallet.metaMaskInstallHint')}{' '}
+              <a
+                href={getMetaMaskInstallUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent-text font-medium underline underline-offset-4"
+              >
+                {ui('wallet.installMetaMask')}
+              </a>
+            </p>
           </DialogBody>
           {requestOpen && (
             <DialogFooter>

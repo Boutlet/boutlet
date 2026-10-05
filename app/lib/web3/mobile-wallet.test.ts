@@ -2,8 +2,13 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 
 import {
+  getMetaMaskInstallUrl,
   hasNativeWalletBridge,
+  isMetaMaskSession,
+  isMobileWalletEnvironment,
   isWalletConnectUri,
+  METAMASK_INSTALL_URL,
+  type MobileWalletId,
   mobileWalletLink,
   openMobileWallet,
   walletReturnUrl,
@@ -21,6 +26,92 @@ function fakeWindow(t: TestContext, value: unknown) {
     else Reflect.deleteProperty(globalThis, 'window');
   });
 }
+
+function fakeNavigator(t: TestContext, value: unknown) {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'navigator', original);
+    else Reflect.deleteProperty(globalThis, 'navigator');
+  });
+}
+
+test('is safe on the server without window or navigator', (t) => {
+  fakeWindow(t, undefined);
+  fakeNavigator(t, undefined);
+  assert.equal(isMobileWalletEnvironment(), false);
+  assert.equal(getMetaMaskInstallUrl(), METAMASK_INSTALL_URL);
+});
+
+test('detects mobile browsers and chooses the matching official MetaMask store', (t) => {
+  fakeWindow(t, undefined);
+  fakeNavigator(t, undefined);
+  for (const userAgent of [
+    'iPhone',
+    'iPad',
+    'iPod',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0)',
+  ]) {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { userAgent, platform: 'iPhone', maxTouchPoints: 5 },
+    });
+    assert.equal(isMobileWalletEnvironment(), true, userAgent);
+    assert.equal(getMetaMaskInstallUrl(), 'https://apps.apple.com/app/id1438144202');
+  }
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      userAgent: 'Mozilla/5.0 (Linux; Android 16)',
+      platform: 'Linux armv8l',
+      maxTouchPoints: 5,
+    },
+  });
+  assert.equal(isMobileWalletEnvironment(), true);
+  assert.equal(
+    getMetaMaskInstallUrl(),
+    'https://play.google.com/store/apps/details?id=io.metamask',
+  );
+});
+
+test('recognizes desktop-mode iPad Safari without mistaking a Mac or other desktop for an iPad', (t) => {
+  fakeWindow(t, undefined);
+  fakeNavigator(t, undefined);
+  const userAgent =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15';
+  for (const [platform, maxTouchPoints, mobile] of [
+    ['MacIntel', 5, true],
+    ['MacIntel', 0, false],
+    ['MacIntel', 1, false],
+    ['Win32', 5, false],
+    ['Linux x86_64', 0, false],
+  ] as const) {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { userAgent, platform, maxTouchPoints },
+    });
+    assert.equal(isMobileWalletEnvironment(), mobile, `${platform}/${maxTouchPoints}`);
+    assert.equal(
+      getMetaMaskInstallUrl(),
+      mobile ? 'https://apps.apple.com/app/id1438144202' : METAMASK_INSTALL_URL,
+    );
+  }
+});
+
+test('uses the native bridge as a mobile signal even if browser platform metadata is unavailable', (t) => {
+  fakeWindow(t, { ReactNativeWebView: { postMessage: () => {} } });
+  fakeNavigator(t, undefined);
+  assert.equal(isMobileWalletEnvironment(), true);
+  assert.equal(getMetaMaskInstallUrl(), METAMASK_INSTALL_URL);
+});
+
+test('identifies only MetaMask peer names for supported wallet handoff UX', () => {
+  assert.equal(isMetaMaskSession('MetaMask'), true);
+  assert.equal(isMetaMaskSession('MetaMask Wallet'), true);
+  assert.equal(isMetaMaskSession('METAMASK'), true);
+  for (const peerName of [undefined, null, {}, 123, '', 'Trust Wallet', 'GIWA Wallet'])
+    assert.equal(isMetaMaskSession(peerName), false);
+});
 
 test('accepts bounded WalletConnect v2 pairing data and rejects malformed or ambiguous keys', () => {
   assert.equal(isWalletConnectUri(uri), true);
@@ -44,7 +135,7 @@ test('accepts bounded WalletConnect v2 pairing data and rejects malformed or amb
 });
 
 test('encodes pairing data inside the supported native and universal wallet handoff links', () => {
-  for (const wallet of ['metamask', 'trust'] as const) {
+  for (const wallet of ['metamask'] as const) {
     for (const native of [true, false]) {
       const result = new URL(mobileWalletLink(wallet, native, uri));
       assert.equal(result.protocol, native ? `${wallet}:` : 'https:');
@@ -59,6 +150,10 @@ test('encodes pairing data inside the supported native and universal wallet hand
   assert.throws(
     () => mobileWalletLink('metamask', true, 'javascript:alert(1)'),
     /Invalid WalletConnect URI/,
+  );
+  assert.throws(
+    () => mobileWalletLink('trust' as MobileWalletId, true, uri),
+    /Unsupported mobile wallet/,
   );
 });
 
@@ -75,7 +170,10 @@ test('uses only a bounded numeric request id and hexadecimal session topic when 
     { id: 1.5, topic },
     { id: 1, topic: 'https://evil.test' },
   ])
-    assert.equal(new URL(mobileWalletLink('trust', true, undefined, request)).search, '');
+    assert.equal(
+      new URL(mobileWalletLink('metamask', true, undefined, request)).search,
+      '',
+    );
 });
 
 test('sends the native handoff synchronously and keeps the WebView document intact', (t) => {
@@ -114,9 +212,9 @@ test('opens mobile browser universal links synchronously in a separate tab witho
     },
   });
   assert.equal(hasNativeWalletBridge(), false);
-  openMobileWallet('trust', uri);
+  openMobileWallet('metamask', uri);
   assert.deepEqual(opens, [
-    [mobileWalletLink('trust', false, uri), '_blank', 'noopener,noreferrer'],
+    [mobileWalletLink('metamask', false, uri), '_blank', 'noopener,noreferrer'],
   ]);
 });
 

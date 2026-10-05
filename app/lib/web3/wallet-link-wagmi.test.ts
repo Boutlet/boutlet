@@ -4,7 +4,7 @@ import { test, type TestContext } from 'node:test';
 
 import type { Address, EIP1193Provider, Hex } from 'viem';
 import { createConfig, createConnector, http } from 'wagmi';
-import { connect } from 'wagmi/actions';
+import { connect, getConnection } from 'wagmi/actions';
 import { mainnet } from 'wagmi/chains';
 import { injected } from 'wagmi/connectors';
 
@@ -300,6 +300,7 @@ function setupRemote(t: TestContext) {
   let closed = 0;
   const options = {
     async ensureConnection() {
+      if (getConnection(config).status === 'connected') return;
       choices++;
       const connector = config.connectors[0];
       const result = await connect(config, { connector });
@@ -408,4 +409,23 @@ test('an account changed before the deferred sign RPC starts cancels the handoff
   await assert.rejects(task, /connection changed/);
   assert.equal(fixture.counts().opened, 0);
   assert.ok(!fixture.calls.some((call) => call.method === 'eth_signTypedData_v4'));
+});
+
+test('an already connected relay wallet still passes through supported-session validation', async (t) => {
+  const fixture = setupRemote(t);
+  await fixture.options.ensureConnection();
+  let validated = 0;
+  const adapter = createWalletLinkWagmiAdapter(fixture.config, {
+    ...fixture.options,
+    async ensureConnection() {
+      validated += 1;
+      throw new WalletLinkError('CANCELLED', 'Unsupported restored wallet');
+    },
+  });
+  await assert.rejects(
+    adapter.connect(),
+    (cause: unknown) => cause instanceof WalletLinkError && cause.code === 'CANCELLED',
+  );
+  assert.equal(validated, 1);
+  assert.equal(fixture.counts().opened, 0);
 });

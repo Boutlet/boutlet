@@ -72,7 +72,7 @@ test('renders its child during SSR without accessing browser storage or renderin
   assert.doesNotMatch(html, /role="dialog"|wallet\/callback|MetaMask|Trust Wallet/);
 });
 
-function setup() {
+function setup(defaultChoice?: () => string | undefined) {
   const pending = deferred<Connection>();
   const prompts: string[] = [];
   const disconnects: string[] = [];
@@ -80,6 +80,7 @@ function setup() {
   let current: Connection | null = null;
   const controller = createExternalWalletController<Connection, string>({
     current: () => current,
+    defaultChoice,
     connect: (choice, onUri) => {
       prompts.push(choice);
       displayUri = onUri;
@@ -100,6 +101,98 @@ function setup() {
     },
   };
 }
+
+test('starts the default mobile connector immediately and publishes its URI without another selection', async () => {
+  const harness = setup(() => 'walletConnect');
+  const connection = harness.controller.ensureConnection();
+  assert.deepEqual(harness.prompts, ['walletConnect']);
+  assert.equal(harness.controller.getSnapshot().open, true);
+  assert.equal(harness.controller.getSnapshot().busy, true);
+  assert.equal(harness.controller.getSnapshot().uri, null);
+  harness.display(pairingUri);
+  assert.equal(harness.controller.getSnapshot().uri, pairingUri);
+  harness.pending.resolve(linked);
+  assert.equal(await connection, linked);
+  assert.equal(harness.controller.getSnapshot().open, false);
+});
+
+test('automatic mobile choice shares one proposal across duplicate selections and connection consumers', async () => {
+  const harness = setup(() => 'walletConnect');
+  const first = harness.controller.ensureConnection();
+  const second = harness.controller.ensureConnection();
+  assert.equal(first, second);
+  await harness.controller.choose('walletConnect');
+  await harness.controller.choose('injected');
+  assert.deepEqual(harness.prompts, ['walletConnect']);
+  harness.pending.resolve(linked);
+  assert.equal(await first, linked);
+  assert.equal(await second, linked);
+});
+
+test('leaves desktop selection to the user when the default choice is unavailable', async () => {
+  const harness = setup(() => undefined);
+  const connection = harness.controller.ensureConnection();
+  assert.deepEqual(harness.prompts, []);
+  assert.equal(harness.controller.getSnapshot().busy, false);
+  const choice = harness.controller.choose('injected');
+  assert.deepEqual(harness.prompts, ['injected']);
+  harness.pending.resolve({ ...linked, connector: 'injected' });
+  assert.equal((await connection).connector, 'injected');
+  await choice;
+});
+
+test('does not start a default connector when a current connection can be reused', async () => {
+  let defaults = 0;
+  const harness = setup(() => {
+    defaults += 1;
+    return 'walletConnect';
+  });
+  harness.setCurrent(linked);
+  assert.equal(await harness.controller.ensureConnection(), linked);
+  assert.equal(defaults, 0);
+  assert.deepEqual(harness.prompts, []);
+});
+
+test('cancelling an automatic mobile proposal preserves the lock and disconnects a late approval', async () => {
+  const harness = setup(() => 'walletConnect');
+  const connection = harness.controller.ensureConnection();
+  const cancelled = assert.rejects(connection, WalletConnectionCancelled);
+  harness.display(pairingUri);
+  harness.controller.cancel();
+  await cancelled;
+  assert.equal(harness.controller.getSnapshot().open, false);
+  assert.equal(harness.controller.getSnapshot().busy, true);
+  await assert.rejects(harness.controller.ensureConnection(), WalletConnectionPending);
+  assert.equal(harness.controller.getSnapshot().uri, pairingUri);
+  await harness.controller.choose('walletConnect');
+  assert.deepEqual(harness.prompts, ['walletConnect']);
+  harness.pending.resolve(linked);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(harness.disconnects, ['walletConnect']);
+  assert.equal(harness.controller.getSnapshot().busy, false);
+  assert.equal(harness.controller.getSnapshot().open, false);
+  assert.equal(harness.controller.getSnapshot().uri, null);
+});
+
+test('a rejected cancelled automatic proposal releases the pending lock without a second failure', async () => {
+  let automatic = true;
+  const harness = setup(() => (automatic ? 'walletConnect' : undefined));
+  const connection = harness.controller.ensureConnection();
+  const cancelled = assert.rejects(connection, WalletConnectionCancelled);
+  harness.controller.cancel();
+  await cancelled;
+  harness.pending.reject(new Error('Wallet rejected abandoned proposal'));
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(harness.controller.getSnapshot().busy, false);
+  assert.equal(harness.controller.getSnapshot().error, null);
+  automatic = false;
+  const retry = harness.controller.ensureConnection();
+  const retryFailure = assert.rejects(retry, WalletConnectionCancelled);
+  assert.equal(harness.controller.getSnapshot().open, true);
+  harness.controller.cancel();
+  await retryFailure;
+  assert.deepEqual(harness.prompts, ['walletConnect']);
+});
 
 test('uses an already connected wallet without opening a second prompt', async () => {
   const harness = setup();

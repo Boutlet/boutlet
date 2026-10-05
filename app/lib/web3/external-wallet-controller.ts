@@ -26,6 +26,7 @@ export function createExternalWalletController<Connection, Choice>(deps: {
   current: () => Connection | null;
   connect: (choice: Choice, displayUri: (uri: string) => void) => Promise<Connection>;
   disconnect: (choice: Choice) => Promise<void>;
+  defaultChoice?: () => Choice | undefined;
 }) {
   let state = empty;
   const listeners = new Set<() => void>();
@@ -64,6 +65,8 @@ export function createExternalWalletController<Connection, Choice>(deps: {
     });
     attempt = { task, resolve, reject, cancelled: false, started: false };
     update({ ...empty, open: true });
+    const choice = deps.defaultChoice?.();
+    if (choice !== undefined) void choose(choice);
     return task;
   };
   const choose = async (choice: Choice) => {

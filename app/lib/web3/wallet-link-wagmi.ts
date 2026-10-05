@@ -72,8 +72,7 @@ export function createWalletLinkWagmiAdapter(
     watchConnection: (onChange: () => void) => watchConnection(config, { onChange }),
     async connect(): Promise<WalletLinkConnection> {
       if (outstanding.has(config)) throw new WalletLinkError('REQUEST_PENDING', '');
-      const existing = await confirmedConnection(config);
-      if (existing) return existing;
+      // React callers validate restored sessions through the shared selection flow too.
       if (options) {
         try {
           await options.ensureConnection();
@@ -88,6 +87,8 @@ export function createWalletLinkWagmiAdapter(
         if (!connection) throw new Error('Wallet connection changed');
         return connection;
       }
+      const existing = await confirmedConnection(config);
+      if (existing) return existing;
       // Non-React callers keep the discovered/targeted injected fallback.
       const connector =
         config.connectors.find(

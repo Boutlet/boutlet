@@ -1,9 +1,40 @@
-export type MobileWalletId = 'metamask' | 'trust';
+export type MobileWalletId = 'metamask';
 export const WALLET_RESUME_EVENT = 'boutlet:wallet-resume';
+export const METAMASK_INSTALL_URL = 'https://metamask.io/download';
 const links = {
   metamask: { native: 'metamask://wc', universal: 'https://metamask.app.link/wc' },
-  trust: { native: 'trust://wc', universal: 'https://link.trustwallet.com/wc' },
 } as const;
+
+function mobilePlatform(): 'ios' | 'android' | null {
+  if (typeof navigator === 'undefined') return null;
+  if (/android/i.test(navigator.userAgent)) return 'android';
+  if (
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  )
+    return 'ios';
+  return null;
+}
+
+export function isMobileWalletEnvironment(): boolean {
+  return hasNativeWalletBridge() || mobilePlatform() !== null;
+}
+
+export function getMetaMaskInstallUrl(): string {
+  switch (mobilePlatform()) {
+    case 'ios':
+      return 'https://apps.apple.com/app/id1438144202';
+    case 'android':
+      return 'https://play.google.com/store/apps/details?id=io.metamask';
+    default:
+      return METAMASK_INSTALL_URL;
+  }
+}
+
+// Peer metadata selects supported handoff UX; signature ownership is still verified by the server.
+export function isMetaMaskSession(peerName: unknown): boolean {
+  return typeof peerName === 'string' && /metamask/i.test(peerName);
+}
 
 export function isWalletConnectUri(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 4096) return false;
@@ -34,6 +65,7 @@ export function mobileWalletLink(
   uri?: string,
   request?: { id: number; topic: string },
 ): string {
+  if (wallet !== 'metamask') throw new Error('Unsupported mobile wallet');
   const base = links[wallet][native ? 'native' : 'universal'];
   if (uri) {
     if (!isWalletConnectUri(uri)) throw new Error('Invalid WalletConnect URI');

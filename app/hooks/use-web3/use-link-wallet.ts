@@ -84,12 +84,19 @@ export const useLinkWallet = ({
     if (!viewerId || (userId && viewerId !== userId)) reset();
   }, [controller, reset, userId, viewerId]);
 
+  useEffect(() => {
+    // Selection and signing have their own dialogs. A persistent toast obscures
+    // their actions on mobile; only show progress once server verification starts.
+    if (state.step === 'verifying' && state.isPending && !notification.current) {
+      notification.current = toast.add({ title: ui('wallet.verifying'), timeout: 0 });
+    } else if (state.step !== 'verifying' && notification.current) {
+      toast.close(notification.current);
+      notification.current = null;
+    }
+  }, [state.isPending, state.step, ui]);
+
   const linkWallet = useCallback((): Promise<LinkedAccount> => {
     if (pending.current) return pending.current;
-    notification.current = toast.add({
-      title: ui('wallet.legacyLinkingWallet'),
-      timeout: 0,
-    });
     const started = getListSession(client);
     const task = controller
       .link()
