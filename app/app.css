@@ -265,3 +265,62 @@ body {
     border-radius: 4px;
   }
 }
+
+/* Only new app builds overlay the WebView. Older apps already reserve bar space.
+   The measured height includes the native safe area and stays stable during scroll hiding. */
+html[data-boutlet-native-bar='overlay'] {
+  --boutlet-native-overlay-reserved-height: var(--boutlet-native-bar-height, 0px);
+  --boutlet-native-overlay-inset: var(
+    --boutlet-native-bar-inset,
+    var(--boutlet-native-bar-height, 0px)
+  );
+}
+
+/* Post detail permanently hides navigation, unlike temporary scroll hiding.
+   Release both offsets as soon as its DOM mounts, before the native bridge responds. */
+html[data-boutlet-native-bar='overlay']:has(#root [data-post-detail]) {
+  --boutlet-native-overlay-reserved-height: 0px;
+  --boutlet-native-overlay-inset: 0px;
+}
+
+/* The composer also stays flush in engines without :has(). Native routing then
+   supplies a zero bar height/inset for the root and portal viewport fallback. */
+html[data-boutlet-native-bar='overlay'] [data-post-detail] {
+  --boutlet-native-overlay-inset: 0px;
+}
+
+html[data-boutlet-native-bar='overlay'] #root {
+  /* Reserve bar space on tab pages without adding the web safe area twice. */
+  padding-bottom: var(--boutlet-native-overlay-reserved-height, 0px);
+  scroll-padding-bottom: var(--boutlet-native-overlay-reserved-height, 0px);
+}
+
+html[data-boutlet-native-bar='overlay'] [data-layout-default] > aside {
+  /* Wide iPads have independently scrolling side panels. Keep their last item clear. */
+  height: calc(100dvh - var(--boutlet-native-overlay-reserved-height, 0px));
+}
+
+html[data-boutlet-native-bar='overlay'] [data-comments-composer-bar] {
+  /* Visible native bar owns the safe area; restore it when the bar slides away. */
+  padding-bottom: max(
+    0.75rem,
+    calc(env(safe-area-inset-bottom) - var(--boutlet-native-overlay-inset, 0px))
+  );
+}
+
+/* Drawer portals live outside #root; their absolute panels fill this viewport.
+   Keep menus and bottom-sheet controls above the bar without changing swipe transforms. */
+html[data-boutlet-native-bar='overlay'] [data-slot='drawer-viewport'] {
+  bottom: var(--boutlet-native-overlay-inset, 0px);
+}
+
+html[data-boutlet-native-bar='overlay'] [data-slot='drawer-popup'] {
+  /* Explicit vh-sized sheets also fit above the bar on short landscape screens. */
+  max-height: 100%;
+}
+
+html[data-boutlet-native-bar='overlay'] [data-native-error-page] {
+  box-sizing: border-box;
+  overflow: auto;
+  padding-bottom: var(--boutlet-native-overlay-reserved-height, 0px);
+}

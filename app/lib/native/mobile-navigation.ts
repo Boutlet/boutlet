@@ -72,6 +72,11 @@ function nativeWebView(): NativeWebViewBridge | null {
   return bridge;
 }
 
+/** Do not attach native-only scroll listeners in ordinary browsers. */
+export function hasNativeMobileBarBridge(): boolean {
+  return nativeWebView() !== null;
+}
+
 export type MobileTabLabels = Record<MobileTab, string>;
 
 /** Context provider 밖의 루트에서도 서버가 확정한 웹 UI 언어를 그대로 쓴다. */
@@ -108,6 +113,14 @@ export function postMobileBarReady(
   );
 }
 
+/** Main-root scrolling controls the native bar without remounting the WebView. */
+export function postMobileBarVisibility(visible: boolean) {
+  if (typeof visible !== 'boolean') return;
+  nativeWebView()?.postMessage(
+    JSON.stringify({ type: 'boutlet:mobile-bar-visibility', visible }),
+  );
+}
+
 /** 앱이 주입한 select 이벤트에서 탭 이름을 꺼낸다. 계약 밖 값은 null. */
 export function mobileTabFromEvent(event: Event): MobileTab | null {
   if (!(event instanceof CustomEvent)) return null;
@@ -124,6 +137,33 @@ function normalizePathname(pathname: string): string {
   }
   if (path.length > 1) path = path.replace(/\/+$/, '');
   return path || '/';
+}
+
+/** Matches routes/pages/post/post.tsx, excluding the separately matched edit route. */
+export function isPostDetailPathname(pathname: string): boolean {
+  const segments = pathname.split(/[?#]/, 1)[0].replace(/\/+$/, '').split('/');
+  if (
+    (segments.length !== 3 && segments.length !== 4) ||
+    segments[0] !== '' ||
+    !segments[1] ||
+    !segments[2] ||
+    (segments.length === 4 && !segments[3])
+  )
+    return false;
+  const decodeSegment = (value: string) => {
+    try {
+      return decodeURIComponent(value).toLowerCase();
+    } catch {
+      return value.toLowerCase();
+    }
+  };
+  // Decode individual segments so an encoded slash inside postId remains one
+  // route parameter. A malformed locale still belongs to the detail URL, even
+  // when React Router renders its error boundary. UI locale prefixes do not apply.
+  return (
+    decodeSegment(segments[1]) === 'posts' &&
+    (segments.length === 3 || decodeSegment(segments[3]) !== 'edit')
+  );
 }
 
 /**

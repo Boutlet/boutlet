@@ -12,7 +12,10 @@ export default function DefaultLayout() {
   return (
     <HeaderBackProvider>
       <SidePanelProvider>
-        <div className="grid min-h-full grid-cols-1 content-start d:grid-cols-[14.5rem_minmax(0,1fr)_20rem] d:content-stretch">
+        <div
+          data-layout-default
+          className="grid min-h-full grid-cols-1 content-start d:grid-cols-[14.5rem_minmax(0,1fr)_20rem] d:content-stretch"
+        >
           <MobileHeader />
           <SideMenu />
 

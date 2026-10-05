@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  hasNativeMobileBarBridge,
   isMobileTab,
+  isPostDetailPathname,
   mobileBarCopy,
   mobileTabFromEvent,
   pathForMobileTab,
   postMobileBarReady,
+  postMobileBarVisibility,
   tabForPathname,
 } from './mobile-navigation';
 
@@ -199,4 +202,69 @@ test('reports live light/dark changes and omits an unresolved or invalid theme',
     if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
     else Reflect.deleteProperty(globalThis, 'window');
   }
+});
+
+test('reports visibility as a strict boolean and is safe without a native bridge', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const messages: string[] = [];
+  try {
+    Reflect.deleteProperty(globalThis, 'window');
+    assert.equal(hasNativeMobileBarBridge(), false);
+    assert.doesNotThrow(() => postMobileBarVisibility(true));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
+    assert.equal(hasNativeMobileBarBridge(), false);
+    assert.doesNotThrow(() => postMobileBarVisibility(false));
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        ReactNativeWebView: { postMessage: (value: string) => messages.push(value) },
+      },
+    });
+    assert.equal(hasNativeMobileBarBridge(), true);
+    postMobileBarVisibility(true);
+    postMobileBarVisibility(false);
+    postMobileBarVisibility('false' as unknown as boolean);
+    assert.deepEqual(
+      messages.map((value) => JSON.parse(value)),
+      [
+        { type: 'boutlet:mobile-bar-visibility', visible: true },
+        { type: 'boutlet:mobile-bar-visibility', visible: false },
+      ],
+    );
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
+test('post detail policy covers direct and localized routes without hiding the edit route', () => {
+  for (const path of [
+    '/posts/p123',
+    '/posts/p123/',
+    '/posts/p123/ko',
+    '/posts/p123/en-GB/',
+    '/posts/p123/ja?comment=latest#comments',
+    '/POSTS/p123/KO',
+    '/posts/id%2Fencoded/en',
+    '/%70osts/p123',
+    '/posts/p123/%zz',
+  ])
+    assert.equal(isPostDetailPathname(path), true, path);
+  for (const path of [
+    '/',
+    '/posts',
+    '/posts/',
+    '/posts//ko',
+    '/posts/p123/edit',
+    '/posts/p123/EDIT/',
+    '/posts/p123/%65dit',
+    '/posts/p123/edit/ko',
+    '/posts/p123/ko/comments',
+    '/ko/posts/p123',
+    '/posts-invalid/p123',
+    '/%zz/p123',
+    '/@alice',
+    '/channels/btc',
+  ])
+    assert.equal(isPostDetailPathname(path), false, path);
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { useNativeMobileBarVisibility } from '~/hooks/use-native-mobile-bar-visibility';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useTheme } from '~/hooks/use-theme';
 import {
@@ -29,7 +30,8 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
  */
 export function useNativeMobileNavigation() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, key: locationKey } = useLocation();
+  useNativeMobileBarVisibility(locationKey, pathname);
   const root = useRootLoaderData();
   const user = root?.user ?? null;
   const language = root?.lang;

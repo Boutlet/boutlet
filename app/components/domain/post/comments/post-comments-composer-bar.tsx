@@ -39,7 +39,11 @@ export function PostCommentsComposerBar({
   }, []);
 
   return (
-    <div ref={anchorRef} style={{ bottom }} className="sticky bottom-0 z-30 shrink-0">
+    <div
+      ref={anchorRef}
+      style={{ bottom: `max(${bottom}px, var(--boutlet-native-overlay-inset, 0px))` }}
+      className="sticky bottom-0 z-30 shrink-0"
+    >
       <div
         data-comments-composer-bar={shown ? 'visible' : 'hidden'}
         inert={!shown || undefined}

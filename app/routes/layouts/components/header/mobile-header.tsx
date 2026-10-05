@@ -13,6 +13,7 @@ import {
   DrawerTrigger,
 } from '~/components/ui/primitives/drawer';
 import { useDesktopQuery } from '~/hooks/use-media-query';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { getLocalizedSitePath } from '~/lib/i18n/site-path';
@@ -27,6 +28,7 @@ import {
 } from './header-back-navigation';
 
 export default function MobileHeader() {
+  const root = useRootLoaderData();
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const location = useLocation();
@@ -106,16 +108,18 @@ export default function MobileHeader() {
         )}
 
         <div className="flex items-center gap-1">
-          <Button
-            nativeButton={false}
-            render={<Link to={getLocalizedSitePath('/explore', language)} />}
-            appearance="ghost"
-            tone="neutral"
-            iconOnly
-            aria-label={ui('shell.explore_f1357')}
-          >
-            <Search aria-hidden="true" />
-          </Button>
+          {root?.boutletApp !== true && (
+            <Button
+              nativeButton={false}
+              render={<Link to={getLocalizedSitePath('/explore', language)} />}
+              appearance="ghost"
+              tone="neutral"
+              iconOnly
+              aria-label={ui('shell.explore_f1357')}
+            >
+              <Search aria-hidden="true" />
+            </Button>
+          )}
 
           <Drawer
             open={open}
