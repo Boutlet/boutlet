@@ -187,6 +187,5 @@
   "previousImage": "이전 이미지",
   "nextImage": "다음 이미지",
   "imagePosition": "{{total}}장 중 {{current}}번째 이미지",
-  "goToImage": "{{number}}번째 이미지로 이동",
-  "contentLanguage": "본문 언어"
+  "goToImage": "{{number}}번째 이미지로 이동"
 }

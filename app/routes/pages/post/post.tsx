@@ -66,7 +66,6 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
-import { PostContentLanguageLinks } from './components/post-content-language-links';
 import { PostSidePanel } from './components/post-side-panel';
 
 export const handle = {
@@ -312,11 +311,6 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         contentLanguage={contentLanguage}
       />
       <PostBackToolbar className="hidden t:block" />
-      <PostContentLanguageLinks
-        postId={postId}
-        contentLanguage={contentLanguage}
-        availableLocales={localization?.availableLocales ?? []}
-      />
       {query.isRefetchError && (
         <div role="alert" className="mb-4 text-sm text-muted-foreground">
           {ui('posts.weCouldnTRefreshThisPost_a9f99')}{' '}

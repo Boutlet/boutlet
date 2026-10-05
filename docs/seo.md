@@ -97,9 +97,9 @@ Personal/profile routes retain their existing URL policy.
 The document HTML language follows the common UI language. Post prose, titles,
 visible captions and TOC headings declare their own effective content language.
 Comments, controls and related-post cards retain the UI language. An explicit
-post suffix never overrides the global UI preference. A separate body-language
-control appears when multiple content locales are available, linking directly
-to those post URLs without saving a UI preference.
+post suffix never overrides the global UI preference. Post language versions remain
+accessible through their URLs; there is no body-language selector in the post UI.
+The translation notice lets readers switch between translated and original content.
 
 Language controls include real anchors in the shared footer and menu. Footer
 links always target the language root (`/en`, `/ja`, `/ko`); a normal click saves

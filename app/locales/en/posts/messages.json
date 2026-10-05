@@ -187,6 +187,5 @@
   "previousImage": "Previous image",
   "nextImage": "Next image",
   "imagePosition": "Image {{current}} of {{total}}",
-  "goToImage": "Go to image {{number}}",
-  "contentLanguage": "Post language"
+  "goToImage": "Go to image {{number}}"
 }
