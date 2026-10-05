@@ -10,8 +10,8 @@ import {
   tabForPathname,
 } from './mobile-navigation';
 
-test('accepts only the four tabs the native app injects', () => {
-  for (const tab of ['home', 'channels', 'notifications', 'profile']) {
+test('accepts only the five tabs the native app injects', () => {
+  for (const tab of ['home', 'explore', 'channels', 'notifications', 'profile']) {
     assert.equal(isMobileTab(tab), true);
   }
   assert.equal(isMobileTab('settings'), false);
@@ -41,7 +41,9 @@ test('maps routes onto the bottom tabs and leaves unrelated routes unassigned', 
   assert.equal(tabForPathname('/notifications', null), 'notifications');
   assert.equal(tabForPathname('/@alice', '/@alice'), 'profile');
   assert.equal(tabForPathname('/@alice/block-users', '/@alice'), 'profile');
-  assert.equal(tabForPathname('/explore', '/@alice'), null);
+  assert.equal(tabForPathname('/explore', '/@alice'), 'explore');
+  assert.equal(tabForPathname('/explore/topics/art', null), 'explore');
+  assert.equal(tabForPathname('/explorers', null), null);
   assert.equal(tabForPathname('/posts/1', null), null);
   assert.equal(tabForPathname('/@someone', '/@alice'), null);
 });
@@ -50,6 +52,7 @@ test('turns a web-action into a path, or null when login is required', () => {
   const user = { handle: 'alice' };
   assert.equal(pathForMobileTab('home', null), '/');
   assert.equal(pathForMobileTab('channels', null), '/channels');
+  assert.equal(pathForMobileTab('explore', null), '/explore');
   assert.equal(pathForMobileTab('notifications', null), null);
   assert.equal(pathForMobileTab('notifications', user), '/notifications');
   assert.equal(pathForMobileTab('profile', null), null);
@@ -57,13 +60,17 @@ test('turns a web-action into a path, or null when login is required', () => {
   assert.equal(pathForMobileTab('profile', { handle: '@alice' }), '/@alice');
 });
 
-test('localized home and channel pages map to the same native tabs', () => {
+test('localized home, explore and channel pages map to the same native tabs', () => {
   assert.equal(tabForPathname('/en', null), 'home');
   assert.equal(tabForPathname('/ja/', null), 'home');
   assert.equal(tabForPathname('/ko/channels/btc', null), 'channels');
-  assert.equal(tabForPathname('/en/explore', null), null);
+  assert.equal(tabForPathname('/en/explore', null), 'explore');
+  assert.equal(tabForPathname('/ja/explore/topics/art/', null), 'explore');
   assert.equal(pathForMobileTab('home', null, 'ko'), '/ko');
   assert.equal(pathForMobileTab('channels', null, 'ja'), '/ja/channels');
+  assert.equal(pathForMobileTab('explore', null, 'ko'), '/ko/explore');
+  assert.equal(pathForMobileTab('explore', null, 'en-GB'), '/en/explore');
+  assert.equal(pathForMobileTab('explore', null, 'ja'), '/ja/explore');
   assert.equal(pathForMobileTab('profile', { handle: 'alice' }, 'ko'), '/@alice');
 });
 
@@ -72,6 +79,7 @@ test('shares the exact sidebar labels for every supported UI language', () => {
     language: 'ko',
     labels: {
       home: '홈',
+      explore: '탐색',
       channels: '채널',
       notifications: '알림',
       profile: '마이페이지',
@@ -81,6 +89,7 @@ test('shares the exact sidebar labels for every supported UI language', () => {
     language: 'en',
     labels: {
       home: 'Home',
+      explore: 'Explore',
       channels: 'Channels',
       notifications: 'Notifications',
       profile: 'Profile',
@@ -90,6 +99,7 @@ test('shares the exact sidebar labels for every supported UI language', () => {
     language: 'ja',
     labels: {
       home: 'ホーム',
+      explore: '見つける',
       channels: 'チャンネル',
       notifications: '通知',
       profile: 'プロフィール',
@@ -145,7 +155,7 @@ test('ready reporting is a no-op during SSR and in ordinary browsers', () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   try {
     Reflect.deleteProperty(globalThis, 'window');
-    assert.doesNotThrow(() => postMobileBarReady('home', 'ko'));
+    assert.doesNotThrow(() => postMobileBarReady('home', 'ko', 'dark'));
     Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
     assert.doesNotThrow(() => postMobileBarReady('home', 'ja'));
     Object.defineProperty(globalThis, 'window', {
@@ -153,6 +163,38 @@ test('ready reporting is a no-op during SSR and in ordinary browsers', () => {
       value: { ReactNativeWebView: { postMessage: null } },
     });
     assert.doesNotThrow(() => postMobileBarReady('home', 'en'));
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
+test('reports live light/dark changes and omits an unresolved or invalid theme', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const messages: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      ReactNativeWebView: { postMessage: (message: string) => messages.push(message) },
+    },
+  });
+  try {
+    postMobileBarReady('explore', 'ko', 'light');
+    postMobileBarReady('explore', 'ko', 'dark');
+    postMobileBarReady('home', 'en', null);
+    postMobileBarReady('home', 'en');
+    postMobileBarReady('home', 'en', 'system' as 'light');
+    const decoded = messages.map((message) => JSON.parse(message));
+    assert.deepEqual(decoded[0], {
+      type: 'boutlet:mobile-bar',
+      ready: true,
+      tab: 'explore',
+      ...mobileBarCopy('ko'),
+      theme: 'light',
+    });
+    assert.deepEqual(decoded[1], { ...decoded[0], theme: 'dark' });
+    for (const message of decoded.slice(2))
+      assert.equal(Object.hasOwn(message, 'theme'), false);
   } finally {
     if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
     else Reflect.deleteProperty(globalThis, 'window');

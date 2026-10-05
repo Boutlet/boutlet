@@ -5,17 +5,19 @@ import { userProfilePath } from '~/lib/users/user-profile.types';
 /*
  * Boutlet React Native 앱 하단 탭의 `web-action`을 웹 라우트와 연결하는 계약.
  *
- * 앱은 웹을 WebView로 띄운다. 하단 탭(홈, 채널, 알림, 프로필)은 `destinations.ts`에서
+ * 앱은 웹을 WebView로 띄운다. 하단 탭(홈, 탐색, 채널, 알림, 마이페이지)은 `destinations.ts`에서
  * `type: 'web-action'`으로 정의되어 있고, 눌러도 앱이 URL을 직접 바꾸지 않는다.
  * 대신 WebView 문서에 커스텀 이벤트를 주입하고, 이동은 이 웹앱이 처리한다.
  *
  * 1. 문서 로드가 끝나면 앱이 `boutlet:request-mobile-bar` 이벤트를 보낸다.
  * 2. 웹은 `window.ReactNativeWebView.postMessage`로 아래 JSON을 돌려준다.
  *      { "type": "boutlet:mobile-bar", "ready": true, "tab": "<MobileTab>",
- *        "language": "<ko | en | ja>", "labels": { "home": "…", … } }
- *    `tab`은 `home | channels | notifications | profile` 중 하나여야 한다.
+ *        "language": "<ko | en | ja>", "labels": { "home": "…", … },
+ *        "theme": "<light | dark>" }
+ *    `tab`은 `home | explore | channels | notifications | profile` 중 하나여야 한다.
  *    `language`와 `labels`는 웹에서 확정한 UI 언어/사이드 메뉴 문구다.
- *    예전 앱은 추가 필드를 무시하므로 기존 준비/탭 계약은 유지된다.
+ *    `theme`은 현재 웹 테마이고, 확정되지 않은 경우 생략한다.
+ *    예전 앱은 추가 필드를 무시한다. 탐색 탭은 업데이트된 앱에서 지원한다.
  *    값이 다르거나 `ready`가 true가 아니면 앱은 탭 입력을 적용하지 않고,
  *    15초 동안 준비가 안 되면 "메뉴를 열 수 없습니다"를 띄운다.
  *    `ready: false`는 그 대기를 다시 거는 신호라 여기서는 보내지 않는다.
@@ -32,7 +34,13 @@ import { userProfilePath } from '~/lib/users/user-profile.types';
  * `src/components/boutlet-webview.tsx`의 `onMessage`.
  */
 
-export const MOBILE_TABS = ['home', 'channels', 'notifications', 'profile'] as const;
+export const MOBILE_TABS = [
+  'home',
+  'explore',
+  'channels',
+  'notifications',
+  'profile',
+] as const;
 
 export type MobileTab = (typeof MOBILE_TABS)[number];
 
@@ -72,6 +80,7 @@ export function mobileBarCopy(language?: string) {
   const ui = createUiTranslator(locale);
   const labels: MobileTabLabels = {
     home: ui('shell.home_13a46'),
+    explore: ui('shell.explore_f1357'),
     channels: ui('shell.channels_0bbf7'),
     notifications: ui('shell.notifications_e29d1'),
     profile: ui('shell.myPage_f5c32'),
@@ -83,13 +92,18 @@ export function mobileBarCopy(language?: string) {
  * 앱에 "모바일 탭을 받아도 된다"와 현재 탭/웹 UI 문구를 함께 알린다.
  * 브라우저(브리지 없음)에서는 호출해도 효과가 없다.
  */
-export function postMobileBarReady(tab: MobileTab, language?: string) {
+export function postMobileBarReady(
+  tab: MobileTab,
+  language?: string,
+  theme?: 'light' | 'dark' | null,
+) {
   nativeWebView()?.postMessage(
     JSON.stringify({
       type: MOBILE_BAR_MESSAGE_TYPE,
       ready: true,
       tab,
       ...mobileBarCopy(language),
+      ...(theme === 'light' || theme === 'dark' ? { theme } : {}),
     }),
   );
 }
@@ -114,15 +128,19 @@ function normalizePathname(pathname: string): string {
 
 /**
  * 현재 주소가 어떤 하단 탭에 속하는지.
- * 속하지 않는 주소(글 상세, 탐색, 등록 등)는 null이다.
+ * 속하지 않는 주소(글 상세, 등록 등)는 null이다.
  * 호출하는 쪽이 이전에 보고한 탭을 유지해 강조가 홈으로 튀지 않게 한다.
  */
 export function tabForPathname(
   pathname: string,
   profilePath: string | null,
 ): MobileTab | null {
-  const path = normalizePathname(stripSitePathLanguage(pathname));
+  const path = normalizePathname(stripSitePathLanguage(pathname)).replace(
+    /^\/(?:en|ja|ko)(?=\/explore(?:\/|$))/,
+    '',
+  );
   if (path === '/') return 'home';
+  if (path === '/explore' || path.startsWith('/explore/')) return 'explore';
   if (path === '/channels' || path.startsWith('/channels/')) return 'channels';
   if (path === '/notifications') return 'notifications';
   if (profilePath) {
@@ -135,7 +153,7 @@ export function tabForPathname(
 /**
  * `web-action` 탭이 이동할 경로.
  * 알림과 프로필은 로그인이 필요하다. 그때는 null을 반환하고,
- * 호출하는 쪽이 로그인 다이얼로그를 연다. 홈과 채널은 항상 이동한다.
+ * 호출하는 쪽이 로그인 다이얼로그를 연다. 홈, 탐색, 채널은 항상 이동한다.
  */
 export function pathForMobileTab(
   tab: MobileTab,
@@ -145,6 +163,8 @@ export function pathForMobileTab(
   switch (tab) {
     case 'home':
       return language ? getLocalizedSitePath('/', language) : '/';
+    case 'explore':
+      return language ? getLocalizedSitePath('/explore', language) : '/explore';
     case 'channels':
       return language ? getLocalizedSitePath('/channels', language) : '/channels';
     case 'notifications':

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useTheme } from '~/hooks/use-theme';
 import {
   type MobileTab,
   mobileTabFromEvent,
@@ -32,6 +33,7 @@ export function useNativeMobileNavigation() {
   const root = useRootLoaderData();
   const user = root?.user ?? null;
   const language = root?.lang;
+  const [theme] = useTheme();
   const profilePath = user?.handle ? userProfilePath(user.handle) : null;
   // 탭에 속하지 않는 주소에서는 마지막으로 알려진 탭을 유지한다.
   const reportedTab = useRef<MobileTab>('home');
@@ -40,12 +42,12 @@ export function useNativeMobileNavigation() {
     const matched = tabForPathname(pathname, profilePath);
     const tab = matched ?? reportedTab.current;
     reportedTab.current = tab;
-    postMobileBarReady(tab, language);
-  }, [pathname, profilePath, language]);
+    postMobileBarReady(tab, language, theme);
+  }, [pathname, profilePath, language, theme]);
 
   useEffect(() => {
     function onRequestBar() {
-      postMobileBarReady(reportedTab.current, language);
+      postMobileBarReady(reportedTab.current, language, theme);
     }
 
     function onSelectTab(event: Event) {
@@ -65,7 +67,7 @@ export function useNativeMobileNavigation() {
       if (pathname !== destination) void navigate(destination);
 
       reportedTab.current = tab;
-      postMobileBarReady(tab, language);
+      postMobileBarReady(tab, language, theme);
     }
 
     window.addEventListener(REQUEST_MOBILE_BAR_EVENT, onRequestBar);
@@ -74,5 +76,5 @@ export function useNativeMobileNavigation() {
       window.removeEventListener(REQUEST_MOBILE_BAR_EVENT, onRequestBar);
       window.removeEventListener(SELECT_MOBILE_TAB_EVENT, onSelectTab);
     };
-  }, [navigate, pathname, user, language]);
+  }, [navigate, pathname, user, language, theme]);
 }
