@@ -1,32 +1,26 @@
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router';
 import { cn } from 'tailwind-variants';
 
-import { Button } from '~/components/ui/primitives/button';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
-import { useUiTranslation } from '~/lib/i18n';
+import { useHeaderBackAnchor } from '~/routes/layouts/components/header/header-back-context';
 
-function hasInAppHistory() {
-  if (typeof window === 'undefined') return false;
-  return (window.history.state?.idx ?? 0) > 0;
-}
+import { PostBackButton } from './post-back-button';
 
 export function PostBackToolbar({
   label,
   className,
+  headerBack = false,
 }: {
   label?: string;
   className?: string;
+  headerBack?: boolean;
 }) {
-  const ui = useUiTranslation();
-  const navigate = useNavigate();
   const isDesktop = useDesktopQuery();
+  const registerHeaderBackAnchor = useHeaderBackAnchor();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar({ enabled: isDesktop });
-  const canGoBack = hasInAppHistory();
 
-  return (
+  const toolbar = (
     <div
       ref={anchorRef}
       style={anchorStyle}
@@ -47,21 +41,17 @@ export function PostBackToolbar({
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        <Button
-          type="button"
-          size="sm"
-          tone="neutral"
-          appearance="ghost"
-          className="-ml-3 text-sm font-normal text-muted-foreground t:ml-0"
-          onClick={() => {
-            if (canGoBack) void navigate(-1);
-            else void navigate('/');
-          }}
-        >
-          <ArrowLeft aria-hidden="true" />
-          {canGoBack ? (label ?? ui('posts.back_7badb')) : ui('posts.home_13a46')}
-        </Button>
+        <PostBackButton label={label} className="-ml-3 t:ml-0" />
       </div>
     </div>
+  );
+
+  return headerBack ? (
+    // This wrapper keeps a real post-start position even when mobile hides the toolbar.
+    <div ref={registerHeaderBackAnchor} data-header-back-anchor className="flow-root">
+      {toolbar}
+    </div>
+  ) : (
+    toolbar
   );
 }

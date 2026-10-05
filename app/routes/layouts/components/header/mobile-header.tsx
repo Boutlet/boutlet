@@ -16,15 +16,18 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import { PostBackButton } from '~/routes/pages/post/components/post-back-button';
 import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
 
 import SideMenuContent from '../side-menu/side-menu-content';
+import { useHeaderBackVisible } from './header-back-context';
 
 export default function MobileHeader() {
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const location = useLocation();
   const isDesktop = useDesktopQuery();
+  const backAnchorAbove = useHeaderBackVisible(!isDesktop);
   const loginOpen = useLoginDialogStore((state) => state.open);
   const loginSequence = useLoginDialogStore((state) => state.sequence);
   const [session, setSession] = useState<{
@@ -58,13 +61,17 @@ export default function MobileHeader() {
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        <Link
-          to={getLocalizedSitePath('/', language)}
-          aria-label={ui('shell.goToBoutletHome_46a50')}
-          className="inline-flex w-fit shrink-0 items-center rounded-lg px-2 py-1 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
-        >
-          <LogoIcon aria-hidden="true" focusable="false" className="size-7" />
-        </Link>
+        {mode !== 'inline' && backAnchorAbove ? (
+          <PostBackButton className="shrink-0" />
+        ) : (
+          <Link
+            to={getLocalizedSitePath('/', language)}
+            aria-label={ui('shell.goToBoutletHome_46a50')}
+            className="inline-flex w-fit shrink-0 items-center rounded-lg px-2 py-1 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            <LogoIcon aria-hidden="true" focusable="false" className="size-7" />
+          </Link>
+        )}
 
         <div className="flex items-center gap-1">
           <Button

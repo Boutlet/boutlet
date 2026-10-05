@@ -1,4 +1,5 @@
 import { getLocalizedSitePath, stripSitePathLanguage } from '~/lib/i18n/site-path';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
 /*
@@ -10,8 +11,11 @@ import { userProfilePath } from '~/lib/users/user-profile.types';
  *
  * 1. 문서 로드가 끝나면 앱이 `boutlet:request-mobile-bar` 이벤트를 보낸다.
  * 2. 웹은 `window.ReactNativeWebView.postMessage`로 아래 JSON을 돌려준다.
- *      { "type": "boutlet:mobile-bar", "ready": true, "tab": "<MobileTab>" }
+ *      { "type": "boutlet:mobile-bar", "ready": true, "tab": "<MobileTab>",
+ *        "language": "<ko | en | ja>", "labels": { "home": "…", … } }
  *    `tab`은 `home | channels | notifications | profile` 중 하나여야 한다.
+ *    `language`와 `labels`는 웹에서 확정한 UI 언어/사이드 메뉴 문구다.
+ *    예전 앱은 추가 필드를 무시하므로 기존 준비/탭 계약은 유지된다.
  *    값이 다르거나 `ready`가 true가 아니면 앱은 탭 입력을 적용하지 않고,
  *    15초 동안 준비가 안 되면 "메뉴를 열 수 없습니다"를 띄운다.
  *    `ready: false`는 그 대기를 다시 거는 신호라 여기서는 보내지 않는다.
@@ -60,16 +64,32 @@ function nativeWebView(): NativeWebViewBridge | null {
   return bridge;
 }
 
+export type MobileTabLabels = Record<MobileTab, string>;
+
+/** Context provider 밖의 루트에서도 서버가 확정한 웹 UI 언어를 그대로 쓴다. */
+export function mobileBarCopy(language?: string) {
+  const locale = uiLanguage(language);
+  const ui = createUiTranslator(locale);
+  const labels: MobileTabLabels = {
+    home: ui('shell.home_13a46'),
+    channels: ui('shell.channels_0bbf7'),
+    notifications: ui('shell.notifications_e29d1'),
+    profile: ui('shell.myPage_f5c32'),
+  };
+  return { language: locale, labels };
+}
+
 /**
- * 앱에 "모바일 탭을 받아도 된다"와 "지금 선택된 탭"을 함께 알린다.
+ * 앱에 "모바일 탭을 받아도 된다"와 현재 탭/웹 UI 문구를 함께 알린다.
  * 브라우저(브리지 없음)에서는 호출해도 효과가 없다.
  */
-export function postMobileBarReady(tab: MobileTab) {
+export function postMobileBarReady(tab: MobileTab, language?: string) {
   nativeWebView()?.postMessage(
     JSON.stringify({
       type: MOBILE_BAR_MESSAGE_TYPE,
       ready: true,
       tab,
+      ...mobileBarCopy(language),
     }),
   );
 }

@@ -3,8 +3,10 @@ import test from 'node:test';
 
 import {
   isMobileTab,
+  mobileBarCopy,
   mobileTabFromEvent,
   pathForMobileTab,
+  postMobileBarReady,
   tabForPathname,
 } from './mobile-navigation';
 
@@ -63,4 +65,96 @@ test('localized home and channel pages map to the same native tabs', () => {
   assert.equal(pathForMobileTab('home', null, 'ko'), '/ko');
   assert.equal(pathForMobileTab('channels', null, 'ja'), '/ja/channels');
   assert.equal(pathForMobileTab('profile', { handle: 'alice' }, 'ko'), '/@alice');
+});
+
+test('shares the exact sidebar labels for every supported UI language', () => {
+  assert.deepEqual(mobileBarCopy('ko-KR'), {
+    language: 'ko',
+    labels: {
+      home: '홈',
+      channels: '채널',
+      notifications: '알림',
+      profile: '마이페이지',
+    },
+  });
+  assert.deepEqual(mobileBarCopy('en-GB'), {
+    language: 'en',
+    labels: {
+      home: 'Home',
+      channels: 'Channels',
+      notifications: 'Notifications',
+      profile: 'Profile',
+    },
+  });
+  assert.deepEqual(mobileBarCopy('ja-JP'), {
+    language: 'ja',
+    labels: {
+      home: 'ホーム',
+      channels: 'チャンネル',
+      notifications: '通知',
+      profile: 'プロフィール',
+    },
+  });
+  assert.deepEqual(mobileBarCopy('fr-FR'), mobileBarCopy('en'));
+  assert.deepEqual(mobileBarCopy(), mobileBarCopy('en'));
+});
+
+test('reports the selected tab, resolved language and current sidebar labels together', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const messages: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      ReactNativeWebView: { postMessage: (message: string) => messages.push(message) },
+    },
+  });
+  try {
+    postMobileBarReady('channels', 'ko-KR');
+    postMobileBarReady('channels', 'ja-JP');
+    postMobileBarReady('profile', 'en-GB');
+    assert.deepEqual(
+      messages.map((message) => JSON.parse(message)),
+      [
+        {
+          type: 'boutlet:mobile-bar',
+          ready: true,
+          tab: 'channels',
+          ...mobileBarCopy('ko'),
+        },
+        {
+          type: 'boutlet:mobile-bar',
+          ready: true,
+          tab: 'channels',
+          ...mobileBarCopy('ja'),
+        },
+        {
+          type: 'boutlet:mobile-bar',
+          ready: true,
+          tab: 'profile',
+          ...mobileBarCopy('en'),
+        },
+      ],
+    );
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
+test('ready reporting is a no-op during SSR and in ordinary browsers', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  try {
+    Reflect.deleteProperty(globalThis, 'window');
+    assert.doesNotThrow(() => postMobileBarReady('home', 'ko'));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
+    assert.doesNotThrow(() => postMobileBarReady('home', 'ja'));
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { ReactNativeWebView: { postMessage: null } },
+    });
+    assert.doesNotThrow(() => postMobileBarReady('home', 'en'));
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
 });

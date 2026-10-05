@@ -310,7 +310,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         contentRef={listRef}
         contentLanguage={contentLanguage}
       />
-      <PostBackToolbar className="hidden t:block" />
+      <PostBackToolbar headerBack className="hidden t:block" />
       {query.isRefetchError && (
         <div role="alert" className="mb-4 text-sm text-muted-foreground">
           {ui('posts.weCouldnTRefreshThisPost_a9f99')}{' '}

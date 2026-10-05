@@ -40,12 +40,12 @@ export function useNativeMobileNavigation() {
     const matched = tabForPathname(pathname, profilePath);
     const tab = matched ?? reportedTab.current;
     reportedTab.current = tab;
-    postMobileBarReady(tab);
-  }, [pathname, profilePath]);
+    postMobileBarReady(tab, language);
+  }, [pathname, profilePath, language]);
 
   useEffect(() => {
     function onRequestBar() {
-      postMobileBarReady(reportedTab.current);
+      postMobileBarReady(reportedTab.current, language);
     }
 
     function onSelectTab(event: Event) {
@@ -65,7 +65,7 @@ export function useNativeMobileNavigation() {
       if (pathname !== destination) void navigate(destination);
 
       reportedTab.current = tab;
-      postMobileBarReady(tab);
+      postMobileBarReady(tab, language);
     }
 
     window.addEventListener(REQUEST_MOBILE_BAR_EVENT, onRequestBar);
