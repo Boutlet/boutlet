@@ -1,6 +1,6 @@
 import { Menu, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigation } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import LogoIcon from '~/components/svg/logo-icon.svg?react';
@@ -21,11 +21,16 @@ import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
 
 import SideMenuContent from '../side-menu/side-menu-content';
 import { useHeaderBackVisible } from './header-back-context';
+import {
+  type HeaderBackNavigation,
+  reconcileHeaderBackNavigation,
+} from './header-back-navigation';
 
 export default function MobileHeader() {
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const location = useLocation();
+  const navigation = useNavigation();
   const isDesktop = useDesktopQuery();
   const backAnchorAbove = useHeaderBackVisible(!isDesktop);
   const loginOpen = useLoginDialogStore((state) => state.open);
@@ -34,8 +39,19 @@ export default function MobileHeader() {
     path: string;
     loginSequence: number;
   } | null>(null);
-  const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
-    useScrollRevealToolbar();
+  const { anchorRef, toolbarRef, ...toolbar } = useScrollRevealToolbar();
+  const [backNavigation, setBackNavigation] = useState<HeaderBackNavigation | null>(null);
+  const pendingBack = isDesktop
+    ? null
+    : reconcileHeaderBackNavigation(
+        backNavigation,
+        location.key,
+        navigation.state !== 'idle',
+      );
+  // Router completion can precede the React commit; release with committed router state.
+  // Clear the snapshot too, so returning to this history key cannot revive an old click.
+  if (pendingBack !== backNavigation) setBackNavigation(pendingBack);
+  const { mode, animate, anchorStyle, toolbarStyle } = pendingBack?.toolbar ?? toolbar;
   const open =
     session !== null &&
     session.path === location.pathname &&
@@ -61,8 +77,24 @@ export default function MobileHeader() {
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        {mode !== 'inline' && backAnchorAbove ? (
-          <PostBackButton className="shrink-0" />
+        {pendingBack || (mode !== 'inline' && backAnchorAbove) ? (
+          <PostBackButton
+            className="shrink-0"
+            navigationPending={pendingBack !== null || navigation.state !== 'idle'}
+            onNavigationStart={() => {
+              // Scroll restoration can move the anchor before React commits the next page.
+              setBackNavigation({
+                entryKey: location.key,
+                pendingObserved: false,
+                toolbar,
+              });
+            }}
+            onNavigationError={() => {
+              setBackNavigation((previous) =>
+                previous?.entryKey === location.key ? null : previous,
+              );
+            }}
+          />
         ) : (
           <Link
             to={getLocalizedSitePath('/', language)}
