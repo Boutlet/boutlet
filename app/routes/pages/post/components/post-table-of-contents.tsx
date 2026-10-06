@@ -3,7 +3,6 @@ import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import { normalizePostLocale } from '~/common/utils/post-localization';
 import { getPostTextLanguage } from '~/components/domain/post/renderer/components/post-content-language-context';
 import type { RenderPaywallsByKey } from '~/components/domain/post/renderer/types/post-renderer.types';
 import {
@@ -42,8 +41,7 @@ export function PostTableOfContents({
     () => buildPostOutline(document, paywallsByKey),
     [document, paywallsByKey],
   );
-  const { showOriginal: localOriginal } = usePostOriginal(post.id, language);
-  const showOriginal = normalizePostLocale(post.lang) ? false : localOriginal;
+  const { showOriginal } = usePostOriginal(post.id, language);
   const translation = getPostContentTranslation(post, language, showOriginal);
   const activeBlockId = usePostActiveHeading(entries, contentRef);
   if (entries.length === 0) return null;

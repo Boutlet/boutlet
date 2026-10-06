@@ -11,7 +11,6 @@ import { useExchangeRates } from '~/hooks/use-exchange-rates';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { convertCurrencyAmount, type ExchangeRates } from '~/lib/currency/exchange-rates';
 import { useUiTranslation } from '~/lib/i18n';
-import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { requestMarketResource } from '~/lib/markets/market-request';
 import {
   formatConvertedMarketPrice,
@@ -268,7 +267,7 @@ function MarketAssetItem({
       path: getPostPath(story),
     };
   });
-  const path = getLocalizedSitePath(marketPath(asset.symbol, exchange, quote), language);
+  const path = marketPath(asset.symbol, exchange, quote);
   const grid = layout === 'grid';
   const direction =
     Number.isFinite(change) && change !== 0 ? (change > 0 ? 'up' : 'down') : null;

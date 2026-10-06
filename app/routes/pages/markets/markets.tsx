@@ -2,6 +2,7 @@ import { Star } from 'lucide-react';
 import { useEffect } from 'react';
 import {
   type HeadersFunction,
+  useLocation,
   useNavigation,
   useRevalidator,
   useSearchParams,
@@ -18,6 +19,7 @@ import { MARKET_ORDERS } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
 import { useMarketView } from '~/stores/use-market-view';
 
 import type { Route } from './+types/markets';
@@ -31,7 +33,7 @@ import { MarketSearch } from './components/market-search';
 import { MarketToolbar } from './components/market-toolbar';
 
 export const handle = pageSeoRouteHandle;
-export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (
     error ||
     !loaderData ||
@@ -42,7 +44,7 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
   const ui = createUiTranslator(loaderData.scope.language);
   return jsonLdMeta(
     buildPageJsonLd({
-      url: 'https://www.boutlet.io/markets',
+      url: getSitePageSeoUrl('/markets', location.pathname),
       name: ui('markets.metaTitle'),
       description: ui('markets.metaDescription'),
       language: uiLanguage(loaderData.scope.language),
@@ -55,6 +57,7 @@ export const loader = marketsLoader;
 export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-store' });
 export default function MarketsPage({ loaderData: data }: Route.ComponentProps) {
   const ui = useUiTranslation();
+  const location = useLocation();
   const root = useRootLoaderData();
   const { layout, setLayout } = useMarketView();
   const isTabletOrDesktop = useTabletOrDesktopQuery();
@@ -103,7 +106,7 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
         title={ui('markets.metaTitle')}
         description={ui('markets.metaDescription')}
         locale={data.scope.language}
-        canonicalUrl="https://www.boutlet.io/markets"
+        canonicalUrl={getSitePageSeoUrl('/markets', location.pathname)}
         robots={
           data.query.keyword || data.query.view === 'watchlist'
             ? 'noindex,follow'

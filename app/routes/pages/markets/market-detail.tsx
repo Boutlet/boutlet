@@ -4,6 +4,7 @@ import {
   type HeadersFunction,
   isRouteErrorResponse,
   Link,
+  useLocation,
   useNavigation,
   useRevalidator,
   useSearchParams,
@@ -22,8 +23,7 @@ import {
   TabsTab,
 } from '~/components/ui/primitives/tabs';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
-import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import type { MarketChartSelection } from '~/lib/markets/chart-math';
 import { marketAssetName } from '~/lib/markets/presentation';
@@ -32,6 +32,7 @@ import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/market-detail';
@@ -48,14 +49,17 @@ import { MarketTickerPanel } from './components/market-ticker-panel';
 
 export const handle = pageSeoRouteHandle;
 
-export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData) return [];
   const { asset, scope } = loaderData;
   const ui = createUiTranslator(scope.language);
   const name = marketAssetName(asset, scope.language);
   return jsonLdMeta(
     buildPageJsonLd({
-      url: `https://www.boutlet.io/markets/${encodeURIComponent(asset.symbol)}`,
+      url: getSitePageSeoUrl(
+        `/markets/${encodeURIComponent(asset.symbol)}`,
+        location.pathname,
+      ),
       name: ui('markets.assetPageTitle', { name, symbol: asset.symbol }),
       description: ui('markets.assetPageDescription', { name, symbol: asset.symbol }),
       language: uiLanguage(scope.language),
@@ -70,6 +74,7 @@ export const headers: HeadersFunction = () => ({ 'Cache-Control': 'private, no-s
 
 export default function MarketDetailPage({ loaderData: data }: Route.ComponentProps) {
   const ui = useUiTranslation();
+  const location = useLocation();
   const root = useRootLoaderData();
   const revalidator = useRevalidator();
   const navigation = useNavigation();
@@ -170,13 +175,13 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
           symbol: asset.symbol,
         })}
         locale={language}
-        canonicalUrl={`https://www.boutlet.io/markets/${encodeURIComponent(asset.symbol)}`}
+        canonicalUrl={getSitePageSeoUrl(
+          `/markets/${encodeURIComponent(asset.symbol)}`,
+          location.pathname,
+        )}
       />
       <Link
-        to={getLocalizedSitePath(
-          `/markets?${new URLSearchParams({ exchange: venue.exchange, quote: venue.quote })}`,
-          language,
-        )}
+        to={`/markets?${new URLSearchParams({ exchange: venue.exchange, quote: venue.quote })}`}
         className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -340,7 +345,6 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ui = useUiTranslation();
   const revalidator = useRevalidator();
-  const language = useUiLanguage();
   return (
     <div className="py-10 text-center">
       {isRouteErrorResponse(error) && error.status === 404 ? (
@@ -348,10 +352,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       ) : (
         <MarketError retry={() => void revalidator.revalidate()} />
       )}
-      <Link
-        to={getLocalizedSitePath('/markets', language)}
-        className="text-sm text-brand-text"
-      >
+      <Link to="/markets" className="text-sm text-brand-text">
         {ui('markets.allMarkets')}
       </Link>
     </div>

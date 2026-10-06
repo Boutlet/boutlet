@@ -12,21 +12,18 @@ for (const path of [
   '/channels',
   '/channels/crypto',
 ]) {
-  test(`localized public ${path} has reciprocal alternates and a matching canonical`, () => {
+  test(`neutral public ${path} keeps its canonical and advertises optional locale variants`, () => {
     const results = ['en', 'ja', 'ko'].map(
       (language) => resolveSitePageSeo(path, language)!,
     );
     for (const [index, result] of results.entries()) {
       const language = ['en', 'ja', 'ko'][index];
       assert.equal(result.locale, language);
-      assert.equal(
-        result.canonicalUrl,
-        `${origin}/${language}${path === '/' ? '' : path}`,
-      );
+      assert.equal(result.canonicalUrl, `${origin}${path}`);
       assert.deepEqual(result.alternateUrls, results[0].alternateUrls);
       assert.equal(
         result.alternateUrls.find((entry) => entry.hrefLang === language)?.href,
-        result.canonicalUrl,
+        `${origin}/${language}${path}`,
       );
       assert.equal(
         result.alternateUrls.find((entry) => entry.hrefLang === 'x-default')?.href,
@@ -91,7 +88,7 @@ test('personal, profile, post and legal URLs retain their own separate URL polic
 
 test('noindex pages cannot advertise indexable language alternatives', () => {
   const seo = resolveSitePageSeo('/explore?q=private', 'ko', false)!;
-  assert.equal(seo.canonicalUrl, `${origin}/ko/explore`);
+  assert.equal(seo.canonicalUrl, `${origin}/explore`);
   assert.deepEqual(seo.alternateUrls, []);
   assert.deepEqual(seo.ogAlternateLocales, []);
 });

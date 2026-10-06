@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 
@@ -12,7 +13,14 @@ import { UiLocaleProvider } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import { toPostDetailPage } from '~/lib/posts/post-detail';
 import { PostTableOfContents } from '~/routes/pages/post/components/post-table-of-contents';
-import { usePostTranslationView } from '~/stores/use-post-translation-view';
+import {
+  PostDetailTranslationViewContext,
+  PostDetailTranslationViewProvider,
+} from '~/stores/post-detail-translation-view';
+import {
+  usePostOriginal,
+  usePostTranslationView,
+} from '~/stores/use-post-translation-view';
 
 const post = {
   id: 'localized-post',
@@ -71,31 +79,59 @@ function render(
   presentation: 'feed' | 'article' = 'article',
   suppliedResources: HomePostsResources = resources,
   uiLanguage = language,
+  detailView?: { showOriginal: boolean; setShowOriginal: (value: boolean) => void },
+  urlLanguage?: string,
+  controls?: ReactNode,
 ) {
   // Exercise the same detail DTO, body, and outline path as PostPage.
   const detailPost = toPostDetailPage({ post: item }, item.id).items[0];
+  const content = (
+    <>
+      {controls}
+      <PostItemContent
+        post={detailPost}
+        language={language}
+        presentation={presentation}
+        resources={suppliedResources}
+        refreshFiles={async () => {}}
+        expanded
+        onExpandedChange={() => {}}
+      />
+      <PostTableOfContents
+        post={detailPost}
+        language={language}
+        paywallsByKey={suppliedResources.paywallsByPostId[item.id]}
+        contentRef={{ current: null }}
+      />
+    </>
+  );
   return renderToStaticMarkup(
     <UiLocaleProvider language={uiLanguage}>
-      <MemoryRouter>
-        <PostItemContent
-          post={detailPost}
-          language={language}
-          presentation={presentation}
-          resources={suppliedResources}
-          refreshFiles={async () => {}}
-          expanded
-          onExpandedChange={() => {}}
-        />
-        <PostTableOfContents
-          post={detailPost}
-          language={language}
-          paywallsByKey={suppliedResources.paywallsByPostId[item.id]}
-          contentRef={{ current: null }}
-        />
+      <MemoryRouter
+        initialEntries={[
+          `/posts/${encodeURIComponent(item.id)}${urlLanguage ? `/${urlLanguage}` : ''}`,
+        ]}
+      >
+        {presentation === 'article' ? (
+          <PostDetailTranslationViewProvider postId={item.id}>
+            {detailView ? (
+              <PostDetailTranslationViewContext.Provider
+                value={{ postId: item.id, ...detailView }}
+              >
+                {content}
+              </PostDetailTranslationViewContext.Provider>
+            ) : (
+              content
+            )}
+          </PostDetailTranslationViewProvider>
+        ) : (
+          content
+        )}
       </MemoryRouter>
     </UiLocaleProvider>,
   );
 }
+
 it('uses the requested block translations in the detail body and outline on the first render', () => {
   const original = JSON.stringify(post);
   const html = render(post, 'en-US');
@@ -136,7 +172,8 @@ it('places the translation notice above the body and omits it when no displayed 
   const notice = html.indexOf('data-slot="post-translation-notice"');
   assert.ok(notice >= 0 && notice < html.indexOf('English heading'));
   assert.match(html, /Translated from Korean/);
-  assert.match(html, /href="\/posts\/localized-post\/ko"[^>]*>View original<\/a>/);
+  assert.match(html, /<button[^>]*>View original<\/button>/);
+  assert.doesNotMatch(html, /href="\/posts\/localized-post\/(ko|en)"/);
   for (const language of ['ko', 'ja']) {
     assert.doesNotMatch(render(post, language), /data-slot="post-translation-notice"/);
   }
@@ -194,12 +231,10 @@ it('renders validated rich-only headings and formatted prose in SSR without a pl
   assert.match(html, /Translated from Korean/);
 });
 
-it('original links preserve the real source language and source metadata is never taken from a stale source map', () => {
+it('original-view controls preserve the real source language and source metadata is never taken from a stale source map', () => {
   const spanish = { ...post, lang: 'ES' } as unknown as SafePost;
-  assert.match(
-    render(spanish, 'en'),
-    /href="\/posts\/localized-post\/es"[^>]*>View original<\/a>/,
-  );
+  assert.match(render(spanish, 'en'), /Translated from Spanish/);
+  assert.match(render(spanish, 'en'), /<button[^>]*>View original<\/button>/);
   const stale = {
     ...post,
     document: null,
@@ -214,7 +249,7 @@ it('original links preserve the real source language and source metadata is neve
   );
 });
 
-it('a persisted feed original-view preference cannot override a known-language detail URL or its outline', (t) => {
+it('a persisted feed original-view preference cannot override the first render of a base or explicit-language detail URL', (t) => {
   const key = JSON.stringify([post.id, 'en']);
   // Seed the selector's server snapshot to model the persisted browser choice.
   const snapshot = usePostTranslationView.getInitialState();
@@ -223,15 +258,58 @@ it('a persisted feed original-view preference cannot override a known-language d
   t.after(() => {
     if (!wasOriginal) snapshot.originals.delete(key);
   });
-  const article = render(post, 'en');
-  assert.equal((article.match(/English heading/g) ?? []).length, 2);
-  assert.match(article, /English body/);
-  assert.doesNotMatch(article, /원문 제목|원문 본문|View translation/);
-  assert.match(article, /href="\/posts\/localized-post\/ko"/);
+  for (const urlLanguage of [undefined, 'en']) {
+    const article = render(
+      post,
+      'en',
+      'article',
+      resources,
+      'en',
+      undefined,
+      urlLanguage,
+    );
+    assert.equal((article.match(/English heading/g) ?? []).length, 2);
+    assert.match(article, /English body/);
+    assert.doesNotMatch(article, /원문 제목|원문 본문|View translation/);
+    assert.match(article, /<button[^>]*>View original<\/button>/);
+    assert.doesNotMatch(article, /href="\/posts\/localized-post\/(ko|en)"/);
+  }
   const feed = render({ ...post, type: 'NOTE' }, 'en', 'feed');
   assert.match(feed, /원문 본문/);
   assert.doesNotMatch(feed, /English body/);
   assert.match(feed, /View translation/);
+});
+
+it('detail original-view controls switch both the body and outline and leave feed choices independent', () => {
+  const view = {
+    showOriginal: false,
+    setShowOriginal: (value: boolean) => {
+      view.showOriginal = value;
+    },
+  };
+  function DetailControl() {
+    const state = usePostOriginal(post.id, 'en');
+    assert.equal(state.setShowOriginal, view.setShowOriginal);
+    return null;
+  }
+  const renderDetail = () =>
+    render(post, 'en', 'article', resources, 'en', view, undefined, <DetailControl />);
+  const translated = renderDetail();
+  assert.equal((translated.match(/English heading/g) ?? []).length, 2);
+  assert.match(translated, /English body/);
+  view.setShowOriginal(true);
+  const original = renderDetail();
+  assert.equal((original.match(/원문 제목/g) ?? []).length, 2);
+  assert.match(original, /원문 본문/);
+  assert.doesNotMatch(original, /English heading|English body/);
+  assert.match(original, /<button[^>]*>View translation<\/button>/);
+  assert.match(original, /href="#stable-anchor"/);
+  assert.doesNotMatch(original, /href="\/posts\/localized-post\/(ko|en)"/);
+  const feed = render({ ...post, type: 'NOTE' }, 'en', 'feed');
+  assert.match(feed, /English body/);
+  assert.doesNotMatch(feed, /원문 본문/);
+  view.setShowOriginal(false);
+  assert.match(renderDetail(), /English body/);
 });
 
 it('a paywall-specific rich heading supplies its outline and translation notice even without a main-document map', () => {
@@ -298,7 +376,7 @@ it('renders English URL content and outline while Korean header, dates and trans
   assert.match(html, /한국어 채널/);
   assert.match(html, /방금 전/);
   assert.match(html, /한국어에서 번역됨/);
-  assert.match(html, />원본 보기<\/a>/);
+  assert.match(html, />원본 보기<\/button>/);
   assert.match(html, /aria-label="포스트 목차"/);
   assert.doesNotMatch(html, /English channel|just now|Translated from Korean/);
   // Only author text carries its content language; translated and fallback text differ.

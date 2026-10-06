@@ -46,18 +46,27 @@ function renderFooter(path: string) {
   }
 }
 
-test('footer renders crawlable root language shortcuts independent of the current post or page', () => {
+test('footer renders language preference buttons and neutral legal links on every page', () => {
   for (const path of [
     '/posts/post/en?ref=share#comment',
     '/ja/explore?q=search',
     '/privacy/ja',
   ]) {
     const html = renderFooter(path);
-    assert.match(html, /href="\/en" lang="en"[^>]*>English<\/a>/);
-    assert.match(html, /href="\/ja" lang="ja"[^>]*>日本語<\/a>/);
-    assert.match(html, /href="\/ko" lang="ko" aria-current="true"[^>]*>한국어<\/a>/);
-    assert.match(html, /href="\/terms\/ko"[^>]*>이용약관<\/a>/);
-    assert.match(html, /href="\/privacy\/ko"[^>]*>개인정보처리방침<\/a>/);
-    assert.doesNotMatch(html, /href="\/posts|href="\/(?:en|ja|ko)\/explore/);
+    assert.match(
+      html,
+      /<button type="button" lang="en" aria-pressed="false"[^>]*>English<\/button>/,
+    );
+    assert.match(
+      html,
+      /<button type="button" lang="ja" aria-pressed="false"[^>]*>日本語<\/button>/,
+    );
+    assert.match(
+      html,
+      /<button type="button" lang="ko" aria-pressed="true"[^>]*>한국어<\/button>/,
+    );
+    assert.match(html, /href="\/terms"[^>]*>이용약관<\/a>/);
+    assert.match(html, /href="\/privacy"[^>]*>개인정보처리방침<\/a>/);
+    assert.doesNotMatch(html, /href="\/posts|href="\/(?:en|ja|ko)(?:\/|" )/);
   }
 });

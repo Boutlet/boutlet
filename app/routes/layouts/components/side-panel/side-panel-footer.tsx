@@ -10,7 +10,7 @@ const linkClassName =
 
 export function SidePanelFooter() {
   const ui = useUiTranslation();
-  const [, setLanguage, isLanguageLoading, getLanguageHref] = useLanguage({
+  const [, setLanguage, isLanguageLoading] = useLanguage({
     destination: 'root',
   });
   const root = useRootLoaderData();
@@ -46,11 +46,11 @@ export function SidePanelFooter() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-2">
-          <Link to={`/terms/${language}`} className={linkClassName}>
+          <Link to="/terms" className={linkClassName}>
             {labels.terms}
           </Link>
           <span aria-hidden="true">·</span>
-          <Link to={`/privacy/${language}`} className={linkClassName}>
+          <Link to="/privacy" className={linkClassName}>
             {labels.privacy}
           </Link>
         </div>
@@ -70,27 +70,16 @@ export function SidePanelFooter() {
           ).map(([locale, label], index) => (
             <li key={locale} className="flex items-center gap-x-2">
               {index > 0 && <span aria-hidden="true">·</span>}
-              <a
-                href={getLanguageHref(locale)}
+              <button
+                type="button"
                 lang={locale}
-                aria-current={language === locale ? 'true' : undefined}
-                aria-disabled={isLanguageLoading || undefined}
-                className={linkClassName}
-                onClick={(event) => {
-                  if (
-                    event.button !== 0 ||
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey
-                  )
-                    return;
-                  event.preventDefault();
-                  if (!isLanguageLoading) setLanguage(locale);
-                }}
+                aria-pressed={language === locale}
+                disabled={isLanguageLoading}
+                className={`${linkClassName} cursor-pointer disabled:cursor-default`}
+                onClick={() => setLanguage(locale)}
               >
                 {label}
-              </a>
+              </button>
             </li>
           ))}
         </ul>

@@ -296,15 +296,15 @@ test('real source languages outside the UI set keep their own routes and never i
   assert.equal(normalizePostLocale('UNKNOWN'), null);
 });
 
-test('unqualified requests negotiate only available content while canonicalizing the actual language', () => {
+test('neutral requests negotiate available content without changing their canonical or redirecting', () => {
   const localization = getPostLocalization(base);
   assert.deepEqual(
     resolvePostLocaleRoute({ postId: 'post/id', preferredLocale: 'en-US', localization }),
-    { contentLocale: 'en', canonicalPath: '/posts/post%2Fid/en', notFound: false },
+    { contentLocale: 'en', canonicalPath: '/posts/post%2Fid', notFound: false },
   );
   assert.deepEqual(
     resolvePostLocaleRoute({ postId: 'id', preferredLocale: 'ja', localization }),
-    { contentLocale: 'ko', canonicalPath: '/posts/id/ko', notFound: false },
+    { contentLocale: 'ko', canonicalPath: '/posts/id', notFound: false },
   );
   assert.deepEqual(
     resolvePostLocaleRoute({
@@ -322,7 +322,7 @@ test('missing translations redirect temporarily, supported aliases permanently, 
   assert.deepEqual(
     resolvePostLocaleRoute({ postId: 'id', requestedLocale: 'ja', localization })
       .redirect,
-    { status: 302, path: '/posts/id/ko' },
+    { status: 302, path: '/posts/id' },
   );
   assert.deepEqual(
     resolvePostLocaleRoute({ postId: 'id', requestedLocale: 'EN-us', localization })

@@ -56,7 +56,7 @@ export function useNativeMobileNavigation() {
       const tab = mobileTabFromEvent(event);
       if (!tab) return;
 
-      const destination = pathForMobileTab(tab, user, language);
+      const destination = pathForMobileTab(tab, user);
       // 로그인 전 알림/프로필은 페이지를 바꾸지 않는다.
       // 선택 표시도 현재 화면에 남겨 둔다.
       if (!destination) {

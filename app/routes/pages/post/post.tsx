@@ -40,7 +40,6 @@ import { Button } from '~/components/ui/primitives/button';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uiText, useUiTranslation } from '~/lib/i18n';
-import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import {
   getListSession,
   isListGenerationCurrent,
@@ -62,6 +61,7 @@ import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { getQueryClient } from '~/lib/query-client';
 import { getPostRouteSeo } from '~/lib/seo/post-route-seo';
 import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
+import { PostDetailTranslationViewProvider } from '~/stores/post-detail-translation-view';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { Route } from './+types/post';
@@ -282,79 +282,84 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
             ? query.error.message
             : ui('posts.thisPostWasDeletedOrIsNoLongerAvailable_9d640')}
         </p>
-        <Link to={getLocalizedSitePath('/', root?.lang ?? 'en')} className="text-primary">
+        <Link to="/" className="text-primary">
           {ui('posts.backToHome_3614f')}
         </Link>
       </div>
     );
   return (
-    <div
-      ref={listRef}
-      data-post-detail
-      // Fill the viewport below main's responsive top padding, and grow for long posts.
-      className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
+    <PostDetailTranslationViewProvider
+      key={JSON.stringify([postId, contentLanguage, urlLanguage])}
+      postId={postId}
     >
-      <PostSeo
-        post={post}
-        filesById={page.resources.filesById}
-        paywallsByKey={page.resources.paywallsByPostId[post.id]}
-        lockedPaywallsByKey={page.resources.lockedPaywallsByPostId[post.id]}
-        evaluatedAt={page.fetchedAt}
-        language={scope.language}
-        urlLanguage={urlLanguage}
-      />
-      <PostSidePanel
-        post={post}
-        scope={scope}
-        resources={page.resources}
-        contentRef={listRef}
-        contentLanguage={contentLanguage}
-      />
-      <PostBackToolbar headerBack className="hidden d:block" />
-      {query.isRefetchError && (
-        <div role="alert" className="mb-4 text-sm text-muted-foreground">
-          {ui('posts.weCouldnTRefreshThisPost_a9f99')}{' '}
-          <Button size="sm" appearance="ghost" onClick={() => void query.refetch()}>
-            {ui('posts.tryAgain_0c767')}
-          </Button>
-        </div>
-      )}
-      <PostReactionMenuProvider>
-        <div className="-mx-4 w-[calc(100%+2rem)] t:mx-0 t:w-full">
-          <PostItem
-            post={post}
-            scope={scope}
-            language={contentLanguage ?? ''}
-            resources={page.resources}
-            presentation="article"
-            seoSnapshotAt={page.fetchedAt}
-            expanded
-            onExpandedChange={() => undefined}
-            viewStore={viewStore}
-            registerExposure={registerExposure}
-            refreshFiles={() => refreshCachedPostFiles(client, scope, postId)}
-            onCommentClick={() => setComposeRequest((value) => value + 1)}
-          />
-        </div>
-      </PostReactionMenuProvider>
-      <StreamedPostComments scope={scope} postId={postId} page={data.comments}>
-        {(initialPage) => (
-          <PostCommentsProvider
-            postId={postId}
-            scope={scope}
-            viewer={root?.user ?? null}
-            postAuthorId={post.authorId}
-            initialPage={initialPage}
-          >
-            <PostDetailComments
-              composeRequest={composeRequest}
-              containerRef={listRef}
-              onScrollStateChange={updateScrollState}
-            />
-          </PostCommentsProvider>
+      <div
+        ref={listRef}
+        data-post-detail
+        // Fill the viewport below main's responsive top padding, and grow for long posts.
+        className="mx-auto flex min-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col t:min-h-[calc(100dvh-1.5rem)]"
+      >
+        <PostSeo
+          post={post}
+          filesById={page.resources.filesById}
+          paywallsByKey={page.resources.paywallsByPostId[post.id]}
+          lockedPaywallsByKey={page.resources.lockedPaywallsByPostId[post.id]}
+          evaluatedAt={page.fetchedAt}
+          language={scope.language}
+          urlLanguage={urlLanguage}
+        />
+        <PostSidePanel
+          post={post}
+          scope={scope}
+          resources={page.resources}
+          contentRef={listRef}
+          contentLanguage={contentLanguage}
+        />
+        <PostBackToolbar headerBack className="hidden d:block" />
+        {query.isRefetchError && (
+          <div role="alert" className="mb-4 text-sm text-muted-foreground">
+            {ui('posts.weCouldnTRefreshThisPost_a9f99')}{' '}
+            <Button size="sm" appearance="ghost" onClick={() => void query.refetch()}>
+              {ui('posts.tryAgain_0c767')}
+            </Button>
+          </div>
         )}
-      </StreamedPostComments>
-    </div>
+        <PostReactionMenuProvider>
+          <div className="-mx-4 w-[calc(100%+2rem)] t:mx-0 t:w-full">
+            <PostItem
+              post={post}
+              scope={scope}
+              language={contentLanguage ?? ''}
+              resources={page.resources}
+              presentation="article"
+              seoSnapshotAt={page.fetchedAt}
+              expanded
+              onExpandedChange={() => undefined}
+              viewStore={viewStore}
+              registerExposure={registerExposure}
+              refreshFiles={() => refreshCachedPostFiles(client, scope, postId)}
+              onCommentClick={() => setComposeRequest((value) => value + 1)}
+            />
+          </div>
+        </PostReactionMenuProvider>
+        <StreamedPostComments scope={scope} postId={postId} page={data.comments}>
+          {(initialPage) => (
+            <PostCommentsProvider
+              postId={postId}
+              scope={scope}
+              viewer={root?.user ?? null}
+              postAuthorId={post.authorId}
+              initialPage={initialPage}
+            >
+              <PostDetailComments
+                composeRequest={composeRequest}
+                containerRef={listRef}
+                onScrollStateChange={updateScrollState}
+              />
+            </PostCommentsProvider>
+          )}
+        </StreamedPostComments>
+      </div>
+    </PostDetailTranslationViewProvider>
   );
 }
 
@@ -401,7 +406,6 @@ function PostDetailComments({
 
 export function ErrorBoundary() {
   const ui = useUiTranslation();
-  const root = useRootLoaderData();
   const error = useRouteError();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
@@ -411,10 +415,7 @@ export function ErrorBoundary() {
           ? ui('posts.thisPostCouldnTBeFoundOrIsnTAvailable_fe321')
           : ui('posts.weCouldnTLoadThisPost_600e2')}
       </p>
-      <Link
-        to={getLocalizedSitePath('/', root?.lang ?? 'en')}
-        className="text-primary text-sm"
-      >
+      <Link to="/" className="text-primary text-sm">
         {ui('posts.backToHome_3614f')}
       </Link>
     </div>

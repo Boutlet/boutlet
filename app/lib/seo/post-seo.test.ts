@@ -114,7 +114,7 @@ test('builds self-canonical localized metadata with public post image and articl
   });
 });
 
-test('canonicalizes a missing translation to the explicit source locale', () => {
+test('canonicalizes a missing translation to the neutral entry', () => {
   const seo = buildPostSeoData({
     post,
     language: 'ja',
@@ -125,7 +125,7 @@ test('canonicalizes a missing translation to the explicit source locale', () => 
   assert.equal(seo.description, '한국어 설명');
   assert.equal(seo.locale, 'ko');
   assert.equal(seo.ogLocale, 'ko_KR');
-  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.equal(
     seo.alternateUrls.some(({ hrefLang }) => hrefLang === 'ja'),
     false,
@@ -155,7 +155,7 @@ test('uses Japanese channel i18n for localized article metadata', () => {
   assert.equal(work(seo)?.articleSection, 'リサーチ');
 });
 
-test('uses explicit self-canonicals for the source locale and reserves base for x-default', () => {
+test('keeps both neutral and explicit source self-canonicals with reciprocal alternatives', () => {
   const source = buildPostSeoData({
     post,
     language: 'ko',
@@ -167,7 +167,7 @@ test('uses explicit self-canonicals for the source locale and reserves base for 
   });
 
   assert.equal(source.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
-  assert.equal(base.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(base.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.deepEqual(base.alternateUrls, [
     { hrefLang: 'x-default', href: 'https://www.boutlet.io/posts/post%2Fid' },
     {
@@ -434,7 +434,7 @@ test('partial or unchecked translations do not create independent language varia
   const seo = build(item, { language: 'en', urlLanguage: 'en' });
   assert.equal(work(seo)?.articleBody, '원문 하나\n\n원문 둘');
   assert.equal(work(seo)?.inLanguage, 'ko');
-  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.equal(
     seo.alternateUrls.some(({ hrefLang }) => hrefLang === 'en'),
     false,

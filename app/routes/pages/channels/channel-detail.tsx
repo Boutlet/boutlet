@@ -38,12 +38,12 @@ import {
   getLocalizedChannelName,
 } from '~/lib/channels/channel-presentation';
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
-import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
-import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { formatCount } from '~/lib/numbers/format-count';
 import { postListKey } from '~/lib/posts/post-list';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
@@ -53,7 +53,7 @@ import { ChannelFollowButton } from './components/channel-follow-button';
 
 export const handle = pageSeoRouteHandle;
 
-export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData) return [];
   const { channel, scope } = loaderData;
   const ui = createUiTranslator(scope.language);
@@ -61,7 +61,10 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
   const description = getLocalizedChannelDescription(channel, scope.language);
   return jsonLdMeta(
     buildPageJsonLd({
-      url: `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}`,
+      url: getSitePageSeoUrl(
+        `/channels/${encodeURIComponent(channel.slug)}`,
+        location.pathname,
+      ),
       name,
       description:
         description || ui('channels.exploreStoriesFromValue_2a555', { p0: name }),
@@ -171,7 +174,10 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
     scope.language,
   );
   const coverImage = getChannelCoverSource(channel);
-  const channelPageUrl = `https://www.boutlet.io/channels/${encodeURIComponent(channel.slug)}`;
+  const channelPageUrl = getSitePageSeoUrl(
+    `/channels/${encodeURIComponent(channel.slug)}`,
+    location.pathname,
+  );
   const matchesViewer =
     scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
   const canWrite =
@@ -321,7 +327,6 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ui = useUiTranslation();
-  const language = useUiLanguage();
   const revalidator = useRevalidator();
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
@@ -346,10 +351,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           {ui('channels.tryAgain_0c767')}
         </Button>
       )}
-      <Link
-        to={getLocalizedSitePath('/channels', language)}
-        className="block text-sm font-medium text-brand-text"
-      >
+      <Link to="/channels" className="block text-sm font-medium text-brand-text">
         {ui('channels.exploreChannels_36f37')}
       </Link>
     </section>

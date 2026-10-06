@@ -15,8 +15,7 @@ import {
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
-import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
-import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import { useUiTranslation } from '~/lib/i18n';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
 import { PostBackButton } from '~/routes/pages/post/components/post-back-button';
 import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
@@ -31,7 +30,6 @@ import {
 export default function MobileHeader() {
   const root = useRootLoaderData();
   const ui = useUiTranslation();
-  const language = useUiLanguage();
   const location = useLocation();
   const navigation = useNavigation();
   const isDesktop = useDesktopQuery();
@@ -101,7 +99,7 @@ export default function MobileHeader() {
           />
         ) : (
           <Link
-            to={getLocalizedSitePath('/', language)}
+            to="/"
             aria-label={ui('shell.goToBoutletHome_46a50')}
             className="inline-flex w-fit shrink-0 items-center rounded-lg px-2 py-1 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
@@ -113,7 +111,7 @@ export default function MobileHeader() {
           {root?.boutletApp !== true && (
             <Button
               nativeButton={false}
-              render={<Link to={getLocalizedSitePath('/explore', language)} />}
+              render={<Link to="/explore" />}
               appearance="ghost"
               tone="neutral"
               iconOnly

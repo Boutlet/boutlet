@@ -4,8 +4,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
-import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
-import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import { useUiTranslation } from '~/lib/i18n';
 
 export function PostBackButton({
   label,
@@ -21,7 +20,6 @@ export function PostBackButton({
   onNavigationError?: () => void;
 }) {
   const ui = useUiTranslation();
-  const language = useUiLanguage();
   const navigate = useNavigate();
   const { key: entryKey } = useLocation();
   const [canGoBack, setCanGoBack] = useState(false);
@@ -48,7 +46,7 @@ export function PostBackButton({
         onNavigationStart?.();
         try {
           if (canGoBack) await navigate(-1);
-          else await navigate(getLocalizedSitePath('/', language));
+          else await navigate('/');
         } catch (error) {
           onNavigationError?.();
           console.error('Failed to navigate from the post back button', error);

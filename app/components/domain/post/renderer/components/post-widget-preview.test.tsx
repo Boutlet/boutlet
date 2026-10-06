@@ -19,7 +19,7 @@ import { UiLocaleProvider } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import { usePostTranslationView } from '~/stores/use-post-translation-view';
 
-const detailPath = '/posts/widget-post/en';
+const detailPath = '/posts/widget-post';
 const providers = [
   {
     provider: 'google-workspace',
@@ -278,15 +278,15 @@ function renderItem(item = post, presentation: 'feed' | 'article' = 'feed') {
   );
 }
 
-test('PostItem forwards its eligible translated detail URL to the widget despite a different UI locale', () => {
+test('PostItem forwards its neutral detail URL while showing translated content', () => {
   const html = renderItem();
   const detailLink = html.match(/<a\b[^>]*data-post-detail-link[^>]*>/)?.[0];
-  assert.ok(detailLink?.includes('href="/posts/widget-post/en"'));
+  assert.ok(detailLink?.includes('href="/posts/widget-post"'));
   assert.match(html, /English body/);
-  assertFeedOverlay(html, '/posts/widget-post/en');
+  assertFeedOverlay(html);
 });
 
-test('the persisted feed original toggle updates the widget destination to the real source language', (t) => {
+test('the persisted feed original toggle changes the body while keeping the neutral widget destination', (t) => {
   const key = JSON.stringify([post.id, 'en']);
   const snapshot = usePostTranslationView.getInitialState();
   const wasOriginal = snapshot.originals.has(key);
@@ -296,8 +296,8 @@ test('the persisted feed original toggle updates the widget destination to the r
   });
   const html = renderItem();
   assert.match(html, /원문 본문/);
-  assertFeedOverlay(html, '/posts/widget-post/ko');
-  assert.doesNotMatch(overlayTag(html)!, /href="\/posts\/widget-post\/en"/);
+  assertFeedOverlay(html);
+  assert.doesNotMatch(overlayTag(html)!, /href="\/posts\/widget-post\/(?:en|ja|ko)"/);
 });
 
 test('textless PostItem widgets use the neutral detail URL rather than inventing a language version', () => {

@@ -1,4 +1,6 @@
 import type { SafeNotification } from '~/common/types/data.types';
+import { normalizePostLocale } from '~/common/utils/post-localization';
+import { stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { uiLanguage } from '~/lib/i18n/translate';
 
 import type { NotificationDictionary } from './notifications.types';
@@ -18,6 +20,18 @@ const templateNames = {
   'channel.join.requested': 'channelJoinRequested',
   'channel.request.approved': 'channelJoinRequestApproved',
 } as const;
+
+function neutralLegacyNotificationPath(pathname: string): string {
+  const path = stripSitePathLanguage(pathname);
+  const post = /^(\/posts\/[^/]+)\/([^/]+)\/?$/i.exec(path);
+  if (!post) return path;
+  try {
+    return normalizePostLocale(decodeURIComponent(post[2])) ? post[1] : path;
+  } catch {
+    // Invalid encoded suffixes are not language aliases.
+    return path;
+  }
+}
 
 /** Unknown or older notifications still render; template JSON is not trusted markup. */
 export function notificationPresentation(
@@ -57,11 +71,12 @@ export function notificationPresentation(
   if (channelTemplate && text(channel.slug))
     href = `/channels/${encodeURIComponent(text(channel.slug))}`;
   else if (text(post.id)) href = `/posts/${encodeURIComponent(text(post.id))}`;
-  else if (notification.url?.startsWith('/')) {
+  else if (notification.url?.startsWith('/') && !notification.url.startsWith('//')) {
     try {
       const target = new URL(notification.url, 'https://notification.local');
       if (target.origin === 'https://notification.local')
-        href = target.pathname + target.search + target.hash;
+        href =
+          neutralLegacyNotificationPath(target.pathname) + target.search + target.hash;
     } catch {
       /* Malformed notification URLs render as plain text. */
     }

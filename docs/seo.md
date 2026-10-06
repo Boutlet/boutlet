@@ -33,14 +33,14 @@ structured data adds no database or network requests.
 It uses the same public localization policy as SSR, feed navigation and the
 Server sitemap:
 
-- `/posts/:id` is the language-negotiated x-default entry. Its canonical is the
-  actual selected source/complete translation suffix, except an unknown source
-  without a selected translation keeps the neutral canonical. A known media-only
-  document with no authored language-bearing text also uses the neutral canonical.
+- `/posts/:id` is the language-negotiated, self-canonical x-default entry.
+  Its canonical, OG/Twitter URL and JSON-LD page/work IDs keep the neutral address
+  regardless of which source or complete translation is selected for the reader.
+  Normal navigation and copied post links always use this address.
 - `/posts/:id/:lang` is self-canonical for its actual source language or a complete
   translation. Source languages include en/es/fr/de/ru/ko/ja/zh; translated UI
   targets are en/ja/ko. UNKNOWN/OTHER are never relabeled as English.
-- An unavailable en/ja/ko translation returns 302 to the source canonical.
+- An unavailable en/ja/ko translation returns 302 to the neutral post address.
   Unsupported locale values return 404. Valid locale case/region aliases return
   308 to the normalized suffix.
 - Alternate links include self, actual source and complete translations, plus
@@ -81,11 +81,12 @@ Other queries, including live market ticks, do not trigger this subscription.
 
 ## Site language URLs
 
-Public home, explore, channel directory/detail and market directory/detail use
-explicit `/en`, `/ja`, `/ko` prefixes. Existing neutral URLs remain negotiated
-entry points: URL language wins, followed by the saved preference, browser
-language and English default. An explicit locale URL is never redirected based
-on a cookie or guessed visitor language.
+Normal site navigation uses neutral addresses: `/`, `/explore`, `/channels`,
+`/markets` and their neutral detail paths. Optional `/en`, `/ja`, `/ko` aliases
+remain supported for explicitly requested language versions and SEO metadata.
+Neutral URLs negotiate the saved preference, browser language and English default.
+An explicit site locale URL selects that page's UI language and is never redirected
+based on a cookie or guessed visitor language. Post suffixes select only the body.
 
 `site-path.ts` and `site-seo.ts` share routing/canonical rules. The neutral home
 `/` is self-canonical and remains the x-default entry, regardless of its negotiated
@@ -94,9 +95,10 @@ display language. Its canonical, OG/Twitter URLs and JSON-LD page URL/ID stay at
 Explicit `/en`, `/ja`, `/ko` homes remain self-canonical for their URL language.
 The home route passes its actual pathname so an explicit home never inherits the
 neutral home's identity. All four homes carry the same reciprocal language links.
-Other neutral public paths retain their aliases to the selected language's
-canonical; explicit localized public pages are self-canonical. Query/fragment
-state is excluded. `PageSeo` and JSON-LD agree on the selected URL and language.
+Other neutral public paths are also self-canonical; explicit localized public
+pages remain self-canonical. The reciprocal language alternatives are maintained
+in metadata and JSON-LD retains the rendered language. Query/fragment state is
+excluded. `PageSeo` and JSON-LD agree on the actual entry URL and language.
 Search/watchlist/private pages suppress alternates and content graphs. Legal pages
 keep `/terms/:lang` and `/privacy/:lang` suffixes.
 Personal/profile routes retain their existing URL policy.
@@ -106,26 +108,34 @@ visible captions and TOC headings declare their own effective content language.
 Comments, controls and related-post cards retain the UI language. An explicit
 post suffix never overrides the global UI preference. Post language versions remain
 accessible through their URLs; there is no body-language selector in the post UI.
-The translation notice lets readers switch between translated and original content.
+The translation notice switches translated/original content locally without
+changing the address. Detail-page state starts from the requested content language
+and does not inherit the feed's original-view preference; body and TOC switch together.
 
-Language controls include real anchors in the shared footer and menu. Footer
-links always target the language root (`/en`, `/ja`, `/ko`); a normal click saves
-the global preference before navigating there. Menu settings on a post change
-UI language without rewriting its content suffix. Internal public navigation
-retains the UI locale prefix. List and market requests carry
+Language controls are setting buttons in the shared footer and menu. Footer
+choices save the global preference and navigate to `/`; menu choices keep the
+current neutral page. On an explicitly requested post language URL, changing the
+UI preference preserves that body suffix. Header logo, navigation, post cards,
+native tabs, notifications and copied post links generate neutral URLs. List and
+market requests carry
 `X-Boutlet-Language`; the Server validates it as en/ja/ko and keeps authentication
 session-derived. A list cache from another language is not reused.
 
 ## Server sitemap
 
-The AEO sitemap lists only canonical URLs: the neutral home plus 18 localized
-static URLs (19 total), all public channel locales, and the actual source/complete
-public translations of posts.
-No neutral post alias is listed when a language canonical exists. Unknown-source
-posts without complete translations and known language-neutral media posts use
-their neutral URL. Indexability
-also excludes inactive/deleted authors and link-only/private/inactive channels;
-SSR and detail API expose the same computed `publicIndexable` flag.
+The AEO sitemap includes all four home entries: `/`, `/en`, `/ja`, `/ko`.
+Explore, channel directory/detail and market directory use their neutral addresses.
+Translated legal documents retain their existing language suffixes. The static
+catalog contains 13 URLs (four homes, three directories and six legal documents).
+
+Every indexable post includes `/posts/:id`. If at least one current, complete
+public i18n translation exists, the actual source and all complete translated
+suffix URLs are also included. Posts without complete translations, unknown-source
+posts without translations and language-neutral media posts include only the base
+address. The sitemap never invents an English source from a default UI language.
+Indexability excludes inactive/deleted authors and link-only/private/inactive
+channels; SSR and detail API expose the same computed `publicIndexable` flag.
+The catalog cache version is `v6`, so older localized catalogs are not reused.
 
 Post and channel XML files split at 50,000 actual URLs, independently of the
 number of database rows. The index includes every generated chunk. Redis stores
@@ -136,8 +146,10 @@ Publish/edit/delete and channel/account changes invalidate the catalog. External
 localization worker changes are checked through a revision cache (at most 60
 seconds), with expiry bounded by the next scheduled public unlock. HTTP sitemap
 cache adds up to another 60 seconds. `lastmod` uses publication/edit/localization
-or public-unlock dates rather than engagement counter changes. Locked premium
-bodies are not queried by sitemap generation.
+or public-unlock dates rather than engagement counter changes. The neutral post
+entry also includes translation/document updates when complete public translations
+can be selected there; untranslated and language-neutral entries retain source dates.
+Locked premium bodies are not queried by sitemap generation.
 
 Deploy the Server header support and sitemap changes before or together with
 WebApp. No database migration is needed. After deployment, inspect public raw

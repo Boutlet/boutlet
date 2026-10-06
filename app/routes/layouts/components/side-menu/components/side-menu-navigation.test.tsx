@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+
+import { UiLocaleProvider } from '~/lib/i18n';
+
+import SideMenuNavigation from './side-menu-navigation';
+
+function renderNavigation(language: string, pathname: string) {
+  const router = createMemoryRouter(
+    [
+      {
+        id: 'root',
+        path: '*',
+        element: (
+          <UiLocaleProvider language={language}>
+            <SideMenuNavigation />
+          </UiLocaleProvider>
+        ),
+      },
+    ],
+    {
+      initialEntries: [pathname],
+      hydrationData: { loaderData: { root: { lang: language, user: null } } },
+    },
+  );
+  try {
+    return renderToStaticMarkup(<RouterProvider router={router} />);
+  } finally {
+    router.dispose();
+  }
+}
+
+test('sidebar links keep neutral destinations in every UI language and on localized pages', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    const html = renderNavigation(language, `/${language}/channels/crypto`);
+    assert.deepEqual(
+      [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]),
+      [
+        '/',
+        '/explore',
+        '/channels',
+        '/leaderboard',
+        '/activity',
+        '/bookmarks',
+        '/markets',
+      ],
+    );
+    const channelLink = html.match(/<a\b[^>]*href="\/channels"[^>]*>/)?.[0];
+    assert.match(channelLink ?? '', /aria-current="page"/);
+  }
+});
+
+test('sidebar recognizes localized home and market URLs without propagating their prefixes', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    for (const [pathname, destination] of [
+      [`/${language}`, '/'],
+      [`/${language}/markets/BTC`, '/markets'],
+    ]) {
+      const html = renderNavigation(language, pathname);
+      const activeLinks = [...html.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)];
+      assert.equal(activeLinks.length, 1);
+      assert.ok(activeLinks[0][0].includes(`href="${destination}"`));
+    }
+  }
+});

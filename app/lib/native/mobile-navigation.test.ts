@@ -63,18 +63,16 @@ test('turns a web-action into a path, or null when login is required', () => {
   assert.equal(pathForMobileTab('profile', { handle: '@alice' }), '/@alice');
 });
 
-test('localized home, explore and channel pages map to the same native tabs', () => {
+test('localized pages map to the same native tabs with neutral navigation destinations', () => {
   assert.equal(tabForPathname('/en', null), 'home');
   assert.equal(tabForPathname('/ja/', null), 'home');
   assert.equal(tabForPathname('/ko/channels/btc', null), 'channels');
   assert.equal(tabForPathname('/en/explore', null), 'explore');
   assert.equal(tabForPathname('/ja/explore/topics/art/', null), 'explore');
-  assert.equal(pathForMobileTab('home', null, 'ko'), '/ko');
-  assert.equal(pathForMobileTab('channels', null, 'ja'), '/ja/channels');
-  assert.equal(pathForMobileTab('explore', null, 'ko'), '/ko/explore');
-  assert.equal(pathForMobileTab('explore', null, 'en-GB'), '/en/explore');
-  assert.equal(pathForMobileTab('explore', null, 'ja'), '/ja/explore');
-  assert.equal(pathForMobileTab('profile', { handle: 'alice' }, 'ko'), '/@alice');
+  assert.equal(pathForMobileTab('home', null), '/');
+  assert.equal(pathForMobileTab('channels', null), '/channels');
+  assert.equal(pathForMobileTab('explore', null), '/explore');
+  assert.equal(pathForMobileTab('profile', { handle: 'alice' }), '/@alice');
 });
 
 test('shares the exact sidebar labels for every supported UI language', () => {

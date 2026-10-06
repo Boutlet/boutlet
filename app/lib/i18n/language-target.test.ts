@@ -6,13 +6,10 @@ import { getLanguageTargetPath } from './language-target';
 test('global language settings retain public route and legal page state', () => {
   assert.equal(
     getLanguageTargetPath('/ja/explore?q=test#results', 'ko'),
-    '/ko/explore?q=test#results',
+    '/explore?q=test#results',
   );
-  assert.equal(getLanguageTargetPath('/terms/en', 'ja'), '/terms/ja');
-  assert.equal(
-    getLanguageTargetPath('/privacy?ref=footer', 'ko'),
-    '/privacy/ko?ref=footer',
-  );
+  assert.equal(getLanguageTargetPath('/terms/en', 'ja'), '/terms');
+  assert.equal(getLanguageTargetPath('/privacy?ref=footer', 'ko'), '/privacy?ref=footer');
   assert.equal(getLanguageTargetPath('/@jin/accounts', 'ja'), '/@jin/accounts');
 });
 
@@ -34,7 +31,7 @@ test('global language settings preserve the explicit post language and navigatio
   );
 });
 
-test('footer language shortcuts always lead to the chosen root page without carrying page state', () => {
+test('footer language settings navigate to the neutral root without carrying page state', () => {
   for (const path of [
     '/posts/post/en?ref=share#comment',
     '/ja/explore?q=test#results',
@@ -42,10 +39,7 @@ test('footer language shortcuts always lead to the chosen root page without carr
     '/@jin/accounts',
   ]) {
     for (const language of ['en', 'ja', 'ko']) {
-      assert.equal(
-        getLanguageTargetPath(path, language, { destination: 'root' }),
-        `/${language}`,
-      );
+      assert.equal(getLanguageTargetPath(path, language, { destination: 'root' }), '/');
     }
   }
 });

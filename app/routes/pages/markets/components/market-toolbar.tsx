@@ -34,7 +34,7 @@ export function MarketToolbar({
         className={cn(
           'flex min-w-0 items-center justify-between gap-2 py-1 t:px-3 t:py-3',
           mode !== 'inline' &&
-            'z-30 bg-surface shadow-sm ring-1 ring-border-subtle/60 d:bg-surface/75 d:backdrop-blur-lg d:backdrop-saturate-100',
+            'z-30 bg-background shadow-sm ring-1 ring-border-subtle/60 d:bg-surface/75 d:backdrop-blur-lg d:backdrop-saturate-100',
           animate &&
             'transition-transform duration-200 ease-out motion-reduce:transition-none',
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',

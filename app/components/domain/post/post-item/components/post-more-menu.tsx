@@ -33,7 +33,6 @@ import { PostPinMenuItem } from './post-pin-menu-item';
 export function PostMoreMenu({
   post,
   allowPin = true,
-  postPath,
 }: {
   post: PostMenuTarget;
   allowPin?: boolean;
@@ -47,7 +46,7 @@ export function PostMoreMenu({
   const handoffFocus = useRef(false);
   const copyLink = async () => {
     try {
-      const url = new URL(postPath ?? getPostPath(post), window.location.origin).href;
+      const url = new URL(getPostPath(post), window.location.origin).href;
       await navigator.clipboard.writeText(url);
       toast.add({ title: ui('posts.linkCopied'), tone: 'success' });
     } catch {

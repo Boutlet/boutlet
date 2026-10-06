@@ -2,7 +2,6 @@ import { type ReactNode, useState } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
-import { normalizePostLocale } from '~/common/utils/post-localization';
 import {
   PostReadTracker,
   type PostReadTracking,
@@ -15,7 +14,6 @@ import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
 import type { ReadContentState } from '~/lib/posts/reads/read-policy';
 import { getPostPublicAccess, POST_PAID_CONTENT_CLASS } from '~/lib/seo/post-access';
-import { getPostPath } from '~/lib/utils';
 
 import { usePostTranslation } from '../hooks/use-post-translation';
 import { getPostPreviewText } from '../utils/post-article-preview';
@@ -63,14 +61,12 @@ export function PostItemContent({
     expanded: false,
   });
   const document = post.document?.structure as unknown as PostDocumentV1 | null;
-  const {
-    showOriginal: localOriginal,
-    setShowOriginal,
-    available,
-  } = usePostTranslation(post, language, 'document', resources.paywallsByPostId[post.id]);
-  // On detail pages the URL owns the content language; feed toggles remain local.
-  const sourceLocale = normalizePostLocale(post.lang);
-  const showOriginal = presentation === 'article' && sourceLocale ? false : localOriginal;
+  const { showOriginal, setShowOriginal, available } = usePostTranslation(
+    post,
+    language,
+    'document',
+    resources.paywallsByPostId[post.id],
+  );
   const previewText = getPostPreviewText(post, showOriginal ? null : language);
   const publicAccess = getPostPublicAccess({
     accessMode: post.accessMode,
@@ -114,11 +110,6 @@ export function PostItemContent({
           sourceLanguage={post.lang}
           showOriginal={showOriginal}
           onToggle={() => setShowOriginal(!showOriginal)}
-          originalHref={
-            presentation === 'article' && sourceLocale
-              ? getPostPath(post, sourceLocale)
-              : undefined
-          }
         />
       )}
       <PostPublicAccessContext value={{ snapshotAt, insidePaidRegion: isPaidPost }}>

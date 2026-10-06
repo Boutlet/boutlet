@@ -126,7 +126,7 @@ it('does not show translation controls for untranslated article previews', () =>
   );
 });
 
-it('article navigation uses the complete paywall context and stays neutral when resources are absent', () => {
+it('article navigation stays neutral with or without paywall resources', () => {
   const premium = {
     ...post,
     lang: 'KO',
@@ -151,10 +151,10 @@ it('article navigation uses the complete paywall context and stays neutral when 
       'article-one': { paid: { scope: 'POST', freeUnlockEnabled: false } },
     },
   } as unknown as NonNullable<PostArticleItemProps['resources']>;
-  assert.match(render(premium, resources), /href="\/posts\/article-one\/en"/);
+  assert.match(render(premium, resources), /href="\/posts\/article-one"/);
   assert.match(
     render(premium, { ...resources, lockedPaywallsByPostId: {} }),
-    /href="\/posts\/article-one\/ko"/,
-    'a fully unlocked premium body needs its own complete translation before navigation may use English',
+    /href="\/posts\/article-one"/,
+    'unlocked premium content also uses the neutral detail URL',
   );
 });

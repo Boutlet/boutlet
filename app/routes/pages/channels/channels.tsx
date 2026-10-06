@@ -1,6 +1,6 @@
 import { Mail, Plus } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
-import { type HeadersFunction, useRevalidator } from 'react-router';
+import { type HeadersFunction, useLocation, useRevalidator } from 'react-router';
 
 import { channelsLoader } from '~/.server/controllers/channels/channels.controller';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
@@ -22,12 +22,13 @@ import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
 
 import type { Route } from './+types/channels';
 import { ChannelDirectoryCard } from './components/channel-directory-card';
 
 export const handle = pageSeoRouteHandle;
-export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData) return [];
   const ui = createUiTranslator(loaderData.scope.language);
   const items = loaderData.channels.map((channel, index) => ({
@@ -42,7 +43,7 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
   }));
   return jsonLdMeta(
     buildPageJsonLd({
-      url: 'https://www.boutlet.io/channels',
+      url: getSitePageSeoUrl('/channels', location.pathname),
       name: ui('channels.metaTitle'),
       description: ui('channels.metaDescription'),
       language: uiLanguage(loaderData.scope.language),
@@ -64,6 +65,7 @@ export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
 
 export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
   const ui = useUiTranslation();
+  const location = useLocation();
   const { scope, channels, highlights, highlightErrors } = loaderData;
   const root = useRootLoaderData();
   const revalidator = useRevalidator();
@@ -85,7 +87,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
         title={ui('channels.metaTitle')}
         description={ui('channels.metaDescription')}
         locale={scope.language}
-        canonicalUrl="https://www.boutlet.io/channels"
+        canonicalUrl={getSitePageSeoUrl('/channels', location.pathname)}
       />
       <header className="space-y-6 px-1">
         <div className="flex items-center justify-between gap-4">

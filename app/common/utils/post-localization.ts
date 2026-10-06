@@ -451,7 +451,7 @@ export function resolvePostLocaleRoute({
   if (!requestedLocale) {
     const contentLocale =
       preferred && availableLocales.includes(preferred) ? preferred : sourceLocale;
-    return { contentLocale, canonicalPath: path(contentLocale), notFound: false };
+    return { contentLocale, canonicalPath: base, notFound: false };
   }
   const requested = normalizePostLocale(requestedLocale);
   if (
@@ -474,9 +474,9 @@ export function resolvePostLocaleRoute({
   if (!availableLocales.includes(requested))
     return {
       contentLocale: sourceLocale,
-      canonicalPath: path(sourceLocale),
+      canonicalPath: base,
       notFound: false,
-      redirect: { status: 302, path: path(sourceLocale) },
+      redirect: { status: 302, path: base },
     };
   return {
     contentLocale: requested,

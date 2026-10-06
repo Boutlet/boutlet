@@ -125,6 +125,42 @@ it('old or malformed templates render safely and never produce executable or ext
   assert.equal(result.preview, ko.notifications.page.deletedComment);
 });
 
+it('legacy notification destinations remove public locale prefixes and valid post language aliases', () => {
+  for (const [url, expected] of [
+    ['/ko', '/'],
+    ['/ja/?feed=following#latest', '/?feed=following#latest'],
+    ['/en/explore?sort=recent#posts', '/explore?sort=recent#posts'],
+    ['/KO/channels/research?tab=posts#latest', '/channels/research?tab=posts#latest'],
+    ['/ja/markets/BTC?range=week#news', '/markets/BTC?range=week#news'],
+    ['/posts/post/en?comment=latest#comments', '/posts/post?comment=latest#comments'],
+    ['/posts/post%2Fid/KO-KR/#comments', '/posts/post%2Fid#comments'],
+    ['/posts/post/es', '/posts/post'],
+    ['/posts/post/%65n', '/posts/post'],
+    ['/posts/post/edit?tab=content#heading', '/posts/post/edit?tab=content#heading'],
+    ['/posts/post/unknown', '/posts/post/unknown'],
+    ['/posts/post/%zz', '/posts/post/%zz'],
+    ['/fr/explore', '/fr/explore'],
+  ]) {
+    const result = notificationPresentation(
+      { ...item('legacy'), templateData: null, url } as unknown as SafeNotification,
+      en.notifications,
+    );
+    assert.equal(result.href, expected, url);
+  }
+  for (const url of [
+    '//notification.local/posts/post/en',
+    '//evil.test/ko/explore',
+    '/\\evil.test/posts/post/en',
+    'https://evil.test/posts/post/en',
+  ]) {
+    const result = notificationPresentation(
+      { ...item('legacy'), templateData: null, url } as unknown as SafeNotification,
+      en.notifications,
+    );
+    assert.equal(result.href, undefined, url);
+  }
+});
+
 it('individual reads do not clear unrelated notifications or double-decrement duplicate pages', () => {
   const data = {
     pages: [

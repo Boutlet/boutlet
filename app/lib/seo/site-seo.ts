@@ -11,6 +11,14 @@ import { BOUTLET_SITE_ORIGIN } from './constants';
 
 const SITE_LOCALES = ['en', 'ja', 'ko'] as const;
 
+/** Keep the entity's canonical path and carry only the request's explicit UI locale. */
+export function getSitePageSeoUrl(basePath: string, requestPath: string): string {
+  const pathname = new URL(basePath, BOUTLET_SITE_ORIGIN).pathname;
+  const locale = getSitePathLanguage(requestPath);
+  const path = locale ? getLocalizedSitePath(pathname, locale) : pathname;
+  return new URL(path, BOUTLET_SITE_ORIGIN).href;
+}
+
 /** Public template URLs share one policy between HTML metadata and JSON-LD. */
 export function resolveSitePageSeo(url: string, language?: string, indexable = true) {
   let parsed: URL;
@@ -24,9 +32,11 @@ export function resolveSitePageSeo(url: string, language?: string, indexable = t
   }
   const locale = getSitePathLanguage(parsed.pathname) ?? uiLanguage(language ?? 'en');
   const basePath = stripSitePathLanguage(getLocalizedSitePath(parsed.pathname, locale));
-  // The neutral home keeps one identity while its displayed language is negotiated.
-  const canonicalPath =
-    parsed.pathname === '/' ? '/' : getLocalizedSitePath(basePath, locale);
+  // Neutral navigation keeps one identity while display language is negotiated.
+  // Explicit locale URLs remain available as independently addressable SEO variants.
+  const canonicalPath = getSitePathLanguage(parsed.pathname)
+    ? getLocalizedSitePath(basePath, locale)
+    : basePath;
   const canonicalUrl = new URL(canonicalPath, BOUTLET_SITE_ORIGIN).href;
   return {
     locale,

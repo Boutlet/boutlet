@@ -163,7 +163,7 @@ test('an explicit content language wins over the viewer preference without chang
   }
 });
 test('partial or missing translations redirect to the source before any comments stream starts', async () => {
-  await rejection(fixture(), 'ja', 302, '/posts/post-1/ko');
+  await rejection(fixture(), 'ja', 302, '/posts/post-1');
   await rejection(
     fixture({
       post: {
@@ -173,7 +173,7 @@ test('partial or missing translations redirect to the source before any comments
     }),
     'en',
     302,
-    '/posts/post-1/ko',
+    '/posts/post-1',
   );
 });
 test('valid locale aliases redirect permanently, while unsupported locales return 404', async () => {

@@ -113,7 +113,7 @@ test('scope changes and cache resets cannot revive the previous account metadata
   assert.equal(getPostRouteSeo({ data: { ...data, generation: 0 }, root, client }), null);
 });
 
-test('content URL wins over UI locale while an adaptive base canonical uses the available content', () => {
+test('explicit content URLs retain their identity while the neutral entry is self-canonical', () => {
   const japaneseUi = { ...data, scope: { ...scope, language: 'ja' } };
   const rootJa = { ...root, lang: 'ja' };
   assert.equal(
@@ -126,7 +126,7 @@ test('content URL wins over UI locale while an adaptive base canonical uses the 
   );
   assert.equal(
     getPostRouteSeo({ data, root })?.canonicalUrl,
-    'https://www.boutlet.io/posts/post-1/en',
+    'https://www.boutlet.io/posts/post-1',
   );
   assert.equal(
     getPostRouteSeo({ data, root, urlLanguage: 'ko' })?.canonicalUrl,

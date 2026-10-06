@@ -24,6 +24,7 @@ import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
 import type { SidePanelRouteHandle } from '~/routes/layouts/components/side-panel/side-panel-context';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
@@ -39,12 +40,12 @@ export const handle = {
   sidePanel: 'page',
 } satisfies SidePanelRouteHandle & PageSeoRouteHandle;
 
-export const meta: Route.MetaFunction = ({ loaderData, error }) => {
+export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData || loaderData.query) return [];
   const ui = createUiTranslator(loaderData.scope.language);
   return jsonLdMeta(
     buildPageJsonLd({
-      url: 'https://www.boutlet.io/explore',
+      url: getSitePageSeoUrl('/explore', location.pathname),
       name: ui('explore.metaTitle'),
       description: ui('explore.metaDescription'),
       language: uiLanguage(loaderData.scope.language),
@@ -129,7 +130,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
         title={ui('explore.metaTitle')}
         description={ui('explore.metaDescription')}
         locale={scope.language}
-        canonicalUrl="https://www.boutlet.io/explore"
+        canonicalUrl={getSitePageSeoUrl('/explore', location.pathname)}
         robots={query ? 'noindex,follow' : undefined}
       />
       <div className="space-y-4">

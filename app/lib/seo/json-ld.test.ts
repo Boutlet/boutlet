@@ -91,7 +91,7 @@ test('asset graphs describe their subject without product, offer or live price c
   assert.equal('price' in page, false);
 });
 
-test('public page graph uses the same language-specific URL policy as canonical metadata', () => {
+test('neutral public graph keeps the canonical identity and rendered UI language', () => {
   for (const language of ['en', 'ja', 'ko']) {
     const graph = buildPageJsonLd({
       url: '/explore',
@@ -100,8 +100,8 @@ test('public page graph uses the same language-specific URL policy as canonical 
       type: 'CollectionPage',
     });
     const [organization, website, page] = graphNodes(graph);
-    assert.equal(page.url, `https://www.boutlet.io/${language}/explore`);
-    assert.equal(page['@id'], `https://www.boutlet.io/${language}/explore#webpage`);
+    assert.equal(page.url, 'https://www.boutlet.io/explore');
+    assert.equal(page['@id'], 'https://www.boutlet.io/explore#webpage');
     assert.equal(page.inLanguage, language);
     assert.equal(organization['@id'], 'https://www.boutlet.io/#organization');
     assert.equal(website['@id'], 'https://www.boutlet.io/#website');

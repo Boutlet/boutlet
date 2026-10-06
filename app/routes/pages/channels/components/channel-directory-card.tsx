@@ -14,7 +14,6 @@ import {
 } from '~/lib/channels/channel-presentation';
 import type { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
-import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { formatCount } from '~/lib/numbers/format-count';
 import { getPostPath } from '~/lib/utils';
 
@@ -94,7 +93,7 @@ export function ChannelDirectoryCard({
   language,
 }: ChannelDirectoryCardProps) {
   const ui = useUiTranslation();
-  const href = getLocalizedSitePath(`/channels/${config.slug}`, language);
+  const href = `/channels/${config.slug}`;
   const preview = highlight ? getPostArticlePreview(highlight, language) : null;
   const channelName = channel ? getLocalizedChannelName(channel, language) : null;
   const channelDescription = channel
