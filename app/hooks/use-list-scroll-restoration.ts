@@ -36,43 +36,69 @@ type ListScrollOptions = {
   /** Keep view geometry separate while sharing the same list data cache. */
   viewKey?: string;
   virtualizerRef?: RefObject<ListVirtualScrollAdapter | null>;
+  /** A list-return link can restore its originating history entry on PUSH. */
+  restoreEntryKey?: string;
+  /** Detail controls may change search parameters without leaving the page. */
+  preserveScrollOnSearchChange?: boolean;
 };
 
 /** Attach listRef to the list and data-list-item-id to each stable item wrapper. */
-export function useListScrollRestoration({
+export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>({
   queryKey,
   scopeKey,
   ready,
   itemCount,
   viewKey,
   virtualizerRef,
+  restoreEntryKey,
+  preserveScrollOnSearchChange = false,
 }: ListScrollOptions) {
-  const listRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<T>(null);
   const controllerRef = useRef<{ refresh: (ready: boolean, count: number) => void }>(
     null,
   );
   const previousScopeRef = useRef<string>(null);
-  const previousEntryRef = useRef<{ entryKey: string; snapshotKey: string }>(null);
+  const previousEntryRef = useRef<{
+    entryKey: string;
+    snapshotKey: string;
+    pathname: string;
+    search: string;
+  }>(null);
   const rootEl = useRootScrollStore((state) => state.rootEl);
-  const { key: entryKey } = useLocation();
+  const { key: entryKey, pathname, search } = useLocation();
   const navigationType = useNavigationType();
-  const snapshotKey = createListScrollKey(scopeKey, entryKey, hashKey(queryKey), viewKey);
+  const queryHash = hashKey(queryKey);
+  const snapshotKey = createListScrollKey(scopeKey, entryKey, queryHash, viewKey);
+  const restoreKey = restoreEntryKey
+    ? createListScrollKey(scopeKey, restoreEntryKey, queryHash, viewKey)
+    : undefined;
 
   useLayoutEffect(() => {
     if (!rootEl) return;
     if (previousScopeRef.current && previousScopeRef.current !== scopeKey) {
       listScrollSnapshots.clearScope(previousScopeRef.current);
     }
+    const preserveScroll =
+      preserveScrollOnSearchChange &&
+      navigationType !== 'POP' &&
+      previousScopeRef.current === scopeKey &&
+      previousEntryRef.current?.entryKey !== entryKey &&
+      previousEntryRef.current?.pathname === pathname &&
+      previousEntryRef.current.search !== search;
     previousScopeRef.current = scopeKey;
 
     const sameEntryChanged =
       previousEntryRef.current?.entryKey === entryKey &&
       previousEntryRef.current.snapshotKey !== snapshotKey;
-    previousEntryRef.current = { entryKey, snapshotKey };
+    previousEntryRef.current = { entryKey, snapshotKey, pathname, search };
 
     const owner = {};
     scrollOwners.set(rootEl, owner);
-    const saved = listScrollSnapshots.get(snapshotKey);
+    const saved = listScrollSnapshots.get(
+      navigationType !== 'POP' && restoreKey ? restoreKey : snapshotKey,
+    );
+    const shouldRestore =
+      (navigationType === 'POP' || Boolean(restoreKey)) && !sameEntryChanged && saved;
     let lastSnapshot = saved;
     let initialized = false;
     let interacted = false;
@@ -160,6 +186,12 @@ export function useListScrollRestoration({
     const startRestoring = (snapshot: ListScrollSnapshot) => {
       stopRestoring();
       restoreTarget = snapshot;
+      // A return link creates a new history entry. It must already have a snapshot
+      // if the user traverses history again before the resize-settling window ends.
+      listScrollSnapshots.set(snapshotKey, scopeKey, {
+        ...snapshot,
+        savedAt: Date.now(),
+      });
       align(snapshot);
       if (typeof ResizeObserver !== 'undefined' && listRef.current) {
         resizeObserver = new ResizeObserver(onGeometryChange);
@@ -193,10 +225,10 @@ export function useListScrollRestoration({
         if (!isReady || !listRef.current?.isConnected || !ownsScroll()) return;
         if (!initialized) {
           initialized = true;
-          if (navigationType === 'POP' && !sameEntryChanged && saved && !interacted) {
-            startRestoring(saved);
+          if (shouldRestore && !interacted) {
+            startRestoring(shouldRestore);
           } else {
-            if (!interacted) scrollInstantly(rootEl, 0);
+            if (!interacted && !preserveScroll) scrollInstantly(rootEl, 0);
             remember();
           }
         } else if (restoreTarget) {
@@ -210,7 +242,12 @@ export function useListScrollRestoration({
       },
     };
 
-    if (navigationType !== 'POP' || sameEntryChanged) scrollInstantly(rootEl, 0);
+    if (
+      !shouldRestore &&
+      !preserveScroll &&
+      (navigationType !== 'POP' || sameEntryChanged)
+    )
+      scrollInstantly(rootEl, 0);
 
     return () => {
       unsubscribeVirtualizer?.();
@@ -223,7 +260,18 @@ export function useListScrollRestoration({
         controllerRef.current = null;
       }
     };
-  }, [entryKey, navigationType, rootEl, scopeKey, snapshotKey, virtualizerRef]);
+  }, [
+    entryKey,
+    navigationType,
+    pathname,
+    preserveScrollOnSearchChange,
+    restoreKey,
+    rootEl,
+    scopeKey,
+    search,
+    snapshotKey,
+    virtualizerRef,
+  ]);
 
   useLayoutEffect(() => {
     controllerRef.current?.refresh(ready, itemCount);

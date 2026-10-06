@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { hashKey } from '@tanstack/react-query';
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 import { PageSeo, type PageSeoProps } from '~/components/page-seo';
+import * as detailNavigation from '~/lib/markets/detail-navigation';
 import { BOUTLET_SITE_ORIGIN } from '~/lib/seo/constants';
 import * as jsonLd from '~/lib/seo/json-ld';
 import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
@@ -54,6 +56,7 @@ function fixture(route: string, pathname: string, language: string) {
       Link: noop,
     },
     '@tanstack/react-query': {
+      hashKey,
       useQueryClient: () => ({ invalidateQueries: noop }),
     },
     '~/components/page-seo': { PageSeo, pageSeoRouteHandle: { pageSeo: true } },
@@ -73,6 +76,7 @@ function fixture(route: string, pathname: string, language: string) {
       getLocalizedChannelDescription: () => 'Channel description',
       getChannelCategoryLabels: () => [],
     },
+    '~/lib/markets/detail-navigation': detailNavigation,
     '~/lib/markets/presentation': { marketAssetName: () => 'Bitcoin' },
     '~/lib/markets/queries': {
       MARKET_ORDERS: [],

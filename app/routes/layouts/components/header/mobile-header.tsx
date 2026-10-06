@@ -1,6 +1,6 @@
-import { Menu, Search } from 'lucide-react';
+import { ArrowLeft, Menu, Search } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useLocation, useNavigation } from 'react-router';
+import { Link, useLocation, useMatches, useNavigation } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import LogoIcon from '~/components/svg/logo-icon.svg?react';
@@ -16,6 +16,8 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiTranslation } from '~/lib/i18n';
+import { getMarketDetailBackLink } from '~/lib/markets/detail-navigation';
+import type { MarketDetailData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
 import { PostBackButton } from '~/routes/pages/post/components/post-back-button';
 import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
@@ -32,6 +34,18 @@ export default function MobileHeader() {
   const ui = useUiTranslation();
   const location = useLocation();
   const navigation = useNavigation();
+  const matches = useMatches();
+  const marketMatch = matches.find(
+    (match) =>
+      (match.handle as { mobileHeaderBack?: string } | undefined)?.mobileHeaderBack ===
+      'markets',
+  );
+  const marketBackLink = marketMatch
+    ? getMarketDetailBackLink(
+        location.state,
+        marketMatch.loaderData as MarketDetailData | undefined,
+      )
+    : null;
   const isDesktop = useDesktopQuery();
   const isPostDetail = isPostDetailPathname(location.pathname);
   const backAnchorAbove = useHeaderBackVisible(!isDesktop);
@@ -54,6 +68,10 @@ export default function MobileHeader() {
   // Clear the snapshot too, so returning to this history key cannot revive an old click.
   if (pendingBack !== backNavigation) setBackNavigation(pendingBack);
   const { mode, animate, anchorStyle, toolbarStyle } = pendingBack?.toolbar ?? toolbar;
+  const startBackNavigation = () => {
+    // Retain the clicked surface until the destination route commits.
+    setBackNavigation({ entryKey: location.key, pendingObserved: false, toolbar });
+  };
   const open =
     session !== null &&
     session.path === location.pathname &&
@@ -79,18 +97,41 @@ export default function MobileHeader() {
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        {pendingBack || isPostDetail || (mode !== 'inline' && backAnchorAbove) ? (
+        {marketBackLink ? (
+          <Button
+            nativeButton={false}
+            render={<Link {...marketBackLink} />}
+            size="sm"
+            tone="neutral"
+            appearance="ghost"
+            aria-busy={pendingBack !== null || navigation.state !== 'idle' || undefined}
+            aria-disabled={
+              pendingBack !== null || navigation.state !== 'idle' || undefined
+            }
+            className="shrink-0 text-sm font-normal text-muted-foreground"
+            onClick={(event) => {
+              if (pendingBack || navigation.state !== 'idle') {
+                event.preventDefault();
+                return;
+              }
+              if (
+                event.button === 0 &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey
+              )
+                startBackNavigation();
+            }}
+          >
+            <ArrowLeft aria-hidden="true" />
+            {ui('markets.allMarkets')}
+          </Button>
+        ) : pendingBack || isPostDetail || (mode !== 'inline' && backAnchorAbove) ? (
           <PostBackButton
             className="shrink-0"
             navigationPending={pendingBack !== null || navigation.state !== 'idle'}
-            onNavigationStart={() => {
-              // Scroll restoration can move the anchor before React commits the next page.
-              setBackNavigation({
-                entryKey: location.key,
-                pendingObserved: false,
-                toolbar,
-              });
-            }}
+            onNavigationStart={startBackNavigation}
             onNavigationError={() => {
               setBackNavigation((previous) =>
                 previous?.entryKey === location.key ? null : previous,

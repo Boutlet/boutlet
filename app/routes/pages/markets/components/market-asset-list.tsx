@@ -1,7 +1,7 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { hashKey, useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 import { FaCaretDown, FaCaretUp } from 'react-icons/fa';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
@@ -9,8 +9,14 @@ import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/
 import { useCurrency } from '~/hooks/use-currency';
 import { useExchangeRates } from '~/hooks/use-exchange-rates';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
+import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import { convertCurrencyAmount, type ExchangeRates } from '~/lib/currency/exchange-rates';
 import { useUiTranslation } from '~/lib/i18n';
+import { LIST_SCROLL_SNAPSHOT_TTL } from '~/lib/lists/list-scroll-snapshot';
+import {
+  createMarketDetailNavigationState,
+  getMarketListRestoreEntryKey,
+} from '~/lib/markets/detail-navigation';
 import { requestMarketResource } from '~/lib/markets/market-request';
 import {
   formatConvertedMarketPrice,
@@ -47,8 +53,10 @@ export function MarketAssetList({
   const ui = useUiTranslation();
   const [currency] = useCurrency();
   const exchangeRates = useExchangeRates();
+  const location = useLocation();
+  const queryKey = ['markets', 'assets', 'related-stories-v2', data.scope, data.query];
   const query = useInfiniteQuery({
-    queryKey: ['markets', 'assets', 'related-stories-v2', data.scope, data.query],
+    queryKey,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({
@@ -79,6 +87,7 @@ export function MarketAssetList({
         ? last.assets.cursor
         : undefined,
     staleTime: 60_000,
+    gcTime: LIST_SCROLL_SNAPSHOT_TTL,
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -129,6 +138,14 @@ export function MarketAssetList({
       ].filter((asset) => tickersByBase.has(asset.symbol)),
     [pages, tickersByBase],
   );
+  const listRef = useListScrollRestoration({
+    queryKey,
+    scopeKey: hashKey([data.scope.viewerId]),
+    ready: Boolean(query.data),
+    itemCount: items.length,
+    viewKey: layout,
+    restoreEntryKey: getMarketListRestoreEntryKey(location.state),
+  });
   if (!query.data)
     return query.isError ? (
       <MarketError retry={() => void query.refetch()} />
@@ -138,7 +155,10 @@ export function MarketAssetList({
       </p>
     );
   return (
-    <div className={cn('@container w-full', layout === 'list' && 'mx-auto max-w-5xl')}>
+    <div
+      ref={listRef}
+      className={cn('@container w-full', layout === 'list' && 'mx-auto max-w-5xl')}
+    >
       {layout === 'list' && (
         <div
           aria-hidden="true"
@@ -227,6 +247,7 @@ function MarketAssetItem({
 }) {
   const ui = useUiTranslation();
   const { language } = data.scope;
+  const navigationState = createMarketDetailNavigationState(useLocation());
   const { exchange, quote } = data.query;
   const ticker = useMarketTicker(
     initialTicker?.market ?? `${exchange}:spot:${asset.symbol}-${quote}`,
@@ -273,6 +294,7 @@ function MarketAssetItem({
     Number.isFinite(change) && change !== 0 ? (change > 0 ? 'up' : 'down') : null;
   return (
     <li
+      data-list-item-id={asset.symbol}
       className={cn(
         'grid min-w-0 items-center',
         grid
@@ -282,6 +304,7 @@ function MarketAssetItem({
     >
       <Link
         to={path}
+        state={navigationState}
         className="flex min-w-0 items-center gap-2.5 rounded-md outline-none hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring"
       >
         <MarketAssetLogo asset={asset} />
@@ -297,6 +320,7 @@ function MarketAssetItem({
       </Link>
       <Link
         to={path}
+        state={navigationState}
         className={cn(
           'grid h-16 min-w-0 grid-rows-[1.5rem_1rem_1rem] gap-y-1 rounded-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring',
           grid ? 'text-right' : 'text-left',
@@ -372,6 +396,7 @@ function MarketAssetItem({
         ) : (
           <Link
             to={path}
+            state={navigationState}
             className="line-clamp-1 min-w-0 flex-1 text-xs leading-4 text-muted-foreground hover:text-brand-text @min-[660px]:line-clamp-2"
           >
             {ui('markets.exploreAssetStories', { symbol: asset.symbol })}

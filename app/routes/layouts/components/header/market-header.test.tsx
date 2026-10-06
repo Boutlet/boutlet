@@ -1,0 +1,743 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+import { hashKey } from '@tanstack/react-query';
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { UIMatch } from 'react-router';
+import { cn } from 'tailwind-variants';
+import ts from 'typescript';
+
+import type { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
+import { createUiTranslator } from '~/lib/i18n/translate';
+import * as marketNavigation from '~/lib/markets/detail-navigation';
+import * as marketPresentation from '~/lib/markets/presentation';
+import * as marketQueries from '~/lib/markets/queries';
+import type { MarketDetailData, MarketsAssetsData } from '~/lib/markets/types';
+import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
+
+import {
+  type HeaderBackNavigation,
+  reconcileHeaderBackNavigation,
+} from './header-back-navigation';
+
+const noop = () => null;
+type ElementProps = Record<string, unknown> & { children?: ReactNode };
+type Match = { id: string; handle?: unknown; loaderData?: MarketDetailData };
+type Toolbar = HeaderBackNavigation['toolbar'];
+type ScrollOptions = Parameters<typeof useListScrollRestoration>[0];
+type TestLocation = { pathname: string; key: string; search: string; state?: unknown };
+type SearchUpdate = {
+  params: URLSearchParams;
+  options: { preventScrollReset?: boolean; state?: unknown };
+};
+
+function Link({ to, children, state: _state, ...props }: ElementProps & { to: string }) {
+  return (
+    <a {...props} href={to}>
+      {children}
+    </a>
+  );
+}
+
+function Button({
+  render,
+  children,
+  ...props
+}: ElementProps & { render?: ReactElement<ElementProps> }) {
+  const domProps = Object.fromEntries(
+    Object.entries(props).filter(
+      ([name]) => name.startsWith('aria-') || ['className', 'onClick'].includes(name),
+    ),
+  );
+  return render ? (
+    cloneElement(render, domProps, children)
+  ) : (
+    <button {...domProps}>{children}</button>
+  );
+}
+
+/** Execute the production components with inert loaders and controlled hook state. */
+function execute<Exports>(file: string, mocks: Record<string, unknown>): Exports {
+  const { outputText } = ts.transpileModule(
+    readFileSync(new URL(file, import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+      },
+    },
+  );
+  const inertDependency = new Proxy(
+    { __esModule: true, default: noop },
+    { get: (target, key) => Reflect.get(target, key) ?? noop },
+  );
+  const module = { exports: {} };
+  new Function('require', 'module', 'exports', outputText)(
+    (name: string) => mocks[name] ?? inertDependency,
+    module,
+    module.exports,
+  );
+  return module.exports as Exports;
+}
+
+function sharedMocks(language: string) {
+  const ui = createUiTranslator(language);
+  return {
+    '@tanstack/react-query': { hashKey },
+    'react/jsx-runtime': jsxRuntime,
+    'tailwind-variants': { cn },
+    react: {
+      useCallback: (callback: unknown) => callback,
+      useEffect: noop,
+      useMemo: (compute: () => unknown) => compute(),
+      useState: (initial: unknown) => [initial, noop],
+    },
+    '~/components/ui/primitives/button': { Button },
+    '~/components/page-seo': { PageSeo: noop, pageSeoRouteHandle: { pageSeo: true } },
+    '~/hooks/use-list-scroll-restoration': {
+      useListScrollRestoration: () => ({ current: null }),
+    },
+    '~/hooks/use-root-loader-data': {
+      __esModule: true,
+      default: () => ({ lang: language, user: null }),
+    },
+    '~/lib/i18n': { useUiTranslation: () => ui },
+    '~/lib/markets/detail-navigation': marketNavigation,
+    '~/lib/markets/queries': marketQueries,
+  };
+}
+
+function detailData(language = 'ko') {
+  return {
+    asset: { symbol: 'BTC' },
+    scope: { language, viewerId: null },
+    query: {
+      exchange: 'upbit',
+      quote: 'KRW',
+      tab: 'all',
+      from: null,
+      to: null,
+    },
+    tickers: [{ base: 'BTC', type: 'spot', exchange: 'coinbase', quote: 'USD' }],
+    markers: [],
+    errors: {},
+    posts: null,
+    news: null,
+  } as unknown as MarketDetailData;
+}
+
+function marketPage(
+  pathname = '/markets/BTC',
+  language = 'ko',
+  options: {
+    state?: unknown;
+    params?: URLSearchParams;
+    scrollCalls?: ScrollOptions[];
+    searchUpdates?: SearchUpdate[];
+  } = {},
+) {
+  const layout = { layout: 'grid', setLayout: noop };
+  return execute<{
+    default: (props: { loaderData: MarketDetailData }) => ReactNode;
+    handle: unknown;
+  }>('../../../pages/markets/market-detail.tsx', {
+    ...sharedMocks(language),
+    'react-router': {
+      Link,
+      useLocation: () => ({ pathname, key: 'market-detail-entry', state: options.state }),
+      useNavigation: () => ({ state: 'idle' }),
+      useRevalidator: () => ({ state: 'idle', revalidate: noop }),
+      useSearchParams: () => [
+        options.params ?? new URLSearchParams(),
+        (params: URLSearchParams, navigateOptions: SearchUpdate['options']) => {
+          options.searchUpdates?.push({ params, options: navigateOptions });
+        },
+      ],
+    },
+    '~/hooks/use-list-scroll-restoration': {
+      useListScrollRestoration: (scrollOptions: ScrollOptions) => {
+        options.scrollCalls?.push(scrollOptions);
+        return { current: null };
+      },
+    },
+    '~/lib/markets/presentation': { marketAssetName: () => 'Bitcoin' },
+    '~/lib/markets/use-market-time-zone': { useMarketTimeZone: () => 'UTC' },
+    '~/lib/markets/use-market-watchlist': {
+      useMarketWatchlist: () => ({ symbols: [], toggle: noop }),
+    },
+    '~/stores/use-post-feed-view': {
+      usePostFeedView: (select: (value: typeof layout) => unknown) => select(layout),
+    },
+    '~/lib/seo/site-seo': {
+      getSitePageSeoUrl: () => `https://www.boutlet.io${pathname}`,
+    },
+  });
+}
+
+function headerFixture({
+  pathname = '/markets/BTC',
+  language = 'ko',
+  state: locationState,
+  matches,
+  toolbar: initialToolbar = { mode: 'inline', animate: false },
+}: {
+  pathname?: string;
+  language?: string;
+  state?: unknown;
+  matches: Match[];
+  toolbar?: Toolbar;
+}) {
+  const location = { pathname, key: 'market-detail-entry', state: locationState };
+  const navigation = { state: 'idle' };
+  let currentMatches = matches;
+  let toolbar = initialToolbar;
+  const state: unknown[] = [];
+  let cursor = 0;
+  const component = execute<{ default: () => ReactNode }>('./mobile-header.tsx', {
+    ...sharedMocks(language),
+    react: {
+      useState: (initial: unknown) => {
+        const index = cursor++;
+        if (!(index in state)) state[index] = initial;
+        return [
+          state[index],
+          (next: unknown) => {
+            state[index] = typeof next === 'function' ? next(state[index]) : next;
+          },
+        ];
+      },
+    },
+    'react-router': {
+      Link,
+      useLocation: () => location,
+      useNavigation: () => navigation,
+      useMatches: (): UIMatch<MarketDetailData>[] =>
+        currentMatches.map((match) => ({
+          id: match.id,
+          pathname: location.pathname,
+          params: {},
+          handle: match.handle,
+          loaderData: match.loaderData,
+        })),
+    },
+    '~/components/svg/logo-icon.svg?react': {
+      __esModule: true,
+      default: () => <svg data-header-logo="" />,
+    },
+    '~/hooks/use-media-query': { useDesktopQuery: () => false },
+    '~/hooks/use-scroll-reveal-toolbar': {
+      useScrollRevealToolbar: () => ({
+        anchorRef: { current: null },
+        toolbarRef: { current: null },
+        ...toolbar,
+      }),
+    },
+    '~/lib/native/mobile-navigation': { isPostDetailPathname },
+    '~/routes/pages/post/components/post-back-button': {
+      PostBackButton: () => <button data-post-back="">Post back</button>,
+    },
+    '~/stores/use-login-dialog-store': {
+      useLoginDialogStore: (
+        select: (value: { open: boolean; sequence: number }) => unknown,
+      ) => select({ open: false, sequence: 0 }),
+    },
+    './header-back-context': { useHeaderBackVisible: () => false },
+    './header-back-navigation': { reconcileHeaderBackNavigation },
+  });
+  return {
+    location,
+    navigation,
+    render: () => {
+      cursor = 0;
+      return component.default();
+    },
+    setMatches: (next: Match[]) => {
+      currentMatches = next;
+    },
+    setToolbar: (next: Toolbar) => {
+      toolbar = next;
+    },
+  };
+}
+
+function findElement(
+  tree: ReactNode,
+  predicate: (element: ReactElement<ElementProps>) => boolean,
+): ReactElement<ElementProps> | undefined {
+  for (const child of Children.toArray(tree)) {
+    if (!isValidElement<ElementProps>(child)) continue;
+    if (predicate(child)) return child;
+    const found = findElement(child.props.children, predicate);
+    if (found) return found;
+  }
+}
+
+function marketButton(tree: ReactNode) {
+  const element = findElement(
+    tree,
+    (child) =>
+      child.type === Button &&
+      isValidElement<{ to?: string }>(child.props.render) &&
+      child.props.render.props.to?.startsWith('/markets') === true,
+  );
+  assert.ok(element, 'the production header exposes a market-list link');
+  return element;
+}
+
+function click(overrides: Record<string, unknown> = {}) {
+  return {
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    defaultPrevented: false,
+    preventDefault() {
+      this.defaultPrevented = true;
+    },
+    ...overrides,
+  };
+}
+
+test('market detail header uses its real route marker and selected venue across neutral and localized URLs', () => {
+  for (const [prefix, language] of [
+    ['', 'ko'],
+    ['/en', 'en'],
+    ['/ja', 'ja'],
+    ['/ko', 'ko'],
+  ]) {
+    const pathname = `${prefix}/markets/BTC`;
+    const page = marketPage(pathname, language);
+    assert.equal((page.handle as { pageSeo?: boolean }).pageSeo, true);
+    const header = headerFixture({
+      pathname,
+      language,
+      matches: [
+        {
+          id: prefix
+            ? `localized-market-detail-${language}`
+            : 'routes/pages/markets/market-detail',
+          handle: page.handle,
+          loaderData: detailData(language),
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(header.render());
+    assert.match(html, /href="\/markets\?exchange=coinbase&amp;quote=USD"/);
+    assert.ok(html.includes(createUiTranslator(language)('markets.allMarkets')));
+    assert.doesNotMatch(html, /data-header-logo|data-post-back/);
+    assert.equal(marketButton(header.render()).props['aria-busy'], undefined);
+  }
+});
+
+test('market detail errors retain the market-list header link without loader data', () => {
+  const page = marketPage();
+  const header = headerFixture({
+    matches: [{ id: 'market-error', handle: page.handle }],
+  });
+  const html = renderToStaticMarkup(header.render());
+  assert.match(html, /href="\/markets"/);
+  assert.doesNotMatch(html, /data-header-logo|data-post-back/);
+});
+
+test('market list pages keep the home logo instead of the detail back link', () => {
+  for (const pathname of ['/markets', '/ko/markets']) {
+    const header = headerFixture({
+      pathname,
+      matches: [{ id: 'market-list', handle: { pageSeo: true } }],
+    });
+    const html = renderToStaticMarkup(header.render());
+    assert.match(html, /href="\/"[^>]*><svg data-header-logo/);
+    assert.doesNotMatch(html, /data-post-back|href="\/markets/);
+  }
+});
+
+test('desktop body link and mobile header share the actual fallback venue and body link is desktop-only', () => {
+  const page = marketPage();
+  const tree = page.default({ loaderData: detailData() });
+  const link = findElement(
+    tree,
+    (child) =>
+      child.type === Link && child.props.to === '/markets?exchange=coinbase&quote=USD',
+  );
+  assert.ok(link, 'production body retains its market-list link');
+  const classes = String(link.props.className).split(/\s+/);
+  assert.ok(classes.includes('hidden'));
+  assert.ok(classes.includes('d:inline-flex'));
+});
+
+test('market back clicks retain the market link and floating geometry until the destination commits', () => {
+  const page = marketPage();
+  const original: Toolbar = {
+    mode: 'visible',
+    animate: false,
+    anchorStyle: { height: 52 },
+    toolbarStyle: { position: 'fixed', top: 0, left: 0, width: 390 },
+  };
+  const header = headerFixture({
+    toolbar: original,
+    matches: [{ id: 'market-detail', handle: page.handle, loaderData: detailData() }],
+  });
+  const first = marketButton(header.render());
+  (first.props.onClick as (event: ReturnType<typeof click>) => void)(click());
+  header.setToolbar({ mode: 'hidden', animate: true, toolbarStyle: { top: -52 } });
+  for (const state of ['idle', 'loading']) {
+    header.navigation.state = state;
+    const tree = header.render();
+    const surface = findElement(tree, (child) => child.type === 'header');
+    assert.equal(surface?.props['data-layout-header'], 'visible');
+    assert.deepEqual(surface?.props.style, original.toolbarStyle);
+    assert.equal(marketButton(tree).props['aria-busy'], true);
+    assert.doesNotMatch(renderToStaticMarkup(tree), /data-post-back|data-header-logo/);
+  }
+  header.navigation.state = 'idle';
+  header.location.pathname = '/markets';
+  header.location.key = 'market-list-entry';
+  header.setMatches([{ id: 'market-list', handle: { pageSeo: true } }]);
+  const committed = renderToStaticMarkup(header.render());
+  assert.match(committed, /data-header-logo/);
+  assert.doesNotMatch(committed, /aria-busy="true"|data-post-back/);
+});
+
+test('modified market clicks preserve native link behavior without freezing the toolbar', () => {
+  const page = marketPage();
+  for (const override of [
+    { ctrlKey: true },
+    { metaKey: true },
+    { shiftKey: true },
+    { altKey: true },
+    { button: 1 },
+  ]) {
+    const header = headerFixture({
+      toolbar: { mode: 'visible', animate: false },
+      matches: [{ id: 'market-detail', handle: page.handle, loaderData: detailData() }],
+    });
+    const event = click(override);
+    (
+      marketButton(header.render()).props.onClick as (
+        event: ReturnType<typeof click>,
+      ) => void
+    )(event);
+    assert.equal(event.defaultPrevented, false);
+    header.setToolbar({ mode: 'hidden', animate: true });
+    const tree = header.render();
+    assert.equal(
+      findElement(tree, (child) => child.type === 'header')?.props['data-layout-header'],
+      'hidden',
+    );
+    assert.equal(marketButton(tree).props['aria-busy'], undefined);
+  }
+});
+
+function findElements(
+  tree: ReactNode,
+  predicate: (element: ReactElement<ElementProps>) => boolean,
+): ReactElement<ElementProps>[] {
+  return Children.toArray(tree).flatMap((child) => {
+    if (!isValidElement<ElementProps>(child)) return [];
+    return [
+      ...(predicate(child) ? [child] : []),
+      ...findElements(child.props.children, predicate),
+    ];
+  });
+}
+
+function marketListFixture(
+  data: MarketsAssetsData,
+  location: TestLocation,
+  layout: 'grid' | 'list',
+) {
+  const scrollCalls: ScrollOptions[] = [];
+  const queryCalls: { queryKey: readonly unknown[] }[] = [];
+  const listRef = { current: null };
+  const page = execute<{
+    MarketAssetList: (props: {
+      data: MarketsAssetsData;
+      layout: 'grid' | 'list';
+      bookmarks: string[];
+      toggle: () => boolean;
+      paginationEnabled: boolean;
+    }) => ReactElement<ElementProps>;
+  }>('../../../pages/markets/components/market-asset-list.tsx', {
+    ...sharedMocks(data.scope.language),
+    '@tanstack/react-query': {
+      hashKey,
+      useInfiniteQuery: (options: { queryKey: readonly unknown[] }) => {
+        queryCalls.push(options);
+        return { data: { pages: [data] }, fetchNextPage: noop };
+      },
+    },
+    'react-router': { Link, useLocation: () => location },
+    '~/hooks/use-currency': { useCurrency: () => ['USD'] },
+    '~/hooks/use-exchange-rates': { useExchangeRates: () => ({ USD: 1 }) },
+    '~/hooks/use-list-scroll-restoration': {
+      useListScrollRestoration: (options: ScrollOptions) => {
+        scrollCalls.push(options);
+        return listRef;
+      },
+    },
+    '~/lib/currency/exchange-rates': { convertCurrencyAmount: () => null },
+    '~/lib/markets/presentation': marketPresentation,
+    '~/lib/markets/use-market-tickers': {
+      useMarketTickerStream: noop,
+      useMarketTicker: (_market: string, ticker: unknown) => ticker,
+    },
+  });
+  const tree = page.MarketAssetList({
+    data,
+    layout,
+    bookmarks: [],
+    toggle: () => true,
+    paginationEnabled: true,
+  });
+  // Resolve each real row component so navigation props and stable wrappers are observable.
+  const rows = findElements(tree, (element) => Boolean(element.props.asset)).map(
+    (element) => {
+      assert.equal(typeof element.type, 'function');
+      return (element.type as (props: ElementProps) => ReactNode)(element.props);
+    },
+  );
+  return { tree, rows, scrollCalls, queryCalls, listRef };
+}
+
+function listData(): MarketsAssetsData {
+  return {
+    scope: { language: 'en', viewerId: 'viewer-A' },
+    query: {
+      keyword: 'coin',
+      orderBy: 'gainers',
+      view: 'watchlist',
+      symbols: ['BTC', 'ETH'],
+      exchange: 'binance',
+      quote: 'USDT',
+      cursor: null,
+    },
+    assets: {
+      items: [
+        { symbol: 'BTC', name: 'Bitcoin' },
+        { symbol: 'ETH', name: 'Ethereum' },
+      ],
+    },
+    tickers: ['BTC', 'ETH'].map((base) => ({
+      base,
+      exchange: 'binance',
+      quote: 'USDT',
+      type: 'spot',
+    })),
+    storiesBySymbol: {},
+    errors: { assets: false, tickers: false, stories: false },
+  } as unknown as MarketsAssetsData;
+}
+
+const listLocation: TestLocation = {
+  pathname: '/en/markets',
+  key: 'filtered-list-entry',
+  search:
+    '?keyword=coin&orderBy=gainers&view=watchlist&symbols=BTC%2CETH&exchange=binance&quote=USDT',
+};
+
+test('all market row links retain list filters and history, with stable anchors and the query cache key in both layouts', () => {
+  const data = listData();
+  const originState = marketNavigation.createMarketDetailNavigationState(listLocation);
+  for (const layout of ['list', 'grid'] as const) {
+    const fixture = marketListFixture(data, listLocation, layout);
+    assert.equal(fixture.tree.props.ref, fixture.listRef);
+    assert.equal(fixture.scrollCalls.length, 1);
+    assert.equal(fixture.queryCalls.length, 1);
+    const scroll = fixture.scrollCalls[0];
+    assert.equal(
+      scroll.queryKey,
+      fixture.queryCalls[0].queryKey,
+      'data and scroll snapshots share the exact query key',
+    );
+    assert.deepEqual(scroll.queryKey, [
+      'markets',
+      'assets',
+      'related-stories-v2',
+      data.scope,
+      data.query,
+    ]);
+    assert.equal(scroll.scopeKey, hashKey([data.scope.viewerId]));
+    assert.equal(scroll.itemCount, 2);
+    assert.equal(scroll.ready, true);
+    assert.equal(scroll.viewKey, layout);
+    assert.equal(scroll.restoreEntryKey, undefined);
+    assert.deepEqual(
+      fixture.rows.map((row) => {
+        assert.ok(isValidElement<ElementProps>(row));
+        return row.props['data-list-item-id'];
+      }),
+      ['BTC', 'ETH'],
+    );
+    for (const [index, row] of fixture.rows.entries()) {
+      const symbol = index === 0 ? 'BTC' : 'ETH';
+      const links = findElements(row, (element) => element.type === Link);
+      assert.equal(
+        links.length,
+        3,
+        'name, price and explore-stories links all navigate to detail',
+      );
+      for (const link of links) {
+        assert.equal(link.props.to, `/markets/${symbol}?exchange=binance&quote=USDT`);
+        assert.deepEqual(link.props.state, originState);
+      }
+    }
+    const back = marketNavigation.getMarketDetailBackLink(originState, detailData());
+    const returned = marketListFixture(
+      data,
+      {
+        pathname: '/markets',
+        key: 'explicit-return-entry',
+        search: listLocation.search,
+        state: back.state,
+      },
+      layout,
+    );
+    assert.equal(back.to, `/markets${listLocation.search}`);
+    assert.equal(returned.scrollCalls[0].restoreEntryKey, listLocation.key);
+    assert.equal(hashKey(returned.scrollCalls[0].queryKey), hashKey(scroll.queryKey));
+    assert.equal(returned.scrollCalls[0].viewKey, scroll.viewKey);
+    assert.equal(returned.scrollCalls[0].scopeKey, scroll.scopeKey);
+  }
+});
+
+test('desktop and mobile all-market links share the origin filters and scroll restore entry', () => {
+  const state = marketNavigation.createMarketDetailNavigationState(listLocation);
+  const expected = marketNavigation.getMarketDetailBackLink(state, detailData());
+  const page = marketPage('/markets/BTC', 'ko', { state });
+  const body = findElement(
+    page.default({ loaderData: detailData() }),
+    (element) => element.type === Link,
+  );
+  assert.ok(body);
+  assert.equal(body.props.to, expected.to);
+  assert.deepEqual(body.props.state, expected.state);
+  const header = headerFixture({
+    state,
+    matches: [{ id: 'market-detail', handle: page.handle, loaderData: detailData() }],
+  });
+  const mobile = marketButton(header.render()).props.render;
+  assert.ok(isValidElement<ElementProps>(mobile));
+  assert.equal(mobile.props.to, body.props.to);
+  assert.deepEqual(mobile.props.state, body.props.state);
+  assert.match(renderToStaticMarkup(header.render()), /view=watchlist/);
+  assert.doesNotMatch(renderToStaticMarkup(header.render()), /state=/);
+});
+
+test('detail chart and story controls preserve the list origin while replacing only detail search state', () => {
+  const state = marketNavigation.createMarketDetailNavigationState(listLocation);
+  const params = new URLSearchParams(
+    'exchange=coinbase&quote=USD&tab=all&unit=30m&from=1000&to=2000&postsCursor=old-posts&newsCursor=old-news',
+  );
+  const searchUpdates: SearchUpdate[] = [];
+  const scrollCalls: ScrollOptions[] = [];
+  const data = detailData();
+  data.query.from = 1000;
+  data.query.to = 2000;
+  const page = marketPage('/markets/BTC', 'ko', {
+    state,
+    params,
+    searchUpdates,
+    scrollCalls,
+  });
+  const tree = page.default({ loaderData: data });
+  assert.equal(scrollCalls.length, 1);
+  assert.equal(scrollCalls[0].preserveScrollOnSearchChange, true);
+  assert.equal(scrollCalls[0].viewKey, 'market-detail');
+  assert.equal(scrollCalls[0].scopeKey, hashKey([data.scope.viewerId]));
+  assert.deepEqual(scrollCalls[0].queryKey, [
+    'markets',
+    'detail',
+    data.scope,
+    data.asset.symbol,
+    data.query,
+  ]);
+  assert.ok(findElement(tree, (element) => element.type === 'section')?.props.ref);
+  const invoke = (
+    predicate: (element: ReactElement<ElementProps>) => boolean,
+    callback: string,
+    value: unknown,
+  ) => {
+    const element = findElement(tree, predicate);
+    assert.ok(element, `production detail renders ${callback}`);
+    (element.props[callback] as (value: unknown) => void)(value);
+    const result = searchUpdates.at(-1)!;
+    assert.deepEqual(result.options, { preventScrollReset: true, state });
+    assert.equal(result.params.has('postsCursor'), false);
+    assert.equal(result.params.has('newsCursor'), false);
+    assert.equal(
+      params.get('postsCursor'),
+      'old-posts',
+      'controls leave the current params object untouched',
+    );
+    return result.params;
+  };
+  const venue = invoke(
+    (element) => Boolean(element.props.venue && element.props.onChange),
+    'onChange',
+    { exchange: 'binance', quote: 'USDT' },
+  );
+  const chartVenueControl = findElement(tree, (element) =>
+    Boolean(element.props.venue && element.props.onChange),
+  );
+  const tickerVenueControl = findElement(tree, (element) =>
+    Boolean(element.props.onSelectVenue),
+  );
+  assert.ok(chartVenueControl);
+  assert.ok(tickerVenueControl);
+  assert.equal(tickerVenueControl.props.onSelectVenue, chartVenueControl.props.onChange);
+  assert.equal(venue.get('exchange'), 'binance');
+  assert.equal(venue.get('quote'), 'USDT');
+  assert.equal(venue.has('from'), false);
+  assert.equal(venue.has('to'), false);
+  const unit = invoke(
+    (element) => element.props.label === createUiTranslator('ko')('markets.interval'),
+    'onChange',
+    '1h',
+  );
+  assert.equal(unit.get('unit'), '1h');
+  assert.equal(unit.has('from'), false);
+  assert.equal(unit.has('to'), false);
+  const range = invoke(
+    (element) => Boolean(element.props.onSelectRange),
+    'onSelectRange',
+    { from: 3000, to: 4000 },
+  );
+  assert.equal(range.get('from'), '3000');
+  assert.equal(range.get('to'), '4000');
+  const tab = invoke(
+    (element) => Boolean(element.props.onValueChange),
+    'onValueChange',
+    'news',
+  );
+  assert.equal(tab.get('tab'), 'news');
+  assert.equal(tab.get('from'), '1000');
+  const clear = invoke(
+    (element) =>
+      element.props['aria-label'] === createUiTranslator('ko')('markets.clearRange'),
+    'onClick',
+    undefined,
+  );
+  assert.equal(clear.has('from'), false);
+  assert.equal(clear.has('to'), false);
+  assert.equal(searchUpdates.length, 5);
+  const header = headerFixture({
+    state: searchUpdates.at(-1)?.options.state,
+    matches: [{ id: 'market-detail', handle: page.handle, loaderData: data }],
+  });
+  const back = marketButton(header.render()).props.render;
+  assert.ok(isValidElement<ElementProps>(back));
+  assert.equal(back.props.to, `/markets${listLocation.search}`);
+  assert.deepEqual(back.props.state, { marketListRestoreEntryKey: listLocation.key });
+});

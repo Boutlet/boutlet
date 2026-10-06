@@ -1,3 +1,4 @@
+import { hashKey } from '@tanstack/react-query';
 import { ArrowLeft, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -22,10 +23,15 @@ import {
   TabsPanel,
   TabsTab,
 } from '~/components/ui/primitives/tabs';
+import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import type { MarketChartSelection } from '~/lib/markets/chart-math';
+import {
+  getAvailableMarketTickers,
+  getMarketDetailBackLink,
+} from '~/lib/markets/detail-navigation';
 import { marketAssetName } from '~/lib/markets/presentation';
 import { getMarketCandleUnit, MARKET_VENUES } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
@@ -47,7 +53,7 @@ import { MarketNews } from './components/market-news';
 import { MarketPostFeed } from './components/market-post-feed';
 import { MarketTickerPanel } from './components/market-ticker-panel';
 
-export const handle = pageSeoRouteHandle;
+export const handle = { ...pageSeoRouteHandle, mobileHeaderBack: 'markets' } as const;
 
 export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData) return [];
@@ -82,6 +88,15 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
   const { symbols, toggle } = useMarketWatchlist();
   const { asset, scope, query } = data;
   const language = scope.language;
+  const detailRef = useListScrollRestoration<HTMLElement>({
+    queryKey: ['markets', 'detail', scope, asset.symbol, query],
+    scopeKey: hashKey([scope.viewerId]),
+    ready: true,
+    itemCount: 1,
+    viewKey: 'market-detail',
+    preserveScrollOnSearchChange: true,
+  });
+  const backLink = getMarketDetailBackLink(location.state, data);
   const timeZone = useMarketTimeZone();
   const name = marketAssetName(asset, language);
   const [mode, setMode] = useState<MarketChartMode>('candle');
@@ -89,16 +104,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
   const setLayout = usePostFeedView((state) => state.setLayout);
   const unit = getMarketCandleUnit(params);
   const availableTickers = useMemo(
-    () =>
-      MARKET_VENUES.flatMap((venue) =>
-        data.tickers.filter(
-          (item) =>
-            item.base === asset.symbol &&
-            item.type === 'spot' &&
-            item.exchange === venue.exchange &&
-            item.quote === venue.quote,
-        ),
-      ),
+    () => getAvailableMarketTickers(data.tickers, asset.symbol),
     [data.tickers, asset.symbol],
   );
   const initialTicker =
@@ -139,9 +145,9 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
         if (value) next.set(key, value);
         else next.delete(key);
       }
-      setParams(next, { preventScrollReset: true });
+      setParams(next, { preventScrollReset: true, state: location.state });
     },
-    [navigation.location?.search, params, setParams],
+    [location.state, navigation.location?.search, params, setParams],
   );
   const changeVenue = (next: MarketVenue) => update({ ...next, from: '', to: '' });
   const range = useMemo(
@@ -167,7 +173,11 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
     : null;
   const reload = () => void revalidator.revalidate();
   return (
-    <section className="@container mx-auto min-w-0 space-y-7" aria-label={name}>
+    <section
+      ref={detailRef}
+      className="@container mx-auto min-w-0 space-y-7"
+      aria-label={name}
+    >
       <PageSeo
         title={ui('markets.assetPageTitle', { name, symbol: asset.symbol })}
         description={ui('markets.assetPageDescription', {
@@ -181,8 +191,8 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
         )}
       />
       <Link
-        to={`/markets?${new URLSearchParams({ exchange: venue.exchange, quote: venue.quote })}`}
-        className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        {...backLink}
+        className="hidden items-center gap-2 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring d:inline-flex"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
         {ui('markets.allMarkets')}
@@ -345,14 +355,24 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const ui = useUiTranslation();
   const revalidator = useRevalidator();
+  const location = useLocation();
+  const root = useRootLoaderData();
+  const detailRef = useListScrollRestoration({
+    queryKey: ['markets', 'detail-error', location.pathname],
+    scopeKey: hashKey([root?.user?.id ?? null]),
+    ready: true,
+    itemCount: 1,
+    viewKey: 'market-detail',
+  });
+  const backLink = getMarketDetailBackLink(location.state);
   return (
-    <div className="py-10 text-center">
+    <div ref={detailRef} className="py-10 text-center">
       {isRouteErrorResponse(error) && error.status === 404 ? (
         <p className="py-8 text-muted-foreground">{ui('markets.assetNotFound')}</p>
       ) : (
         <MarketError retry={() => void revalidator.revalidate()} />
       )}
-      <Link to="/markets" className="text-sm text-brand-text">
+      <Link {...backLink} className="text-sm text-brand-text">
         {ui('markets.allMarkets')}
       </Link>
     </div>
