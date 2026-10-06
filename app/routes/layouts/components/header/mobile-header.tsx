@@ -75,7 +75,7 @@ export default function MobileHeader() {
           'flex min-w-0 items-center justify-between gap-3 px-3 pt-[max(8px,env(safe-area-inset-top))] pb-2',
           mode === 'inline'
             ? ''
-            : 'z-40 bg-surface/75 shadow-sm ring-1 ring-border-subtle/60 backdrop-blur-lg backdrop-saturate-100',
+            : 'z-40 bg-surface shadow-sm ring-1 ring-border-subtle/60',
           animate &&
             'transition-transform duration-200 ease-out motion-reduce:transition-none',
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',

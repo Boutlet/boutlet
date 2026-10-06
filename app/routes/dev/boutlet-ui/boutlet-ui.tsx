@@ -60,7 +60,7 @@ export default function BoutletUIPage() {
         robots="noindex,nofollow"
       />
       <div className="min-h-dvh bg-background text-foreground">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur-xl t:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 t:px-6 d:bg-surface/90 d:backdrop-blur-xl">
           <div className="flex min-w-0 items-center gap-3">
             <Logo className="size-10 shrink-0 text-sm text-brand" />
             <div className="min-w-0">

@@ -30,7 +30,7 @@ export function PostFeedToolbar({ label, layout, onLayoutChange }: PostFeedToolb
         className={cn(
           'flex min-w-0 items-center justify-between gap-3 px-0 py-0 t:px-3 t:py-3',
           mode !== 'inline' &&
-            'z-30 bg-surface/75 shadow-sm ring-1 ring-border-subtle/60 backdrop-blur-lg backdrop-saturate-100',
+            'z-30 bg-surface shadow-sm ring-1 ring-border-subtle/60 d:bg-surface/75 d:backdrop-blur-lg d:backdrop-saturate-100',
           animate &&
             'transition-transform duration-200 ease-out motion-reduce:transition-none',
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
