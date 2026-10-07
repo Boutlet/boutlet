@@ -47,15 +47,13 @@ test('a Korean UI cache can satisfy an explicit English content URL without chan
   );
 });
 
-test('a neutral entry uses the preferred content language independently of the explicit URL policy', () => {
-  assert.deepEqual(
-    validateCachedPostDetailLocale({ page, postId: post.id, preferredLocale: 'en' }),
-    { contentLanguage: 'en' },
-  );
-  assert.deepEqual(
-    validateCachedPostDetailLocale({ page, postId: post.id, preferredLocale: 'ja' }),
-    { contentLanguage: 'ko' },
-  );
+test('a base entry uses the source even when a cached preferred translation is available', () => {
+  for (const preferredLocale of ['en', 'ja', 'ko', undefined]) {
+    assert.deepEqual(
+      validateCachedPostDetailLocale({ page, postId: post.id, preferredLocale }),
+      { contentLanguage: 'ko' },
+    );
+  }
 });
 
 test('cached missing translations, aliases and invalid locales defer to fresh server redirects or 404s', () => {

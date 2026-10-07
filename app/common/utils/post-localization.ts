@@ -429,11 +429,11 @@ export function getPostLocalization(
 export function resolvePostLocaleRoute({
   postId,
   requestedLocale,
-  preferredLocale,
   localization,
 }: {
   postId: string;
   requestedLocale?: string | null;
+  /** Accepted for compatibility; UI preferences never select a base URL body. */
   preferredLocale?: string | null;
   localization: PostLocalization;
 }): {
@@ -445,14 +445,14 @@ export function resolvePostLocaleRoute({
   const base = `/posts/${encodeURIComponent(postId)}`;
   const path = (locale: string | null) => (locale ? `${base}/${locale}` : base);
   const { sourceLocale, availableLocales, languageNeutral } = localization;
-  const preferred = normalizePostLocale(preferredLocale);
-  if (!requestedLocale && languageNeutral)
-    return { contentLocale: null, canonicalPath: base, notFound: false };
-  if (!requestedLocale) {
-    const contentLocale =
-      preferred && availableLocales.includes(preferred) ? preferred : sourceLocale;
-    return { contentLocale, canonicalPath: base, notFound: false };
-  }
+  // The base URL always represents the original, including for crawlers with
+  // no language headers. A translation must be explicitly selected in the URL.
+  if (!requestedLocale)
+    return {
+      contentLocale: languageNeutral ? null : sourceLocale,
+      canonicalPath: base,
+      notFound: false,
+    };
   const requested = normalizePostLocale(requestedLocale);
   if (
     !requested ||

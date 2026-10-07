@@ -264,7 +264,11 @@ const post = {
   },
 } as unknown as SafePost;
 
-function renderItem(item = post, presentation: 'feed' | 'article' = 'feed') {
+function renderItem(
+  item = post,
+  presentation: 'feed' | 'article' = 'feed',
+  uiLanguage = 'ko',
+) {
   return render(
     <PostItem
       post={item}
@@ -275,10 +279,11 @@ function renderItem(item = post, presentation: 'feed' | 'article' = 'feed') {
       expanded={false}
       onExpandedChange={() => {}}
     />,
+    uiLanguage,
   );
 }
 
-test('PostItem forwards its neutral detail URL while showing translated content', () => {
+test('PostItem prefers the UI language over a separate body preview language for its destination', () => {
   const html = renderItem();
   const detailLink = html.match(/<a\b[^>]*data-post-detail-link[^>]*>/)?.[0];
   assert.ok(detailLink?.includes('href="/posts/widget-post"'));
@@ -328,4 +333,27 @@ test('the same PostItem on the detail page has no navigation overlay', () => {
   const html = renderItem(post, 'article');
   assert.match(html, /data-youtube-embed/);
   assert.doesNotMatch(html, /data-slot="post-widget-preview(?:-body|-link)?"/);
+});
+
+test('PostItem detail and widget overlay links select the complete UI-language translation', () => {
+  const html = renderItem(post, 'feed', 'en');
+  const detailLink = html.match(/<a\b[^>]*data-post-detail-link[^>]*>/)?.[0];
+  assert.ok(detailLink?.includes('href="/posts/widget-post/en"'));
+  assert.ok(overlayTag(html)?.includes('href="/posts/widget-post/en"'));
+  assert.match(html, /English body/);
+});
+
+test('PostItem widget links fall back to source when the translation is incomplete or unavailable', () => {
+  const partial = {
+    ...post,
+    document: { ...post.document, i18nByBlockId: {} },
+  } as unknown as SafePost;
+  for (const html of [
+    renderItem(partial, 'feed', 'en'),
+    renderItem(post, 'feed', 'ja'),
+  ]) {
+    const detailLink = html.match(/<a\b[^>]*data-post-detail-link[^>]*>/)?.[0];
+    assert.ok(detailLink?.includes('href="/posts/widget-post"'));
+    assert.ok(overlayTag(html)?.includes('href="/posts/widget-post"'));
+  }
 });

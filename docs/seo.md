@@ -33,10 +33,13 @@ structured data adds no database or network requests.
 It uses the same public localization policy as SSR, feed navigation and the
 Server sitemap:
 
-- `/posts/:id` is the language-negotiated, self-canonical x-default entry.
-  Its canonical, OG/Twitter URL and JSON-LD page/work IDs keep the neutral address
-  regardless of which source or complete translation is selected for the reader.
-  Normal navigation and copied post links always use this address.
+- `/posts/:id` is the original-content, self-canonical x-default entry.
+  Its body, title, metadata and JSON-LD always use the actual source, independent
+  of cookies, Accept-Language or the default UI language. Its canonical,
+  OG/Twitter URL and JSON-LD page/work IDs keep the base address.
+  Feed and related-post links use a language suffix only when a current, complete
+  translation exists for the reader's UI language. Otherwise they use this base
+  address, as do original-view links and copied post links.
 - `/posts/:id/:lang` is self-canonical for its actual source language or a complete
   translation. Source languages include en/es/fr/de/ru/ko/ja/zh; translated UI
   targets are en/ja/ko. UNKNOWN/OTHER are never relabeled as English.
@@ -113,14 +116,16 @@ Comments, controls and related-post cards retain the UI language. An explicit
 post suffix never overrides the global UI preference. Post language versions remain
 accessible through their URLs; there is no body-language selector in the post UI.
 The translation notice switches translated/original content locally without
-changing the address. Detail-page state starts from the requested content language
-and does not inherit the feed's original-view preference; body and TOC switch together.
+changing the address. Detail-page state starts from the explicit URL language,
+or the original on a base URL, and does not inherit the feed's original-view
+preference; body and TOC switch together.
 
 Language controls are setting buttons in the shared footer and menu. Footer
 choices save the global preference and navigate to `/`; menu choices keep the
 current neutral page. On an explicitly requested post language URL, changing the
-UI preference preserves that body suffix. Header logo, navigation, post cards,
-native tabs, notifications and copied post links generate neutral URLs. List and
+UI preference preserves that body suffix. Header logo, site navigation,
+native tabs, notifications and copied post links generate neutral URLs. Feed and
+related-post navigation uses supported translated post suffixes as described above. List and
 market requests carry
 `X-Boutlet-Language`; the Server validates it as en/ja/ko and keeps authentication
 session-derived. A list cache from another language is not reused.
@@ -139,7 +144,7 @@ posts without translations and language-neutral media posts include only the bas
 address. The sitemap never invents an English source from a default UI language.
 Indexability excludes inactive/deleted authors and link-only/private/inactive
 channels; SSR and detail API expose the same computed `publicIndexable` flag.
-The catalog cache version is `v6`, so older localized catalogs are not reused.
+The catalog cache version is `v7`, so older localized catalogs are not reused.
 
 Post and channel XML files split at 50,000 actual URLs, independently of the
 number of database rows. The index includes every generated chunk. Redis stores
@@ -151,8 +156,8 @@ localization worker changes are checked through a revision cache (at most 60
 seconds), with expiry bounded by the next scheduled public unlock. HTTP sitemap
 cache adds up to another 60 seconds. `lastmod` uses publication/edit/localization
 or public-unlock dates rather than engagement counter changes. The neutral post
-entry also includes translation/document updates when complete public translations
-can be selected there; untranslated and language-neutral entries retain source dates.
+entry retains source modification dates; translation-only updates affect the
+explicit translated entries, rather than the original-content base address.
 Locked premium bodies are not queried by sitemap generation.
 
 Deploy the Server header support and sitemap changes before or together with

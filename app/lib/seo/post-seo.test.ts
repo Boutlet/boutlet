@@ -740,3 +740,47 @@ test('a locked body does not turn a post into neutral media-only content', () =>
     ['x-default', 'en'],
   );
 });
+
+test('base metadata and JSON-LD always describe original text regardless of UI preference', () => {
+  const item = documentPost([paragraph('body', '원문 본문')], {
+    document: {
+      structure: { version: 1, blocks: [paragraph('body', '원문 본문')] },
+      i18nByBlockId: { body: { content: { en: 'English body' } } },
+    },
+  });
+  const original = build(item, { language: 'ko', urlLanguage: undefined });
+  for (const language of ['en', 'ja', 'ko']) {
+    const seo = build(item, { language, urlLanguage: undefined });
+    assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
+    assert.equal(seo.title, '한국어 제목');
+    assert.equal(seo.description, '한국어 설명');
+    assert.equal(seo.locale, 'ko');
+    assert.equal(seo.ogLocale, 'ko_KR');
+    assert.equal(work(seo)?.articleBody, '원문 본문');
+    assert.equal(work(seo)?.inLanguage, 'ko');
+    assert.equal(work(seo)?.translationOfWork, undefined);
+    assert.deepEqual(seo.jsonLd, original.jsonLd);
+  }
+  const translated = build(item, { language: 'ko', urlLanguage: 'en' });
+  assert.equal(translated.title, 'English title');
+  assert.equal(work(translated)?.articleBody, 'English body');
+  assert.equal(work(translated)?.inLanguage, 'en');
+});
+
+test('unknown-source base content stays original even with a complete English translation', () => {
+  const item = documentPost([paragraph('body', '원문 본문')], {
+    lang: 'UNKNOWN',
+    document: {
+      structure: { version: 1, blocks: [paragraph('body', '원문 본문')] },
+      i18nByBlockId: { body: { content: { en: 'English body' } } },
+    },
+  });
+  const seo = build(item, { language: 'en', urlLanguage: undefined });
+  assert.equal(seo.title, '한국어 제목');
+  assert.equal(seo.locale, 'und');
+  assert.equal(work(seo)?.articleBody, '원문 본문');
+  assert.equal(work(seo)?.inLanguage, undefined);
+  assert.equal(work(seo)?.translationOfWork, undefined);
+  const translated = build(item, { language: 'ko', urlLanguage: 'en' });
+  assert.equal(work(translated)?.articleBody, 'English body');
+});

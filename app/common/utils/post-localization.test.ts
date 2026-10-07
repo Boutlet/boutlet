@@ -296,11 +296,11 @@ test('real source languages outside the UI set keep their own routes and never i
   assert.equal(normalizePostLocale('UNKNOWN'), null);
 });
 
-test('neutral requests negotiate available content without changing their canonical or redirecting', () => {
+test('base requests always use the source even when a preferred translation is available', () => {
   const localization = getPostLocalization(base);
   assert.deepEqual(
     resolvePostLocaleRoute({ postId: 'post/id', preferredLocale: 'en-US', localization }),
-    { contentLocale: 'en', canonicalPath: '/posts/post%2Fid', notFound: false },
+    { contentLocale: 'ko', canonicalPath: '/posts/post%2Fid', notFound: false },
   );
   assert.deepEqual(
     resolvePostLocaleRoute({ postId: 'id', preferredLocale: 'ja', localization }),
@@ -618,5 +618,26 @@ test('missing, locked, unknown and newly public block paywalls cannot hide autho
   assert.equal(
     getPostLocalization(post, { now, paywallsByKey: { paid: freeGate } }).languageNeutral,
     true,
+  );
+});
+
+test('an unknown source never adopts an available translation on the base URL', () => {
+  const localization = getPostLocalization({ ...base, lang: 'UNKNOWN' });
+  assert.equal(localization.sourceLocale, null);
+  assert.ok(localization.availableLocales.includes('en'));
+  const source = resolvePostLocaleRoute({
+    postId: 'id',
+    preferredLocale: 'en',
+    localization,
+  });
+  assert.deepEqual(source, {
+    contentLocale: null,
+    canonicalPath: '/posts/id',
+    notFound: false,
+  });
+  assert.equal(
+    resolvePostLocaleRoute({ postId: 'id', requestedLocale: 'en', localization })
+      .contentLocale,
+    'en',
   );
 });

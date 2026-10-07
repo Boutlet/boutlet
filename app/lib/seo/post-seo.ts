@@ -191,7 +191,6 @@ export function buildPostSeoData({
   paywallsByKey,
   lockedPaywallsByKey,
   evaluatedAt = Date.now(),
-  language,
   urlLanguage,
 }: {
   post: SafePost;
@@ -200,6 +199,7 @@ export function buildPostSeoData({
   lockedPaywallsByKey?: RenderLockedPaywallsByKey;
   /** The same page snapshot timestamp used by the rendered paywall markers. */
   evaluatedAt?: number;
+  /** UI preference is accepted for callers, but does not select SEO content. */
   language: string;
   urlLanguage?: string | null;
 }): PostSeoData {
@@ -232,7 +232,6 @@ export function buildPostSeoData({
   const routePolicy = resolvePostLocaleRoute({
     postId: post.id,
     requestedLocale: urlLanguage,
-    preferredLocale: language,
     localization,
   });
   const contentLocale = routePolicy.contentLocale ?? 'und';

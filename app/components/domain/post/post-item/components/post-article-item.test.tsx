@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
+import { UiLocaleProvider } from '~/lib/i18n';
+import { usePostTranslationView } from '~/stores/use-post-translation-view';
 
 import { PostArticleItem, type PostArticleItemProps } from '../post-article-item';
 
@@ -48,11 +50,17 @@ const post = {
     },
   },
 } as unknown as SafePost;
-const render = (item: SafePost, resources?: PostArticleItemProps['resources']) =>
+const render = (
+  item: SafePost,
+  resources?: PostArticleItemProps['resources'],
+  language = 'en',
+) =>
   renderToStaticMarkup(
-    <MemoryRouter>
-      <PostArticleItem post={item} language="en" resources={resources} />
-    </MemoryRouter>,
+    <UiLocaleProvider language={language}>
+      <MemoryRouter>
+        <PostArticleItem post={item} language={language} resources={resources} />
+      </MemoryRouter>
+    </UiLocaleProvider>,
   );
 
 it('renders thumbnail, summary, author menu and reusable actions in order without the full document', () => {
@@ -126,7 +134,7 @@ it('does not show translation controls for untranslated article previews', () =>
   );
 });
 
-it('article navigation stays neutral with or without paywall resources', () => {
+it('paid article navigation checks public translation coverage before linking a language version', () => {
   const premium = {
     ...post,
     lang: 'KO',
@@ -136,7 +144,7 @@ it('article navigation stays neutral with or without paywall resources', () => {
       previewText: { en: 'Translated preview' },
     },
   } as SafePost;
-  assert.match(render(premium), /href="\/posts\/article-one"/);
+  assert.match(render(premium), /href="\/posts\/article-one\/en"/);
   const resources = {
     paywallsByPostId: {
       'article-one': {
@@ -151,10 +159,59 @@ it('article navigation stays neutral with or without paywall resources', () => {
       'article-one': { paid: { scope: 'POST', freeUnlockEnabled: false } },
     },
   } as unknown as NonNullable<PostArticleItemProps['resources']>;
-  assert.match(render(premium, resources), /href="\/posts\/article-one"/);
+  assert.match(render(premium, resources), /href="\/posts\/article-one\/en"/);
   assert.match(
     render(premium, { ...resources, lockedPaywallsByPostId: {} }),
     /href="\/posts\/article-one"/,
-    'unlocked premium content also uses the neutral detail URL',
+    'publicly unlocked body prose needs its own complete translation',
   );
+});
+
+const localized = {
+  ...post,
+  lang: 'KO',
+  accessMode: 'FREE',
+  title: '원문 제목',
+  previewText: '원문 미리보기',
+  i18n: {
+    title: { en: 'Translated title' },
+    previewText: { en: 'Translated preview' },
+  },
+  document: {
+    ...post.document,
+    i18nByBlockId: { p: { content: { en: 'Translated article body' } } },
+  },
+} as unknown as SafePost;
+
+it('article thumbnail and summary links use a complete translation for the UI language', () => {
+  const html = render(localized);
+  assert.equal((html.match(/href="\/posts\/article-one\/en"/g) ?? []).length, 2);
+  assert.match(html, /Translated title<\/h2>/);
+});
+
+it('article navigation falls back to source for unavailable, partial and stale translations', () => {
+  for (const [item, language] of [
+    [localized, 'ja'],
+    [localized, 'ko'],
+    [{ ...localized, document: { ...localized.document, i18nByBlockId: {} } }, 'en'],
+    [{ ...localized, lastEditedAt: '2026-10-07', lastLocalizedAt: '2026-10-06' }, 'en'],
+  ] as const) {
+    const html = render(item as SafePost, undefined, language);
+    assert.equal((html.match(/href="\/posts\/article-one"/g) ?? []).length, 2);
+    assert.doesNotMatch(html, /href="\/posts\/article-one\/(?:en|ja|ko)"/);
+  }
+});
+
+it('article original-view preference links its thumbnail and summary to source', (t) => {
+  const key = JSON.stringify([localized.id, 'en']);
+  const originals = usePostTranslationView.getInitialState().originals;
+  const wasOriginal = originals.has(key);
+  originals.add(key);
+  t.after(() => {
+    if (!wasOriginal) originals.delete(key);
+  });
+  const html = render(localized);
+  assert.equal((html.match(/href="\/posts\/article-one"/g) ?? []).length, 2);
+  assert.match(html, /원문 제목<\/h2>/);
+  assert.doesNotMatch(html, /href="\/posts\/article-one\/en"/);
 });

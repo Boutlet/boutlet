@@ -67,7 +67,7 @@ export function PostArticleItem({
   );
   const postPath = getLocalizedPostPath(
     post,
-    showOriginal ? null : language,
+    showOriginal ? null : uiLanguage,
     resources
       ? {
           paywallsByKey: {

@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
-import { normalizePostLocale } from '~/common/utils/post-localization';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
@@ -54,7 +53,7 @@ export default function PostItem({
   const { showOriginal } = usePostOriginal(post.id, language);
   const postPath = getLocalizedPostPath(
     post,
-    showOriginal && (isFeed || !normalizePostLocale(post.lang)) ? null : language,
+    showOriginal ? null : isFeed ? uiLanguage : language,
     {
       paywallsByKey: {
         ...resources.lockedPaywallsByPostId[post.id],

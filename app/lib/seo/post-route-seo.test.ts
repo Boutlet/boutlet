@@ -169,3 +169,17 @@ test('a cached English body remains indexable with Korean UI scope and stable SE
   assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1/en');
   assert.ok(seo?.jsonLd);
 });
+
+test('base SSR and cached metadata retain the source when the global UI defaults to English', (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  putPage(client, page());
+  for (const cache of [undefined, client]) {
+    const seo = getPostRouteSeo({ data, root, client: cache });
+    assert.equal(seo?.title, '원문');
+    assert.equal(seo?.description, '공개 미리보기');
+    assert.equal(seo?.locale, 'ko');
+    assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1');
+    assert.ok(seo?.alternateUrls.some((entry) => entry.hrefLang === 'en'));
+  }
+});

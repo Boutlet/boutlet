@@ -123,7 +123,6 @@ export async function clientLoader({
       page,
       postId,
       requestedLocale: params.lang,
-      preferredLocale: scopedSession.language,
     });
     // The server validates redirects and unavailable locales from a fresh snapshot.
     if (locale)
@@ -209,7 +208,6 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
     ? resolvePostLocaleRoute({
         postId,
         requestedLocale: urlLanguage,
-        preferredLocale: scope.language,
         localization,
       })
     : null;

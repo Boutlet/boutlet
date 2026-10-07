@@ -45,7 +45,6 @@ export const postLoader = withControllerErrorLog(
     const policy = resolvePostLocaleRoute({
       postId,
       requestedLocale: params.lang,
-      preferredLocale: scope.language,
       localization: getPostLocalization(post, {
         paywallsByKey: {
           ...page.resources.lockedPaywallsByPostId[postId],

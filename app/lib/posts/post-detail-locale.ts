@@ -10,19 +10,18 @@ export function validateCachedPostDetailLocale({
   page,
   postId,
   requestedLocale,
-  preferredLocale,
 }: {
   page: HomePostsPage;
   postId: string;
   requestedLocale?: string;
-  preferredLocale: string;
+  /** Legacy caller input; the URL alone selects the content language. */
+  preferredLocale?: string;
 }): { contentLanguage: string | null } | null {
   const post = page.items[0];
   if (!post || post.id !== postId) return null;
   const policy = resolvePostLocaleRoute({
     postId,
     requestedLocale,
-    preferredLocale,
     localization: getPostLocalization(post, {
       paywallsByKey: {
         ...page.resources.lockedPaywallsByPostId[postId],

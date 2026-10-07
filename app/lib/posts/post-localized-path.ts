@@ -1,14 +1,26 @@
-import type {
+import {
   getPostLocalization,
-  PostLocalizationInput,
+  normalizePostLocale,
+  type PostLocalizationInput,
 } from '~/common/utils/post-localization';
 import { getPostPath } from '~/lib/utils';
 
-/** UI links use the neutral entry; the detail loader negotiates its content language. */
+/** Feed links select a complete translation; source content always uses the neutral URL. */
 export function getLocalizedPostPath(
   post: PostLocalizationInput & { id: string },
-  _language?: string | null,
-  _options?: Parameters<typeof getPostLocalization>[1],
+  language?: string | null,
+  options?: Parameters<typeof getPostLocalization>[1],
 ): string {
-  return getPostPath(post);
+  const locale = normalizePostLocale(language);
+  if (!locale) return getPostPath(post);
+  const { sourceLocale, availableLocales, languageNeutral } = getPostLocalization(
+    post,
+    options,
+  );
+  return getPostPath(
+    post,
+    !languageNeutral && locale !== sourceLocale && availableLocales.includes(locale)
+      ? locale
+      : null,
+  );
 }

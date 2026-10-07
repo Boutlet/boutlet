@@ -41,11 +41,13 @@ function fixture({
   language = 'en',
   paywallsByKey = {},
   lockedPaywallsByKey = {},
+  requestHeaders = { Cookie: 'language=ja', 'Accept-Language': 'ja' },
 }: {
   post?: SafePost;
   language?: string;
   paywallsByKey?: Record<string, unknown>;
   lockedPaywallsByKey?: Record<string, unknown>;
+  requestHeaders?: HeadersInit;
 } = {}) {
   const calls: string[] = [];
   const { outputText } = ts.transpileModule(
@@ -116,7 +118,7 @@ function fixture({
         request: new Request(
           `https://www.boutlet.io/posts/post-1${lang ? `/${lang}` : ''}`,
           {
-            headers: { Cookie: 'language=ja', 'Accept-Language': 'ja' },
+            headers: requestHeaders,
           },
         ),
         context: {},
@@ -180,9 +182,17 @@ test('valid locale aliases redirect permanently, while unsupported locales retur
   await rejection(fixture(), 'EN-us', 308, '/posts/post-1/en');
   for (const lang of ['xx', 'es', 'en_US']) await rejection(fixture(), lang, 404);
 });
-test('unqualified requests adapt to complete content, falling back to the real original language', async () => {
-  assert.equal((await fixture({ language: 'en' }).load()).data.contentLanguage, 'en');
-  assert.equal((await fixture({ language: 'ja' }).load()).data.contentLanguage, 'ko');
+test('base requests always return the original while preserving the global UI scope', async () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    const result = await fixture({ language }).load();
+    assert.equal(result.data.contentLanguage, 'ko');
+    assert.equal(result.data.scope.language, language);
+  }
+  // A crawler with no saved preference or Accept-Language must see the source.
+  assert.equal(
+    (await fixture({ language: 'en', requestHeaders: {} }).load()).data.contentLanguage,
+    'ko',
+  );
   const spanish = {
     ...source,
     lang: 'ES',

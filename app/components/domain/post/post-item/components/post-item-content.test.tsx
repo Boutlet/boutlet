@@ -6,7 +6,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
-import { postInlineSourceHash } from '~/common/utils/post-localization';
+import {
+  getPostLocalization,
+  postInlineSourceHash,
+  resolvePostLocaleRoute,
+} from '~/common/utils/post-localization';
 import { PostItemContent } from '~/components/domain/post/post-item/components/post-item-content';
 import PostItem from '~/components/domain/post/post-item/post-item';
 import { UiLocaleProvider } from '~/lib/i18n';
@@ -258,20 +262,48 @@ it('a persisted feed original-view preference cannot override the first render o
   t.after(() => {
     if (!wasOriginal) snapshot.originals.delete(key);
   });
+  const completePost = {
+    ...post,
+    document: {
+      ...post.document!,
+      structure: {
+        version: 1,
+        blocks: (
+          post.document!.structure as unknown as { blocks: unknown[] }
+        ).blocks.slice(0, 2),
+      },
+    },
+  } as unknown as SafePost;
   for (const urlLanguage of [undefined, 'en']) {
+    const policy = resolvePostLocaleRoute({
+      postId: post.id,
+      requestedLocale: urlLanguage,
+      preferredLocale: 'en',
+      localization: getPostLocalization(completePost),
+    });
+    assert.equal(policy.redirect, undefined);
     const article = render(
-      post,
-      'en',
+      completePost,
+      policy.contentLocale ?? '',
       'article',
       resources,
       'en',
       undefined,
       urlLanguage,
     );
-    assert.equal((article.match(/English heading/g) ?? []).length, 2);
-    assert.match(article, /English body/);
-    assert.doesNotMatch(article, /원문 제목|원문 본문|View translation/);
-    assert.match(article, /<button[^>]*>View original<\/button>/);
+    if (urlLanguage) {
+      assert.equal((article.match(/English heading/g) ?? []).length, 2);
+      assert.match(article, /English body/);
+      assert.doesNotMatch(article, /원문 제목|원문 본문|View translation/);
+      assert.match(article, /<button[^>]*>View original<\/button>/);
+    } else {
+      assert.equal((article.match(/원문 제목/g) ?? []).length, 2);
+      assert.match(article, /원문 본문/);
+      assert.doesNotMatch(
+        article,
+        /English heading|English body|data-slot="post-translation-notice"/,
+      );
+    }
     assert.doesNotMatch(article, /href="\/posts\/localized-post\/(ko|en)"/);
   }
   const feed = render({ ...post, type: 'NOTE' }, 'en', 'feed');
