@@ -203,7 +203,7 @@ export function NotificationList({
         </div>
       ) : (
         <>
-          <ul className="space-y-2">
+          <ul>
             {items.map((notification) => (
               <NotificationItem
                 key={notification.id}

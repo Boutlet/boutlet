@@ -128,9 +128,7 @@ export function NotificationItem({
       data-unread={notification.status === 'UNREAD' || undefined}
       className={cn(
         'overflow-hidden rounded-2xl border',
-        highlighted
-          ? 'border-brand/15 bg-brand-soft'
-          : 'border-transparent hover:bg-muted/50',
+        highlighted ? 'bg-brand-soft/60' : 'border-transparent hover:bg-muted/50',
       )}
     >
       {view.href ? (
