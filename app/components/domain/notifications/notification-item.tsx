@@ -120,7 +120,7 @@ export function NotificationItem({
     </>
   );
   const contentClassName =
-    'flex items-start gap-3 rounded-lg py-4 outline-none focus-visible:ring-2 focus-visible:ring-focus t:gap-4 t:px-5 t:py-6';
+    'flex items-start gap-3 py-4 outline-none focus-visible:ring-2 focus-visible:ring-focus t:gap-4 t:px-5 t:py-6';
   return (
     <li
       ref={observeRef}
