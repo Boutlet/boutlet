@@ -120,15 +120,15 @@ export function NotificationItem({
     </>
   );
   const contentClassName =
-    'flex items-start gap-3 rounded-xl py-4 outline-none focus-visible:ring-2 focus-visible:ring-focus t:gap-4 t:p-5';
+    'flex items-start gap-3 rounded-xl py-4 outline-none focus-visible:ring-2 focus-visible:ring-focus t:gap-4 t:px-5 t:py-6';
   return (
     <li
       ref={observeRef}
       data-notification-id={notification.id}
       data-unread={notification.status === 'UNREAD' || undefined}
       className={cn(
-        'overflow-hidden rounded-2xl border',
-        highlighted ? 'bg-brand-soft/60' : 'border-transparent hover:bg-muted/50',
+        'overflow-hidden',
+        highlighted ? 'bg-brand-soft/60' : 'hover:bg-muted/50',
       )}
     >
       {view.href ? (
