@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { type HeadersFunction, useRevalidator } from 'react-router';
 
 import { notificationsLoader } from '~/.server/controllers/notifications/notifications.controller';
+import { PushSettings } from '~/components/domain/notifications/push-settings';
 import { NotificationIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
@@ -52,13 +53,16 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
           </div>
         </>
       ) : matchesViewer && viewerId ? (
-        <NotificationList
-          key={viewerId}
-          viewerId={viewerId}
-          initialPage={initialPage}
-          language={language}
-          t={t}
-        />
+        <>
+          <PushSettings language={language} viewerId={viewerId} />
+          <NotificationList
+            key={viewerId}
+            viewerId={viewerId}
+            initialPage={initialPage}
+            language={language}
+            t={t}
+          />
+        </>
       ) : (
         <NotificationSkeleton label={t.page.loading} />
       )}

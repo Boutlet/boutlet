@@ -18,9 +18,12 @@ export function getListSession(client: QueryClient) {
 }
 
 export const LIST_SESSION_CHANNEL = 'boutlet:list-session';
+export const LIST_SESSION_RESET_EVENT = 'boutlet:list-session-reset';
 
 /** Call after authentication changes, before navigating to a cached list. */
 export function resetListSession(client: QueryClient, broadcast = true) {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function')
+    window.dispatchEvent(new Event(LIST_SESSION_RESET_EVENT));
   const previous = getListSession(client);
   resetPostViews(client);
   resetPostReads(client);

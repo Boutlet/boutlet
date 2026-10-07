@@ -80,6 +80,7 @@ export const searchNotificationsList = async ({
   const result = await searchPrisma(prisma.notification, {
     where: {
       recipientId,
+      inAppVisible: true,
       ...(actorUserId && { actorUserId }),
       status: {
         not: NotificationStatus.ARCHIVED,
@@ -107,6 +108,7 @@ export const countUnreadNotifications = async (recipientId: string) => {
   const result = await prisma.notification.count({
     where: {
       recipientId,
+      inAppVisible: true,
       status: NotificationStatus.UNREAD,
     },
   });

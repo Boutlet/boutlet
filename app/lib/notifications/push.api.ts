@@ -1,0 +1,136 @@
+import { safeFetch } from '../fetch';
+import type { NativePushState } from '../native/push-bridge';
+
+export const PUSH_NOTIFICATION_KINDS = [
+  'POST_MENTION',
+  'COMMENT_MENTION',
+  'POST_COMMENTED',
+  'COMMENT_REPLIED',
+  'CHANNEL_CREATED',
+  'CHANNEL_JOIN_REQUESTED',
+  'CHANNEL_REQUEST_APPROVED',
+] as const;
+export type PushPreference = {
+  kind: (typeof PUSH_NOTIFICATION_KINDS)[number];
+  inAppEnabled: boolean;
+  mobilePushEnabled: boolean;
+};
+export type PushBinding = { id: string; bindingVersion: number; isActive: boolean };
+export class PushApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = 'PushApiError';
+  }
+}
+
+async function request(path: string, signal: AbortSignal, method = 'GET', body?: object) {
+  signal.throwIfAborted();
+  const deadline = AbortSignal.timeout(15_000);
+  const result = await safeFetch<unknown>(`/api/notifications${path}`, {
+    method,
+    credentials: 'include',
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.any([signal, deadline]),
+    ...(body && {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  });
+  signal.throwIfAborted();
+  if (deadline.aborted || !result.ok || !result.data || typeof result.data !== 'object')
+    throw new PushApiError('PUSH_REQUEST_FAILED', result.ok ? undefined : result.status);
+  return result.data as Record<string, unknown>;
+}
+
+function preferences(data: Record<string, unknown>): PushPreference[] {
+  if (
+    !Array.isArray(data.items) ||
+    data.items.length !== PUSH_NOTIFICATION_KINDS.length ||
+    data.items.some(
+      (item) =>
+        !item ||
+        !PUSH_NOTIFICATION_KINDS.includes(item.kind) ||
+        typeof item.inAppEnabled !== 'boolean' ||
+        typeof item.mobilePushEnabled !== 'boolean',
+    ) ||
+    new Set(data.items.map((item) => item.kind)).size !== PUSH_NOTIFICATION_KINDS.length
+  )
+    throw new Error('PUSH_INVALID_RESPONSE');
+  return data.items;
+}
+
+export const pushApi = {
+  async preferences(signal: AbortSignal) {
+    return preferences(await request('/preferences', signal));
+  },
+  async setPreference(expectedUserId: string, enabled: boolean, signal: AbortSignal) {
+    return preferences(
+      await request('/preferences', signal, 'PATCH', {
+        expectedUserId,
+        mobilePushEnabled: enabled,
+      }),
+    );
+  },
+  async register(
+    expectedUserId: string,
+    state: NativePushState,
+    locale: string,
+    signal: AbortSignal,
+  ): Promise<PushBinding> {
+    const data = await request('/devices', signal, 'POST', {
+      expectedUserId,
+      installationId: state.installationId,
+      expoPushToken: state.expoToken,
+      platform: state.platform,
+      projectId: state.projectId,
+      environment: state.environment,
+      permissionStatus: state.permissionStatus,
+      locale,
+      appVersion: state.appVersion,
+      appBuildNumber: state.appBuildNumber,
+    });
+    if (
+      typeof data.id !== 'string' ||
+      !Number.isInteger(data.bindingVersion) ||
+      Number(data.bindingVersion) < 1 ||
+      typeof data.isActive !== 'boolean'
+    )
+      throw new Error('PUSH_INVALID_RESPONSE');
+    return data as PushBinding;
+  },
+  async revoke(binding: PushBinding, signal: AbortSignal) {
+    const data = await request(
+      `/devices/${encodeURIComponent(binding.id)}`,
+      signal,
+      'DELETE',
+      {
+        bindingVersion: binding.bindingVersion,
+      },
+    );
+    if (data.revoked !== true) throw new Error('PUSH_INVALID_RESPONSE');
+  },
+  async revokeInstallation(
+    expectedUserId: string,
+    state: NativePushState,
+    signal: AbortSignal,
+  ) {
+    const data = await request('/devices', signal, 'DELETE', {
+      expectedUserId,
+      installationId: state.installationId,
+      projectId: state.projectId,
+      environment: state.environment,
+    });
+    if (data.revoked !== true) throw new Error('PUSH_INVALID_RESPONSE');
+  },
+  async resolve(notificationId: string, signal: AbortSignal) {
+    const data = await request(`/${encodeURIComponent(notificationId)}/resolve`, signal);
+    if (data.notificationId !== notificationId || typeof data.path !== 'string')
+      throw new Error('PUSH_INVALID_RESPONSE');
+    return data.path;
+  },
+};
+export type PushApi = typeof pushApi;
