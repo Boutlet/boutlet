@@ -4,6 +4,7 @@ import test from 'node:test';
 import { Language } from '~/common/config';
 
 import {
+  getHomePathLanguage,
   getLocalizedSitePath,
   getSitePathLanguage,
   getUiRouteLanguage,
@@ -83,4 +84,28 @@ test('case-insensitive route aliases retain stable language and lowercase static
     getLocalizedSitePath('/JA/CHANNELS/Mixed-Case', 'ja'),
     '/ja/channels/Mixed-Case',
   );
+});
+
+test('only exact localized home entries save the UI preference', () => {
+  for (const [path, language] of [
+    ['/en', Language.EN],
+    ['/ja/', Language.JA],
+    ['/KO?sort=latest#feed', Language.KO],
+  ] as const) {
+    assert.equal(getHomePathLanguage(path), language);
+  }
+  for (const path of [
+    '/',
+    '/fr',
+    '/en/explore',
+    '/ko/markets/BTC',
+    '/ja/channels/crypto',
+    '/terms/ko',
+    '/posts/id/en',
+    '/@en',
+    '/en.data',
+    '/ja/_.data',
+  ]) {
+    assert.equal(getHomePathLanguage(path), null, path);
+  }
 });

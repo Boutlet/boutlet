@@ -14,6 +14,12 @@ function isPublicPathname(pathname: string) {
   );
 }
 
+/** Only localized home URLs act as entry points that save the UI language. */
+export function getHomePathLanguage(path: string): Language | null {
+  const match = /^\/(en|ja|ko)\/?$/i.exec(pathnameOf(path));
+  return match ? (match[1].toLowerCase() as Language) : null;
+}
+
 /** Return a URL language only for the public routes with localized variants. */
 export function getSitePathLanguage(path: string): Language | null {
   const pathname = pathnameOf(path);

@@ -40,3 +40,26 @@ test('same language navigation honors the existing router revalidation policy', 
     false,
   );
 });
+
+test('entering a localized home saves its preference even if the feed is cached', () => {
+  for (const [current, next] of [
+    ['/en/explore', '/en'],
+    ['/ja/markets', '/ja/'],
+    ['/ko/channels/crypto', '/ko?sort=latest'],
+  ]) {
+    assert.equal(shouldRevalidateRouteLanguage(url(current), url(next), false), true);
+  }
+});
+
+test('same-home settings changes can skip revalidation before neutral navigation', () => {
+  assert.equal(shouldRevalidateRouteLanguage(url('/ko'), url('/ko'), false), false);
+  assert.equal(
+    shouldRevalidateRouteLanguage(url('/en'), url('/en?sort=latest'), false),
+    false,
+  );
+  assert.equal(shouldRevalidateRouteLanguage(url('/ja'), url('/ja'), true), true);
+  assert.equal(
+    shouldRevalidateRouteLanguage(url('/'), url('/?sort=latest'), false),
+    false,
+  );
+});

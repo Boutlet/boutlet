@@ -86,7 +86,11 @@ Normal site navigation uses neutral addresses: `/`, `/explore`, `/channels`,
 remain supported for explicitly requested language versions and SEO metadata.
 Neutral URLs negotiate the saved preference, browser language and English default.
 An explicit site locale URL selects that page's UI language and is never redirected
-based on a cookie or guessed visitor language. Post suffixes select only the body.
+based on a cookie or guessed visitor language. Exact localized home entries
+(`/en`, `/ja`, `/ko`) also save the signed language cookie, so subsequent neutral
+pages retain that preference. This applies to both document and client data
+requests, including navigation to a cached home feed. Other localized pages and
+post suffixes do not change the saved preference; post suffixes select only the body.
 
 `site-path.ts` and `site-seo.ts` share routing/canonical rules. The neutral home
 `/` is self-canonical and remains the x-default entry, regardless of its negotiated

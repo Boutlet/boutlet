@@ -8,7 +8,7 @@ import {
 import type { Language } from '~/common/config';
 import type { UserSessionData } from '~/common/types/data.types';
 import { readUiLanguageHeader } from '~/lib/i18n/request-language';
-import { getUiRouteLanguage } from '~/lib/i18n/site-path';
+import { getHomePathLanguage, getUiRouteLanguage } from '~/lib/i18n/site-path';
 import { normalizeLocale } from '~/lib/utils';
 
 import { createRequestCookies } from '../services/cookies/cookie.service';
@@ -25,9 +25,11 @@ export function createRequestContext(
   request: Request,
   params: Params,
   dependencies: RequestDependencies,
+  url = new URL(request.url),
 ) {
   const cookies = (dependencies.createCookies ?? createRequestCookies)(request);
-  const pathname = new URL(request.url).pathname;
+  // React Router normalizes .data requests in its middleware URL argument.
+  const pathname = url.pathname;
   const isPostPath = /^\/posts(?:\/|$)/i.test(pathname);
   // A post suffix selects its content, never the surrounding site UI.
   const urlLanguage =
@@ -82,7 +84,17 @@ export const getRequestContext = (context: Readonly<RouterContextProvider>) =>
 export function createRequestMiddleware(
   dependencies: RequestDependencies,
 ): MiddlewareFunction<Response> {
-  return ({ request, params, context }) => {
-    context.set(requestContext, createRequestContext(request, params, dependencies));
+  return async ({ request, params, context, url }, next) => {
+    const ctx = createRequestContext(request, params, dependencies, url);
+    context.set(requestContext, ctx);
+
+    const response = await next();
+    const homeLanguage = getHomePathLanguage(url.pathname);
+    if (request.method === 'GET' && response.ok && homeLanguage) {
+      // Append after route headers are resolved, preserving other cookies.
+      response.headers.append('Set-Cookie', ctx.setLanguage(homeLanguage));
+      response.headers.set('Cache-Control', 'private, no-store');
+    }
+    return response;
   };
 }

@@ -6,6 +6,7 @@ import {
   getLanguageTargetPath,
   type LanguageNavigationOptions,
 } from '~/lib/i18n/language-target';
+import { getHomePathLanguage } from '~/lib/i18n/site-path';
 import type { loader } from '~/root';
 import type { action } from '~/routes/apis/language';
 
@@ -37,7 +38,18 @@ export const useLanguage = (options: LanguageNavigationOptions = {}) => {
   const setLanguage = (language: string) => {
     if (!isLanguage(language)) return;
     pendingPath.current = getLanguageHref(language);
-    fetcher.submit({ language }, { method: 'post', action: '/api/language' });
+    fetcher.submit(
+      { language },
+      {
+        method: 'post',
+        action: '/api/language',
+        // Navigate to the neutral home after saving, without revalidating the
+        // old localized home and overwriting the newly selected preference.
+        ...(getHomePathLanguage(location.pathname) !== null
+          ? { defaultShouldRevalidate: false }
+          : {}),
+      },
+    );
   };
   return [lang, setLanguage, isLoading, getLanguageHref] as const;
 };
