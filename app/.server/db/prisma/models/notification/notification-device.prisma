@@ -4,6 +4,29 @@ enum NotificationDevicePlatform {
   ANDROID
 }
 
+enum NotificationDeviceProvider {
+  EXPO
+  FCM
+  APNS
+  WEB_PUSH
+}
+
+// 앱 배포 범위이며, APNs의 Sandbox/Production 환경과는 별개다.
+enum NotificationDeviceEnvironment {
+  DEVELOPMENT
+  PREVIEW
+  PRODUCTION
+}
+
+enum NotificationPermissionStatus {
+  UNKNOWN
+  NOT_DETERMINED
+  GRANTED
+  DENIED
+  PROVISIONAL
+  EPHEMERAL
+}
+
 model NotificationDevice {
   id String @id @default(cuid()) @db.VarChar(32)
 
@@ -13,12 +36,32 @@ model NotificationDevice {
   channel  NotificationChannel
   platform NotificationDevicePlatform
 
-  // Web Push endpoint or FCM/APNs token
+  // Web Push endpoint 또는 Expo/FCM/APNs 토큰. 로그와 외부 응답에는 노출하지 않는다.
   token String @db.Text
+
+  // 기존 WEB/레거시 행은 null을 유지한다. MOBILE_PUSH 등록 API는 아래 범위와
+  // tokenHash/deviceId를 필수 검증하며, Expo 토큰과 APNs/FCM 토큰을 구분한다.
+  provider    NotificationDeviceProvider?
+  projectId   String?                        @db.VarChar(100) // Expo는 EAS projectId
+  environment NotificationDeviceEnvironment?
+  tokenHash   String?                        @db.VarChar(64) // 토큰의 SHA-256 hex, 중복 확인용
 
   userAgent  String? @db.Text
   deviceName String? @db.VarChar(100)
+  // 앱이 생성·저장한 설치 인스턴스 ID(UUID). OS 하드웨어 ID나 인증 수단이 아니다.
   deviceId   String? @db.VarChar(100)
+
+  locale           String?                      @db.VarChar(35) // 웹에서 선택한 UI 언어(BCP 47)
+  appVersion       String?                      @db.VarChar(32)
+  appBuildNumber   String?                      @db.VarChar(32)
+  permissionStatus NotificationPermissionStatus @default(UNKNOWN)
+
+  // 소유자/토큰/세션 연결 변경 시 증가시켜 늦은 요청과 이전 발송을 무효화한다.
+  bindingVersion       Int       @default(1)
+  // 서버 발급 opaque 세션 연결 ID. 쿠키/실제 세션 키를 저장하지 않는다.
+  // 세션 서비스에서 연결의 갱신·만료·로그아웃을 처리하며 방문 세션과는 구분한다.
+  authBindingId        String?   @db.VarChar(128)
+  authBindingExpiresAt DateTime? @db.Timestamptz
 
   isActive Boolean @default(true)
 
@@ -32,6 +75,13 @@ model NotificationDevice {
   // 릴레이션
   deliveries NotificationDelivery[]
 
+  // 사용자 ID를 포함하지 않아 동일 기기/토큰의 A → B 계정 전환도 하나의 연결로 관리한다.
+  // PostgreSQL은 null이 있는 조합을 중복으로 보지 않으므로 레거시 행을 허용한다.
+  @@unique([provider, projectId, environment, tokenHash], map: "notification_devices_scope_token_key")
+  @@unique([provider, projectId, environment, deviceId], map: "notification_devices_scope_installation_key")
   @@index([userId, platform, isActive])
+  @@index([userId, channel, isActive])
+  @@index([authBindingId])
+  @@index([isActive, authBindingExpiresAt])
   @@map("notification_devices")
 }

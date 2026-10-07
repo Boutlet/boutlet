@@ -34,6 +34,11 @@ model Notification {
   kind   NotificationKind
   status NotificationStatus @default(UNREAD)
 
+  // 푸시 전용 알림도 공통 이벤트로 저장한다.
+  // 후속 구현에서 인앱 목록/미읽음 수/SSE를 이 값으로 필터해야 한다.
+  // 기존 알림과 현재 생성 코드의 인앱 표시 동작을 유지한다.
+  inAppVisible Boolean @default(true)
+
   // UI/푸시 공통 표시용
   title   String? @db.VarChar(160)
   preview String? @db.Text
@@ -85,6 +90,7 @@ model Notification {
 
   @@unique([recipientId, dedupeKey])
   @@index([recipientId, status, createdAt])
+  @@index([recipientId, inAppVisible, status, createdAt], map: "notifications_recipient_visible_status_created_idx")
   @@index([recipientId, kind, createdAt])
   @@index([recipientId, bundleKey, status])
   @@index([postId, createdAt])

@@ -10,7 +10,8 @@ enum NotificationDeliveryStatus {
   PENDING // 대기
   PROCESSING // 처리 중
   RETRYING // 재시도 중
-  SENT // 성공
+  AWAITING_RECEIPT // Expo 접수 완료, APNs/FCM 인계 결과 조회 대기
+  SENT // provider 인계 성공. 기기 표시/사용자 열람을 보장하지 않는다.
   FAILED // 실패
   SKIPPED // 건너뛰기
   CANCELED // 취소
@@ -28,6 +29,16 @@ model NotificationDelivery {
   deviceId String?             @db.VarChar(32)
   device   NotificationDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
 
+  // 대기 생성 당시의 연결 버전과 실제 발송에 사용한 토큰 해시.
+  // 발송 전 연결 버전을 확인하고, 늦은 receipt는 현재 버전/해시가 일치할 때만 기기를 해제한다.
+  deviceBindingVersion Int?
+  deviceTokenHash      String? @db.VarChar(64)
+
+  // DB 대기를 여러 작업자가 원자적으로 점유하고 만료된 작업을 복구하기 위한 lease.
+  // 완료 갱신은 leaseToken이 일치할 때만 허용한다.
+  leaseToken     String?   @db.VarChar(64)
+  leaseExpiresAt DateTime? @db.Timestamptz
+
   // API/웹훅 정보
   endpointId     String?               @db.VarChar(32)
   endpoint       NotificationEndpoint? @relation(fields: [endpointId], references: [id], onDelete: SetNull)
@@ -41,7 +52,13 @@ model NotificationDelivery {
   // 발송
   payload           Json?   @db.JsonB // push/email provider payload
   provider          String? @db.VarChar(100) // ses, fcm, expo, webpush 등
-  providerMessageId String? @db.VarChar(160)
+  providerMessageId String? @db.VarChar(160) // provider 메시지 ID; Expo는 ticket ID(receipt 조회 키)
+
+  // 접수된 발송은 재전송하지 않고 receipt 조회를 이어간다.
+  acceptedAt          DateTime? @db.Timestamptz
+  receiptDueAt        DateTime? @db.Timestamptz
+  receiptCheckedAt    DateTime? @db.Timestamptz
+  receiptAttemptCount Int       @default(0) // 발송 attemptCount와 별도로 관리
 
   // 실패/재시도
   attemptCount     Int       @default(0)
@@ -53,6 +70,7 @@ model NotificationDelivery {
 
   // 시간 정보
   scheduledAt  DateTime? @db.Timestamptz
+  expiresAt    DateTime? @db.Timestamptz // 이 시각 이후에는 새 발송/재시도를 하지 않는다.
   processingAt DateTime? @db.Timestamptz
   sentAt       DateTime? @db.Timestamptz
   failedAt     DateTime? @db.Timestamptz
@@ -63,9 +81,13 @@ model NotificationDelivery {
 
   extra Json? @db.JsonB
 
+  // deviceId가 있는 발송만 중복 방지. null인 EMAIL/WEBHOOK 등의 기존 발송은 유지한다.
+  @@unique([notificationId, channel, deviceId], map: "notification_deliveries_notification_channel_device_key")
   @@index([notificationId, channel])
   @@index([channel, status, scheduledAt])
   @@index([channel, status, nextRetryAt])
+  @@index([channel, status, leaseExpiresAt])
+  @@index([channel, status, receiptDueAt])
   @@index([status, scheduledAt])
   @@index([status, nextRetryAt])
   @@index([deviceId, createdAt])
