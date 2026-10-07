@@ -1,0 +1,381 @@
+enum BountyFundingKind {
+  PLATFORM_MINT
+  USER_ESCROW
+}
+
+enum BountyFundingPurpose {
+  BOUNTY
+  TOPIC_DISCOVERY
+  MANUAL_CREDIT
+}
+
+enum BountyFundingLotStatus {
+  DRAFT
+  FUNDING
+  RESERVED
+  SETTLED
+  REFUNDING
+  CLOSED
+  HELD
+}
+
+enum FundingOperationKind {
+  DEPOSIT
+  REFUND
+}
+
+enum FundingOperationStatus {
+  REQUESTED
+  AUTHORIZED
+  SUBMITTED
+  CONFIRMED
+  CANCELED
+  RECONCILING
+  HELD
+}
+
+enum FundingTransactionStatus {
+  REPORTED
+  MINED
+  CONFIRMED
+  REVERTED
+  REPLACED
+  DROPPED
+  REORGED
+}
+
+enum FundingBalanceBucket {
+  AVAILABLE
+  RESERVED
+  COMMITTED
+  PAID
+  REFUND_RESERVED
+  REFUNDED
+  RELEASED
+  INVALIDATED
+}
+
+enum FundingLedgerEntryKind {
+  MINT_BUDGET_APPROVED
+  ESCROW_DEPOSIT_CONFIRMED
+  BUDGET_RESERVED
+  PAYOUT_COMMITTED
+  PAYOUT_CONFIRMED
+  UNUSED_RELEASED
+  REFUND_RESERVED
+  REFUND_CONFIRMED
+  REVERSAL
+  RECONCILIATION
+}
+
+enum RewardPayoutMethod {
+  MINT
+  ESCROW_TRANSFER
+}
+
+enum RewardFundingLegStatus {
+  COMMITTED
+  PAID
+  HELD
+  VOID
+  RECONCILING
+}
+
+/// 상금의 실제 재원. 지원 스테이크 원금과 결제 매출 풀은 여기로 자동 전용하지 않는다.
+/// purpose별 출처: BOUNTY는 bounty만, TOPIC_DISCOVERY는 발견 round만, MANUAL_CREDIT는 둘 다 없음.
+/// 같은 시즌/환경/단일 fundingKind 및 source Reward와 소유 대상 일치는 서비스/후속 SQL로 강제한다.
+/// TOPIC_DISCOVERY는 standalone CurationRound + PLATFORM_MINT만 허용한다.
+/// MANUAL_CREDIT는 승인된 시즌 정책/감사 아래 PLATFORM_MINT만 허용하며 임의 사용자 입력 금지.
+model BountyFundingLot {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  seasonId        String         @db.VarChar(32)
+  season          Season         @relation("SeasonFundingLots", fields: [seasonId], references: [id], onDelete: Restrict)
+  bountyId        String?        @db.VarChar(32)
+  bounty          Bounty?        @relation("BountyFundingLots", fields: [bountyId, seasonId, fundingKind], references: [id, seasonId, fundingKind], onDelete: Restrict)
+  curationRoundId String?        @db.VarChar(32)
+  curationRound   CurationRound? @relation("CurationRoundFunding", fields: [curationRoundId, seasonId, environment], references: [id, seasonId, environment], onDelete: Restrict)
+  sourceActorId   String         @db.VarChar(32)
+  sourceActor     BoutActor      @relation("FundingLotSource", fields: [sourceActorId], references: [id], onDelete: Restrict)
+
+  fundingKind         BountyFundingKind
+  purpose             BountyFundingPurpose   @default(BOUNTY)
+  environment         RewardEnvironment
+  status              BountyFundingLotStatus @default(DRAFT)
+  fundingKey32        String                 @unique @db.VarChar(66)
+  // season.unitDecimals 단위. capacity는 공개 재원 상한, AVAILABLE 등은 원장의 대사 가능한 캐시다.
+  capacityUnits       Decimal                @db.Decimal(78, 0)
+  availableUnits      Decimal                @default(0) @db.Decimal(78, 0)
+  reservedUnits       Decimal                @default(0) @db.Decimal(78, 0)
+  committedUnits      Decimal                @default(0) @db.Decimal(78, 0) // 확정됐지만 아직 지급하지 않은 채무
+  paidUnits           Decimal                @default(0) @db.Decimal(78, 0)
+  refundReservedUnits Decimal                @default(0) @db.Decimal(78, 0)
+  refundedUnits       Decimal                @default(0) @db.Decimal(78, 0)
+  releasedUnits       Decimal                @default(0) @db.Decimal(78, 0) // 미사용 민팅 예산 반환
+  invalidatedUnits    Decimal                @default(0) @db.Decimal(78, 0) // 검증 후 무효화한 재원. RELEASED/환불과 별개.
+  ledgerVersion       Int                    @default(0)
+  unitSymbol          String                 @db.VarChar(32)
+  unitDecimals        Int
+
+  // PLATFORM_MINT는 메인넷 배포 전 미정일 수 있다. USER_ESCROW는 첫 입금 전 전체 값 필수.
+  // 최초 입금/청구 서명 이후 rail을 수정하지 않는다. 0 주소/가짜 chainId 금지.
+  chainId                  Int?
+  caip                     String?  @db.VarChar(128)
+  contractAddress          String?  @db.VarChar(120)
+  tokenAddress             String?  @db.VarChar(120)
+  tokenDecimals            Int?
+  unitsToAtomicNumerator   Decimal? @db.Decimal(78, 0)
+  unitsToAtomicDenominator Decimal? @db.Decimal(78, 0)
+  conversionPolicy         String?  @db.VarChar(100)
+  finalityPolicy           String?  @db.VarChar(100)
+  requiredConfirmations    Int?
+
+  // TESTNET PLATFORM_MINT 미러 예산은 독립 파일럿이다. MAINNET 예산/escrow 잔액을 소비하지 않는다.
+  isSimulation    Boolean   @default(false)
+  refundPolicy    String    @db.VarChar(100)
+  policySnapshot  Json      @db.JsonB
+  policyHash      String    @db.VarChar(64)
+  frozenAt        DateTime? @db.Timestamptz
+  heldAt          DateTime? @db.Timestamptz
+  holdReason      String?   @db.VarChar(500)
+  lang            PostLang  @default(UNKNOWN)
+  langDetails     Json?     @db.JsonB
+  i18n            Json?     @db.JsonB // 사용자에게 공개 가능한 holdReason/정책 설명만. 금액/레일/원문 정책 불변.
+  lastLocalizedAt DateTime? @db.Timestamptz
+  // CLOSED는 재무 종료다. 미청구 COMMITTED 채무·예약·미결 서명/tx가 있으면 닫지 않는다.
+  closedAt        DateTime? @db.Timestamptz
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+
+  operations    FundingOperation[]
+  ledgerEntries FundingLedgerEntry[]
+  rewardLegs    RewardFundingLeg[]
+
+  @@unique([id, seasonId])
+  @@unique([id, seasonId, environment, fundingKind])
+  @@unique([id, seasonId, environment, fundingKind, fundingKey32], map: "funding_lot_leg_context_key")
+  @@unique([id, environment, fundingKey32], map: "funding_lot_operation_context_key")
+  @@unique([bountyId, environment])
+  @@unique([curationRoundId, environment])
+  @@index([seasonId, environment, fundingKind, status])
+  @@index([sourceActorId, status])
+  @@map("bounty_funding_lots")
+}
+
+/// USER_ESCROW 입금/환불 실행 권리. requested 값은 실제 입금/환불 증거가 아니다.
+/// 첫 구현은 lot당 단일 후원자, 1 tx=1 operation. 수취인/금액/rail/operationId32는 서명 이후 불변.
+model FundingOperation {
+  id                    String                 @id @default(cuid()) @db.VarChar(32)
+  fundingLotId          String                 @db.VarChar(32)
+  fundingLot            BountyFundingLot       @relation(fields: [fundingLotId, environment, fundingKey32], references: [id, environment, fundingKey32], onDelete: Restrict)
+  kind                  FundingOperationKind
+  status                FundingOperationStatus @default(REQUESTED)
+  operationId32         String                 @unique @db.VarChar(66)
+  businessKey           String                 @unique @db.VarChar(200)
+  requestHash           String                 @db.VarChar(64)
+  requesterActorId      String                 @db.VarChar(32)
+  requesterActor        BoutActor              @relation("FundingOperationRequester", fields: [requesterActorId], references: [id], onDelete: Restrict)
+  amountUnits           Decimal                @db.Decimal(78, 0)
+  amountAtomic          Decimal                @db.Decimal(78, 0)
+  environment           RewardEnvironment
+  fundingKey32          String                 @db.VarChar(66)
+  chainId               Int
+  caip                  String                 @db.VarChar(128)
+  contractAddress       String                 @db.VarChar(120)
+  tokenAddress          String                 @db.VarChar(120)
+  tokenDecimals         Int
+  payerAddress          String                 @db.VarChar(120)
+  recipientAddress      String                 @db.VarChar(120)
+  // 공개 검증 가능 소유/실행 동의 proof. 지갑 연결 서명 재사용이나 private key 저장 금지.
+  intentMethod          String                 @db.VarChar(64)
+  intentProof           Json                   @db.JsonB
+  intentVerifiedAt      DateTime               @db.Timestamptz
+  signingPolicy         String?                @db.VarChar(100)
+  authorizationSnapshot Json?                  @db.JsonB
+  deadline              DateTime?              @db.Timestamptz
+  confirmedAt           DateTime?              @db.Timestamptz
+  canceledAt            DateTime?              @db.Timestamptz
+  failureReason         String?                @db.VarChar(500)
+  createdAt             DateTime               @default(now()) @db.Timestamptz
+  updatedAt             DateTime               @updatedAt @db.Timestamptz
+
+  transactions  FundingOperationTransaction[]
+  receipts      FundingOperationReceipt[]
+  ledgerEntries FundingLedgerEntry[]
+
+  @@unique([id, fundingLotId])
+  @@index([fundingLotId, kind, status])
+  @@index([requesterActorId, createdAt])
+  @@map("funding_operations")
+}
+
+/// gas replacement/retry는 같은 operationId32를 소비한다. nonce에 unique를 걸지 않는다.
+model FundingOperationTransaction {
+  id                      String                        @id @default(cuid()) @db.VarChar(32)
+  operationId             String                        @db.VarChar(32)
+  operation               FundingOperation              @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  chainId                 Int
+  txHash                  String                        @db.VarChar(120)
+  senderAddress           String?                       @db.VarChar(120)
+  transactionNonce        Decimal?                      @db.Decimal(78, 0)
+  status                  FundingTransactionStatus      @default(REPORTED)
+  replacesTransactionId   String?                       @db.VarChar(32)
+  replacesTransaction     FundingOperationTransaction?  @relation("FundingTransactionReplacement", fields: [replacesTransactionId], references: [id], onDelete: Restrict)
+  replacementTransactions FundingOperationTransaction[] @relation("FundingTransactionReplacement")
+  failureReason           String?                       @db.VarChar(500)
+  reportedAt              DateTime                      @default(now()) @db.Timestamptz
+  confirmedAt             DateTime?                     @db.Timestamptz
+  updatedAt               DateTime                      @updatedAt @db.Timestamptz
+  receipts                FundingOperationReceipt[]
+
+  @@unique([chainId, txHash])
+  @@unique([id, operationId])
+  @@index([operationId, status])
+  @@index([chainId, senderAddress, transactionNonce])
+  @@map("funding_operation_transactions")
+}
+
+/// canonical/finality 통과 + 계약/operation/fundingLot/payer/recipient/token/실제 금액을 검사한다.
+/// reorg 포함 이력은 보존한다. CONFIRMED receipt 하나와 잔액 posting 하나를 잠금 아래 확정한다.
+model FundingOperationReceipt {
+  id                    String                      @id @default(cuid()) @db.VarChar(32)
+  operationId           String                      @db.VarChar(32)
+  fundingLotId          String                      @db.VarChar(32)
+  operation             FundingOperation            @relation(fields: [operationId, fundingLotId], references: [id, fundingLotId], onDelete: Restrict)
+  transactionId         String                      @db.VarChar(32)
+  transaction           FundingOperationTransaction @relation(fields: [transactionId, operationId], references: [id, operationId], onDelete: Restrict)
+  sourceEventId         String?                     @db.VarChar(32)
+  sourceEvent           OnchainContractEvent?       @relation("FundingReceiptSourceEvent", fields: [sourceEventId], references: [id], onDelete: SetNull)
+  chainId               Int
+  txHash                String                      @db.VarChar(120)
+  logIndex              Int
+  blockNumber           BigInt
+  blockHash             String                      @db.VarChar(66)
+  blockTimestamp        DateTime                    @db.Timestamptz
+  contractAddress       String                      @db.VarChar(120)
+  eventName             String                      @db.VarChar(100)
+  operationId32         String                      @db.VarChar(66)
+  fundingKey32          String                      @db.VarChar(66)
+  kind                  FundingOperationKind
+  payerAddress          String                      @db.VarChar(120)
+  recipientAddress      String                      @db.VarChar(120)
+  tokenAddress          String                      @db.VarChar(120)
+  amountAtomic          Decimal                     @db.Decimal(78, 0)
+  eventPayload          Json                        @db.JsonB
+  verificationPolicy    String                      @db.VarChar(100)
+  verifiedAt            DateTime                    @db.Timestamptz
+  canonical             Boolean                     @default(true)
+  selectedForProjection Boolean                     @default(false)
+  requiredConfirmations Int
+  finalityPolicy        String                      @db.VarChar(100)
+  finalityReachedAt     DateTime?                   @db.Timestamptz
+  invalidatedAt         DateTime?                   @db.Timestamptz
+  invalidationReason    String?                     @db.VarChar(500)
+  createdAt             DateTime                    @default(now()) @db.Timestamptz
+  updatedAt             DateTime                    @updatedAt @db.Timestamptz
+  ledgerEntries         FundingLedgerEntry[]
+
+  @@unique([chainId, txHash, logIndex, blockHash])
+  @@unique([operationId], map: "funding_receipt_selected_operation_key", where: raw("\"selectedForProjection\" = true"))
+  @@unique([id, fundingLotId])
+  @@index([operationId, canonical, finalityReachedAt])
+  @@index([chainId, contractAddress, blockNumber])
+  @@map("funding_operation_receipts")
+}
+
+/// append-only 재원 버킷 간 정수 이동. 캐시를 수정하려면 반드시 같은 transaction에서 posting한다.
+/// 최초 MINT 승인/ESCROW 확정입금만 fromBucket=null 허용. 중간 상태 삭제·replay 민팅 금지.
+model FundingLedgerEntry {
+  id                String                   @id @default(cuid()) @db.VarChar(32)
+  fundingLotId      String                   @db.VarChar(32)
+  fundingLot        BountyFundingLot         @relation(fields: [fundingLotId], references: [id], onDelete: Restrict)
+  businessKey       String                   @unique @db.VarChar(240)
+  // chain event posting key는 blockHash와 무관한 chain/tx/log/kind. re-inclusion을 새 입금으로 세지 않는다.
+  eventPostingKey   String?                  @unique @db.VarChar(240)
+  kind              FundingLedgerEntryKind
+  fromBucket        FundingBalanceBucket?
+  toBucket          FundingBalanceBucket
+  amountUnits       Decimal                  @db.Decimal(78, 0)
+  ledgerVersion     Int
+  operationId       String?                  @db.VarChar(32)
+  operation         FundingOperation?        @relation(fields: [operationId, fundingLotId], references: [id, fundingLotId], onDelete: Restrict)
+  fundingReceiptId  String?                  @db.VarChar(32)
+  fundingReceipt    FundingOperationReceipt? @relation(fields: [fundingReceiptId, fundingLotId], references: [id, fundingLotId], onDelete: Restrict)
+  rewardLegId       String?                  @db.VarChar(32)
+  rewardLeg         RewardFundingLeg?        @relation(fields: [rewardLegId, fundingLotId], references: [id, fundingLotId], onDelete: Restrict)
+  claimReceiptId    String?                  @db.VarChar(32)
+  claimReceipt      RewardClaimReceipt?      @relation("FundingClaimReceiptPosting", fields: [claimReceiptId, rewardLegId], references: [id, fundingLegId], onDelete: Restrict)
+  // 하나의 입금이 여러 버킷에 배정됐을 수 있어 보상 분개도 여러 행일 수 있다.
+  // 중복/초과 반전은 businessKey와 잠금 아래 원본·반전·재확인 총합으로 검증한다.
+  reversesEntryId   String?                  @db.VarChar(32)
+  reversesEntry     FundingLedgerEntry?      @relation("FundingLedgerReversal", fields: [reversesEntryId], references: [id], onDelete: Restrict)
+  reversalEntries   FundingLedgerEntry[]     @relation("FundingLedgerReversal")
+  reason            String                   @db.VarChar(1000)
+  evidence          Json?                    @db.JsonB
+  recordedByActorId String?                  @db.VarChar(32)
+  recordedByActor   BoutActor?               @relation("FundingLedgerRecorder", fields: [recordedByActorId], references: [id], onDelete: Restrict)
+  createdAt         DateTime                 @default(now()) @db.Timestamptz
+
+  // season/lot/reward/leg/claim을 고정 순서로 잠근다. 각 버킷 비음수/입금 또는 발행한도 이내를 검사한다.
+  // reorg는 HELD/RECONCILING. 소비 registry/실제 잔액 확인 후 보상 posting으로 대사한다.
+  // 재포함은 original eventPostingKey를 재사용해 원래 입금을 두 번 기록하지 않는다.
+  // 필요한 보상 posting은 별도 lifecycle businessKey를 쓰며 지급 원금을 무조건 복원하지 않는다.
+  @@unique([fundingLotId, ledgerVersion])
+  @@index([fundingLotId, kind, createdAt])
+  @@index([rewardLegId])
+  @@index([reversesEntryId])
+  @@map("funding_ledger_entries")
+}
+
+/// 확정 Reward의 실제 지급 재원. 첫 구현은 Reward+환경당 한 leg: mixed funding은 지원하지 않는다.
+/// 재원/payoutId는 영구 고정. 미지급 금액 정정은 활성 서명/체인 미소비 확인 + lot 채무 정정과 원자 처리.
+model RewardFundingLeg {
+  id                  String                 @id @default(cuid()) @db.VarChar(32)
+  rewardId            String                 @db.VarChar(32)
+  seasonId            String                 @db.VarChar(32)
+  reward              Reward                 @relation("RewardFundingLegs", fields: [rewardId, seasonId], references: [id, seasonId], onDelete: Restrict)
+  fundingLotId        String                 @db.VarChar(32)
+  fundingKind         BountyFundingKind
+  environment         RewardEnvironment
+  fundingLot          BountyFundingLot       @relation(fields: [fundingLotId, seasonId, environment, fundingKind, fundingKey32], references: [id, seasonId, environment, fundingKind, fundingKey32], onDelete: Restrict)
+  payoutMethod        RewardPayoutMethod
+  payoutId32          String                 @unique @db.VarChar(66)
+  businessKey         String                 @unique @db.VarChar(200)
+  initialAmountUnits  Decimal                @db.Decimal(78, 0)
+  amountUnits         Decimal                @db.Decimal(78, 0)
+  amountAtomic        Decimal?               @db.Decimal(78, 0) // 실제 rail이 준비되면 exact 환산. 최초 서명 이후 불변.
+  fundingKey32        String                 @db.VarChar(66)
+  policySnapshot      Json                   @db.JsonB
+  calculationHash     String                 @db.VarChar(64)
+  status              RewardFundingLegStatus @default(COMMITTED)
+  rewardLedgerVersion Int
+  revision            Int                    @default(0)
+
+  // 동일 S0 PLATFORM_MINT Reward의 선택적 TESTNET 파일럿만 mainnet leg를 참조.
+  // 두 lot/leg 모두 PLATFORM_MINT/MINT이고 test leg isSimulation=true여야 한다.
+  // USER_ESCROW 및 일반 testnet curation round는 자동 MAINNET 복제 금지.
+  isSimulation      Boolean            @default(false)
+  simulationOfLegId String?            @db.VarChar(32)
+  simulationOfLeg   RewardFundingLeg?  @relation("FundingLegSimulation", fields: [simulationOfLegId, rewardId, seasonId], references: [id, rewardId, seasonId], onDelete: Restrict)
+  simulationLegs    RewardFundingLeg[] @relation("FundingLegSimulation")
+  committedAt       DateTime           @default(now()) @db.Timestamptz
+  paidAt            DateTime?          @db.Timestamptz
+  heldAt            DateTime?          @db.Timestamptz
+  holdReason        String?            @db.VarChar(500)
+  lang              PostLang           @default(UNKNOWN)
+  langDetails       Json?              @db.JsonB
+  i18n              Json?              @db.JsonB // holdReason/정책 설명의 표시 번역. 지급 권리/서명/fundingKey32에 포함하지 않는다.
+  lastLocalizedAt   DateTime?          @db.Timestamptz
+  createdAt         DateTime           @default(now()) @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @db.Timestamptz
+
+  claim         RewardClaim?         @relation("ClaimFundingLeg")
+  ledgerEntries FundingLedgerEntry[]
+
+  @@unique([rewardId, environment])
+  @@unique([id, rewardId, seasonId], map: "reward_funding_leg_simulation_key")
+  @@unique([id, rewardId, seasonId, environment])
+  @@unique([id, fundingLotId])
+  @@index([fundingLotId, status])
+  @@map("reward_funding_legs")
+}

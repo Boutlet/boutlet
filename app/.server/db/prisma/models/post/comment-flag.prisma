@@ -1,16 +1,21 @@
 model CommentFlag {
-  id         String     @id @default(cuid()) @db.VarChar(32)
-  commentId  String     @db.VarChar(32)
-  reporterId String     @db.VarChar(32)
-  reason     String?    @db.VarChar(200)
-  detail     String?
-  status     FlagStatus @default(OPEN)
-  resolvedAt DateTime?  @db.Timestamptz(6)
-  resolvedBy String?    @db.VarChar(32)
-  createdAt  DateTime   @default(now()) @db.Timestamptz(6)
-  extra      Json?
-  comment    Comment    @relation(fields: [commentId], references: [id], onDelete: Cascade)
-  reporter   User       @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  commentId String  @db.VarChar(32)
+  comment   Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  reporterId String @db.VarChar(32)
+  reporter   User   @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  reason String?    @db.VarChar(200)
+  detail String?    @db.Text
+  status FlagStatus @default(OPEN)
+
+  resolvedAt DateTime? @db.Timestamptz
+  resolvedBy String?   @db.VarChar(32)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  extra     Json?    @db.JsonB
 
   @@unique([commentId, reporterId])
   @@index([commentId, createdAt])

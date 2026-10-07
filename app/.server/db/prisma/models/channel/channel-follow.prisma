@@ -1,11 +1,18 @@
 model ChannelFollow {
-  id                   String   @id @default(cuid()) @db.VarChar(32)
-  channelId            String   @db.VarChar(32)
-  userId               String   @db.VarChar(32)
-  notificationsEnabled Boolean  @default(false)
-  createdAt            DateTime @default(now()) @db.Timestamptz(6)
-  channel              Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 어떤 채널을 팔로우하는지
+  channelId String  @db.VarChar(32)
+  channel   Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // 어떤 사용자가 팔로우하는지
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 알림 강도는 나중에 enum으로 분리 가능
+  notificationsEnabled Boolean @default(false)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
 
   @@unique([channelId, userId])
   @@index([userId, createdAt])

@@ -1,23 +1,3 @@
-model UserLoginAudit {
-  id             String          @id @default(cuid()) @db.VarChar(32)
-  userId         String?         @db.VarChar(32)
-  credentialId   String?         @db.VarChar(32)
-  method         LoginMethod
-  provider       String?         @db.VarChar(50)
-  emailAttempted String?         @db.VarChar(320)
-  result         LoginResult
-  ipAddress      String?         @db.Inet
-  userAgent      String
-  failureReason  String?         @db.VarChar(100)
-  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
-  extra          Json?
-  credential     UserCredential? @relation(fields: [credentialId], references: [id])
-  user           User?           @relation(fields: [userId], references: [id])
-
-  @@index([userId, createdAt])
-  @@map("user_login_audits")
-}
-
 enum LoginMethod {
   PASSWORD
   OAUTH
@@ -27,4 +7,37 @@ enum LoginMethod {
 enum LoginResult {
   SUCCESS
   FAILURE
+}
+
+model UserLoginAudit {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 유저 (로그인 성공 시에만 기록)
+  userId String? @db.VarChar(32)
+  user   User?   @relation(fields: [userId], references: [id])
+
+  // 어떤 자격증명으로 시도했는지
+  credentialId String?         @db.VarChar(32)
+  credential   UserCredential? @relation(fields: [credentialId], references: [id])
+
+  // 로그인 방식
+  method   LoginMethod
+  provider String?     @db.VarChar(50) // oauth: google, naver
+
+  // 결과
+  emailAttempted String?     @db.VarChar(320) // 로그인 시도한 이메일
+  result         LoginResult
+
+  // 요청 정보
+  ipAddress String? @db.Inet // 접속 IP 주소
+  userAgent String  @db.Text // User-Agent 문자열
+
+  // 실패 원인
+  failureReason String? @db.VarChar(100) // 예: INVALID_PASSWORD, USER_DISABLED, CREDENTIAL_REVOKED
+
+  createdAt DateTime @default(now()) @db.Timestamptz // 시각
+  extra     Json?    @db.JsonB // 추가 정보
+
+  @@index([userId, createdAt])
+  @@map("user_login_audits")
 }

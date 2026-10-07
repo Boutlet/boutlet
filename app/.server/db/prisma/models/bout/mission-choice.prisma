@@ -1,0 +1,153 @@
+// 선택지는 구매/베팅 대상이 아니라 참여글의 관점이다. 기능 사용은 optional, 미션별 선택 필수 설정은 별도다.
+enum MissionOutcomeUse {
+  NONE
+  CONTEXT
+  RUBRIC
+}
+
+enum MissionChoiceResolutionStatus {
+  PROVISIONAL
+  FINAL
+  INVALIDATED
+}
+
+enum MissionChoiceOutcome {
+  RESOLVED
+  NO_MATCH
+  UNAVAILABLE
+}
+
+enum MissionChoiceComparison {
+  NOT_APPLICABLE
+  NOT_SELECTED
+  PENDING
+  UNRESOLVED
+  MATCH
+  MISMATCH
+}
+
+/// UI: 내 관점(선택). 공개 후 원문/선택지/관측 조건 불변; 변경은 새 version이다.
+model MissionChoiceVersion {
+  id                    String           @id @default(cuid()) @db.VarChar(32)
+  missionId             String           @db.VarChar(32)
+  boutId                String           @db.VarChar(32)
+  mission               Mission          @relation("MissionChoiceHistory", fields: [missionId, boutId], references: [id, boutId], onDelete: Restrict, onUpdate: Restrict)
+  version               Int
+  configHash            String           @db.VarChar(64)
+  prompt                String?          @db.Text
+  // 출처/실제 거래쌍/UTC 관측 구간/지표/정밀도/동률·누락 처리/option key 매핑을 고정한다.
+  observationSpec       Json?            @db.JsonB
+  // 기본 미선택 허용. true인 공개 버전은 접수 서비스가 선택을 요구하며 NULL을 오답으로 대체하지 않는다.
+  selectionRequired     Boolean          @default(false)
+  predictionEventId     String?          @db.VarChar(32)
+  eventSpecHashSnapshot String?          @db.VarChar(64)
+  predictionEvent       PredictionEvent? @relation("ChoiceVersionPredictionEvent", fields: [predictionEventId, eventSpecHashSnapshot], references: [id, specHash], onDelete: Restrict, onUpdate: Restrict)
+  lang                  PostLang         @default(UNKNOWN)
+  langDetails           Json?            @db.JsonB
+  i18n                  Json?            @db.JsonB // prompt의 표시 번역. configHash/조건/선택지 key에 포함하지 않는다.
+  lastLocalizedAt       DateTime?        @db.Timestamptz
+  publishedAt           DateTime?        @db.Timestamptz
+  createdAt             DateTime         @default(now()) @db.Timestamptz
+
+  activeForMissions          Mission[]                 @relation("MissionActiveChoiceVersion")
+  options                    MissionChoiceOption[]
+  revisions                  SignalRevision[]          @relation("RevisionChoiceVersion")
+  bountyPolicies             BountyPolicyVersion[]     @relation("PolicyChoiceVersion")
+  resolutions                MissionChoiceResolution[] @relation("ResolutionChoiceVersion")
+  eventOptions               MissionChoiceOption[]     @relation("OptionChoiceEventContext")
+  eventRevisions             SignalRevision[]          @relation("RevisionChoiceEventContext")
+  eventPolicies              BountyPolicyVersion[]     @relation("PolicyChoiceEventContext")
+  eventResolutions           MissionChoiceResolution[] @relation("ResolutionChoiceEventContext")
+  requiredSelectionRevisions SignalRevision[]          @relation("RevisionSelectionRequirement")
+  requiredSelectionPolicies  BountyPolicyVersion[]     @relation("PolicySelectionRequirement")
+
+  @@unique([missionId, version])
+  @@unique([id, missionId, boutId])
+  @@unique([id, missionId, configHash])
+  @@unique([id, missionId])
+  @@unique([id, predictionEventId])
+  @@unique([id, predictionEventId, eventSpecHashSnapshot])
+  @@unique([id, missionId, configHash, selectionRequired], map: "choice_version_selection_requirement_key")
+  @@map("mission_choice_versions")
+}
+
+/// 안정적인 key와 공개 원문 label/description을 고정. UP/DOWN에 국한되지 않는다.
+model MissionChoiceOption {
+  id                 String                 @id @default(cuid()) @db.VarChar(32)
+  choiceVersionId    String                 @db.VarChar(32)
+  missionId          String                 @db.VarChar(32)
+  choiceVersion      MissionChoiceVersion   @relation(fields: [choiceVersionId, missionId], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
+  key                String                 @db.VarChar(80)
+  label              String                 @db.VarChar(160)
+  description        String?                @db.Text
+  displayOrder       Int                    @default(0)
+  // 예측 사건을 사용하는 집합은 모든 옵션이 같은 사건의 같은 key를 사용한다. 표시 label은 달라도 된다.
+  predictionEventId  String?                @db.VarChar(32)
+  eventChoiceVersion MissionChoiceVersion?  @relation("OptionChoiceEventContext", fields: [choiceVersionId, predictionEventId], references: [id, predictionEventId], onDelete: Restrict, onUpdate: Restrict)
+  canonicalOption    PredictionEventOption? @relation("MissionCanonicalOption", fields: [predictionEventId, key], references: [predictionEventId, key], onDelete: Restrict, onUpdate: Restrict)
+  lang               PostLang               @default(UNKNOWN)
+  langDetails        Json?                  @db.JsonB
+  i18n               Json?                  @db.JsonB // label/description 번역만. key/선택 의미는 불변.
+  lastLocalizedAt    DateTime?              @db.Timestamptz
+  createdAt          DateTime               @default(now()) @db.Timestamptz
+
+  selectedRevisions      SignalRevision[]          @relation("RevisionSelectedChoice")
+  resolvedResults        MissionChoiceResolution[] @relation("ResolutionSelectedChoice")
+  eventSelectedRevisions SignalRevision[]          @relation("RevisionEventSelectedChoice")
+  eventResolvedResults   MissionChoiceResolution[] @relation("ResolutionEventSelectedChoice")
+
+  @@unique([choiceVersionId, key])
+  @@unique([id, choiceVersionId, missionId, key])
+  @@unique([id, choiceVersionId, missionId, key, predictionEventId], map: "mission_option_event_choice_key")
+  @@index([choiceVersionId, displayOrder])
+  @@map("mission_choice_options")
+}
+
+/// 관측 사실의 버전 기록. 이것을 생성/FINAL 처리해도 Reward나 자동 지급은 발생하지 않는다.
+model MissionChoiceResolution {
+  id                        String                        @id @default(cuid()) @db.VarChar(32)
+  choiceVersionId           String                        @db.VarChar(32)
+  missionId                 String                        @db.VarChar(32)
+  configHashSnapshot        String                        @db.VarChar(64)
+  choiceVersion             MissionChoiceVersion          @relation("ResolutionChoiceVersion", fields: [choiceVersionId, missionId, configHashSnapshot], references: [id, missionId, configHash], onDelete: Restrict, onUpdate: Restrict)
+  version                   Int
+  status                    MissionChoiceResolutionStatus @default(PROVISIONAL)
+  outcome                   MissionChoiceOutcome          @default(UNAVAILABLE)
+  resolvedChoiceOptionId    String?                       @db.VarChar(32)
+  resolvedChoiceKeySnapshot String?                       @db.VarChar(80)
+  resolvedChoiceOption      MissionChoiceOption?          @relation("ResolutionSelectedChoice", fields: [resolvedChoiceOptionId, choiceVersionId, missionId, resolvedChoiceKeySnapshot], references: [id, choiceVersionId, missionId, key], onDelete: Restrict, onUpdate: Restrict)
+  // 십진수 문자열값/단위/출처/UTC 구간/조회 시각/원자료 보관 hash를 담는 재현 가능한 스냅샷.
+  observationSnapshot       Json                          @db.JsonB
+  predictionEventId         String?                       @db.VarChar(32)
+  eventSpecHashSnapshot     String?                       @db.VarChar(64)
+  eventChoiceVersion        MissionChoiceVersion?         @relation("ResolutionChoiceEventContext", fields: [choiceVersionId, predictionEventId, eventSpecHashSnapshot], references: [id, predictionEventId, eventSpecHashSnapshot], onDelete: Restrict, onUpdate: Restrict)
+  eventResolvedOption       MissionChoiceOption?          @relation("ResolutionEventSelectedChoice", fields: [resolvedChoiceOptionId, choiceVersionId, missionId, resolvedChoiceKeySnapshot, predictionEventId], references: [id, choiceVersionId, missionId, key, predictionEventId], onDelete: Restrict, onUpdate: Restrict, map: "resolution_event_option_fkey")
+  resultHash                String                        @db.VarChar(64)
+  observedAt                DateTime?                     @db.Timestamptz
+  capturedAt                DateTime                      @default(now()) @db.Timestamptz
+  resolvedByActorId         String                        @db.VarChar(32)
+  resolvedByActor           BoutActor                     @relation("MissionChoiceResolver", fields: [resolvedByActorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rationale                 String?                       @db.Text
+  lang                      PostLang                      @default(UNKNOWN)
+  langDetails               Json?                         @db.JsonB
+  i18n                      Json?                         @db.JsonB // rationale 표시 번역. 관측값/결과/해시 제외.
+  lastLocalizedAt           DateTime?                     @db.Timestamptz
+  finalizedAt               DateTime?                     @db.Timestamptz
+  invalidatedAt             DateTime?                     @db.Timestamptz
+  // 정정은 원본을 덮지 않고 같은 선택지 집합의 후속 결과를 추가한다. 순환/권한은 서비스 검증.
+  supersedesResolutionId    String?                       @unique @db.VarChar(32)
+  supersedesResolution      MissionChoiceResolution?      @relation("MissionChoiceResolutionCorrection", fields: [supersedesResolutionId, choiceVersionId], references: [id, choiceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  supersededByResolutions   MissionChoiceResolution[]     @relation("MissionChoiceResolutionCorrection")
+  createdAt                 DateTime                      @default(now()) @db.Timestamptz
+
+  decisions       EvaluationDecision[] @relation("EvaluationChoiceResolution")
+  activeForEvents PredictionEvent[]    @relation("PredictionActiveResolution")
+  eventDecisions  EvaluationDecision[] @relation("EvaluationEventResolution")
+
+  @@unique([choiceVersionId, version])
+  @@unique([id, choiceVersionId])
+  @@unique([id, predictionEventId, eventSpecHashSnapshot])
+  @@unique([id, predictionEventId])
+  @@index([choiceVersionId, status, createdAt])
+  @@map("mission_choice_resolutions")
+}

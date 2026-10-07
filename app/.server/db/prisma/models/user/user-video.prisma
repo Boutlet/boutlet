@@ -1,40 +1,3 @@
-model UserVideo {
-  id                 String               @id @default(cuid()) @db.VarChar(32)
-  fileId             String               @unique @db.VarChar(32)
-  status             UserVideoStatus      @default(PENDING)
-  provider           UserVideoProvider?
-  durationMs         Int?
-  width              Int?
-  height             Int?
-  fps                Float?
-  bitrate            Int?
-  videoCodec         String?              @db.VarChar(50)
-  audioCodec         String?              @db.VarChar(50)
-  hasAudio           Boolean?
-  rotationDeg        Int?
-  colorSpace         String?              @db.VarChar(50)
-  defaultVariantId   String?              @unique @db.VarChar(32)
-  defaultThumbnailId String?              @unique @db.VarChar(32)
-  jobId              String?              @db.VarChar(100)
-  processingError    String?
-  probedAt           DateTime?            @db.Timestamptz(6)
-  processingAt       DateTime?            @db.Timestamptz(6)
-  readyAt            DateTime?            @db.Timestamptz(6)
-  failedAt           DateTime?            @db.Timestamptz(6)
-  deletedAt          DateTime?            @db.Timestamptz(6)
-  createdAt          DateTime             @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime             @updatedAt @db.Timestamptz(6)
-  extra              Json?
-  thumbnails         UserVideoThumbnail[] @relation("UserVideoThumbnails")
-  variants           UserVideoVariant[]   @relation("UserVideoVariants")
-  defaultThumbnail   UserVideoThumbnail?  @relation("UserVideoDefaultThumbnail", fields: [defaultThumbnailId], references: [id])
-  defaultVariant     UserVideoVariant?    @relation("UserVideoDefaultVariant", fields: [defaultVariantId], references: [id])
-  file               UserFile             @relation(fields: [fileId], references: [id], onDelete: Cascade)
-
-  @@index([status, createdAt])
-  @@map("user_videos")
-}
-
 enum UserVideoStatus {
   PENDING
   PROBING
@@ -83,4 +46,57 @@ enum UserVideoThumbnailStatus {
   READY
   FAILED
   DELETED
+}
+
+model UserVideo {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  fileId String   @unique @db.VarChar(32)
+  file   UserFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  status UserVideoStatus @default(PENDING)
+
+  provider UserVideoProvider?
+
+  // 원본 분석 메타
+  durationMs Int?
+  width      Int?
+  height     Int?
+  fps        Float?
+  bitrate    Int?
+  videoCodec String?  @db.VarChar(50)
+  audioCodec String?  @db.VarChar(50)
+  hasAudio   Boolean?
+
+  // 회전/색공간 등 나중에 필요할 수 있음
+  rotationDeg Int?
+  colorSpace  String? @db.VarChar(50)
+
+  // 대표 렌더링 산출물
+  defaultVariantId   String? @unique @db.VarChar(32)
+  defaultThumbnailId String? @unique @db.VarChar(32)
+
+  defaultVariant   UserVideoVariant?   @relation("UserVideoDefaultVariant", fields: [defaultVariantId], references: [id], onDelete: SetNull)
+  defaultThumbnail UserVideoThumbnail? @relation("UserVideoDefaultThumbnail", fields: [defaultThumbnailId], references: [id], onDelete: SetNull)
+
+  // 처리 추적
+  jobId           String? @db.VarChar(100)
+  processingError String? @db.Text
+
+  probedAt     DateTime? @db.Timestamptz
+  processingAt DateTime? @db.Timestamptz
+  readyAt      DateTime? @db.Timestamptz
+  failedAt     DateTime? @db.Timestamptz
+  deletedAt    DateTime? @db.Timestamptz
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  variants   UserVideoVariant[]   @relation("UserVideoVariants")
+  thumbnails UserVideoThumbnail[] @relation("UserVideoThumbnails")
+
+  @@index([status, createdAt])
+  @@map("user_videos")
 }

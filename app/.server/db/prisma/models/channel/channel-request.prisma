@@ -1,43 +1,61 @@
+enum ChannelRequestType {
+  PUBLIC_LISTING // UNLISTED -> PUBLIC 노출 요청
+  OFFICIAL_VERIFICATION // 공식/인증 채널 승격 요청
+  OWNER_TRANSFER // 주 관리자 이관 요청
+  RESTORE // 정지/보관 채널 복구 요청
+  DELETE // 채널 삭제 요청
+  OTHER // 기타 운영 검토 요청
+}
+
+enum ChannelRequestStatus {
+  PENDING // 검토 대기 중
+  APPROVED // 승인됨
+  REJECTED // 거절됨
+  CANCELED // 요청 취소됨 (검토 전에 요청자가 취소한 경우)
+}
+
 model ChannelRequest {
-  id              String               @id @default(cuid()) @db.VarChar(32)
-  channelId       String               @db.VarChar(32)
-  requesterId     String               @db.VarChar(32)
-  type            ChannelRequestType
-  status          ChannelRequestStatus @default(PENDING)
-  message         String?
-  proposedChanges Json?
-  reviewedById    String?              @db.VarChar(32)
-  reviewedAt      DateTime?            @db.Timestamptz(6)
-  rejectionReason String?
-  note            String?
-  canceledAt      DateTime?            @db.Timestamptz(6)
-  createdAt       DateTime             @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime             @updatedAt @db.Timestamptz(6)
-  extra           Json?
-  events          ChannelEvent[]
-  channel         Channel              @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  requester       User                 @relation("ChannelRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  reviewedBy      User?                @relation("ChannelRequestReviewedBy", fields: [reviewedById], references: [id])
-  notifications   Notification[]
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 어떤 채널에 대한 요청인지
+  channelId String  @db.VarChar(32)
+  channel   Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // 요청을 생성한 사용자
+  requesterId String @db.VarChar(32)
+  requester   User   @relation("ChannelRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  // 요청 유형과 상태
+  type   ChannelRequestType
+  status ChannelRequestStatus @default(PENDING)
+
+  // 요청 사유 / 검토 참고자료
+  message String? @db.Text
+
+  // 요청 시 제안 변경값
+  proposedChanges Json? @db.JsonB
+
+  // 검토자와 검토 결과 (승인/거절 시)
+  reviewedById String? @db.VarChar(32)
+  reviewedBy   User?   @relation("ChannelRequestReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  // 검토 시각과 거절 사유
+  reviewedAt      DateTime? @db.Timestamptz
+  rejectionReason String?   @db.Text
+  note            String?   @db.Text
+  canceledAt      DateTime? @db.Timestamptz
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB // 추가 정보
+
+  // 릴레이션
+  events        ChannelEvent[]
+  notifications Notification[]
 
   @@index([channelId, status, createdAt])
   @@index([requesterId, status, createdAt])
   @@index([type, status, createdAt])
   @@map("channel_requests")
-}
-
-enum ChannelRequestType {
-  PUBLIC_LISTING
-  OFFICIAL_VERIFICATION
-  OWNER_TRANSFER
-  RESTORE
-  DELETE
-  OTHER
-}
-
-enum ChannelRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  CANCELED
 }

@@ -1,65 +1,130 @@
+enum ChannelKind {
+  SYSTEM // 플랫폼 운영 채널
+  USER // 유저 개설 채널
+}
+
+enum ChannelStatus {
+  ACTIVE // 정상 운영 중
+  SUSPENDED // 운영 중단 / 일시 정지
+  ARCHIVED // 보관 / 읽기 전용
+  DELETED // 삭제 / 완전 제거 대상
+}
+
+enum ChannelVisibility {
+  PUBLIC // 전체 공개 (포스트 노출 O, 검색 O)
+  PRIVATE // 비공개 (포스트 노출 X, 검색 O), 권한 있는 경우 포스트 노출
+  SYSTEM // 시스템 채널 (UI로만 접근 가능)
+}
+
+enum ChannelJoinPolicy {
+  OPEN // 누구나 가입 가능
+  APPROVAL_REQUIRED // 가입 승인 필요
+  CLOSED // 가입 불가 / 초대만
+}
+
+enum ChannelPostingPolicy {
+  OWNER_ONLY // 소유자만 작성 가능
+  ADMINS_ONLY // 관리자만 작성 가능 (소유자 포함)
+  MODERATORS_ONLY // 중재자만 작성 가능 (소유자, 관리자 포함)
+  CREATORS_ONLY // 창작자만 작성 가능 (소유자, 관리자 포함)
+  MEMBERS_ONLY // 멤버만 작성 가능
+  EVERYONE // 모두 작성 가능
+}
+
 model Channel {
-  id                   String               @id @default(cuid()) @db.VarChar(32)
-  slug                 String               @unique @db.VarChar(80)
-  name                 String               @db.VarChar(100)
-  shortDescription     String?              @db.VarChar(220)
-  description          String?
-  rules                String?
-  kind                 ChannelKind          @default(USER)
-  status               ChannelStatus        @default(ACTIVE)
-  visibility           ChannelVisibility    @default(PUBLIC)
-  linkOnly             Boolean              @default(false)
-  joinPolicy           ChannelJoinPolicy    @default(OPEN)
-  postingPolicy        ChannelPostingPolicy @default(MEMBERS_ONLY)
-  commentPolicy        ChannelPostingPolicy @default(EVERYONE)
-  topic                String               @db.VarChar(100)
-  categories           String[]             @db.VarChar(50)
-  tags                 String[]             @db.VarChar(50)
-  primaryOwnerId       String?              @db.VarChar(32)
-  currentAvatarId      String?              @unique @db.VarChar(32)
-  coverFileId          String?              @db.VarChar(32)
-  isVerified           Boolean              @default(false)
-  isOfficial           Boolean              @default(false)
-  officialKey          String?              @db.VarChar(100)
-  lang                 PostLang             @default(UNKNOWN)
-  langDetails          Json?
-  i18n                 Json?
-  followerCount        Int                  @default(0)
-  memberCount          Int                  @default(0)
-  postCount            Int                  @default(0)
-  activeMemberCount    Int                  @default(0)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 기본 식별
+  slug String @unique @db.VarChar(80) // URL용 고유 식별자 ex) crypto-news
+  name String @db.VarChar(100)
+
+  // 설명
+  shortDescription String? @db.VarChar(220)
+  description      String? @db.Text
+  rules            String? @db.Text
+
+  // 분류
+  kind       ChannelKind       @default(USER)
+  status     ChannelStatus     @default(ACTIVE)
+  visibility ChannelVisibility @default(PUBLIC)
+  linkOnly   Boolean           @default(false) // 링크로만 접근 허용 (채널과 포스트 검색/노출 X)
+
+  // 가입/작성 정책
+  joinPolicy    ChannelJoinPolicy    @default(OPEN)
+  postingPolicy ChannelPostingPolicy @default(MEMBERS_ONLY)
+  commentPolicy ChannelPostingPolicy @default(EVERYONE)
+
+  // 주제
+  topic      String   @db.VarChar(100) // 유연성을 위해 문자열로 관리
+  categories String[] @db.VarChar(50)
+  tags       String[] @db.VarChar(50)
+
+  // 대표 관리자
+  primaryOwnerId String? @db.VarChar(32)
+  primaryOwner   User?   @relation("ChannelPrimaryOwner", fields: [primaryOwnerId], references: [id], onDelete: SetNull)
+
+  // 채널 아바타
+  currentAvatarId String? @unique @db.VarChar(32)
+  currentAvatar   Avatar? @relation("ChannelCurrentAvatar", fields: [currentAvatarId], references: [id], onDelete: SetNull)
+
+  // 채널 커버 이미지
+  coverFileId String?   @db.VarChar(32)
+  coverFile   UserFile? @relation("ChannelCoverFile", fields: [coverFileId], references: [id], onDelete: SetNull)
+
+  // 운영 표시
+  isVerified  Boolean @default(false)
+  isOfficial  Boolean @default(false)
+  officialKey String? @db.VarChar(100) // 특정 공식 채널인 경우 (예: "upbit", "starcraft", "dogecoin")
+
+  // 언어
+  lang        PostLang @default(UNKNOWN) // 대표 언어 (감지된 언어, ISO 639-1 코드 기반)
+  langDetails Json?    @db.JsonB // 언어 감지 상세 정보 (원문, confidence 등)
+  i18n        Json?    @db.JsonB // 다국어 정보
+
+  // 통계 캐시
+  followerCount Int @default(0)
+  memberCount   Int @default(0)
+  postCount     Int @default(0)
+
+  // 점수/노출
+  activeMemberCount    Int       @default(0) // 최근 활동 멤버 수
   hotScore             Float?
   engagementScore      Float?
   activityScore        Float?
   growthScore          Float?
   qualityScore         Float?
   trendingScore        Float?
-  trendingCalculatedAt DateTime?            @db.Timestamptz(6)
-  trendingVersion      Int?                 @default(1)
-  scoreCalculatedAt    DateTime?            @db.Timestamptz(6)
-  lastPostedAt         DateTime?            @db.Timestamptz(6)
-  lastActivityAt       DateTime?            @db.Timestamptz(6)
-  publicListedAt       DateTime?            @db.Timestamptz(6)
-  officialGrantedAt    DateTime?            @db.Timestamptz(6)
-  verifiedAt           DateTime?            @db.Timestamptz(6)
-  createdAt            DateTime             @default(now()) @db.Timestamptz(6)
-  updatedAt            DateTime             @updatedAt @db.Timestamptz(6)
-  lastEditedAt         DateTime?            @db.Timestamptz(6)
-  lastLocalizedAt      DateTime?            @db.Timestamptz(6)
-  deletedAt            DateTime?            @db.Timestamptz(6)
-  deletedBy            String?              @db.VarChar(32)
-  extra                Json?
-  avatars              Avatar[]             @relation("ChannelAvatars")
-  events               ChannelEvent[]
-  followers            ChannelFollow[]
-  members              ChannelMember[]
-  pinnedPosts          ChannelPinnedPost[]
-  requests             ChannelRequest[]
-  coverFile            UserFile?            @relation("ChannelCoverFile", fields: [coverFileId], references: [id])
-  currentAvatar        Avatar?              @relation("ChannelCurrentAvatar", fields: [currentAvatarId], references: [id])
-  primaryOwner         User?                @relation("ChannelPrimaryOwner", fields: [primaryOwnerId], references: [id])
-  notifications        Notification[]
-  posts                Post[]
+  trendingCalculatedAt DateTime? @db.Timestamptz
+  trendingVersion      Int?      @default(1)
+  scoreCalculatedAt    DateTime? @db.Timestamptz
+
+  // 최근 활동
+  lastPostedAt      DateTime? @db.Timestamptz
+  lastActivityAt    DateTime? @db.Timestamptz // 포스트/댓글/가입 등 채널 활동 기준
+  publicListedAt    DateTime? @db.Timestamptz
+  officialGrantedAt DateTime? @db.Timestamptz
+  verifiedAt        DateTime? @db.Timestamptz
+
+  // 관리 필드
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+  lastEditedAt    DateTime? @db.Timestamptz
+  lastLocalizedAt DateTime? @db.Timestamptz
+  deletedAt       DateTime? @db.Timestamptz
+  deletedBy       String?   @db.VarChar(32)
+
+  extra Json? @db.JsonB // 추가 정보
+
+  // relations
+  posts         Post[]
+  members       ChannelMember[]
+  followers     ChannelFollow[]
+  requests      ChannelRequest[]
+  events        ChannelEvent[]
+  avatars       Avatar[]            @relation("ChannelAvatars")
+  notifications Notification[]
+  pinnedPosts   ChannelPinnedPost[]
+  bouts         Bout[]
 
   @@index([kind, status, visibility])
   @@index([status, visibility, linkOnly])
@@ -73,37 +138,4 @@ model Channel {
   @@index([categories], type: Gin)
   @@index([tags], type: Gin)
   @@map("channels")
-}
-
-enum ChannelKind {
-  SYSTEM
-  USER
-}
-
-enum ChannelStatus {
-  ACTIVE
-  SUSPENDED
-  ARCHIVED
-  DELETED
-}
-
-enum ChannelVisibility {
-  PUBLIC
-  PRIVATE
-  SYSTEM
-}
-
-enum ChannelJoinPolicy {
-  OPEN
-  APPROVAL_REQUIRED
-  CLOSED
-}
-
-enum ChannelPostingPolicy {
-  OWNER_ONLY
-  ADMINS_ONLY
-  MODERATORS_ONLY
-  CREATORS_ONLY
-  MEMBERS_ONLY
-  EVERYONE
 }

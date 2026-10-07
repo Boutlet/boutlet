@@ -1,36 +1,67 @@
+enum NotificationChannel {
+  WEB_PUSH // 웹 푸시
+  MOBILE_PUSH // 모바일 푸시
+  EMAIL // 이메일
+  WEBHOOK // 웹훅
+  API_CALLBACK // 외부 API 호출
+}
+
+enum NotificationDeliveryStatus {
+  PENDING // 대기
+  PROCESSING // 처리 중
+  RETRYING // 재시도 중
+  SENT // 성공
+  FAILED // 실패
+  SKIPPED // 건너뛰기
+  CANCELED // 취소
+}
+
 model NotificationDelivery {
-  id                String                     @id @default(cuid()) @db.VarChar(32)
-  notificationId    String                     @db.VarChar(32)
-  channel           NotificationChannel
-  status            NotificationDeliveryStatus @default(PENDING)
-  deviceId          String?                    @db.VarChar(32)
-  endpointId        String?                    @db.VarChar(32)
-  endpointUrl       String?
-  method            String?                    @db.VarChar(10)
-  requestHeaders    Json?
-  requestBody       Json?
-  responseStatus    Int?
-  responseBody      Json?
-  payload           Json?
-  provider          String?                    @db.VarChar(100)
-  providerMessageId String?                    @db.VarChar(160)
-  attemptCount      Int                        @default(0)
-  maxAttempts       Int                        @default(3)
-  nextRetryAt       DateTime?                  @db.Timestamptz(6)
-  lastErrorCode     String?                    @db.VarChar(100)
-  lastErrorMessage  String?                    @db.VarChar(1000)
-  lastErrorAt       DateTime?                  @db.Timestamptz(6)
-  scheduledAt       DateTime?                  @db.Timestamptz(6)
-  processingAt      DateTime?                  @db.Timestamptz(6)
-  sentAt            DateTime?                  @db.Timestamptz(6)
-  failedAt          DateTime?                  @db.Timestamptz(6)
-  canceledAt        DateTime?                  @db.Timestamptz(6)
-  createdAt         DateTime                   @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime                   @updatedAt @db.Timestamptz(6)
-  extra             Json?
-  device            NotificationDevice?        @relation(fields: [deviceId], references: [id])
-  endpoint          NotificationEndpoint?      @relation(fields: [endpointId], references: [id])
-  notification      Notification               @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  notificationId String       @db.VarChar(32)
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  channel NotificationChannel
+  status  NotificationDeliveryStatus @default(PENDING)
+
+  deviceId String?             @db.VarChar(32)
+  device   NotificationDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  // API/웹훅 정보
+  endpointId     String?               @db.VarChar(32)
+  endpoint       NotificationEndpoint? @relation(fields: [endpointId], references: [id], onDelete: SetNull)
+  endpointUrl    String?               @db.Text // 보낸 당시 URL
+  method         String?               @db.VarChar(10) // 보낸 당시 메소드
+  requestHeaders Json?                 @db.JsonB // 요청 헤더
+  requestBody    Json?                 @db.JsonB // 요청 바디
+  responseStatus Int? // 응답 상태 코드
+  responseBody   Json?                 @db.JsonB // 응답 바디
+
+  // 발송
+  payload           Json?   @db.JsonB // push/email provider payload
+  provider          String? @db.VarChar(100) // ses, fcm, expo, webpush 등
+  providerMessageId String? @db.VarChar(160)
+
+  // 실패/재시도
+  attemptCount     Int       @default(0)
+  maxAttempts      Int       @default(3)
+  nextRetryAt      DateTime? @db.Timestamptz
+  lastErrorCode    String?   @db.VarChar(100)
+  lastErrorMessage String?   @db.VarChar(1000)
+  lastErrorAt      DateTime? @db.Timestamptz
+
+  // 시간 정보
+  scheduledAt  DateTime? @db.Timestamptz
+  processingAt DateTime? @db.Timestamptz
+  sentAt       DateTime? @db.Timestamptz
+  failedAt     DateTime? @db.Timestamptz
+  canceledAt   DateTime? @db.Timestamptz
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
 
   @@index([notificationId, channel])
   @@index([channel, status, scheduledAt])
@@ -40,22 +71,4 @@ model NotificationDelivery {
   @@index([deviceId, createdAt])
   @@index([endpointId, createdAt])
   @@map("notification_deliveries")
-}
-
-enum NotificationChannel {
-  WEB_PUSH
-  MOBILE_PUSH
-  EMAIL
-  WEBHOOK
-  API_CALLBACK
-}
-
-enum NotificationDeliveryStatus {
-  PENDING
-  PROCESSING
-  RETRYING
-  SENT
-  FAILED
-  SKIPPED
-  CANCELED
 }

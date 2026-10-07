@@ -1,27 +1,37 @@
-model NotificationDevice {
-  id         String                     @id @default(cuid()) @db.VarChar(32)
-  userId     String                     @db.VarChar(32)
-  channel    NotificationChannel
-  platform   NotificationDevicePlatform
-  token      String
-  userAgent  String?
-  deviceName String?                    @db.VarChar(100)
-  deviceId   String?                    @db.VarChar(100)
-  isActive   Boolean                    @default(true)
-  lastUsedAt DateTime?                  @db.Timestamptz(6)
-  revokedAt  DateTime?                  @db.Timestamptz(6)
-  createdAt  DateTime                   @default(now()) @db.Timestamptz(6)
-  updatedAt  DateTime                   @updatedAt @db.Timestamptz(6)
-  extra      Json?
-  deliveries NotificationDelivery[]
-  user       User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, platform, isActive])
-  @@map("notification_devices")
-}
-
 enum NotificationDevicePlatform {
   WEB
   IOS
   ANDROID
+}
+
+model NotificationDevice {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  channel  NotificationChannel
+  platform NotificationDevicePlatform
+
+  // Web Push endpoint or FCM/APNs token
+  token String @db.Text
+
+  userAgent  String? @db.Text
+  deviceName String? @db.VarChar(100)
+  deviceId   String? @db.VarChar(100)
+
+  isActive Boolean @default(true)
+
+  lastUsedAt DateTime? @db.Timestamptz
+  revokedAt  DateTime? @db.Timestamptz
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 릴레이션
+  deliveries NotificationDelivery[]
+
+  @@index([userId, platform, isActive])
+  @@map("notification_devices")
 }

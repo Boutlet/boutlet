@@ -1,43 +1,3 @@
-model PostPaywall {
-  id                 String                @id @default(cuid()) @db.VarChar(32)
-  postId             String                @db.VarChar(32)
-  key                String                @db.VarChar(120)
-  title              String?               @db.VarChar(200)
-  description        String?
-  preview            Json?
-  thumbnailFileId    String?               @db.VarChar(32)
-  structure          Json?
-  i18nByBlockId      Json?
-  markdown           String?
-  contentHash        String?               @db.VarChar(64)
-  limitedSaleEnabled Boolean               @default(false)
-  maxSupply          Int?
-  saleEndsAt         DateTime?             @db.Timestamptz(6)
-  reserveSeconds     Int?
-  status             PostPaywallStatus     @default(ACTIVE)
-  blockCount         Int?
-  purchaseCount      Int                   @default(0)
-  lastPurchasedAt    DateTime?             @db.Timestamptz(6)
-  createdAt          DateTime              @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime              @updatedAt @db.Timestamptz(6)
-  extra              Json?
-  scope              PostPaywallScope      @default(BLOCK)
-  freeUnlockEnabled  Boolean               @default(false)
-  freeUnlockDelaySec Int?
-  freeUnlockAt       DateTime?             @db.Timestamptz(6)
-  accesses           PostPaywallAccess[]
-  options            PostPaywallOption[]
-  purchases          PostPaywallPurchase[]
-  post               Post                  @relation(fields: [postId], references: [id], onDelete: Cascade)
-  thumbnailFile      UserFile?             @relation("PostPaywallThumbnailFile", fields: [thumbnailFileId], references: [id])
-
-  @@unique([postId, key])
-  @@index([postId, status])
-  @@index([postId, scope, status])
-  @@index([freeUnlockAt, status])
-  @@map("post_paywalls")
-}
-
 enum PostPaywallStatus {
   ACTIVE
   PAUSED
@@ -51,4 +11,69 @@ enum PostPaywallStatus {
 enum PostPaywallScope {
   BLOCK
   POST
+}
+
+model PostPaywall {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  postId String @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // BLOCK: 문서 내 블록 stable key
+  // POST: 예약 키 "__post__" (post당 scope=POST 는 최대 1개 — 앱 불변조건)
+  scope PostPaywallScope @default(BLOCK)
+  key   String           @db.VarChar(120)
+
+  // 안내/렌더
+  title       String? @db.VarChar(200)
+  description String? @db.Text
+  preview     Json?   @db.JsonB
+
+  // 썸네일
+  thumbnailFileId String?   @db.VarChar(32)
+  thumbnailFile   UserFile? @relation("PostPaywallThumbnailFile", fields: [thumbnailFileId], references: [id], onDelete: SetNull)
+
+  // BLOCK: 유료 블록 본문 (필수에 가깝게 앱에서 검증)
+  // POST: null — 실제 본문은 PostDocument
+  structure     Json?   @db.JsonB
+  i18nByBlockId Json?   @db.JsonB // 블록별 인라인 다국어 텍스트 (예: {"0000-0000": {"en": "Text", "ko": "텍스트"}, ...})
+  markdown      String? @db.Text // 마크다운 페이지용
+
+  // 버전/무결성 (SHA-256) — BLOCK만 사용
+  contentHash String? @db.VarChar(64)
+
+  // 공통 판매 정책
+  limitedSaleEnabled Boolean   @default(false) // 판매 수량 제한 여부
+  maxSupply          Int? // 최대 판매 수량 (null이면 무제한)
+  saleEndsAt         DateTime? @db.Timestamptz // 판매 종료 시점 (판매 마감 또는 선착순 마감)
+  reserveSeconds     Int? // 판매 종료 후에도 구매 가능하도록 하는 유예 시간 (초 단위)
+
+  // 예약 무료 공개 (POST scope 프리미엄 등)
+  freeUnlockEnabled  Boolean   @default(false)
+  freeUnlockDelaySec Int? // publish 시점 기준 지연 (초). draft 에서만 설정
+  freeUnlockAt       DateTime? @db.Timestamptz // publish 시 publishedAt + delay 로 확정
+
+  // 상태
+  status PostPaywallStatus @default(ACTIVE)
+
+  // 공통 통계 캐시
+  blockCount      Int?
+  purchaseCount   Int       @default(0)
+  lastPurchasedAt DateTime? @db.Timestamptz
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 릴레이션
+  options   PostPaywallOption[]
+  purchases PostPaywallPurchase[]
+  accesses  PostPaywallAccess[]
+
+  @@unique([postId, key])
+  @@index([postId, status])
+  @@index([postId, scope, status])
+  @@index([freeUnlockAt, status])
+  @@map("post_paywalls")
 }

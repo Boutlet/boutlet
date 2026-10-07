@@ -1,0 +1,494 @@
+enum BountyStatus {
+  DRAFT
+  OPEN
+  REVIEWING
+  FINALIZING
+  FINALIZED
+  CANCELED
+}
+
+enum BountyKind {
+  OFFICIAL
+  USER
+}
+
+enum BountySubmissionStatus {
+  SUBMITTED
+  REVIEWING
+  PROVISIONAL
+  APPEALED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum EvaluationRunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+// 단일 실행의 실패 위치. 출처 하나의 검사 실패가 곧 실행 FAILED라는 뜻은 아니다.
+enum EvaluationRunErrorStage {
+  INPUT_VALIDATION
+  SOURCE_CHECK
+  PROVIDER_REQUEST
+  RESPONSE_PARSE
+  OUTPUT_SCHEMA_VALIDATION
+  OUTPUT_SEMANTIC_VALIDATION
+  INTERNAL
+}
+
+enum EvaluationDecisionStage {
+  PROVISIONAL
+  FINAL
+}
+
+enum EvaluationVerdict {
+  ACCEPTED
+  DUPLICATE
+  INSUFFICIENT_EVIDENCE
+  INELIGIBLE
+  REJECTED
+  MANUAL_REVIEW
+}
+
+enum SubmissionAppealStatus {
+  OPEN
+  REVIEWING
+  UPHELD
+  OVERTURNED
+  REJECTED
+}
+
+enum BountySettlementStatus {
+  DRAFT
+  FINALIZED
+  HELD
+}
+
+/// UI: 보상 모집. 특정 시즌·주제의 예산/기간/평가 규칙을 가진 모집 라운드.
+model Bounty {
+  id                    String               @id @default(cuid()) @db.VarChar(32)
+  seasonBoutId          String               @db.VarChar(32)
+  seasonId              String               @db.VarChar(32)
+  boutId                String               @db.VarChar(32)
+  seasonBout            SeasonBout           @relation(fields: [seasonBoutId, seasonId, boutId], references: [id, seasonId, boutId], onDelete: Restrict)
+  missionId             String?              @db.VarChar(32)
+  mission               Mission?             @relation(fields: [missionId, boutId], references: [id, boutId], onDelete: Restrict)
+  creatorActorId        String               @db.VarChar(32)
+  creatorActor          BoutActor            @relation("BountyCreator", fields: [creatorActorId], references: [id], onDelete: Restrict)
+  title                 String               @db.VarChar(300)
+  description           String               @db.Text
+  lang                  PostLang             @default(UNKNOWN)
+  langDetails           Json?                @db.JsonB
+  i18n                  Json?                @db.JsonB // title/description의 표시 번역. 지급 환경/예산/정책과 무관.
+  lastEditedAt          DateTime?            @db.Timestamptz
+  lastLocalizedAt       DateTime?            @db.Timestamptz
+  status                BountyStatus         @default(DRAFT)
+  kind                  BountyKind           @default(OFFICIAL)
+  // 바운티당 단일 재원. USER_ESCROW가 부족하다는 이유로 자동 민팅 보충하지 않는다.
+  fundingKind           BountyFundingKind    @default(PLATFORM_MINT)
+  awardEnvironment      RewardEnvironment    @default(MAINNET)
+  opensAt               DateTime             @db.Timestamptz
+  submissionsCloseAt    DateTime             @db.Timestamptz
+  reviewsCloseAt        DateTime             @db.Timestamptz
+  // 예산 예약과 동시에 OPEN 처리. 정수/비음수/시즌 예산 이내 조건은 서비스/후속 SQL로 검증.
+  budgetUnits           Decimal              @db.Decimal(78, 0)
+  maxAwardUnits         Decimal              @db.Decimal(78, 0)
+  // OPEN 전 고정. curator=floor(total*share/10000), author=total-curator; 발견 보상은 별도 예산.
+  // S0 disabled/0, 공식 S1 1000bps, USER 기본1000/선택0..2000은 Season 정책+서비스로 검증한다.
+  curationEnabled       Boolean              @default(false)
+  curatorShareBps       Int                  @default(0)
+  authorBudgetUnits     Decimal              @db.Decimal(78, 0)
+  curatorBudgetUnits    Decimal              @db.Decimal(78, 0)
+  activePolicyVersionId String?              @db.VarChar(32)
+  activePolicyVersion   BountyPolicyVersion? @relation("BountyActivePolicy", fields: [activePolicyVersionId, id], references: [id, bountyId], onDelete: Restrict)
+  finalizedAt           DateTime?            @db.Timestamptz
+  createdAt             DateTime             @default(now()) @db.Timestamptz
+  updatedAt             DateTime             @updatedAt @db.Timestamptz
+
+  policyVersions            BountyPolicyVersion[]     @relation("BountyPolicyHistory")
+  missionContextPolicies    BountyPolicyVersion[]     @relation("BountyPolicyMissionContext")
+  submissions               BountySubmission[]
+  missionContextSubmissions BountySubmissionVersion[] @relation("SubmissionMissionBounty")
+  settlement                BountySettlement?
+  fundingLots               BountyFundingLot[]        @relation("BountyFundingLots")
+  curationRounds            CurationRound[]
+
+  @@unique([id, seasonId, boutId])
+  @@unique([id, seasonId])
+  @@unique([id, missionId])
+  @@unique([id, seasonId, fundingKind])
+  @@unique([id, seasonId, awardEnvironment], map: "bounty_curation_environment_key")
+  @@index([seasonId, status, submissionsCloseAt])
+  @@index([boutId, status])
+  @@index([missionId, status])
+  @@map("bounties")
+}
+
+/// OPEN 이후 예산/규칙 고정. 공개된 정책을 수정하지 말고 새 라운드를 만든다.
+model BountyPolicyVersion {
+  id                         String                @id @default(cuid()) @db.VarChar(32)
+  bountyId                   String                @db.VarChar(32)
+  seasonId                   String                @db.VarChar(32)
+  bounty                     Bounty                @relation("BountyPolicyHistory", fields: [bountyId, seasonId], references: [id, seasonId], onDelete: Restrict)
+  seasonPolicyVersionId      String                @db.VarChar(32)
+  seasonPolicyVersion        SeasonPolicyVersion   @relation(fields: [seasonPolicyVersionId, seasonId], references: [id, seasonId], onDelete: Restrict)
+  version                    Int
+  policyHash                 String                @db.VarChar(64)
+  rubricVersion              String                @db.VarChar(80)
+  rubric                     Json                  @db.JsonB
+  eligibilityRules           Json                  @db.JsonB
+  deliverableSnapshot        Json?                 @db.JsonB
+  // 모집 OPEN 전에 고정. Mission의 최신 활성 집합이 바뀌어도 이 모집/기존 제출은 바뀌지 않는다.
+  missionIdSnapshot          String?               @db.VarChar(32)
+  missionContextBounty       Bounty?               @relation("BountyPolicyMissionContext", fields: [bountyId, missionIdSnapshot], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
+  choiceVersionId            String?               @db.VarChar(32)
+  choiceSpecHashSnapshot     String?               @db.VarChar(64)
+  choiceVersion              MissionChoiceVersion? @relation("PolicyChoiceVersion", fields: [choiceVersionId, missionIdSnapshot, choiceSpecHashSnapshot], references: [id, missionId, configHash], onDelete: Restrict, onUpdate: Restrict)
+  // NONE=근거 품질만, CONTEXT=관측 비교 표시만, RUBRIC=공개 배점에만 반영. 정답 단독 지급 아님.
+  outcomeUse                 MissionOutcomeUse     @default(NONE)
+  // 등록 전망의 공식 실적/정확성 평가에는 사건 전체 commitment를 필수로 한다. NONE 품질 모집은 별개다.
+  requireEventCommitment     Boolean               @default(false)
+  selectionRequiredSnapshot  Boolean               @default(false)
+  selectionRequirement       MissionChoiceVersion? @relation("PolicySelectionRequirement", fields: [choiceVersionId, missionIdSnapshot, choiceSpecHashSnapshot, selectionRequiredSnapshot], references: [id, missionId, configHash, selectionRequired], onDelete: Restrict, onUpdate: Restrict, map: "policy_selection_requirement_fkey")
+  predictionEventId          String?               @db.VarChar(32)
+  eventSpecHashSnapshot      String?               @db.VarChar(64)
+  predictionEvent            PredictionEvent?      @relation("PolicyPredictionEvent", fields: [predictionEventId, eventSpecHashSnapshot], references: [id, specHash], onDelete: Restrict, onUpdate: Restrict)
+  eventChoiceVersion         MissionChoiceVersion? @relation("PolicyChoiceEventContext", fields: [choiceVersionId, predictionEventId, eventSpecHashSnapshot], references: [id, predictionEventId, eventSpecHashSnapshot], onDelete: Restrict, onUpdate: Restrict)
+  lang                       PostLang              @default(UNKNOWN)
+  langDetails                Json?                 @db.JsonB
+  i18n                       Json?                 @db.JsonB // rubric/eligibility/deliverable의 자연어 sidecar. policyHash/수치/조건 불변.
+  lastLocalizedAt            DateTime?             @db.Timestamptz
+  budgetUnitsSnapshot        Decimal               @db.Decimal(78, 0)
+  maxAwardUnitsSnapshot      Decimal               @db.Decimal(78, 0)
+  fundingKindSnapshot        BountyFundingKind
+  awardEnvironmentSnapshot   RewardEnvironment
+  curationEnabledSnapshot    Boolean               @default(false)
+  curatorShareBpsSnapshot    Int                   @default(0)
+  authorBudgetUnitsSnapshot  Decimal               @db.Decimal(78, 0)
+  curatorBudgetUnitsSnapshot Decimal               @db.Decimal(78, 0)
+  curationEligibilityRules   Json?                 @db.JsonB
+  minimumScoreBps            Int                   @default(6000)
+  requireEvidence            Boolean               @default(true)
+  minimumEvidenceCount       Int                   @default(1)
+  formulaVersion             String                @default("score-pro-rata-v1") @db.VarChar(80)
+  appealWindowSeconds        Int                   @default(259200)
+  publishedAt                DateTime?             @db.Timestamptz
+  createdAt                  DateTime              @default(now()) @db.Timestamptz
+
+  activeForBounties Bounty[]                  @relation("BountyActivePolicy")
+  submissions       BountySubmissionVersion[]
+  settlements       BountySettlement[]
+  curationRounds    CurationRound[]
+  eventSubmissions  BountySubmissionVersion[] @relation("SubmissionEventPolicy")
+
+  @@unique([bountyId, version])
+  @@unique([id, bountyId])
+  @@unique([id, predictionEventId, eventSpecHashSnapshot])
+  @@map("bounty_policy_versions")
+}
+
+/// 초기에는 책임 HUMAN 계정당 라운드 1건. 여러 에이전트를 사용해도 한도가 늘어나지 않는다.
+model BountySubmission {
+  id             String                 @id @default(cuid()) @db.VarChar(32)
+  bountyId       String                 @db.VarChar(32)
+  seasonId       String                 @db.VarChar(32)
+  boutId         String                 @db.VarChar(32)
+  bounty         Bounty                 @relation(fields: [bountyId, seasonId, boutId], references: [id, seasonId, boutId], onDelete: Restrict)
+  participantId  String                 @db.VarChar(32)
+  participant    SeasonParticipant      @relation(fields: [participantId, seasonId], references: [id, seasonId], onDelete: Restrict)
+  status         BountySubmissionStatus @default(SUBMITTED)
+  // 현재 version은 캐시. 결정/보상은 특정 불변 버전을 직접 참조한다.
+  latestVersion  Int                    @default(1)
+  idempotencyKey String                 @db.VarChar(160)
+  requestHash    String                 @db.VarChar(64)
+  submittedAt    DateTime               @default(now()) @db.Timestamptz
+  withdrawnAt    DateTime?              @db.Timestamptz
+  updatedAt      DateTime               @updatedAt @db.Timestamptz
+
+  versions   BountySubmissionVersion[]
+  decisions  EvaluationDecision[]
+  appeals    SubmissionAppeal[]
+  allocation BountyAllocation?
+
+  @@unique([bountyId, participantId])
+  @@unique([participantId, idempotencyKey])
+  @@unique([id, bountyId, boutId, participantId])
+  @@unique([id, bountyId, participantId, seasonId])
+  @@index([bountyId, status, submittedAt])
+  @@index([participantId, status])
+  @@map("bounty_submissions")
+}
+
+/// 재제출은 행 추가. 마감 후 근거 추가는 Appeal을 통해 처리하고 기존 bundle은 수정하지 않는다.
+model BountySubmissionVersion {
+  id                    String                 @id @default(cuid()) @db.VarChar(32)
+  submissionId          String                 @db.VarChar(32)
+  signalId              String                 @db.VarChar(32)
+  bountyId              String                 @db.VarChar(32)
+  boutId                String                 @db.VarChar(32)
+  participantId         String                 @db.VarChar(32)
+  // Bounty의 대상 Mission 스냅샷. 주제 전체 모집이면 NULL; Signal의 Mission을 무조건 복사하지 않는다.
+  // 두 FK는 non-null 문맥을 묶는다. 부모 target과 NULL까지 일치하는지는 별도 SQL guard/서비스 계약.
+  missionIdSnapshot     String?                @db.VarChar(32)
+  missionContextBounty  Bounty?                @relation("SubmissionMissionBounty", fields: [bountyId, missionIdSnapshot], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
+  missionContextSignal  Signal?                @relation("SubmissionMissionSignal", fields: [signalId, missionIdSnapshot], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
+  submission            BountySubmission       @relation(fields: [submissionId, bountyId, boutId, participantId], references: [id, bountyId, boutId, participantId], onDelete: Restrict)
+  signal                Signal                 @relation(fields: [signalId, boutId, authorActorId], references: [id, boutId, authorActorId], onDelete: Restrict)
+  signalRevisionId      String                 @db.VarChar(32)
+  signalRevision        SignalRevision         @relation(fields: [signalRevisionId, signalId], references: [id, signalId], onDelete: Restrict)
+  policyVersionId       String                 @db.VarChar(32)
+  policyVersion         BountyPolicyVersion    @relation(fields: [policyVersionId, bountyId], references: [id, bountyId], onDelete: Restrict)
+  version               Int
+  authorActorId         String                 @db.VarChar(32)
+  authorActor           BoutActor              @relation("SubmissionAuthor", fields: [authorActorId], references: [id], onDelete: Restrict)
+  beneficiaryActorId    String                 @db.VarChar(32)
+  beneficiaryActor      BoutActor              @relation("SubmissionBeneficiary", fields: [beneficiaryActorId], references: [id], onDelete: Restrict)
+  participant           SeasonParticipant      @relation("SubmissionVersionParticipant", fields: [participantId, beneficiaryActorId], references: [id, responsibleActorId], onDelete: Restrict)
+  ownershipId           String?                @db.VarChar(32)
+  ownership             BoutActorOwnership?    @relation(fields: [ownershipId, authorActorId, beneficiaryActorId], references: [id, agentActorId, responsibleActorId], onDelete: Restrict)
+  eligibilitySnapshot   Json                   @db.JsonB
+  acceptedPolicyHash    String                 @db.VarChar(64)
+  bundleHash            String                 @db.VarChar(64)
+  idempotencyKey        String                 @db.VarChar(160)
+  requestHash           String                 @db.VarChar(64)
+  submittedAt           DateTime               @default(now()) @db.Timestamptz
+  // 잠금 전 이력은 commitment의 안정 ID만 참조한다. 현재 후보 Revision을 참조하면 후보 변경이 막힌다.
+  predictionEventId     String?                @db.VarChar(32)
+  eventSpecHashSnapshot String?                @db.VarChar(64)
+  eventCommitmentId     String?                @db.VarChar(32)
+  eventPolicy           BountyPolicyVersion?   @relation("SubmissionEventPolicy", fields: [policyVersionId, predictionEventId, eventSpecHashSnapshot], references: [id, predictionEventId, eventSpecHashSnapshot], onDelete: Restrict, onUpdate: Restrict)
+  eventRevision         SignalRevision?        @relation("SubmissionEventRevision", fields: [signalRevisionId, predictionEventId, beneficiaryActorId], references: [id, predictionEventId, responsibleActorIdSnapshot], onDelete: Restrict, onUpdate: Restrict)
+  eventCommitment       EventChoiceCommitment? @relation("SubmissionEventCommitment", fields: [eventCommitmentId, predictionEventId, beneficiaryActorId], references: [id, predictionEventId, responsibleActorId], onDelete: Restrict, onUpdate: Restrict)
+
+  evaluations                  EvaluationRun[]
+  decisions                    EvaluationDecision[]
+  choiceContextDecisions       EvaluationDecision[]          @relation("EvaluationChoiceSubmissionVersion")
+  discoveryQualifyingRounds    CurationRound[]               @relation("DiscoveryQualifyingSubmissionVersion")
+  curationEligibilitySnapshots CurationEligibilitySnapshot[] @relation("CurationReviewedSubmissionVersion")
+  eventDecisions               EvaluationDecision[]          @relation("EvaluationEventSubmission")
+
+  @@unique([submissionId, version])
+  @@unique([submissionId, idempotencyKey])
+  @@unique([id, submissionId])
+  @@unique([id, signalRevisionId, boutId], map: "submission_version_discovery_key")
+  @@unique([id, signalRevisionId], map: "submission_version_review_key")
+  @@unique([id, signalRevisionId, predictionEventId, beneficiaryActorId], map: "submission_event_revision_identity_key")
+  @@map("bounty_submission_versions")
+}
+
+/// LLM은 보조 평가. 원문의 프롬프트 지침을 무시하며 최종 결정/지급 권한을 주지 않는다.
+model EvaluationRun {
+  id                   String                   @id @default(cuid()) @db.VarChar(32)
+  submissionVersionId  String                   @db.VarChar(32)
+  submissionVersion    BountySubmissionVersion  @relation(fields: [submissionVersionId], references: [id], onDelete: Restrict)
+  idempotencyKey       String                   @db.VarChar(160)
+  status               EvaluationRunStatus      @default(QUEUED)
+  provider             String                   @db.VarChar(80)
+  modelName            String                   @db.VarChar(160)
+  modelVersion         String                   @db.VarChar(160)
+  promptVersion        String                   @db.VarChar(80)
+  promptHash           String                   @db.VarChar(64)
+  // 호출 전에 고정하는 별도 응답 JSON Schema 계약. 원문은 불변 외부 registry에 보존한다.
+  outputSchemaVersion  String                   @db.VarChar(80)
+  outputSchemaHash     String                   @db.VarChar(64)
+  // 실제 유효 호출 매개변수 allowlist만. secret/header/전체 request body는 저장하지 않는다.
+  requestParameters    Json?                    @db.JsonB
+  providerRequestId    String?                  @db.VarChar(160) // 공급자가 반환한 요청 식별자. 인증/멱등 키가 아니다.
+  rubricVersion        String                   @db.VarChar(80)
+  normalizerVersion    String                   @db.VarChar(80)
+  inputBundleHash      String                   @db.VarChar(64)
+  inputSnapshot        Json                     @db.JsonB // 접근 제한된 평가 입력. 공개 응답에는 원문 덤프를 포함하지 않는다.
+  comparatorSnapshot   Json                     @db.JsonB
+  comparatorCorpusHash String                   @db.VarChar(64)
+  sourceChecks         Json?                    @db.JsonB
+  scoreBps             Int?
+  confidenceBps        Int?
+  suggestedVerdict     EvaluationVerdict?
+  criteriaScores       Json?                    @db.JsonB
+  structuredOutput     Json?                    @db.JsonB // 고정 schema와 의미 검증을 모두 통과한 결과만. 거절 원문과 분리한다.
+  rawOutput            String?                  @db.Text // 파싱/검증 실패 응답의 제한·보안 처리된 텍스트. 비공개, redactedAt 대상.
+  rawOutputTruncated   Boolean                  @default(false) // 저장 상한으로 원문을 잘랐는지. 공급자의 출력 중단과 구분한다.
+  explanation          String?                  @db.Text
+  errorCode            String?                  @db.VarChar(100)
+  errorStage           EvaluationRunErrorStage?
+  errorMessage         String?                  @db.Text // 운영자용 안전한 요약. prompt/secret/provider body를 그대로 복제하지 않는다.
+  errorDetails         Json?                    @db.JsonB // 검증 path/code, 안전한 공급자 코드·HTTP status·finishReason 등 allowlist.
+  errorRetryable       Boolean? // null=미분류; true도 자동 재호출/추가 지급 권한이 아니다.
+  startedAt            DateTime?                @db.Timestamptz
+  completedAt          DateTime?                @db.Timestamptz
+  redactedAt           DateTime?                @db.Timestamptz
+  redactionReason      String?                  @db.Text
+  createdAt            DateTime                 @default(now()) @db.Timestamptz
+
+  decisions EvaluationDecision[]
+
+  @@unique([submissionVersionId, idempotencyKey])
+  @@unique([id, submissionVersionId])
+  @@index([status, createdAt])
+  @@map("evaluation_runs")
+}
+
+/// 잠정/최종 판정 이력. 권한 있는 운영 확정 처리만 FINAL을 생성한다.
+model EvaluationDecision {
+  id                             String                   @id @default(cuid()) @db.VarChar(32)
+  submissionId                   String                   @db.VarChar(32)
+  submission                     BountySubmission         @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  submissionVersionId            String                   @db.VarChar(32)
+  submissionVersion              BountySubmissionVersion  @relation(fields: [submissionVersionId, submissionId], references: [id, submissionId], onDelete: Restrict)
+  runId                          String?                  @db.VarChar(32)
+  run                            EvaluationRun?           @relation(fields: [runId, submissionVersionId], references: [id, submissionVersionId], onDelete: Restrict)
+  version                        Int
+  stage                          EvaluationDecisionStage
+  verdict                        EvaluationVerdict
+  scoreBps                       Int
+  criteriaScores                 Json                     @db.JsonB
+  // 선택지 비교를 수행한 경우에만 문맥 저장. 같은 제출 버전→Revision→집합→관측 결과를 FK로 묶는다.
+  evaluatedSignalRevisionId      String?                  @db.VarChar(32)
+  choiceContextSubmissionVersion BountySubmissionVersion? @relation("EvaluationChoiceSubmissionVersion", fields: [submissionVersionId, evaluatedSignalRevisionId], references: [id, signalRevisionId], onDelete: Restrict, onUpdate: Restrict)
+  choiceVersionId                String?                  @db.VarChar(32)
+  choiceContextRevision          SignalRevision?          @relation("EvaluationChoiceRevision", fields: [evaluatedSignalRevisionId, choiceVersionId], references: [id, choiceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  choiceResolutionId             String?                  @db.VarChar(32)
+  choiceResolution               MissionChoiceResolution? @relation("EvaluationChoiceResolution", fields: [choiceResolutionId, choiceVersionId], references: [id, choiceVersionId], onDelete: Restrict, onUpdate: Restrict)
+  choiceComparison               MissionChoiceComparison?
+  choiceComparisonSnapshot       Json?                    @db.JsonB // 선택값/비교 알고리즘/관측 hash/정책 배점의 원문 감사 기록.
+  // 공식 비교가 참조하는 lockedAt까지 정확한 tuple. 미잠금 후보/다른 사람/과거 반대 Revision을 연결하지 않는다.
+  predictionEventId              String?                  @db.VarChar(32)
+  eventCommitmentId              String?                  @db.VarChar(32)
+  responsibleActorIdSnapshot     String?                  @db.VarChar(32)
+  commitmentLockedAtSnapshot     DateTime?                @db.Timestamptz
+  eventResolution                MissionChoiceResolution? @relation("EvaluationEventResolution", fields: [choiceResolutionId, predictionEventId], references: [id, predictionEventId], onDelete: Restrict, onUpdate: Restrict)
+  eventSubmissionVersion         BountySubmissionVersion? @relation("EvaluationEventSubmission", fields: [submissionVersionId, evaluatedSignalRevisionId, predictionEventId, responsibleActorIdSnapshot], references: [id, signalRevisionId, predictionEventId, beneficiaryActorId], onDelete: Restrict, onUpdate: Restrict, map: "evaluation_event_submission_fkey")
+  lockedEventCommitment          EventChoiceCommitment?   @relation("EvaluationLockedEventCommitment", fields: [eventCommitmentId, predictionEventId, responsibleActorIdSnapshot, evaluatedSignalRevisionId, commitmentLockedAtSnapshot], references: [id, predictionEventId, responsibleActorId, signalRevisionId, lockedAt], onDelete: Restrict, onUpdate: Restrict)
+  rationale                      String                   @db.Text
+  lang                           PostLang                 @default(UNKNOWN)
+  langDetails                    Json?                    @db.JsonB
+  i18n                           Json?                    @db.JsonB // rationale/criteriaScores의 표시 설명만. 원문 판정/점수는 바꾸지 않는다.
+  lastLocalizedAt                DateTime?                @db.Timestamptz
+  contributionIdentityId         String?                  @db.VarChar(32)
+  contributionIdentity           ContributionIdentity?    @relation(fields: [contributionIdentityId], references: [id], onDelete: Restrict)
+  decidedByActorId               String                   @db.VarChar(32)
+  decidedByActor                 BoutActor                @relation("EvaluationDecider", fields: [decidedByActorId], references: [id], onDelete: Restrict)
+  isHumanOverride                Boolean                  @default(false)
+  publishedAt                    DateTime?                @db.Timestamptz
+  appealDeadlineAt               DateTime?                @db.Timestamptz
+  redactedAt                     DateTime?                @db.Timestamptz
+  redactionReason                String?                  @db.Text
+  createdAt                      DateTime                 @default(now()) @db.Timestamptz
+
+  originalAppeals              SubmissionAppeal[]            @relation("AppealOriginalDecision")
+  resolvedAppeals              SubmissionAppeal[]            @relation("AppealResolutionDecision")
+  allocation                   BountyAllocation?
+  discoveryQualifyingRounds    CurationRound[]               @relation("DiscoveryQualifyingDecision")
+  curationEligibilitySnapshots CurationEligibilitySnapshot[] @relation("CurationEligibilityDecision")
+
+  @@unique([submissionId, version])
+  @@unique([id, submissionId])
+  @@unique([id, submissionVersionId], map: "decision_submission_version_key")
+  @@index([submissionId, stage, createdAt])
+  @@map("evaluation_decisions")
+}
+
+model SubmissionAppeal {
+  id                   String                 @id @default(cuid()) @db.VarChar(32)
+  submissionId         String                 @db.VarChar(32)
+  submission           BountySubmission       @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  originalDecisionId   String                 @db.VarChar(32)
+  originalDecision     EvaluationDecision     @relation("AppealOriginalDecision", fields: [originalDecisionId, submissionId], references: [id, submissionId], onDelete: Restrict)
+  requesterActorId     String                 @db.VarChar(32)
+  requesterActor       BoutActor              @relation("AppealRequester", fields: [requesterActorId], references: [id], onDelete: Restrict)
+  reason               String                 @db.Text
+  additionalEvidence   Json?                  @db.JsonB // 추가 근거 bundle: URL/보관 버전/SHA256. 원본 revision을 수정하지 않는다.
+  lang                 PostLang               @default(UNKNOWN)
+  langDetails          Json?                  @db.JsonB // reason/재심 resolutionReason의 원문 언어는 필드별로 다를 수 있다.
+  i18n                 Json?                  @db.JsonB // reason/resolutionReason 및 추가 근거의 허용된 설명만 표시 번역.
+  lastLocalizedAt      DateTime?              @db.Timestamptz
+  evidenceBundleHash   String?                @db.VarChar(64)
+  status               SubmissionAppealStatus @default(OPEN)
+  reviewerActorId      String?                @db.VarChar(32)
+  reviewerActor        BoutActor?             @relation("AppealReviewer", fields: [reviewerActorId], references: [id], onDelete: Restrict)
+  resolutionDecisionId String?                @unique @db.VarChar(32)
+  resolutionDecision   EvaluationDecision?    @relation("AppealResolutionDecision", fields: [resolutionDecisionId, submissionId], references: [id, submissionId], onDelete: Restrict)
+  resolutionReason     String?                @db.Text
+  resolvedAt           DateTime?              @db.Timestamptz
+  redactedAt           DateTime?              @db.Timestamptz
+  redactionReason      String?                @db.Text
+  createdAt            DateTime               @default(now()) @db.Timestamptz
+
+  @@unique([originalDecisionId, requesterActorId])
+  @@index([status, createdAt])
+  @@map("submission_appeals")
+}
+
+/// 동일 Bounty는 한 번만 확정. 정정 시 별도 settlement/award를 발행하지 않는다.
+model BountySettlement {
+  id                         String                 @id @default(cuid()) @db.VarChar(32)
+  bountyId                   String                 @unique @db.VarChar(32)
+  bounty                     Bounty                 @relation(fields: [bountyId], references: [id], onDelete: Restrict)
+  policyVersionId            String                 @db.VarChar(32)
+  policyVersion              BountyPolicyVersion    @relation(fields: [policyVersionId, bountyId], references: [id, bountyId], onDelete: Restrict)
+  status                     BountySettlementStatus @default(DRAFT)
+  businessKey                String                 @unique @db.VarChar(160)
+  budgetUnitsSnapshot        Decimal                @db.Decimal(78, 0)
+  authorBudgetUnitsSnapshot  Decimal                @db.Decimal(78, 0)
+  curatorBudgetUnitsSnapshot Decimal                @db.Decimal(78, 0)
+  curatorShareBpsSnapshot    Int                    @default(0)
+  totalBaseUnits             Decimal                @db.Decimal(78, 0)
+  scaleNumerator             Decimal                @db.Decimal(78, 0)
+  scaleDenominator           Decimal                @db.Decimal(78, 0)
+  totalAwardUnits            Decimal                @db.Decimal(78, 0)
+  // totalAwardUnits=author+curator. 기존 scaleNumerator/Denominator는 기여자 배분의 축소율이다.
+  totalAuthorAwardUnits      Decimal                @db.Decimal(78, 0)
+  totalCuratorAwardUnits     Decimal                @default(0) @db.Decimal(78, 0)
+  authorRemainderUnits       Decimal                @db.Decimal(78, 0)
+  curatorRemainderUnits      Decimal                @db.Decimal(78, 0)
+  remainderUnits             Decimal                @db.Decimal(78, 0)
+  allocationHash             String                 @db.VarChar(64)
+  finalizedByActorId         String?                @db.VarChar(32)
+  finalizedByActor           BoutActor?             @relation("SettlementFinalizer", fields: [finalizedByActorId], references: [id], onDelete: Restrict)
+  finalizedAt                DateTime?              @db.Timestamptz
+  createdAt                  DateTime               @default(now()) @db.Timestamptz
+
+  allocations BountyAllocation[]
+
+  @@unique([id, bountyId])
+  @@map("bounty_settlements")
+}
+
+/// 확정 결정→배분→보상 원장. 0 보상도 allocation에 사유를 남긴다.
+model BountyAllocation {
+  id                     String                @id @default(cuid()) @db.VarChar(32)
+  settlementId           String                @db.VarChar(32)
+  bountyId               String                @db.VarChar(32)
+  settlement             BountySettlement      @relation(fields: [settlementId, bountyId], references: [id, bountyId], onDelete: Restrict)
+  submissionId           String                @unique @db.VarChar(32)
+  participantId          String                @db.VarChar(32)
+  seasonId               String                @db.VarChar(32)
+  submission             BountySubmission      @relation(fields: [submissionId, bountyId, participantId, seasonId], references: [id, bountyId, participantId, seasonId], onDelete: Restrict)
+  participant            SeasonParticipant     @relation(fields: [participantId, seasonId], references: [id, seasonId], onDelete: Restrict)
+  decisionId             String                @unique @db.VarChar(32)
+  decision               EvaluationDecision    @relation(fields: [decisionId, submissionId], references: [id, submissionId], onDelete: Restrict)
+  contributionIdentityId String?               @db.VarChar(32)
+  contributionIdentity   ContributionIdentity? @relation(fields: [contributionIdentityId], references: [id], onDelete: Restrict)
+  scoreBps               Int
+  baseUnits              Decimal               @db.Decimal(78, 0)
+  awardUnits             Decimal               @db.Decimal(78, 0)
+  reason                 String?               @db.Text
+  lang                   PostLang              @default(UNKNOWN)
+  langDetails            Json?                 @db.JsonB
+  i18n                   Json?                 @db.JsonB // 배분 reason의 표시 번역. 확정 score/base/award 및 allocationHash와 분리.
+  lastLocalizedAt        DateTime?             @db.Timestamptz
+  createdAt              DateTime              @default(now()) @db.Timestamptz
+
+  reward Reward?
+
+  @@unique([submissionId, bountyId, participantId, seasonId])
+  @@unique([decisionId, submissionId])
+  @@unique([id, participantId, seasonId])
+  @@unique([id, participantId, seasonId, contributionIdentityId], map: "allocation_reward_identity_key")
+  @@index([participantId, createdAt])
+  @@map("bounty_allocations")
+}

@@ -1,10 +1,13 @@
 model PostBookmark {
-  id        String   @id @default(cuid()) @db.VarChar(32)
-  postId    String   @db.VarChar(32)
-  userId    String   @db.VarChar(32)
-  createdAt DateTime @default(now()) @db.Timestamptz(6)
-  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  postId String @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
 
   @@unique([postId, userId])
   @@index([userId, createdAt])

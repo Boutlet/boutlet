@@ -1,25 +1,3 @@
-model UserFileAttachment {
-  id           String                         @id @default(cuid()) @db.VarChar(32)
-  fileId       String                         @db.VarChar(32)
-  targetType   UserFileAttachmentTargetType
-  targetId     String                         @db.VarChar(32)
-  blockId      String?                        @db.VarChar(64)
-  role         UserFileAttachmentRole         @default(ATTACHMENT)
-  sortOrder    Int                            @default(0)
-  accessPolicy UserFileAttachmentAccessPolicy @default(INHERIT)
-  isActive     Boolean                        @default(true)
-  createdAt    DateTime                       @default(now()) @db.Timestamptz(6)
-  detachedAt   DateTime?                      @db.Timestamptz(6)
-  extra        Json?
-  file         UserFile                       @relation(fields: [fileId], references: [id], onDelete: Cascade)
-
-  @@unique([fileId, targetType, targetId, blockId, role])
-  @@index([fileId, isActive, createdAt])
-  @@index([targetType, targetId, isActive, sortOrder])
-  @@index([blockId, isActive])
-  @@map("user_file_attachments")
-}
-
 enum UserFileAttachmentTargetType {
   POST
   COMMENT
@@ -39,8 +17,44 @@ enum UserFileAttachmentRole {
 }
 
 enum UserFileAttachmentAccessPolicy {
-  INHERIT
+  INHERIT // 대상 리소스/블록 정책 따름
   PRIVATE
   PROTECTED
   PUBLIC
+}
+
+model UserFileAttachment {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 파일 정보
+  fileId String   @db.VarChar(32)
+  file   UserFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  // 현재 어디에 첨부되어 있는지
+  targetType UserFileAttachmentTargetType
+  targetId   String                       @db.VarChar(32)
+
+  // 블록 단위 첨부 지원
+  blockId String? @db.VarChar(64) // block-note block id
+
+  // 첨부 역할 / 표시 순서
+  role      UserFileAttachmentRole @default(ATTACHMENT)
+  sortOrder Int                    @default(0)
+
+  // 첨부 시점 접근 정책
+  accessPolicy UserFileAttachmentAccessPolicy @default(INHERIT)
+
+  // 현재 첨부 상태
+  isActive Boolean @default(true)
+
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  detachedAt DateTime? @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  @@unique([fileId, targetType, targetId, blockId, role])
+  @@index([fileId, isActive, createdAt])
+  @@index([targetType, targetId, isActive, sortOrder])
+  @@index([blockId, isActive])
+  @@map("user_file_attachments")
 }

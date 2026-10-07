@@ -1,0 +1,143 @@
+// 공개 조건에 대한 공식 관점을 등록한다. 금전 베팅/자동 적중 지급을 처리하지 않는다.
+enum PredictionEventStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  CANCELED
+}
+
+enum PredictionTimingMode {
+  PRE_OBSERVATION
+  WHILE_UNRESOLVED
+}
+
+enum PredictionObservationKind {
+  ANY_TOUCH
+  POINT_IN_TIME
+  CUSTOM
+}
+
+enum EventChoiceCommitmentStatus {
+  ACTIVE
+  LOCKED
+  WITHDRAWN
+  INVALIDATED
+}
+
+enum EventChoiceLockReason {
+  DEADLINE
+  EXPLICIT
+  OBSERVATION_RESULT
+}
+
+/// 시즌/Bout/Mission과 독립적인 동일 관측 사건. 공개 후 조건 불변; 같은 사실을 새 ID로 복제하지 않는다.
+model PredictionEvent {
+  id                       String                    @id @default(cuid()) @db.VarChar(32)
+  // 서버가 객관적 관측 조건만 canonicalize해 계산. 제목/시즌/미션/작성자/접수 마감은 제외한다.
+  canonicalKey             String                    @unique @db.VarChar(64)
+  // 접수 시간/관측 시간/출처/판정/선택 key/registrationRules까지 포함한 공개 원문 계약 해시.
+  specHash                 String                    @db.VarChar(64)
+  creatorActorId           String                    @db.VarChar(32)
+  creatorActor             BoutActor                 @relation("PredictionEventCreator", fields: [creatorActorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  title                    String                    @db.VarChar(300)
+  description              String?                   @db.Text
+  lang                     PostLang                  @default(UNKNOWN)
+  langDetails              Json?                     @db.JsonB
+  i18n                     Json?                     @db.JsonB // title/description와 승인한 rules 설명만. key/조건/해시는 번역하지 않는다.
+  lastLocalizedAt          DateTime?                 @db.Timestamptz
+  status                   PredictionEventStatus     @default(DRAFT)
+  timingMode               PredictionTimingMode      @default(PRE_OBSERVATION)
+  observationKind          PredictionObservationKind @default(CUSTOM)
+  predictionOpensAt        DateTime                  @db.Timestamptz
+  predictionClosesAt       DateTime                  @db.Timestamptz
+  observationStartsAt      DateTime                  @db.Timestamptz
+  observationEndsAt        DateTime                  @db.Timestamptz
+  resolutionDeadlineAt     DateTime                  @db.Timestamptz
+  observationSpec          Json                      @db.JsonB // UTC [start,end), 실제 source/pair/metric/decimal-string/누락·정정 정책.
+  registrationRules        Json                      @db.JsonB // 무보상 공식 등록의 책임 계정 기준 quota/버전 선정/권한 계약. 공개 후 불변.
+  // ANY_TOUCH의 조기 확정 가능한 canonical 선택. 미도달은 전체 구간 종료 후에만 확정한다.
+  earlyResolutionOptionKey String?                   @db.VarChar(80)
+  earlyResolutionOption    PredictionEventOption?    @relation("PredictionEarlyOption", fields: [id, earlyResolutionOptionKey], references: [predictionEventId, key], onDelete: Restrict, onUpdate: Restrict)
+  // 수집/공표 시각이 아닌 검증된 최초 발생 시각. 증거 없으면 설정하지 않으며 지연 등록 적격성을 재검사한다.
+  firstOccurredAt          DateTime?                 @db.Timestamptz
+  activeResolutionId       String?                   @db.VarChar(32)
+  activeResolution         MissionChoiceResolution?  @relation("PredictionActiveResolution", fields: [activeResolutionId, id, specHash], references: [id, predictionEventId, eventSpecHashSnapshot], onDelete: Restrict, onUpdate: Restrict)
+  publishedAt              DateTime?                 @db.Timestamptz
+  closedAt                 DateTime?                 @db.Timestamptz
+  createdAt                DateTime                  @default(now()) @db.Timestamptz
+  updatedAt                DateTime                  @updatedAt @db.Timestamptz
+
+  options        PredictionEventOption[] @relation("PredictionEventOptions")
+  choiceVersions MissionChoiceVersion[]  @relation("ChoiceVersionPredictionEvent")
+  revisions      SignalRevision[]        @relation("RevisionPredictionEvent")
+  policies       BountyPolicyVersion[]   @relation("PolicyPredictionEvent")
+  commitments    EventChoiceCommitment[] @relation("CommitmentPredictionEvent")
+
+  @@unique([id, specHash])
+  @@index([status, predictionClosesAt])
+  @@map("prediction_events")
+}
+
+/// 미션별 표시 번역에 좌우되지 않는 동일 사건의 고정 선택 key.
+model PredictionEventOption {
+  id                String          @id @default(cuid()) @db.VarChar(32)
+  predictionEventId String          @db.VarChar(32)
+  predictionEvent   PredictionEvent @relation("PredictionEventOptions", fields: [predictionEventId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  key               String          @db.VarChar(80)
+  label             String          @db.VarChar(160)
+  description       String?         @db.Text
+  displayOrder      Int             @default(0)
+  lang              PostLang        @default(UNKNOWN)
+  langDetails       Json?           @db.JsonB
+  i18n              Json?           @db.JsonB // label/description만. key 및 기계 판정 의미는 고정한다.
+  lastLocalizedAt   DateTime?       @db.Timestamptz
+  createdAt         DateTime        @default(now()) @db.Timestamptz
+
+  missionOptions MissionChoiceOption[]   @relation("MissionCanonicalOption")
+  earlyForEvents PredictionEvent[]       @relation("PredictionEarlyOption")
+  commitments    EventChoiceCommitment[] @relation("CommitmentCanonicalOption")
+
+  @@unique([predictionEventId, key])
+  @@index([predictionEventId, displayOrder])
+  @@map("prediction_event_options")
+}
+
+/// 같은 관측 사건×책임 HUMAN당 공식 전망 하나. 철회/무효화 후에도 행과 UNIQUE를 유지한다.
+/// ACTIVE 후보 변경은 CAS+감사 이력. lockedAt 이후 후보/선택/귀속/잠금시각 불변은 서비스 guard다.
+model EventChoiceCommitment {
+  id                    String                      @id @default(cuid()) @db.VarChar(32)
+  predictionEventId     String                      @db.VarChar(32)
+  eventSpecHashSnapshot String                      @db.VarChar(64)
+  predictionEvent       PredictionEvent             @relation("CommitmentPredictionEvent", fields: [predictionEventId, eventSpecHashSnapshot], references: [id, specHash], onDelete: Restrict, onUpdate: Restrict)
+  responsibleActorId    String                      @db.VarChar(32)
+  responsibleActor      BoutActor                   @relation("EventCommitmentResponsible", fields: [responsibleActorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  signalRevisionId      String                      @db.VarChar(32)
+  selectedChoiceKey     String                      @db.VarChar(80)
+  canonicalOption       PredictionEventOption       @relation("CommitmentCanonicalOption", fields: [predictionEventId, selectedChoiceKey], references: [predictionEventId, key], onDelete: Restrict, onUpdate: Restrict)
+  // 후보 자체가 같은 사건/공개계약/책임 계정/선택을 가진 정확한 Revision이어야 한다.
+  signalRevision        SignalRevision              @relation("CommitmentCandidateRevision", fields: [signalRevisionId, predictionEventId, eventSpecHashSnapshot, responsibleActorId, selectedChoiceKey], references: [id, predictionEventId, eventSpecHashSnapshot, responsibleActorIdSnapshot, selectedChoiceKeySnapshot], onDelete: Restrict, onUpdate: Restrict)
+  status                EventChoiceCommitmentStatus @default(ACTIVE)
+  candidateVersion      Int                         @default(1)
+  firstAcceptedAt       DateTime                    @default(now()) @db.Timestamptz
+  candidateAcceptedAt   DateTime                    @default(now()) @db.Timestamptz
+  lockedAt              DateTime?                   @db.Timestamptz
+  lockReason            EventChoiceLockReason?
+  withdrawnAt           DateTime?                   @db.Timestamptz
+  invalidatedAt         DateTime?                   @db.Timestamptz
+  statusReason          String?                     @db.Text
+  lang                  PostLang                    @default(UNKNOWN)
+  langDetails           Json?                       @db.JsonB
+  i18n                  Json?                       @db.JsonB // 사용자에게 공개 승인한 statusReason만. 책임/선택/시각/검사 JSON 제외.
+  lastLocalizedAt       DateTime?                   @db.Timestamptz
+  createdAt             DateTime                    @default(now()) @db.Timestamptz
+  updatedAt             DateTime                    @updatedAt @db.Timestamptz
+
+  submissions BountySubmissionVersion[] @relation("SubmissionEventCommitment")
+  decisions   EvaluationDecision[]      @relation("EvaluationLockedEventCommitment")
+
+  @@unique([predictionEventId, responsibleActorId])
+  @@unique([id, predictionEventId, responsibleActorId])
+  @@unique([id, predictionEventId, responsibleActorId, signalRevisionId, lockedAt], map: "event_commitment_locked_revision_key")
+  @@index([predictionEventId, status, candidateAcceptedAt])
+  @@map("event_choice_commitments")
+}

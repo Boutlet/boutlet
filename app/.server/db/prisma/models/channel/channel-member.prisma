@@ -1,25 +1,59 @@
+enum ChannelMemberRole {
+  OWNER // 주 관리자 (채널 운영 소유권자)
+  ADMIN // 관리자 (주 관리자가 지정한 채널 관리자)
+  MODERATOR // 중재자 (관리자 권한 일부 + 멤버 관리 권한)
+  CREATOR // 창작자 (채널 창작 권한)
+  MEMBER // 일반 멤버 (가입 승인된 사용자)
+}
+
+enum ChannelMemberStatus {
+  PENDING // 가입 요청 대기 중
+  INVITED // 초대된 상태 (가입 승인 대기 중)
+  ACTIVE // 정상 활동 중
+  REJECTED // 가입 요청 거절됨
+  BANNED // 채널에서 강제 퇴장 / 접근 금지
+  LEFT // 자발적으로 채널 탈퇴
+}
+
 model ChannelMember {
-  id           String              @id @default(cuid()) @db.VarChar(32)
-  channelId    String              @db.VarChar(32)
-  userId       String              @db.VarChar(32)
-  role         ChannelMemberRole   @default(MEMBER)
-  status       ChannelMemberStatus @default(PENDING)
-  invitedById  String?             @db.VarChar(32)
-  reviewedById String?             @db.VarChar(32)
-  joinedAt     DateTime?           @db.Timestamptz(6)
-  reviewedAt   DateTime?           @db.Timestamptz(6)
-  leftAt       DateTime?           @db.Timestamptz(6)
-  bannedAt     DateTime?           @db.Timestamptz(6)
-  sortOrder    Int?
-  sortedAt     DateTime?           @db.Timestamptz(6)
-  note         String?
-  extra        Json?
-  createdAt    DateTime            @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime            @updatedAt @db.Timestamptz(6)
-  channel      Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  invitedBy    User?               @relation("ChannelMemberInvitedBy", fields: [invitedById], references: [id])
-  reviewedBy   User?               @relation("ChannelMemberReviewedBy", fields: [reviewedById], references: [id])
-  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 어떤 채널의 멤버인지
+  channelId String  @db.VarChar(32)
+  channel   Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // 어떤 사용자인지
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 멤버 역할과 상태
+  role   ChannelMemberRole   @default(MEMBER)
+  status ChannelMemberStatus @default(PENDING)
+
+  // 누가 초대했는지 (초대된 경우)
+  invitedById String? @db.VarChar(32)
+  invitedBy   User?   @relation("ChannelMemberInvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  // 누가 가입 요청을 검토했는지 (가입 요청인 경우)
+  reviewedById String? @db.VarChar(32)
+  reviewedBy   User?   @relation("ChannelMemberReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  // 활동 기록
+  joinedAt   DateTime? @db.Timestamptz
+  reviewedAt DateTime? @db.Timestamptz
+  leftAt     DateTime? @db.Timestamptz
+  bannedAt   DateTime? @db.Timestamptz
+
+  // 커스텀 정렬
+  sortOrder Int?
+  sortedAt  DateTime? @db.Timestamptz
+
+  // 멤버십 변경에 대한 운영 노트나 추가 정보 저장
+  note  String? @db.Text
+  extra Json?   @db.JsonB // 추가 정보
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
 
   @@unique([channelId, userId])
   @@index([userId, status, createdAt])
@@ -27,21 +61,4 @@ model ChannelMember {
   @@index([channelId, status, createdAt])
   @@index([userId, status, sortOrder, createdAt])
   @@map("channel_members")
-}
-
-enum ChannelMemberRole {
-  OWNER
-  ADMIN
-  MODERATOR
-  CREATOR
-  MEMBER
-}
-
-enum ChannelMemberStatus {
-  PENDING
-  INVITED
-  ACTIVE
-  REJECTED
-  BANNED
-  LEFT
 }

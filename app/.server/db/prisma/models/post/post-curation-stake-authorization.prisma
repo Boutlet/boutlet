@@ -1,41 +1,3 @@
-/// 서버가 CurationVault V2의 Stake EIP-712 서명을 발급한 감사 레코드.
-model PostCurationStakeAuthorization {
-  id             String                               @id @default(cuid()) @db.VarChar(32)
-  poolId         String                               @db.VarChar(32)
-  userId         String?                              @db.VarChar(32)
-  userAccountId  String?                              @db.VarChar(32)
-  chainId        Int
-  vaultAddress   String                               @db.VarChar(120)
-  curatorAddress String                               @db.VarChar(120)
-  creatorAddress String                               @db.VarChar(120)
-  postId32       String                               @db.VarChar(66)
-  amountAtomic   BigInt
-  nonce          String                               @db.VarChar(66)
-  deadline       DateTime                             @db.Timestamptz(6)
-  signature      String                               @db.VarChar(132)
-  eip712Version  String                               @default("2") @db.VarChar(16)
-  idempotencyKey String                               @db.VarChar(100)
-  status         PostCurationStakeAuthorizationStatus @default(ISSUED)
-  txHash         String?                              @db.VarChar(120)
-  failureReason  String?                              @db.VarChar(300)
-  submittedAt    DateTime?                            @db.Timestamptz(6)
-  confirmedAt    DateTime?                            @db.Timestamptz(6)
-  createdAt      DateTime                             @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime                             @updatedAt @db.Timestamptz(6)
-  position       PostCurationPosition?
-  userAccount    UserAccount?                         @relation(fields: [userAccountId], references: [id], map: "post_curation_auth_account_fkey")
-  pool           PostCurationPool                     @relation(fields: [poolId], references: [id], onDelete: Cascade, map: "post_curation_auth_pool_fkey")
-  user           User?                                @relation(fields: [userId], references: [id], map: "post_curation_auth_user_fkey")
-  transactions   PostCurationTransaction[]
-
-  @@unique([chainId, vaultAddress, nonce], map: "post_curation_auth_chain_vault_nonce_key")
-  @@unique([poolId, curatorAddress, idempotencyKey], map: "post_curation_auth_idempotency_key")
-  @@index([userId, createdAt], map: "post_curation_auth_user_created_idx")
-  @@index([status, deadline], map: "post_curation_auth_status_deadline_idx")
-  @@index([txHash], map: "post_curation_auth_tx_hash_idx")
-  @@map("post_curation_stake_authorizations")
-}
-
 enum PostCurationStakeAuthorizationStatus {
   ISSUED
   SUBMITTED
@@ -44,4 +6,49 @@ enum PostCurationStakeAuthorizationStatus {
   REVERTED
   CANCELED
   REORGED
+}
+
+/// 서버가 CurationVault V2의 Stake EIP-712 서명을 발급한 감사 레코드.
+model PostCurationStakeAuthorization {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  poolId String           @db.VarChar(32)
+  pool   PostCurationPool @relation(fields: [poolId], references: [id], onDelete: Cascade, map: "post_curation_auth_pool_fkey")
+
+  userId String? @db.VarChar(32)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull, map: "post_curation_auth_user_fkey")
+
+  userAccountId String?      @db.VarChar(32)
+  userAccount   UserAccount? @relation(fields: [userAccountId], references: [id], onDelete: SetNull, map: "post_curation_auth_account_fkey")
+
+  chainId        Int
+  vaultAddress   String   @db.VarChar(120)
+  curatorAddress String   @db.VarChar(120)
+  creatorAddress String   @db.VarChar(120)
+  postId32       String   @db.VarChar(66)
+  amountAtomic   BigInt
+  nonce          String   @db.VarChar(66)
+  deadline       DateTime @db.Timestamptz
+  signature      String   @db.VarChar(132)
+  eip712Version  String   @default("2") @db.VarChar(16)
+  idempotencyKey String   @db.VarChar(100)
+
+  status        PostCurationStakeAuthorizationStatus @default(ISSUED)
+  txHash        String?                              @db.VarChar(120)
+  failureReason String?                              @db.VarChar(300)
+  submittedAt   DateTime?                            @db.Timestamptz
+  confirmedAt   DateTime?                            @db.Timestamptz
+
+  position     PostCurationPosition?
+  transactions PostCurationTransaction[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([chainId, vaultAddress, nonce], map: "post_curation_auth_chain_vault_nonce_key")
+  @@unique([poolId, curatorAddress, idempotencyKey], map: "post_curation_auth_idempotency_key")
+  @@index([userId, createdAt], map: "post_curation_auth_user_created_idx")
+  @@index([status, deadline], map: "post_curation_auth_status_deadline_idx")
+  @@index([txHash], map: "post_curation_auth_tx_hash_idx")
+  @@map("post_curation_stake_authorizations")
 }

@@ -1,30 +1,43 @@
 model UserVideoThumbnail {
-  id               String                   @id @default(cuid()) @db.VarChar(32)
-  videoId          String                   @db.VarChar(32)
-  type             UserVideoThumbnailType
-  status           UserVideoThumbnailStatus @default(PENDING)
-  timeMs           Int?
-  width            Int?
-  height           Int?
-  storageProvider  String?                  @default("S3") @db.VarChar(20)
-  bucket           String?                  @db.VarChar(120)
-  region           String?                  @db.VarChar(50)
-  key              String                   @db.VarChar(1024)
-  publicUrl        String?
-  mimeType         String?                  @db.VarChar(100)
-  ext              String?                  @db.VarChar(20)
-  bytes            BigInt?
-  blurhash         String?                  @db.VarChar(120)
-  dominantColorHex String?                  @db.VarChar(9)
-  snapshot         Json?
-  processingError  String?
-  createdAt        DateTime                 @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime                 @updatedAt @db.Timestamptz(6)
-  readyAt          DateTime?                @db.Timestamptz(6)
-  failedAt         DateTime?                @db.Timestamptz(6)
-  deletedAt        DateTime?                @db.Timestamptz(6)
-  video            UserVideo                @relation("UserVideoThumbnails", fields: [videoId], references: [id], onDelete: Cascade)
-  defaultForVideo  UserVideo?               @relation("UserVideoDefaultThumbnail")
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  videoId String    @db.VarChar(32)
+  video   UserVideo @relation("UserVideoThumbnails", fields: [videoId], references: [id], onDelete: Cascade)
+
+  type   UserVideoThumbnailType
+  status UserVideoThumbnailStatus @default(PENDING)
+
+  // 몇 ms 지점에서 추출했는지
+  timeMs Int?
+
+  width  Int?
+  height Int?
+
+  storageProvider String? @default("S3") @db.VarChar(20)
+  bucket          String? @db.VarChar(120)
+  region          String? @db.VarChar(50)
+  key             String  @db.VarChar(1024)
+
+  publicUrl String? @db.Text
+
+  mimeType String? @db.VarChar(100)
+  ext      String? @db.VarChar(20)
+  bytes    BigInt?
+
+  blurhash         String? @db.VarChar(120)
+  dominantColorHex String? @db.VarChar(9)
+
+  snapshot Json? @db.JsonB
+
+  processingError String? @db.Text
+
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  readyAt   DateTime? @db.Timestamptz
+  failedAt  DateTime? @db.Timestamptz
+  deletedAt DateTime? @db.Timestamptz
+
+  defaultForVideo UserVideo? @relation("UserVideoDefaultThumbnail")
 
   @@unique([bucket, key])
   @@index([videoId, type, status])

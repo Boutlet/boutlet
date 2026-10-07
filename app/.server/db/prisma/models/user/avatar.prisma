@@ -1,40 +1,8 @@
-model Avatar {
-  id                String       @id @default(cuid()) @db.VarChar(32)
-  userId            String?      @db.VarChar(32)
-  channelId         String?      @db.VarChar(32)
-  fileId            String       @db.VarChar(32)
-  kind              AvatarKind   @default(UPLOADED)
-  status            AvatarStatus @default(PENDING)
-  label             String?      @db.VarChar(100)
-  cropX             Int?
-  cropY             Int?
-  cropWidth         Int?
-  cropHeight        Int?
-  isDefault         Boolean      @default(false)
-  isPublic          Boolean      @default(true)
-  readyAt           DateTime?    @db.Timestamptz(6)
-  renderCache       Json?
-  createdAt         DateTime     @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime     @updatedAt @db.Timestamptz(6)
-  deletedAt         DateTime?    @db.Timestamptz(6)
-  extra             Json?
-  channel           Channel?     @relation("ChannelAvatars", fields: [channelId], references: [id], onDelete: Cascade)
-  file              UserFile     @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  user              User?        @relation("UserAvatars", fields: [userId], references: [id], onDelete: Cascade)
-  currentForChannel Channel?     @relation("ChannelCurrentAvatar")
-  currentForUser    User?        @relation("UserCurrentAvatar")
-
-  @@index([userId, createdAt])
-  @@index([fileId])
-  @@index([userId, isDefault])
-  @@map("avatars")
-}
-
 enum AvatarKind {
-  UPLOADED
-  GENERATED
-  IMPORTED
-  DEFAULT
+  UPLOADED // 유저가 업로드한 이미지 기반
+  GENERATED // AI 생성
+  IMPORTED // 외부 계정/소셜/온체인 등에서 가져옴
+  DEFAULT // 시스템 기본 아바타
 }
 
 enum AvatarStatus {
@@ -42,4 +10,52 @@ enum AvatarStatus {
   READY
   FAILED
   DELETED
+}
+
+model Avatar {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 유저 아바타인 경우
+  userId String? @db.VarChar(32)
+  user   User?   @relation("UserAvatars", fields: [userId], references: [id], onDelete: Cascade)
+
+  // 채널 아바타인 경우
+  channelId String?  @db.VarChar(32)
+  channel   Channel? @relation("ChannelAvatars", fields: [channelId], references: [id], onDelete: Cascade)
+
+  // 실제 원본 파일
+  fileId String   @db.VarChar(32)
+  file   UserFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  kind   AvatarKind   @default(UPLOADED)
+  status AvatarStatus @default(PENDING)
+
+  label String? @db.VarChar(100) // 사용자가 구분하기 위한 이름 (선택)
+
+  // 프로필 표현용 설정 (픽셀 단위 크롭 정보)
+  cropX      Int?
+  cropY      Int?
+  cropWidth  Int?
+  cropHeight Int?
+
+  isDefault Boolean   @default(false) // 대표 여부
+  isPublic  Boolean   @default(true) // 공개 정책
+  readyAt   DateTime? @db.Timestamptz // 준비 완료 시점
+
+  renderCache Json? @db.JsonB // 렌더용 파생이미지 캐시 (타입: AvatarRenderCache)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  deletedAt DateTime? @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 현재 아바타로 선택된 경우의 역참조
+  currentForUser    User?    @relation("UserCurrentAvatar")
+  currentForChannel Channel? @relation("ChannelCurrentAvatar")
+
+  @@index([userId, createdAt])
+  @@index([fileId])
+  @@index([userId, isDefault])
+  @@map("avatars")
 }

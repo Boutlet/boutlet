@@ -1,0 +1,507 @@
+enum RewardStatus {
+  FINALIZED
+  HELD
+  VOID
+}
+
+enum RewardSourceKind {
+  CONTRIBUTION
+  CURATION
+  MANUAL_CREDIT
+}
+
+enum RewardAdjustmentKind {
+  ENTITLEMENT
+  RECOVERY_NOTE
+}
+
+enum RewardAdjustmentStatus {
+  PROPOSED
+  APPLIED
+  REJECTED
+}
+
+enum RewardEnvironment {
+  TESTNET
+  MAINNET
+}
+
+enum RewardDistributionStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+enum RewardClaimStatus {
+  READY
+  AUTHORIZED
+  SUBMITTED
+  CONFIRMED
+  HELD
+  RECONCILING
+  VOID
+}
+
+enum RewardClaimAuthorizationStatus {
+  ISSUED
+  EXPIRED
+  CANCELED
+  CONSUMED
+}
+
+enum RewardClaimTransactionStatus {
+  REPORTED
+  MINED
+  CONFIRMED
+  REVERTED
+  REPLACED
+  DROPPED
+  REORGED
+}
+
+/// 확정 기여 보상 원장. 최초 amountUnits와 귀속은 불변이며 정정은 Adjustment로만 추가한다.
+/// monetary Decimal은 정수 전용이다. Prisma 밖에서 소수부=0, 0<=amount<=uint256 최대값을 검사한다.
+/// ledgerVersion은 권리 변경의 낙관적 잠금 번호이며 새 지급 권리 식별자가 아니다.
+model Reward {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  seasonId String @db.VarChar(32)
+  season   Season @relation("SeasonRewards", fields: [seasonId], references: [id], onDelete: Restrict)
+
+  // 참가자와 보상 season이 반드시 일치한다.
+  participantId String            @db.VarChar(32)
+  participant   SeasonParticipant @relation("ParticipantRewards", fields: [participantId, seasonId, beneficiaryActorId], references: [id, seasonId, responsibleActorId], onDelete: Restrict)
+
+  beneficiaryActorId String    @db.VarChar(32)
+  beneficiaryActor   BoutActor @relation("RewardBeneficiary", fields: [beneficiaryActorId], references: [id], onDelete: Restrict)
+
+  // 해당 배분과 기여는 전체 서비스에서 한 번만 확정 보상에 귀속한다.
+  allocationId String?           @unique @db.VarChar(32)
+  allocation   BountyAllocation? @relation(fields: [allocationId, participantId, seasonId, contributionIdentityId], references: [id, participantId, seasonId, contributionIdentityId], onDelete: Restrict)
+
+  // 기여자 allocation과 큐레이터 allocation은 별개. 원문 ContributionIdentity 보상을 복제하지 않는다.
+  curationAllocationId      String?             @unique @db.VarChar(32)
+  originCurationEnvironment RewardEnvironment?
+  curationAllocation        CurationAllocation? @relation("CurationRewardAllocation", fields: [curationAllocationId, participantId, seasonId, beneficiaryActorId, originCurationEnvironment], references: [id, participantId, seasonId, responsibleActorId, environment], onDelete: Restrict)
+
+  contributionIdentityId String?               @unique @db.VarChar(32)
+  contributionIdentity   ContributionIdentity? @relation(fields: [contributionIdentityId], references: [id], onDelete: Restrict)
+
+  // 재정산에도 변하지 않는 source/beneficiary 기준 키. revision, 지갑, tx hash를 포함하지 않는다.
+  businessKey       String              @unique @db.VarChar(200)
+  sourceKind        RewardSourceKind    @default(CONTRIBUTION)
+  // 지급 이유(sourceKind)와 지급 재원(FundingLeg)은 다른 축이다.
+  // CURATION은 원래 round의 환경만 허용. S0 기여 PLATFORM_MINT만 선택적 TESTNET/MAINNET 미러.
+  claimEnvironments RewardEnvironment[] @default([MAINNET])
+  amountUnits       Decimal             @db.Decimal(78, 0)
+  ledgerVersion     Int                 @default(1)
+  calculationPolicy String              @db.VarChar(100)
+  calculationHash32 String              @db.VarChar(66)
+  calculation       Json?               @db.JsonB
+
+  status          RewardStatus @default(FINALIZED)
+  finalizedAt     DateTime     @default(now()) @db.Timestamptz
+  heldAt          DateTime?    @db.Timestamptz
+  holdReason      String?      @db.VarChar(500)
+  voidedAt        DateTime?    @db.Timestamptz
+  voidReason      String?      @db.VarChar(500)
+  lang            PostLang     @default(UNKNOWN)
+  langDetails     Json?        @db.JsonB
+  i18n            Json?        @db.JsonB // holdReason/voidReason 및 공개 가능한 계산 설명만. 보상 원장/계산 hash 불변.
+  lastLocalizedAt DateTime?    @db.Timestamptz
+
+  // VOID는 실제 지급 대상(non-simulation) leg 지급이 없고 미해결 tx/활성 서명이 없음을 입증한 경우만 허용.
+  // TESTNET USER_ESCROW/CURATION도 실제 자기 환경 지급이다. S0 mint mirror만 별도 시뮬레이션 예외.
+  // 완료된 TESTNET 파일럿 영수증은 VOID/정정 이후에도 역사적 기록으로 보존한다.
+  adjustments RewardAdjustment[]
+  claims      RewardClaim[]
+  fundingLegs RewardFundingLeg[] @relation("RewardFundingLegs")
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([id, seasonId])
+  @@unique([allocationId, participantId, seasonId])
+  @@unique([allocationId, participantId, seasonId, contributionIdentityId], map: "reward_allocation_identity_key")
+  @@unique([curationAllocationId, participantId, seasonId, beneficiaryActorId, originCurationEnvironment])
+  @@index([seasonId, status, createdAt])
+  @@index([participantId, createdAt])
+  @@index([beneficiaryActorId, createdAt])
+  @@map("rewards")
+}
+
+/// 부호 있는 원장 정정. proposal/review 결과는 보존하며 APPLIED 행을 수정/삭제하지 않는다.
+/// ENTITLEMENT만 실효 보상 = 최초 amountUnits + APPLIED ENTITLEMENT 합계에 반영한다.
+/// RECOVERY_NOTE는 회수/차감 감사 기록이며 청구 금액, 토큰 발행 취소, 환불 성공을 의미하지 않는다.
+model RewardAdjustment {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  rewardId String @db.VarChar(32)
+  reward   Reward @relation(fields: [rewardId], references: [id], onDelete: Restrict)
+
+  businessKey String                 @unique @db.VarChar(200)
+  kind        RewardAdjustmentKind
+  status      RewardAdjustmentStatus @default(PROPOSED)
+  deltaUnits  Decimal                @db.Decimal(78, 0)
+  reason      String                 @db.VarChar(1000)
+  evidence    Json?                  @db.JsonB
+
+  requestedByActorId String    @db.VarChar(32)
+  requestedByActor   BoutActor @relation("RewardAdjustmentRequester", fields: [requestedByActorId], references: [id], onDelete: Restrict)
+
+  reviewedByActorId String?    @db.VarChar(32)
+  reviewedByActor   BoutActor? @relation("RewardAdjustmentReviewer", fields: [reviewedByActorId], references: [id], onDelete: Restrict)
+  reviewedAt        DateTime?  @db.Timestamptz
+  reviewReason      String?    @db.VarChar(1000)
+  lang              PostLang   @default(UNKNOWN)
+  langDetails       Json?      @db.JsonB // 요청 reason과 reviewReason의 원문 언어는 필드별로 구분한다.
+  i18n              Json?      @db.JsonB // reason/reviewReason의 표시 번역. 정정 delta/ledgerVersion에 영향 없음.
+  lastLocalizedAt   DateTime?  @db.Timestamptz
+  appliedAt         DateTime?  @db.Timestamptz
+
+  // ENTITLEMENT 적용 시 expectedLedgerVersion 확인, Reward/Claim 잠금, chain 재확인 후 증가시킨다.
+  // 실제 지급 대상(non-simulation) leg CONFIRMED 지급 또는 미만료/미무효화 서명이 있으면 적용 금지.
+  // 제출된 tx가 남아 있으면 먼저 receipt/소비 상태를 재확인하며 서명 만료만으로 지급 불가를 추정하지 않는다.
+  // 재원 leg가 있으면 같은 lot/leg를 잠그고 COMMITTED 채무도 같은 transaction에서 정정한다.
+  // 원래 재원/payoutId는 유지한다. 증액은 source 여유 예산/escrow 및 상한 내에서만 허용한다.
+  // 최초 leg 금액은 보존하고 current amount/revision + append ledger 증거를 기록한다. 이미 지급된 leg는 수정 금지.
+  // 실효 보상의 비음수/uint256 범위를 검사한다. TESTNET CONFIRMED claim은 자동 재개/추가지급하지 않는다.
+  expectedLedgerVersion Int
+  // ENTITLEMENT 성공만 증가한 버전을 기록한다. RECOVERY_NOTE는 null이며 권리 버전을 올리지 않는다.
+  appliedLedgerVersion  Int?
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([rewardId, appliedLedgerVersion])
+  @@index([rewardId, kind, status, createdAt])
+  @@index([status, createdAt])
+  @@index([reviewedByActorId, reviewedAt])
+  @@map("reward_adjustments")
+}
+
+/// season당 TESTNET/MAINNET 각각 하나인 영구 지급 범위. 배포/체인 변경은 새 지급 권리를 만들지 않는다.
+/// frozenAt(최초 서명 공개) 이후 domain/chain/contract/token/변환/finality 설정은 불변이다.
+model RewardDistribution {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  seasonId String @db.VarChar(32)
+  season   Season @relation("SeasonRewardDistributions", fields: [seasonId], references: [id], onDelete: Restrict)
+
+  environment RewardEnvironment
+  status      RewardDistributionStatus @default(DRAFT)
+  domainKey32 String                   @unique @db.VarChar(66)
+
+  chainId         Int
+  caip            String @db.VarChar(128)
+  contractAddress String @db.VarChar(120)
+  tokenAddress    String @db.VarChar(120)
+  tokenSymbol     String @db.VarChar(20)
+  tokenDecimals   Int
+
+  // atomic = amountUnits * numerator / denominator. decimals 환산도 이 비율에 포함한다.
+  // numerator/denominator 양수 정수, 곱셈은 임의정밀도, 나머지=0, 결과 uint256을 강제한다.
+  unitsToAtomicNumerator   Decimal @db.Decimal(78, 0)
+  unitsToAtomicDenominator Decimal @db.Decimal(78, 0)
+  conversionPolicy         String  @db.VarChar(100)
+
+  eip712Name            String @db.VarChar(100)
+  eip712Version         String @db.VarChar(16)
+  finalityPolicy        String @db.VarChar(100)
+  requiredConfirmations Int
+
+  activatedAt     DateTime? @db.Timestamptz
+  frozenAt        DateTime? @db.Timestamptz
+  pausedAt        DateTime? @db.Timestamptz
+  pauseReason     String?   @db.VarChar(500)
+  lang            PostLang  @default(UNKNOWN)
+  langDetails     Json?     @db.JsonB
+  i18n            Json?     @db.JsonB // 사용자 안내용 pauseReason만. domain/주소/토큰/환산 정책은 번역 금지.
+  lastLocalizedAt DateTime? @db.Timestamptz
+
+  // 계약은 claimId32 영구 1회 소비 MUST. nonce만 소비하거나 새 배포마다 권리를 초기화하면 안 된다.
+  // 배포 교체가 필요하면 기존 미확정 tx/미만료 서명/소비 이력 승계 프로토콜을 먼저 확정해야 한다.
+  claims RewardClaim[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([seasonId, environment])
+  @@unique([id, seasonId, environment])
+  @@index([environment, status, createdAt])
+  @@index([chainId, contractAddress])
+  @@map("reward_distributions")
+}
+
+/// 공개 정책이 허용한 환경에서 확정 Reward를 한 번 청구한다.
+/// S0 PLATFORM_MINT 기여 보상만 TESTNET 파일럿/MAINNET 권리가 독립적이다. 사용자 escrow/큐레이션은 자동 미러 금지.
+/// 지갑/체인/계약/서명 nonce 변경으로 새 Claim을 만들지 않는다. claimId32는 영구 불변이다.
+/// READY는 검증된 지급 지갑과 금액 스냅샷을 선택했지만 아직 서명을 공개하지 않은 상태다.
+model RewardClaim {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  rewardId String @db.VarChar(32)
+  seasonId String @db.VarChar(32)
+  reward   Reward @relation(fields: [rewardId, seasonId], references: [id, seasonId], onDelete: Restrict)
+
+  environment    RewardEnvironment
+  // 실제 지급 재원 검증. 미허용 환경/미확정 escrow에는 leg나 claim을 만들지 않는다.
+  fundingLegId   String             @unique @db.VarChar(32)
+  fundingLeg     RewardFundingLeg   @relation("ClaimFundingLeg", fields: [fundingLegId, rewardId, seasonId, environment], references: [id, rewardId, seasonId, environment], onDelete: Restrict)
+  distributionId String             @db.VarChar(32)
+  distribution   RewardDistribution @relation(fields: [distributionId, seasonId, environment], references: [id, seasonId, environment], onDelete: Restrict)
+
+  claimId32          String             @unique @db.VarChar(66)
+  // 첫 구현 claimId32=payoutId32. 공통 gateway가 fundingKind/method/lot까지 검증하고 1회 소비한다.
+  payoutId32         String             @unique @db.VarChar(66)
+  fundingKey32       String             @db.VarChar(66)
+  fundingKind        BountyFundingKind
+  payoutMethod       RewardPayoutMethod
+  amountUnits        Decimal            @db.Decimal(78, 0)
+  amountAtomic       Decimal            @db.Decimal(78, 0)
+  ledgerVersion      Int
+  fundingLegRevision Int
+  revision           Int                @default(0)
+  status             RewardClaimStatus  @default(READY)
+
+  // 지급 문맥 스냅샷. 현재 distribution/UserAccount 값으로 기존 서명/영수증을 다시 해석하지 않는다.
+  domainKey32      String @db.VarChar(66)
+  chainId          Int
+  caip             String @db.VarChar(128)
+  contractAddress  String @db.VarChar(120)
+  tokenAddress     String @db.VarChar(120)
+  tokenDecimals    Int
+  recipientAddress String @db.VarChar(120)
+
+  // live FK는 선택/확인 편의를 위한 것이다. 연결 해제/계정 이전 후에도 소유권 스냅샷은 보존한다.
+  userAccountId           String?      @db.VarChar(32)
+  userAccount             UserAccount? @relation("RewardClaimWallet", fields: [userAccountId], references: [id], onDelete: SetNull)
+  walletAccountIdSnapshot String       @db.VarChar(32)
+  walletOwnerUserId       String       @db.VarChar(32)
+  walletAccountCaip       String       @db.VarChar(128)
+  walletVerifiedAt        DateTime     @db.Timestamptz
+
+  authorizedAt    DateTime? @db.Timestamptz
+  submittedAt     DateTime? @db.Timestamptz
+  confirmedAt     DateTime? @db.Timestamptz
+  heldAt          DateTime? @db.Timestamptz
+  holdReason      String?   @db.VarChar(500)
+  voidedAt        DateTime? @db.Timestamptz
+  voidReason      String?   @db.VarChar(500)
+  lang            PostLang  @default(UNKNOWN)
+  langDetails     Json?     @db.JsonB
+  i18n            Json?     @db.JsonB // holdReason/voidReason의 표시 번역. claim/payout ID·서명 payload와 분리.
+  lastLocalizedAt DateTime? @db.Timestamptz
+
+  // 서명발급/정정/지갑변경은 같은 Reward+Claim 잠금 순서를 사용한다.
+  // 수취자 변경 전 기존 서명의 온체인 무효화 또는 deadline 경과+chain 미소비 확인이 필수다.
+  // EXPIRED/REVERTED/REORGED tx는 권리키를 바꾸지 않는다. reorg는 RECONCILING에서 소비 여부를 확인한다.
+  // TESTNET CONFIRMED를 정정으로 자동 재개하지 않는다. MAINNET 확정 지급 금액은 덮어쓰지 않는다.
+  authorizations RewardClaimAuthorization[]
+  transactions   RewardClaimTransaction[]
+  receipts       RewardClaimReceipt[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([rewardId, environment])
+  @@unique([fundingLegId, rewardId, seasonId, environment])
+  @@unique([id, claimId32, environment])
+  @@unique([id, fundingLegId])
+  @@index([distributionId, status, createdAt])
+  @@index([seasonId, environment, status])
+  @@index([walletOwnerUserId, createdAt])
+  @@index([userAccountId])
+  @@index([chainId, contractAddress, status])
+  @@map("reward_claims")
+}
+
+/// 하나의 영구 Claim에 만료/재발급을 포함한 여러 서명을 보존한다.
+/// immutable 서명 payload와 원래 idempotency 응답을 보존하며 같은 키의 다른 payload를 거절한다.
+model RewardClaimAuthorization {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  claimId     String            @db.VarChar(32)
+  claimId32   String            @db.VarChar(66)
+  environment RewardEnvironment
+  claim       RewardClaim       @relation(fields: [claimId, claimId32, environment], references: [id, claimId32, environment], onDelete: Restrict)
+
+  idempotencyKey       String             @db.VarChar(100)
+  requestHash          String             @db.VarChar(64) // 논리 요청 hash. 서버가 생성한 nonce/deadline을 제외한다.
+  payloadHash32        String             @db.VarChar(66)
+  // 실제 EIP-712 message에 아래 source/leg 지급 값이 모두 포함되어야 한다.
+  fundingLegId         String             @db.VarChar(32)
+  fundingLegRevision   Int
+  payoutId32           String             @db.VarChar(66)
+  fundingKey32         String             @db.VarChar(66)
+  fundingKind          BountyFundingKind
+  payoutMethod         RewardPayoutMethod
+  signingSchemaVersion String             @db.VarChar(80)
+  typedDataSnapshot    Json               @db.JsonB // 실제 EIP-712 types/primaryType/domain/message. 해석을 영구 보존한다.
+  intentMethod         String             @db.VarChar(64)
+  intentProof          Json               @db.JsonB // 인증된 청구 액션 또는 새 청구 challenge 공개 검증자료. 등록 서명 재사용 금지.
+  intentVerifiedAt     DateTime           @db.Timestamptz
+  nonce                String             @db.VarChar(66)
+  signature            String             @db.Text
+  signerAddress        String             @db.VarChar(120)
+  // 공개 주소/키 버전 참조만 저장한다. private key, mnemonic, keystore 비밀값 저장 금지.
+  signerKeyRef         String             @db.VarChar(128)
+
+  claimRevision           Int
+  ledgerVersion           Int
+  amountUnits             Decimal  @db.Decimal(78, 0)
+  amountAtomic            Decimal  @db.Decimal(78, 0)
+  domainKey32             String   @db.VarChar(66)
+  chainId                 Int
+  caip                    String   @db.VarChar(128)
+  contractAddress         String   @db.VarChar(120)
+  tokenAddress            String   @db.VarChar(120)
+  tokenDecimals           Int
+  recipientAddress        String   @db.VarChar(120)
+  walletAccountIdSnapshot String   @db.VarChar(32)
+  walletOwnerUserId       String   @db.VarChar(32)
+  walletVerifiedAt        DateTime @db.Timestamptz
+  eip712Name              String   @db.VarChar(100)
+  eip712Version           String   @db.VarChar(16)
+  issuedAt                DateTime @default(now()) @db.Timestamptz
+  validAfter              DateTime @db.Timestamptz
+  deadline                DateTime @db.Timestamptz
+
+  status       RewardClaimAuthorizationStatus @default(ISSUED)
+  expiredAt    DateTime?                      @db.Timestamptz
+  canceledAt   DateTime?                      @db.Timestamptz
+  cancelReason String?                        @db.VarChar(500)
+  consumedAt   DateTime?                      @db.Timestamptz
+
+  // CANCELED는 DB 표시만으로 실행 불능을 뜻하지 않는다. 온체인 무효화 확인 또는 만료를 입증한다.
+  // 같은 claim의 여러 서명도 반드시 같은 claimId32를 소비한다. 재발급은 새 지급 권리가 아니다.
+  // 발급 전 금액>0, uint256 범위, hex 길이/소문자 정규화, deadline, snapshot 일치를 검사한다.
+  transactions RewardClaimTransaction[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([claimId, idempotencyKey])
+  @@unique([chainId, contractAddress, nonce])
+  @@unique([id, claimId])
+  @@index([claimId, status, deadline])
+  @@index([status, deadline])
+  @@index([signerKeyRef, issuedAt])
+  @@map("reward_claim_authorizations")
+}
+
+/// 제출/대체 tx 이력. authorization.txHash 단일 바인딩을 사용하지 않는다.
+/// 1 tx = 1 claim 지급을 전제로 한다. 배치 지급을 도입하면 별도 transaction-claim 연결 모델이 필요하다.
+model RewardClaimTransaction {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  claimId String      @db.VarChar(32)
+  claim   RewardClaim @relation(fields: [claimId], references: [id], onDelete: Restrict)
+
+  // 서버 신고 없이 인덱서가 발견한 tx는 authorizationId가 null일 수 있다.
+  authorizationId String?                   @db.VarChar(32)
+  authorization   RewardClaimAuthorization? @relation(fields: [authorizationId, claimId], references: [id, claimId], onDelete: Restrict)
+
+  chainId          Int
+  contractAddress  String   @db.VarChar(120)
+  txHash           String   @db.VarChar(120)
+  senderAddress    String?  @db.VarChar(120)
+  transactionNonce Decimal? @db.Decimal(78, 0)
+
+  // 같은 sender+nonce의 대체 tx 여러 개를 허용한다. transactionNonce에는 unique를 걸지 않는다.
+  replacesTransactionId   String?                  @db.VarChar(32)
+  replacesTransaction     RewardClaimTransaction?  @relation("RewardTransactionReplacement", fields: [replacesTransactionId], references: [id], onDelete: Restrict)
+  replacementTransactions RewardClaimTransaction[] @relation("RewardTransactionReplacement")
+
+  status        RewardClaimTransactionStatus @default(REPORTED)
+  failureReason String?                      @db.VarChar(500)
+  reportedAt    DateTime                     @default(now()) @db.Timestamptz
+  minedAt       DateTime?                    @db.Timestamptz
+  confirmedAt   DateTime?                    @db.Timestamptz
+  replacedAt    DateTime?                    @db.Timestamptz
+  reorgedAt     DateTime?                    @db.Timestamptz
+
+  // receipt success만으로 지급 완료로 표시하지 않는다. 계약의 ClaimPaid 이벤트와 finality를 검증한다.
+  receipts RewardClaimReceipt[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([chainId, txHash])
+  @@unique([id, claimId])
+  @@index([claimId, status, createdAt])
+  @@index([authorizationId])
+  @@index([status, createdAt])
+  @@index([chainId, senderAddress, transactionNonce])
+  @@index([replacesTransactionId])
+  @@map("reward_claim_transactions")
+}
+
+/// 검증된 이벤트의 block inclusion 스냅샷. reorg/re-inclusion은 기존 block 값을 덮어쓰지 않고 추가한다.
+/// payload/context는 불변이다. canonical/finality 관찰 상태만 변경하며 제거된 포함 이력도 남긴다.
+model RewardClaimReceipt {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  claimId      String      @db.VarChar(32)
+  fundingLegId String      @db.VarChar(32)
+  claim        RewardClaim @relation(fields: [claimId, fundingLegId], references: [id, fundingLegId], onDelete: Restrict)
+
+  transactionId String                 @db.VarChar(32)
+  transaction   RewardClaimTransaction @relation(fields: [transactionId, claimId], references: [id, claimId], onDelete: Restrict)
+
+  // 기존 event projection은 re-inclusion으로 blockHash가 바뀔 수 있어 FK만으로 감사 증거를 대체하지 않는다.
+  sourceEventId String?               @db.VarChar(32)
+  sourceEvent   OnchainContractEvent? @relation("RewardReceiptSourceEvent", fields: [sourceEventId], references: [id], onDelete: SetNull)
+
+  chainId          Int
+  txHash           String   @db.VarChar(120)
+  logIndex         Int
+  transactionIndex Int?
+  blockNumber      BigInt
+  blockHash        String   @db.VarChar(66)
+  blockTimestamp   DateTime @db.Timestamptz
+  contractAddress  String   @db.VarChar(120)
+  eventName        String   @db.VarChar(100)
+
+  // 아래 값은 chain log와 계약 domain을 검증한 결과다. 신고 요청값을 그대로 복사하지 않는다.
+  domainKey32        String             @db.VarChar(66)
+  claimId32          String             @db.VarChar(66)
+  payoutId32         String             @db.VarChar(66)
+  fundingKey32       String             @db.VarChar(66)
+  fundingKind        BountyFundingKind
+  payoutMethod       RewardPayoutMethod
+  recipientAddress   String             @db.VarChar(120)
+  tokenAddress       String             @db.VarChar(120)
+  amountAtomic       Decimal            @db.Decimal(78, 0)
+  authorizationNonce String?            @db.VarChar(66)
+  eventPayload       Json               @db.JsonB
+  verificationPolicy String             @db.VarChar(100)
+  verifiedAt         DateTime           @db.Timestamptz
+
+  canonical             Boolean   @default(true)
+  selectedForProjection Boolean   @default(false)
+  requiredConfirmations Int
+  finalityPolicy        String    @db.VarChar(100)
+  finalityReachedAt     DateTime? @db.Timestamptz
+  invalidatedAt         DateTime? @db.Timestamptz
+  invalidationReason    String?   @db.VarChar(500)
+
+  // CONFIRMED 조건: canonical=true, finality 통과, claim/domain/recipient/token/amount 일치.
+  // selectedForProjection만 claim당 하나. 실제 중복 canonical final 이벤트는 모두 보존하고 HOLD/대사한다.
+  // 선택은 canonical/finality/non-invalidated 검증 + claim 잠금 아래 수행한다. 선택만으로 실제 지급을 보장하지 않는다.
+  // reorg 시 claim RECONCILING, onchain consumedClaimId 재확인, 해당 inclusion canonical=false로 표시.
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  fundingEntries FundingLedgerEntry[] @relation("FundingClaimReceiptPosting")
+
+  @@unique([chainId, txHash, logIndex, blockHash])
+  @@unique([claimId], map: "claim_receipt_selected_claim_key", where: raw("\"selectedForProjection\" = true"))
+  @@unique([id, fundingLegId])
+  @@index([claimId, canonical, finalityReachedAt])
+  @@index([transactionId, canonical])
+  @@index([sourceEventId])
+  @@index([chainId, contractAddress, blockNumber])
+  @@index([blockHash])
+  @@map("reward_claim_receipts")
+}

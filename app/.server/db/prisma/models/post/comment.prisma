@@ -1,45 +1,68 @@
+enum CommentStatus {
+  ACTIVE // 정상 표시
+  HIDDEN // 모더레이터에 의해 숨김
+  DELETED // 작성자 또는 모더레이터에 의해 삭제 (소프트 삭제)
+}
+
 model Comment {
-  id              String            @id @default(cuid()) @db.VarChar(32)
-  postId          String            @db.VarChar(32)
-  authorId        String?           @db.VarChar(32)
-  parentCommentId String?           @db.VarChar(32)
-  rootCommentId   String?           @db.VarChar(32)
-  lang            PostLang          @default(UNKNOWN)
-  langDetails     Json?
-  content         String
-  contentI18n     Json?
-  status          CommentStatus     @default(ACTIVE)
-  likeCount       Int               @default(0)
-  reactionCount   Int               @default(0)
-  mentionCount    Int               @default(0)
-  flagCount       Int               @default(0)
-  replyCount      Int               @default(0)
-  editedAt        DateTime?         @db.Timestamptz(6)
-  deletedAt       DateTime?         @db.Timestamptz(6)
-  deletedBy       String?           @db.VarChar(32)
-  createdAt       DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime          @updatedAt @db.Timestamptz(6)
-  extra           Json?
-  updaterId       String?           @db.VarChar(32)
-  flags           CommentFlag[]
-  mentions        CommentMention[]
-  reactions       CommentReaction[]
-  author          User?             @relation("CommentAuthor", fields: [authorId], references: [id])
-  parentComment   Comment?          @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
-  replies         Comment[]         @relation("CommentReplies")
-  post            Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
-  updater         User?             @relation("CommentUpdater", fields: [updaterId], references: [id])
-  notifications   Notification[]
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 어떤 포스트의 댓글인지
+  postId String @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // 작성자
+  authorId String? @db.VarChar(32)
+  author   User?   @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  // 최종 수정자
+  updaterId String? @db.VarChar(32)
+  updater   User?   @relation("CommentUpdater", fields: [updaterId], references: [id], onDelete: SetNull)
+
+  // 대댓글 구조
+  parentCommentId String?   @db.VarChar(32)
+  parentComment   Comment?  @relation("CommentReplies", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  replies         Comment[] @relation("CommentReplies")
+
+  // 스레드 루트 (조회 최적화용, 선택)
+  rootCommentId String? @db.VarChar(32)
+
+  lang        PostLang @default(UNKNOWN) // 대표 언어 (감지된 언어, ISO 639-1 코드 기반)
+  langDetails Json?    @db.JsonB // 언어 감지 상세 정보 (원문, confidence 등)
+
+  // 내용
+  content     String @db.Text // plain text, \n 허용
+  contentI18n Json?  @db.JsonB // 다국어 내용 (예: {"en": "Hello", "ko": "안녕하세요"})
+
+  // 상태
+  status CommentStatus @default(ACTIVE)
+
+  // 카운터 캐시
+  likeCount     Int @default(0)
+  reactionCount Int @default(0)
+  mentionCount  Int @default(0)
+  flagCount     Int @default(0)
+  replyCount    Int @default(0)
+
+  // 수정/삭제
+  editedAt  DateTime? @db.Timestamptz
+  deletedAt DateTime? @db.Timestamptz
+  deletedBy String?   @db.VarChar(32) // 삭제자 (작성자 또는 모더레이터)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB // 추가 정보
+
+  // relations
+  mentions      CommentMention[]
+  reactions     CommentReaction[]
+  flags         CommentFlag[]
+  notifications Notification[]
 
   @@index([postId, createdAt])
   @@index([postId, parentCommentId, createdAt])
   @@index([rootCommentId, createdAt])
   @@index([authorId, createdAt])
   @@map("comments")
-}
-
-enum CommentStatus {
-  ACTIVE
-  HIDDEN
-  DELETED
 }

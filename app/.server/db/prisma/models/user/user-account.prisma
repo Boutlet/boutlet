@@ -1,29 +1,45 @@
+enum UserAccountKind {
+  EOA // 일반 외부 소유 계정
+  SMART_ACCOUNT // ERC-4337 스마트 계정 (추후 계정 추상화 도입 시)
+}
+
 model UserAccount {
-  id                          String                           @id @default(cuid()) @db.VarChar(32)
-  userId                      String                           @db.VarChar(32)
-  caip                        String                           @db.VarChar(128)
-  address                     String                           @db.VarChar(120)
-  kind                        UserAccountKind                  @default(EOA)
-  isPrimary                   Boolean                          @default(false)
-  label                       String?                          @db.VarChar(100)
-  verifiedAt                  DateTime?                        @db.Timestamptz(6)
-  createdAt                   DateTime                         @default(now()) @db.Timestamptz(6)
-  updatedAt                   DateTime                         @updatedAt @db.Timestamptz(6)
-  revokedAt                   DateTime?                        @db.Timestamptz(6)
-  extra                       Json?
-  walletProvider              String?                          @db.VarChar(64)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 체인/주소 — caip 로 체인 구분 (예: "eip155:91342" = GIWA Sepolia)
+  caip    String @db.VarChar(128)
+  address String @db.VarChar(120) // 소문자 정규화 저장 권장 (조회 일관성)
+
+  kind      UserAccountKind @default(EOA)
+  isPrimary Boolean         @default(false) // 유저의 대표 지갑 (creator 수취 주소 기본값)
+  label     String?         @db.VarChar(100)
+
+  // 마지막 연결 검증에 사용한 지갑 앱. 기존/기타 등록 경로는 null.
+  walletProvider String? @db.VarChar(64)
+
+  // 소유권 검증 — SIWE 등 서명 검증 통과 시각. null 이면 미검증(참조 전용).
+  // CurationVault.registerPost 의 creator 주소, 큐레이터 스테이킹 귀속 등
+  // 온체인 권리와 연결되는 용도로는 반드시 verifiedAt 이 있는 지갑만 사용.
+  verifiedAt DateTime? @db.Timestamptz
+
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  revokedAt DateTime? @db.Timestamptz // 연결 해제 (재무 이력 보존 위해 hard delete 대신)
+
+  extra Json? @db.JsonB
+
   curationPositions           PostCurationPosition[]
   curationStakeAuthorizations PostCurationStakeAuthorization[]
   curationTransactions        PostCurationTransaction[]
-  user                        User                             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rewardClaims                RewardClaim[]                    @relation("RewardClaimWallet")
+  supportCurationOperations   SupportCurationOperation[]       @relation("SupportOperationWallet")
 
+  // (caip, address) 유니크는 upsert 키. 활성 주소의 체인 무관 선점은 앱에서 address 단독 검사
   @@unique([caip, address])
   @@index([userId, isPrimary])
-  @@index([address])
+  @@index([address]) // 체인 무관 주소 역조회·선점 검사 (payerAddress → 유저 귀속)
   @@map("user_accounts")
-}
-
-enum UserAccountKind {
-  EOA
-  SMART_ACCOUNT
 }

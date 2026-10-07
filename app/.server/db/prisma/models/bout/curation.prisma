@@ -1,0 +1,529 @@
+enum SupportCurationPoolStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  RECONCILING
+  CLOSED
+}
+
+enum SupportCurationPositionStatus {
+  PENDING
+  ACTIVE
+  EXIT_REQUESTED
+  EXIT_READY
+  CLOSED
+  RECONCILING
+}
+
+enum SupportCurationOperationKind {
+  STAKE
+  RESERVE
+  RELEASE
+  REQUEST_EXIT
+  CANCEL_EXIT
+  FINALIZE_EXIT
+}
+
+enum SupportCurationOperationStatus {
+  REQUESTED
+  REPORTED
+  MINED
+  CONFIRMED
+  REVERTED
+  REPLACED
+  DROPPED
+  REORGED
+}
+
+enum CurationRoundKind {
+  TOPIC_DISCOVERY
+  SIGNAL_REVIEW
+}
+
+enum CurationRoundStatus {
+  DRAFT
+  OPEN
+  FROZEN
+  FINALIZED
+  HELD
+  CANCELED
+}
+
+enum CurationCommitmentStatus {
+  REQUESTED
+  ACTIVE
+  RELEASED
+  SUPERSEDED
+  EXCLUDED
+  CANCELED
+}
+
+enum CurationEligibilityVerdict {
+  ELIGIBLE
+  EXCLUDED
+  UNAVAILABLE
+}
+
+/// 일반 Post도 지원할 수 있다. 가변 PostDocument와 별도로 승인한 원문 버전을 보존한다.
+/// postIdSnapshot은 영구 출처키이며 live FK가 SetNull되어도 수정/재귀속하지 않는다.
+model CurationContentSnapshot {
+  id                    String    @id @default(cuid()) @db.VarChar(32)
+  postId                String?   @db.VarChar(32)
+  post                  Post?     @relation("CurationSnapshotPost", fields: [postId], references: [id], onDelete: SetNull)
+  postIdSnapshot        String    @db.VarChar(32)
+  version               Int
+  authorActorId         String    @db.VarChar(32)
+  authorActor           BoutActor @relation("CurationSnapshotAuthor", fields: [authorActorId], references: [id], onDelete: Restrict)
+  sourcePostUpdatedAt   DateTime  @db.Timestamptz
+  postType              PostType
+  lang                  PostLang  @default(UNKNOWN)
+  // 이 스냅샷 버전의 표시 번역. 원문/contentHash와 분리하고 live Post 번역으로 덮어쓰지 않는다.
+  langDetails           Json?     @db.JsonB
+  i18n                  Json?     @db.JsonB // title/contentText/markdown.
+  i18nByBlockId         Json?     @db.JsonB // 동일 structure의 블록ID/원문hash에 연결한 PostDocument 호환 캐시.
+  lastLocalizedAt       DateTime? @db.Timestamptz
+  title                 String?   @db.Text
+  contentText           String?   @db.Text
+  markdown              String?   @db.Text
+  structure             Json?     @db.JsonB
+  contentHash           String    @db.VarChar(64)
+  snapshotSchemaVersion Int       @default(1)
+  redactedAt            DateTime? @db.Timestamptz
+  redactionReason       String?   @db.Text
+  createdAt             DateTime  @default(now()) @db.Timestamptz
+
+  originatedPools SupportCurationPool[] @relation("SupportPoolOriginSnapshot")
+  commitments     CurationCommitment[]
+
+  @@unique([postIdSnapshot, version])
+  @@unique([id, postIdSnapshot])
+  @@index([postId])
+  @@index([authorActorId, createdAt])
+  @@index([contentHash])
+  @@map("curation_content_snapshots")
+}
+
+/// 환급 가능한 원금 풀. 기존 유료 PostCurationPool/페이월 수익 풀과 별개다.
+/// postKey32는 영구 Post 출처, domainKey32는 environment/chain/vault/token 문맥의 고정 hash다.
+/// 계약 교체/재배포는 원금·예약·소비 이력 승계 없이는 새 권리 생성 경로가 될 수 없다.
+model SupportCurationPool {
+  id                      String                    @id @default(cuid()) @db.VarChar(32)
+  postIdSnapshot          String                    @db.VarChar(32)
+  originContentSnapshotId String                    @db.VarChar(32)
+  originContentSnapshot   CurationContentSnapshot   @relation("SupportPoolOriginSnapshot", fields: [originContentSnapshotId, postIdSnapshot], references: [id, postIdSnapshot], onDelete: Restrict)
+  postKey32               String                    @db.VarChar(66)
+  poolKey32               String                    @unique @db.VarChar(66)
+  domainKey32             String                    @db.VarChar(66)
+  environment             RewardEnvironment
+  chainId                 Int
+  caip                    String                    @db.VarChar(128)
+  vaultAddress            String                    @db.VarChar(120)
+  tokenAddress            String                    @db.VarChar(120)
+  tokenDecimals           Int
+  contractVersion         String                    @db.VarChar(80)
+  finalityPolicy          String                    @db.VarChar(100)
+  requiredConfirmations   Int
+  status                  SupportCurationPoolStatus @default(PENDING)
+  // 아래 값은 검증된 체인 이벤트 projection. 원금은 예산/보상 수익으로 전용하지 않는다.
+  totalPrincipalAtomic    Decimal                   @default(0) @db.Decimal(78, 0)
+  reservedPrincipalAtomic Decimal                   @default(0) @db.Decimal(78, 0)
+  exitPendingAtomic       Decimal                   @default(0) @db.Decimal(78, 0)
+  lastIndexedBlock        BigInt?
+  lastIndexedBlockHash    String?                   @db.VarChar(66)
+  lastReconciledAt        DateTime?                 @db.Timestamptz
+  createdAt               DateTime                  @default(now()) @db.Timestamptz
+  updatedAt               DateTime                  @updatedAt @db.Timestamptz
+
+  positions       SupportCurationPosition[]
+  operations      SupportCurationOperation[]
+  discoveryRounds CurationRound[]            @relation("CurationDiscoveryPool")
+  commitments     CurationCommitment[]
+
+  @@unique([domainKey32, postKey32])
+  @@unique([id, postIdSnapshot, domainKey32, environment])
+  @@unique([id, domainKey32, environment])
+  @@index([postIdSnapshot, environment])
+  @@index([chainId, vaultAddress, status])
+  @@index([status, updatedAt])
+  @@map("support_curation_pools")
+}
+
+/// 원금/출금 상태의 체인 projection. 책임 HUMAN·주소 귀속은 최초 확인 후 불변이다.
+/// 예약 합계<=원금-출금대기, 출금 요청<=가용원금. 서비스 검사와 vault의 예약/출금 규칙 모두 필요하다.
+model SupportCurationPosition {
+  id                      String                        @id @default(cuid()) @db.VarChar(32)
+  poolId                  String                        @db.VarChar(32)
+  pool                    SupportCurationPool           @relation(fields: [poolId], references: [id], onDelete: Restrict)
+  responsibleActorId      String                        @db.VarChar(32)
+  responsibleActor        BoutActor                     @relation("SupportPositionResponsibleActor", fields: [responsibleActorId], references: [id], onDelete: Restrict)
+  curatorAddress          String                        @db.VarChar(120)
+  status                  SupportCurationPositionStatus @default(PENDING)
+  principalAtomic         Decimal                       @default(0) @db.Decimal(78, 0)
+  reservedPrincipalAtomic Decimal                       @default(0) @db.Decimal(78, 0)
+  exitPendingAtomic       Decimal                       @default(0) @db.Decimal(78, 0)
+  depositedAtomic         Decimal                       @default(0) @db.Decimal(78, 0)
+  withdrawnAtomic         Decimal                       @default(0) @db.Decimal(78, 0)
+  firstConfirmedAt        DateTime?                     @db.Timestamptz
+  exitRequestedAt         DateTime?                     @db.Timestamptz
+  exitReadyAt             DateTime?                     @db.Timestamptz
+  lastIndexedBlock        BigInt?
+  lastIndexedBlockHash    String?                       @db.VarChar(66)
+  lastReconciledAt        DateTime?                     @db.Timestamptz
+  createdAt               DateTime                      @default(now()) @db.Timestamptz
+  updatedAt               DateTime                      @updatedAt @db.Timestamptz
+
+  operations  SupportCurationOperation[]
+  commitments CurationCommitment[]
+
+  @@unique([poolId, curatorAddress])
+  @@unique([id, poolId])
+  @@unique([id, poolId, responsibleActorId])
+  @@index([responsibleActorId, status])
+  @@index([poolId, status])
+  @@map("support_curation_positions")
+}
+
+/// 하나의 체인 tx 시도. 같은 논리 액션의 교체 tx도 별도 행으로 보존한다.
+/// txHash는 최초 바인딩 뒤 수정하지 않는다. 신고/receipt success만으로 원금/예약을 확정하지 않는다.
+model SupportCurationOperation {
+  id                         String                         @id @default(cuid()) @db.VarChar(32)
+  poolId                     String                         @db.VarChar(32)
+  pool                       SupportCurationPool            @relation(fields: [poolId, domainKey32, environment], references: [id, domainKey32, environment], onDelete: Restrict)
+  positionId                 String                         @db.VarChar(32)
+  position                   SupportCurationPosition        @relation(fields: [positionId, poolId], references: [id, poolId], onDelete: Restrict)
+  commitmentId               String?                        @db.VarChar(32)
+  commitment                 CurationCommitment?            @relation(fields: [commitmentId, poolId, positionId], references: [id, poolId, positionId], onDelete: Restrict)
+  kind                       SupportCurationOperationKind
+  sourceActionKey32          String                         @db.VarChar(66)
+  attempt                    Int                            @default(1)
+  idempotencyKey             String                         @db.VarChar(160)
+  requestHash                String                         @db.VarChar(64)
+  amountAtomic               Decimal                        @db.Decimal(78, 0)
+  chainId                    Int
+  environment                RewardEnvironment
+  domainKey32                String                         @db.VarChar(66)
+  vaultAddress               String                         @db.VarChar(120)
+  tokenAddress               String                         @db.VarChar(120)
+  tokenDecimals              Int
+  txHash                     String?                        @db.VarChar(120)
+  senderAddress              String                         @db.VarChar(120)
+  transactionNonce           Decimal?                       @db.Decimal(78, 0)
+  userAccountId              String?                        @db.VarChar(32)
+  userAccount                UserAccount?                   @relation("SupportOperationWallet", fields: [userAccountId], references: [id], onDelete: SetNull)
+  walletAccountIdSnapshot    String                         @db.VarChar(32)
+  walletOwnerUserIdSnapshot  String                         @db.VarChar(32)
+  walletOwnerActorIdSnapshot String                         @db.VarChar(32)
+  walletCaipSnapshot         String                         @db.VarChar(128)
+  walletVerifiedAtSnapshot   DateTime                       @db.Timestamptz
+  intentMethod               String                         @db.VarChar(64)
+  intentProof                Json                           @db.JsonB
+  intentHash                 String                         @db.VarChar(64)
+  intentVerifiedAt           DateTime                       @db.Timestamptz
+  replacesOperationId        String?                        @db.VarChar(32)
+  replacesOperation          SupportCurationOperation?      @relation("SupportOperationReplacement", fields: [replacesOperationId], references: [id], onDelete: Restrict)
+  replacementOperations      SupportCurationOperation[]     @relation("SupportOperationReplacement")
+  status                     SupportCurationOperationStatus @default(REQUESTED)
+  failureReason              String?                        @db.VarChar(500)
+  reportedAt                 DateTime?                      @db.Timestamptz
+  confirmedAt                DateTime?                      @db.Timestamptz
+  reorgedAt                  DateTime?                      @db.Timestamptz
+  createdAt                  DateTime                       @default(now()) @db.Timestamptz
+  updatedAt                  DateTime                       @updatedAt @db.Timestamptz
+
+  receipts SupportCurationReceipt[]
+
+  // 1 tx=1 operation. batch 입출금은 별도 연결 모델 설계 전까지 지원하지 않는다.
+  @@unique([chainId, txHash])
+  @@unique([sourceActionKey32, attempt])
+  @@unique([positionId, idempotencyKey])
+  @@unique([id, poolId, positionId])
+  @@unique([id, poolId, positionId, sourceActionKey32], map: "support_operation_receipt_action_key")
+  @@index([positionId, status, createdAt])
+  @@index([commitmentId])
+  @@index([chainId, senderAddress, transactionNonce])
+  @@index([status, createdAt])
+  @@map("support_curation_operations")
+}
+
+/// 검증된 stake/reserve/exit 이벤트의 포함 이력. reorg/re-inclusion은 새 행으로 남긴다.
+/// payload/원래 block 문맥은 불변이고 canonical/finality 관찰 값만 갱신한다.
+model SupportCurationReceipt {
+  id                    String                   @id @default(cuid()) @db.VarChar(32)
+  operationId           String                   @db.VarChar(32)
+  poolId                String                   @db.VarChar(32)
+  positionId            String                   @db.VarChar(32)
+  sourceActionKey32     String                   @db.VarChar(66)
+  operation             SupportCurationOperation @relation(fields: [operationId, poolId, positionId, sourceActionKey32], references: [id, poolId, positionId, sourceActionKey32], onDelete: Restrict)
+  sourceEventId         String?                  @db.VarChar(32)
+  sourceEvent           OnchainContractEvent?    @relation("SupportReceiptSourceEvent", fields: [sourceEventId], references: [id], onDelete: SetNull)
+  chainId               Int
+  environment           RewardEnvironment
+  domainKey32           String                   @db.VarChar(66)
+  txHash                String                   @db.VarChar(120)
+  logIndex              Int
+  blockNumber           BigInt
+  blockHash             String                   @db.VarChar(66)
+  blockTimestamp        DateTime                 @db.Timestamptz
+  vaultAddress          String                   @db.VarChar(120)
+  tokenAddress          String                   @db.VarChar(120)
+  positionAddress       String                   @db.VarChar(120)
+  eventName             String                   @db.VarChar(100)
+  amountAtomic          Decimal                  @db.Decimal(78, 0)
+  reservationKey32      String?                  @db.VarChar(66)
+  eventPayload          Json                     @db.JsonB
+  verificationPolicy    String                   @db.VarChar(100)
+  verifiedAt            DateTime                 @db.Timestamptz
+  canonical             Boolean                  @default(true)
+  // 체인 사실과 회계 선택을 분리한다. 충돌 receipt도 보존하고 추가 반영은 HOLD한다.
+  selectedForProjection Boolean                  @default(false)
+  requiredConfirmations Int
+  finalityPolicy        String                   @db.VarChar(100)
+  finalityReachedAt     DateTime?                @db.Timestamptz
+  invalidatedAt         DateTime?                @db.Timestamptz
+  invalidationReason    String?                  @db.VarChar(500)
+  createdAt             DateTime                 @default(now()) @db.Timestamptz
+  updatedAt             DateTime                 @updatedAt @db.Timestamptz
+
+  @@unique([chainId, txHash, logIndex, blockHash])
+  @@unique([sourceActionKey32], map: "support_receipt_selected_action_key", where: raw("\"selectedForProjection\" = true"))
+  @@index([operationId, canonical, finalityReachedAt])
+  @@index([poolId, blockNumber])
+  @@index([sourceEventId])
+  @@map("support_curation_receipts")
+}
+
+/// TOPIC_DISCOVERY=플랫폼 별도 고정 예산, SIGNAL_REVIEW=Bounty 예산의 공개 비율 상한.
+/// Season 0은 support/discovery 기본 비활성. 정책 opt-in 없이는 OPEN/commitment/지급 불가다.
+/// 서로 다른 환경은 별도 실제 stake 입력/라운드다. TESTNET 결과로 MAINNET 보상을 자동 생성하지 않는다.
+model CurationRound {
+  id                            String                   @id @default(cuid()) @db.VarChar(32)
+  seasonId                      String                   @db.VarChar(32)
+  season                        Season                   @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  seasonPolicyVersionId         String                   @db.VarChar(32)
+  seasonPolicyVersion           SeasonPolicyVersion      @relation(fields: [seasonPolicyVersionId, seasonId], references: [id, seasonId], onDelete: Restrict)
+  kind                          CurationRoundKind
+  environment                   RewardEnvironment
+  stakeDomainKey32              String                   @db.VarChar(66)
+  chainId                       Int
+  vaultAddress                  String                   @db.VarChar(120)
+  tokenAddress                  String                   @db.VarChar(120)
+  tokenDecimals                 Int
+  // 같은 실제 주제는 환경마다 최초 discovery 라운드만 존재한다. semantic key는 운영 확정값이다.
+  discoveryBoutId               String?                  @db.VarChar(32)
+  discoveryBout                 Bout?                    @relation("CurationDiscoveryBout", fields: [discoveryBoutId], references: [id], onDelete: Restrict)
+  discoveryTopicKey             String?                  @db.VarChar(64)
+  discoveryPoolId               String?                  @db.VarChar(32)
+  discoveryPool                 SupportCurationPool?     @relation("CurationDiscoveryPool", fields: [discoveryPoolId, stakeDomainKey32, environment], references: [id, domainKey32, environment], onDelete: Restrict)
+  bountyId                      String?                  @db.VarChar(32)
+  bounty                        Bounty?                  @relation(fields: [bountyId, seasonId, environment], references: [id, seasonId, awardEnvironment], onDelete: Restrict)
+  bountyPolicyVersionId         String?                  @db.VarChar(32)
+  bountyPolicyVersion           BountyPolicyVersion?     @relation(fields: [bountyPolicyVersionId, bountyId], references: [id, bountyId], onDelete: Restrict)
+  policyVersion                 Int                      @default(1)
+  policyHash                    String                   @db.VarChar(64)
+  policySnapshot                Json                     @db.JsonB
+  lang                          PostLang                 @default(UNKNOWN)
+  langDetails                   Json?                    @db.JsonB
+  i18n                          Json?                    @db.JsonB // 정책/qualificationSnapshot의 허용된 표시 설명만. policyHash/자격 조건 불변.
+  lastLocalizedAt               DateTime?                @db.Timestamptz
+  budgetUnits                   Decimal                  @db.Decimal(78, 0)
+  curatorShareBps               Int                      @default(0)
+  bountyBudgetUnitsSnapshot     Decimal?                 @db.Decimal(78, 0)
+  opensAt                       DateTime                 @db.Timestamptz
+  commitmentsCloseAt            DateTime                 @db.Timestamptz
+  // cutoff는 정확한 canonical block/hash/finality로 고정한다. wall-clock 접수만으로 자격 인정하지 않는다.
+  eligibilityCutoffBlock        BigInt?
+  eligibilityCutoffBlockHash    String?                  @db.VarChar(66)
+  cutoffFinalityReachedAt       DateTime?                @db.Timestamptz
+  qualifyingSignalRevisionId    String?                  @db.VarChar(32)
+  qualifyingSignalRevision      SignalRevision?          @relation("DiscoveryQualifyingRevision", fields: [qualifyingSignalRevisionId], references: [id], onDelete: Restrict)
+  qualifyingSubmissionVersionId String?                  @db.VarChar(32)
+  qualifyingSubmissionVersion   BountySubmissionVersion? @relation("DiscoveryQualifyingSubmissionVersion", fields: [qualifyingSubmissionVersionId, qualifyingSignalRevisionId, discoveryBoutId], references: [id, signalRevisionId, boutId], onDelete: Restrict)
+  qualifyingDecisionId          String?                  @db.VarChar(32)
+  qualifyingDecision            EvaluationDecision?      @relation("DiscoveryQualifyingDecision", fields: [qualifyingDecisionId, qualifyingSubmissionVersionId], references: [id, submissionVersionId], onDelete: Restrict)
+  qualificationSnapshot         Json?                    @db.JsonB
+  // 발견 보상은 무기한 대기 권리가 아니다. 후보 선정/활성화 조건 충족 기한을 공개 정책에 고정한다.
+  topicPromotedAt               DateTime?                @db.Timestamptz
+  qualificationDeadlineAt       DateTime?                @db.Timestamptz
+  // discovery 지급 전 같은 Bout의 실제 유용한 FINAL ACCEPTED Signal 및 연결된 version을 검증한다.
+  eligibilitySetHash            String?                  @db.VarChar(64)
+  allocationHash                String?                  @db.VarChar(64)
+  totalWeightUnits              Decimal?                 @db.Decimal(78, 0)
+  totalAwardUnits               Decimal?                 @db.Decimal(78, 0)
+  remainderUnits                Decimal?                 @db.Decimal(78, 0)
+  status                        CurationRoundStatus      @default(DRAFT)
+  frozenAt                      DateTime?                @db.Timestamptz
+  finalizedAt                   DateTime?                @db.Timestamptz
+  finalizedByActorId            String?                  @db.VarChar(32)
+  finalizedByActor              BoutActor?               @relation("CurationRoundFinalizer", fields: [finalizedByActorId], references: [id], onDelete: Restrict)
+  redactedAt                    DateTime?                @db.Timestamptz
+  redactionReason               String?                  @db.Text
+  createdAt                     DateTime                 @default(now()) @db.Timestamptz
+
+  fundingLots          BountyFundingLot[]            @relation("CurationRoundFunding")
+  commitments          CurationCommitment[]
+  eligibilitySnapshots CurationEligibilitySnapshot[]
+  allocations          CurationAllocation[]
+
+  @@unique([discoveryBoutId, environment])
+  @@unique([discoveryTopicKey, environment])
+  @@unique([bountyId, environment])
+  @@unique([id, seasonId])
+  @@unique([id, seasonId, environment])
+  @@unique([id, seasonId, environment, stakeDomainKey32, policyVersion])
+  @@index([seasonId, kind, status])
+  @@map("curation_rounds")
+}
+
+/// 원금을 명시적 round/content/policy 버전에 opt-in한다. 새 opt-in은 새 version 행이다.
+/// 예약 원금은 여러 활성 라운드에서 동시에 전액 재사용하지 못한다. active 합계의 vault/service guard 필수.
+/// Post가 Bout/Signal이 되어도 기존 지원을 자동 전환하지 않는다. SIGNAL_REVIEW는 signalRevisionId 필수다.
+model CurationCommitment {
+  id                     String                   @id @default(cuid()) @db.VarChar(32)
+  roundId                String                   @db.VarChar(32)
+  seasonId               String                   @db.VarChar(32)
+  environment            RewardEnvironment
+  stakeDomainKey32       String                   @db.VarChar(66)
+  roundPolicyVersion     Int
+  round                  CurationRound            @relation(fields: [roundId, seasonId, environment, stakeDomainKey32, roundPolicyVersion], references: [id, seasonId, environment, stakeDomainKey32, policyVersion], onDelete: Restrict)
+  poolId                 String                   @db.VarChar(32)
+  postIdSnapshot         String                   @db.VarChar(32)
+  pool                   SupportCurationPool      @relation(fields: [poolId, postIdSnapshot, stakeDomainKey32, environment], references: [id, postIdSnapshot, domainKey32, environment], onDelete: Restrict)
+  positionId             String                   @db.VarChar(32)
+  responsibleActorId     String                   @db.VarChar(32)
+  position               SupportCurationPosition  @relation(fields: [positionId, poolId, responsibleActorId], references: [id, poolId, responsibleActorId], onDelete: Restrict)
+  participantId          String                   @db.VarChar(32)
+  participant            SeasonParticipant        @relation("CurationCommitmentParticipant", fields: [participantId, seasonId, responsibleActorId], references: [id, seasonId, responsibleActorId], onDelete: Restrict)
+  contentSnapshotId      String                   @db.VarChar(32)
+  contentSnapshot        CurationContentSnapshot  @relation(fields: [contentSnapshotId, postIdSnapshot], references: [id, postIdSnapshot], onDelete: Restrict)
+  signalRevisionId       String?                  @db.VarChar(32)
+  signalRevision         SignalRevision?          @relation("CurationCommittedRevision", fields: [signalRevisionId], references: [id], onDelete: Restrict)
+  version                Int
+  reservationKey32       String                   @unique @db.VarChar(66)
+  amountAtomic           Decimal                  @db.Decimal(78, 0)
+  acceptedPolicyHash     String                   @db.VarChar(64)
+  intentMethod           String                   @db.VarChar(64)
+  intentProof            Json                     @db.JsonB
+  intentHash             String                   @db.VarChar(64)
+  intentVerifiedAt       DateTime                 @db.Timestamptz
+  supersedesCommitmentId String?                  @unique @db.VarChar(32)
+  supersedesCommitment   CurationCommitment?      @relation("CurationCommitmentReplacement", fields: [supersedesCommitmentId], references: [id], onDelete: Restrict)
+  replacementCommitment  CurationCommitment?      @relation("CurationCommitmentReplacement")
+  status                 CurationCommitmentStatus @default(REQUESTED)
+  reservedAt             DateTime?                @db.Timestamptz
+  releasedAt             DateTime?                @db.Timestamptz
+  releaseReason          String?                  @db.VarChar(500)
+  lang                   PostLang                 @default(UNKNOWN)
+  langDetails            Json?                    @db.JsonB
+  i18n                   Json?                    @db.JsonB // releaseReason의 표시 번역. 예약 원금/intentHash/동의는 불변.
+  lastLocalizedAt        DateTime?                @db.Timestamptz
+  createdAt              DateTime                 @default(now()) @db.Timestamptz
+
+  operations           SupportCurationOperation[]
+  eligibilitySnapshots CurationEligibilitySnapshot[]
+
+  @@unique([roundId, positionId, version])
+  @@unique([id, poolId, positionId])
+  @@unique([id, roundId, participantId, seasonId, responsibleActorId, environment])
+  @@index([positionId, status])
+  @@index([roundId, participantId, status])
+  @@map("curation_commitments")
+}
+
+/// cutoff에서 원금/유지기간/자격을 동결한다. 이후 exit/release/reorg 관찰로 원래 snapshot을 덮어쓰지 않는다.
+/// reorg 재검증은 같은 commitment의 새 version이며 원래 포함/판정과 무효화 사유를 보존한다.
+/// author/owned-AI/source funder/플랫폼 이해관계 제외와 HUMAN 책임 참가자를 검증한 근거를 보존한다.
+model CurationEligibilitySnapshot {
+  id                          String                       @id @default(cuid()) @db.VarChar(32)
+  commitmentId                String                       @db.VarChar(32)
+  roundId                     String                       @db.VarChar(32)
+  seasonId                    String                       @db.VarChar(32)
+  responsibleActorId          String                       @db.VarChar(32)
+  participantId               String                       @db.VarChar(32)
+  environment                 RewardEnvironment
+  commitment                  CurationCommitment           @relation(fields: [commitmentId, roundId, participantId, seasonId, responsibleActorId, environment], references: [id, roundId, participantId, seasonId, responsibleActorId, environment], onDelete: Restrict)
+  round                       CurationRound                @relation(fields: [roundId, seasonId, environment], references: [id, seasonId, environment], onDelete: Restrict)
+  allocationId                String?                      @db.VarChar(32)
+  allocation                  CurationAllocation?          @relation(fields: [allocationId, roundId, participantId, seasonId, responsibleActorId, environment], references: [id, roundId, participantId, seasonId, responsibleActorId, environment], onDelete: Restrict)
+  cutoffBlock                 BigInt
+  cutoffBlockHash             String                       @db.VarChar(66)
+  cutoffFinalityAt            DateTime                     @db.Timestamptz
+  version                     Int
+  supersedesSnapshotId        String?                      @unique @db.VarChar(32)
+  supersedesSnapshot          CurationEligibilitySnapshot? @relation("CurationEligibilityReplacement", fields: [supersedesSnapshotId], references: [id], onDelete: Restrict)
+  replacementSnapshot         CurationEligibilitySnapshot? @relation("CurationEligibilityReplacement")
+  reservedPrincipalAtomic     Decimal                      @db.Decimal(78, 0)
+  eligiblePrincipalAtomic     Decimal                      @db.Decimal(78, 0)
+  eligibleHeldSeconds         Int
+  reviewedDecisionId          String?                      @db.VarChar(32)
+  reviewedDecision            EvaluationDecision?          @relation("CurationEligibilityDecision", fields: [reviewedDecisionId, reviewedSubmissionVersionId], references: [id, submissionVersionId], onDelete: Restrict)
+  reviewedSignalRevisionId    String?                      @db.VarChar(32)
+  reviewedSignalRevision      SignalRevision?              @relation("CurationEligibilityRevision", fields: [reviewedSignalRevisionId], references: [id], onDelete: Restrict)
+  reviewedSubmissionVersionId String?                      @db.VarChar(32)
+  reviewedSubmissionVersion   BountySubmissionVersion?     @relation("CurationReviewedSubmissionVersion", fields: [reviewedSubmissionVersionId, reviewedSignalRevisionId], references: [id, signalRevisionId], onDelete: Restrict)
+  approvedSignalAwardUnits    Decimal?                     @db.Decimal(78, 0)
+  recognizedWeightUnits       Decimal                      @default(0) @db.Decimal(78, 0)
+  weightPolicyVersion         String                       @db.VarChar(80)
+  weightSnapshot              Json                         @db.JsonB
+  // SIGNAL_REVIEW는 위 decision의 FINAL ACCEPTED/동일 Bounty/동일 submitted revision/확정 배분을 검증한다.
+  // 동일 HUMAN+reviewed revision의 지갑들을 먼저 합산한 뒤 가중하고 commitment별 배분 근거를 고정한다.
+  verdict                     CurationEligibilityVerdict
+  exclusionReason             String?                      @db.VarChar(1000)
+  lang                        PostLang                     @default(UNKNOWN)
+  langDetails                 Json?                        @db.JsonB
+  i18n                        Json?                        @db.JsonB // exclusionReason 및 공개 가능한 자격 설명만. 진단/온체인 증거는 번역하지 않는다.
+  lastLocalizedAt             DateTime?                    @db.Timestamptz
+  policyHash                  String                       @db.VarChar(64)
+  eligibilitySnapshot         Json                         @db.JsonB
+  chainEvidenceSnapshot       Json                         @db.JsonB // canonical receipts/예약/출금 상태와 provenance hash. 원문/비밀값 복제 금지.
+  snapshotHash                String                       @db.VarChar(64)
+  invalidatedAt               DateTime?                    @db.Timestamptz
+  invalidationReason          String?                      @db.VarChar(500)
+  redactedAt                  DateTime?                    @db.Timestamptz
+  redactionReason             String?                      @db.Text
+  createdAt                   DateTime                     @default(now()) @db.Timestamptz
+
+  @@unique([commitmentId, version])
+  @@index([roundId, participantId, verdict])
+  @@index([reviewedDecisionId])
+  @@index([reviewedSignalRevisionId])
+  @@map("curation_eligibility_snapshots")
+}
+
+/// 책임 계정의 모든 eligible 지갑/commitment를 합산한 단일 고정 배분이다.
+/// weight는 HUMAN/대상 revision별 합산 원금에 정책 함수를 적용한 뒤 합산한다. wallet별 sqrt 합산하지 않는다.
+/// 원금과 별도 보상이며 amountUnits는 common Reward에 1회 연결한다. 작성자 ContributionIdentity를 사용하지 않는다.
+model CurationAllocation {
+  id                      String            @id @default(cuid()) @db.VarChar(32)
+  roundId                 String            @db.VarChar(32)
+  seasonId                String            @db.VarChar(32)
+  environment             RewardEnvironment
+  round                   CurationRound     @relation(fields: [roundId, seasonId, environment], references: [id, seasonId, environment], onDelete: Restrict)
+  participantId           String            @db.VarChar(32)
+  responsibleActorId      String            @db.VarChar(32)
+  participant             SeasonParticipant @relation("CurationAllocationParticipant", fields: [participantId, seasonId, responsibleActorId], references: [id, seasonId, responsibleActorId], onDelete: Restrict)
+  eligibilitySetHash      String            @db.VarChar(64)
+  eligiblePrincipalAtomic Decimal           @db.Decimal(78, 0)
+  participantWeightUnits  Decimal           @db.Decimal(78, 0)
+  totalRoundWeightUnits   Decimal           @db.Decimal(78, 0)
+  budgetUnitsSnapshot     Decimal           @db.Decimal(78, 0)
+  amountUnits             Decimal           @db.Decimal(78, 0)
+  formulaVersion          String            @db.VarChar(80)
+  calculationHash         String            @db.VarChar(64)
+  calculationSnapshot     Json              @db.JsonB
+  reason                  String?           @db.VarChar(1000)
+  lang                    PostLang          @default(UNKNOWN)
+  langDetails             Json?             @db.JsonB
+  i18n                    Json?             @db.JsonB // 추천 보상 배분 reason의 표시 번역. amount/가중치/정산 hash 불변.
+  lastLocalizedAt         DateTime?         @db.Timestamptz
+  createdAt               DateTime          @default(now()) @db.Timestamptz
+
+  eligibilitySnapshots CurationEligibilitySnapshot[]
+  reward               Reward?                       @relation("CurationRewardAllocation")
+
+  @@unique([roundId, participantId])
+  @@unique([id, participantId, seasonId], map: "curation_allocation_participant_key")
+  @@unique([id, participantId, seasonId, responsibleActorId, environment], map: "curation_allocation_reward_key")
+  @@unique([id, roundId, participantId, seasonId, responsibleActorId, environment], map: "curation_allocation_snapshot_key")
+  @@index([participantId, environment, createdAt])
+  @@map("curation_allocations")
+}

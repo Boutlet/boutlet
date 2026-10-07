@@ -1,10 +1,13 @@
 model UserFollow {
-  id         String   @id @default(cuid()) @db.VarChar(32)
-  followerId String   @db.VarChar(32)
-  followeeId String   @db.VarChar(32)
-  createdAt  DateTime @default(now()) @db.Timestamptz(6)
-  followee   User     @relation("UserFollowers", fields: [followeeId], references: [id], onDelete: Cascade)
-  follower   User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  followerId String @db.VarChar(32) // 팔로우 하는 유저 (from)
+  follower   User   @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+
+  followeeId String @db.VarChar(32) // 팔로우 대상 유저 (to)
+  followee   User   @relation("UserFollowers", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
 
   @@unique([followerId, followeeId])
   @@index([followerId, createdAt])

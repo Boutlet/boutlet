@@ -1,53 +1,92 @@
+enum PostPaywallPurchaseStatus {
+  PENDING // 402 발급 시 생성 — 결제 대기 (purchaseId = 이 레코드의 id)
+  COMPLETED // 온체인 정산 성공 (settle receipt 확인)
+  FAILED // 정산 리버트 / 검증 실패
+  EXPIRED // validBefore 경과, 미결제 (스윕 잡이 전환)
+  REFUNDED // 오프프로토콜 환불 (온체인 환불 경로 없음 — 장부 기록용)
+  CANCELED // 유저/운영 취소
+}
+
 model PostPaywallPurchase {
-  id                   String                    @id @default(cuid()) @db.VarChar(32)
-  userId               String?                   @db.VarChar(32)
-  paywallId            String                    @db.VarChar(32)
-  optionId             String                    @db.VarChar(32)
-  network              String                    @db.VarChar(64)
-  caip                 String                    @db.VarChar(128)
-  chainId              Int?
-  tokenSymbol          String                    @db.VarChar(20)
-  tokenAddress         String?                   @db.VarChar(120)
-  tokenDecimals        Int
-  priceDisplay         String                    @db.VarChar(50)
-  priceAtomic          BigInt
-  payTo                String                    @db.VarChar(120)
-  txHash               String?                   @db.VarChar(120)
-  status               PostPaywallPurchaseStatus @default(PENDING)
-  createdAt            DateTime                  @default(now()) @db.Timestamptz(6)
-  extra                Json?
-  failReason           String?                   @db.VarChar(100)
-  nonce                String?                   @db.VarChar(66)
-  payerAddress         String?                   @db.VarChar(120)
-  postId               String?                   @db.VarChar(32)
-  router               String?                   @db.VarChar(120)
-  settledAt            DateTime?                 @db.Timestamptz(6)
-  updatedAt            DateTime                  @updatedAt @db.Timestamptz(6)
-  validBefore          DateTime?                 @db.Timestamptz(6)
-  curationPoolId       String?                   @db.VarChar(32)
-  beneficiary          String?                   @db.VarChar(120)
-  paywallKey           String?                   @db.VarChar(120)
-  postId32             String?                   @db.VarChar(66)
-  paywallKey32         String?                   @db.VarChar(66)
-  purchaseId32         String?                   @unique @db.VarChar(66)
-  settlementMethod     String?                   @default("x402") @db.VarChar(50)
-  x402Version          Int                       @default(2)
-  scheme               String                    @default("boutlet-exact") @db.VarChar(50)
-  authorizationType    String                    @default("ReceiveWithAuthorization") @db.VarChar(64)
-  nonceScheme          String                    @default("boutlet-settlement-v1") @db.VarChar(64)
-  eip712Name           String                    @default("USD Coin") @db.VarChar(64)
-  eip712Version        String                    @default("2") @db.VarChar(16)
-  validAfter           DateTime?                 @db.Timestamptz(6)
-  challengeExpiresAt   DateTime?                 @db.Timestamptz(6)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String? @db.VarChar(32)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  paywallId String      @db.VarChar(32)
+  paywall   PostPaywall @relation(fields: [paywallId], references: [id], onDelete: Restrict)
+
+  optionId String            @db.VarChar(32)
+  option   PostPaywallOption @relation(fields: [optionId], references: [id], onDelete: Restrict)
+
+  // Router nonce에 바인딩되는 원문 식별자와 bytes32 감사 스냅샷.
+  postId       String? @db.VarChar(32)
+  paywallKey   String? @db.VarChar(120)
+  postId32     String? @db.VarChar(66)
+  paywallKey32 String? @db.VarChar(66)
+  purchaseId32 String? @unique @db.VarChar(66)
+
+  // curation pool 스냅샷 — GIWA 레일 settle 시점에 연결된 풀 (Base 는 null)
+  curationPoolId String?           @db.VarChar(32)
+  curationPool   PostCurationPool? @relation(fields: [curationPoolId], references: [id], onDelete: SetNull)
+
+  // 결제 자산/체인 (옵션 스냅샷)
+  network       String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
+  caip          String  @db.VarChar(128) // chain namespace:reference (예: eip155:1)
+  chainId       Int? // 체인 ID (EVM 계열의 경우)
+  tokenSymbol   String  @db.VarChar(20) // ex) "USDC", "USDT"
+  tokenAddress  String? @db.VarChar(120) // 체인별 토큰 주소/민트 주소
+  tokenDecimals Int
+
+  // 가격 (옵션 스냅샷)
+  priceDisplay String @db.VarChar(50) // 표시용 가격 (예: 1.5)
+  priceAtomic  BigInt // 실제 결제 단위 금액 (예: 1500000)
+
+  // x402 수신 / 라우터 정산 주소
+  // payTo: x402 가 실제로 보내는 주소 (= RevenueRouter 또는 판매자 주소)
+  // router: 라우터 주소 스냅샷 (payTo 와 동일하거나 명시적 구분용)
+  // beneficiary: 수령자 주소 (정산 받는 주소)
+  // 주소는 소문자로 저장한다.
+  payTo            String  @db.VarChar(120)
+  router           String? @db.VarChar(120)
+  beneficiary      String? @db.VarChar(120)
+  settlementMethod String? @default("x402") @db.VarChar(50)
+
+  // 402 challenge 발급 시 옵션에서 복사되는 프로토콜/서명 스냅샷
+  x402Version       Int    @default(2)
+  scheme            String @default("boutlet-exact") @db.VarChar(50)
+  authorizationType String @default("ReceiveWithAuthorization") @db.VarChar(64)
+  nonceScheme       String @default("boutlet-settlement-v1") @db.VarChar(64)
+  eip712Name        String @default("USD Coin") @db.VarChar(64)
+  eip712Version     String @default("2") @db.VarChar(16)
+
+  // x402 바인딩 / 정산 추적
+  payerAddress       String?   @db.VarChar(120) // EIP-3009 from — 어뷰징(셀프 큐레이션) 분석 원천
+  nonce              String?   @db.VarChar(66) // payer/validity 결정 후 클라이언트가 계산한 Router 바인딩 nonce
+  validAfter         DateTime? @db.Timestamptz
+  validBefore        DateTime? @db.Timestamptz // 서명 유효 만료 — EXPIRED 스윕 기준
+  challengeExpiresAt DateTime? @db.Timestamptz // 서명 전 PENDING challenge 자체의 만료
+  txHash             String?   @db.VarChar(120) // settle 트랜잭션 해시
+  settledAt          DateTime? @db.Timestamptz // receipt 확인 시각
+  failReason         String?   @db.VarChar(100) // FAILED 시 facilitator errorReason
+
+  // Settled 이벤트 인덱서가 채우는 실제 90/7/3 또는 97/0/3 분배 결과.
   creatorAmountAtomic  BigInt?
   curatorAmountAtomic  BigInt?
   treasuryAmountAtomic BigInt?
   curationActive       Boolean?
-  postPaywallAccesses  PostPaywallAccess[]
-  curationPool         PostCurationPool?         @relation(fields: [curationPoolId], references: [id])
-  option               PostPaywallOption         @relation(fields: [optionId], references: [id])
-  paywall              PostPaywall               @relation(fields: [paywallId], references: [id])
-  user                 User?                     @relation(fields: [userId], references: [id])
+
+  // 결제 상태
+  status PostPaywallPurchaseStatus @default(PENDING)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  // 분배 스냅샷(creator/curator/platform 금액) 등
+  extra Json? @db.JsonB
+
+  // 릴레이션
+  postPaywallAccesses PostPaywallAccess[]
 
   @@unique([payerAddress, nonce])
   @@index([userId, createdAt])
@@ -60,13 +99,4 @@ model PostPaywallPurchase {
   @@index([postId, status])
   @@index([curationPoolId, status])
   @@map("post_paywall_purchases")
-}
-
-enum PostPaywallPurchaseStatus {
-  COMPLETED
-  FAILED
-  REFUNDED
-  CANCELED
-  PENDING
-  EXPIRED
 }

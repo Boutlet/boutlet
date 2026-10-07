@@ -1,22 +1,29 @@
+enum MentionSource {
+  TITLE // 제목에서 발견된 멘션
+  CONTENT // 본문에서 발견된 멘션
+  PAYWALL // Paywall 본문에서 발견된 멘션
+}
+
 model PostMention {
-  id              String        @id @default(cuid()) @db.VarChar(32)
-  postId          String        @db.VarChar(32)
-  mentionedUserId String        @db.VarChar(32)
-  source          MentionSource @default(CONTENT)
-  blockId         String?       @db.VarChar(64)
-  startOffset     Int?
-  endOffset       Int?
-  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
-  mentionedUser   User          @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
-  post            Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  postId String @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  mentionedUserId String @db.VarChar(32)
+  mentionedUser   User   @relation(fields: [mentionedUserId], references: [id], onDelete: Cascade)
+
+  // 어디서 발견됐는지
+  source MentionSource @default(CONTENT)
+
+  // 본문 위치(선택)
+  blockId     String? @db.VarChar(64) // block-note block id
+  startOffset Int?
+  endOffset   Int?
+
+  createdAt DateTime @default(now()) @db.Timestamptz
 
   @@index([mentionedUserId, createdAt])
   @@index([postId, createdAt])
   @@map("post_mentions")
-}
-
-enum MentionSource {
-  TITLE
-  CONTENT
-  PAYWALL
 }

@@ -1,45 +1,60 @@
+enum ChannelEventType {
+  CREATED // 채널이 생성되었을 때
+  UPDATED // 채널 정보가 업데이트되었을 때 (이름, 설명, 커버 이미지 등)
+  VISIBILITY_CHANGED // 채널의 공개/비공개 상태가 변경되었을 때
+  STATUS_CHANGED // 채널의 활성/비활성 상태가 변경되었을 때
+  OFFICIAL_GRANTED // 공식/인증 채널로 승격되었을 때
+  VERIFIED_GRANTED // 검증 채널로 승격되었을 때
+  OFFICIAL_REVOKED // 공식/인증 채널 승격이 해제되었을 때
+  VERIFIED_REVOKED // 검증 채널 승격이 해제되었을 때
+  OWNER_TRANSFERRED // 주 관리자가 변경되었을 때
+  MEMBER_ROLE_CHANGED // 멤버의 역할이 변경되었을 때 (예: 일반 -> 관리자)
+  MEMBER_JOINED // 멤버가 채널에 가입했을 때
+  MEMBER_LEFT // 멤버가 채널에서 나갔을 때
+  MEMBER_REMOVED // 멤버가 채널에서 강제로 제거되었을 때
+  MEMBER_BANNED // 멤버가 채널에서 차단되었을 때
+  MEMBER_UNBANNED // 멤버의 채널 차단이 해제되었을 때
+  REQUEST_CREATED // 채널 요청이 생성되었을 때
+  REQUEST_APPROVED // 채널 요청이 승인되었을 때
+  REQUEST_REJECTED // 채널 요청이 거절되었을 때
+  REQUEST_CANCELED // 채널 요청이 취소되었을 때
+  RESTORED // 채널이 정지/보관 상태에서 복구되었을 때
+  DELETED // 채널이 삭제되었을 때
+}
+
 model ChannelEvent {
-  id            String           @id @default(cuid()) @db.VarChar(32)
-  channelId     String           @db.VarChar(32)
-  type          ChannelEventType
-  actorUserId   String?          @db.VarChar(32)
-  requestId     String?          @db.VarChar(32)
-  message       String?
-  before        Json?
-  after         Json?
-  createdAt     DateTime         @default(now()) @db.Timestamptz(6)
-  extra         Json?
-  actorUser     User?            @relation("ChannelEventActor", fields: [actorUserId], references: [id])
-  channel       Channel          @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  request       ChannelRequest?  @relation(fields: [requestId], references: [id])
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 어떤 채널에서 발생한 이벤트인지
+  channelId String  @db.VarChar(32)
+  channel   Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // 이벤트 유형
+  type ChannelEventType
+
+  // 이벤트를 발생시킨 주체 (예: 이벤트를 트리거한 사용자)
+  actorUserId String? @db.VarChar(32)
+  actorUser   User?   @relation("ChannelEventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  // 관련된 채널 요청 있는 경우
+  requestId String?         @db.VarChar(32)
+  request   ChannelRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+
+  // 이벤트에 대한 추가 설명이나 메모
+  message String? @db.Text
+
+  // 이벤트 발생 전후의 상태를 저장 수 있는 JSON 필드
+  before Json? @db.JsonB
+  after  Json? @db.JsonB
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  extra     Json?    @db.JsonB // 추가 정보
+
+  // 릴레이션
   notifications Notification[]
 
   @@index([channelId, createdAt])
   @@index([type, createdAt])
   @@index([actorUserId, createdAt])
   @@map("channel_events")
-}
-
-enum ChannelEventType {
-  CREATED
-  UPDATED
-  VISIBILITY_CHANGED
-  STATUS_CHANGED
-  OFFICIAL_GRANTED
-  VERIFIED_GRANTED
-  OFFICIAL_REVOKED
-  VERIFIED_REVOKED
-  OWNER_TRANSFERRED
-  MEMBER_ROLE_CHANGED
-  MEMBER_JOINED
-  MEMBER_LEFT
-  MEMBER_REMOVED
-  MEMBER_BANNED
-  MEMBER_UNBANNED
-  REQUEST_CREATED
-  REQUEST_APPROVED
-  REQUEST_REJECTED
-  REQUEST_CANCELED
-  RESTORED
-  DELETED
 }

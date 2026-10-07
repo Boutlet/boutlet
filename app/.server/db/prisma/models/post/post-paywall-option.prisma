@@ -1,35 +1,63 @@
 model PostPaywallOption {
-  id                String                @id @default(cuid()) @db.VarChar(32)
-  paywallId         String                @db.VarChar(32)
-  label             String?               @db.VarChar(100)
-  network           String                @db.VarChar(64)
-  caip              String                @db.VarChar(128)
-  chainId           Int?
-  tokenSymbol       String                @db.VarChar(20)
-  tokenAddress      String?               @db.VarChar(120)
-  tokenDecimals     Int
-  priceDisplay      String                @db.VarChar(50)
-  priceAtomic       BigInt
-  payTo             String                @db.VarChar(120)
-  settlementMethod  String?               @default("x402") @db.VarChar(50)
-  isActive          Boolean               @default(true)
-  isDefault         Boolean               @default(false)
-  purchaseCount     Int                   @default(0)
-  grossAtomic       BigInt?
-  lastPurchasedAt   DateTime?             @db.Timestamptz(6)
-  createdAt         DateTime              @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime              @updatedAt @db.Timestamptz(6)
-  extra             Json?
-  beneficiary       String?               @db.VarChar(120)
-  router            String?               @db.VarChar(120)
-  x402Version       Int                   @default(2)
-  scheme            String                @default("boutlet-exact") @db.VarChar(50)
-  authorizationType String                @default("ReceiveWithAuthorization") @db.VarChar(64)
-  nonceScheme       String                @default("boutlet-settlement-v1") @db.VarChar(64)
-  eip712Name        String                @default("USD Coin") @db.VarChar(64)
-  eip712Version     String                @default("2") @db.VarChar(16)
-  paywall           PostPaywall           @relation(fields: [paywallId], references: [id], onDelete: Cascade)
-  purchases         PostPaywallPurchase[]
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  paywallId String      @db.VarChar(32)
+  paywall   PostPaywall @relation(fields: [paywallId], references: [id], onDelete: Cascade)
+
+  // 표시용 라벨
+  label String? @db.VarChar(100) // ex) "Base USDC", "Solana USDC"
+
+  // 결제 자산/체인
+  // caip 는 Post.settlementCaip 와 일치해야 한다 (포스트 단위 레일 일원화).
+  network       String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
+  caip          String  @db.VarChar(128) // chain namespace:reference (예: eip155:1)
+  chainId       Int? // 체인 ID (EVM 계열의 경우)
+  tokenSymbol   String  @db.VarChar(20) // ex) "USDC", "USDT"
+  tokenAddress  String? @db.VarChar(120) // 체인별 토큰 주소/민트 주소
+  tokenDecimals Int
+
+  // 가격
+  priceDisplay String @db.VarChar(50) // 표시용 가격 (예: 1.5)
+  priceAtomic  BigInt // 실제 결제 단위 금액 (예: 1500000)
+
+  // x402 / 결제 라우팅용 정산 주소
+  // payTo: x402 가 실제로 보내는 주소 (= RevenueRouter 또는 판매자 주소)
+  // router: 라우터 주소 스냅샷 (payTo 와 동일하거나 명시적 구분용)
+  // beneficiary: 수령자 주소 (정산 받는 주소)
+  // 주소는 소문자로 저장한다.
+  payTo       String  @db.VarChar(120)
+  router      String? @db.VarChar(120)
+  beneficiary String? @db.VarChar(120)
+
+  // x402 / 결제 라우팅용 추가 식별자
+  settlementMethod String? @default("x402") @db.VarChar(50)
+
+  // 서명/프로토콜 스냅샷. Boutlet 클라이언트는 x402 v2 envelope 안에서
+  // Router 바인딩 nonce + ReceiveWithAuthorization을 사용한다.
+  x402Version       Int    @default(2)
+  scheme            String @default("boutlet-exact") @db.VarChar(50)
+  authorizationType String @default("ReceiveWithAuthorization") @db.VarChar(64)
+  nonceScheme       String @default("boutlet-settlement-v1") @db.VarChar(64)
+  eip712Name        String @default("USD Coin") @db.VarChar(64)
+  eip712Version     String @default("2") @db.VarChar(16)
+
+  // 상태
+  // isDefault: paywall 내 UI 기본 선택. 포스트의 settlementCaip 레일 위 옵션이어야 함.
+  isActive  Boolean @default(true)
+  isDefault Boolean @default(false)
+
+  // 옵션별 통계 캐시
+  purchaseCount   Int       @default(0)
+  grossAtomic     BigInt?
+  lastPurchasedAt DateTime? @db.Timestamptz
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 릴레이션
+  purchases PostPaywallPurchase[]
 
   @@unique([paywallId, network, tokenSymbol, payTo])
   @@index([paywallId, isActive])

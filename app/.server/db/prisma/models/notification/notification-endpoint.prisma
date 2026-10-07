@@ -1,22 +1,31 @@
 model NotificationEndpoint {
-  id              String                 @id @default(cuid()) @db.VarChar(32)
-  userId          String                 @db.VarChar(32)
-  externalAgentId String?                @db.VarChar(32)
-  channel         NotificationChannel
-  name            String?                @db.VarChar(100)
-  endpointUrl     String
-  method          String                 @default("POST") @db.VarChar(10)
-  headers         Json?
-  secretRef       String?                @db.VarChar(160)
-  isActive        Boolean                @default(true)
-  lastUsedAt      DateTime?              @db.Timestamptz(6)
-  revokedAt       DateTime?              @db.Timestamptz(6)
-  createdAt       DateTime               @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime               @updatedAt @db.Timestamptz(6)
-  extra           Json?
-  deliveries      NotificationDelivery[]
-  externalAgent   UserExternalAgent?     @relation(fields: [externalAgentId], references: [id], onDelete: Cascade)
-  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  externalAgentId String?            @db.VarChar(32)
+  externalAgent   UserExternalAgent? @relation(fields: [externalAgentId], references: [id], onDelete: Cascade)
+
+  channel NotificationChannel // WEBHOOK, API_CALLBACK
+
+  name        String? @db.VarChar(100)
+  endpointUrl String  @db.Text
+  method      String  @default("POST") @db.VarChar(10)
+
+  headers   Json?   @db.JsonB
+  secretRef String? @db.VarChar(160) // 실제 secret을 참조만
+
+  isActive Boolean @default(true)
+
+  lastUsedAt DateTime? @db.Timestamptz
+  revokedAt  DateTime? @db.Timestamptz
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  deliveries NotificationDelivery[]
 
   @@index([userId, channel, isActive])
   @@index([externalAgentId, channel, isActive])

@@ -1,40 +1,87 @@
+enum NotificationKind {
+  POST_MENTION // 포스트 멘션
+  COMMENT_MENTION // 댓글 멘션
+  POST_COMMENTED // 포스트 댓글
+  COMMENT_REPLIED // 댓글 대댓글
+  POST_REACTION // 포스트 리액션
+  COMMENT_REACTION // 댓글 리액션
+
+  CHANNEL_CREATED // 채널 생성
+  CHANNEL_JOIN_REQUESTED // 채널 가입 요청 (승인 필요 채널, 관리자/소유자 수신)
+  CHANNEL_MEMBER_JOINED // 채널 가입
+  CHANNEL_MEMBER_APPROVED // 채널 가입 승인
+  CHANNEL_REQUEST_APPROVED // 채널 가입 요청 승인
+  CHANNEL_EVENT // 채널 이벤트
+}
+
+enum NotificationStatus {
+  UNREAD // 읽지 않음
+  READ // 읽음
+  ARCHIVED // 보관
+}
+
 model Notification {
-  id               String                 @id @default(cuid()) @db.VarChar(32)
-  recipientId      String                 @db.VarChar(32)
-  actorUserId      String?                @db.VarChar(32)
-  kind             NotificationKind
-  status           NotificationStatus     @default(UNREAD)
-  title            String?                @db.VarChar(160)
-  preview          String?
-  content          String?
-  structure        Json?
-  templateKey      String?                @db.VarChar(160)
-  templateData     Json?
-  i18n             Json?
-  imageUrl         String?
-  url              String?
-  postId           String?                @db.VarChar(32)
-  commentId        String?                @db.VarChar(32)
-  channelId        String?                @db.VarChar(32)
-  channelEventId   String?                @db.VarChar(32)
-  channelRequestId String?                @db.VarChar(32)
-  bundleKey        String?                @db.VarChar(160)
-  bundleCount      Int                    @default(1)
-  lastBundledAt    DateTime?              @db.Timestamptz(6)
-  dedupeKey        String?                @db.VarChar(160)
-  readAt           DateTime?              @db.Timestamptz(6)
-  archivedAt       DateTime?              @db.Timestamptz(6)
-  createdAt        DateTime               @default(now()) @db.Timestamptz(6)
-  updatedAt        DateTime               @updatedAt @db.Timestamptz(6)
-  extra            Json?
-  deliveries       NotificationDelivery[]
-  actorUser        User?                  @relation("NotificationActor", fields: [actorUserId], references: [id])
-  channelEvent     ChannelEvent?          @relation(fields: [channelEventId], references: [id])
-  channel          Channel?               @relation(fields: [channelId], references: [id])
-  channelRequest   ChannelRequest?        @relation(fields: [channelRequestId], references: [id])
-  comment          Comment?               @relation(fields: [commentId], references: [id])
-  post             Post?                  @relation(fields: [postId], references: [id])
-  recipient        User                   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 수신자
+  recipientId String @db.VarChar(32)
+  recipient   User   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  // 행위자: 댓글 작성자, 멘션한 사람, 채널 가입자 등
+  actorUserId String? @db.VarChar(32)
+  actorUser   User?   @relation("NotificationActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  kind   NotificationKind
+  status NotificationStatus @default(UNREAD)
+
+  // UI/푸시 공통 표시용
+  title   String? @db.VarChar(160)
+  preview String? @db.Text
+  content String? @db.Text
+
+  // 인앱 전용 rich rendering
+  structure Json? @db.JsonB
+
+  // 메시지 생성 템플릿
+  templateKey  String? @db.VarChar(160)
+  templateData Json?   @db.JsonB
+
+  // 다국어 정보
+  i18n Json? @db.JsonB
+
+  // 썸네일/링크
+  imageUrl String? @db.Text
+  url      String? @db.Text
+
+  // 관련 리소스
+  postId           String?         @db.VarChar(32)
+  post             Post?           @relation(fields: [postId], references: [id], onDelete: SetNull)
+  commentId        String?         @db.VarChar(32)
+  comment          Comment?        @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  channelId        String?         @db.VarChar(32)
+  channel          Channel?        @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  channelEventId   String?         @db.VarChar(32)
+  channelEvent     ChannelEvent?   @relation(fields: [channelEventId], references: [id], onDelete: SetNull)
+  channelRequestId String?         @db.VarChar(32)
+  channelRequest   ChannelRequest? @relation(fields: [channelRequestId], references: [id], onDelete: SetNull)
+
+  // 번들링/집계용
+  bundleKey     String?   @db.VarChar(160) // 번들 키 (readAt 이전까지 번들에 포함할 고유 키)
+  bundleCount   Int       @default(1) // 새로 번들에 묶일 때마다 증가
+  lastBundledAt DateTime? @db.Timestamptz
+
+  // 중복 방지용: postMentionId, commentMentionId, commentId 등 원천 이벤트 키
+  dedupeKey String? @db.VarChar(160)
+
+  readAt     DateTime? @db.Timestamptz // 읽은 시간
+  archivedAt DateTime? @db.Timestamptz // 보관 시간
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 릴레이션
+  deliveries NotificationDelivery[]
 
   @@unique([recipientId, dedupeKey])
   @@index([recipientId, status, createdAt])
@@ -44,25 +91,4 @@ model Notification {
   @@index([commentId, createdAt])
   @@index([channelId, createdAt])
   @@map("notifications")
-}
-
-enum NotificationKind {
-  POST_MENTION
-  COMMENT_MENTION
-  POST_COMMENTED
-  COMMENT_REPLIED
-  POST_REACTION
-  COMMENT_REACTION
-  CHANNEL_CREATED
-  CHANNEL_JOIN_REQUESTED
-  CHANNEL_MEMBER_JOINED
-  CHANNEL_MEMBER_APPROVED
-  CHANNEL_REQUEST_APPROVED
-  CHANNEL_EVENT
-}
-
-enum NotificationStatus {
-  UNREAD
-  READ
-  ARCHIVED
 }

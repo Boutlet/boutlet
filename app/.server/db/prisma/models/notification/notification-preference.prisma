@@ -1,16 +1,20 @@
 model NotificationPreference {
-  id                 String           @id @default(cuid()) @db.VarChar(32)
-  userId             String           @db.VarChar(32)
-  kind               NotificationKind
-  inAppEnabled       Boolean          @default(true)
-  webhookEnabled     Boolean          @default(false)
-  apiCallbackEnabled Boolean          @default(false)
-  webPushEnabled     Boolean          @default(false)
-  mobilePushEnabled  Boolean          @default(false)
-  emailEnabled       Boolean          @default(false)
-  createdAt          DateTime         @default(now()) @db.Timestamptz(6)
-  updatedAt          DateTime         @updatedAt @db.Timestamptz(6)
-  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  kind NotificationKind
+
+  inAppEnabled       Boolean @default(true)
+  webhookEnabled     Boolean @default(false)
+  apiCallbackEnabled Boolean @default(false)
+  webPushEnabled     Boolean @default(false)
+  mobilePushEnabled  Boolean @default(false)
+  emailEnabled       Boolean @default(false)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
 
   @@unique([userId, kind])
   @@map("notification_preferences")

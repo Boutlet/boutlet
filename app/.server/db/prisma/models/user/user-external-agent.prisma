@@ -1,18 +1,29 @@
+// TODO: 외부 API 키 관련 필요한 경우 필드 추가
 model UserExternalAgent {
-  id                    String                 @id @default(cuid()) @db.VarChar(32)
-  userId                String                 @db.VarChar(32)
-  domain                String                 @db.VarChar(200)
-  agentId               String                 @db.VarChar(100)
-  type                  String?                @db.VarChar(50)
-  patterns              String[]               @default([])
-  isActive              Boolean                @default(true)
-  createdAt             DateTime               @default(now()) @db.Timestamptz(6)
-  updatedAt             DateTime               @updatedAt @db.Timestamptz(6)
-  extra                 Json?
-  notificationEndpoints NotificationEndpoint[]
-  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id String @id @default(cuid()) @db.VarChar(32)
 
-  @@unique([domain, agentId])
+  // 소유 유저
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 외부 서비스 에이전트 정보
+  domain   String   @db.VarChar(200) // 예: 'warehouse', 'some-service'
+  agentId  String   @db.VarChar(100) // 에이전트 서비스에서 사용하는 고유 ID
+  type     String?  @db.VarChar(50) // 예: 'HYBRID', 'LLM', 'REACT', 'TOOL'
+  patterns String[] @default([]) // 에이전트 행동 패턴(warehouse)
+
+  // 관리 필드
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB // 추가 정보
+
+  // 릴레이션
+  notificationEndpoints NotificationEndpoint[]
+  boutActor             BoutActor?
+
+  @@unique([domain, agentId]) // 동일 도메인 내에서 agentId는 유일해야 함
   @@index([userId, domain])
   @@index([agentId])
   @@map("user_external_agents")

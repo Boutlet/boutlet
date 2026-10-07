@@ -1,35 +1,55 @@
 model UserVideoVariant {
-  id              String                  @id @default(cuid()) @db.VarChar(32)
-  videoId         String                  @db.VarChar(32)
-  status          UserVideoVariantStatus  @default(PENDING)
-  format          UserVideoVariantFormat
-  purpose         UserVideoVariantPurpose @default(PLAYBACK)
-  label           String?                 @db.VarChar(40)
-  width           Int?
-  height          Int?
-  durationMs      Int?
-  fps             Float?
-  bitrate         Int?
-  videoCodec      String?                 @db.VarChar(50)
-  audioCodec      String?                 @db.VarChar(50)
-  storageProvider String?                 @default("S3") @db.VarChar(20)
-  bucket          String?                 @db.VarChar(120)
-  region          String?                 @db.VarChar(50)
-  key             String                  @db.VarChar(1024)
-  keyPrefix       String?                 @db.VarChar(1024)
-  publicUrl       String?
-  mimeType        String?                 @db.VarChar(100)
-  ext             String?                 @db.VarChar(20)
-  bytes           BigInt?
-  snapshot        Json?
-  processingError String?
-  createdAt       DateTime                @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime                @updatedAt @db.Timestamptz(6)
-  readyAt         DateTime?               @db.Timestamptz(6)
-  failedAt        DateTime?               @db.Timestamptz(6)
-  deletedAt       DateTime?               @db.Timestamptz(6)
-  video           UserVideo               @relation("UserVideoVariants", fields: [videoId], references: [id], onDelete: Cascade)
-  defaultForVideo UserVideo?              @relation("UserVideoDefaultVariant")
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  videoId String    @db.VarChar(32)
+  video   UserVideo @relation("UserVideoVariants", fields: [videoId], references: [id], onDelete: Cascade)
+
+  status  UserVideoVariantStatus  @default(PENDING)
+  format  UserVideoVariantFormat
+  purpose UserVideoVariantPurpose @default(PLAYBACK)
+
+  // ex) "720p", "480p", "hls-master"
+  label String? @db.VarChar(40)
+
+  width      Int?
+  height     Int?
+  durationMs Int?
+  fps        Float?
+  bitrate    Int?
+  videoCodec String? @db.VarChar(50)
+  audioCodec String? @db.VarChar(50)
+
+  // 저장 위치
+  storageProvider String? @default("S3") @db.VarChar(20)
+  bucket          String? @db.VarChar(120)
+  region          String? @db.VarChar(50)
+
+  // MP4면 mp4 파일 key
+  // HLS면 master.m3u8 key
+  // DASH면 manifest.mpd key
+  key String @db.VarChar(1024)
+
+  // HLS/DASH처럼 여러 파일 묶음이면 prefix 저장
+  keyPrefix String? @db.VarChar(1024)
+
+  publicUrl String? @db.Text
+
+  mimeType String? @db.VarChar(100)
+  ext      String? @db.VarChar(20)
+  bytes    BigInt?
+
+  // HLS segment 정보, MediaConvert preset, ffmpeg args 등
+  snapshot Json? @db.JsonB
+
+  processingError String? @db.Text
+
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  readyAt   DateTime? @db.Timestamptz
+  failedAt  DateTime? @db.Timestamptz
+  deletedAt DateTime? @db.Timestamptz
+
+  defaultForVideo UserVideo? @relation("UserVideoDefaultVariant")
 
   @@unique([bucket, key])
   @@index([videoId, format, status])

@@ -1,54 +1,76 @@
+enum PostCurationPoolStatus {
+  UNREGISTERED // 유료 포스트의 오프체인 풀. 첫 stake 전에는 온체인 postId가 없음
+  PENDING // 첫 stake 트랜잭션이 관측됐지만 confirmation 대기 중
+  REGISTERED // PostRegistered 이벤트가 confirmation을 통과함
+  STALE // reorg 또는 저장된 계약 구성과 온체인 상태가 어긋남
+}
+
 /// 유료 포스트의 오프체인 큐레이션 풀 및 온체인 인덱싱 상태.
 /// 게시 시에는 UNREGISTERED로 생성하고, 첫 CurationVault.stake()가 postId 등록과
 /// stake를 원자적으로 수행한다. 온체인 미등록 상태여도 RevenueRouter 결제는 가능하다.
 model PostCurationPool {
-  id                   String                           @id @default(cuid()) @db.VarChar(32)
-  postId               String                           @unique @db.VarChar(32)
-  postId32             String                           @db.VarChar(66)
-  creatorAddress       String                           @db.VarChar(120)
-  firstStakeTxHash     String?                          @db.VarChar(120)
-  registeredAt         DateTime?                        @db.Timestamptz(6)
-  failReason           String?                          @db.VarChar(200)
-  status               PostCurationPoolStatus           @default(UNREGISTERED)
-  createdAt            DateTime                         @default(now()) @db.Timestamptz(6)
-  updatedAt            DateTime                         @updatedAt @db.Timestamptz(6)
-  extra                Json?
-  activeStakerCount    Int                              @default(0)
-  caip                 String                           @db.VarChar(128)
-  chainId              Int
-  curatorAccruedAtomic BigInt                           @default(0)
-  lastStakedAt         DateTime?                        @db.Timestamptz(6)
-  network              String                           @db.VarChar(64)
-  totalPrincipalAtomic BigInt                           @default(0)
-  vaultAddress         String                           @db.VarChar(120)
-  totalWeightAtomic    BigInt                           @default(0)
-  lastSequence         Int                              @default(0)
-  routerAddress        String?                          @db.VarChar(120)
-  tokenAddress         String?                          @db.VarChar(120)
-  contractVersion      Int                              @default(2)
-  vaultEip712Version   String                           @default("2") @db.VarChar(16)
-  tokenEip712Name      String                           @default("USD Coin") @db.VarChar(64)
-  tokenEip712Version   String                           @default("2") @db.VarChar(16)
-  tokenDecimals        Int                              @default(6)
-  curatorClaimedAtomic BigInt                           @default(0)
-  lastIndexedBlock     BigInt?
-  lastIndexedBlockHash String?                          @db.VarChar(66)
-  lastReconciledAt     DateTime?                        @db.Timestamptz(6)
-  post                 Post                             @relation(fields: [postId], references: [id], onDelete: Cascade)
-  positions            PostCurationPosition[]
-  stakeAuthorizations  PostCurationStakeAuthorization[]
-  transactions         PostCurationTransaction[]
-  purchases            PostPaywallPurchase[]
+  id String @id @default(cuid()) @db.VarChar(32)
 
-  @@index([status, updatedAt])
-  @@index([caip, vaultAddress, status])
+  // 포스트당 풀 하나 (트랙 A 설계: paywall 여러 개가 postId 풀 하나로 합산)
+  // Post.settlementCaip(GIWA) 와 이 풀의 caip 가 일치해야 한다.
+  postId String @unique @db.VarChar(32)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // ── 체인 문맥 — 이 풀이 존재하는 체인/컨트랙트 (재배포·멀티체인 대비) ──
+  network       String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
+  caip          String  @db.VarChar(128) // 예: "eip155:91342" (GIWA Sepolia)
+  chainId       Int // EVM 체인 ID
+  vaultAddress  String  @db.VarChar(120) // 등록된 CurationVault 주소 스냅샷.
+  // vault 재배포 시 기존 풀은 새 vault 에 존재하지 않으므로(유령 상태),
+  // env 의 현재 vault 와 불일치하면 STALE 처리 + 재등록 대상으로 식별한다.
+  routerAddress String? @db.VarChar(120)
+  tokenAddress  String? @db.VarChar(120)
+
+  // 신규 생성 풀은 V2. 마이그레이션 이전 파일럿 풀은 SQL에서 V1로 보존한다.
+  contractVersion    Int    @default(2)
+  vaultEip712Version String @default("2") @db.VarChar(16)
+  tokenEip712Name    String @default("USD Coin") @db.VarChar(64)
+  tokenEip712Version String @default("2") @db.VarChar(16)
+  tokenDecimals      Int    @default(6)
+
+  // ── 온체인 식별자/파라미터 스냅샷 — 불변 감사 기록 ──────────────────
+  postId32       String @db.VarChar(66) // keccak256(bytes(postId)), settle/stake 와 동일 규칙
+  creatorAddress String @db.VarChar(120) // 첫 stake 및 RevenueRouter.settle에 사용하는 검증된 크리에이터 지갑
+
+  // ── 최초 stake / 온체인 등록 ─────────────────────────────────────────
+  firstStakeTxHash String?   @db.VarChar(120)
+  registeredAt     DateTime? @db.Timestamptz // PostRegistered/첫 stake receipt 확인 시각
+  failReason       String?   @db.VarChar(200)
+
+  // ── 스테이킹 통계 캐시 — 이벤트 인덱서가 갱신 (진실은 온체인) ─────────
+  totalPrincipalAtomic BigInt    @default(0) // ACTIVE + WITHDRAWING 원금 합 (finalize 시 감소)
+  totalWeightAtomic    BigInt    @default(0) // 순서 가중치가 적용된 활성 weight 합
+  activeStakerCount    Int       @default(0) // 활성 스테이커 수 (quadratic 산식의 지배 변수)
+  curatorAccruedAtomic BigInt    @default(0) // RevenueNotified의 gross lifetime 합계
+  curatorClaimedAtomic BigInt    @default(0) // Claimed/Exited/EmergencyExited reward 합계
+  lastSequence         Int       @default(0) // 마지막으로 관측한 큐레이터 진입 순번
+  lastStakedAt         DateTime? @db.Timestamptz
+
+  // boutlet-worker 인덱싱/온체인 대사 체크포인트
+  lastIndexedBlock     BigInt?
+  lastIndexedBlockHash String?   @db.VarChar(66)
+  lastReconciledAt     DateTime? @db.Timestamptz
+
+  status PostCurationPoolStatus @default(UNREGISTERED)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  extra Json? @db.JsonB
+
+  // 릴레이션
+  purchases           PostPaywallPurchase[]
+  positions           PostCurationPosition[]
+  stakeAuthorizations PostCurationStakeAuthorization[]
+  transactions        PostCurationTransaction[]
+
+  @@index([status, updatedAt]) // 인덱서 대사/실패 추적용
+  @@index([caip, vaultAddress, status]) // 체인/vault 단위 대사·마이그레이션 조회
   @@index([creatorAddress])
   @@map("post_curation_pools")
-}
-
-enum PostCurationPoolStatus {
-  UNREGISTERED
-  PENDING
-  REGISTERED
-  STALE
 }
