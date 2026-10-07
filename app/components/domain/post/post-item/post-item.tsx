@@ -6,7 +6,6 @@ import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
-import { usePostOriginal } from '~/stores/use-post-translation-view';
 
 import {
   PostItemContent,
@@ -50,18 +49,13 @@ export default function PostItem({
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
-  const { showOriginal } = usePostOriginal(post.id, language);
-  const postPath = getLocalizedPostPath(
-    post,
-    showOriginal ? null : isFeed ? uiLanguage : language,
-    {
-      paywallsByKey: {
-        ...resources.lockedPaywallsByPostId[post.id],
-        ...resources.paywallsByPostId[post.id],
-      },
-      now: seoSnapshotAt,
+  const postPath = getLocalizedPostPath(post, isFeed ? uiLanguage : language, {
+    paywallsByKey: {
+      ...resources.lockedPaywallsByPostId[post.id],
+      ...resources.paywallsByPostId[post.id],
     },
-  );
+    now: seoSnapshotAt,
+  });
   const navigation = usePostItemNavigation(post.id, isFeed, postPath);
   return (
     // The detail link provides keyboard access; delegation covers the remaining card surface.

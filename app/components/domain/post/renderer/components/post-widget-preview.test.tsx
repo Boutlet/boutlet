@@ -291,7 +291,7 @@ test('PostItem prefers the UI language over a separate body preview language for
   assertFeedOverlay(html);
 });
 
-test('the persisted feed original toggle changes the body while keeping the neutral widget destination', (t) => {
+test('the feed original toggle changes only the body, keeping UI-language detail and widget destinations', (t) => {
   const key = JSON.stringify([post.id, 'en']);
   const snapshot = usePostTranslationView.getInitialState();
   const wasOriginal = snapshot.originals.has(key);
@@ -299,10 +299,17 @@ test('the persisted feed original toggle changes the body while keeping the neut
   t.after(() => {
     if (!wasOriginal) snapshot.originals.delete(key);
   });
-  const html = renderItem();
-  assert.match(html, /원문 본문/);
-  assertFeedOverlay(html);
-  assert.doesNotMatch(overlayTag(html)!, /href="\/posts\/widget-post\/(?:en|ja|ko)"/);
+  const sourceUi = renderItem();
+  assert.match(sourceUi, /원문 본문/);
+  assertFeedOverlay(sourceUi);
+  assert.doesNotMatch(overlayTag(sourceUi)!, /href="\/posts\/widget-post\/(?:en|ja|ko)"/);
+
+  const translatedUi = renderItem(post, 'feed', 'en');
+  assert.match(translatedUi, /원문 본문/);
+  assert.doesNotMatch(translatedUi, /English body/);
+  const detailLink = translatedUi.match(/<a\b[^>]*data-post-detail-link[^>]*>/)?.[0];
+  assert.ok(detailLink?.includes('href="/posts/widget-post/en"'));
+  assert.ok(overlayTag(translatedUi)?.includes('href="/posts/widget-post/en"'));
 });
 
 test('textless PostItem widgets use the neutral detail URL rather than inventing a language version', () => {

@@ -202,7 +202,7 @@ it('article navigation falls back to source for unavailable, partial and stale t
   }
 });
 
-it('article original-view preference links its thumbnail and summary to source', (t) => {
+it('article original-view preference changes its preview without changing translated detail links', (t) => {
   const key = JSON.stringify([localized.id, 'en']);
   const originals = usePostTranslationView.getInitialState().originals;
   const wasOriginal = originals.has(key);
@@ -211,7 +211,7 @@ it('article original-view preference links its thumbnail and summary to source',
     if (!wasOriginal) originals.delete(key);
   });
   const html = render(localized);
-  assert.equal((html.match(/href="\/posts\/article-one"/g) ?? []).length, 2);
+  assert.equal((html.match(/href="\/posts\/article-one\/en"/g) ?? []).length, 2);
   assert.match(html, /원문 제목<\/h2>/);
-  assert.doesNotMatch(html, /href="\/posts\/article-one\/en"/);
+  assert.doesNotMatch(html, /Translated title<\/h2>|href="\/posts\/article-one"/);
 });

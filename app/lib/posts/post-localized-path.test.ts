@@ -45,7 +45,7 @@ test('feed links select only a supported complete translation in the preferred U
   assert.equal(JSON.stringify(post), original);
 });
 
-test('explicit original-view navigation stays neutral despite available translations', () => {
+test('explicit source navigation stays neutral despite available translations', () => {
   assert.equal(getLocalizedPostPath(post, null), neutralPath);
 });
 

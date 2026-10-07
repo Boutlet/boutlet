@@ -39,7 +39,8 @@ Server sitemap:
   OG/Twitter URL and JSON-LD page/work IDs keep the base address.
   Feed and related-post links use a language suffix only when a current, complete
   translation exists for the reader's UI language. Otherwise they use this base
-  address, as do original-view links and copied post links.
+  address. Feed original/translation toggles change only the current preview;
+  they never change the detail destination. Copied post links use the base address.
 - `/posts/:id/:lang` is self-canonical for its actual source language or a complete
   translation. Source languages include en/es/fr/de/ru/ko/ja/zh; translated UI
   targets are en/ja/ko. UNKNOWN/OTHER are never relabeled as English.
