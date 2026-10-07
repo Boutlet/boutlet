@@ -337,6 +337,10 @@ export type NotificationData = {
   channelRequest: ChannelRequestPreview | null;
   bundleKey: string | null;
   bundleCount: number;
+  bundleVersion: number;
+  readVersion: number;
+  bundleWindowEndsAt: string | null;
+  lastActivityAt: string;
   lastBundledAt: string | null;
   readAt: string | null;
   archivedAt: string | null;

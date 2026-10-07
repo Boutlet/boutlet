@@ -16,5 +16,7 @@
   "unknownChannel": "チャンネル",
   "fallback": "新しい通知があります。",
   "deletedComment": "このコメントは削除されました。",
-  "unavailable": "このコンテンツは利用できなくなりました。"
+  "unavailable": "このコンテンツは利用できなくなりました。",
+  "bundleTotal": "計{{count}}件",
+  "bundleNew": "新着{{count}}件"
 }

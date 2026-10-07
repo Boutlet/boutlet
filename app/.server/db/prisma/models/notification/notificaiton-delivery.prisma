@@ -23,6 +23,11 @@ model NotificationDelivery {
   notificationId String       @db.VarChar(32)
   notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
+  pushDispatchId String?                   @db.VarChar(32)
+  pushDispatch   NotificationPushDispatch? @relation(fields: [pushDispatchId], references: [id], onDelete: Cascade)
+  // 0: 기존/다른 채널 발송, 1: 첫 안내, 2: 후속 요약. 기존 데이터의 중복 방지도 유지한다.
+  pushSequence   Int                       @default(0)
+
   channel NotificationChannel
   status  NotificationDeliveryStatus @default(PENDING)
 
@@ -82,7 +87,8 @@ model NotificationDelivery {
   extra Json? @db.JsonB
 
   // deviceId가 있는 발송만 중복 방지. null인 EMAIL/WEBHOOK 등의 기존 발송은 유지한다.
-  @@unique([notificationId, channel, deviceId], map: "notification_deliveries_notification_channel_device_key")
+  @@unique([notificationId, channel, deviceId, pushSequence], map: "notification_deliveries_notice_channel_device_seq_key")
+  @@unique([pushDispatchId, deviceId])
   @@index([notificationId, channel])
   @@index([channel, status, scheduledAt])
   @@index([channel, status, nextRetryAt])

@@ -96,6 +96,13 @@ export type StreamNotificationSnapshot = {
   channelId: string | null;
   createdAt: string;
   readAt: string | null;
+  bundleKey: string | null;
+  bundleCount: number;
+  bundleVersion: number;
+  readVersion: number;
+  lastBundledAt: string | null;
+  lastActivityAt: string;
+  bundleWindowEndsAt: string | null;
   actorUser: NotificationUserPreview | null;
   post: NotificationPostPreview | null;
   comment: NotificationCommentPreview | null;
@@ -103,7 +110,7 @@ export type StreamNotificationSnapshot = {
 };
 
 export type StreamNotificationOp = {
-  op: 'push';
+  op: 'push' | 'upsert';
   notificationId: string;
   notification: StreamNotificationSnapshot;
 };
@@ -125,6 +132,8 @@ export type StreamQueuePayload = {
     | {
         kind: 'notification';
         bucket: { recipientId: string };
+        unreadCount?: number;
+        snapshotAsOf?: string;
         ops: StreamNotificationOp[];
       };
   window?: StreamWindow;

@@ -1,0 +1,17 @@
+// 집계 중 원천 이벤트 중복 및 읽기/푸시 범위 확인용. 본문/이메일/토큰은 복제하지 않는다.
+model NotificationEvent {
+  id             String       @id @default(cuid()) @db.VarChar(32)
+  notificationId String       @db.VarChar(32)
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  recipientId    String       @db.VarChar(32)
+  sourceKey      String       @db.VarChar(160)
+  actorUserId    String?      @db.VarChar(32)
+  postId         String?      @db.VarChar(32)
+  commentId      String?      @db.VarChar(32)
+  version        Int
+  createdAt      DateTime     @default(now()) @db.Timestamptz
+
+  @@unique([recipientId, sourceKey])
+  @@unique([notificationId, version])
+  @@map("notification_events")
+}

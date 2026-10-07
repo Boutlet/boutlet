@@ -5,10 +5,7 @@ import {
   reportControllerError,
   withControllerErrorLog,
 } from '~/.server/services/logs/error-log.service';
-import {
-  countUnreadNotifications,
-  searchNotificationsList,
-} from '~/.server/services/notifications/notifications-list.service';
+import { searchNotificationsList } from '~/.server/services/notifications/notifications-list.service';
 import type { NotificationPage } from '~/lib/notifications/notifications.types';
 import { toSafeJson } from '~/lib/utils';
 
@@ -25,11 +22,8 @@ export const notificationsLoader = withControllerErrorLog(
     let initialPage: NotificationPage | null = null;
     if (user) {
       try {
-        const [page, unreadCount] = await Promise.all([
-          searchNotificationsList({ recipientId: user.id, limit: 20 }),
-          countUnreadNotifications(user.id),
-        ]);
-        initialPage = { ...toSafeJson(page), unreadCount } as unknown as NotificationPage;
+        const page = await searchNotificationsList({ recipientId: user.id, limit: 20 });
+        initialPage = toSafeJson(page) as unknown as NotificationPage;
       } catch (error) {
         void reportControllerError(error, {
           request,

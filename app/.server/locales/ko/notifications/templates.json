@@ -5,5 +5,9 @@
   "commentReplied": "{{actor}}님이 내 댓글에 답글을 남겼어요.",
   "channelCreated": "{{channel}} 채널을 생성했어요.",
   "channelJoinRequested": "{{actor}}님이 {{channel}} 채널 가입을 요청했어요.",
-  "channelJoinRequestApproved": "{{channel}} 채널 가입 요청이 승인됐어요."
+  "channelJoinRequestApproved": "{{channel}} 채널 가입 요청이 승인됐어요.",
+  "groupedPostMentioned": "포스트에서 나를 {{count}}회 언급했어요. 최근 언급: {{actor}}님",
+  "groupedPostCommented": "내 포스트에 댓글 {{count}}개가 달렸어요. 최근 댓글: {{actor}}님",
+  "groupedCommentMentioned": "댓글에서 나를 {{count}}회 언급했어요. 최근 언급: {{actor}}님",
+  "groupedCommentReplied": "내 댓글에 답글 {{count}}개가 달렸어요. 최근 답글: {{actor}}님"
 }

@@ -71,9 +71,13 @@ model Notification {
   channelRequest   ChannelRequest? @relation(fields: [channelRequestId], references: [id], onDelete: SetNull)
 
   // 번들링/집계용
-  bundleKey     String?   @db.VarChar(160) // 번들 키 (readAt 이전까지 번들에 포함할 고유 키)
-  bundleCount   Int       @default(1) // 새로 번들에 묶일 때마다 증가
-  lastBundledAt DateTime? @db.Timestamptz
+  bundleKey          String?   @db.VarChar(160) // 수신자/종류/리소스별 고정 시간 창
+  bundleCount        Int       @default(1) // 새로 번들에 묶일 때마다 증가
+  lastBundledAt      DateTime? @db.Timestamptz
+  bundleWindowEndsAt DateTime? @db.Timestamptz
+  bundleVersion      Int       @default(1)
+  readVersion        Int       @default(0)
+  lastActivityAt     DateTime  @default(now()) @db.Timestamptz
 
   // 중복 방지용: postMentionId, commentMentionId, commentId 등 원천 이벤트 키
   dedupeKey String? @db.VarChar(160)
@@ -86,13 +90,17 @@ model Notification {
   extra Json? @db.JsonB
 
   // 릴레이션
-  deliveries NotificationDelivery[]
+  deliveries     NotificationDelivery[]
+  events         NotificationEvent[]
+  pushDispatches NotificationPushDispatch[]
 
   @@unique([recipientId, dedupeKey])
   @@index([recipientId, status, createdAt])
   @@index([recipientId, inAppVisible, status, createdAt], map: "notifications_recipient_visible_status_created_idx")
   @@index([recipientId, kind, createdAt])
   @@index([recipientId, bundleKey, status])
+  @@index([recipientId, bundleKey, bundleWindowEndsAt])
+  @@index([recipientId, inAppVisible, status, lastActivityAt, id], map: "notifications_activity_idx")
   @@index([postId, createdAt])
   @@index([commentId, createdAt])
   @@index([channelId, createdAt])

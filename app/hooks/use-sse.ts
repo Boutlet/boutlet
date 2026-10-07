@@ -2,11 +2,15 @@ import { useEffect, useRef } from 'react';
 
 type Msg<T = unknown> = { id?: string; event?: string; data: T };
 
-export function useSSE<T = unknown>(url: string, callback?: (msg: Msg<T>) => void) {
+export function useSSE<T = unknown>(
+  url: string,
+  callback?: (msg: Msg<T>) => void,
+  enabled = true,
+) {
   const esRef = useRef<EventSource | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof EventSource === 'undefined') {
+    if (!enabled || typeof window === 'undefined' || typeof EventSource === 'undefined') {
       return;
     }
 
@@ -35,7 +39,7 @@ export function useSSE<T = unknown>(url: string, callback?: (msg: Msg<T>) => voi
     return () => {
       es.close();
     };
-  }, [url, callback]);
+  }, [url, callback, enabled]);
 
   return {
     eventSourceRef: esRef,

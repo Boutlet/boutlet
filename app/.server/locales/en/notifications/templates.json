@@ -5,5 +5,9 @@
   "commentReplied": "{{actor}} replied to your comment.",
   "channelCreated": "The {{channel}} channel has been created.",
   "channelJoinRequested": "{{actor}} requested to join {{channel}}.",
-  "channelJoinRequestApproved": "Your request to join {{channel}} has been approved."
+  "channelJoinRequestApproved": "Your request to join {{channel}} has been approved.",
+  "groupedPostMentioned": "You were mentioned {{count}} times in a post. Latest from {{actor}}.",
+  "groupedPostCommented": "Your post received {{count}} comments. Latest from {{actor}}.",
+  "groupedCommentMentioned": "You were mentioned {{count}} times in comments. Latest from {{actor}}.",
+  "groupedCommentReplied": "Your comment received {{count}} replies. Latest from {{actor}}."
 }

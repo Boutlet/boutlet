@@ -14,14 +14,23 @@ import { toast } from '~/components/ui/primitives/toast';
 import { getListSession } from '~/lib/lists/list-session';
 import {
   fetchNotificationPage,
+  fetchNotificationUnreadCount,
   readNotifications,
 } from '~/lib/notifications/notifications.api';
 import {
   type NotificationDictionary,
   type NotificationPage,
+  type NotificationReadObservation,
+  type NotificationReadSnapshot,
   notificationsKey,
+  notificationUnreadCountKey,
 } from '~/lib/notifications/notifications.types';
-import { applyNotificationReads } from '~/lib/notifications/notifications-cache';
+import {
+  applyNotificationReads,
+  notificationActivityAt,
+  notificationItems,
+  notificationObservation,
+} from '~/lib/notifications/notifications-cache';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import { useNotificationReader } from '../use-notification-reader';
@@ -63,20 +72,14 @@ export function NotificationList({
     retry: false,
     refetchOnWindowFocus: true,
   });
-  const items = useMemo(
-    () => [
-      ...new Map(
-        (query.data?.pages.flatMap((page) => page.items) ?? []).map((item) => [
-          item.id,
-          item,
-        ]),
-      ).values(),
-    ],
-    [query.data],
+  const items = useMemo(() => notificationItems(query.data?.pages ?? []), [query.data]);
+  const unreadObservations = useMemo(
+    () => items.filter((item) => item.status === 'UNREAD').map(notificationObservation),
+    [items],
   );
   const unreadIds = useMemo(
-    () => items.filter((item) => item.status === 'UNREAD').map((item) => item.id),
-    [items],
+    () => unreadObservations.map((item) => item.id),
+    [unreadObservations],
   );
   const unreadCount = query.data?.pages[0]?.unreadCount ?? unreadIds.length;
   useEffect(() => {
@@ -98,9 +101,24 @@ export function NotificationList({
     [client, viewerId],
   );
   const markRead = useCallback(
-    async (ids: string[] | 'all') => {
+    async (ids: NotificationReadObservation[] | 'all') => {
       if (!isCurrent() || readingAll.current)
         throw new Error('Notification session changed');
+      const beforeRequest = client.getQueryData<InfiniteData<NotificationPage>>(queryKey);
+      // Use the server's observation time, including any SSE snapshots already received.
+      const snapshot: NotificationReadSnapshot =
+        ids === 'all'
+          ? {
+              before:
+                beforeRequest?.pages[0]?.snapshotAsOf ??
+                notificationItems(beforeRequest?.pages ?? [])
+                  .map(notificationActivityAt)
+                  .sort()
+                  .at(-1) ??
+                '1970-01-01T00:00:00.000Z',
+            }
+          : { observations: ids };
+      const expectedRevision = beforeRequest?.pages[0]?.realtimeRevision ?? 0;
       const controller = new AbortController();
       requests.current.add(controller);
       const generation = getListSession(client).generation;
@@ -114,13 +132,45 @@ export function NotificationList({
       }
       try {
         await client.cancelQueries({ queryKey });
-        await readNotifications(ids, controller.signal);
+        const result = await readNotifications(snapshot, controller.signal);
         if (!current()) return;
         client.setQueryData<InfiniteData<NotificationPage>>(queryKey, (data) =>
-          applyNotificationReads(data, ids),
+          applyNotificationReads(data, snapshot, {
+            ...result,
+            expectedRevision,
+          }),
         );
+        const updated = client.getQueryData<InfiniteData<NotificationPage>>(queryKey);
+        const countIsCurrent =
+          (updated?.pages[0]?.realtimeRevision ?? 0) === expectedRevision &&
+          (!result.snapshotAsOf ||
+            !updated?.pages[0]?.snapshotAsOf ||
+            Date.parse(result.snapshotAsOf) >= Date.parse(updated.pages[0].snapshotAsOf));
+        if (countIsCurrent && result.unreadCount !== undefined) {
+          void client.cancelQueries({
+            queryKey: notificationUnreadCountKey(viewerId),
+          });
+          client.setQueryData(notificationUnreadCountKey(viewerId), result.unreadCount);
+        } else {
+          void client.invalidateQueries({ queryKey });
+          void client.invalidateQueries({
+            queryKey: notificationUnreadCountKey(viewerId),
+          });
+          void client
+            .fetchQuery({
+              queryKey: notificationUnreadCountKey(viewerId),
+              queryFn: ({ signal }) => fetchNotificationUnreadCount(signal),
+            })
+            .catch(() => {});
+        }
         if (ids === 'all') {
-          setHighlighted(new Set());
+          setHighlighted(
+            new Set(
+              notificationItems(updated?.pages ?? [])
+                .filter((item) => item.status === 'UNREAD')
+                .map((item) => item.id),
+            ),
+          );
           toast.add({ title: t.page.allRead, tone: 'success' });
         }
       } catch (error) {
@@ -139,9 +189,9 @@ export function NotificationList({
         }
       }
     },
-    [client, isCurrent, queryKey, t.page.allRead, t.page.readError],
+    [client, isCurrent, queryKey, viewerId, t.page.allRead, t.page.readError],
   );
-  const observe = useNotificationReader(unreadIds, markRead, rootEl);
+  const observe = useNotificationReader(unreadObservations, markRead, rootEl);
   const sentinel = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = query;
   useEffect(() => {

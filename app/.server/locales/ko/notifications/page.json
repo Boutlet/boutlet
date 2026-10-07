@@ -16,5 +16,7 @@
   "unknownChannel": "채널",
   "fallback": "새로운 알림이 있어요.",
   "deletedComment": "삭제된 댓글이에요.",
-  "unavailable": "더 이상 볼 수 없는 콘텐츠예요."
+  "unavailable": "더 이상 볼 수 없는 콘텐츠예요.",
+  "bundleTotal": "총 {{count}}개",
+  "bundleNew": "새 알림 {{count}}개"
 }

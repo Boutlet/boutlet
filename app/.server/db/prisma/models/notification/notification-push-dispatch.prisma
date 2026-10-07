@@ -1,0 +1,39 @@
+enum NotificationPushPhase {
+  FIRST
+  SUMMARY
+}
+
+enum NotificationPushDispatchStatus {
+  PENDING
+  READY
+  SKIPPED
+}
+
+// 한 알림의 한 논리 발송. 여러 기기 delivery가 있어도 사용자 빈도 제한은 이 행을 한 번 센다.
+model NotificationPushDispatch {
+  id             String                         @id @default(cuid()) @db.VarChar(32)
+  notificationId String                         @db.VarChar(32)
+  notification   Notification                   @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  recipientId    String                         @db.VarChar(32)
+  phase          NotificationPushPhase
+  status         NotificationPushDispatchStatus @default(PENDING)
+  scheduledAt    DateTime                       @db.Timestamptz
+  expiresAt      DateTime                       @db.Timestamptz
+  // READY 전환 시 고정. 재시도에 나중에 발생한 이벤트를 끼워 넣지 않는다.
+  fromVersion    Int?
+  toVersion      Int?
+  // provider 호출 전에 영속화한 예약. receipt 도착 시간은 빈도 제한에 사용하지 않는다.
+  reservedAt     DateTime?                      @db.Timestamptz
+  // 발송 재시도/늦어진 큐에서도 서로 다른 묶음 간 최소 간격을 유지한다.
+  lastAttemptAt  DateTime?                      @db.Timestamptz
+  skipReason     String?                        @db.VarChar(100)
+  createdAt      DateTime                       @default(now()) @db.Timestamptz
+  updatedAt      DateTime                       @updatedAt @db.Timestamptz
+  deliveries     NotificationDelivery[]
+
+  @@unique([notificationId, phase])
+  @@index([status, scheduledAt])
+  @@index([recipientId, reservedAt])
+  @@index([recipientId, lastAttemptAt])
+  @@map("notification_push_dispatches")
+}

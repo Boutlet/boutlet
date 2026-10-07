@@ -100,13 +100,26 @@ export function NotificationItem({
             )}
           </p>
         )}
-        <time
-          dateTime={notification.createdAt}
-          title={new Date(notification.createdAt).toLocaleString(language)}
-          className="block text-xs text-muted-foreground"
-        >
-          {getTimeAgo(notification.createdAt, language.split('-')[0])}
-        </time>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {view.grouped && (
+            <>
+              <span className="rounded-full bg-muted px-2 py-0.5">
+                {t.page.bundleTotal.replace('{{count}}', String(view.bundleCount))}
+              </span>
+              {view.newCount > 0 && (
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-text">
+                  {t.page.bundleNew.replace('{{count}}', String(view.newCount))}
+                </span>
+              )}
+            </>
+          )}
+          <time
+            dateTime={view.activityAt}
+            title={new Date(view.activityAt).toLocaleString(language)}
+          >
+            {getTimeAgo(view.activityAt, language.split('-')[0])}
+          </time>
+        </div>
       </div>
       {highlighted && (
         <span
@@ -125,6 +138,7 @@ export function NotificationItem({
     <li
       ref={observeRef}
       data-notification-id={notification.id}
+      data-notification-version={notification.bundleVersion ?? 1}
       data-unread={notification.status === 'UNREAD' || undefined}
       className={cn(
         'overflow-hidden',

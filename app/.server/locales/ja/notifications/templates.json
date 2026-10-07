@@ -5,5 +5,9 @@
   "commentReplied": "{{actor}}さんがあなたのコメントに返信しました。",
   "channelCreated": "{{channel}}チャンネルが作成されました。",
   "channelJoinRequested": "{{actor}}さんが{{channel}}への参加をリクエストしました。",
-  "channelJoinRequestApproved": "{{channel}}への参加リクエストが承認されました。"
+  "channelJoinRequestApproved": "{{channel}}への参加リクエストが承認されました。",
+  "groupedPostMentioned": "投稿で{{count}}回メンションされました。最新：{{actor}}さん",
+  "groupedPostCommented": "あなたの投稿に{{count}}件のコメントがありました。最新：{{actor}}さん",
+  "groupedCommentMentioned": "コメントで{{count}}回メンションされました。最新：{{actor}}さん",
+  "groupedCommentReplied": "あなたのコメントに{{count}}件の返信がありました。最新：{{actor}}さん"
 }

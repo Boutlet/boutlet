@@ -16,5 +16,7 @@
   "unknownChannel": "Channel",
   "fallback": "You have a new notification.",
   "deletedComment": "This comment has been deleted.",
-  "unavailable": "This content is no longer available."
+  "unavailable": "This content is no longer available.",
+  "bundleTotal": "{{count}} total",
+  "bundleNew": "{{count}} new"
 }

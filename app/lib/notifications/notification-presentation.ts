@@ -4,6 +4,11 @@ import { stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { uiLanguage } from '~/lib/i18n/translate';
 
 import type { NotificationDictionary } from './notifications.types';
+import {
+  notificationActivityAt,
+  notificationReadVersion,
+  notificationVersion,
+} from './notifications-cache';
 
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -19,6 +24,13 @@ const templateNames = {
   'channel.created': 'channelCreated',
   'channel.join.requested': 'channelJoinRequested',
   'channel.request.approved': 'channelJoinRequestApproved',
+} as const;
+
+const groupedTemplateNames = {
+  'post.mention': 'groupedPostMentioned',
+  'post.commented': 'groupedPostCommented',
+  'comment.mention': 'groupedCommentMentioned',
+  'comment.replied': 'groupedCommentReplied',
 } as const;
 
 function neutralLegacyNotificationPath(pathname: string): string {
@@ -64,9 +76,25 @@ export function notificationPresentation(
   const template = Object.hasOwn(templateNames, notification.templateKey ?? '')
     ? templateNames[notification.templateKey as keyof typeof templateNames]
     : undefined;
-  const sentence = template
-    ? t.templates[template]
-    : notification.title || t.page.fallback;
+  const bundleCount = Math.max(1, notification.bundleCount ?? 1);
+  const groupedTemplate =
+    bundleCount > 1 && Object.hasOwn(groupedTemplateNames, notification.templateKey ?? '')
+      ? groupedTemplateNames[
+          notification.templateKey as keyof typeof groupedTemplateNames
+        ]
+      : undefined;
+  const sentence = groupedTemplate
+    ? t.templates[groupedTemplate].replace('{{count}}', String(bundleCount))
+    : template
+      ? t.templates[template]
+      : notification.title || t.page.fallback;
+  const newCount =
+    notification.status === 'UNREAD'
+      ? Math.max(
+          0,
+          notificationVersion(notification) - notificationReadVersion(notification),
+        )
+      : 0;
   let href: string | undefined;
   if (channelTemplate && text(channel.slug))
     href = `/channels/${encodeURIComponent(text(channel.slug))}`;
@@ -91,6 +119,10 @@ export function notificationPresentation(
       : notification.preview || notification.content || '';
   return {
     sentence,
+    bundleCount,
+    newCount,
+    grouped: !!groupedTemplate,
+    activityAt: notificationActivityAt(notification),
     actorName,
     channelName,
     name,

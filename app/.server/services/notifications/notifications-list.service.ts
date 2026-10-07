@@ -1,6 +1,7 @@
 import { NotificationStatus } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
+import { parseCursor, toCursor } from '~/.server/db/prisma/search/cursor';
 import { searchPrisma } from '~/.server/db/prisma/search/search';
 import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
@@ -49,6 +50,10 @@ export const notificationDataSelect = {
   bundleKey: true,
   bundleCount: true,
   lastBundledAt: true,
+  lastActivityAt: true,
+  bundleWindowEndsAt: true,
+  bundleVersion: true,
+  readVersion: true,
   readAt: true,
   archivedAt: true,
   createdAt: true,
@@ -71,30 +76,43 @@ export const searchNotificationsList = async ({
   cursor,
 }: SearchNotificationsListArgs) => {
   if (!recipientId) throw new Error('Notification recipient is required');
-  let orderByValue: any;
-  switch (orderBy) {
-    default:
-      orderByValue = [{ createdAt: orderBy as 'asc' | 'desc' }, { id: 'asc' }];
-  }
+  const orderByValue = [{ lastActivityAt: orderBy }, { id: 'asc' }] as const;
 
-  const result = await searchPrisma(prisma.notification, {
-    where: {
-      recipientId,
-      inAppVisible: true,
-      ...(actorUserId && { actorUserId }),
-      status: {
-        not: NotificationStatus.ARCHIVED,
+  const snapshot = await prisma.$transaction(async (tx) => {
+    const key = `notification-recipient:${recipientId}`;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+    const [clock] = await tx.$queryRaw<
+      Array<{ now: Date }>
+    >`SELECT clock_timestamp() AS now`;
+    let normalizedCursor = cursor;
+    if (cursor) {
+      const fields = parseCursor<Record<string, unknown>>(cursor);
+      if (fields.lastActivityAt === undefined && fields.createdAt !== undefined)
+        normalizedCursor = toCursor({ lastActivityAt: fields.createdAt, id: fields.id });
+    }
+    const result = await searchPrisma(tx.notification, {
+      where: {
+        recipientId,
+        inAppVisible: true,
+        ...(actorUserId && { actorUserId }),
+        status: {
+          not: NotificationStatus.ARCHIVED,
+        },
       },
-    },
-    select: notificationDataSelect,
-    orderBy: orderByValue as any,
-    limit,
-    cursor,
+      select: notificationDataSelect,
+      orderBy: [...orderByValue],
+      limit,
+      cursor: normalizedCursor,
+    });
+    const unreadCount = await tx.notification.count({
+      where: { recipientId, inAppVisible: true, status: NotificationStatus.UNREAD },
+    });
+    return { ...result, unreadCount, snapshotAsOf: clock.now.toISOString() };
   });
 
   const publicResult = {
-    ...result,
-    items: result.items.map((notification) => ({
+    ...snapshot,
+    items: snapshot.items.map((notification) => ({
       ...notification,
       templateData: sanitizeNotificationTemplateData(notification.templateData),
     })),

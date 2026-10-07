@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 
+import { useNotificationStream } from '~/hooks/use-notifications/use-notification-stream';
 import { safeFetch } from '~/lib/fetch';
 import { uiLanguage } from '~/lib/i18n';
 import { getListSession, LIST_SESSION_RESET_EVENT } from '~/lib/lists/list-session';
@@ -22,13 +23,15 @@ import {
   sendPushAction,
 } from '~/lib/native/push-bridge';
 import { NativePushController } from '~/lib/native/push-controller';
-import { notificationsKey } from '~/lib/notifications/notifications.types';
+import {
+  notificationsKey,
+  notificationUnreadCountKey,
+} from '~/lib/notifications/notifications.types';
 import { pushApi } from '~/lib/notifications/push.api';
 
 const PushContext = createContext<NativePushController | null>(null);
 
-export const notificationUnreadCountKey = (viewerId: string) =>
-  ['lists', 'notifications-unread-count', { viewerId }] as const;
+export { notificationUnreadCountKey } from '~/lib/notifications/notifications.types';
 
 /** Native carries only installation metadata. All user authorization stays in WebView cookies. */
 export function NativePushProvider({
@@ -41,6 +44,7 @@ export function NativePushProvider({
   children: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  useNotificationStream(user?.id ?? null);
   const navigate = useNavigate();
   const [controller] = useState(
     () =>
@@ -56,7 +60,9 @@ export function NativePushProvider({
           )
             return;
           const generation = getListSession(queryClient).generation;
-          await queryClient.invalidateQueries({ queryKey: notificationsKey(viewerId) });
+          await queryClient.invalidateQueries({
+            queryKey: notificationsKey(viewerId),
+          });
           const result = await safeFetch<number>('/api/notifications/unread/count', {
             credentials: 'include',
             cache: 'no-store',
