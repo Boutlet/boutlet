@@ -128,7 +128,9 @@ export function NotificationItem({
       data-unread={notification.status === 'UNREAD' || undefined}
       className={cn(
         'overflow-hidden',
-        highlighted ? 'bg-brand-soft/60' : 'hover:bg-muted/50',
+        highlighted
+          ? 'bg-brand-soft/60 dark:bg-brand-soft/40'
+          : 'rounded-xl hover:bg-muted/50',
       )}
     >
       {view.href ? (
