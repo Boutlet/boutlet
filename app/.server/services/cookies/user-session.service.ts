@@ -5,6 +5,8 @@ import { userSessionCookie } from './cookie.service';
 export interface UserSessionValue {
   id: string;
   refreshedAt: number;
+  /** Actual sign-in time; session refresh must never extend this timestamp. */
+  authenticatedAt?: number;
 }
 
 // The caller has already verified the session cookie. No cookie parsing here.

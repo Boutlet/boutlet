@@ -32,6 +32,7 @@ import { SeparatorStory } from './stories/primitives/separator.story';
 import { SkeletonStory } from './stories/primitives/skeleton.story';
 import { SliderStory } from './stories/primitives/slider.story';
 import { SwitchStory } from './stories/primitives/switch.story';
+import { TableStory } from './stories/primitives/table.story';
 import { TabsStory } from './stories/primitives/tabs.story';
 import { TextAreaStory } from './stories/primitives/text-area.story';
 import { ToastStory } from './stories/primitives/toast.story';
@@ -266,6 +267,13 @@ export const componentCatalog = [
         label: 'Switch',
         description: '기본 폼 입력과 연결되어 설정을 즉시 켜거나 끄는 스위치입니다.',
         Story: SwitchStory,
+      },
+      {
+        id: 'table',
+        label: 'Table',
+        description:
+          '네이티브 표 요소, 열 정렬 버튼과 페이지 이동을 조합해 목록을 표시합니다.',
+        Story: TableStory,
       },
       {
         id: 'tabs',

@@ -1,0 +1,31 @@
+export type {
+  TableBodyProps,
+  TableCaptionProps,
+  TableCellProps,
+  TableContainerProps,
+  TableFooterProps,
+  TableHeaderProps,
+  TableHeadProps,
+  TablePaginationLabels,
+  TablePaginationProps,
+  TablePaginationSummary,
+  TableProps,
+  TableRowProps,
+  TableSortButtonProps,
+  TableSortDirection,
+  TableSortLabels,
+} from './table';
+export {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableContainer,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TablePagination,
+  TableRow,
+  TableSortButton,
+} from './table';
+export { tableVariants } from './table.variants';

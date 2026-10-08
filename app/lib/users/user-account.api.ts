@@ -21,7 +21,7 @@ export async function deleteAccount(
     redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ confirmation: 'DELETE' }),
-    // Account cleanup can run for up to 60 seconds in the existing server transaction.
+    // Withdrawal commits the inactive account and authentication revocations first.
     signal: AbortSignal.any([signal, AbortSignal.timeout(75_000)]),
   });
   signal.throwIfAborted();

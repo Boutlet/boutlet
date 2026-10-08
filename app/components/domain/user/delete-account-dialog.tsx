@@ -79,8 +79,8 @@ export function DeleteAccountDialog({
       if (pending.current === controller) pending.current = null;
       return;
     }
-    // The account is already deleted. A full navigation loads the signed-out root
-    // and avoids retaining the deleted profile or its authenticated loader data.
+    // Withdrawal has disabled the account. Reload without authenticated state
+    // so the withdrawn profile and session are not retained in the browser.
     try {
       resetListSession(client);
     } finally {

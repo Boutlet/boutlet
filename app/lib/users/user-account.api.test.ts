@@ -60,13 +60,13 @@ it('does not treat HTML, invalid success bodies or server failures as deletion s
   ]) {
     await assert.rejects(
       deleteAccount('reviewer', 'reviewer', new AbortController().signal),
-      /결과를 확인하지 못했어요/,
+      /confirm your account deletion request/,
     );
   }
   for (const [status, message] of [
-    [401, /로그인/],
-    [403, /새로고침/],
-    [409, /계정 정보/],
+    [401, /log in again/],
+    [403, /Refresh the page/],
+    [409, /account has changed/],
   ] as const) {
     response = Response.json({}, { status });
     await assert.rejects(
@@ -82,7 +82,7 @@ it('reports network failure without automatically retrying account deletion', as
   });
   await assert.rejects(
     deleteAccount('reviewer', 'reviewer', new AbortController().signal),
-    /결과를 확인하지 못했어요/,
+    /confirm your account deletion request/,
   );
   assert.equal(fetch.mock.callCount(), 1);
 });
