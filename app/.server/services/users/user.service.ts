@@ -39,6 +39,7 @@ export const getUserSessionDataById = async (
     where: {
       id: userId,
       isActive: true,
+      deletedAt: null,
     },
     select: {
       id: true,
@@ -67,6 +68,7 @@ export const getUserPreview = async (request: Request): Promise<UserPreview | nu
     where: {
       id: userId,
       isActive: true,
+      deletedAt: null,
     },
     select: userPreviewSelect,
   })) as any as UserPreview | null;

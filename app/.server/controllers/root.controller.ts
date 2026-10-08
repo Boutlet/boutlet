@@ -32,7 +32,6 @@ export const rootLoader = withControllerErrorLog(
       exchangeRates,
       user,
       awsCfDomainUrl,
-      cookie: request.headers.get('cookie') ?? '',
       // 앱 WebView에서는 OAuth 로그인을 숨기고 이메일 인증 코드만 쓴다.
       boutletApp: isBoutletAppUserAgent(request.headers.get('user-agent')),
       // async 데이터
