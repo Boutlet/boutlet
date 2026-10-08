@@ -133,10 +133,11 @@ session-derived. A list cache from another language is not reused.
 
 ## Server sitemap
 
-The AEO sitemap includes all four home entries: `/`, `/en`, `/ja`, `/ko`.
+The AEO pages sitemap includes only the localized home entries: `/en`, `/ja`, `/ko`.
+The neutral home `/` is excluded from this sitemap; its canonical and language metadata remain unchanged.
 Explore, channel directory/detail and market directory use their neutral addresses.
 Translated legal documents retain their existing language suffixes. The static
-catalog contains 13 URLs (four homes, three directories and six legal documents).
+catalog contains 12 URLs (three localized homes, three directories and six legal documents).
 
 Every indexable post includes `/posts/:id`. If at least one current, complete
 public i18n translation exists, the actual source and all complete translated
