@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uiLanguage, useUiTranslation } from '~/lib/i18n';
+import { BOUTLET_APPLICATION } from '~/lib/seo/mobile-app';
 
 const linkClassName =
   'rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -25,7 +26,7 @@ export function SidePanelFooter() {
           <p>{ui('shell.appDownload')}</p>
           <div className="flex flex-wrap items-center gap-x-2">
             <a
-              href="https://apps.apple.com/us/app/boutlet/id6809626044"
+              href={BOUTLET_APPLICATION.iosStoreUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={`${linkClassName} inline-flex items-center gap-0.5`}
@@ -35,7 +36,7 @@ export function SidePanelFooter() {
             </a>
             <span aria-hidden="true">·</span>
             <a
-              href="https://play.google.com/store/apps/details?id=io.boutlet.app"
+              href={BOUTLET_APPLICATION.androidStoreUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={`${linkClassName} inline-flex items-center gap-0.5`}

@@ -1,6 +1,7 @@
 import { OG_LOCALES } from '~/common/config';
 import { uiLanguage } from '~/lib/i18n/translate';
 import { DEFAULT_SEO_IMAGE_URL } from '~/lib/seo/constants';
+import { BOUTLET_APPLICATION, createMobileAppMeta } from '~/lib/seo/mobile-app';
 import { resolveSitePageSeo } from '~/lib/seo/site-seo';
 
 export type PageSeoRouteHandle = { pageSeo: true };
@@ -75,11 +76,29 @@ export function PageSeo({
       : (siteSeo?.ogAlternateLocales ?? [])
     : [];
   const resolvedPageUrl = siteSeo?.canonicalUrl ?? pageUrl ?? resolvedCanonicalUrl;
+  const applicationMeta = createMobileAppMeta({
+    url: resolvedPageUrl,
+    indexable,
+  });
 
   return (
     <>
       <title>{title}</title>
       <meta name="description" content={description} />
+      {applicationMeta.map((descriptor) => (
+        <meta
+          key={'name' in descriptor ? descriptor.name : descriptor.property}
+          {...descriptor}
+        />
+      ))}
+      {applicationMeta.length > 0 && (
+        <link
+          rel="apple-touch-icon"
+          href={BOUTLET_APPLICATION.touchIconPath}
+          sizes="180x180"
+          type="image/png"
+        />
+      )}
       {resolvedCanonicalUrl && <link rel="canonical" href={resolvedCanonicalUrl} />}
       {resolvedAlternateUrls.map(({ hrefLang, href }) => (
         <link

@@ -53,6 +53,7 @@ export const meta: Route.MetaFunction = ({ loaderData, matches, error, location 
       description: root.t.meta.description,
       language: uiLanguage(root.lang),
       type: 'CollectionPage',
+      includeApplications: true,
     }),
   );
 };

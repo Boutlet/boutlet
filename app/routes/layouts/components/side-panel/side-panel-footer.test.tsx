@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { UiLocaleProvider } from '~/lib/i18n';
+import { BOUTLET_APPLICATION } from '~/lib/seo/mobile-app';
 
 import { SidePanelFooter } from './side-panel-footer';
 
@@ -68,5 +69,22 @@ test('footer renders language preference buttons and neutral legal links on ever
     assert.match(html, /href="\/terms"[^>]*>이용약관<\/a>/);
     assert.match(html, /href="\/privacy"[^>]*>개인정보처리방침<\/a>/);
     assert.doesNotMatch(html, /href="\/posts|href="\/(?:en|ja|ko)(?:\/|" )/);
+  }
+});
+
+test('footer keeps shared app store destinations on public and private routes', () => {
+  for (const path of ['/', '/ja/explore?q=search', '/settings/account']) {
+    const html = renderFooter(path);
+    for (const url of [
+      BOUTLET_APPLICATION.iosStoreUrl,
+      BOUTLET_APPLICATION.androidStoreUrl,
+    ]) {
+      assert.ok(
+        html.includes(`href="${url}" target="_blank" rel="noopener noreferrer"`),
+        `Missing external app store link: ${url}`,
+      );
+    }
+    assert.match(html, />App Store</);
+    assert.match(html, />Google Play</);
   }
 });

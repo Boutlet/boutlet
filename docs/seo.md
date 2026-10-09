@@ -14,7 +14,8 @@ end in `#webpage`. Content entities have separate IDs (`#post`, `#person`).
 
 | Page                                                                  | Structured data                                              |
 | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Home, explore, channel directory/detail, markets                      | CollectionPage                                               |
+| Home                                                                  | CollectionPage + MobileApplication and WebApplication        |
+| Explore, channel directory/detail, markets                            | CollectionPage                                               |
 | Channel directory                                                     | Public channel ItemList already loaded for the UI            |
 | Public user posts                                                     | ProfilePage with a public Person                             |
 | Post detail                                                           | WebPage + Article or SocialMediaPosting                      |
@@ -26,6 +27,51 @@ Route meta descriptors replace inherited descriptors. Private leaf routes return
 an empty list. Data-dependent routes also return an empty list on missing loader
 data or a route error. Streamed posts/comments are never awaited for SEO, and
 structured data adds no database or network requests.
+
+## Application metadata
+
+`app/lib/seo/mobile-app.ts` holds the shared public app identity, App Store ID
+`6809626044`, Android package `io.boutlet.app`, store URLs and image URLs. The footer uses these same store URLs. Public image assets
+are `/boutlet-app-icon.png` (1024 x 1024), `/android-chrome-512x512.png`
+(512 x 512, organization logo) and `/apple-touch-icon.png` (180 x 180).
+
+`PageSeo` owns the HTML application metadata alongside the existing page tags.
+Public indexable pages include the Apple Smart App Banner with
+`app-id=6809626044` only. It has no `app-argument`: content URLs are not supported
+native entry points yet. Private, nonindexable and unavailable pages suppress
+these application tags. The same eligible `PageSeo` render includes the
+`apple-touch-icon` link; it is not a global root link. No second application
+metadata renderer or root application JSON-LD script is added.
+
+Only the four home entries (`/`, `/en`, `/ja`, `/ko`) advertise App Links.
+`al:ios:url` and `al:android:url` both use `boutlet://`, with the shared store ID,
+package and app name. `al:web:url` uses that entry's canonical HTTPS URL, and
+`al:web:should_fallback` is `true`. Query parameters and fragments do not enter
+this fallback. These tags advertise root launch, not a mapping from a web page
+to a native content screen.
+
+The existing home graph contains the full `MobileApplication` and
+`WebApplication` nodes. Other routes retain their existing content graphs rather
+than repeating the full app descriptions. App entities use stable IDs independent
+of the home language: the Organization keeps
+`https://www.boutlet.io/#organization`, the mobile app uses
+`https://www.boutlet.app/#mobile-application`, and the web app uses
+`https://www.boutlet.io/#web-application`. The Organization logo uses its own
+public image rather than the generic Open Graph fallback. App nodes declare
+verified identity, supported operating systems and store installation URLs;
+ratings, prices, app language support and store descriptions are not inferred.
+The existing canonical, reciprocal hreflang, article and noindex policies remain
+in force. These nodes describe the applications; they do not claim eligibility
+for Google's Software App rich result. That result requires a price offer and a
+rating/review, which must not be fabricated just to complete the markup. See the
+[Google Software App guidelines](https://developers.google.com/search/docs/appearance/structured-data/software-app).
+
+This change is limited to WebApp metadata, shared footer store links and public
+images. The mobile app, Server and introduction site are not changed. Existing
+HTTPS native associations cover email authentication at `/app/auth/email`;
+there is no confirmed general content Universal Link or Android App Link mapping.
+Content deep links require a later native routing change, association/path
+configuration and verification of the production binaries and association responses.
 
 ## Post policy
 
