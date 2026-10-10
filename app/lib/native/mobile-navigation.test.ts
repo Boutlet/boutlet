@@ -7,11 +7,70 @@ import {
   isPostDetailPathname,
   mobileBarCopy,
   mobileTabFromEvent,
+  NOTIFICATION_BADGE_MESSAGE_TYPE,
   pathForMobileTab,
   postMobileBarReady,
   postMobileBarVisibility,
+  postNativeNotificationBadge,
   tabForPathname,
 } from './mobile-navigation';
+
+test('notification badges send only a validated unread count', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const messages: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      ReactNativeWebView: { postMessage: (message: string) => messages.push(message) },
+    },
+  });
+  try {
+    for (const count of [0, 3, Number.MAX_SAFE_INTEGER])
+      postNativeNotificationBadge(count);
+    for (const invalid of [
+      NaN,
+      Infinity,
+      -1,
+      0.5,
+      Number.MAX_SAFE_INTEGER + 1,
+      '3',
+      true,
+      null,
+      undefined,
+    ])
+      postNativeNotificationBadge(invalid as number);
+    assert.equal(NOTIFICATION_BADGE_MESSAGE_TYPE, 'boutlet:notification-badge');
+    assert.deepEqual(
+      messages.map((message) => JSON.parse(message)),
+      [
+        { type: 'boutlet:notification-badge', unreadCount: 0 },
+        { type: 'boutlet:notification-badge', unreadCount: 3 },
+        { type: 'boutlet:notification-badge', unreadCount: Number.MAX_SAFE_INTEGER },
+      ],
+    );
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
+
+test('notification badge reporting is safe during SSR and without a native bridge', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  try {
+    Reflect.deleteProperty(globalThis, 'window');
+    assert.doesNotThrow(() => postNativeNotificationBadge(2));
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: {} });
+    assert.doesNotThrow(() => postNativeNotificationBadge(2));
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { ReactNativeWebView: { postMessage: null } },
+    });
+    assert.doesNotThrow(() => postNativeNotificationBadge(2));
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+});
 
 test('accepts only the five tabs the native app injects', () => {
   for (const tab of ['home', 'explore', 'channels', 'notifications', 'profile']) {

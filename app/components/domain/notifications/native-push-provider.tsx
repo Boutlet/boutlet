@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 
+import { useNativeNotificationBadge } from '~/hooks/use-native-notification-badge';
 import { useNotificationStream } from '~/hooks/use-notifications/use-notification-stream';
 import { uiLanguage } from '~/lib/i18n';
 import { getListSession, LIST_SESSION_RESET_EVENT } from '~/lib/lists/list-session';
@@ -44,7 +45,10 @@ export function NativePushProvider({
   children: ReactNode;
 }) {
   const queryClient = useQueryClient();
-  useNotificationUnreadCount(user?.id ?? null, { enabled: true });
+  const { data: unreadCount } = useNotificationUnreadCount(user?.id ?? null, {
+    enabled: true,
+  });
+  useNativeNotificationBadge(user?.id ?? null, unreadCount);
   useNotificationStream(user?.id ?? null);
   const navigate = useNavigate();
   const [controller] = useState(

@@ -56,6 +56,9 @@ export const REQUEST_MOBILE_BAR_EVENT = 'boutlet:request-mobile-bar';
 /** 웹 → 앱 준비/선택 탭 메시지의 `type`. */
 export const MOBILE_BAR_MESSAGE_TYPE = 'boutlet:mobile-bar';
 
+/** Web → native unread count for the in-app notification icon only. */
+export const NOTIFICATION_BADGE_MESSAGE_TYPE = 'boutlet:notification-badge';
+
 export function isMobileTab(value: unknown): value is MobileTab {
   return MOBILE_TABS.some((tab) => tab === value);
 }
@@ -110,6 +113,14 @@ export function postMobileBarReady(
       ...mobileBarCopy(language),
       ...(theme === 'light' || theme === 'dark' ? { theme } : {}),
     }),
+  );
+}
+
+/** Only the count crosses the bridge; account/session details remain in the web. */
+export function postNativeNotificationBadge(unreadCount: number) {
+  if (!Number.isSafeInteger(unreadCount) || unreadCount < 0) return;
+  nativeWebView()?.postMessage(
+    JSON.stringify({ type: NOTIFICATION_BADGE_MESSAGE_TYPE, unreadCount }),
   );
 }
 
