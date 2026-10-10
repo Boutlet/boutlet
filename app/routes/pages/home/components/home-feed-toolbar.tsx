@@ -1,5 +1,6 @@
 import { cn } from 'tailwind-variants';
 
+import { useNativeShell } from '~/components/domain/native-shell-provider';
 import {
   type PostFeedLayout,
   PostFeedLayoutToggle,
@@ -25,7 +26,9 @@ export function HomeFeedToolbar({
   onSortChange,
 }: HomeFeedToolbarProps) {
   const ui = useUiTranslation();
-  const isDesktop = useDesktopQuery();
+  const desktop = useDesktopQuery();
+  const shell = useNativeShell();
+  const isDesktop = desktop && !shell.available;
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar({ enabled: isDesktop });
   return (

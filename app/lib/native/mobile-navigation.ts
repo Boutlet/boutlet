@@ -198,6 +198,7 @@ export function tabForPathname(
     const profile = normalizePathname(profilePath);
     if (path === profile || path.startsWith(`${profile}/`)) return 'profile';
   }
+  if (path.startsWith('/@')) return 'home';
   return null;
 }
 

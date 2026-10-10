@@ -107,7 +107,7 @@ test('maps routes onto the bottom tabs and leaves unrelated routes unassigned', 
   assert.equal(tabForPathname('/explore/topics/art', null), 'explore');
   assert.equal(tabForPathname('/explorers', null), null);
   assert.equal(tabForPathname('/posts/1', null), null);
-  assert.equal(tabForPathname('/@someone', '/@alice'), null);
+  assert.equal(tabForPathname('/@someone', '/@alice'), 'home');
 });
 
 test('turns a web-action into a path, or null when login is required', () => {

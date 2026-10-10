@@ -1,0 +1,480 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+import ts from 'typescript';
+
+import { createUiTranslator } from '~/lib/i18n/translate';
+import * as protocol from '~/lib/native/native-shell';
+
+import { logoutCopy } from './auth/logout-copy';
+
+function harness() {
+  const saved = ['window', 'document', 'HTMLElement'].map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  );
+  class Element {
+    inert = false;
+    style = { overflow: 'auto' };
+    isConnected = true;
+    focus() {}
+    blur() {}
+  }
+  const viewport = new Element();
+  const browser = new EventTarget() as EventTarget & Record<string, unknown>;
+  const messages: { action: string; payload: Record<string, unknown> }[] = [];
+  browser.top = browser;
+  browser.location = { href: 'https://www.boutlet.io/@alice' };
+  browser.history = { state: { idx: 1 } };
+  browser.__boutletNativeShell = {
+    protocol: 1,
+    send: (value: (typeof messages)[number]) => {
+      messages.push(value);
+      return true;
+    },
+  };
+  Object.defineProperties(globalThis, {
+    window: { configurable: true, value: browser },
+    document: {
+      configurable: true,
+      value: { getElementById: () => viewport, activeElement: null },
+    },
+    HTMLElement: { configurable: true, value: Element },
+  });
+  let root: {
+    lang: string;
+    currency: string;
+    boutletApp: boolean;
+    user: { id: string; handle: string; displayName: string; currentAvatar: null } | null;
+  } = {
+    lang: 'ko',
+    currency: 'USD',
+    boutletApp: true,
+    user: {
+      id: 'secret-id-alice',
+      handle: 'alice',
+      displayName: 'Alice',
+      currentAvatar: null,
+    },
+  };
+  const location = { pathname: '/@alice', search: '', hash: '', key: 'entry-profile' };
+  const navigations: unknown[] = [];
+  const navigate = async (target: unknown) => {
+    navigations.push(target);
+  };
+  const revalidator = { revalidate: async () => {} };
+  const push = {
+    available: true,
+    viewerId: root.user!.id as string | null,
+    native: { permissionStatus: 'GRANTED', supported: true },
+    preferences: [{ mobilePushEnabled: true }],
+    busy: false,
+    error: false,
+  };
+  const pushController = {
+    getSnapshot: () => push,
+    setEnabled: async (enabled: boolean) => {
+      push.preferences = [{ mobilePushEnabled: enabled }];
+    },
+    sync() {},
+    openSettings() {},
+  };
+  let uuid = 0;
+  const generation = () => `00000000-0000-4000-8000-${String(++uuid).padStart(12, '0')}`;
+  const slots: {
+    value?: unknown;
+    deps?: unknown[];
+    cleanup?: () => void;
+    setter?: (value: unknown) => void;
+  }[] = [];
+  let cursor = 0;
+  let dirty = true;
+  const effects: (() => void)[] = [];
+  const same = (a: unknown[] | undefined, b: unknown[]) =>
+    !!a && a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
+  const memo = (compute: () => unknown, deps: unknown[]) => {
+    const slot = slots[cursor++] ?? (slots[cursor - 1] = {});
+    if (!same(slot.deps, deps)) {
+      slot.value = compute();
+      slot.deps = deps;
+    }
+    return slot.value;
+  };
+  const ui = createUiTranslator('ko');
+  const commitTheme = async () => {};
+  let failSave = false;
+  const mocks: Record<string, unknown> = {
+    react: {
+      createContext: () => ({ Provider: 'Provider' }),
+      useContext: () => null,
+      useMemo: memo,
+      useCallback: (callback: () => unknown, deps: unknown[]) =>
+        memo(() => callback, deps),
+      useRef: (value: unknown) => {
+        const slot = slots[cursor++] ?? (slots[cursor - 1] = {});
+        if (!slot.value) slot.value = { current: value };
+        return slot.value;
+      },
+      useState: (initial: unknown) => {
+        const slot = slots[cursor++] ?? (slots[cursor - 1] = {});
+        if (!slot.setter) {
+          slot.value = initial;
+          slot.setter = (next) => {
+            const value = typeof next === 'function' ? next(slot.value) : next;
+            if (!Object.is(value, slot.value)) {
+              slot.value = value;
+              dirty = true;
+            }
+          };
+        }
+        return [slot.value, slot.setter];
+      },
+      useEffect: (run: () => (() => void) | undefined, deps: unknown[]) => {
+        const slot = slots[cursor++] ?? (slots[cursor - 1] = {});
+        if (same(slot.deps, deps)) return;
+        slot.deps = deps;
+        effects.push(() => {
+          slot.cleanup?.();
+          slot.cleanup = run();
+        });
+      },
+    },
+    'react/jsx-runtime': {
+      jsx: (type: unknown, props: unknown) => ({ type, props }),
+      jsxs: (type: unknown, props: unknown) => ({ type, props }),
+    },
+    'react-router': {
+      useLocation: () => location,
+      useNavigate: () => navigate,
+      useRevalidator: () => revalidator,
+    },
+    '~/common/config': {
+      Language: { EN: 'en', JA: 'ja', KO: 'ko' },
+      Currency: { USD: 'USD', JPY: 'JPY', KRW: 'KRW' },
+    },
+    '~/components/domain/auth/logout-copy': { logoutCopy },
+    '~/components/domain/auth/logout-dialog': { LogoutDialog: 'LogoutDialog' },
+    '~/components/domain/notifications/native-push-provider': {
+      useNativePush: () => ({ snapshot: push, controller: pushController }),
+    },
+    '~/hooks/use-root-loader-data': { __esModule: true, default: () => root },
+    '~/hooks/use-theme': {
+      Theme: { light: 'light', dark: 'dark' },
+      useTheme: () => ['light', () => {}, commitTheme],
+    },
+    '~/lib/i18n': { uiLanguage: (value: string) => value, useUiTranslation: () => ui },
+    '~/lib/i18n/language-target': { getLanguageTargetPath: (path: string) => path },
+    '~/lib/i18n/site-path': { getHomePathLanguage: () => null },
+    '~/lib/lists/list-session': {
+      LIST_SESSION_RESET_EVENT: 'boutlet:list-session-reset',
+    },
+    '~/lib/native/native-shell': protocol,
+    '~/lib/native/native-shell-settings': {
+      saveNativeShellPreference: async () => {
+        if (failSave) throw new Error('offline');
+      },
+      waitForNativePreference: (promise: Promise<unknown>) => promise,
+    },
+    '~/lib/native/push-bridge': { createPushGeneration: generation },
+    '~/lib/users/user-profile.types': {
+      userProfilePath: (handle: string) => `/@${handle}`,
+    },
+    '~/stores/use-login-dialog-store': { openLoginDialog() {} },
+  };
+  const source = ts.transpileModule(
+    readFileSync(new URL('./native-shell-provider.tsx', import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+      },
+    },
+  ).outputText;
+  const module = {
+    exports: {} as {
+      NativeShellProvider: (props: unknown) => {
+        props: { value: { available: boolean; open: (surface: string) => boolean } };
+      };
+    },
+  };
+  new Function('require', 'module', 'exports', source)(
+    (name: string) => {
+      assert.ok(mocks[name], name);
+      return mocks[name];
+    },
+    module,
+    module.exports,
+  );
+  const layouts: (() => void)[] = [];
+  let parentViewer = root.user?.id ?? null;
+  let parentResets = 0;
+  let parentCommits = 0;
+  const rootModule = { exports: {} as { default: (props: unknown) => unknown } };
+  const rootSource = ts.transpileModule(
+    readFileSync(new URL('../../root.tsx', import.meta.url), 'utf8'),
+    {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+      },
+    },
+  ).outputText;
+  const rootMocks: Record<string, unknown> = {
+    react: {
+      useState: (initial: unknown) => [
+        typeof initial === 'function' ? initial() : initial,
+        () => {},
+      ],
+      useEffect: () => {},
+      useLayoutEffect: (run: () => void) => layouts.push(run),
+    },
+    'react/jsx-runtime': mocks['react/jsx-runtime'],
+    'react-router': { useRevalidator: () => revalidator },
+    './hooks/use-media-query': { useMobileQuery: () => false },
+    './lib/query-client': { getQueryClient: () => ({}) },
+    './lib/lists/list-session': {
+      setListSession: (_client: unknown, value: { viewerId: string | null }) => {
+        parentCommits++;
+        if (parentViewer !== value.viewerId) {
+          parentResets++;
+          browser.dispatchEvent(new Event('boutlet:list-session-reset'));
+        }
+        parentViewer = value.viewerId;
+      },
+    },
+  };
+  new Function(
+    'require',
+    'module',
+    'exports',
+    rootSource.replaceAll('import.meta', '({ env: {} })'),
+  )((name: string) => rootMocks[name] ?? {}, rootModule, rootModule.exports);
+  let tree: ReturnType<typeof module.exports.NativeShellProvider>;
+  const render = (beforePassive?: () => void) => {
+    for (let count = 0; count < 30; count++) {
+      dirty = false;
+      cursor = 0;
+      tree = module.exports.NativeShellProvider({ children: null });
+      beforePassive?.();
+      while (effects.length) effects.shift()!();
+      if (!dirty) return;
+    }
+    throw new Error('provider did not settle');
+  };
+  const flush = async () => {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    render();
+  };
+  const snapshot = () =>
+    messages.filter((message) => message.action === 'state').at(-1)!
+      .payload as unknown as protocol.ShellSnapshot;
+  const event = (name: string, detail: unknown) =>
+    browser.dispatchEvent(new CustomEvent(name, { detail }));
+  render();
+  return {
+    viewport,
+    messages,
+    location,
+    navigations,
+    snapshot,
+    render,
+    flush,
+    event,
+    parentResets: () => parentResets,
+    commitVerifiedRoot: () => {
+      const previousCommits = parentCommits;
+      rootModule.exports.default({ loaderData: root });
+      render(() => {
+        while (layouts.length) layouts.shift()!();
+      });
+      assert.ok(
+        parentCommits > previousCommits,
+        'verified parent session must commit in layout phase before child passive restoration',
+      );
+    },
+    open: (surface: string) => tree.props.value.open(surface),
+    setRootUser: (handle: string | null) => {
+      root = {
+        ...root,
+        user: handle
+          ? {
+              id: `secret-id-${handle}`,
+              handle,
+              displayName: handle,
+              currentAvatar: null,
+            }
+          : null,
+      };
+      push.viewerId = root.user?.id ?? null;
+      dirty = true;
+    },
+    failSave: () => {
+      failSave = true;
+    },
+    dispose: () => {
+      slots.forEach((slot) => slot.cleanup?.());
+      for (const [key, descriptor] of saved) {
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+        else Reflect.deleteProperty(globalThis, key);
+      }
+    },
+  };
+}
+
+test('provider sends public display data, accepts only current scoped actions and resets after account changes', async () => {
+  const app = harness();
+  try {
+    const first = app.snapshot();
+    assert.equal(first.viewer?.handle, 'alice');
+    assert.equal(JSON.stringify(first).includes('secret-id'), false);
+    assert.equal(first.push.ready, true);
+    assert.equal(app.open('profile-menu'), true);
+    const base = { routeKey: first.routeKey, sessionKey: first.sessionKey };
+    app.event(protocol.NATIVE_SHELL_ACTION, { ...base, requestId: 'one', id: 'wallets' });
+    await app.flush();
+    assert.deepEqual(app.navigations, ['/@alice/accounts']);
+    app.event(protocol.NATIVE_SHELL_ACTION, { ...base, requestId: 'one', id: 'wallets' });
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...base,
+      routeKey: 'old',
+      requestId: 'two',
+      id: 'wallets',
+    });
+    await app.flush();
+    assert.equal(app.navigations.length, 1);
+    app.event('boutlet:list-session-reset', null);
+    app.render();
+    assert.equal(app.open('profile-menu'), false);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...base,
+      requestId: 'three',
+      id: 'wallets',
+    });
+    await app.flush();
+    assert.equal(app.navigations.length, 1);
+    app.setRootUser('bob');
+    app.render();
+    const second = app.snapshot();
+    assert.notEqual(second.sessionKey, first.sessionKey);
+    assert.equal(second.viewer?.handle, 'bob');
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...base,
+      requestId: 'four',
+      id: 'wallets',
+    });
+    await app.flush();
+    assert.equal(app.navigations.length, 1);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('native surfaces lock the web viewport without changing padding and release on close or route commit', () => {
+  const app = harness();
+  try {
+    const first = app.snapshot();
+    const scope = {
+      routeKey: first.routeKey,
+      sessionKey: first.sessionKey,
+      surface: 'profile-menu',
+    };
+    app.event(protocol.NATIVE_SHELL_OPENED, scope);
+    assert.equal(app.viewport.inert, true);
+    assert.equal(app.viewport.style.overflow, 'hidden');
+    app.event(protocol.NATIVE_SHELL_CLOSED, { ...scope, sessionKey: 'old' });
+    assert.equal(app.viewport.inert, true);
+    app.event(protocol.NATIVE_SHELL_CLOSED, scope);
+    assert.equal(app.viewport.inert, false);
+    assert.equal(app.viewport.style.overflow, 'auto');
+    app.event(protocol.NATIVE_SHELL_OPENED, scope);
+    app.location.key = 'home-entry';
+    app.location.pathname = '/';
+    app.render();
+    assert.equal(app.viewport.inert, false);
+    assert.equal(app.viewport.style.overflow, 'auto');
+  } finally {
+    app.dispose();
+  }
+});
+
+test('failed settings saves return a bounded generic failure instead of success', async () => {
+  const app = harness();
+  try {
+    app.failSave();
+    const current = app.snapshot();
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      routeKey: current.routeKey,
+      sessionKey: current.sessionKey,
+      requestId: 'save-failure',
+      id: 'set-currency',
+      value: 'KRW',
+    });
+    await app.flush();
+    const result = app.messages.find(
+      (message) =>
+        message.action === 'result' && message.payload.requestId === 'save-failure',
+    );
+    assert.equal(result?.payload.ok, false);
+    assert.equal(result?.payload.error, 'ACTION_FAILED');
+    assert.equal(app.snapshot().push.busy, false);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('verified root layout reset precedes child restoration during account switches and session expiry', () => {
+  const app = harness();
+  try {
+    const alice = app.snapshot();
+    app.setRootUser('bob');
+    app.commitVerifiedRoot();
+    const bob = app.snapshot();
+    assert.equal(app.parentResets(), 1);
+    assert.equal(bob.viewer?.handle, 'bob');
+    assert.notEqual(bob.sessionKey, alice.sessionKey);
+    assert.equal(app.open('main-menu'), true);
+    app.event('boutlet:list-session-reset', null);
+    app.render();
+    assert.equal(
+      app.open('main-menu'),
+      false,
+      'an explicit reset cannot restore stale root data',
+    );
+    app.setRootUser('bob');
+    app.commitVerifiedRoot();
+    assert.equal(app.snapshot().viewer?.handle, 'bob');
+    assert.notEqual(app.snapshot().sessionKey, bob.sessionKey);
+    assert.equal(app.open('main-menu'), true);
+    app.setRootUser(null);
+    app.commitVerifiedRoot();
+    const expired = app.snapshot();
+    assert.equal(app.parentResets(), 2);
+    assert.equal(expired.viewer, null);
+    assert.equal(expired.push.ready, false);
+    assert.equal(expired.push.authenticated, false);
+    assert.equal(
+      app.open('main-menu'),
+      true,
+      'verified signed-out state keeps public navigation usable',
+    );
+    assert.equal(app.open('profile-menu'), false);
+    app.event('boutlet:list-session-reset', null);
+    app.render();
+    assert.equal(app.open('main-menu'), false);
+    app.setRootUser(null);
+    app.commitVerifiedRoot();
+    assert.equal(app.snapshot().viewer, null);
+    assert.notEqual(app.snapshot().sessionKey, expired.sessionKey);
+    assert.equal(
+      app.open('main-menu'),
+      true,
+      'a verified anonymous root commit also resumes public navigation',
+    );
+  } finally {
+    app.dispose();
+  }
+});

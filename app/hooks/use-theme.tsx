@@ -88,7 +88,11 @@ export function useBroadcastChannel<T = string>(
 
 export const themes: Array<Theme> = Object.values(Theme);
 
-type ThemeContextType = [Theme | null, Dispatch<SetStateAction<Theme | null>>];
+type ThemeContextType = [
+  Theme | null,
+  Dispatch<SetStateAction<Theme | null>>,
+  (theme: Theme, signal?: AbortSignal) => Promise<void>,
+];
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 ThemeContext.displayName = 'ThemeContext';
@@ -142,20 +146,30 @@ export function ThemeProvider({
     // The originating tab owns the shared cookie write. Do not echo or save again.
     ensureCorrectTransition(() => setTheme(event.data));
   });
+  const commitTheme = useCallback(
+    (value: SetStateAction<Theme | null>, signal?: AbortSignal) => {
+      const next = typeof value === 'function' ? value(currentTheme.current) : value;
+      if (next !== null && !isTheme(next)) return Promise.resolve();
+      if (next !== currentTheme.current) {
+        currentTheme.current = next;
+        ensureCorrectTransition(() => setTheme(next));
+        if (next) broadcastThemeChange(next);
+      }
+      if (!next) return Promise.resolve();
+      // Cookie-only actions do not need router submission or loader revalidation.
+      return persistTheme(next, signal);
+    },
+    [broadcastThemeChange, ensureCorrectTransition, persistTheme],
+  );
   const changeTheme = useCallback<Dispatch<SetStateAction<Theme | null>>>(
     (value) => {
       const next = typeof value === 'function' ? value(currentTheme.current) : value;
-      if (next === currentTheme.current || (next !== null && !isTheme(next))) return;
-      currentTheme.current = next;
-      ensureCorrectTransition(() => setTheme(next));
-      if (!next) return;
-      broadcastThemeChange(next);
-      // Cookie-only actions do not need router submission or loader revalidation.
-      void persistTheme(next).catch((error: unknown) => {
+      if (next === currentTheme.current) return;
+      void commitTheme(next).catch((error: unknown) => {
         console.error('Failed to save theme preference', error);
       });
     },
-    [broadcastThemeChange, ensureCorrectTransition, persistTheme],
+    [commitTheme],
   );
 
   useEffect(() => {
@@ -167,7 +181,9 @@ export function ThemeProvider({
   }, [changeTheme]);
 
   return (
-    <ThemeContext.Provider value={[theme, changeTheme]}>{children}</ThemeContext.Provider>
+    <ThemeContext.Provider value={[theme, changeTheme, commitTheme]}>
+      {children}
+    </ThemeContext.Provider>
   );
 }
 

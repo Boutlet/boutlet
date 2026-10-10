@@ -43,12 +43,14 @@ export function NotificationList({
   language,
   t,
   settings,
+  settingsButton,
 }: {
   viewerId: string;
   initialPage: NotificationPage | null;
   language: string;
   t: NotificationDictionary;
   settings?: ReactNode;
+  settingsButton?: ReactNode;
 }) {
   const client = useQueryClient();
   const queryKey = useMemo(() => notificationsKey(viewerId), [viewerId]);
@@ -226,20 +228,23 @@ export function NotificationList({
     <div className="space-y-3">
       <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 d:px-5">
         <h1 className="text-xl font-semibold tracking-tight">{t.page.title}</h1>
-        <Button
-          appearance="ghost"
-          tone="neutral"
-          size="sm"
-          className="h-11 d:h-8"
-          disabled={!query.data || (!unreadCount && !highlighted.size)}
-          loading={busy}
-          onClick={() => {
-            void markRead('all').catch(() => {});
-          }}
-        >
-          <CheckCheck className="size-4" aria-hidden="true" />
-          {t.page.readAll}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            appearance="ghost"
+            tone="neutral"
+            size="sm"
+            className="h-11 d:h-8"
+            disabled={!query.data || (!unreadCount && !highlighted.size)}
+            loading={busy}
+            onClick={() => {
+              void markRead('all').catch(() => {});
+            }}
+          >
+            <CheckCheck className="size-4" aria-hidden="true" />
+            {t.page.readAll}
+          </Button>
+          {settingsButton}
+        </div>
       </header>
       {settings}
       {query.isPending ? (

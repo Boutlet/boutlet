@@ -300,6 +300,19 @@ html[data-boutlet-native-bar='overlay'] [data-layout-default] > aside {
   height: calc(100dvh - var(--boutlet-native-overlay-reserved-height, 0px));
 }
 
+/* New app menus are native even on wide tablets. Preserve full content width
+   without rendering independent desktop sidebars or duplicate back controls. */
+[data-layout-default][data-native-shell] {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+[data-layout-default][data-native-shell] > aside {
+  display: none;
+}
+[data-layout-default][data-native-shell] [data-desktop-post-back] {
+  display: none;
+}
+
 html[data-boutlet-native-bar='overlay'] [data-comments-composer-bar] {
   /* Visible native bar owns the safe area; restore it when the bar slides away. */
   padding-bottom: max(

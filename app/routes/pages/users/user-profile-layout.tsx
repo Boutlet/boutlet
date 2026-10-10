@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
@@ -8,12 +8,15 @@ import {
 } from 'react-router';
 
 import { userProfileLoader } from '~/.server/controllers/users/user-profile.controller';
+import { useNativeShell } from '~/components/domain/native-shell-provider';
+import { DeleteAccountDialog } from '~/components/domain/user/delete-account-dialog';
 import { EditProfileDialog } from '~/components/domain/user/edit-profile-dialog';
 import { UserProfileHeader } from '~/components/domain/user/user-profile-header';
 import { UserProfileMoreMenu } from '~/components/domain/user/user-profile-more-menu';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
+import { NATIVE_PROFILE_ACTION } from '~/lib/native/native-shell';
 import { buildProfileSeoData } from '~/lib/seo/profile-seo';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
@@ -30,7 +33,28 @@ export default function UserProfileLayout({ loaderData }: Route.ComponentProps) 
   const { author } = loaderData;
   const root = useRootLoaderData();
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const shell = useNativeShell();
   const own = root?.user?.id === author.id;
+  const scope = `${author.id}:${author.handle}:${root?.user?.id ?? ''}:${shell.available}`;
+  const [dialogScope, setDialogScope] = useState(scope);
+  // Discard dialogs before a different account/profile can render them.
+  if (dialogScope !== scope) {
+    setDialogScope(scope);
+    setEditOpen(false);
+    setDeleteOpen(false);
+  }
+  useEffect(() => {
+    if (!own || !shell.available) return;
+    const action = (event: Event) => {
+      if (!(event instanceof CustomEvent) || event.detail?.handle !== author.handle)
+        return;
+      if (event.detail.id === 'profile-edit') setEditOpen(true);
+      if (event.detail.id === 'account-delete') setDeleteOpen(true);
+    };
+    window.addEventListener(NATIVE_PROFILE_ACTION, action);
+    return () => window.removeEventListener(NATIVE_PROFILE_ACTION, action);
+  }, [own, author.id, author.handle, root?.user?.id, shell.available]);
   const seo = buildProfileSeoData(author, root.lang);
   return (
     <div className="mx-auto w-full space-y-6">
@@ -51,7 +75,7 @@ export default function UserProfileLayout({ loaderData }: Route.ComponentProps) 
               own ? `${userProfilePath(author.handle)}/accounts` : undefined
             }
             moreMenu={
-              own && root?.user ? (
+              own && root?.user && !shell.available ? (
                 <UserProfileMoreMenu
                   key={`${root.user.id}:${root.user.handle}`}
                   user={root.user}
@@ -68,6 +92,14 @@ export default function UserProfileLayout({ loaderData }: Route.ComponentProps) 
           profile={author}
           open={editOpen}
           onOpenChange={setEditOpen}
+        />
+      )}
+      {own && root?.user && shell.available && (
+        <DeleteAccountDialog
+          key={`${root.user.id}:${root.user.handle}`}
+          user={root.user}
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
         />
       )}
     </div>

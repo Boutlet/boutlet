@@ -3,11 +3,12 @@ import type { Theme } from '~/hooks/use-theme';
 /** Serialize cookie writes so a slow earlier response cannot restore an old choice. */
 export function createThemePersistence(action: string, request: typeof fetch = fetch) {
   let pending = Promise.resolve();
-  return (theme: Theme): Promise<void> => {
+  return (theme: Theme, signal?: AbortSignal): Promise<void> => {
     const save = pending.then(async () => {
       const response = await request(action, {
         method: 'POST',
         credentials: 'same-origin',
+        ...(signal ? { signal } : {}),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ theme }),
       });

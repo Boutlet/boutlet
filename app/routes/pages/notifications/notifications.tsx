@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect } from 'react';
 import { type HeadersFunction, useRevalidator } from 'react-router';
 
 import { notificationsLoader } from '~/.server/controllers/notifications/notifications.controller';
+import { useNativeShell } from '~/components/domain/native-shell-provider';
 import { PushSettings } from '~/components/domain/notifications/push-settings';
-import { NotificationIcon } from '~/components/icons';
+import { NotificationIcon, SettingsIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
+import { useUiTranslation } from '~/lib/i18n';
 import { scrollToInstantNoRaf } from '~/lib/scroll';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
@@ -26,6 +28,8 @@ export const headers: HeadersFunction = () => ({
 export default function NotificationsPage({ loaderData }: Route.ComponentProps) {
   const { t, language, viewerId, initialPage } = loaderData;
   const root = useRootLoaderData();
+  const shell = useNativeShell();
+  const ui = useUiTranslation();
   const revalidator = useRevalidator();
   const scrollRoot = useRootScrollStore((state) => state.rootEl);
   useLayoutEffect(() => {
@@ -59,7 +63,22 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
           initialPage={initialPage}
           language={language}
           t={t}
-          settings={<PushSettings language={language} viewerId={viewerId} />}
+          settings={
+            !shell.available && <PushSettings language={language} viewerId={viewerId} />
+          }
+          settingsButton={
+            shell.available && (
+              <Button
+                appearance="ghost"
+                tone="neutral"
+                iconOnly
+                aria-label={ui('shell.settings_c14a5')}
+                onClick={() => shell.open('push-settings')}
+              >
+                <SettingsIcon aria-hidden="true" />
+              </Button>
+            )
+          }
         />
       ) : (
         <NotificationSkeleton label={t.page.loading} />

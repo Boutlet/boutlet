@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from 'tailwind-variants';
 
+import { useNativeShell } from '~/components/domain/native-shell-provider';
 import { GridIcon, ListIcon } from '~/components/icons';
 import { Toggle } from '~/components/ui/primitives/toggle';
 import { ToggleGroup } from '~/components/ui/primitives/toggle-group';
@@ -19,7 +20,9 @@ export function MarketToolbar({
   onLayoutChange: (layout: MarketLayout) => void;
 }) {
   const ui = useUiTranslation();
-  const isDesktop = useDesktopQuery();
+  const desktop = useDesktopQuery();
+  const shell = useNativeShell();
+  const isDesktop = desktop && !shell.available;
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar({ enabled: isDesktop });
 

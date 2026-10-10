@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from 'tailwind-variants';
 
+import { useNativeShell } from '~/components/domain/native-shell-provider';
 import {
   type PostFeedLayout,
   PostFeedLayoutToggle,
@@ -15,7 +16,9 @@ type PostFeedToolbarProps = {
 };
 
 export function PostFeedToolbar({ label, layout, onLayoutChange }: PostFeedToolbarProps) {
-  const isDesktop = useDesktopQuery();
+  const desktop = useDesktopQuery();
+  const shell = useNativeShell();
+  const isDesktop = desktop && !shell.available;
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
     useScrollRevealToolbar({ enabled: isDesktop });
 

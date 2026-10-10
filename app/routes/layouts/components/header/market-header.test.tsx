@@ -23,6 +23,8 @@ import * as marketPresentation from '~/lib/markets/presentation';
 import * as marketQueries from '~/lib/markets/queries';
 import type { MarketDetailData, MarketsAssetsData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
+import { appHeaderKind } from '~/lib/native/native-shell';
+import { userProfilePath } from '~/lib/users/user-profile.types';
 
 import {
   type HeaderBackNavigation,
@@ -112,6 +114,9 @@ function sharedMocks(language: string) {
       __esModule: true,
       default: () => ({ lang: language, user: null }),
     },
+    '~/components/domain/native-shell-provider': {
+      useNativeShell: () => ({ available: false, open: () => false }),
+    },
     '~/lib/i18n': { useUiTranslation: () => ui },
     '~/lib/markets/detail-navigation': marketNavigation,
     '~/lib/markets/queries': marketQueries,
@@ -191,12 +196,18 @@ function headerFixture({
   state: locationState,
   matches,
   toolbar: initialToolbar = { mode: 'inline', animate: false },
+  nativeShell = false,
+  desktop = false,
+  viewerHandle,
 }: {
   pathname?: string;
   language?: string;
   state?: unknown;
   matches: Match[];
   toolbar?: Toolbar;
+  nativeShell?: boolean;
+  desktop?: boolean;
+  viewerHandle?: string;
 }) {
   const location = { pathname, key: 'market-detail-entry', state: locationState };
   const navigation = { state: 'idle' };
@@ -204,8 +215,28 @@ function headerFixture({
   let toolbar = initialToolbar;
   const state: unknown[] = [];
   let cursor = 0;
+  const opened: string[] = [];
   const component = execute<{ default: () => ReactNode }>('./mobile-header.tsx', {
     ...sharedMocks(language),
+    '~/components/domain/native-shell-provider': {
+      useNativeShell: () => ({
+        available: nativeShell,
+        open: (surface: string) => {
+          opened.push(surface);
+          return true;
+        },
+      }),
+    },
+    '~/hooks/use-root-loader-data': {
+      __esModule: true,
+      default: () => ({
+        lang: language,
+        boutletApp: nativeShell,
+        user: viewerHandle
+          ? { id: 'viewer', handle: viewerHandle, displayName: 'Alice' }
+          : null,
+      }),
+    },
     react: {
       useState: (initial: unknown) => {
         const index = cursor++;
@@ -235,7 +266,7 @@ function headerFixture({
       __esModule: true,
       default: () => <svg data-header-logo="" />,
     },
-    '~/hooks/use-media-query': { useDesktopQuery: () => false },
+    '~/hooks/use-media-query': { useDesktopQuery: () => desktop },
     '~/hooks/use-scroll-reveal-toolbar': {
       useScrollRevealToolbar: () => ({
         anchorRef: { current: null },
@@ -244,6 +275,8 @@ function headerFixture({
       }),
     },
     '~/lib/native/mobile-navigation': { isPostDetailPathname },
+    '~/lib/native/native-shell': { appHeaderKind },
+    '~/lib/users/user-profile.types': { userProfilePath },
     '~/routes/pages/post/components/post-back-button': {
       PostBackButton: () => <button data-post-back="">Post back</button>,
     },
@@ -258,6 +291,7 @@ function headerFixture({
   return {
     location,
     navigation,
+    opened,
     render: () => {
       cursor = 0;
       return component.default();
@@ -361,6 +395,88 @@ test('market list pages keep the home logo instead of the detail back link', () 
     assert.match(html, /href="\/"[^>]*><svg data-header-logo/);
     assert.doesNotMatch(html, /data-post-back|href="\/markets/);
   }
+});
+
+test('wide app home renders a web header and requests the left native menu instead of a web overlay', () => {
+  const header = headerFixture({
+    pathname: '/',
+    matches: [],
+    nativeShell: true,
+    desktop: true,
+    viewerHandle: 'alice',
+  });
+  const tree = header.render();
+  const html = renderToStaticMarkup(tree);
+  assert.match(html, /data-app-web-header/);
+  assert.match(html, /data-header-logo/);
+  assert.match(html, /href="\/@alice"/);
+  assert.doesNotMatch(html, /d:hidden|safe-area-inset-top/);
+  const menu = findElement(
+    tree,
+    (child) =>
+      child.type === Button &&
+      child.props['aria-label'] === createUiTranslator('ko')('shell.menu_07692'),
+  );
+  assert.ok(menu);
+  (menu.props.onClick as () => void)();
+  assert.deepEqual(header.opened, ['main-menu']);
+});
+
+test('only the signed-in owner has a native profile settings trigger and detail back is always in the header', () => {
+  const profile = headerFixture({
+    pathname: '/@alice',
+    matches: [],
+    nativeShell: true,
+    desktop: true,
+    viewerHandle: 'alice',
+  });
+  const settings = findElement(
+    profile.render(),
+    (child) =>
+      child.type === Button &&
+      child.props['aria-label'] === createUiTranslator('ko')('shell.settings_c14a5'),
+  );
+  assert.ok(settings);
+  (settings.props.onClick as () => void)();
+  assert.deepEqual(profile.opened, ['profile-menu']);
+  assert.match(renderToStaticMarkup(profile.render()), /data-post-back/);
+  for (const pathname of ['/posts/42', '/@bob', '/compose']) {
+    const page = headerFixture({
+      pathname,
+      matches: [],
+      nativeShell: true,
+      desktop: true,
+      viewerHandle: 'alice',
+      toolbar: { mode: 'visible', animate: true },
+    });
+    const html = renderToStaticMarkup(page.render());
+    assert.match(html, /data-post-back/);
+    assert.doesNotMatch(html, /data-header-logo/);
+    assert.equal(
+      findElement(
+        page.render(),
+        (child) =>
+          child.props['aria-label'] === createUiTranslator('ko')('shell.settings_c14a5'),
+      ),
+      undefined,
+    );
+  }
+});
+
+test('app explore, channel directory and notifications start directly with page content', () => {
+  for (const pathname of ['/explore', '/channels', '/notifications'])
+    assert.equal(
+      headerFixture({ pathname, matches: [], nativeShell: true }).render(),
+      null,
+    );
+  assert.notEqual(
+    headerFixture({
+      pathname: '/notifications',
+      matches: [],
+      nativeShell: false,
+    }).render(),
+    null,
+  );
 });
 
 test('desktop body link and mobile header share the actual fallback venue and body link is desktop-only', () => {
