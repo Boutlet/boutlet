@@ -41,6 +41,7 @@ import {
   waitForNativePreference,
 } from '~/lib/native/native-shell-settings';
 import { createPushGeneration } from '~/lib/native/push-bridge';
+import { PUSH_CATEGORY_KINDS } from '~/lib/notifications/push.api';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -188,6 +189,35 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
           sessionMatches &&
           push.viewerId === user.id &&
           push.preferences?.some((preference) => preference.mobilePushEnabled) === true,
+        categories: {
+          comments:
+            !!user &&
+            sessionMatches &&
+            push.viewerId === user.id &&
+            push.preferences?.some(
+              (preference) =>
+                PUSH_CATEGORY_KINDS.comments.some((kind) => kind === preference.kind) &&
+                preference.mobilePushEnabled,
+            ) === true,
+          mentions:
+            !!user &&
+            sessionMatches &&
+            push.viewerId === user.id &&
+            push.preferences?.some(
+              (preference) =>
+                PUSH_CATEGORY_KINDS.mentions.some((kind) => kind === preference.kind) &&
+                preference.mobilePushEnabled,
+            ) === true,
+          channels:
+            !!user &&
+            sessionMatches &&
+            push.viewerId === user.id &&
+            push.preferences?.some(
+              (preference) =>
+                PUSH_CATEGORY_KINDS.channels.some((kind) => kind === preference.kind) &&
+                preference.mobilePushEnabled,
+            ) === true,
+        },
         permissionStatus: push.native?.permissionStatus ?? 'UNKNOWN',
         supported: push.native?.supported ?? true,
       },
@@ -361,6 +391,23 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
             if (typeof value.value !== 'boolean') throw new Error('INVALID_ACTION');
             await controller.setEnabled(value.value);
             if (controller.getSnapshot().error) throw new Error('PUSH_SAVE_FAILED');
+          } else if (
+            value.id === 'push-comments' ||
+            value.id === 'push-mentions' ||
+            value.id === 'push-channels'
+          ) {
+            if (
+              typeof value.value !== 'boolean' ||
+              activeSurface.current !== 'push-settings' ||
+              !latest.current.push.ready
+            )
+              throw new Error('INVALID_ACTION');
+            const category = {
+              'push-comments': 'comments',
+              'push-mentions': 'mentions',
+              'push-channels': 'channels',
+            } as const;
+            await controller.setCategoryEnabled(category[value.id], value.value);
           } else if (value.id === 'push-retry') controller.sync();
           else controller.openSettings();
         } else if (value.id.startsWith('set-')) {

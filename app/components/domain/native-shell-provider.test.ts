@@ -6,6 +6,10 @@ import ts from 'typescript';
 
 import { createUiTranslator } from '~/lib/i18n/translate';
 import * as protocol from '~/lib/native/native-shell';
+import {
+  PUSH_CATEGORY_KINDS,
+  PUSH_NOTIFICATION_KINDS,
+} from '~/lib/notifications/push.api';
 
 import { logoutCopy } from './auth/logout-copy';
 
@@ -63,18 +67,57 @@ function harness() {
     navigations.push(target);
   };
   const revalidator = { revalidate: async () => {} };
-  const push = {
+  let push = {
     available: true,
     viewerId: root.user!.id as string | null,
     native: { permissionStatus: 'GRANTED', supported: true },
-    preferences: [{ mobilePushEnabled: true }],
+    preferences: PUSH_NOTIFICATION_KINDS.map((kind) => ({
+      kind,
+      inAppEnabled: true,
+      mobilePushEnabled: true,
+    })),
     busy: false,
     error: false,
   };
+  const categoryWrites: { category: string; enabled: boolean }[] = [];
+  let failCategory = false;
+  let clearCategoryError = false;
   const pushController = {
     getSnapshot: () => push,
     setEnabled: async (enabled: boolean) => {
-      push.preferences = [{ mobilePushEnabled: enabled }];
+      push = {
+        ...push,
+        preferences: push.preferences.map((item) => ({
+          ...item,
+          mobilePushEnabled: enabled,
+        })),
+      };
+    },
+    setCategoryEnabled: async (
+      category: keyof typeof PUSH_CATEGORY_KINDS,
+      enabled: boolean,
+    ) => {
+      categoryWrites.push({ category, enabled });
+      if (failCategory) {
+        push = { ...push, error: true };
+        if (clearCategoryError)
+          queueMicrotask(() => {
+            push = { ...push, error: false };
+          });
+        throw new Error('category-write-failed');
+      }
+      push = {
+        ...push,
+        error: false,
+        preferences: push.preferences.map((item) => ({
+          ...item,
+          mobilePushEnabled: PUSH_CATEGORY_KINDS[category].some(
+            (kind) => kind === item.kind,
+          )
+            ? enabled
+            : item.mobilePushEnabled,
+        })),
+      };
     },
     sync() {},
     openSettings() {},
@@ -176,6 +219,7 @@ function harness() {
       waitForNativePreference: (promise: Promise<unknown>) => promise,
     },
     '~/lib/native/push-bridge': { createPushGeneration: generation },
+    '~/lib/notifications/push.api': { PUSH_CATEGORY_KINDS },
     '~/lib/users/user-profile.types': {
       userProfilePath: (handle: string) => `/@${handle}`,
     },
@@ -278,6 +322,11 @@ function harness() {
   return {
     viewport,
     messages,
+    categoryWrites,
+    failCategory: (clearSharedError = false) => {
+      failCategory = true;
+      clearCategoryError = clearSharedError;
+    },
     location,
     navigations,
     snapshot,
@@ -474,6 +523,145 @@ test('verified root layout reset precedes child restoration during account switc
       true,
       'a verified anonymous root commit also resumes public navigation',
     );
+  } finally {
+    app.dispose();
+  }
+});
+
+test('native category actions require the current settings surface and return saved group states', async () => {
+  const app = harness();
+  try {
+    const first = app.snapshot();
+    assert.deepEqual(first.push.categories, {
+      comments: true,
+      mentions: true,
+      channels: true,
+    });
+    const scope = { routeKey: first.routeKey, sessionKey: first.sessionKey };
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'not-open',
+      id: 'push-comments',
+      value: false,
+    });
+    await app.flush();
+    assert.deepEqual(app.categoryWrites, []);
+    assert.equal(
+      app.messages.find((message) => message.payload.requestId === 'not-open')?.payload
+        .ok,
+      false,
+    );
+    app.event(protocol.NATIVE_SHELL_OPENED, { ...scope, surface: 'push-settings' });
+    for (const [id, category] of [
+      ['push-comments', 'comments'],
+      ['push-mentions', 'mentions'],
+      ['push-channels', 'channels'],
+    ] as const) {
+      app.event(protocol.NATIVE_SHELL_ACTION, {
+        ...scope,
+        requestId: id,
+        id,
+        value: false,
+      });
+      await app.flush();
+      assert.equal(
+        app.messages.find((message) => message.payload.requestId === id)?.payload.ok,
+        true,
+      );
+      assert.equal(app.snapshot().push.categories?.[category], false);
+    }
+    assert.deepEqual(app.categoryWrites, [
+      { category: 'comments', enabled: false },
+      { category: 'mentions', enabled: false },
+      { category: 'channels', enabled: false },
+    ]);
+    assert.equal(app.snapshot().push.enabled, false);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'push-comments',
+      id: 'push-comments',
+      value: false,
+    });
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'bad-boolean',
+      id: 'push-comments',
+      value: 'false',
+    });
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      sessionKey: 'old',
+      requestId: 'old-account',
+      id: 'push-comments',
+      value: false,
+    });
+    await app.flush();
+    assert.equal(app.categoryWrites.length, 3);
+    app.event(protocol.NATIVE_SHELL_CLOSED, { ...scope, surface: 'push-settings' });
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'closed',
+      id: 'push-comments',
+      value: true,
+    });
+    await app.flush();
+    assert.equal(app.categoryWrites.length, 3);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('failed native category saves acknowledge failure and retain confirmed switch values', async () => {
+  const app = harness();
+  try {
+    const current = app.snapshot();
+    const scope = { routeKey: current.routeKey, sessionKey: current.sessionKey };
+    app.event(protocol.NATIVE_SHELL_OPENED, { ...scope, surface: 'push-settings' });
+    app.failCategory();
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'group-failure',
+      id: 'push-mentions',
+      value: false,
+    });
+    await app.flush();
+    assert.equal(
+      app.messages.find((message) => message.payload.requestId === 'group-failure')
+        ?.payload.ok,
+      false,
+    );
+    assert.equal(app.snapshot().push.categories?.mentions, true);
+    assert.equal(app.snapshot().push.error, true);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('a concurrent native refresh clearing shared error cannot turn a failed category action into a success', async () => {
+  const app = harness();
+  try {
+    const current = app.snapshot();
+    const scope = { routeKey: current.routeKey, sessionKey: current.sessionKey };
+    app.event(protocol.NATIVE_SHELL_OPENED, { ...scope, surface: 'push-settings' });
+    app.failCategory(true);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'group-refresh-race',
+      id: 'push-comments',
+      value: false,
+    });
+    await app.flush();
+    assert.equal(
+      app.snapshot().push.error,
+      false,
+      'the native refresh has cleared the shared flag',
+    );
+    assert.equal(
+      app.messages.find((message) => message.payload.requestId === 'group-refresh-race')
+        ?.payload.ok,
+      false,
+    );
+    assert.equal(app.snapshot().push.categories?.comments, true);
   } finally {
     app.dispose();
   }

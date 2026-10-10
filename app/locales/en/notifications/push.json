@@ -1,6 +1,6 @@
 {
   "title": "App notifications",
-  "description": "Receive mentions, replies, and channel updates on this device. Enable notifications when you are ready.",
+  "description": "Set up push notifications on this device to receive updates from the app.",
   "enabled": "App notifications are enabled. You can turn them off at any time.",
   "denied": "Notifications are blocked for this app. Allow them in your device settings to receive updates.",
   "unavailable": "Notifications are unavailable in this app build. Please update the app.",

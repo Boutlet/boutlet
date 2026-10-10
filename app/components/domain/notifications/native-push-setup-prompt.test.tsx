@@ -21,6 +21,14 @@ type ButtonProps = {
   'aria-label'?: string;
 };
 
+test('setup copy describes device push setup without the old trailing opt-in sentence', () => {
+  assert.equal(
+    ko.description,
+    '이 기기에서 푸시 알림을 설정하고 앱 알림으로 소식을 받아보세요.',
+  );
+  assert.ok(!ko.description.includes('원할 때'));
+});
+
 function execute<Exports>(file: string, mocks: Record<string, unknown>): Exports {
   const { outputText } = ts.transpileModule(
     readFileSync(new URL(file, import.meta.url), 'utf8'),

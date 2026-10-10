@@ -44,6 +44,19 @@ test('native menu actions reject old routes, old accounts and malformed values',
   );
 });
 
+test('push switch actions accept only explicit booleans', () => {
+  for (const id of ['push-enable', 'push-comments', 'push-mentions', 'push-channels']) {
+    for (const value of [true, false])
+      assert.deepEqual(parseShellAction({ ...action, id, value }), {
+        ...action,
+        id,
+        value,
+      });
+    for (const value of [undefined, 'true', 'false', 1, null, {}])
+      assert.equal(parseShellAction({ ...action, id, value }), null);
+  }
+});
+
 test('app header policy uses web back controls on detail and profile, independent of screen width', () => {
   for (const path of ['/', '/ko', '/en/markets', '/activity', '/bookmarks', '/markets'])
     assert.equal(appHeaderKind(path, 'alice'), 'main', path);

@@ -24,6 +24,9 @@ export const SHELL_ACTIONS = [
   'set-language',
   'set-currency',
   'push-enable',
+  'push-comments',
+  'push-mentions',
+  'push-channels',
   'push-retry',
   'push-system-settings',
 ] as const;
@@ -63,6 +66,7 @@ export type ShellSnapshot = {
     busy: boolean;
     error: boolean;
     enabled: boolean;
+    categories?: { comments: boolean; mentions: boolean; channels: boolean };
     permissionStatus:
       | 'UNKNOWN'
       | 'NOT_DETERMINED'
@@ -114,6 +118,13 @@ export function parseShellAction(value: unknown): ShellAction | null {
   )
     return null;
   if (!SHELL_ACTIONS.includes(action.id as ActionId)) return null;
+  if (
+    ['push-enable', 'push-comments', 'push-mentions', 'push-channels'].includes(
+      action.id as string,
+    ) &&
+    typeof action.value !== 'boolean'
+  )
+    return null;
   if (
     action.value !== undefined &&
     typeof action.value !== 'boolean' &&

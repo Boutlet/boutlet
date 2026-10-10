@@ -10,6 +10,12 @@ export const PUSH_NOTIFICATION_KINDS = [
   'CHANNEL_JOIN_REQUESTED',
   'CHANNEL_REQUEST_APPROVED',
 ] as const;
+export const PUSH_CATEGORY_KINDS = {
+  comments: ['POST_COMMENTED', 'COMMENT_REPLIED'],
+  mentions: ['POST_MENTION', 'COMMENT_MENTION'],
+  channels: ['CHANNEL_CREATED', 'CHANNEL_JOIN_REQUESTED', 'CHANNEL_REQUEST_APPROVED'],
+} as const satisfies Record<string, readonly (typeof PUSH_NOTIFICATION_KINDS)[number][]>;
+export type PushCategory = keyof typeof PUSH_CATEGORY_KINDS;
 export type PushPreference = {
   kind: (typeof PUSH_NOTIFICATION_KINDS)[number];
   inAppEnabled: boolean;
@@ -71,6 +77,22 @@ export const pushApi = {
     return preferences(
       await request('/preferences', signal, 'PATCH', {
         expectedUserId,
+        mobilePushEnabled: enabled,
+      }),
+    );
+  },
+  async setCategoryPreference(
+    expectedUserId: string,
+    category: PushCategory,
+    enabled: boolean,
+    signal: AbortSignal,
+  ) {
+    if (!Object.hasOwn(PUSH_CATEGORY_KINDS, category))
+      throw new Error('PUSH_INVALID_CATEGORY');
+    return preferences(
+      await request('/preferences', signal, 'PATCH', {
+        expectedUserId,
+        kinds: [...PUSH_CATEGORY_KINDS[category]],
         mobilePushEnabled: enabled,
       }),
     );

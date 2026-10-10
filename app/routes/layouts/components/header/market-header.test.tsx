@@ -25,7 +25,6 @@ import * as marketQueries from '~/lib/markets/queries';
 import type { MarketDetailData, MarketsAssetsData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
 import { appHeaderKind } from '~/lib/native/native-shell';
-import { userProfilePath } from '~/lib/users/user-profile.types';
 
 import {
   type HeaderBackNavigation,
@@ -282,7 +281,6 @@ function headerFixture({
     },
     '~/lib/native/mobile-navigation': { isPostDetailPathname },
     '~/lib/native/native-shell': { appHeaderKind },
-    '~/lib/users/user-profile.types': { userProfilePath },
     '~/routes/pages/post/components/post-back-button': {
       PostBackButton: () => <button data-post-back="">Post back</button>,
     },
@@ -448,6 +446,8 @@ test('the owner profile has settings without a back button while detail screens 
   assert.deepEqual(profile.opened, ['profile-menu']);
   const ownHtml = renderToStaticMarkup(profile.render());
   assert.doesNotMatch(ownHtml, /data-post-back/);
+  assert.match(ownHtml, /href="\/activity"/);
+  assert.ok(ownHtml.includes(createUiTranslator('ko')('shell.myActivity_6bc62')));
   assert.match(ownHtml, /ml-auto/);
   for (const pathname of ['/posts/42', '/@bob', '/posts/42/edit']) {
     const page = headerFixture({
@@ -537,34 +537,72 @@ test('app channel back link keeps its channel-list destination with the same und
   assert.doesNotMatch(html, /data-app-web-header|href="\/channels"/);
 });
 
-test('only app home removes the profile shortcut, including localized home paths', () => {
-  for (const pathname of ['/', '/en', '/ko/', '/ja']) {
-    const header = headerFixture({
-      pathname,
-      matches: [],
-      nativeShell: true,
-      viewerHandle: 'alice',
-    });
-    const html = renderToStaticMarkup(header.render());
-    assert.match(html, /data-header-logo/);
-    assert.doesNotMatch(html, /href="\/@alice"/);
-    assert.equal(
-      findElement(
-        header.render(),
-        (element) =>
-          element.props['aria-label'] === createUiTranslator('ko')('shell.myPage_f5c32'),
-      ),
-      undefined,
-    );
+test('all app main headers omit the redundant profile shortcut for signed-in and signed-out users', () => {
+  for (const language of ['ko', 'en', 'ja']) {
+    const ui = createUiTranslator(language);
+    for (const route of ['/', '/leaderboard', '/activity', '/bookmarks', '/markets']) {
+      const paths =
+        route === '/'
+          ? ['/', `/${language}/`]
+          : route === '/markets'
+            ? [route, `/${language}${route}/`]
+            : [route, `${route}/`];
+      for (const pathname of paths) {
+        for (const viewerHandle of [undefined, 'alice']) {
+          for (const desktop of [false, true]) {
+            const header = headerFixture({
+              pathname,
+              matches: [],
+              nativeShell: true,
+              viewerHandle,
+              desktop,
+              language,
+            });
+            const tree = header.render();
+            const html = renderToStaticMarkup(tree);
+            assert.match(html, /data-app-web-header/);
+            assert.match(html, /data-header-logo/);
+            assert.doesNotMatch(html, /href="\/@alice"|href="\/activity"/);
+            for (const label of [ui('shell.myPage_f5c32'), ui('shell.settings_c14a5')]) {
+              assert.equal(
+                findElement(tree, (element) => element.props['aria-label'] === label),
+                undefined,
+              );
+            }
+            const menu = findElement(
+              tree,
+              (element) =>
+                element.type === Button &&
+                element.props['aria-label'] === ui('shell.menu_07692'),
+            );
+            assert.ok(menu, 'the native main menu remains available');
+            (menu.props.onClick as () => void)();
+            assert.deepEqual(header.opened, ['main-menu']);
+          }
+        }
+      }
+    }
   }
-  for (const pathname of ['/leaderboard', '/activity', '/bookmarks', '/markets']) {
-    const header = headerFixture({
-      pathname,
-      matches: [],
-      nativeShell: true,
-      viewerHandle: 'alice',
-    });
-    assert.match(renderToStaticMarkup(header.render()), /href="\/@alice"/);
+});
+
+test('ordinary mobile browsers retain their existing header logo, explore button and web menu', () => {
+  const ui = createUiTranslator('ko');
+  for (const pathname of ['/', '/leaderboard', '/activity', '/bookmarks', '/markets']) {
+    for (const viewerHandle of [undefined, 'alice']) {
+      const header = headerFixture({ pathname, matches: [], viewerHandle });
+      const tree = header.render();
+      const html = renderToStaticMarkup(tree);
+      assert.match(html, /data-header-logo/);
+      assert.match(html, /href="\/explore"/);
+      assert.doesNotMatch(html, /data-app-web-header/);
+      assert.ok(
+        findElement(
+          tree,
+          (element) => element.props['aria-label'] === ui('shell.menu_07692'),
+        ),
+      );
+      assert.deepEqual(header.opened, []);
+    }
   }
 });
 

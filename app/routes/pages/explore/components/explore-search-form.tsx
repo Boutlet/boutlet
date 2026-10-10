@@ -29,7 +29,7 @@ export function ExploreSearchForm({
   const [value, setValue] = useState(query);
   const [focused, setFocused] = useState(false);
   const compositionRef = useRef(false);
-  const panelPointerDown = useRef(false);
+  const panelActivationPending = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -49,20 +49,24 @@ export function ExploreSearchForm({
   useEffect(() => {
     if (!focused) return;
     const dismiss = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !panelRef.current?.contains(event.target))
+        panelActivationPending.current = false;
       if (event.target instanceof Node && !wrapperRef.current?.contains(event.target))
         setFocused(false);
     };
     const release = () => {
-      panelPointerDown.current = false;
+      panelActivationPending.current = false;
     };
     document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('pointerup', release);
+    // Touch compatibility mouse/focus events may follow pointerup. Keep results
+    // mounted through that blur; release only after React handles the click.
+    document.addEventListener('click', release);
     document.addEventListener('pointercancel', release);
     return () => {
       document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('pointerup', release);
+      document.removeEventListener('click', release);
       document.removeEventListener('pointercancel', release);
-      panelPointerDown.current = false;
+      panelActivationPending.current = false;
     };
   }, [focused]);
 
@@ -106,12 +110,15 @@ export function ExploreSearchForm({
       ref={wrapperRef}
       className="relative"
       onBlurCapture={(event) => {
-        // Safari may report no relatedTarget when clicking a result or delete button.
-        if (panelPointerDown.current) return;
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setFocused(false);
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) return;
+        // Safari may report no relatedTarget before activating a result/button.
+        if (next === null && panelActivationPending.current) return;
+        panelActivationPending.current = false;
+        setFocused(false);
       }}
       onKeyDownCapture={(event) => {
+        panelActivationPending.current = false;
         moveResultFocus(event);
         if (event.key === 'Escape' && focused) {
           event.preventDefault();
@@ -148,7 +155,10 @@ export function ExploreSearchForm({
           aria-controls={open ? panelId : undefined}
           placeholder={ui('explore.searchTopicsPostsAndPeople_e92c3')}
           value={value}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            panelActivationPending.current = false;
+            setFocused(true);
+          }}
           onClick={() => setFocused(true)}
           onChange={(event) => {
             setValue(event.target.value);
@@ -214,7 +224,7 @@ export function ExploreSearchForm({
           aria-labelledby={headingId}
           className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-border bg-surface-raised p-2 text-foreground shadow-lg"
           onPointerDownCapture={() => {
-            panelPointerDown.current = true;
+            panelActivationPending.current = true;
           }}
         >
           <div className="flex min-h-10 items-center justify-between gap-3 px-3 pb-1">

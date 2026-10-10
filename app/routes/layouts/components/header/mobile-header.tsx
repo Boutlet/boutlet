@@ -4,9 +4,8 @@ import { Link, useLocation, useMatches, useNavigation } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { useNativeShell } from '~/components/domain/native-shell-provider';
-import { ActivityIcon, SettingsIcon, UserIcon } from '~/components/icons';
+import { ActivityIcon, SettingsIcon } from '~/components/icons';
 import LogoIcon from '~/components/svg/logo-icon.svg?react';
-import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Drawer,
@@ -19,14 +18,12 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiTranslation } from '~/lib/i18n';
-import { stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { getMarketDetailBackLink } from '~/lib/markets/detail-navigation';
 import type { MarketDetailData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
 import { appHeaderKind } from '~/lib/native/native-shell';
-import { userProfilePath } from '~/lib/users/user-profile.types';
 import { PostBackButton } from '~/routes/pages/post/components/post-back-button';
-import { openLoginDialog, useLoginDialogStore } from '~/stores/use-login-dialog-store';
+import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
 
 import SideMenuContent from '../side-menu/side-menu-content';
 import { useHeaderBackVisible } from './header-back-context';
@@ -92,9 +89,6 @@ export default function MobileHeader() {
 
   if (shell.available) {
     if (appKind === 'none') return null;
-    const cache = root?.user?.currentAvatar?.renderCache;
-    const isHome =
-      (stripSitePathLanguage(location.pathname).replace(/\/+$/, '') || '/') === '/';
     const isOwnProfileHome =
       appKind === 'profile' && /^\/(?:@|%40)[^/]+\/?$/i.test(location.pathname);
     return (
@@ -166,31 +160,7 @@ export default function MobileHeader() {
             </Link>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            {appKind === 'main' && !isHome ? (
-              <Button
-                nativeButton={!root?.user}
-                render={
-                  root?.user ? <Link to={userProfilePath(root.user.handle)} /> : undefined
-                }
-                appearance="ghost"
-                tone="neutral"
-                iconOnly
-                aria-label={ui('shell.myPage_f5c32')}
-                onClick={!root?.user ? openLoginDialog : undefined}
-              >
-                {root?.user ? (
-                  <Avatar
-                    size="sm"
-                    src={cache?.derivatives?.md?.url || cache?.original?.url || undefined}
-                    alt=""
-                    aria-hidden="true"
-                    fallback={(root.user.displayName || root.user.handle).slice(0, 1)}
-                  />
-                ) : (
-                  <UserIcon aria-hidden="true" />
-                )}
-              </Button>
-            ) : appKind === 'profile' ? (
+            {appKind === 'profile' ? (
               <>
                 <Button
                   nativeButton={false}

@@ -1,7 +1,9 @@
 import {
+  PUSH_CATEGORY_KINDS,
   type PushApi,
   PushApiError,
   type PushBinding,
+  type PushCategory,
   type PushPreference,
 } from '../notifications/push.api';
 import {
@@ -46,6 +48,7 @@ export class NativePushController {
   private registering = false;
   private lastRegisteredAt = 0;
   private preferencesSequence = 0;
+  private categorySaving = false;
   private nativeRequestTimer: ReturnType<typeof setTimeout> | undefined;
   private taps = new Set<string>();
   private suspended = false;
@@ -111,6 +114,7 @@ export class NativePushController {
       this.registering = false;
       this.taps.clear();
       this.preferencesSequence += 1;
+      this.categorySaving = false;
       this.update({
         viewerId,
         native: null,
@@ -134,6 +138,7 @@ export class NativePushController {
     this.binding = null;
     this.registered = '';
     this.taps.clear();
+    this.categorySaving = false;
     this.update({ native: null, preferences: null, busy: false, error: false });
     this.sendContext();
   }
@@ -196,6 +201,49 @@ export class NativePushController {
       if (this.current(generation)) this.update({ busy: false, error: true });
     }
   }
+  async setCategoryEnabled(category: PushCategory, enabled: boolean) {
+    if (
+      !Object.hasOwn(PUSH_CATEGORY_KINDS, category) ||
+      typeof enabled !== 'boolean' ||
+      !this.value.viewerId ||
+      !this.value.available ||
+      this.value.busy ||
+      this.suspended ||
+      !this.value.preferences ||
+      !this.enabled()
+    )
+      throw new Error('PUSH_CATEGORY_UNAVAILABLE');
+    const generation = this.generation;
+    const viewerId = this.value.viewerId;
+    const sequence = ++this.preferencesSequence;
+    this.categorySaving = true;
+    this.update({ busy: true, error: false });
+    try {
+      const preferences = await this.deps.api.setCategoryPreference(
+        viewerId,
+        category,
+        enabled,
+        this.controller.signal,
+      );
+      if (!this.current(generation) || sequence !== this.preferencesSequence) return;
+      // Publish only confirmed server preferences, preserving the other categories.
+      this.update({ preferences });
+      if (this.enabled()) await this.registerState();
+      else await this.revokeState();
+    } catch (error) {
+      if (this.current(generation) && sequence === this.preferencesSequence) {
+        this.update({ error: true });
+        // The action result must reflect this write even if a later native state
+        // or registration refresh clears the shared error indicator.
+        throw error;
+      }
+    } finally {
+      if (this.current(generation) && sequence === this.preferencesSequence) {
+        this.categorySaving = false;
+        this.update({ busy: false });
+      }
+    }
+  }
   openSettings() {
     if (!this.value.available || this.suspended) return;
     this.deps.send('open-settings', { generation: this.generation });
@@ -205,7 +253,11 @@ export class NativePushController {
       return;
     if (event.type === 'state') {
       clearTimeout(this.nativeRequestTimer);
-      this.update({ native: event, busy: false, error: !!event.error });
+      this.update({
+        native: event,
+        busy: this.categorySaving,
+        error: this.categorySaving ? this.value.error : !!event.error,
+      });
       if (
         event.permissionStatus === 'DENIED' ||
         !event.supported ||
