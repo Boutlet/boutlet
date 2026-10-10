@@ -117,7 +117,7 @@ export default function MobileHeader() {
               appearance="ghost"
               tone="neutral"
               iconOnly
-              className={cn(appHeaderIconActionClassName, '[&_svg]:size-6.5')}
+              className={cn(appHeaderIconActionClassName, '[&_svg]:size-6')}
               aria-label={ui('shell.menu_07692')}
               onClick={() => {
                 if (!shell.open('main-menu'))
