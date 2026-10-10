@@ -19,6 +19,7 @@ type TestEvent = {
   currentTarget: FakeNode;
   relatedTarget: FakeNode | null;
   pointerType: string;
+  button: number;
   key: string;
   nativeEvent: { isComposing: boolean };
   defaultPrevented: boolean;
@@ -29,6 +30,9 @@ const eventNames: Record<string, string> = {
   pointerdown: 'PointerDown',
   pointerup: 'PointerUp',
   pointercancel: 'PointerCancel',
+  mousedown: 'MouseDown',
+  touchstart: 'TouchStart',
+  touchcancel: 'TouchCancel',
   keydown: 'KeyDown',
 };
 
@@ -111,6 +115,8 @@ function harness({ query = 'jin', queries = ['coffee', 'travel'] } = {}) {
   let tree: FakeNode;
 
   const document = {
+    body: new FakeNode(jsxRuntime.jsx('body', {}) as ReactElement<Props>),
+    documentElement: new FakeNode(jsxRuntime.jsx('html', {}) as ReactElement<Props>),
     addEventListener: (
       name: string,
       listener: Listener,
@@ -281,6 +287,7 @@ function harness({ query = 'jin', queries = ['coffee', 'travel'] } = {}) {
       currentTarget: target,
       relatedTarget: null,
       pointerType: 'touch',
+      button: 0,
       key: '',
       nativeEvent: { isComposing: false },
       defaultPrevented: false,
@@ -341,6 +348,8 @@ function harness({ query = 'jin', queries = ['coffee', 'travel'] } = {}) {
     navigations,
     imperativeNavigations,
     outside,
+    body: document.body,
+    documentElement: document.documentElement,
     dispatch,
     find,
     render,
@@ -361,7 +370,11 @@ function harness({ query = 'jin', queries = ['coffee', 'travel'] } = {}) {
 
 function releaseAndBlur(app: ReturnType<typeof harness>, target: FakeNode) {
   const pointer = app.dispatch('pointerdown', target);
-  assert.equal(pointer.defaultPrevented, false);
+  assert.equal(
+    pointer.defaultPrevented,
+    true,
+    'touch keeps input focus stable until click',
+  );
   assert.deepEqual(app.navigations, [], 'pointerdown does not navigate');
   assert.deepEqual(app.imperativeNavigations, [], 'navigation belongs to Link click');
   app.dispatch('pointerup', target);
@@ -660,4 +673,137 @@ test('focused effects keep listeners across renders and remove them when dismiss
   );
   app.dispose();
   assert.equal(app.listenerCount(), 0);
+});
+
+test('touch and pen prevent compatibility focus changes, keep clicks normal, and never navigate on down/up', () => {
+  for (const pointerType of ['touch', 'pen']) {
+    const app = harness();
+    try {
+      app.focus();
+      const link = app.link();
+      const down = app.dispatch('pointerdown', link, { pointerType });
+      assert.equal(
+        down.defaultPrevented,
+        true,
+        'prevent the pre-click keyboard dismissal',
+      );
+      app.dispatch('pointerup', link, { pointerType });
+      assert.deepEqual(
+        app.navigations,
+        [],
+        'scrolls and incomplete gestures cannot navigate',
+      );
+      const click = app.dispatch('click', link, { pointerType });
+      assert.equal(click.defaultPrevented, false);
+      assert.deepEqual(app.navigations, ['/@jin']);
+      assert.deepEqual(app.imperativeNavigations, []);
+    } finally {
+      app.dispose();
+    }
+  }
+});
+
+test('transient body/html blur during a pending mobile tap preserves the result, while normal blur still dismisses', () => {
+  for (const nextTarget of ['body', 'documentElement'] as const) {
+    const app = harness();
+    try {
+      app.focus();
+      const link = app.link();
+      app.dispatch('pointerdown', link);
+      app.dispatch('pointerup', link);
+      app.dispatch('blur', app.input(), { relatedTarget: app[nextTarget] });
+      assert.equal(
+        app.open(),
+        true,
+        `${nextTarget} is not a user-selected outside control`,
+      );
+      assert.equal(link.connected, true);
+      app.dispatch('click', link);
+      assert.deepEqual(app.navigations, ['/@jin']);
+      app.focus();
+      app.dispatch('blur', app.input(), { relatedTarget: app[nextTarget] });
+      assert.equal(
+        app.open(),
+        false,
+        'keyboard dismissal without a pending result tap still closes',
+      );
+    } finally {
+      app.dispose();
+    }
+  }
+});
+
+test('touch-only Safari fallback preserves the tap until click and touchcancel releases it without navigation', () => {
+  for (const cancel of [false, true]) {
+    const app = harness();
+    try {
+      app.focus();
+      const link = app.link();
+      app.dispatch('touchstart', link);
+      if (cancel) {
+        app.dispatch('touchcancel', link);
+        app.dispatch('blur', app.input(), { relatedTarget: app.body });
+        assert.equal(app.open(), false);
+        assert.deepEqual(app.navigations, []);
+      } else {
+        const mouse = app.dispatch('mousedown', link);
+        assert.equal(
+          mouse.defaultPrevented,
+          true,
+          'compatibility mousedown cannot blur the input',
+        );
+        app.dispatch('blur', app.input(), { relatedTarget: app.body });
+        assert.equal(link.connected, true);
+        const click = app.dispatch('click', link);
+        assert.equal(click.defaultPrevented, false);
+        assert.deepEqual(app.navigations, ['/@jin']);
+      }
+    } finally {
+      app.dispose();
+    }
+  }
+});
+
+test('outside touch and Tab invalidate an unfinished mobile activation before body blur', () => {
+  for (const exit of ['touch', 'tab']) {
+    const app = harness();
+    try {
+      app.focus();
+      const link = app.link();
+      app.dispatch('touchstart', link);
+      if (exit === 'touch') app.dispatch('touchstart', app.outside);
+      else {
+        app.dispatch('keydown', app.input(), { key: 'Tab' });
+        app.dispatch('blur', app.input(), { relatedTarget: app.body });
+      }
+      assert.equal(app.open(), false);
+      assert.deepEqual(app.navigations, []);
+    } finally {
+      app.dispose();
+    }
+  }
+});
+
+test('mouse pointer and secondary mousedown retain default link interactions', () => {
+  const app = harness();
+  try {
+    app.focus();
+    const link = app.link();
+    assert.equal(
+      app.dispatch('pointerdown', link, { pointerType: 'mouse' }).defaultPrevented,
+      false,
+    );
+    assert.equal(
+      app.dispatch('mousedown', link, { pointerType: 'mouse', button: 2 })
+        .defaultPrevented,
+      false,
+    );
+    assert.equal(
+      app.dispatch('click', link, { pointerType: 'mouse' }).defaultPrevented,
+      false,
+    );
+    assert.deepEqual(app.navigations, ['/@jin']);
+  } finally {
+    app.dispose();
+  }
 });

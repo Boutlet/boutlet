@@ -190,13 +190,17 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
           location.pathname,
         )}
       />
-      <Link
-        {...backLink}
-        className="hidden items-center gap-2 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring d:inline-flex"
+      <Button
+        nativeButton={false}
+        render={<Link {...backLink} />}
+        size="sm"
+        tone="neutral"
+        appearance="ghost"
+        className="hidden text-sm font-normal text-muted-foreground d:inline-flex"
       >
-        <ArrowLeft aria-hidden="true" className="size-4" />
+        <ArrowLeft aria-hidden="true" />
         {ui('markets.allMarkets')}
-      </Link>
+      </Button>
       <div className="grid items-start gap-6 d:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
         <MarketTickerPanel
           asset={asset}

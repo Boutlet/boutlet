@@ -673,7 +673,9 @@ test('desktop body link and mobile header share the actual fallback venue and bo
   const link = findElement(
     tree,
     (child) =>
-      child.type === Link && child.props.to === '/markets?exchange=coinbase&quote=USD',
+      child.type === Button &&
+      isValidElement<{ to?: string }>(child.props.render) &&
+      child.props.render.props.to === '/markets?exchange=coinbase&quote=USD',
   );
   assert.ok(link, 'production body retains its market-list link');
   const classes = String(link.props.className).split(/\s+/);
@@ -920,11 +922,16 @@ test('desktop and mobile all-market links share the origin filters and scroll re
   const state = marketNavigation.createMarketDetailNavigationState(listLocation);
   const expected = marketNavigation.getMarketDetailBackLink(state, detailData());
   const page = marketPage('/markets/BTC', 'ko', { state });
-  const body = findElement(
+  const bodyButton = findElement(
     page.default({ loaderData: detailData() }),
-    (element) => element.type === Link,
+    (element) =>
+      element.type === Button &&
+      isValidElement<{ to?: string }>(element.props.render) &&
+      element.props.render.props.to === expected.to,
   );
-  assert.ok(body);
+  assert.ok(bodyButton);
+  const body = bodyButton.props.render;
+  assert.ok(isValidElement<ElementProps>(body));
   assert.equal(body.props.to, expected.to);
   assert.deepEqual(body.props.state, expected.state);
   const header = headerFixture({

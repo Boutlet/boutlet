@@ -139,6 +139,7 @@ export default function MobileHeader() {
               appearance="ghost"
               tone="neutral"
               size="sm"
+              className="text-sm font-normal text-muted-foreground"
             >
               <ArrowLeft aria-hidden="true" />
               {ui('markets.allMarkets')}

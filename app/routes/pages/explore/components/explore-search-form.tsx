@@ -48,7 +48,7 @@ export function ExploreSearchForm({
       : recent.queries.length > 0);
   useEffect(() => {
     if (!focused) return;
-    const dismiss = (event: PointerEvent) => {
+    const dismiss = (event: Event) => {
       if (!(event.target instanceof Node) || !panelRef.current?.contains(event.target))
         panelActivationPending.current = false;
       if (event.target instanceof Node && !wrapperRef.current?.contains(event.target))
@@ -58,14 +58,18 @@ export function ExploreSearchForm({
       panelActivationPending.current = false;
     };
     document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('touchstart', dismiss, { passive: true });
     // Touch compatibility mouse/focus events may follow pointerup. Keep results
     // mounted through that blur; release only after React handles the click.
     document.addEventListener('click', release);
     document.addEventListener('pointercancel', release);
+    document.addEventListener('touchcancel', release);
     return () => {
       document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('touchstart', dismiss);
       document.removeEventListener('click', release);
       document.removeEventListener('pointercancel', release);
+      document.removeEventListener('touchcancel', release);
       panelActivationPending.current = false;
     };
   }, [focused]);
@@ -112,8 +116,13 @@ export function ExploreSearchForm({
       onBlurCapture={(event) => {
         const next = event.relatedTarget;
         if (next instanceof Node && event.currentTarget.contains(next)) return;
-        // Safari may report no relatedTarget before activating a result/button.
-        if (next === null && panelActivationPending.current) return;
+        // Mobile WebKit can report body/html while dismissing the keyboard.
+        // These transient focus targets must not remove the pending tap target.
+        if (
+          panelActivationPending.current &&
+          (next === null || next === document.body || next === document.documentElement)
+        )
+          return;
         panelActivationPending.current = false;
         setFocused(false);
       }}
@@ -223,8 +232,20 @@ export function ExploreSearchForm({
           aria-modal="false"
           aria-labelledby={headingId}
           className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-border bg-surface-raised p-2 text-foreground shadow-lg"
-          onPointerDownCapture={() => {
+          onPointerDownCapture={(event) => {
             panelActivationPending.current = true;
+            // Keep the keyboard and viewport stable until the Link/button click.
+            // Canceling pointerdown suppresses compatibility mouse focus events,
+            // while allowing normal clicks and native touch scrolling.
+            if (event.pointerType === 'touch' || event.pointerType === 'pen')
+              event.preventDefault();
+          }}
+          onTouchStartCapture={() => {
+            panelActivationPending.current = true;
+          }}
+          onMouseDownCapture={(event) => {
+            // Also cover compatibility mousedown and Safari without Pointer Events.
+            if (event.button === 0) event.preventDefault();
           }}
         >
           <div className="flex min-h-10 items-center justify-between gap-3 px-3 pb-1">
