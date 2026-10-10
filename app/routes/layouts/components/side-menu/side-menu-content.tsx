@@ -5,6 +5,7 @@ import { ComposeIcon, NotificationIcon, UserIcon } from '~/components/icons';
 import Logo from '~/components/svg/logo.svg?react';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
+import { useNotificationUnreadCount } from '~/lib/notifications/use-notification-unread-count';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -27,13 +28,22 @@ export default function SideMenuContent({
 }: SideMenuContentProps) {
   const ui = useUiTranslation();
   const user = useRootLoaderData()?.user;
+  const { data: unreadCount } = useNotificationUnreadCount(user?.id ?? null);
   const navigate = useNavigate();
   const location = useLocation();
   const profilePath = user?.handle ? userProfilePath(user.handle) : null;
 
   return (
     <SideMenuUiContext.Provider value={{ variant, onDismiss }}>
-      <div className={cn('flex min-h-0 flex-1 flex-col gap-3 t:gap-6', className)}>
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col gap-3 t:gap-6',
+          variant === 'drawer'
+            ? '[--side-menu-surface:var(--bui-surface-raised)]'
+            : '[--side-menu-surface:var(--bui-surface)]',
+          className,
+        )}
+      >
         <a
           href="/"
           aria-label={ui('shell.goToBoutletHome_46a50')}
@@ -66,6 +76,11 @@ export default function SideMenuContent({
             <SideMenuItem
               icon={NotificationIcon}
               label={ui('shell.notifications_e29d1')}
+              indicatorLabel={
+                user && (unreadCount ?? 0) > 0
+                  ? ui('shell.unreadNotifications')
+                  : undefined
+              }
               isActive={location.pathname === '/notifications'}
               onClick={() => {
                 if (!user) {

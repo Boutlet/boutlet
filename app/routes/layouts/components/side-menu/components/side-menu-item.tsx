@@ -7,6 +7,7 @@ type SideMenuItemProps = Omit<ComponentProps<'button'>, 'onClick'> & {
   icon: ComponentType<{ className?: string }>;
   label: string;
   isActive?: boolean;
+  indicatorLabel?: string;
   href?: string;
 };
 
@@ -14,6 +15,7 @@ export default function SideMenuItem({
   icon: Icon,
   label,
   isActive = false,
+  indicatorLabel,
   className,
   href,
   ...props
@@ -25,8 +27,19 @@ export default function SideMenuItem({
   );
   const content = (
     <>
-      <Icon className="size-4 shrink-0 t:size-5" />
-      <span>{label}</span>
+      <span aria-hidden="true" className="relative inline-flex size-4 shrink-0 t:size-5">
+        <Icon className="size-full" />
+        {indicatorLabel && (
+          <span
+            data-unread-indicator=""
+            className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-brand ring-2 ring-[var(--side-menu-surface,var(--bui-surface))]"
+          />
+        )}
+      </span>
+      <span>
+        {label}
+        {indicatorLabel && <span className="sr-only">{`, ${indicatorLabel}`}</span>}
+      </span>
     </>
   );
   if (href)

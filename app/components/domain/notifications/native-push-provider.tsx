@@ -10,7 +10,6 @@ import {
 import { useNavigate } from 'react-router';
 
 import { useNotificationStream } from '~/hooks/use-notifications/use-notification-stream';
-import { safeFetch } from '~/lib/fetch';
 import { uiLanguage } from '~/lib/i18n';
 import { getListSession, LIST_SESSION_RESET_EVENT } from '~/lib/lists/list-session';
 import {
@@ -23,11 +22,12 @@ import {
   sendPushAction,
 } from '~/lib/native/push-bridge';
 import { NativePushController } from '~/lib/native/push-controller';
-import {
-  notificationsKey,
-  notificationUnreadCountKey,
-} from '~/lib/notifications/notifications.types';
+import { notificationsKey } from '~/lib/notifications/notifications.types';
 import { pushApi } from '~/lib/notifications/push.api';
+import {
+  refreshNotificationUnreadCount,
+  useNotificationUnreadCount,
+} from '~/lib/notifications/use-notification-unread-count';
 
 const PushContext = createContext<NativePushController | null>(null);
 
@@ -44,6 +44,7 @@ export function NativePushProvider({
   children: ReactNode;
 }) {
   const queryClient = useQueryClient();
+  useNotificationUnreadCount(user?.id ?? null, { enabled: true });
   useNotificationStream(user?.id ?? null);
   const navigate = useNavigate();
   const [controller] = useState(
@@ -63,20 +64,13 @@ export function NativePushProvider({
           await queryClient.invalidateQueries({
             queryKey: notificationsKey(viewerId),
           });
-          const result = await safeFetch<number>('/api/notifications/unread/count', {
-            credentials: 'include',
-            cache: 'no-store',
-            redirect: 'error',
-            signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
-          });
           if (
             signal.aborted ||
             getListSession(queryClient).session?.viewerId !== viewerId ||
             generation !== getListSession(queryClient).generation
           )
             return;
-          if (result.ok && typeof result.data === 'number' && result.data >= 0)
-            queryClient.setQueryData(notificationUnreadCountKey(viewerId), result.data);
+          await refreshNotificationUnreadCount(queryClient, viewerId, signal);
         },
       }),
   );
