@@ -138,10 +138,12 @@ export function isCurrentShellAction(
   );
 }
 export function appHeaderKind(pathname: string, viewerHandle?: string | null) {
-  const path = stripSitePathLanguage(pathname).replace(/\/+$/, '') || '/';
+  const path =
+    stripSitePathLanguage(pathname.split(/[?#]/, 1)[0]).replace(/\/+$/, '') || '/';
   if (
     path === '/channels' ||
     path === '/notifications' ||
+    path === '/compose' ||
     /^\/(?:en\/|ja\/|ko\/)?explore(?:\/|$)/.test(path)
   )
     return 'none';

@@ -17,6 +17,7 @@ import { cn } from 'tailwind-variants';
 import ts from 'typescript';
 
 import type { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
+import { stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { createUiTranslator } from '~/lib/i18n/translate';
 import * as marketNavigation from '~/lib/markets/detail-navigation';
 import * as marketPresentation from '~/lib/markets/presentation';
@@ -118,6 +119,7 @@ function sharedMocks(language: string) {
       useNativeShell: () => ({ available: false, open: () => false }),
     },
     '~/lib/i18n': { useUiTranslation: () => ui },
+    '~/lib/i18n/site-path': { stripSitePathLanguage },
     '~/lib/markets/detail-navigation': marketNavigation,
     '~/lib/markets/queries': marketQueries,
   };
@@ -216,6 +218,7 @@ function headerFixture({
   const state: unknown[] = [];
   let cursor = 0;
   const opened: string[] = [];
+  const revealEnabled: boolean[] = [];
   const component = execute<{ default: () => ReactNode }>('./mobile-header.tsx', {
     ...sharedMocks(language),
     '~/components/domain/native-shell-provider': {
@@ -268,11 +271,14 @@ function headerFixture({
     },
     '~/hooks/use-media-query': { useDesktopQuery: () => desktop },
     '~/hooks/use-scroll-reveal-toolbar': {
-      useScrollRevealToolbar: () => ({
-        anchorRef: { current: null },
-        toolbarRef: { current: null },
-        ...toolbar,
-      }),
+      useScrollRevealToolbar: ({ enabled }: { enabled: boolean }) => {
+        revealEnabled.push(enabled);
+        return {
+          anchorRef: { current: null },
+          toolbarRef: { current: null },
+          ...toolbar,
+        };
+      },
     },
     '~/lib/native/mobile-navigation': { isPostDetailPathname },
     '~/lib/native/native-shell': { appHeaderKind },
@@ -292,6 +298,7 @@ function headerFixture({
     location,
     navigation,
     opened,
+    revealEnabled,
     render: () => {
       cursor = 0;
       return component.default();
@@ -409,7 +416,7 @@ test('wide app home renders a web header and requests the left native menu inste
   const html = renderToStaticMarkup(tree);
   assert.match(html, /data-app-web-header/);
   assert.match(html, /data-header-logo/);
-  assert.match(html, /href="\/@alice"/);
+  assert.doesNotMatch(html, /href="\/@alice"/);
   assert.doesNotMatch(html, /d:hidden|safe-area-inset-top/);
   const menu = findElement(
     tree,
@@ -422,7 +429,7 @@ test('wide app home renders a web header and requests the left native menu inste
   assert.deepEqual(header.opened, ['main-menu']);
 });
 
-test('only the signed-in owner has a native profile settings trigger and detail back is always in the header', () => {
+test('the owner profile has settings without a back button while detail screens retain header back navigation', () => {
   const profile = headerFixture({
     pathname: '/@alice',
     matches: [],
@@ -439,8 +446,10 @@ test('only the signed-in owner has a native profile settings trigger and detail 
   assert.ok(settings);
   (settings.props.onClick as () => void)();
   assert.deepEqual(profile.opened, ['profile-menu']);
-  assert.match(renderToStaticMarkup(profile.render()), /data-post-back/);
-  for (const pathname of ['/posts/42', '/@bob', '/compose']) {
+  const ownHtml = renderToStaticMarkup(profile.render());
+  assert.doesNotMatch(ownHtml, /data-post-back/);
+  assert.match(ownHtml, /ml-auto/);
+  for (const pathname of ['/posts/42', '/@bob', '/posts/42/edit']) {
     const page = headerFixture({
       pathname,
       matches: [],
@@ -461,6 +470,147 @@ test('only the signed-in owner has a native profile settings trigger and detail 
       undefined,
     );
   }
+});
+
+test('app compose has no header or floating slot in phone and tablet layouts while browser compose retains its header', () => {
+  for (const pathname of [
+    '/compose',
+    '/compose/',
+    '/compose?draft=1',
+    '/compose/?channel=tech',
+  ]) {
+    for (const desktop of [false, true]) {
+      for (const mode of ['inline', 'visible', 'hidden'] as const) {
+        const header = headerFixture({
+          pathname,
+          matches: [],
+          nativeShell: true,
+          desktop,
+          toolbar: { mode, animate: true },
+        });
+        assert.equal(header.render(), null);
+        assert.equal(header.revealEnabled.at(-1), false);
+      }
+    }
+  }
+  for (const desktop of [false, true]) {
+    const browser = headerFixture({
+      pathname: '/compose',
+      matches: [],
+      nativeShell: false,
+      desktop,
+    });
+    assert.notEqual(browser.render(), null);
+    assert.equal(browser.revealEnabled.at(-1), true);
+  }
+});
+
+test('app channel back link keeps its channel-list destination with the same understated text style as post back', () => {
+  for (const language of ['ko', 'en', 'ja']) {
+    const header = headerFixture({
+      pathname: '/channels/news',
+      matches: [],
+      nativeShell: true,
+      language,
+    });
+    const channel = findElement(
+      header.render(),
+      (element) =>
+        element.type === Button &&
+        isValidElement<{ to?: string }>(element.props.render) &&
+        element.props.render.props.to === '/channels',
+    );
+    assert.ok(channel);
+    assert.equal(channel.props.className, 'text-sm font-normal text-muted-foreground');
+    const html = renderToStaticMarkup(header.render());
+    assert.match(html, /href="\/channels"/);
+    assert.ok(html.includes(createUiTranslator(language)('shell.channels_0bbf7')));
+    assert.doesNotMatch(html, /data-post-back/);
+  }
+  const browser = headerFixture({
+    pathname: '/channels/news',
+    matches: [],
+    nativeShell: false,
+  });
+  const html = renderToStaticMarkup(browser.render());
+  assert.match(html, /data-header-logo/);
+  assert.doesNotMatch(html, /data-app-web-header|href="\/channels"/);
+});
+
+test('only app home removes the profile shortcut, including localized home paths', () => {
+  for (const pathname of ['/', '/en', '/ko/', '/ja']) {
+    const header = headerFixture({
+      pathname,
+      matches: [],
+      nativeShell: true,
+      viewerHandle: 'alice',
+    });
+    const html = renderToStaticMarkup(header.render());
+    assert.match(html, /data-header-logo/);
+    assert.doesNotMatch(html, /href="\/@alice"/);
+    assert.equal(
+      findElement(
+        header.render(),
+        (element) =>
+          element.props['aria-label'] === createUiTranslator('ko')('shell.myPage_f5c32'),
+      ),
+      undefined,
+    );
+  }
+  for (const pathname of ['/leaderboard', '/activity', '/bookmarks', '/markets']) {
+    const header = headerFixture({
+      pathname,
+      matches: [],
+      nativeShell: true,
+      viewerHandle: 'alice',
+    });
+    assert.match(renderToStaticMarkup(header.render()), /href="\/@alice"/);
+  }
+});
+
+test('the owner nested profile screens keep back navigation and other profiles never gain owner controls', () => {
+  for (const pathname of ['/@alice/accounts', '/@alice/block-users']) {
+    const header = headerFixture({
+      pathname,
+      matches: [],
+      nativeShell: true,
+      viewerHandle: 'alice',
+    });
+    const html = renderToStaticMarkup(header.render());
+    assert.match(html, /data-post-back/);
+    assert.ok(
+      findElement(
+        header.render(),
+        (element) =>
+          element.props['aria-label'] ===
+          createUiTranslator('ko')('shell.settings_c14a5'),
+      ),
+    );
+  }
+  for (const pathname of ['/@alice/', '/%40alice', '/@alice']) {
+    const own = headerFixture({
+      pathname,
+      matches: [],
+      nativeShell: true,
+      viewerHandle: 'alice',
+    });
+    assert.doesNotMatch(renderToStaticMarkup(own.render()), /data-post-back/);
+  }
+  const other = headerFixture({
+    pathname: '/@bob',
+    matches: [],
+    nativeShell: true,
+    viewerHandle: 'alice',
+  });
+  assert.match(renderToStaticMarkup(other.render()), /data-post-back/);
+  assert.equal(
+    findElement(
+      other.render(),
+      (element) =>
+        element.props['aria-label'] === createUiTranslator('ko')('shell.settings_c14a5'),
+    ),
+    undefined,
+  );
 });
 
 test('app explore, channel directory and notifications start directly with page content', () => {

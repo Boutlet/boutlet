@@ -3,6 +3,7 @@ import { type HeadersFunction, useRevalidator } from 'react-router';
 
 import { notificationsLoader } from '~/.server/controllers/notifications/notifications.controller';
 import { useNativeShell } from '~/components/domain/native-shell-provider';
+import { NativePushSetupPrompt } from '~/components/domain/notifications/native-push-setup-prompt';
 import { PushSettings } from '~/components/domain/notifications/push-settings';
 import { NotificationIcon, SettingsIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
@@ -64,7 +65,11 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
           language={language}
           t={t}
           settings={
-            !shell.available && <PushSettings language={language} viewerId={viewerId} />
+            shell.available ? (
+              <NativePushSetupPrompt language={language} viewerId={viewerId} />
+            ) : (
+              <PushSettings language={language} viewerId={viewerId} />
+            )
           }
           settingsButton={
             shell.available && (

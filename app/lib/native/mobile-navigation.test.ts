@@ -122,6 +122,20 @@ test('turns a web-action into a path, or null when login is required', () => {
   assert.equal(pathForMobileTab('profile', { handle: '@alice' }), '/@alice');
 });
 
+test('compose selects the profile tab on direct entry regardless of query, trailing slash or authenticated profile path', () => {
+  for (const pathname of [
+    '/compose',
+    '/compose/',
+    '/compose?draft=1',
+    '/compose/?channel=tech#editor',
+  ]) {
+    for (const profilePath of [null, '/@alice', '/@bob'])
+      assert.equal(tabForPathname(pathname, profilePath), 'profile', pathname);
+  }
+  assert.equal(tabForPathname('/composers', '/@alice'), null);
+  assert.equal(tabForPathname('/posts/42/edit', '/@alice'), null);
+});
+
 test('localized pages map to the same native tabs with neutral navigation destinations', () => {
   assert.equal(tabForPathname('/en', null), 'home');
   assert.equal(tabForPathname('/ja/', null), 'home');

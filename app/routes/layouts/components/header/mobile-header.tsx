@@ -19,6 +19,7 @@ import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiTranslation } from '~/lib/i18n';
+import { stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { getMarketDetailBackLink } from '~/lib/markets/detail-navigation';
 import type { MarketDetailData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
@@ -92,6 +93,10 @@ export default function MobileHeader() {
   if (shell.available) {
     if (appKind === 'none') return null;
     const cache = root?.user?.currentAvatar?.renderCache;
+    const isHome =
+      (stripSitePathLanguage(location.pathname).replace(/\/+$/, '') || '/') === '/';
+    const isOwnProfileHome =
+      appKind === 'profile' && /^\/(?:@|%40)[^/]+\/?$/i.test(location.pathname);
     return (
       <div ref={anchorRef} style={anchorStyle} data-app-web-header>
         <header
@@ -108,7 +113,7 @@ export default function MobileHeader() {
             mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
           )}
         >
-          {appKind === 'main' ? (
+          {isOwnProfileHome ? null : appKind === 'main' ? (
             <Button
               appearance="ghost"
               tone="neutral"
@@ -128,6 +133,7 @@ export default function MobileHeader() {
               appearance="ghost"
               tone="neutral"
               size="sm"
+              className="text-sm font-normal text-muted-foreground"
             >
               <ArrowLeft aria-hidden="true" />
               {ui('shell.channels_0bbf7')}
@@ -159,8 +165,8 @@ export default function MobileHeader() {
               <LogoIcon aria-hidden="true" focusable="false" className="size-7" />
             </Link>
           )}
-          <div className="flex shrink-0 items-center gap-1">
-            {appKind === 'main' ? (
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {appKind === 'main' && !isHome ? (
               <Button
                 nativeButton={!root?.user}
                 render={

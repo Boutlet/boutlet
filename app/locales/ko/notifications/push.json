@@ -6,6 +6,7 @@
   "unavailable": "현재 앱 버전에서는 알림을 사용할 수 없어요. 앱을 업데이트해주세요.",
   "error": "알림 설정을 변경하지 못했어요. 다시 시도해주세요.",
   "enable": "알림 켜기",
+  "setupAction": "설정하기",
   "disable": "알림 끄기",
   "openSettings": "기기 설정 열기",
   "retry": "다시 시도",
