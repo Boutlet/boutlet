@@ -1,9 +1,11 @@
 /* eslint-disable jsx-a11y/media-has-caption -- V1 video blocks do not contain timed caption tracks. */
+import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { cn } from 'tailwind-variants';
 
 import type { InlineNode, VideoBlock } from '~/common/types/post-blocks-v1.types';
+import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useUiTranslation } from '~/lib/i18n';
 
@@ -44,12 +46,32 @@ function PostVideoAsset({
   const refreshAttempted = useRef(false);
   const refreshing = useRef(false);
   const mounted = useRef(false);
+  const playbackRef = useRef<{ src: string; play: () => void } | null>(null);
+  const pendingControlsFocusSrc = useRef<string | null>(null);
+  const [manualPlaySrc, setManualPlaySrc] = useState<string | null>(null);
+  const [controlsState, setControlsState] = useState({ src, revealed: false });
   const [snapshot, setSnapshot] = useState<{
     src: string;
     status: 'loaded' | 'error';
   } | null>(null);
   const loaded = snapshot?.src === src && snapshot.status === 'loaded';
   const failed = snapshot?.src === src && snapshot.status === 'error';
+  const needsManualPlay = manualPlaySrc === src;
+  const controlsEnabled = block.controls ?? true;
+  const automaticPlayback = autoPlayInViewport || !!block.autoplay;
+  const controlsVisible =
+    controlsEnabled &&
+    (!automaticPlayback || (controlsState.src === src && controlsState.revealed));
+  // Reset before committing a replacement source, including A -> B -> A.
+  // Keep the video mounted so revealing controls preserves its playback position.
+  if (controlsState.src !== src) setControlsState({ src, revealed: false });
+
+  useEffect(() => {
+    const focusSrc = pendingControlsFocusSrc.current;
+    pendingControlsFocusSrc.current = null;
+    if (focusSrc === src && controlsVisible)
+      videoRef.current?.focus({ preventScroll: true });
+  }, [src, controlsVisible]);
 
   useEffect(() => {
     mounted.current = true;
@@ -70,26 +92,80 @@ function PostVideoAsset({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !autoPlayInViewport || typeof IntersectionObserver === 'undefined')
-      return;
+    if (!video || !autoPlayInViewport) return;
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let active = true;
     let visible = false;
-    const updatePlayback = () => {
-      if (visible && !motionPreference.matches) void video.play().catch(() => {});
-      else video.pause();
+    let manuallyPlaying = false;
+    let attempt = 0;
+    const play = (fromGesture = false) => {
+      const currentAttempt = ++attempt;
+      if (fromGesture) manuallyPlaying = true;
+      void video.play().then(
+        () => {
+          if (active && currentAttempt === attempt)
+            setManualPlaySrc((current) => (current === src ? null : current));
+        },
+        (error: unknown) => {
+          // A pause, replaced source or unmount can reject an older play request.
+          if (!active || currentAttempt !== attempt) return;
+          if (
+            typeof error === 'object' &&
+            error !== null &&
+            'name' in error &&
+            error.name === 'NotAllowedError'
+          ) {
+            manuallyPlaying = false;
+            setManualPlaySrc(src);
+          }
+        },
+      );
     };
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        updatePlayback();
-      },
-      { threshold: 0.5 },
-    );
-    observer.observe(video);
-    video.addEventListener('canplay', updatePlayback);
-    motionPreference.addEventListener('change', updatePlayback);
+    const playback = { src, play: () => play(true) };
+    playbackRef.current = playback;
+    const updatePlayback = () => {
+      if (!active) return;
+      if (!visible) {
+        ++attempt;
+        manuallyPlaying = false;
+        video.pause();
+        setControlsState((current) =>
+          current.src === src && current.revealed ? { src, revealed: false } : current,
+        );
+      } else if (motionPreference.matches) {
+        // A deliberate tap may play even when automatic motion is disabled.
+        if (!manuallyPlaying) {
+          ++attempt;
+          video.pause();
+          setManualPlaySrc(src);
+        }
+      } else play();
+    };
+    const observer =
+      typeof IntersectionObserver === 'undefined'
+        ? null
+        : new IntersectionObserver(
+            ([entry]) => {
+              visible = entry.isIntersecting;
+              updatePlayback();
+            },
+            { threshold: 0.5 },
+          );
+    observer?.observe(video);
+    if (observer) {
+      video.addEventListener('canplay', updatePlayback);
+      motionPreference.addEventListener('change', updatePlayback);
+    }
+    const frame = requestAnimationFrame(() => {
+      if (active && !manuallyPlaying && (!observer || motionPreference.matches))
+        setManualPlaySrc(src);
+    });
     return () => {
-      observer.disconnect();
+      active = false;
+      ++attempt;
+      if (playbackRef.current === playback) playbackRef.current = null;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
       video.removeEventListener('canplay', updatePlayback);
       motionPreference.removeEventListener('change', updatePlayback);
       video.pause();
@@ -134,7 +210,7 @@ function PostVideoAsset({
         poster={poster}
         aria-label={ui('posts.postVideo_b3587')}
         aria-busy={(!loaded && !failed) || undefined}
-        controls={block.controls ?? true}
+        controls={controlsVisible}
         controlsList="nodownload"
         autoPlay={!autoPlayInViewport && !!block.autoplay}
         loop={block.loop}
@@ -153,6 +229,44 @@ function PostVideoAsset({
           cover ? 'object-cover' : 'object-contain',
         )}
       />
+      {controlsEnabled &&
+        automaticPlayback &&
+        !controlsVisible &&
+        !failed &&
+        (loaded || !!poster) && (
+          <Button
+            type="button"
+            appearance="ghost"
+            tone="neutral"
+            aria-label={ui('posts.showVideoControls')}
+            className="absolute inset-0 h-full w-full rounded-[inherit] border-0 p-0 hover:bg-transparent focus-visible:ring-inset active:translate-y-0 active:scale-100 active:bg-transparent"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              pendingControlsFocusSrc.current = event.detail === 0 ? src : null;
+              setControlsState({ src, revealed: true });
+            }}
+          />
+        )}
+      {needsManualPlay && !failed && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <Button
+            appearance="solid"
+            className="pointer-events-auto"
+            onClick={(event) => {
+              event.stopPropagation();
+              pendingControlsFocusSrc.current =
+                controlsEnabled && event.detail === 0 ? src : null;
+              setControlsState({ src, revealed: true });
+              // Keep play() directly inside the tap's user-activation scope.
+              if (playbackRef.current?.src === src) playbackRef.current.play();
+            }}
+          >
+            <Play aria-hidden="true" className="size-5" />
+            {ui('posts.playVideo_66de8')}
+          </Button>
+        </div>
+      )}
       {failed && (
         <div
           role="status"

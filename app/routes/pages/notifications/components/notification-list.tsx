@@ -243,23 +243,24 @@ export function NotificationList({
               : 'flex items-center gap-1'
           }
         >
-          <Button
-            appearance="ghost"
-            tone="neutral"
-            size="sm"
-            className={shell.available ? 'h-11 gap-2 text-sm' : 'h-11 d:h-8'}
-            disabled={!query.data || (!unreadCount && !highlighted.size)}
-            loading={busy}
-            onClick={() => {
-              void markRead('all').catch(() => {});
-            }}
-          >
-            <CheckCheck
-              className={shell.available ? 'size-7' : 'size-4'}
-              aria-hidden="true"
-            />
-            {t.page.readAll}
-          </Button>
+          {query.data && (unreadCount > 0 || highlighted.size > 0) && (
+            <Button
+              appearance="ghost"
+              tone="neutral"
+              size="sm"
+              className={shell.available ? 'h-11 gap-2 text-sm' : 'h-11 d:h-8'}
+              loading={busy}
+              onClick={() => {
+                void markRead('all').catch(() => {});
+              }}
+            >
+              <CheckCheck
+                className={shell.available ? 'size-7' : 'size-4'}
+                aria-hidden="true"
+              />
+              {t.page.readAll}
+            </Button>
+          )}
           {settingsButton}
         </div>
       </header>
