@@ -275,7 +275,7 @@ function headerFixture({
         return {
           anchorRef: { current: null },
           toolbarRef: { current: null },
-          ...toolbar,
+          ...(enabled ? toolbar : { mode: 'inline', animate: false }),
         };
       },
     },
@@ -469,6 +469,80 @@ test('the owner profile has settings without a back button while detail screens 
       ),
       undefined,
     );
+  }
+});
+
+test('the app owner profile keeps its header in flow, including when returning from another profile', () => {
+  for (const pathname of [
+    '/@alice',
+    '/@alice/',
+    '/@%61lice/accounts',
+    '/@alice/block-users',
+  ]) {
+    for (const desktop of [false, true]) {
+      const header = headerFixture({
+        pathname: '/@bob',
+        matches: [],
+        nativeShell: true,
+        desktop,
+        viewerHandle: 'alice',
+        toolbar: {
+          mode: 'visible',
+          animate: true,
+          anchorStyle: { height: 60 },
+          toolbarStyle: { position: 'fixed', top: 0 },
+        },
+      });
+      const other = header.render();
+      assert.equal(header.revealEnabled.at(-1), true);
+      assert.equal(
+        findElement(other, (child) => child.type === 'header')?.props[
+          'data-layout-header'
+        ],
+        'visible',
+      );
+      assert.match(renderToStaticMarkup(other), /data-post-back/);
+      header.location.pathname = pathname;
+      const own = header.render();
+      const toolbar = findElement(own, (child) => child.type === 'header');
+      assert.equal(header.revealEnabled.at(-1), false);
+      assert.equal(toolbar?.props['data-layout-header'], 'inline');
+      assert.equal(toolbar?.props.style, undefined);
+      assert.equal(toolbar?.props.inert, undefined);
+      assert.doesNotMatch(
+        renderToStaticMarkup(own),
+        /data-post-back|position:fixed|translate-y|transition-transform/,
+      );
+      assert.match(renderToStaticMarkup(own), /href="\/activity"/);
+      header.location.pathname = '/@bob';
+      assert.equal(
+        findElement(header.render(), (child) => child.type === 'header')?.props[
+          'data-layout-header'
+        ],
+        'visible',
+      );
+      assert.equal(header.revealEnabled.at(-1), true);
+    }
+  }
+});
+
+test('browser owner profiles retain the existing scroll-reveal header', () => {
+  for (const desktop of [false, true]) {
+    const header = headerFixture({
+      pathname: '/@alice',
+      matches: [],
+      nativeShell: false,
+      desktop,
+      viewerHandle: 'alice',
+      toolbar: { mode: 'hidden', animate: true },
+    });
+    assert.equal(
+      findElement(header.render(), (child) => child.type === 'header')?.props[
+        'data-layout-header'
+      ],
+      'hidden',
+    );
+    assert.equal(header.revealEnabled.at(-1), true);
   }
 });
 

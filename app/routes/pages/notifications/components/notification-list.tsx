@@ -228,9 +228,21 @@ export function NotificationList({
   }, [rootEl, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
   return (
     <div className="space-y-3">
-      <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 d:px-5">
+      <header
+        className={
+          shell.available
+            ? '-mx-4 flex min-h-15 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 t:-mx-6'
+            : 'flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 d:px-5'
+        }
+      >
         <h1 className="text-xl font-semibold tracking-tight">{t.page.title}</h1>
-        <div className="flex items-center gap-1">
+        <div
+          className={
+            shell.available
+              ? 'ml-auto flex items-center gap-1'
+              : 'flex items-center gap-1'
+          }
+        >
           <Button
             appearance="ghost"
             tone="neutral"

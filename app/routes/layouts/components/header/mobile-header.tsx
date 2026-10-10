@@ -69,7 +69,7 @@ export default function MobileHeader() {
     loginSequence: number;
   } | null>(null);
   const { anchorRef, toolbarRef, ...toolbar } = useScrollRevealToolbar({
-    enabled: !shell.available || appKind !== 'none',
+    enabled: !shell.available || (appKind !== 'none' && appKind !== 'profile'),
   });
   const [backNavigation, setBackNavigation] = useState<HeaderBackNavigation | null>(null);
   const pendingBack = isDesktop
@@ -117,7 +117,7 @@ export default function MobileHeader() {
               appearance="ghost"
               tone="neutral"
               iconOnly
-              className={appHeaderIconActionClassName}
+              className={cn(appHeaderIconActionClassName, '[&_svg]:size-6.5')}
               aria-label={ui('shell.menu_07692')}
               onClick={() => {
                 if (!shell.open('main-menu'))

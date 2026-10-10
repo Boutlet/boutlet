@@ -41,7 +41,14 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
     if (!matchesViewer && revalidator.state === 'idle') void revalidator.revalidate();
   }, [matchesViewer, revalidator]);
   return (
-    <section className="mx-auto w-full space-y-4 d:max-w-3xl" aria-label={t.page.title}>
+    <section
+      className={
+        shell.available
+          ? 'mx-auto -mt-4 w-full space-y-4 t:-mt-6'
+          : 'mx-auto w-full space-y-4 d:max-w-3xl'
+      }
+      aria-label={t.page.title}
+    >
       <PageSeo
         title={t.meta.title}
         description={t.meta.description}
@@ -50,7 +57,13 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
       />
       {!root?.user ? (
         <>
-          <h1 className="text-xl font-semibold tracking-tight">{t.page.title}</h1>
+          {shell.available ? (
+            <header className="-mx-4 flex min-h-15 items-center px-3 py-2 t:-mx-6">
+              <h1 className="text-xl font-semibold tracking-tight">{t.page.title}</h1>
+            </header>
+          ) : (
+            <h1 className="text-xl font-semibold tracking-tight">{t.page.title}</h1>
+          )}
           <div className="flex flex-col items-center gap-4 py-20 text-center">
             <NotificationIcon className="size-9 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">{t.page.needLogin}</p>
