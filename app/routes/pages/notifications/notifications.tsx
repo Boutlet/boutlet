@@ -77,6 +77,7 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
                 appearance="ghost"
                 tone="neutral"
                 iconOnly
+                className="size-11 [&_svg]:size-7"
                 aria-label={ui('shell.settings_c14a5')}
                 onClick={() => shell.open('push-settings')}
               >

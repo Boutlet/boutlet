@@ -96,6 +96,7 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
               avatarUrl: cache?.derivatives?.md?.url || cache?.original?.url || null,
             }
           : null,
+      loginAvailable: !user && sessionMatches,
       mainMenu: [
         {
           id: 'leaderboard',
@@ -495,6 +496,11 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
         } else if (value.id === 'logout') {
           if (!user) throw new Error('UNAVAILABLE');
           setLogoutOpen(true);
+        } else if (value.id === 'login') {
+          // Native releases the viewport after closing its drawer before this action.
+          if (user || !latest.current.loginAvailable || activeSurface.current)
+            throw new Error('UNAVAILABLE');
+          openLoginDialog();
         } else if (value.id === 'switch-account') openLoginDialog();
         else {
           const paths: Partial<Record<typeof value.id, string>> = {

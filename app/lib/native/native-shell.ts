@@ -14,6 +14,7 @@ export const SHELL_ACTIONS = [
   'bookmarks',
   'markets',
   'compose',
+  'login',
   'profile-edit',
   'wallets',
   'blocked-users',
@@ -57,6 +58,7 @@ export type ShellSnapshot = {
   theme: 'light' | 'dark';
   currency: string;
   viewer: null | { handle: string; displayName: string; avatarUrl: string | null };
+  loginAvailable?: boolean;
   mainMenu: ShellItem[];
   profileMenu: ShellItem[];
   push: {
@@ -118,6 +120,7 @@ export function parseShellAction(value: unknown): ShellAction | null {
   )
     return null;
   if (!SHELL_ACTIONS.includes(action.id as ActionId)) return null;
+  if (action.id === 'login' && action.value !== undefined) return null;
   if (
     ['push-enable', 'push-comments', 'push-mentions', 'push-channels'].includes(
       action.id as string,

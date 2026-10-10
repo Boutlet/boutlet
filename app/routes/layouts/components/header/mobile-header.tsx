@@ -32,6 +32,13 @@ import {
   reconcileHeaderBackNavigation,
 } from './header-back-navigation';
 
+const appHeaderActionClassName = 'h-11 gap-2 text-sm [&_svg]:size-7';
+const appHeaderIconActionClassName = cn(appHeaderActionClassName, 'w-11');
+const appHeaderBackActionClassName = cn(
+  appHeaderActionClassName,
+  'font-normal text-muted-foreground',
+);
+
 export default function MobileHeader() {
   const root = useRootLoaderData();
   const shell = useNativeShell();
@@ -89,8 +96,6 @@ export default function MobileHeader() {
 
   if (shell.available) {
     if (appKind === 'none') return null;
-    const isOwnProfileHome =
-      appKind === 'profile' && /^\/(?:@|%40)[^/]+\/?$/i.test(location.pathname);
     return (
       <div ref={anchorRef} style={anchorStyle} data-app-web-header>
         <header
@@ -107,11 +112,12 @@ export default function MobileHeader() {
             mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
           )}
         >
-          {isOwnProfileHome ? null : appKind === 'main' ? (
+          {appKind === 'profile' ? null : appKind === 'main' ? (
             <Button
               appearance="ghost"
               tone="neutral"
               iconOnly
+              className={appHeaderIconActionClassName}
               aria-label={ui('shell.menu_07692')}
               onClick={() => {
                 if (!shell.open('main-menu'))
@@ -127,7 +133,7 @@ export default function MobileHeader() {
               appearance="ghost"
               tone="neutral"
               size="sm"
-              className="text-sm font-normal text-muted-foreground"
+              className={appHeaderBackActionClassName}
             >
               <ArrowLeft aria-hidden="true" />
               {ui('shell.channels_0bbf7')}
@@ -139,13 +145,14 @@ export default function MobileHeader() {
               appearance="ghost"
               tone="neutral"
               size="sm"
-              className="text-sm font-normal text-muted-foreground"
+              className={appHeaderBackActionClassName}
             >
               <ArrowLeft aria-hidden="true" />
               {ui('markets.allMarkets')}
             </Button>
           ) : (
             <PostBackButton
+              className={appHeaderBackActionClassName}
               navigationPending={pendingBack !== null || navigation.state !== 'idle'}
               onNavigationStart={startBackNavigation}
               onNavigationError={() => setBackNavigation(null)}
@@ -169,6 +176,7 @@ export default function MobileHeader() {
                   appearance="ghost"
                   tone="neutral"
                   size="sm"
+                  className={appHeaderActionClassName}
                 >
                   <ActivityIcon aria-hidden="true" />
                   {ui('shell.myActivity_6bc62')}
@@ -177,6 +185,7 @@ export default function MobileHeader() {
                   appearance="ghost"
                   tone="neutral"
                   iconOnly
+                  className={appHeaderIconActionClassName}
                   aria-label={ui('shell.settings_c14a5')}
                   onClick={() => shell.open('profile-menu')}
                 >

@@ -122,6 +122,7 @@ function harness() {
     sync() {},
     openSettings() {},
   };
+  const loginStates: boolean[] = [];
   let uuid = 0;
   const generation = () => `00000000-0000-4000-8000-${String(++uuid).padStart(12, '0')}`;
   const slots: {
@@ -223,7 +224,11 @@ function harness() {
     '~/lib/users/user-profile.types': {
       userProfilePath: (handle: string) => `/@${handle}`,
     },
-    '~/stores/use-login-dialog-store': { openLoginDialog() {} },
+    '~/stores/use-login-dialog-store': {
+      openLoginDialog() {
+        loginStates.push(viewport.inert);
+      },
+    },
   };
   const source = ts.transpileModule(
     readFileSync(new URL('./native-shell-provider.tsx', import.meta.url), 'utf8'),
@@ -323,6 +328,7 @@ function harness() {
     viewport,
     messages,
     categoryWrites,
+    loginStates,
     failCategory: (clearSharedError = false) => {
       failCategory = true;
       clearCategoryError = clearSharedError;
@@ -662,6 +668,77 @@ test('a concurrent native refresh clearing shared error cannot turn a failed cat
       false,
     );
     assert.equal(app.snapshot().push.categories?.comments, true);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('guest login opens the existing dialog after native close and ignores duplicates, stale sessions and authenticated requests', async () => {
+  const app = harness();
+  try {
+    assert.equal(app.snapshot().loginAvailable, false);
+    app.setRootUser(null);
+    app.commitVerifiedRoot();
+    const guest = app.snapshot();
+    assert.equal(guest.loginAvailable, true);
+    assert.equal(
+      guest.mainMenu.some((item) => item.id === 'login'),
+      false,
+      'legacy native apps keep their known menu IDs',
+    );
+    const scope = { routeKey: guest.routeKey, sessionKey: guest.sessionKey };
+    const opened = { ...scope, surface: 'main-menu' };
+    app.event(protocol.NATIVE_SHELL_OPENED, opened);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'before-close',
+      id: 'login',
+    });
+    await app.flush();
+    assert.deepEqual(app.loginStates, []);
+    app.event(protocol.NATIVE_SHELL_CLOSED, opened);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'login',
+      id: 'login',
+    });
+    await app.flush();
+    assert.deepEqual(
+      app.loginStates,
+      [false],
+      'dialog opens only after web viewport is interactive again',
+    );
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'login',
+      id: 'login',
+    });
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'value',
+      id: 'login',
+      value: '/other',
+    });
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      sessionKey: 'old',
+      requestId: 'stale',
+      id: 'login',
+    });
+    await app.flush();
+    assert.equal(app.loginStates.length, 1);
+    app.setRootUser('alice');
+    app.commitVerifiedRoot();
+    const signedIn = app.snapshot();
+    assert.equal(signedIn.loginAvailable, false);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      routeKey: signedIn.routeKey,
+      sessionKey: signedIn.sessionKey,
+      requestId: 'signed-in',
+      id: 'login',
+    });
+    await app.flush();
+    assert.equal(app.loginStates.length, 1);
   } finally {
     app.dispose();
   }

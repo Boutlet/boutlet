@@ -125,3 +125,10 @@ test('new native menu capability is explicit, scoped to the main frame and safe 
     else Reflect.deleteProperty(globalThis, 'window');
   }
 });
+
+test('guest login action never accepts an alternate target or value', () => {
+  const login = { ...action, id: 'login' as const };
+  assert.deepEqual(parseShellAction(login), login);
+  for (const value of [true, false, 'url', 1, null, {}])
+    assert.equal(parseShellAction({ ...login, value }), null);
+});

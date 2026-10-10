@@ -521,7 +521,9 @@ test('app channel back link keeps its channel-list destination with the same und
         element.props.render.props.to === '/channels',
     );
     assert.ok(channel);
-    assert.equal(channel.props.className, 'text-sm font-normal text-muted-foreground');
+    const classes = (channel.props.className as string).split(' ');
+    for (const name of ['text-sm', 'font-normal', 'text-muted-foreground'])
+      assert.ok(classes.includes(name));
     const html = renderToStaticMarkup(header.render());
     assert.match(html, /href="\/channels"/);
     assert.ok(html.includes(createUiTranslator(language)('shell.channels_0bbf7')));
@@ -606,8 +608,13 @@ test('ordinary mobile browsers retain their existing header logo, explore button
   }
 });
 
-test('the owner nested profile screens keep back navigation and other profiles never gain owner controls', () => {
-  for (const pathname of ['/@alice/accounts', '/@alice/block-users']) {
+test('the owner nested profile screens omit redundant header back navigation and other profiles never gain owner controls', () => {
+  for (const pathname of [
+    '/@alice/accounts',
+    '/@alice/block-users',
+    '/%40alice/accounts/',
+    '/@alice/block-users/',
+  ]) {
     const header = headerFixture({
       pathname,
       matches: [],
@@ -615,7 +622,7 @@ test('the owner nested profile screens keep back navigation and other profiles n
       viewerHandle: 'alice',
     });
     const html = renderToStaticMarkup(header.render());
-    assert.match(html, /data-post-back/);
+    assert.doesNotMatch(html, /data-post-back/);
     assert.ok(
       findElement(
         header.render(),

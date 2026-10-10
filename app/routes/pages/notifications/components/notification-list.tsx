@@ -6,6 +6,7 @@ import {
 import { CheckCheck } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useNativeShell } from '~/components/domain/native-shell-provider';
 import { NotificationItem } from '~/components/domain/notifications/notification-item';
 import { NotificationIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
@@ -52,6 +53,7 @@ export function NotificationList({
   settings?: ReactNode;
   settingsButton?: ReactNode;
 }) {
+  const shell = useNativeShell();
   const client = useQueryClient();
   const queryKey = useMemo(() => notificationsKey(viewerId), [viewerId]);
   const rootEl = useRootScrollStore((state) => state.rootEl);
@@ -233,14 +235,17 @@ export function NotificationList({
             appearance="ghost"
             tone="neutral"
             size="sm"
-            className="h-11 d:h-8"
+            className={shell.available ? 'h-11 gap-2 text-sm' : 'h-11 d:h-8'}
             disabled={!query.data || (!unreadCount && !highlighted.size)}
             loading={busy}
             onClick={() => {
               void markRead('all').catch(() => {});
             }}
           >
-            <CheckCheck className="size-4" aria-hidden="true" />
+            <CheckCheck
+              className={shell.available ? 'size-7' : 'size-4'}
+              aria-hidden="true"
+            />
             {t.page.readAll}
           </Button>
           {settingsButton}
