@@ -9,5 +9,9 @@
   "disable": "Turn off notifications",
   "openSettings": "Open device settings",
   "retry": "Try again",
-  "loading": "Loading settings…"
+  "loading": "Loading settings…",
+  "enabledState": "App notifications on",
+  "disabledState": "App notifications off",
+  "enableShort": "Turn on",
+  "disableShort": "Turn off"
 }

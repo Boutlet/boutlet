@@ -9,5 +9,9 @@
   "disable": "알림 끄기",
   "openSettings": "기기 설정 열기",
   "retry": "다시 시도",
-  "loading": "설정 불러오는 중…"
+  "loading": "설정 불러오는 중…",
+  "enabledState": "앱 알림 켜짐",
+  "disabledState": "앱 알림 꺼짐",
+  "enableShort": "켜기",
+  "disableShort": "끄기"
 }

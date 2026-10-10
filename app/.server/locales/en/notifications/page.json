@@ -18,5 +18,8 @@
   "deletedComment": "This comment has been deleted.",
   "unavailable": "This content is no longer available.",
   "bundleTotal": "{{count}} total",
-  "bundleNew": "{{count}} new"
+  "bundleNew": "{{count}} new",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "earlier": "Earlier"
 }

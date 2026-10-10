@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { CheckCheck } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { NotificationItem } from '~/components/domain/notifications/notification-item';
 import { NotificationIcon } from '~/components/icons';
@@ -12,6 +12,7 @@ import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { toast } from '~/components/ui/primitives/toast';
 import { getListSession } from '~/lib/lists/list-session';
+import { groupNotificationsByDate } from '~/lib/notifications/notification-date-groups';
 import {
   fetchNotificationPage,
   fetchNotificationUnreadCount,
@@ -33,6 +34,7 @@ import {
 } from '~/lib/notifications/notifications-cache';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
+import { useNotificationCalendar } from '../use-notification-calendar';
 import { useNotificationReader } from '../use-notification-reader';
 
 export function NotificationList({
@@ -40,11 +42,13 @@ export function NotificationList({
   initialPage,
   language,
   t,
+  settings,
 }: {
   viewerId: string;
   initialPage: NotificationPage | null;
   language: string;
   t: NotificationDictionary;
+  settings?: ReactNode;
 }) {
   const client = useQueryClient();
   const queryKey = useMemo(() => notificationsKey(viewerId), [viewerId]);
@@ -73,6 +77,11 @@ export function NotificationList({
     refetchOnWindowFocus: true,
   });
   const items = useMemo(() => notificationItems(query.data?.pages ?? []), [query.data]);
+  const { now, timeZone } = useNotificationCalendar(initialPage?.snapshotAsOf);
+  const groups = useMemo(
+    () => groupNotificationsByDate(items, now, timeZone),
+    [items, now, timeZone],
+  );
   const unreadObservations = useMemo(
     () => items.filter((item) => item.status === 'UNREAD').map(notificationObservation),
     [items],
@@ -214,13 +223,14 @@ export function NotificationList({
     return () => observer.disconnect();
   }, [rootEl, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
   return (
-    <>
-      <header className="flex min-h-11 items-center justify-between gap-3 border-b border-border-subtle pb-4">
+    <div className="space-y-3">
+      <header className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 d:px-5">
         <h1 className="text-xl font-semibold tracking-tight">{t.page.title}</h1>
         <Button
           appearance="ghost"
           tone="neutral"
           size="sm"
+          className="h-11 d:h-8"
           disabled={!query.data || (!unreadCount && !highlighted.size)}
           loading={busy}
           onClick={() => {
@@ -231,6 +241,7 @@ export function NotificationList({
           {t.page.readAll}
         </Button>
       </header>
+      {settings}
       {query.isPending ? (
         <NotificationSkeleton label={t.page.loading} />
       ) : !query.data ? (
@@ -253,23 +264,43 @@ export function NotificationList({
         </div>
       ) : (
         <>
-          <ul>
-            {items.map((notification) => (
-              <NotificationItem
-                key={notification.id}
-                notification={notification}
-                t={t}
-                language={language}
-                highlighted={
-                  notification.status === 'UNREAD' || highlighted.has(notification.id)
-                }
-                observeRef={observe(notification.id)}
-                isCurrent={isCurrent}
-                onResolved={() => {
-                  void client.invalidateQueries({ queryKey });
-                }}
-              />
-            ))}
+          <ul className="-mx-4 t:-mx-6 d:mx-0">
+            {groups.flatMap((group) => {
+              const isHighlighted = (index: number) => {
+                const item = group.items[index];
+                return !!item && (item.status === 'UNREAD' || highlighted.has(item.id));
+              };
+              return [
+                <li key={`date-${group.key}`} className="px-4 py-2 t:px-6 d:px-5">
+                  <h2 className="text-xs font-medium text-muted-foreground">
+                    {t.page[group.key]}
+                  </h2>
+                </li>,
+                ...group.items.map((notification, index) => (
+                  <NotificationItem
+                    key={notification.id}
+                    notification={notification}
+                    t={t}
+                    language={language}
+                    highlighted={isHighlighted(index)}
+                    highlightPosition={
+                      isHighlighted(index - 1)
+                        ? isHighlighted(index + 1)
+                          ? 'middle'
+                          : 'end'
+                        : isHighlighted(index + 1)
+                          ? 'start'
+                          : 'single'
+                    }
+                    observeRef={observe(notification.id)}
+                    isCurrent={isCurrent}
+                    onResolved={() => {
+                      void client.invalidateQueries({ queryKey });
+                    }}
+                  />
+                )),
+              ];
+            })}
           </ul>
           {query.isError && (
             <p role="alert" className="text-center text-sm text-danger-text">
@@ -304,21 +335,23 @@ export function NotificationList({
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
 
 export function NotificationSkeleton({ label }: { label: string }) {
   return (
-    <div role="status" aria-label={label} className="space-y-2">
+    <div role="status" aria-label={label} className="-mx-4 t:-mx-6 d:mx-0">
       <span className="sr-only">{label}</span>
       {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className="flex gap-4 p-5">
+        <div key={index} className="flex gap-3 px-4 py-4 t:gap-4 t:px-6 d:px-5">
           <Skeleton className="size-10 shrink-0" radius="full" motion="none" />
-          <div className="flex-1 space-y-3">
+          <div className="min-w-0 flex-1 space-y-2">
             <Skeleton className="h-4 w-4/5" motion="none" />
-            <Skeleton className="h-3 w-3/5" motion="none" />
+            <Skeleton className="h-4 w-3/5" motion="none" />
+            <Skeleton className="h-3 w-24" motion="none" />
           </div>
+          <span className="size-1.5 shrink-0" aria-hidden="true" />
         </div>
       ))}
     </div>

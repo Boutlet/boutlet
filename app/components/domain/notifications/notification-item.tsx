@@ -20,6 +20,7 @@ export function NotificationItem({
   t,
   language,
   highlighted,
+  highlightPosition = 'single',
   observeRef,
   isCurrent,
   onResolved,
@@ -28,6 +29,7 @@ export function NotificationItem({
   t: NotificationDictionary;
   language: string;
   highlighted: boolean;
+  highlightPosition?: 'single' | 'start' | 'middle' | 'end';
   observeRef: Ref<HTMLLIElement>;
   isCurrent: () => boolean;
   onResolved: () => void;
@@ -75,7 +77,7 @@ export function NotificationItem({
           view.blurhash ? <AvatarBlurhash hash={view.blurhash} /> : view.name.slice(0, 1)
         }
       />
-      <div className="min-w-0 flex-1 space-y-2">
+      <div className="min-w-0 flex-1 space-y-1">
         <p className="text-sm leading-6 wrap-anywhere text-foreground t:text-base">
           {view.sentence.split(/(\{\{actor\}\}|\{\{channel\}\})/).map((part, index) =>
             part === '{{actor}}' || part === '{{channel}}' ? (
@@ -88,7 +90,7 @@ export function NotificationItem({
           )}
         </p>
         {view.preview && (
-          <p className="line-clamp-3 text-sm leading-6 wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+          <p className="line-clamp-2 text-sm leading-6 wrap-anywhere whitespace-pre-wrap text-muted-foreground">
             {parseCommentMentions(view.preview).map((part, index) =>
               part.handle ? (
                 <span key={index} className="font-medium text-brand-text">
@@ -103,14 +105,18 @@ export function NotificationItem({
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {view.grouped && (
             <>
-              <span className="rounded-full bg-muted px-2 py-0.5">
+              <span>
                 {t.page.bundleTotal.replace('{{count}}', String(view.bundleCount))}
               </span>
               {view.newCount > 0 && (
-                <span className="rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-text">
-                  {t.page.bundleNew.replace('{{count}}', String(view.newCount))}
-                </span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {t.page.bundleNew.replace('{{count}}', String(view.newCount))}
+                  </span>
+                </>
               )}
+              <span aria-hidden="true">·</span>
             </>
           )}
           <time
@@ -121,19 +127,20 @@ export function NotificationItem({
           </time>
         </div>
       </div>
-      {highlighted && (
-        <span
-          aria-hidden="true"
-          className="mt-2 size-1.5 shrink-0 rounded-full bg-brand"
-        />
-      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'mt-2 size-1.5 shrink-0 rounded-full bg-brand',
+          !highlighted && 'invisible',
+        )}
+      />
       <span className="sr-only">
         {notification.status === 'UNREAD' ? t.page.unread : t.page.read}
       </span>
     </>
   );
   const contentClassName =
-    'flex items-start gap-3 py-4 outline-none focus-visible:ring-2 focus-visible:ring-focus t:gap-4 t:px-5 t:py-6';
+    'flex items-start gap-3 px-4 py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus t:gap-4 t:px-6 d:px-5';
   return (
     <li
       ref={observeRef}
@@ -142,9 +149,14 @@ export function NotificationItem({
       data-unread={notification.status === 'UNREAD' || undefined}
       className={cn(
         'overflow-hidden',
+        highlighted && {
+          'd:rounded-xl': highlightPosition === 'single',
+          'd:rounded-t-xl': highlightPosition === 'start',
+          'd:rounded-b-xl': highlightPosition === 'end',
+        },
         highlighted
           ? 'bg-brand-soft/60 dark:bg-brand-soft/40'
-          : 'rounded-md hover:bg-muted/40',
+          : 'hover:bg-muted/40 d:rounded-xl',
       )}
     >
       {view.href ? (
@@ -155,7 +167,7 @@ export function NotificationItem({
         <div className={contentClassName}>{content}</div>
       )}
       {view.request && (
-        <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-4 t:px-5">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-4 t:px-6 d:px-5">
           {status ? (
             <span className="text-sm text-muted-foreground">
               {status === 'approved' ? t.actions.approved : t.actions.rejected}
@@ -164,6 +176,7 @@ export function NotificationItem({
             <>
               <Button
                 size="sm"
+                className="h-11 d:h-8"
                 tone="neutral"
                 appearance="outline"
                 disabled={!!busy}
@@ -174,6 +187,7 @@ export function NotificationItem({
               </Button>
               <Button
                 size="sm"
+                className="h-11 d:h-8"
                 disabled={!!busy}
                 loading={busy === 'approved'}
                 onClick={() => void resolveRequest('approved')}

@@ -36,7 +36,7 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
     if (!matchesViewer && revalidator.state === 'idle') void revalidator.revalidate();
   }, [matchesViewer, revalidator]);
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-5" aria-label={t.page.title}>
+    <section className="mx-auto w-full space-y-4 d:max-w-3xl" aria-label={t.page.title}>
       <PageSeo
         title={t.meta.title}
         description={t.meta.description}
@@ -53,16 +53,14 @@ export default function NotificationsPage({ loaderData }: Route.ComponentProps) 
           </div>
         </>
       ) : matchesViewer && viewerId ? (
-        <>
-          <PushSettings language={language} viewerId={viewerId} />
-          <NotificationList
-            key={viewerId}
-            viewerId={viewerId}
-            initialPage={initialPage}
-            language={language}
-            t={t}
-          />
-        </>
+        <NotificationList
+          key={viewerId}
+          viewerId={viewerId}
+          initialPage={initialPage}
+          language={language}
+          t={t}
+          settings={<PushSettings language={language} viewerId={viewerId} />}
+        />
       ) : (
         <NotificationSkeleton label={t.page.loading} />
       )}

@@ -18,5 +18,8 @@
   "deletedComment": "このコメントは削除されました。",
   "unavailable": "このコンテンツは利用できなくなりました。",
   "bundleTotal": "計{{count}}件",
-  "bundleNew": "新着{{count}}件"
+  "bundleNew": "新着{{count}}件",
+  "today": "今日",
+  "yesterday": "昨日",
+  "earlier": "それ以前"
 }
