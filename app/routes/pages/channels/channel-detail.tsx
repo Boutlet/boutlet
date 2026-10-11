@@ -231,24 +231,12 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
         <div className="mx-auto w-full max-w-3xl">
           <ChannelBanner channel={channel} />
           <div className="space-y-5 px-3 sm:px-5">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex min-w-0 flex-1 flex-col items-start gap-3 sm:flex-row sm:gap-4">
-                <div className="relative -mt-6 shrink-0 rounded-2xl bg-surface ring-4 ring-surface sm:-mt-8">
-                  <ChannelAvatar channel={channel} name={channelName} />
-                </div>
-                <div className="min-w-0 space-y-1.5 sm:pt-3">
-                  <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
-                    {channelName}
-                  </h1>
-                  {categories.length > 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      {categories.join(' · ')}
-                    </p>
-                  )}
-                </div>
+            <div className="flex items-start justify-between gap-4">
+              <div className="relative -mt-6 shrink-0 rounded-2xl bg-surface ring-4 ring-surface sm:-mt-8">
+                <ChannelAvatar channel={channel} name={channelName} />
               </div>
               {matchesViewer && (
-                <div className="flex flex-wrap items-center gap-2 pt-3">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 pt-3">
                   {canWrite && <ComposePostButton channelSlug={channel.slug} />}
                   <ChannelFollowButton
                     key={`${scope.viewerId}:${channel.id}`}
@@ -256,6 +244,14 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
                     onMembershipChange={reload}
                   />
                 </div>
+              )}
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
+                {channelName}
+              </h1>
+              {categories.length > 0 && (
+                <p className="text-sm text-muted-foreground">{categories.join(' · ')}</p>
               )}
             </div>
             {channelDescription && (
