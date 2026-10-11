@@ -179,7 +179,7 @@ export function isPostDetailPathname(pathname: string): boolean {
 
 /**
  * 현재 주소가 어떤 하단 탭에 속하는지.
- * 글쓰기 화면은 프로필 탭으로 분류하고, 글 상세 등 다른 주소는 null이다.
+ * 글쓰기와 내 활동 화면은 프로필 탭으로 분류하고, 글 상세 등 다른 주소는 null이다.
  * 호출하는 쪽이 이전에 보고한 탭을 유지해 강조가 홈으로 튀지 않게 한다.
  */
 export function tabForPathname(
@@ -193,7 +193,7 @@ export function tabForPathname(
   if (path === '/explore' || path.startsWith('/explore/')) return 'explore';
   if (path === '/channels' || path.startsWith('/channels/')) return 'channels';
   if (path === '/notifications') return 'notifications';
-  if (path === '/compose') return 'profile';
+  if (path === '/compose' || path === '/activity') return 'profile';
   if (profilePath) {
     const profile = normalizePathname(profilePath);
     if (path === profile || path.startsWith(`${profile}/`)) return 'profile';

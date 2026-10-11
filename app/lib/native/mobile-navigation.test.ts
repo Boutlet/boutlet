@@ -101,6 +101,11 @@ test('maps routes onto the bottom tabs and leaves unrelated routes unassigned', 
   assert.equal(tabForPathname('/channels', null), 'channels');
   assert.equal(tabForPathname('/channels/btc/', null), 'channels');
   assert.equal(tabForPathname('/notifications', null), 'notifications');
+  for (const pathname of ['/activity', '/activity/', '/activity?period=week#summary'])
+    assert.equal(tabForPathname(pathname, '/@alice'), 'profile', pathname);
+  assert.equal(tabForPathname('/activity', null), 'profile');
+  assert.equal(tabForPathname('/activity-log', '/@alice'), null);
+  assert.equal(tabForPathname('/activity/history', '/@alice'), null);
   assert.equal(tabForPathname('/@alice', '/@alice'), 'profile');
   assert.equal(tabForPathname('/@alice/block-users', '/@alice'), 'profile');
   assert.equal(tabForPathname('/explore', '/@alice'), 'explore');

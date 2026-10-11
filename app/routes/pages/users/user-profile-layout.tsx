@@ -72,7 +72,9 @@ export default function UserProfileLayout({ loaderData }: Route.ComponentProps) 
             profile={author}
             onEdit={own ? () => setEditOpen(true) : undefined}
             walletManagementHref={
-              own ? `${userProfilePath(author.handle)}/accounts` : undefined
+              own && !shell.available
+                ? `${userProfilePath(author.handle)}/accounts`
+                : undefined
             }
             moreMenu={
               own && root?.user && !shell.available ? (
