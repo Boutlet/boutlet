@@ -57,6 +57,13 @@ test('push switch actions accept only explicit booleans', () => {
   }
 });
 
+test('device permission action is distinct from preference toggles and accepts no value', () => {
+  const permission = { ...action, id: 'push-request-permission' };
+  assert.deepEqual(parseShellAction(permission), permission);
+  for (const value of [true, false, 'true', 'settings', 1, null, {}])
+    assert.equal(parseShellAction({ ...permission, value }), null);
+});
+
 test('app header policy uses web back controls on detail and profile, independent of screen width', () => {
   for (const path of ['/', '/ko', '/en/markets', '/activity', '/bookmarks', '/markets'])
     assert.equal(appHeaderKind(path, 'alice'), 'main', path);

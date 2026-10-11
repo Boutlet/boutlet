@@ -220,6 +220,7 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
             ) === true,
         },
         permissionStatus: push.native?.permissionStatus ?? 'UNKNOWN',
+        permissionRequestAvailable: !!controller && sessionMatches,
         supported: push.native?.supported ?? true,
       },
     }),
@@ -236,6 +237,7 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
       accountCopy.switchAccount,
       accountCopy.logout,
       push,
+      controller,
       settingBusy,
     ],
   );
@@ -409,6 +411,11 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
               'push-channels': 'channels',
             } as const;
             await controller.setCategoryEnabled(category[value.id], value.value);
+          } else if (value.id === 'push-request-permission') {
+            if (activeSurface.current !== 'push-settings' || !latest.current.push.ready)
+              throw new Error('INVALID_ACTION');
+            await controller.requestPermission();
+            if (controller.getSnapshot().error) throw new Error('PUSH_PERMISSION_FAILED');
           } else if (value.id === 'push-retry') controller.sync();
           else controller.openSettings();
         } else if (value.id.startsWith('set-')) {

@@ -10,7 +10,7 @@ model NotificationPreference {
   webhookEnabled     Boolean @default(false)
   apiCallbackEnabled Boolean @default(false)
   webPushEnabled     Boolean @default(false)
-  mobilePushEnabled  Boolean @default(false)
+  mobilePushEnabled  Boolean @default(true)
   emailEnabled       Boolean @default(false)
 
   createdAt DateTime @default(now()) @db.Timestamptz

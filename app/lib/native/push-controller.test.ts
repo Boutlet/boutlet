@@ -159,6 +159,90 @@ test('cold-start denied permission revokes the installation without obtaining an
   h.controller.dispose();
 });
 
+test('device permission opt-in preserves category and account OFF choices without preference writes', async () => {
+  for (const enabled of [false, true]) {
+    let preferenceWrites = 0;
+    const saved = prefs(enabled).map((preference, index) => ({
+      ...preference,
+      inAppEnabled: index !== 1,
+      mobilePushEnabled: enabled && index !== 0,
+    }));
+    const h = harness({
+      preferences: async () => saved,
+      setPreference: async () => {
+        preferenceWrites++;
+        return prefs(true);
+      },
+      setCategoryPreference: async () => {
+        preferenceWrites++;
+        return prefs(true);
+      },
+    });
+    try {
+      h.controller.setContext('A', 'ko');
+      h.controller.activate(true);
+      await flush();
+      h.controller.receive(
+        h.state({
+          permissionStatus: 'NOT_DETERMINED',
+          canAskAgain: true,
+          expoToken: undefined,
+        }),
+      );
+      const generation = h.generation();
+      h.actions.length = 0;
+      await h.controller.requestPermission();
+      await h.controller.requestPermission();
+      assert.deepEqual(h.actions, [
+        {
+          action: 'register',
+          payload: { generation, prompt: true },
+        },
+      ]);
+      assert.equal(h.controller.getSnapshot().busy, true);
+      h.controller.receive(h.state({ generation }));
+      await flush();
+      assert.deepEqual(h.controller.getSnapshot().preferences, saved);
+      assert.equal(preferenceWrites, 0);
+      assert.equal(h.controller.getSnapshot().busy, false);
+      assert.equal(h.registrations.length, enabled ? 1 : 0);
+    } finally {
+      h.controller.dispose();
+    }
+  }
+});
+
+test('denied device permission opens system settings; unavailable or unknown states never prompt', async () => {
+  for (const [permissionStatus, canAskAgain, supported, settings] of [
+    ['DENIED', false, true, true],
+    ['DENIED', true, true, true],
+    ['NOT_DETERMINED', false, true, true],
+    ['UNKNOWN', false, true, false],
+    ['GRANTED', false, true, false],
+    ['NOT_DETERMINED', true, false, false],
+  ] as const) {
+    const h = harness({ preferences: async () => prefs(true) });
+    try {
+      h.controller.setContext('A', 'ko');
+      h.controller.activate(true);
+      await flush();
+      const generation = h.generation();
+      h.controller.receive(
+        h.state({ permissionStatus, canAskAgain, supported, expoToken: undefined }),
+      );
+      h.actions.length = 0;
+      await h.controller.requestPermission();
+      assert.deepEqual(
+        h.actions,
+        settings ? [{ action: 'open-settings', payload: { generation } }] : [],
+      );
+      assert.equal(h.controller.getSnapshot().busy, false);
+    } finally {
+      h.controller.dispose();
+    }
+  }
+});
+
 test('late A events and resolve responses cannot register/navigate/ack for B', async () => {
   const delayed = deferred<string>();
   const h = harness({

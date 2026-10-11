@@ -29,6 +29,7 @@ export const SHELL_ACTIONS = [
   'push-mentions',
   'push-channels',
   'push-retry',
+  'push-request-permission',
   'push-system-settings',
 ] as const;
 export type ActionId = (typeof SHELL_ACTIONS)[number];
@@ -68,6 +69,7 @@ export type ShellSnapshot = {
     busy: boolean;
     error: boolean;
     enabled: boolean;
+    permissionRequestAvailable?: boolean;
     categories?: { comments: boolean; mentions: boolean; channels: boolean };
     permissionStatus:
       | 'UNKNOWN'
@@ -120,7 +122,11 @@ export function parseShellAction(value: unknown): ShellAction | null {
   )
     return null;
   if (!SHELL_ACTIONS.includes(action.id as ActionId)) return null;
-  if (action.id === 'login' && action.value !== undefined) return null;
+  if (
+    ['login', 'push-request-permission'].includes(action.id as string) &&
+    action.value !== undefined
+  )
+    return null;
   if (
     ['push-enable', 'push-comments', 'push-mentions', 'push-channels'].includes(
       action.id as string,

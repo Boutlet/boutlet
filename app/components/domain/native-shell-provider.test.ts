@@ -80,6 +80,7 @@ function harness() {
     error: false,
   };
   const categoryWrites: { category: string; enabled: boolean }[] = [];
+  let permissionRequests = 0;
   let failCategory = false;
   let clearCategoryError = false;
   const pushController = {
@@ -120,6 +121,9 @@ function harness() {
       };
     },
     sync() {},
+    async requestPermission() {
+      permissionRequests++;
+    },
     openSettings() {},
   };
   const loginStates: boolean[] = [];
@@ -328,6 +332,7 @@ function harness() {
     viewport,
     messages,
     categoryWrites,
+    permissionRequests: () => permissionRequests,
     loginStates,
     failCategory: (clearSharedError = false) => {
       failCategory = true;
@@ -529,6 +534,50 @@ test('verified root layout reset precedes child restoration during account switc
       true,
       'a verified anonymous root commit also resumes public navigation',
     );
+  } finally {
+    app.dispose();
+  }
+});
+
+test('native device-permission action requires the settings surface and leaves saved categories unchanged', async () => {
+  const app = harness();
+  try {
+    const first = app.snapshot();
+    assert.equal(first.push.permissionRequestAvailable, true);
+    const scope = { routeKey: first.routeKey, sessionKey: first.sessionKey };
+    const request = (requestId: string, changes = {}) =>
+      app.event(protocol.NATIVE_SHELL_ACTION, {
+        ...scope,
+        requestId,
+        id: 'push-request-permission',
+        ...changes,
+      });
+    request('closed-permission');
+    await app.flush();
+    assert.equal(app.permissionRequests(), 0);
+    app.event(protocol.NATIVE_SHELL_OPENED, { ...scope, surface: 'push-settings' });
+    request('permission-with-value', { value: true });
+    request('old-permission', { sessionKey: 'old-account' });
+    await app.flush();
+    assert.equal(app.permissionRequests(), 0);
+    request('permission-request');
+    await app.flush();
+    assert.equal(app.permissionRequests(), 1);
+    assert.deepEqual(app.snapshot().push.categories, first.push.categories);
+    assert.equal(app.snapshot().push.enabled, first.push.enabled);
+    assert.deepEqual(app.categoryWrites, []);
+    assert.equal(
+      app.messages.find((message) => message.payload.requestId === 'permission-request')
+        ?.payload.ok,
+      true,
+    );
+    request('permission-request');
+    await app.flush();
+    assert.equal(app.permissionRequests(), 1);
+    app.event(protocol.NATIVE_SHELL_CLOSED, { ...scope, surface: 'push-settings' });
+    request('after-permission-close');
+    await app.flush();
+    assert.equal(app.permissionRequests(), 1);
   } finally {
     app.dispose();
   }

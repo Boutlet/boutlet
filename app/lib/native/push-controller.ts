@@ -244,6 +244,35 @@ export class NativePushController {
       }
     }
   }
+  async requestPermission() {
+    const state = this.value.native;
+    if (
+      !this.value.viewerId ||
+      !this.value.available ||
+      !this.value.preferences ||
+      !state?.supported ||
+      this.value.busy ||
+      this.suspended
+    )
+      return;
+    if (!['NOT_DETERMINED', 'DENIED'].includes(state.permissionStatus)) return;
+    if (state.permissionStatus === 'DENIED' || !state.canAskAgain) {
+      this.openSettings();
+      return;
+    }
+    const generation = this.generation;
+    // OS permission belongs to this installation. Requesting it must not enable
+    // every category again or overwrite an account's explicit receiving choices.
+    this.update({ busy: true, error: false });
+    if (!this.deps.send('register', { generation, prompt: true })) {
+      this.update({ busy: false, error: true });
+      return;
+    }
+    clearTimeout(this.nativeRequestTimer);
+    this.nativeRequestTimer = setTimeout(() => {
+      if (this.current(generation)) this.update({ busy: false, error: true });
+    }, 30_000);
+  }
   openSettings() {
     if (!this.value.available || this.suspended) return;
     this.deps.send('open-settings', { generation: this.generation });
