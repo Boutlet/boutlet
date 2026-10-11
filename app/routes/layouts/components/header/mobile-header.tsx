@@ -36,7 +36,7 @@ const appHeaderActionClassName = 'h-11 gap-2 text-sm [&_svg]:size-7';
 const appHeaderIconActionClassName = cn(appHeaderActionClassName, 'w-11');
 const appHeaderBackActionClassName = cn(
   appHeaderActionClassName,
-  'font-normal text-muted-foreground',
+  'font-normal text-muted-foreground [&_svg]:size-5',
 );
 
 export default function MobileHeader() {
