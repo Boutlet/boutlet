@@ -8,6 +8,7 @@ import type {
   PostBoutContext,
   PostBoutQuote,
 } from '~/common/types/post-bout-context.types';
+import { isAdminBoutFeedPostOwned } from '~/common/utils/bout-feed-post-marker';
 
 import { buildBlockedAuthorFilter } from './build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from './build-channel-post-access-filter';
@@ -579,6 +580,7 @@ export async function buildPostBoutContexts(
             select: {
               id: true,
               title: true,
+              extra: true,
               previewText: true,
               lang: true,
               publishedAt: true,
@@ -685,40 +687,45 @@ export async function buildPostBoutContexts(
       const quotePost = linkedById.get(
         quotedMission ? quotedMission.postId : bout.rootPostId,
       );
-      const quote: PostBoutQuote | null = quotePost
-        ? {
-            kind: quotedMission ? 'MISSION' : role === 'BOUT' ? 'POST' : 'BOUT',
-            authorPresentation: quoteOrigin
-              ? publicationAuthorPresentation(quoteOrigin)
-              : 'PROFILE',
-            ...(quoteOrigin ? { publicationOrigin: quoteOrigin } : {}),
-            id: quotePost.id,
-            title: quotedMission
-              ? quotedMission.title
-              : role === 'BOUT'
-                ? quotePost.title
-                : bout.title,
-            previewText: quotedMission
-              ? quotedMission.description
-              : role === 'BOUT'
-                ? quotePost.previewText
-                : bout.summary,
-            lang: quotedMission
-              ? quotedMission.lang
-              : role === 'BOUT'
-                ? quotePost.lang
-                : bout.lang,
-            publishedAt: isoDate(quotePost.publishedAt),
-            author: quotePost.author
-              ? {
-                  displayName: quotePost.author.displayName,
-                  handle: quotePost.author.handle,
-                  avatarUrl: quoteAvatarUrl(quotePost.author.currentAvatar),
-                }
-              : null,
-            thumbnail: projectQuoteThumbnail(quotePost.thumbnailFile),
-          }
-        : null;
+      const isOwnFeedPost =
+        role === 'BOUT' &&
+        quotePost &&
+        isAdminBoutFeedPostOwned(quotePost.extra, { kind: 'BOUT', sourceId: bout.id });
+      const quote: PostBoutQuote | null =
+        quotePost && !isOwnFeedPost
+          ? {
+              kind: quotedMission ? 'MISSION' : role === 'BOUT' ? 'POST' : 'BOUT',
+              authorPresentation: quoteOrigin
+                ? publicationAuthorPresentation(quoteOrigin)
+                : 'PROFILE',
+              ...(quoteOrigin ? { publicationOrigin: quoteOrigin } : {}),
+              id: quotePost.id,
+              title: quotedMission
+                ? quotedMission.title
+                : role === 'BOUT'
+                  ? quotePost.title
+                  : bout.title,
+              previewText: quotedMission
+                ? quotedMission.description
+                : role === 'BOUT'
+                  ? quotePost.previewText
+                  : bout.summary,
+              lang: quotedMission
+                ? quotedMission.lang
+                : role === 'BOUT'
+                  ? quotePost.lang
+                  : bout.lang,
+              publishedAt: isoDate(quotePost.publishedAt),
+              author: quotePost.author
+                ? {
+                    displayName: quotePost.author.displayName,
+                    handle: quotePost.author.handle,
+                    avatarUrl: quoteAvatarUrl(quotePost.author.currentAvatar),
+                  }
+                : null,
+              thumbnail: projectQuoteThumbnail(quotePost.thumbnailFile),
+            }
+          : null;
       const currentRevision =
         revision &&
         post.document != null &&

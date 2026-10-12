@@ -8,11 +8,119 @@ import {
   refreshHomePostFiles,
 } from './home-posts.api';
 import { toHomePostsPage } from './home-posts.dto';
+import { homePostsFilter } from './home-posts.types';
 
 const scope = { viewerId: null, language: 'ko' } as const;
 const meta = { scope, fetchedAt: 123 };
 
 describe('Fastify home list transport', () => {
+  it('requests latest posts and keeps ordinary, Bout, Mission and Signal entries in response order', async (t) => {
+    const topic = {
+      id: 'bout-1',
+      title: 'Compare first-use experiences',
+      summary: 'Discover what helps new users.',
+      publicationOrigin: 'PLATFORM_PREPARED',
+      authorPresentation: 'NONE',
+      post: { id: 'post-bout', title: 'Discover', lang: 'EN' },
+    };
+    const mission = {
+      id: 'mission-1',
+      title: 'Record a signing screen',
+      description: 'Compare the permissions shown.',
+      publicationOrigin: 'COMMUNITY_PROMOTED',
+      authorPresentation: 'NONE',
+      post: { id: 'post-mission', title: 'Request', lang: 'EN' },
+    };
+    const baseContext = {
+      topic,
+      mission: null,
+      season: { id: 'season-0', ordinal: 0, name: 'Season 0' },
+      round: {
+        id: 'round-1',
+        title: 'First-use contributions',
+        status: 'OPEN',
+        submissionsCloseAt: '2026-10-31T14:59:00.000Z',
+        budgetUnits: '900719925474099312345678',
+        maxAwardUnits: '100000000000000000000',
+        unitSymbol: 'R',
+        unitDecimals: 18,
+      },
+      signalCount: 1,
+      contributionDelta: null,
+      evidenceCount: null,
+      references: [],
+    };
+    const raw = {
+      items: [
+        {
+          id: 'post-signal',
+          type: 'ARTICLE',
+          publishedAt: '2026-10-13T04:00:00.000Z',
+          boutContext: {
+            ...baseContext,
+            role: 'SIGNAL',
+            authorPresentation: 'PROFILE',
+            mission,
+            round: null,
+            contributionDelta: 'Compared two signing screens.',
+            evidenceCount: 2,
+          },
+        },
+        {
+          id: 'post-ordinary',
+          type: 'NOTE',
+          publishedAt: '2026-10-13T03:00:00.000Z',
+          boutContext: null,
+        },
+        {
+          id: 'post-mission',
+          type: 'NOTE',
+          publishedAt: '2026-10-13T02:00:00.000Z',
+          boutContext: {
+            ...baseContext,
+            role: 'MISSION',
+            publicationOrigin: mission.publicationOrigin,
+            authorPresentation: 'NONE',
+            mission,
+          },
+        },
+        {
+          id: 'post-bout',
+          type: 'ARTICLE',
+          publishedAt: '2026-10-13T01:00:00.000Z',
+          boutContext: {
+            ...baseContext,
+            role: 'BOUT',
+            publicationOrigin: topic.publicationOrigin,
+            authorPresentation: 'NONE',
+          },
+        },
+      ],
+      cursor: 'next+latest/post=cursor',
+      filesById: {},
+      meta,
+    };
+    const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(raw));
+    const page = await fetchHomePostsPage(
+      scope,
+      null,
+      new AbortController().signal,
+      homePostsFilter('latest'),
+    );
+    const [url] = fetch.mock.calls[0].arguments;
+    const parsed = new URL(String(url), 'https://boutlet.test');
+    assert.equal(parsed.searchParams.get('orderBy'), 'desc');
+    assert.equal(parsed.searchParams.get('limit'), '20');
+    assert.equal(parsed.searchParams.get('excludeBlockedUsers'), 'true');
+    assert.deepEqual(page.items, raw.items);
+    assert.deepEqual(
+      page.items.map((post) => post.boutContext?.role ?? 'POST'),
+      ['SIGNAL', 'POST', 'MISSION', 'BOUT'],
+    );
+    assert.equal(page.nextCursor, raw.cursor);
+    assert.equal(page.fetchedAt, meta.fetchedAt);
+  });
+
   it('normalizes the flat REST payload with the same adapter as the loader', async (t) => {
     const cursor = 'opaque+cursor/with=encoding';
     const raw = { items: [{ id: 'first' }], cursor, filesById: {}, meta };
