@@ -123,7 +123,7 @@ export function PostIconsStory() {
       </StorySection>
       <StorySection
         title="카드에서 보기"
-        description="Bout과 Signal은 현재 아이콘을 유지합니다. 선택한 Mission 아이콘을 도움 요청 배지와 참여글의 Mission 행에 적용합니다."
+        description="Bout과 Signal은 현재 아이콘을 유지합니다. 선택한 Mission 아이콘을 도움 요청 배지에 적용합니다."
       >
         <StoryControls className="max-w-sm grid-cols-1 d:grid-cols-1 x:grid-cols-1">
           <StorySelectControl<string>
@@ -167,18 +167,6 @@ export function PostIconsStory() {
                     </p>
                     {quote && (
                       <PostQuotePreview quote={{ ...quote, id: null, thumbnail: null }} />
-                    )}
-                    {role.id === 'SIGNAL' && context?.mission && (
-                      <div className="flex min-h-11 min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                        <SelectedMissionIcon size={14} aria-hidden="true" />
-                        <span className="shrink-0">참여한 도움 요청</span>
-                        <span aria-hidden="true" className="shrink-0">
-                          ·
-                        </span>
-                        <span className="min-w-0 truncate font-medium text-foreground">
-                          {context.mission.title}
-                        </span>
-                      </div>
                     )}
                   </article>
                 );
