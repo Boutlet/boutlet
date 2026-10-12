@@ -75,6 +75,7 @@ export default function PostItem({
       className={cn(
         'min-w-0 space-y-4 p-5',
         postItemCarouselGutterClassName,
+        isFeed && '[&>[data-slot=post-feed-header][data-author-presentation=NONE]]:mb-2',
         isFeed && postFeedItemSurfaceClassName,
         isFeed && postFeedItemMediaBleedClassName,
       )}
