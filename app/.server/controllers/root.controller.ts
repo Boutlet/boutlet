@@ -32,8 +32,9 @@ export const rootLoader = withControllerErrorLog(
       exchangeRates,
       user,
       awsCfDomainUrl,
-      // 앱 WebView에서는 OAuth 로그인을 숨기고 이메일 인증 코드만 쓴다.
       boutletApp: isBoutletAppUserAgent(request.headers.get('user-agent')),
+      // Web-only rollout switch; unsupported app versions keep email login available.
+      mobileGoogleLoginEnabled: env('MOBILE_GOOGLE_LOGIN_ENABLED', 'true') !== 'false',
       // async 데이터
     });
   },
