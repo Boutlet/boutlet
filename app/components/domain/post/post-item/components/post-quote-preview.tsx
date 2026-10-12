@@ -43,6 +43,11 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
     <>
       {(authorName || roleLabel || publishedAt) && (
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {roleLabel && (
+            <span data-slot="post-bout-quote-role" className="shrink-0 font-normal">
+              {roleLabel}
+            </span>
+          )}
           {authorName && (
             <>
               <Avatar
@@ -56,11 +61,6 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
                 {authorName}
               </span>
             </>
-          )}
-          {roleLabel && (
-            <span data-slot="post-bout-quote-role" className="shrink-0 font-normal">
-              {roleLabel}
-            </span>
           )}
           {publishedAt && (
             <time

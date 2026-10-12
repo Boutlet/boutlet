@@ -10,6 +10,7 @@ import {
   getPostBoutContextPath,
   getPostBoutQuote,
   getPostBoutRoundState,
+  getPostFeedPresentation,
   getPostQuoteAuthorPresentation,
   type PostBoutContext,
 } from './post-bout-presentation';
@@ -61,6 +62,25 @@ const post = {
   thumbnailFile: { renderCache: { version: 1, preview: { url: '/old-cover.jpg' } } },
   boutContext: context,
 } as unknown as SafePost;
+
+it('uses normal expandable cards for Bout and Mission without changing ordinary ARTICLE or Signal formats', () => {
+  for (const type of ['NOTE', 'ARTICLE'] as const) {
+    for (const role of ['BOUT', 'MISSION', 'SIGNAL'] as const) {
+      assert.equal(
+        getPostFeedPresentation({ type, boutContext: { ...context, role } }),
+        type === 'ARTICLE' && role === 'SIGNAL' ? 'article' : 'note',
+      );
+    }
+    assert.equal(
+      getPostFeedPresentation({ type, boutContext: null }),
+      type === 'ARTICLE' ? 'article' : 'note',
+    );
+    assert.equal(
+      getPostFeedPresentation({ type, boutContext: undefined }),
+      type === 'ARTICLE' ? 'article' : 'note',
+    );
+  }
+});
 
 it('uses publication policy rather than user roles, preserving ordinary Post and Signal attribution', () => {
   assert.equal(getPostAuthorPresentation({ boutContext: null }), 'PROFILE');
@@ -126,6 +146,59 @@ it('uses publication policy rather than user roles, preserving ordinary Post and
     }),
     'PROFILE',
   );
+});
+
+it('publication origin hides platform profiles even when explicit presentation metadata conflicts', () => {
+  for (const publicationOrigin of ['PLATFORM_PREPARED', 'COMMUNITY_PROMOTED'] as const) {
+    for (const role of ['BOUT', 'MISSION'] as const) {
+      assert.equal(
+        getPostAuthorPresentation({
+          boutContext: {
+            ...context,
+            role,
+            mission,
+            publicationOrigin,
+            authorPresentation: 'PROFILE',
+          },
+        }),
+        'NONE',
+      );
+      const publication = { publicationOrigin, authorPresentation: 'PROFILE' as const };
+      assert.equal(
+        getPostAuthorPresentation({
+          boutContext: {
+            ...context,
+            role,
+            topic: { ...context.topic, ...publication },
+            mission: { ...mission, ...publication },
+          },
+        }),
+        'NONE',
+      );
+    }
+    const quote = getPostBoutQuote(post)!;
+    for (const kind of ['BOUT', 'MISSION'] as const)
+      assert.equal(
+        getPostQuoteAuthorPresentation({
+          ...quote,
+          kind,
+          publicationOrigin,
+          authorPresentation: 'PROFILE',
+        }),
+        'NONE',
+      );
+    assert.equal(
+      getPostAuthorPresentation({
+        boutContext: {
+          ...context,
+          role: 'SIGNAL',
+          publicationOrigin,
+          authorPresentation: 'NONE',
+        },
+      }),
+      'PROFILE',
+    );
+  }
 });
 
 it('resolves each quoted entity independently and never hides original Post or Signal authors', () => {

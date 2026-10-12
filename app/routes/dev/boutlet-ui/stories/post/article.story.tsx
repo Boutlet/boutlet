@@ -1,8 +1,9 @@
 import { useState } from 'react';
 
-import { PostArticleItem } from '~/components/domain/post/post-item';
+import { PostArticleItem, PostItem } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
 import { UiLocaleProvider } from '~/lib/i18n';
+import { getPostFeedPresentation } from '~/lib/posts/post-bout-presentation';
 
 import {
   PreviewCanvas,
@@ -16,23 +17,41 @@ import {
   POST_STORY_SNAPSHOT_AT,
   type PostCardVariant,
   postCardVariantOptions,
+  type PostPublicationOrigin,
+  postPublicationOriginOptions,
   type PostRoundState,
   postRoundStateOptions,
   postStoryResources,
+  withPostCardLongBody,
 } from './post-card-fixtures';
 
 export function PostArticleStory() {
   const [variant, setVariant] = useState<PostCardVariant>('standard');
   const [roundState, setRoundState] = useState<PostRoundState>('OPEN');
+  const [publicationOrigin, setPublicationOrigin] =
+    useState<PostPublicationOrigin>('USER_CREATED');
+  const [quotePublicationOrigin, setQuotePublicationOrigin] =
+    useState<PostPublicationOrigin>('USER_CREATED');
   const [thumbnail, setThumbnail] = useState(true);
   const [narrow, setNarrow] = useState(false);
+  const [longBody, setLongBody] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [message, setMessage] = useState('');
-  const post = createPostCardFixture(variant, 'ARTICLE', roundState);
+  const fixture = createPostCardFixture(
+    variant,
+    'ARTICLE',
+    roundState,
+    publicationOrigin,
+    quotePublicationOrigin,
+  );
+  const presentation = getPostFeedPresentation(fixture);
+  const post =
+    presentation === 'note' && longBody ? withPostCardLongBody(fixture) : fixture;
 
   return (
     <StorySection
       title="아티클 피드 카드"
-      description="일반 아티클과 V2 요약 인용 카드를 비교합니다. Bout은 원문을, Mission은 Bout을 인용합니다. Signal은 참여한 Mission을 인용하고 Mission이 없으면 Bout을 인용합니다. 예시 링크는 이동할 경로를 표시합니다."
+      description="ARTICLE 타입도 Bout과 Mission은 펼칠 수 있는 일반 포스트 카드로 표시합니다. 일반 아티클과 Signal은 썸네일과 제목이 있는 아티클 카드로 표시합니다. 카드와 인용 대상의 화자 표시를 각각 선택할 수 있습니다."
     >
       <StoryControls>
         <StorySelectControl<PostCardVariant>
@@ -42,27 +61,65 @@ export function PostArticleStory() {
           onValueChange={(value) => {
             setVariant(value);
             setMessage('');
+            setExpanded(false);
+            setLongBody(false);
           }}
         />
         {(variant === 'bout' || variant === 'mission') && (
-          <StorySelectControl<PostRoundState>
-            label="연결된 모집 상태"
-            options={postRoundStateOptions}
-            value={roundState}
+          <>
+            <StorySelectControl<PostPublicationOrigin>
+              label="화자 표시"
+              options={postPublicationOriginOptions}
+              value={publicationOrigin}
+              onValueChange={(value) => {
+                setPublicationOrigin(value);
+                setMessage('');
+              }}
+            />
+            <StorySelectControl<PostRoundState>
+              label="연결된 모집 상태"
+              options={postRoundStateOptions}
+              value={roundState}
+              onValueChange={(value) => {
+                setRoundState(value);
+                setMessage('');
+              }}
+            />
+          </>
+        )}
+        {(variant === 'mission' || variant === 'signal') && (
+          <StorySelectControl<PostPublicationOrigin>
+            label="인용 화자 표시"
+            options={postPublicationOriginOptions}
+            value={quotePublicationOrigin}
             onValueChange={(value) => {
-              setRoundState(value);
+              setQuotePublicationOrigin(value);
               setMessage('');
             }}
           />
         )}
-        <Button
-          size="sm"
-          appearance="outline"
-          aria-pressed={!thumbnail}
-          onClick={() => setThumbnail((value) => !value)}
-        >
-          썸네일 없이 보기
-        </Button>
+        {presentation === 'article' ? (
+          <Button
+            size="sm"
+            appearance="outline"
+            aria-pressed={!thumbnail}
+            onClick={() => setThumbnail((value) => !value)}
+          >
+            썸네일 없이 보기
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            appearance="outline"
+            aria-pressed={longBody}
+            onClick={() => {
+              setLongBody((value) => !value);
+              setExpanded(false);
+            }}
+          >
+            긴 본문
+          </Button>
+        )}
         <Button
           size="sm"
           appearance="outline"
@@ -79,30 +136,45 @@ export function PostArticleStory() {
           onAuxClickCapture={(event) => handlePostStoryNavigation(event, setMessage)}
         >
           <UiLocaleProvider language="ko">
-            <PostArticleItem
-              post={
-                thumbnail
-                  ? post
-                  : {
-                      ...post,
-                      thumbnailFileId: null,
-                      thumbnailFile: null,
-                      boutContext: post.boutContext
-                        ? {
-                            ...post.boutContext,
-                            quote: post.boutContext.quote
-                              ? { ...post.boutContext.quote, thumbnail: null }
-                              : post.boutContext.quote,
-                          }
-                        : null,
-                    }
-              }
-              language="ko"
-              resources={postStoryResources}
-              seoSnapshotAt={POST_STORY_SNAPSHOT_AT}
-              allowPin={false}
-              onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
-            />
+            {presentation === 'article' ? (
+              <PostArticleItem
+                post={
+                  thumbnail
+                    ? post
+                    : {
+                        ...post,
+                        thumbnailFileId: null,
+                        thumbnailFile: null,
+                        boutContext: post.boutContext
+                          ? {
+                              ...post.boutContext,
+                              quote: post.boutContext.quote
+                                ? { ...post.boutContext.quote, thumbnail: null }
+                                : post.boutContext.quote,
+                            }
+                          : null,
+                      }
+                }
+                language="ko"
+                resources={postStoryResources}
+                seoSnapshotAt={POST_STORY_SNAPSHOT_AT}
+                allowPin={false}
+                onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
+              />
+            ) : (
+              <PostItem
+                key={`${variant}-${longBody}`}
+                post={post}
+                language="ko"
+                resources={postStoryResources}
+                refreshFiles={async () => undefined}
+                expanded={expanded}
+                onExpandedChange={setExpanded}
+                seoSnapshotAt={POST_STORY_SNAPSHOT_AT}
+                allowPin={false}
+                onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
+              />
+            )}
           </UiLocaleProvider>
           {message && (
             <p role="status" className="mt-3 text-sm wrap-anywhere text-muted-foreground">

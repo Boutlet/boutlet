@@ -1,13 +1,17 @@
 import type { MouseEvent } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import type { PostBoutContext } from '~/common/types/post-bout-context.types';
+import type {
+  BoutPublicationOrigin,
+  PostBoutContext,
+} from '~/common/types/post-bout-context.types';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 
-import { filesById, IMAGE_URL, text } from './fixtures';
+import { filesById, IMAGE_URL, longTextDocument, text } from './fixtures';
 
 export type PostCardVariant = 'standard' | 'bout' | 'mission' | 'signal';
 export type PostRoundState = NonNullable<PostBoutContext['round']>['status'];
+export type PostPublicationOrigin = BoutPublicationOrigin;
 
 export const POST_STORY_SNAPSHOT_AT = Date.parse('2026-10-12T01:00:00.000Z');
 export const postCardVariantOptions = [
@@ -21,6 +25,11 @@ export const postRoundStateOptions = [
   { value: 'REVIEWING', label: '검토 중' },
   { value: 'FINALIZING', label: '정산 중' },
   { value: 'CLOSED', label: '모집 종료' },
+] as const;
+export const postPublicationOriginOptions = [
+  { value: 'USER_CREATED', label: '화자 있음 · 직접 작성' },
+  { value: 'PLATFORM_PREPARED', label: '화자 없음 · 운영진 준비' },
+  { value: 'COMMUNITY_PROMOTED', label: '화자 없음 · 커뮤니티 승격' },
 ] as const;
 
 export const postStoryResources: HomePostsResources = {
@@ -59,8 +68,18 @@ export function createPostCardFixture(
   variant: PostCardVariant,
   type: 'ARTICLE' | 'NOTE',
   roundState: PostRoundState = 'OPEN',
+  publicationOrigin: PostPublicationOrigin = 'USER_CREATED',
+  quotePublicationOrigin: PostPublicationOrigin = 'USER_CREATED',
 ): SafePost {
   const id = `bui-${type.toLowerCase()}-${variant}`;
+  const topicOrigin =
+    variant === 'bout'
+      ? publicationOrigin
+      : variant === 'mission'
+        ? quotePublicationOrigin
+        : 'USER_CREATED';
+  const missionOrigin =
+    variant === 'mission' ? publicationOrigin : quotePublicationOrigin;
   const topicPost = { id: 'bui-article-bout', title: topicContent.title, lang: 'KO' };
   const missionPost = {
     id: 'bui-note-mission',
@@ -73,15 +92,27 @@ export function createPostCardFixture(
       : {
           role:
             variant === 'bout' ? 'BOUT' : variant === 'mission' ? 'MISSION' : 'SIGNAL',
+          authorPresentation:
+            variant === 'signal' || publicationOrigin === 'USER_CREATED'
+              ? 'PROFILE'
+              : 'NONE',
+          ...(variant !== 'signal' && { publicationOrigin }),
           topic: {
             id: 'bui-topic',
             title: topicContent.title,
             summary: topicContent.body,
             lang: 'KO',
+            publicationOrigin: topicOrigin,
+            authorPresentation: topicOrigin === 'USER_CREATED' ? 'PROFILE' : 'NONE',
             post: variant === 'bout' ? { ...topicPost, id } : topicPost,
           },
           quote: {
             kind: variant === 'bout' ? 'POST' : variant === 'signal' ? 'MISSION' : 'BOUT',
+            authorPresentation:
+              variant === 'bout' || quotePublicationOrigin === 'USER_CREATED'
+                ? 'PROFILE'
+                : 'NONE',
+            ...(variant !== 'bout' && { publicationOrigin: quotePublicationOrigin }),
             id:
               variant === 'bout'
                 ? id
@@ -118,6 +149,9 @@ export function createPostCardFixture(
                   id: 'bui-mission',
                   title: content.mission.title,
                   description: content.mission.body,
+                  publicationOrigin: missionOrigin,
+                  authorPresentation:
+                    missionOrigin === 'USER_CREATED' ? 'PROFILE' : 'NONE',
                   post: variant === 'mission' ? { ...missionPost, id } : missionPost,
                 },
           season: { id: 'bui-season', ordinal: 0, name: 'Season 0' },
@@ -209,6 +243,30 @@ export function createPostCardFixture(
     curationPool: null,
     boutContext,
   } as unknown as SafePost;
+}
+
+/** Extend both document and Bout summary content to exercise the feed's expand control. */
+export function withPostCardLongBody(post: SafePost): SafePost {
+  const summary = Array.from(
+    { length: 16 },
+    () =>
+      '관찰한 내용을 같은 조건에서 비교하고, 확인한 과정과 결과를 기록하며 함께 알아가요. 펼치면 긴 내용도 모두 읽을 수 있습니다.',
+  ).join(' ');
+  return {
+    ...post,
+    previewText: summary,
+    document: {
+      ...post.document,
+      structure: longTextDocument as unknown as typeof post.document.structure,
+    },
+    boutContext:
+      post.boutContext?.role === 'BOUT'
+        ? {
+            ...post.boutContext,
+            topic: { ...post.boutContext.topic, summary },
+          }
+        : post.boutContext,
+  };
 }
 
 /** Keep fixture links/card navigation inside the workshop while buttons retain local behavior. */

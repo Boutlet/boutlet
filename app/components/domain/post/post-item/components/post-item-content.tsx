@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
@@ -17,8 +18,9 @@ import type { ReadContentState } from '~/lib/posts/reads/read-policy';
 import { getPostPublicAccess, POST_PAID_CONTENT_CLASS } from '~/lib/seo/post-access';
 
 import { usePostTranslation } from '../hooks/use-post-translation';
-import { getPostPreviewText } from '../utils/post-article-preview';
-import { PostBoutBadges } from './post-bout-badges';
+import { getPostArticlePreview, getPostPreviewText } from '../utils/post-article-preview';
+import { PostBoutBodyPreview } from './post-bout-body-preview';
+import { PostFeedHeader } from './post-feed-header';
 import { PostItemHeader } from './post-item-header';
 import { PostTranslationNotice } from './post-translation-notice';
 
@@ -71,6 +73,20 @@ export function PostItemContent({
   );
   const boutBody = presentation === 'feed' ? getPostBoutBody(post) : null;
   const previewText = getPostPreviewText(post, showOriginal ? null : language);
+  const localizedMissionTitle =
+    presentation === 'feed' &&
+    post.type === 'ARTICLE' &&
+    post.boutContext?.role === 'MISSION'
+      ? getPostArticlePreview(post, language).title
+      : null;
+  const missionTitle = localizedMissionTitle
+    ? showOriginal
+      ? post.title?.trim()
+      : localizedMissionTitle
+    : null;
+  const missionTitleTranslated = Boolean(
+    localizedMissionTitle && localizedMissionTitle !== post.title?.trim(),
+  );
   const publicAccess = getPostPublicAccess({
     accessMode: post.accessMode,
     document,
@@ -108,11 +124,17 @@ export function PostItemContent({
     ) : null;
   return (
     <>
-      {presentation === 'feed' && (
-        <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
+      {presentation === 'feed' ? (
+        <PostFeedHeader
+          post={post}
+          language={uiLanguage}
+          snapshotAt={snapshotAt}
+          actions={headerActions}
+        />
+      ) : (
+        <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
       )}
-      <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
-      {available && !boutBody && (
+      {(available || missionTitleTranslated) && !boutBody && (
         <PostTranslationNotice
           sourceLanguage={post.lang}
           showOriginal={showOriginal}
@@ -120,24 +142,29 @@ export function PostItemContent({
         />
       )}
       {boutBody ? (
-        <div
-          data-slot="post-bout-body"
-          lang={boutBody.lang ? getPostTextLanguage(boutBody.lang) : undefined}
-          className="space-y-2"
-        >
-          {boutBody.title && (
-            <h2 className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere">
-              {boutBody.title}
-            </h2>
-          )}
-          {boutBody.summary && (
-            <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75">
-              {boutBody.summary}
-            </p>
-          )}
-        </div>
+        <PostBoutBodyPreview
+          body={boutBody}
+          expanded={expanded}
+          onExpandedChange={onExpandedChange}
+        />
       ) : (
         <PostPublicAccessContext value={{ snapshotAt, insidePaidRegion: isPaidPost }}>
+          {missionTitle && (
+            <h2
+              data-slot="post-mission-title"
+              lang={getPostTextLanguage(
+                post.lang,
+                language,
+                !showOriginal && missionTitle !== post.title?.trim(),
+              )}
+              className={cn(
+                'text-lg leading-snug font-semibold tracking-tight wrap-anywhere',
+                !expanded && 'line-clamp-3',
+              )}
+            >
+              {missionTitle}
+            </h2>
+          )}
           {hasDocument ? (
             isPaidPost ? (
               <section className={POST_PAID_CONTENT_CLASS}>{renderedDocument}</section>

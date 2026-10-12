@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { BoutIcon, MissionIcon, SignalIcon } from '~/components/icons';
 import { useUiTranslation } from '~/lib/i18n';
 import {
@@ -9,9 +11,11 @@ import {
 export function PostBoutBadges({
   context,
   snapshotAt,
+  actions,
 }: {
   context: PostBoutContext | null | undefined;
   snapshotAt: number;
+  actions?: ReactNode;
 }) {
   const ui = useUiTranslation();
   if (!context) return null;
@@ -34,38 +38,47 @@ export function PostBoutBadges({
   return (
     <div
       data-slot="post-bout-badges"
-      className="flex flex-wrap items-center gap-2 text-xs"
+      className="flex items-start justify-between gap-2 text-xs"
     >
-      <span
-        className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${
-          context.role === 'BOUT'
-            ? 'bg-brand-soft text-brand-text'
-            : 'bg-neutral-soft text-neutral-text'
-        }`}
-      >
-        <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
-        {roleLabel}
-      </span>
-      {bountyAmount && (
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <span
-          data-slot="post-bout-bounty-amount"
-          title={ui('posts.boutBountyBudget', { amount: bountyAmount })}
-          aria-label={ui('posts.boutBountyBudget', { amount: bountyAmount })}
-          className="min-w-0 font-medium wrap-anywhere text-foreground/75"
+          className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${
+            context.role === 'BOUT'
+              ? 'bg-brand-soft text-brand-text'
+              : context.role === 'MISSION'
+                ? 'bg-transparent text-brand-text ring-1 ring-brand-border ring-inset'
+                : 'bg-neutral-soft text-neutral-text'
+          }`}
         >
-          {ui('posts.boutBountyAmount', { amount: bountyAmount })}
+          <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          {roleLabel}
         </span>
-      )}
-      {roundState === 'closed' && (
-        <span
-          data-slot="post-bout-round-status"
-          aria-label={ui('posts.boutRoundStatus', {
-            status: ui('posts.boutRoundClosed'),
-          })}
-          className="font-normal text-muted-foreground"
-        >
-          {ui('posts.boutRoundClosed')}
-        </span>
+        {bountyAmount && (
+          <span
+            data-slot="post-bout-bounty-amount"
+            title={ui('posts.boutBountyBudget', { amount: bountyAmount })}
+            aria-label={ui('posts.boutBountyBudget', { amount: bountyAmount })}
+            className="min-w-0 font-medium wrap-anywhere text-foreground/75"
+          >
+            {ui('posts.boutBountyAmount', { amount: bountyAmount })}
+          </span>
+        )}
+        {roundState === 'closed' && (
+          <span
+            data-slot="post-bout-round-status"
+            aria-label={ui('posts.boutRoundStatus', {
+              status: ui('posts.boutRoundClosed'),
+            })}
+            className="font-normal text-muted-foreground"
+          >
+            {ui('posts.boutRoundClosed')}
+          </span>
+        )}
+      </div>
+      {actions && (
+        <div data-slot="post-bout-header-actions" className="shrink-0">
+          {actions}
+        </div>
       )}
     </div>
   );

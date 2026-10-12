@@ -19,6 +19,7 @@ import type { MarketRange } from '~/lib/markets/types';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
+import { getPostFeedPresentation } from '~/lib/posts/post-bout-presentation';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
@@ -105,7 +106,7 @@ function MarketPostFeedContent({ scope, page, symbol, range, layout, reload }: P
                   openComments(post, resources, 'write', trigger),
               };
               const key = JSON.stringify([scope.viewerId, post.id, post.updatedAt]);
-              return post.type === 'ARTICLE' ? (
+              return getPostFeedPresentation(post) === 'article' ? (
                 <PostArticleItem
                   {...props}
                   filesById={resources.filesById}

@@ -101,6 +101,67 @@ it('keeps article cards usable without a thumbnail or text metadata', () => {
   assert.match(html, /Post activity/);
 });
 
+it('keeps a Signal article badge below its thumbnail and places its author above the Mission quote and actions', () => {
+  const html = render({
+    ...post,
+    publishedAt: '2026-10-11T03:00:00Z',
+    boutContext: {
+      role: 'SIGNAL',
+      authorPresentation: 'NONE',
+      publicationOrigin: 'PLATFORM_PREPARED',
+      topic: { id: 'bout', title: 'Parent Bout', summary: null, post: null },
+      mission: {
+        id: 'mission',
+        title: 'Record your findings',
+        description: 'Compare the two screens',
+        post: { id: 'mission-post', title: 'Record your findings', lang: 'en' },
+      },
+      quote: {
+        kind: 'MISSION',
+        id: 'mission-post',
+        title: 'Record your findings',
+        previewText: 'Compare the two screens',
+        lang: 'en',
+        publishedAt: null,
+        author: null,
+        thumbnail: null,
+        publicationOrigin: 'PLATFORM_PREPARED',
+      },
+      season: null,
+      round: null,
+      signalCount: null,
+      evidenceCount: null,
+      contributionDelta: null,
+      references: [],
+    },
+  });
+  const positions = [
+    '/cover.jpg',
+    'data-slot="post-bout-badges"',
+    'Article heading</h2>',
+    'Preview description',
+    'data-slot="post-item-header"',
+    'Writer',
+    'More post options',
+    'data-slot="post-bout-quote"',
+    'Record your findings',
+    'Post activity',
+  ].map((text) => html.indexOf(text));
+  assert.ok(
+    positions.every(
+      (position, index) => position >= 0 && (!index || position > positions[index - 1]),
+    ),
+  );
+  assert.equal((html.match(/data-slot="post-item-header"/g) ?? []).length, 1);
+  assert.match(html, /data-author-presentation="PROFILE"/);
+  assert.match(html, /@writer/);
+  assert.match(html, /href="\/posts\/mission-post"/);
+  assert.match(html, /date[Tt]ime="2026-10-11T03:00:00Z"/);
+  assert.doesNotMatch(html, /post-feed-header|Full document is not a card preview/);
+  const afterQuote = html.slice(html.indexOf('data-slot="post-bout-quote"'));
+  assert.doesNotMatch(afterQuote, /post-item-header|@writer|More post options/);
+});
+
 it('places the translation notice between the thumbnail and title with its button outside navigation links', () => {
   const html = render({
     ...post,

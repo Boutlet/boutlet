@@ -8,6 +8,7 @@ import type { SafePost } from '~/common/types/data.types';
 import { UiLocaleProvider } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import type { PostBoutContext } from '~/lib/posts/post-bout-presentation';
+import { getPostFeedPresentation } from '~/lib/posts/post-bout-presentation';
 import { usePostTranslationView } from '~/stores/use-post-translation-view';
 
 import { PostArticleItem } from '../post-article-item';
@@ -23,6 +24,7 @@ const resources: HomePostsResources = {
 };
 const context: PostBoutContext = {
   role: 'BOUT',
+  publicationOrigin: 'USER_CREATED',
   topic: {
     id: 'bout',
     title: 'First use topic',
@@ -114,7 +116,7 @@ function render(
   return renderToStaticMarkup(
     <UiLocaleProvider language={language}>
       <MemoryRouter>
-        {item.type === 'ARTICLE' && presentation === 'feed' ? (
+        {getPostFeedPresentation(item) === 'article' && presentation === 'feed' ? (
           <PostArticleItem
             post={item}
             language={language}
@@ -141,10 +143,9 @@ function quoteCount(html: string) {
   return (html.match(/data-slot="post-bout-quote"/g) ?? []).length;
 }
 
-it('keeps the ARTICLE Bout thumbnail above its separate Bout copy and original Post quote', () => {
+it('renders an ARTICLE Bout as a normal post with its separate copy and original Post quote', () => {
   const html = render({ ...post, boutContext: context });
   const positions = [
-    'data-slot="lazy-image"',
     'data-slot="post-bout-badges"',
     'data-slot="post-item-header"',
     'First use topic</h2>',
@@ -160,7 +161,8 @@ it('keeps the ARTICLE Bout thumbnail above its separate Bout copy and original P
   );
   assert.equal(quoteCount(html), 1);
   assert.equal((html.match(/Current preview/g) ?? []).length, 1);
-  assert.equal((html.match(/data-slot="lazy-image"/g) ?? []).length, 2);
+  assert.equal((html.match(/data-slot="lazy-image"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /data-post-type="ARTICLE"/);
   assert.match(
     html,
     /data-slot="post-bout-quote"[^>]*data-no-post-open="true"[^>]*href="\/posts\/current-post"/,
@@ -170,7 +172,7 @@ it('keeps the ARTICLE Bout thumbnail above its separate Bout copy and original P
   assert.ok(quoteMarkup);
   assert.equal((quoteMarkup.match(/data-slot="lazy-image"/g) ?? []).length, 1);
   assert.doesNotMatch(quoteMarkup, /aria-expanded|<button/);
-  assert.match(html, /<h2 lang="ja"/);
+  assert.match(html, /data-slot="post-bout-body"[^>]*lang="ja"/);
   assert.doesNotMatch(
     html,
     /참여글 24개|이번 모집 예산|개인 최대|post-bout-reference|post-bout-mission-cta/,
@@ -183,7 +185,7 @@ it('uses plain Bout metadata in a NOTE feed instead of mounting the original doc
   assert.ok(
     html.indexOf('First use topic') < html.indexOf('data-slot="post-bout-context"'),
   );
-  assert.match(html, /data-slot="post-bout-body" lang="ja"/);
+  assert.match(html, /data-slot="post-bout-body"[^>]*lang="ja"/);
   assert.match(html, /Current preview/);
   assert.doesNotMatch(html, /Current note body|post-document-renderer/);
   assert.equal(quoteCount(html), 1);
@@ -196,6 +198,7 @@ it('preserves the Mission body and quotes one linked Bout using its source autho
     boutContext: {
       ...context,
       role: 'MISSION',
+      publicationOrigin: 'PLATFORM_PREPARED',
       quote: linkedBout,
       mission: {
         id: 'mission',
@@ -286,15 +289,11 @@ it('keeps unavailable Mission metadata noninteractive without reusing Bout conte
   );
 });
 
-it('keeps the ARTICLE Post thumbnail without restoring an explicit null quote and preserves the Post body when Bout copy is missing', () => {
+it('omits the ARTICLE Bout thumbnail and access-filtered quote while preserving the Post body when Bout copy is missing', () => {
   const filtered = render({ ...post, boutContext: { ...context, quote: null } });
   assert.match(filtered, /First use topic/);
   assert.doesNotMatch(filtered, /Current preview|Current article|post-bout-quote/);
-  assert.equal((filtered.match(/data-slot="lazy-image"/g) ?? []).length, 1);
-  assert.ok(
-    filtered.indexOf('data-slot="lazy-image"') <
-      filtered.indexOf('data-slot="post-bout-badges"'),
-  );
+  assert.doesNotMatch(filtered, /data-slot="lazy-image"|data-post-type="ARTICLE"/);
   const noCopy = render({
     ...post,
     type: 'NOTE',
@@ -337,7 +336,7 @@ it('does not label Bout metadata as translated from the original Post', () => {
   );
 });
 
-it('localizes quoted roles after the author and keeps ordinary originals and source links neutral', () => {
+it('localizes quoted roles before the author and keeps ordinary originals and source links neutral', () => {
   for (const [language, originalLabel, topicLabel, missionLabel, signalLabel] of [
     ['en', 'Original post', 'Discover', 'Request', 'Contribution'],
     ['ja', '元の投稿', 'みんなで探る', '協力募集', '参加投稿'],
@@ -399,7 +398,7 @@ it('localizes quoted roles after the author and keeps ordinary originals and sou
       assert.ok(quote);
       if (roleLabel) {
         assert.match(quote, /data-slot="post-bout-quote-role"/);
-        assert.ok(quote.indexOf('Source writer') < quote.indexOf(roleLabel));
+        assert.ok(quote.indexOf(roleLabel) < quote.indexOf('Source writer'));
       } else {
         assert.doesNotMatch(quote, /post-bout-quote-role/);
       }
@@ -445,8 +444,28 @@ it('applies publication policy to NOTE, ARTICLE and detail headers without remov
             /href="\/@writer"|@writer|>Writer<|data-slot="avatar"/,
           );
           assert.match(html, /More post options/);
-          assert.match(html, /date[Tt]ime="2026-10-11T03:00:00Z"/);
           assert.match(html, /Post activity/);
+          if (presentation === 'feed') {
+            assert.match(html, /data-slot="post-feed-header"/);
+            assert.doesNotMatch(html, /data-slot="post-item-header"/);
+            assert.doesNotMatch(html, /<time|post-bout-published-at/);
+            const order = [
+              'data-slot="post-bout-badges"',
+              'data-slot="post-bout-bounty-amount"',
+              'data-slot="post-bout-header-actions"',
+              'More post options',
+            ].map((value) => html.indexOf(value));
+            assert.ok(
+              order.every(
+                (value, index) => value >= 0 && (!index || value > order[index - 1]),
+              ),
+            );
+          } else {
+            assert.match(html, /data-slot="post-item-header"/);
+            assert.match(html, /date[Tt]ime="2026-10-11T03:00:00Z"/);
+            assert.doesNotMatch(html, /post-bout-published-at|post-bout-header-actions/);
+          }
+          assert.equal((html.match(/More post options/g) ?? []).length, 1);
           const user = render(
             {
               ...item,
@@ -461,7 +480,93 @@ it('applies publication policy to NOTE, ARTICLE and detail headers without remov
           );
           assert.match(user, /href="\/@writer"/);
           assert.match(user, /@writer|>Writer</);
+          assert.doesNotMatch(user, /post-bout-published-at/);
+          if (presentation === 'feed') {
+            assert.ok(
+              user.indexOf('post-bout-header-actions') < user.indexOf('post-item-header'),
+            );
+          } else {
+            assert.doesNotMatch(user, /post-bout-header-actions/);
+          }
         }
+});
+
+it('keeps the menu in the badge row for every NOTE role while retaining the speaker timestamp', () => {
+  for (const role of ['BOUT', 'MISSION', 'SIGNAL'] as const) {
+    const html = render(
+      {
+        ...post,
+        type: 'NOTE',
+        publishedAt: '2026-10-11T03:00:00Z',
+        boutContext: { ...context, role, publicationOrigin: 'USER_CREATED', quote: null },
+      },
+      'en',
+    );
+    assert.match(html, /post-bout-header-actions/);
+    assert.ok(html.indexOf('More post options') < html.indexOf('post-item-header'));
+    assert.ok(
+      html.indexOf('post-item-header') < html.indexOf('dateTime="2026-10-11T03:00:00Z"'),
+    );
+    assert.equal((html.match(/More post options/g) ?? []).length, 1);
+    assert.match(html, /href="\/@writer"/);
+  }
+});
+
+it('preserves an ARTICLE Mission title and its original-view toggle when rendered as a normal card', (t) => {
+  const item = {
+    ...post,
+    boutContext: { ...context, role: 'MISSION' as const, quote: null },
+    i18n: { title: { en: 'Translated Mission title' } },
+  } as SafePost;
+  const originals = usePostTranslationView.getInitialState().originals;
+  const key = JSON.stringify([post.id, 'en']);
+  const wasOriginal = originals.has(key);
+  t.after(() => {
+    if (wasOriginal) originals.add(key);
+    else originals.delete(key);
+  });
+  for (const original of [false, true]) {
+    if (original) originals.add(key);
+    else originals.delete(key);
+    const html = render(item, 'en');
+    assert.match(html, /data-slot="post-mission-title"/);
+    assert.match(html, /post-translation-notice/);
+    assert.match(html, /Current note body/);
+    assert.ok(
+      html.includes(original ? 'Current article</h2>' : 'Translated Mission title</h2>'),
+    );
+    assert.doesNotMatch(html, /data-post-type="ARTICLE"/);
+  }
+});
+
+it('keeps channel metadata and menu available for speakerless feeds with missing or invalid dates', () => {
+  for (const type of ['NOTE', 'ARTICLE'] as const)
+    for (const publishedAt of [null, 'invalid-date']) {
+      const html = render(
+        {
+          ...post,
+          type,
+          publishedAt,
+          channel: {
+            name: 'Shared channel',
+            i18n: null,
+          } as unknown as SafePost['channel'],
+          boutContext: {
+            ...context,
+            publicationOrigin: 'PLATFORM_PREPARED',
+            authorPresentation: 'NONE',
+            quote: null,
+          },
+        },
+        'en',
+      );
+      assert.match(html, /Shared channel|post-bout-header-actions/);
+      assert.match(html, /More post options/);
+      assert.doesNotMatch(
+        html,
+        /post-item-header|post-bout-published-at|Invalid Date|href="\/@writer"/,
+      );
+    }
 });
 
 it('keeps promoted source Post attribution but gives parent Bout and Mission quotes their own policy', () => {

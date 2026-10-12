@@ -61,3 +61,39 @@ it('shows a user-created Bout or Mission author from its own explicit origin', (
     assert.match(html, /data-slot="avatar"/);
   }
 });
+
+it('places a quoted V2 role before its speaker while an original Post starts with the speaker', () => {
+  for (const [kind, label] of [
+    ['BOUT', 'Discover'],
+    ['MISSION', 'Request'],
+    ['SIGNAL', 'Contribution'],
+  ] as const) {
+    const html = render({ ...source, kind, publicationOrigin: 'USER_CREATED' });
+    const roleIndex = html.indexOf('data-slot="post-bout-quote-role"');
+    const avatarIndex = html.indexOf('data-slot="avatar"');
+    const authorIndex = html.indexOf('Source writer');
+    assert.ok(roleIndex >= 0 && avatarIndex > roleIndex && authorIndex > avatarIndex);
+    assert.match(html, new RegExp(`>${label}</span>`));
+  }
+
+  const original = render({ ...source, kind: 'POST' });
+  assert.doesNotMatch(original, /post-bout-quote-role|Original/);
+  assert.match(original, /data-slot="avatar"[\s\S]*Source writer/);
+});
+
+it('uses only the role for platform-prepared and promoted quote attribution even if a profile was provided', () => {
+  for (const kind of ['BOUT', 'MISSION'] as const)
+    for (const publicationOrigin of [
+      'PLATFORM_PREPARED',
+      'COMMUNITY_PROMOTED',
+    ] as const) {
+      const html = render({
+        ...source,
+        kind,
+        publicationOrigin,
+        authorPresentation: 'PROFILE',
+      });
+      assert.match(html, /post-bout-quote-role/);
+      assert.doesNotMatch(html, /Source writer|data-slot="avatar"|source\.jpg/);
+    }
+});

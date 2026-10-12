@@ -27,6 +27,7 @@ import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import { type HomePostsPage, type HomePostsScope } from '~/lib/posts/home-posts.types';
 import { HOME_POSTS_QUERY } from '~/lib/posts/home-posts.types';
 import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
+import { getPostFeedPresentation } from '~/lib/posts/post-bout-presentation';
 import {
   mergePinnedPosts,
   type PostListFilters,
@@ -218,7 +219,7 @@ function PostFeedListContent({
   }, [query.data, pinnedFilters, pins.data]);
   const renderPost = useCallback(
     (post: SafePost) => {
-      if (post.type === 'ARTICLE') {
+      if (getPostFeedPresentation(post) === 'article') {
         return (
           <PostArticleItem
             post={post}
