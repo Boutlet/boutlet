@@ -198,19 +198,7 @@
   "boutRoundFinalizing": "Finalizing rewards",
   "boutRoundClosed": "Recruitment closed",
   "boutRoundStatus": "Recruitment status: {{status}}",
-  "boutContext": "Connected topic and references",
-  "boutTopicSummary": "What we’re exploring",
-  "boutParticipatingInTopic": "Contributing to this topic",
-  "boutConnectedTopic": "Connected topic",
-  "boutConnectedMission": "Connected task",
-  "boutReferencePost": "Referenced post",
-  "boutToggleReferencePreview": "Toggle preview: {{title}}",
-  "boutContributionDelta": "What I added",
-  "boutEvidenceCount": "Reference materials: {{count}}",
-  "boutSignalCount": "Contributions: {{count}}",
-  "boutRoundBudget": "Round budget: {{amount}}",
-  "boutMaxAward": "Maximum per person: {{amount}}",
-  "boutDeadline": "Deadline: {{date}}",
-  "boutViewConditions": "View conditions and participate",
-  "boutViewMission": "View task details"
+  "boutContext": "Quoted post",
+  "boutQuoteOriginal": "Original post",
+  "boutSignalMission": "Help request"
 }

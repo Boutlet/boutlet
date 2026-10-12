@@ -37,8 +37,8 @@ const content = {
     body: '지갑 연결과 서명은 어떻게 다를까요? 화면에서 확인할 정보와 결과를 찾는 방법을 정리했어요. 직접 경험한 과정과 도움이 된 자료를 함께 나눠보세요.',
   },
   bout: {
-    title: 'GIWA 서비스를 처음 쓰는 사람은 어디서 막힐까요?',
-    body: '지갑 연결부터 첫 온체인 활동까지, 직접 경험한 어려움과 해결 방법을 모아 처음 쓰는 사람에게 도움이 되는 안내를 만들어요.',
+    title: 'GIWA 첫 사용, 서명 요청에서 멈췄어요',
+    body: '지갑 연결은 마쳤지만 서명 요청이 무엇을 승인하는지 알기 어려웠어요. 로그인 확인인지 실제 거래인지 구분할 수 있는 안내가 있으면 좋겠어요.',
   },
   mission: {
     title: '첫 사용에서 막힌 구간과 개선안을 남겨주세요',
@@ -49,6 +49,10 @@ const content = {
     body: '첫 사용의 두 구간을 직접 기록했어요. 로그인 확인과 실제 거래 승인을 구분하는 설명이 있으면 더 안심할 수 있겠더라고요. 같은 조건에서 두 서비스의 서명 화면을 비교했습니다.',
   },
 } as const;
+const topicContent = {
+  title: 'GIWA 서비스를 처음 쓰는 사람은 어디서 막힐까요?',
+  body: '지갑 연결부터 첫 온체인 활동까지, 직접 경험한 어려움과 해결 방법을 모아 처음 쓰는 사람에게 도움이 되는 안내를 만들어요.',
+};
 
 /** Local workshop data only; stories never provide a mutation scope or exposure tracker. */
 export function createPostCardFixture(
@@ -57,7 +61,7 @@ export function createPostCardFixture(
   roundState: PostRoundState = 'OPEN',
 ): SafePost {
   const id = `bui-${type.toLowerCase()}-${variant}`;
-  const topicPost = { id: 'bui-article-bout', title: content.bout.title, lang: 'KO' };
+  const topicPost = { id: 'bui-article-bout', title: topicContent.title, lang: 'KO' };
   const missionPost = {
     id: 'bui-note-mission',
     title: content.mission.title,
@@ -71,10 +75,23 @@ export function createPostCardFixture(
             variant === 'bout' ? 'BOUT' : variant === 'mission' ? 'MISSION' : 'SIGNAL',
           topic: {
             id: 'bui-topic',
-            title: content.bout.title,
-            summary:
-              '처음 연결한 사용자와 이미 설정한 사용자의 경험을 비교해주세요. 같은 사용 조건과 화면 기록을 모아 다음 안내에 반영해요.',
+            title: topicContent.title,
+            summary: topicContent.body,
+            lang: 'KO',
             post: variant === 'bout' ? { ...topicPost, id } : topicPost,
+          },
+          quote: {
+            kind: variant === 'bout' ? 'POST' : 'BOUT',
+            id: variant === 'bout' ? id : topicPost.id,
+            title: variant === 'bout' ? content.bout.title : topicContent.title,
+            previewText: variant === 'bout' ? content.bout.body : topicContent.body,
+            lang: 'KO',
+            publishedAt: '2026-10-11T23:00:00.000Z',
+            author: { displayName: 'Jin', handle: 'jin', avatarUrl: null },
+            thumbnail:
+              variant !== 'bout' || type === 'ARTICLE'
+                ? { url: IMAGE_URL, width: 960, height: 540, blurhash: null }
+                : null,
           },
           mission:
             variant === 'bout'
@@ -136,8 +153,9 @@ export function createPostCardFixture(
     i18n: null,
     deletedAt: null,
     author: {
-      displayName: variant === 'signal' ? 'Minji' : 'Boutlet',
-      handle: variant === 'signal' ? 'minji' : 'boutlet',
+      displayName:
+        variant === 'signal' ? 'Minji' : variant === 'bout' ? 'Jin' : 'Boutlet',
+      handle: variant === 'signal' ? 'minji' : variant === 'bout' ? 'jin' : 'boutlet',
       currentAvatar: null,
     },
     channel: null,

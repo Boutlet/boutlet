@@ -10,12 +10,37 @@ export type BoutContextReference = BoutContextPost & {
   author: { displayName: string; handle: string } | null;
 };
 
+/** Preview of an accessible representative Post; URLs are unsigned public media only. */
+export type PostBoutQuote = {
+  kind: 'POST' | 'BOUT';
+  /** The representative Post ID used by /posts/:id, including for kind BOUT. */
+  id: string;
+  title: string | null;
+  previewText: string | null;
+  lang: string;
+  publishedAt: string | null;
+  author: {
+    displayName: string;
+    handle: string;
+    avatarUrl?: string | null;
+  } | null;
+  thumbnail: {
+    url: string;
+    width?: number | null;
+    height?: number | null;
+    blurhash?: string | null;
+  } | null;
+};
+
 export type PostBoutContext = {
   role: 'BOUT' | 'MISSION' | 'SIGNAL';
+  /** Undefined is a legacy response; null means no accessible representative Post. */
+  quote?: PostBoutQuote | null;
   topic: {
     id: string;
     title: string;
     summary: string | null;
+    lang?: string;
     post: BoutContextPost | null;
   };
   mission: {

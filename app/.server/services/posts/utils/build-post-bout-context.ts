@@ -4,6 +4,7 @@ import type {
   BoutContextPost,
   BoutContextReference,
   PostBoutContext,
+  PostBoutQuote,
 } from '~/common/types/post-bout-context.types';
 
 import { buildBlockedAuthorFilter } from './build-blocked-author-filter';
@@ -32,6 +33,21 @@ const PUBLIC_ROUND_STATUSES = ['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED'] a
 const MAX_REFERENCES = 3;
 const MAX_REFERENCE_CANDIDATES = 12;
 
+const publicQuoteFileSelect = {
+  kind: true,
+  mimeType: true,
+  status: true,
+  visibility: true,
+  deletedAt: true,
+  nsfwStatus: true,
+  key: true,
+  publicUrl: true,
+  renderCache: true,
+  width: true,
+  height: true,
+  blurhash: true,
+} as const satisfies Prisma.UserFileSelect;
+
 const seasonSelect = {
   id: true,
   ordinal: true,
@@ -46,6 +62,7 @@ const boutSelect = {
   rootPostId: true,
   title: true,
   summary: true,
+  lang: true,
   seasons: {
     where: {
       status: { in: ['ACTIVE', 'CLOSED'] },
@@ -88,6 +105,130 @@ function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+}
+
+function protectedMediaPath(path: string): boolean {
+  try {
+    // Decode encoded slashes as well as normal paths; never sign a private URL here.
+    const decoded = decodeURIComponent(decodeURIComponent(path)).replace(/\\/g, '/');
+    return decoded
+      .split('/')
+      .some((segment) => ['protected', 'private'].includes(segment.toLowerCase()));
+  } catch {
+    return true;
+  }
+}
+
+/** A cached URL must still be an unsigned public HTTPS asset. */
+export function publicQuoteMediaUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || !value || value.length > 4096) return null;
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== 'https:' ||
+      url.username ||
+      url.password ||
+      protectedMediaPath(url.pathname) ||
+      [...url.searchParams.keys()].some((key) =>
+        /^(?:x-amz-|x-goog-|signature$|sig$|policy$|key-pair-id$|expires$|token$|access_token$|authorization$)/i.test(
+          key,
+        ),
+      )
+    )
+      return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function publicQuoteFile(value: unknown): Record<string, unknown> | null {
+  const file = record(value);
+  const cache = record(file?.renderCache);
+  return file &&
+    file.status === 'READY' &&
+    ['PUBLIC', 'UNLISTED'].includes(String(file.visibility)) &&
+    !file.deletedAt &&
+    file.nsfwStatus !== 'BLOCKED' &&
+    cache?.nsfwStatus !== 'BLOCKED' &&
+    cache?.blockedReason !== 'NSFW' &&
+    typeof file.key === 'string' &&
+    !protectedMediaPath(file.key)
+    ? file
+    : null;
+}
+
+function mediaVariantUrl(value: unknown): string | null {
+  const variant = record(value);
+  if (typeof variant?.key === 'string' && protectedMediaPath(variant.key)) return null;
+  return publicQuoteMediaUrl(variant?.url);
+}
+
+function dimension(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/** Project a preview without exposing cache keys, file metadata or blocked media. */
+export function projectQuoteThumbnail(value: unknown): PostBoutQuote['thumbnail'] {
+  const file = publicQuoteFile(value);
+  if (!file) return null;
+  const cache = record(file.renderCache);
+  const thumbnails = record(cache?.thumbnails);
+  const variants = record(cache?.imageVariants);
+  const isImage = file.kind === 'IMAGE' || String(file.mimeType).startsWith('image/');
+  for (const value of [
+    thumbnails?.sm,
+    thumbnails?.md,
+    cache?.preview,
+    variants?.small,
+    record(cache?.video)?.poster,
+    ...(isImage
+      ? [cache?.original, { url: file.publicUrl, width: file.width, height: file.height }]
+      : []),
+  ]) {
+    const variant = record(value);
+    const url = mediaVariantUrl(variant);
+    if (!url) continue;
+    const hash = variant?.blurhash ?? record(cache?.original)?.blurhash ?? file.blurhash;
+    return {
+      url,
+      width: dimension(variant?.width ?? file.width),
+      height: dimension(variant?.height ?? file.height),
+      blurhash: typeof hash === 'string' && hash.length <= 120 ? hash : null,
+    };
+  }
+  return null;
+}
+
+function quoteAvatarUrl(value: unknown): string | null {
+  const avatar = record(value);
+  if (
+    !avatar ||
+    avatar.status !== 'READY' ||
+    avatar.isPublic !== true ||
+    avatar.deletedAt ||
+    !publicQuoteFile(avatar.file)
+  )
+    return null;
+  const cache = record(avatar.renderCache);
+  if (cache?.nsfwStatus === 'BLOCKED' || cache?.blockedReason === 'NSFW') return null;
+  const derivatives = record(cache?.derivatives);
+  for (const variant of [
+    derivatives?.xs,
+    derivatives?.sm,
+    derivatives?.md,
+    cache?.original,
+  ]) {
+    const url = mediaVariantUrl(variant);
+    if (url) return url;
+  }
+  return null;
+}
+
+function isoDate(value: unknown): string | null {
+  if (!(value instanceof Date) && typeof value !== 'string') return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
 }
 
 /** Exact internal post URLs only; an ordinary quoted sentence is not a parent relationship. */
@@ -228,6 +369,18 @@ function isMissingBoutSchema(error: unknown): boolean {
 
 function linkedPost(post: BoutContextReference | undefined): BoutContextPost | null {
   return post ? { id: post.id, title: post.title, lang: post.lang } : null;
+}
+
+function referencePreview(post: BoutContextReference): BoutContextReference {
+  return {
+    id: post.id,
+    title: post.title,
+    previewText: post.previewText,
+    lang: post.lang,
+    author: post.author
+      ? { displayName: post.author.displayName, handle: post.author.handle }
+      : null,
+  };
 }
 
 /** Fixed-size batched reads; never include policy, evaluation, ownership or proof JSON. */
@@ -410,7 +563,23 @@ export async function buildPostBoutContexts(
               title: true,
               previewText: true,
               lang: true,
-              author: { select: { displayName: true, handle: true } },
+              publishedAt: true,
+              author: {
+                select: {
+                  displayName: true,
+                  handle: true,
+                  currentAvatar: {
+                    select: {
+                      status: true,
+                      isPublic: true,
+                      deletedAt: true,
+                      renderCache: true,
+                      file: { select: publicQuoteFileSelect },
+                    },
+                  },
+                },
+              },
+              thumbnailFile: { select: publicQuoteFileSelect },
             },
           })
         : Promise.resolve([]),
@@ -464,9 +633,7 @@ export async function buildPostBoutContexts(
         _count: { _all: true },
       }),
     ]);
-    const linkedById = new Map<string, BoutContextReference>(
-      linkedPosts.map((post) => [post.id, post]),
-    );
+    const linkedById = new Map(linkedPosts.map((post) => [post.id, post] as const));
     const countsByBoutId = new Map(counts.map((row) => [row.boutId, row._count._all]));
     const roundsByTarget = new Map<string, (typeof rounds)[number]>();
     for (const round of rounds) {
@@ -485,6 +652,25 @@ export async function buildPostBoutContexts(
       if (mission?.postId && !linkedById.has(mission.postId)) continue;
       const round = roundsByTarget.get(`${bout.id}:${mission?.id ?? ''}`);
       const season = round?.seasonBout.season ?? bout.seasons[0]?.season;
+      const quoteRoot = linkedById.get(bout.rootPostId);
+      const quote: PostBoutQuote | null = quoteRoot
+        ? {
+            kind: role === 'BOUT' ? 'POST' : 'BOUT',
+            id: quoteRoot.id,
+            title: role === 'BOUT' ? quoteRoot.title : bout.title,
+            previewText: role === 'BOUT' ? quoteRoot.previewText : bout.summary,
+            lang: role === 'BOUT' ? quoteRoot.lang : bout.lang,
+            publishedAt: isoDate(quoteRoot.publishedAt),
+            author: quoteRoot.author
+              ? {
+                  displayName: quoteRoot.author.displayName,
+                  handle: quoteRoot.author.handle,
+                  avatarUrl: quoteAvatarUrl(quoteRoot.author.currentAvatar),
+                }
+              : null,
+            thumbnail: projectQuoteThumbnail(quoteRoot.thumbnailFile),
+          }
+        : null;
       const currentRevision =
         revision &&
         post.document != null &&
@@ -495,10 +681,12 @@ export async function buildPostBoutContexts(
           : null;
       contexts.set(post.id, {
         role,
+        quote,
         topic: {
           id: bout.id,
           title: bout.title,
           summary: bout.summary,
+          lang: bout.lang,
           post: linkedPost(linkedById.get(bout.rootPostId)),
         },
         mission: mission
@@ -530,7 +718,7 @@ export async function buildPostBoutContexts(
         references: (refsByPostId.get(post.id) ?? [])
           .flatMap((id) => {
             const reference = linkedById.get(id);
-            return reference ? [reference] : [];
+            return reference ? [referencePreview(reference)] : [];
           })
           .slice(0, MAX_REFERENCES),
       });

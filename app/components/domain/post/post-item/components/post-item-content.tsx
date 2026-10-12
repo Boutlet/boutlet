@@ -12,6 +12,7 @@ import { PostPublicAccessContext } from '~/components/domain/post/renderer/compo
 import { getPostContentTranslation } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
+import { getPostBoutBody } from '~/lib/posts/post-bout-presentation';
 import type { ReadContentState } from '~/lib/posts/reads/read-policy';
 import { getPostPublicAccess, POST_PAID_CONTENT_CLASS } from '~/lib/seo/post-access';
 
@@ -68,6 +69,7 @@ export function PostItemContent({
     'document',
     resources.paywallsByPostId[post.id],
   );
+  const boutBody = presentation === 'feed' ? getPostBoutBody(post) : null;
   const previewText = getPostPreviewText(post, showOriginal ? null : language);
   const publicAccess = getPostPublicAccess({
     accessMode: post.accessMode,
@@ -78,76 +80,96 @@ export function PostItemContent({
   });
   const isPaidPost = post.accessMode === 'PREMIUM' && !publicAccess.isAccessibleForFree;
   const hasDocument = document?.version === 1 && Array.isArray(document.blocks);
-  const renderedDocument = hasDocument ? (
-    <PostDocumentRenderer
-      document={document}
-      translation={getPostContentTranslation(post, language, showOriginal)}
-      bodyRef={readTracking ? setBody : undefined}
-      onContentStateChange={readTracking ? setContentState : undefined}
-      presentation={{
-        variant: presentation,
-        feedEmbedLinkTo: presentation === 'feed' ? postPath : undefined,
-      }}
-      clamp={
-        presentation === 'feed' ? { lines: 7, expanded, onExpandedChange } : undefined
-      }
-      assets={{
-        filesById: resources.filesById,
-        linkPreviewsById: resources.linkPreviewsById,
-        codeHtmlsById: resources.codeHtmlsByPostId[post.id],
-      }}
-      media={{ onRefreshFile: refreshFiles }}
-      paywall={{
-        byKey: resources.paywallsByPostId[post.id],
-        lockedByKey: resources.lockedPaywallsByPostId[post.id],
-      }}
-    />
-  ) : null;
+  const renderedDocument =
+    hasDocument && !boutBody ? (
+      <PostDocumentRenderer
+        document={document}
+        translation={getPostContentTranslation(post, language, showOriginal)}
+        bodyRef={readTracking ? setBody : undefined}
+        onContentStateChange={readTracking ? setContentState : undefined}
+        presentation={{
+          variant: presentation,
+          feedEmbedLinkTo: presentation === 'feed' ? postPath : undefined,
+        }}
+        clamp={
+          presentation === 'feed' ? { lines: 7, expanded, onExpandedChange } : undefined
+        }
+        assets={{
+          filesById: resources.filesById,
+          linkPreviewsById: resources.linkPreviewsById,
+          codeHtmlsById: resources.codeHtmlsByPostId[post.id],
+        }}
+        media={{ onRefreshFile: refreshFiles }}
+        paywall={{
+          byKey: resources.paywallsByPostId[post.id],
+          lockedByKey: resources.lockedPaywallsByPostId[post.id],
+        }}
+      />
+    ) : null;
   return (
     <>
       <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
       {presentation === 'feed' && (
         <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
       )}
-      {available && (
+      {available && !boutBody && (
         <PostTranslationNotice
           sourceLanguage={post.lang}
           showOriginal={showOriginal}
           onToggle={() => setShowOriginal(!showOriginal)}
         />
       )}
-      <PostPublicAccessContext value={{ snapshotAt, insidePaidRegion: isPaidPost }}>
-        {hasDocument ? (
-          isPaidPost ? (
-            <section className={POST_PAID_CONTENT_CLASS}>{renderedDocument}</section>
+      {boutBody ? (
+        <div
+          data-slot="post-bout-body"
+          lang={boutBody.lang ? getPostTextLanguage(boutBody.lang) : undefined}
+          className="space-y-2"
+        >
+          {boutBody.title && (
+            <h2 className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere">
+              {boutBody.title}
+            </h2>
+          )}
+          {boutBody.summary && (
+            <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75">
+              {boutBody.summary}
+            </p>
+          )}
+        </div>
+      ) : (
+        <PostPublicAccessContext value={{ snapshotAt, insidePaidRegion: isPaidPost }}>
+          {hasDocument ? (
+            isPaidPost ? (
+              <section className={POST_PAID_CONTENT_CLASS}>{renderedDocument}</section>
+            ) : (
+              renderedDocument
+            )
           ) : (
-            renderedDocument
-          )
-        ) : (
-          <>
-            {previewText && (
-              <p
-                lang={getPostTextLanguage(
-                  post.lang,
-                  language,
-                  !showOriginal && available,
-                )}
-                className={`${presentation === 'feed' ? 'line-clamp-5' : 'whitespace-pre-wrap'} text-sm leading-relaxed`}
-              >
-                {previewText}
-              </p>
-            )}
-            {isPaidPost && presentation === 'article' && (
-              <section className={POST_PAID_CONTENT_CLASS}>
-                <p className="text-sm text-muted-foreground">
-                  {ui('wallet.legacyPaywalledContent')}
+            <>
+              {previewText && (
+                <p
+                  lang={getPostTextLanguage(
+                    post.lang,
+                    language,
+                    !showOriginal && available,
+                  )}
+                  className={`${presentation === 'feed' ? 'line-clamp-5' : 'whitespace-pre-wrap'} text-sm leading-relaxed`}
+                >
+                  {previewText}
                 </p>
-              </section>
-            )}
-          </>
-        )}
-      </PostPublicAccessContext>
-      {readTracking && (
+              )}
+              {isPaidPost && presentation === 'article' && (
+                <section className={POST_PAID_CONTENT_CLASS}>
+                  <p className="text-sm text-muted-foreground">
+                    {ui('wallet.legacyPaywalledContent')}
+                  </p>
+                </section>
+              )}
+            </>
+          )}
+        </PostPublicAccessContext>
+      )}
+      {readTracking && !boutBody && (
         <PostReadTracker
           post={post}
           body={body}

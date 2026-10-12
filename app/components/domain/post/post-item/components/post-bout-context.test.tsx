@@ -8,6 +8,7 @@ import type { SafePost } from '~/common/types/data.types';
 import { UiLocaleProvider } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import type { PostBoutContext } from '~/lib/posts/post-bout-presentation';
+import { usePostTranslationView } from '~/stores/use-post-translation-view';
 
 import { PostArticleItem } from '../post-article-item';
 import PostItem from '../post-item';
@@ -26,7 +27,8 @@ const context: PostBoutContext = {
     id: 'bout',
     title: 'First use topic',
     summary: 'Compare first use experiences',
-    post: { id: 'topic-post', title: 'First use topic', lang: 'ko' },
+    lang: 'ja',
+    post: { id: 'current-post', title: 'Current article', lang: 'ko' },
   },
   mission: null,
   season: { id: 'season', ordinal: 0, name: 'Season 0' },
@@ -75,6 +77,20 @@ const post = {
     },
   },
 } as unknown as SafePost;
+const linkedBout = {
+  kind: 'BOUT' as const,
+  id: 'topic-post',
+  title: 'Linked Bout title',
+  previewText: 'Linked Bout summary',
+  lang: 'ja',
+  publishedAt: '2026-10-11T02:00:00Z',
+  author: {
+    displayName: 'Source writer',
+    handle: 'source',
+    avatarUrl: '/source-avatar.jpg',
+  },
+  thumbnail: { url: '/source-cover.jpg' },
+};
 
 function render(
   item: SafePost,
@@ -107,15 +123,20 @@ function render(
     </UiLocaleProvider>,
   );
 }
+function quoteCount(html: string) {
+  return (html.match(/data-slot="post-bout-quote"/g) ?? []).length;
+}
 
-it('places ARTICLE badges below the thumbnail and above the title, then the summary after its existing author row', () => {
+it('separates ARTICLE Bout copy from its original Post and moves the original thumbnail into the quote', () => {
   const html = render({ ...post, boutContext: context });
   const positions = [
+    'Writer',
+    'data-slot="post-bout-badges"',
+    'First use topic</h2>',
+    'Compare first use experiences',
+    'data-slot="post-bout-context"',
+    'Current article</p>',
     'data-slot="lazy-image"',
-    'data-slot="post-bout-badges"',
-    'Current article</h2>',
-    'Writer',
-    'data-slot="post-bout-context"',
     '포스트 활동',
   ].map((text) => html.indexOf(text));
   assert.ok(
@@ -123,78 +144,70 @@ it('places ARTICLE badges below the thumbnail and above the title, then the summ
       (value, index) => value >= 0 && (!index || value > positions[index - 1]),
     ),
   );
-  assert.match(html, /함께 알아보기|모집 중/);
-  assert.match(html, /참여글 24개/);
-  assert.match(html, /이번 모집 예산 1,000 R/);
-  assert.match(html, /Compare first use experiences/);
-  assert.doesNotMatch(html, /post-bout-topic-link|개인 최대/);
-});
-
-it('keeps badges above ARTICLE text when there is no thumbnail', () => {
-  const html = render({
-    ...post,
-    thumbnailFile: null,
-    thumbnailFileId: null,
-    boutContext: context,
-  });
-  assert.doesNotMatch(html, /data-slot="lazy-image"/);
-  assert.ok(
-    html.indexOf('data-slot="post-bout-badges"') < html.indexOf('Current article</h2>'),
-  );
-});
-
-it('shows NOTE mission badges between the author and body, with a topic link and a usable conditions CTA', () => {
-  const missionContext: PostBoutContext = {
-    ...context,
-    role: 'MISSION',
-    mission: {
-      id: 'mission',
-      title: 'Task',
-      description: null,
-      post: { id: post.id, title: 'Task', lang: 'ko' },
-    },
-  };
-  const html = render({ ...post, type: 'NOTE', boutContext: missionContext });
-  const positions = [
-    'Writer',
-    'data-slot="post-bout-badges"',
-    'Current note body',
-    'data-slot="post-bout-context"',
-    '포스트 활동',
-  ].map((text) => html.indexOf(text));
-  assert.ok(
-    positions.every(
-      (value, index) => value >= 0 && (!index || value > positions[index - 1]),
-    ),
-  );
-  assert.match(html, /도움 요청/);
-  assert.match(html, /data-slot="post-bout-topic-link"[^>]*href="\/posts\/topic-post"/);
-  assert.match(html, /개인 최대 120 R/);
-  assert.match(html, /23:59 KST 마감/);
+  assert.equal(quoteCount(html), 1);
+  assert.equal((html.match(/Current preview/g) ?? []).length, 1);
+  assert.equal((html.match(/data-slot="lazy-image"/g) ?? []).length, 1);
   assert.match(
     html,
-    /data-slot="post-bout-mission-cta"[^>]*href="\/posts\/current-post"/,
+    /data-slot="post-bout-quote"[^>]*data-no-post-open="true"[^>]*href="\/posts\/current-post"/,
   );
-  assert.match(html, /조건 보고 참여하기/);
-  assert.doesNotMatch(html, /\/bouts\/|\/missions\/|\/bounties\//);
+  assert.match(html, /원문/);
+  const quoteMarkup = html.match(/<a data-slot="post-bout-quote"[\s\S]*?<\/a>/)?.[0];
+  assert.ok(quoteMarkup);
+  assert.doesNotMatch(quoteMarkup, /aria-expanded|<button/);
+  assert.match(html, /<h2 lang="ja"/);
+  assert.doesNotMatch(
+    html,
+    /참여글 24개|이번 모집 예산|개인 최대|post-bout-reference|post-bout-mission-cta/,
+  );
 });
 
-it('uses a closed recruitment label and task details CTA after the deadline', () => {
-  const expired: PostBoutContext = {
-    ...context,
-    role: 'MISSION',
-    round: { ...context.round!, submissionsCloseAt: '2026-10-11T14:59:00Z' },
-  };
-  const html = render({ ...post, type: 'NOTE', boutContext: expired });
-  assert.match(html, /모집 종료/);
-  assert.match(html, /과제 내용 보기/);
-  assert.doesNotMatch(html, /조건 보고 참여하기|모집 중/);
+it('uses plain Bout metadata in a NOTE feed instead of mounting the original document', () => {
+  const html = render({ ...post, type: 'NOTE', boutContext: context });
+  assert.ok(html.indexOf('Writer') < html.indexOf('data-slot="post-bout-badges"'));
+  assert.ok(
+    html.indexOf('First use topic') < html.indexOf('data-slot="post-bout-context"'),
+  );
+  assert.match(html, /data-slot="post-bout-body" lang="ja"/);
+  assert.match(html, /Current preview/);
+  assert.doesNotMatch(html, /Current note body|post-document-renderer/);
+  assert.equal(quoteCount(html), 1);
 });
 
-it('shows the connected topic, mission, real reference links and contribution evidence for signals', () => {
+it('preserves the Mission body and quotes one linked Bout using its source author and date', () => {
+  const html = render({
+    ...post,
+    type: 'NOTE',
+    boutContext: {
+      ...context,
+      role: 'MISSION',
+      quote: linkedBout,
+      mission: {
+        id: 'mission',
+        title: 'Task',
+        description: null,
+        post: { id: post.id, title: 'Task', lang: 'ko' },
+      },
+    },
+  });
+  assert.match(html, /Current note body/);
+  assert.match(html, /Writer/);
+  assert.match(html, /Source writer/);
+  assert.match(html, /dateTime="2026-10-11T02:00:00Z"|datetime="2026-10-11T02:00:00Z"/);
+  assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/topic-post"/);
+  assert.match(html, /Linked Bout title|Linked Bout summary/);
+  assert.equal(quoteCount(html), 1);
+  assert.doesNotMatch(
+    html,
+    /post-bout-mission-link|post-bout-mission-cta|개인 최대|KST|조건 보고 참여하기/,
+  );
+});
+
+it('shows a Signal Bout quote followed by a single Mission Post link, without references or extra contribution metadata', () => {
   const signal: PostBoutContext = {
     ...context,
     role: 'SIGNAL',
+    quote: linkedBout,
     mission: {
       id: 'mission',
       title: 'Compare screens',
@@ -206,119 +219,195 @@ it('shows the connected topic, mission, real reference links and contribution ev
     references: [
       {
         id: 'ref-one',
-        title: 'First signing experience',
-        previewText: 'A short source preview',
-        lang: 'ko',
-        author: { displayName: 'Haru', handle: 'haru' },
-      },
-      { id: 'ref-two', title: null, previewText: null, lang: 'ko', author: null },
-      {
-        id: 'ref-three',
-        title: 'Third source',
-        previewText: null,
+        title: 'Extra reference',
+        previewText: 'Extra reference body',
         lang: 'ko',
         author: null,
       },
     ],
   };
   const html = render({ ...post, type: 'NOTE', boutContext: signal });
-  assert.match(html, /참여글/);
-  assert.match(html, /이 주제에 참여/);
-  assert.match(html, /href="\/posts\/topic-post"/);
-  assert.match(html, /href="\/posts\/mission-post"/);
-  assert.match(html, /href="\/posts\/ref-one"/);
-  assert.match(html, /href="\/posts\/ref-two"/);
-  assert.doesNotMatch(html, /href="\/posts\/ref-three"|모집 상태|AI 보조/);
-  assert.match(html, /Haru/);
-  assert.match(html, /aria-expanded="false"/);
-  assert.match(html, /id="bout-reference-ref-one-[^"]+"[^>]*hidden=""/);
-  assert.match(html, /A short source preview/);
-  assert.match(html, /내가 더한 내용/);
-  assert.match(html, /참고 자료 2개/);
-  assert.match(html, /data-no-post-open="true"/);
+  assert.equal(quoteCount(html), 1);
+  assert.match(
+    html,
+    /data-slot="post-bout-mission-link"[^>]*data-no-post-open="true"[^>]*href="\/posts\/mission-post"/,
+  );
+  assert.ok(html.indexOf('post-bout-quote') < html.indexOf('post-bout-mission-link'));
+  assert.match(html, /참여한 도움 요청|Compare screens/);
+  assert.doesNotMatch(
+    html,
+    /Extra reference|ref-one|Compared two signing screens|참고 자료|내가 더한 내용|모집 상태/,
+  );
+  const absentMission = render({
+    ...post,
+    type: 'NOTE',
+    boutContext: { ...signal, mission: null },
+  });
+  assert.doesNotMatch(absentMission, /post-bout-mission-link|참여한 도움 요청/);
 });
 
-it('localizes interface labels in en, ja and ko while preserving original user content and neutral context links', () => {
-  const references = [
-    {
-      id: 'ref-one',
-      title: 'Original reference',
-      previewText: null,
-      lang: 'ko',
-      i18n: { title: { en: 'Translated reference metadata' } },
-      author: null,
+it('uses noninteractive Bout and Mission metadata when their representative Posts are unavailable', () => {
+  const html = render({
+    ...post,
+    type: 'NOTE',
+    boutContext: {
+      ...context,
+      role: 'SIGNAL',
+      quote: null,
+      topic: { ...context.topic, post: null },
+      mission: { id: 'mission', title: 'No linked Post', description: null, post: null },
     },
-  ];
-  const signal: PostBoutContext = {
-    ...context,
-    role: 'SIGNAL',
-    contributionDelta: 'Original contribution',
-    references,
+  });
+  assert.match(html, /<div data-slot="post-bout-quote"/);
+  assert.match(html, /First use topic|Compare first use experiences/);
+  assert.match(html, /data-slot="post-bout-mission-summary"/);
+  assert.match(html, /참여한 도움 요청|No linked Post/);
+  assert.doesNotMatch(
+    html,
+    /post-bout-mission-link|source-cover|Source writer|href="\/posts\/topic-post"/,
+  );
+});
+
+it('does not restore an explicit null original quote, but keeps the existing Post body when Bout copy is missing', () => {
+  const filtered = render({ ...post, boutContext: { ...context, quote: null } });
+  assert.match(filtered, /First use topic/);
+  assert.doesNotMatch(
+    filtered,
+    /Current preview|Current article|lazy-image|post-bout-quote/,
+  );
+  const noCopy = render({
+    ...post,
+    type: 'NOTE',
+    boutContext: { ...context, topic: { ...context.topic, title: '', summary: null } },
+  });
+  assert.match(noCopy, /Current note body/);
+  assert.doesNotMatch(noCopy, /post-bout-body|post-bout-quote/);
+});
+
+it('keeps original quote text usable when its source title or author is missing', () => {
+  const html = render({
+    ...post,
+    type: 'NOTE',
+    boutContext: {
+      ...context,
+      role: 'SIGNAL',
+      quote: { ...linkedBout, title: null, author: null, thumbnail: null },
+    },
+  });
+  assert.match(html, /Linked Bout summary/);
+  assert.match(html, /href="\/posts\/topic-post"/);
+  assert.doesNotMatch(html, /Source writer|source-cover/);
+  assert.equal(quoteCount(html), 1);
+});
+
+it('does not label Bout metadata as translated from the original Post', () => {
+  const translated = {
+    ...post,
+    i18n: {
+      title: { en: 'Translated article' },
+      previewText: { en: 'Translated preview' },
+    },
+    boutContext: context,
   };
-  for (const [language, label] of [
-    ['en', 'Contributing to this topic'],
-    ['ja', 'このテーマに参加'],
-    ['ko', '이 주제에 참여'],
+  const html = render(translated, 'en');
+  assert.match(html, /First use topic|Current article|Current preview/);
+  assert.doesNotMatch(
+    html,
+    /Translated article|Translated preview|post-translation-notice|View original|href="\/posts\/current-post\/en"/,
+  );
+});
+
+it('localizes quote and Mission labels while keeping source text and context links neutral', () => {
+  for (const [language, originalLabel, missionLabel] of [
+    ['en', 'Original post', 'Help request'],
+    ['ja', '元の投稿', '参加した協力依頼'],
+    ['ko', '원문', '참여한 도움 요청'],
   ]) {
-    const html = render({ ...post, type: 'NOTE', boutContext: signal }, language);
-    assert.ok(html.includes(label));
-    assert.match(html, /Original contribution/);
-    assert.match(html, /Original reference/);
-    assert.match(html, /href="\/posts\/ref-one"/);
-    assert.doesNotMatch(
-      html,
-      /Translated reference metadata|href="\/posts\/ref-one\/en"/,
+    const bout = render({ ...post, boutContext: context }, language);
+    assert.ok(bout.includes(originalLabel));
+    assert.match(bout, /Current article|Current preview/);
+    const signal = render(
+      {
+        ...post,
+        type: 'NOTE',
+        boutContext: {
+          ...context,
+          role: 'SIGNAL',
+          quote: linkedBout,
+          mission: {
+            id: 'mission',
+            title: 'Original Mission title',
+            description: null,
+            post: { id: 'mission-post', title: 'Original Mission title', lang: 'ko' },
+          },
+        },
+      },
+      language,
     );
+    assert.ok(signal.includes(missionLabel));
+    assert.match(signal, /Linked Bout title|Original Mission title/);
+    assert.match(signal, /href="\/posts\/topic-post"/);
+    assert.doesNotMatch(signal, /href="\/posts\/topic-post\/(en|ja|ko)"/);
   }
 });
 
-it('leaves ordinary cards and post detail content unchanged by feed-only Bout UI', () => {
+it('leaves ordinary cards and full detail content unchanged by the feed-only quote UI', () => {
   for (const type of ['ARTICLE', 'NOTE'] as const) {
     const ordinary = render({ ...post, type });
     assert.equal(render({ ...post, type, boutContext: null }), ordinary);
-    assert.doesNotMatch(ordinary, /post-bout-|이번 모집 예산|참여글/);
+    assert.doesNotMatch(ordinary, /post-bout-|함께 알아보기/);
     const detailed = render({ ...post, type, boutContext: context }, 'ko', 'article');
-    assert.doesNotMatch(detailed, /post-bout-|이번 모집 예산|함께 알아보기/);
+    assert.doesNotMatch(detailed, /post-bout-|함께 알아보기/);
     assert.match(detailed, /Current note body/);
   }
 });
 
-it('uses unique reference preview IDs when separate feed cards cite the same post', () => {
-  const signal: PostBoutContext = {
-    ...context,
-    role: 'SIGNAL',
-    references: [
-      {
-        id: 'shared-reference',
-        title: 'Shared source',
-        previewText: 'Source preview',
-        lang: 'ko',
-        author: null,
-      },
-    ],
-  };
-  const html = renderToStaticMarkup(
-    <UiLocaleProvider language="ko">
-      <MemoryRouter>
-        {['signal-one', 'signal-two'].map((id) => (
-          <PostItem
-            key={id}
-            post={{ ...post, id, type: 'NOTE', boutContext: signal }}
-            language="ko"
-            resources={resources}
-            refreshFiles={async () => {}}
-            expanded
-            onExpandedChange={() => {}}
-            seoSnapshotAt={snapshotAt}
-          />
-        ))}
-      </MemoryRouter>
-    </UiLocaleProvider>,
-  );
-  const controls = [...html.matchAll(/aria-controls="(bout-reference-[^"]+)"/g)].map(
-    (match) => match[1],
-  );
-  assert.equal(controls.length, 2);
-  assert.equal(new Set(controls).size, 2);
-  for (const id of controls) assert.ok(html.includes(`id="${id}"`));
+it('still renders recruitment state badges while quote previews stay text-only without valid media', () => {
+  const html = render({
+    ...post,
+    type: 'NOTE',
+    boutContext: {
+      ...context,
+      quote: { ...linkedBout, kind: 'POST', thumbnail: null },
+      round: { ...context.round!, status: 'REVIEWING' },
+    },
+  });
+  assert.match(html, /검토 중/);
+  assert.doesNotMatch(html, /lazy-image|조건 보고 참여하기|이번 모집 예산/);
+});
+
+it('keeps main Bout navigation localized independently of original preference while the quote stays source-neutral', (t) => {
+  const item = {
+    ...post,
+    accessMode: 'FREE',
+    boutContext: context,
+    i18n: {
+      title: { en: 'Translated article' },
+      previewText: { en: 'Translated preview' },
+    },
+    document: {
+      ...post.document,
+      i18nByBlockId: { body: { content: { en: 'Translated note body' } } },
+    },
+  } as SafePost;
+  const originals = usePostTranslationView.getInitialState().originals;
+  const key = JSON.stringify([post.id, 'en']);
+  const wasOriginal = originals.has(key);
+  t.after(() => {
+    if (!wasOriginal) originals.delete(key);
+  });
+  for (const original of [false, true]) {
+    if (original) originals.add(key);
+    else originals.delete(key);
+    for (const type of ['ARTICLE', 'NOTE'] as const) {
+      const html = render({ ...item, type }, 'en');
+      assert.match(html, /href="\/posts\/current-post\/en"/);
+      assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/current-post"/);
+      assert.match(html, /First use topic|Current preview/);
+      assert.doesNotMatch(
+        html,
+        /Translated article|Translated preview|Translated note body|post-translation-notice/,
+      );
+    }
+  }
 });

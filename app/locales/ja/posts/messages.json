@@ -198,19 +198,7 @@
   "boutRoundFinalizing": "報酬を確定中",
   "boutRoundClosed": "募集終了",
   "boutRoundStatus": "募集状況: {{status}}",
-  "boutContext": "関連テーマと参照した投稿",
-  "boutTopicSummary": "一緒に調べる内容",
-  "boutParticipatingInTopic": "このテーマに参加",
-  "boutConnectedTopic": "関連テーマ",
-  "boutConnectedMission": "関連タスク",
-  "boutReferencePost": "参照した投稿",
-  "boutToggleReferencePreview": "参照投稿のプレビューを開く・閉じる: {{title}}",
-  "boutContributionDelta": "私が加えた内容",
-  "boutEvidenceCount": "参考資料 {{count}}件",
-  "boutSignalCount": "参加投稿 {{count}}件",
-  "boutRoundBudget": "今回の募集予算 {{amount}}",
-  "boutMaxAward": "1人あたり最大 {{amount}}",
-  "boutDeadline": "{{date}} 締め切り",
-  "boutViewConditions": "条件を確認して参加する",
-  "boutViewMission": "タスクの内容を見る"
+  "boutContext": "引用した投稿",
+  "boutQuoteOriginal": "元の投稿",
+  "boutSignalMission": "参加した協力依頼"
 }

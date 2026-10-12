@@ -43,7 +43,7 @@ export function PostItemStory() {
   return (
     <StorySection
       title="포스트 아이템 카드"
-      description="작성자·본문·액션을 포함한 실제 NOTE 카드입니다. V2 역할에 따른 배지와 연결 맥락, 긴 본문의 접기·펼치기도 확인할 수 있습니다."
+      description="작성자·본문·액션을 포함한 실제 NOTE 카드입니다. V2의 요약 인용과 Signal의 도움 요청 한 줄, 일반 포스트의 긴 본문 접기·펼치기를 확인할 수 있습니다."
     >
       <StoryControls>
         <StorySelectControl<PostCardVariant>
@@ -54,6 +54,7 @@ export function PostItemStory() {
             setVariant(value);
             setMessage('');
             setExpanded(false);
+            setLongBody(false);
           }}
         />
         {(variant === 'bout' || variant === 'mission') && (
@@ -72,17 +73,19 @@ export function PostItemStory() {
         >
           좁은 카드
         </Button>
-        <Button
-          size="sm"
-          appearance="outline"
-          aria-pressed={longBody}
-          onClick={() => {
-            setLongBody(!longBody);
-            setExpanded(false);
-          }}
-        >
-          긴 본문
-        </Button>
+        {variant !== 'bout' && (
+          <Button
+            size="sm"
+            appearance="outline"
+            aria-pressed={longBody}
+            onClick={() => {
+              setLongBody(!longBody);
+              setExpanded(false);
+            }}
+          >
+            긴 본문
+          </Button>
+        )}
       </StoryControls>
       <PreviewCanvas>
         <div

@@ -26,7 +26,22 @@ describe('home posts transport', () => {
         id: 'bout-1',
         title: 'A shared research topic',
         summary: 'Compare the same source period.',
+        lang: 'KO',
         post: null,
+      },
+      quote: {
+        kind: 'POST',
+        id: 'source-post',
+        title: 'Original title',
+        previewText: 'Original preview',
+        lang: 'KO',
+        publishedAt: new Date('2026-10-11T23:00:00.000Z'),
+        author: { displayName: 'Writer', handle: 'writer', avatarUrl: null },
+        thumbnail: {
+          url: 'https://cdn.boutlet.io/public/cover.png',
+          width: 72,
+          height: 78,
+        },
       },
       mission: null,
       season: { id: 'season-0', ordinal: 0, name: 'Season 0' },
@@ -51,7 +66,13 @@ describe('home posts transport', () => {
       cursor: 'next-post',
     });
 
-    assert.deepEqual(page.items[0].boutContext, boutContext);
+    assert.deepEqual(page.items[0].boutContext, {
+      ...boutContext,
+      quote: {
+        ...boutContext.quote,
+        publishedAt: '2026-10-11T23:00:00.000Z',
+      },
+    });
     assert.equal(
       page.items[0].boutContext?.round?.budgetUnits,
       '900719925474099312345678',

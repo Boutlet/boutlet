@@ -1,29 +1,26 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
+import type { SafePost } from '~/common/types/data.types';
+
 import {
-  formatPostBoutDeadline,
-  formatPostBoutUnits,
+  getPostBoutBody,
   getPostBoutContextPath,
-  getPostBoutReferences,
+  getPostBoutQuote,
   getPostBoutRoundState,
   type PostBoutContext,
 } from './post-bout-presentation';
 
 const context: PostBoutContext = {
-  role: 'SIGNAL',
+  role: 'BOUT',
   topic: {
     id: 'bout',
-    title: 'Topic',
-    summary: null,
-    post: { id: 'topic-post', title: 'Topic', lang: 'ko' },
+    title: 'Topic metadata',
+    summary: 'Topic summary',
+    lang: 'ko',
+    post: { id: 'root-post', title: 'Original post title', lang: 'ja' },
   },
-  mission: {
-    id: 'mission',
-    title: 'Task',
-    description: null,
-    post: { id: 'mission-post', title: 'Task', lang: 'ko' },
-  },
+  mission: null,
   season: { id: 'season', ordinal: 0, name: 'Season 0' },
   round: {
     id: 'round',
@@ -40,34 +37,152 @@ const context: PostBoutContext = {
   contributionDelta: 'Compared two screens',
   references: [],
 };
+const post = {
+  id: 'root-post',
+  title: 'Original post title',
+  previewText: 'Original post preview',
+  lang: 'ja',
+  publishedAt: '2026-10-11T01:00:00Z',
+  author: {
+    displayName: 'Original writer',
+    handle: 'writer',
+    currentAvatar: { renderCache: { derivatives: { md: { url: '/avatar.jpg' } } } },
+  },
+  thumbnailFileId: 'cover',
+  thumbnailFile: { renderCache: { version: 1, preview: { url: '/old-cover.jpg' } } },
+  boutContext: context,
+} as unknown as SafePost;
 
-it('formats ledger amounts exactly beyond JavaScript number precision, retaining fractional units', () => {
-  assert.equal(
-    formatPostBoutUnits('9007199254740993000001', 6, 'R', 'en'),
-    '9,007,199,254,740,993.000001 R',
-  );
-  assert.equal(
-    formatPostBoutUnits('9'.repeat(78), 6, 'R', 'en'),
-    '999,'.repeat(23) + '999.999999 R',
-  );
-  assert.equal(formatPostBoutUnits('1000000000', 6, 'R', 'ko'), '1,000 R');
-  assert.equal(formatPostBoutUnits('120010000', 6, 'R', 'ja'), '120.01 R');
-  assert.equal(formatPostBoutUnits('1', 6, 'R', 'ko'), '0.000001 R');
-  assert.equal(formatPostBoutUnits('0', 6, 'R', 'en'), '0 R');
-  assert.equal(formatPostBoutUnits('000123', 0, ' R ', 'en'), '123 R');
+it('keeps Bout metadata separate from its root Post and does not mutate either', () => {
+  const original = JSON.stringify(post);
+  assert.deepEqual(getPostBoutBody(post), {
+    title: 'Topic metadata',
+    summary: 'Topic summary',
+    lang: 'ko',
+  });
+  const quote = getPostBoutQuote(post);
+  assert.equal(quote?.kind, 'POST');
+  assert.equal(quote?.id, 'root-post');
+  assert.equal(quote?.title, post.title);
+  assert.equal(quote?.previewText, post.previewText);
+  assert.equal(quote?.author?.displayName, 'Original writer');
+  assert.equal(quote?.author?.avatarUrl, '/avatar.jpg');
+  assert.equal(quote?.lang, 'ja');
+  assert.equal(JSON.stringify(post), original);
 });
 
-it('does not display malformed ledger values as a promised reward', () => {
-  for (const amount of [null, undefined, '-100', 'NaN', '1.25', '1e12', '']) {
-    assert.equal(formatPostBoutUnits(amount, 6, 'R', 'ko'), null);
-  }
-  for (const decimals of [-1, 1.5, 79]) {
-    assert.equal(formatPostBoutUnits('1000', decimals, 'R', 'en'), null);
-  }
-  assert.equal(formatPostBoutUnits('1000', 6, '', 'en'), null);
+it('uses the hydrated quote author and media without falling back to current-post metadata', () => {
+  const source = {
+    kind: 'BOUT' as const,
+    id: 'another-root',
+    title: 'Linked Bout',
+    previewText: 'Linked Bout summary',
+    lang: 'ko',
+    publishedAt: null,
+    author: { displayName: 'Source writer', handle: 'source', avatarUrl: null },
+    thumbnail: null,
+  };
+  const signal = {
+    ...post,
+    boutContext: { ...context, role: 'SIGNAL' as const, quote: source },
+  };
+  assert.equal(getPostBoutQuote(signal), source);
+  assert.equal(getPostBoutBody(signal), null);
 });
 
-it('closes an OPEN round exactly at the submission cutoff and distinguishes review and settlement', () => {
+it('uses only topic metadata and a neutral root Post link for legacy Mission and Signal cards', () => {
+  for (const role of ['MISSION', 'SIGNAL'] as const) {
+    const quote = getPostBoutQuote({
+      ...post,
+      id: 'child',
+      boutContext: { ...context, role },
+    });
+    assert.equal(quote?.kind, 'BOUT');
+    assert.equal(quote?.id, 'root-post');
+    assert.equal(quote?.title, context.topic.title);
+    assert.equal(quote?.previewText, context.topic.summary);
+    assert.equal(quote?.author, null);
+    assert.equal(quote?.thumbnail, null);
+  }
+  assert.equal(getPostBoutContextPath({ id: 'a/b c' }), '/posts/a%2Fb%20c');
+});
+
+it('does not resurrect access-filtered original text or media when quote is explicitly null', () => {
+  assert.equal(
+    getPostBoutQuote({ ...post, boutContext: { ...context, quote: null } }),
+    null,
+  );
+  const signal = getPostBoutQuote({
+    ...post,
+    boutContext: { ...context, role: 'SIGNAL', quote: null },
+  });
+  assert.equal(signal?.id, null);
+  assert.equal(signal?.title, context.topic.title);
+  assert.equal(signal?.author, null);
+  assert.equal(signal?.thumbnail, null);
+  assert.equal(getPostBoutQuote({ ...post, boutContext: null }), null);
+});
+
+it('avoids fabricating a linked root Post and preserves ordinary content when Bout copy is empty', () => {
+  assert.equal(
+    getPostBoutQuote({
+      ...post,
+      boutContext: { ...context, topic: { ...context.topic, post: null } },
+    }),
+    null,
+  );
+  const missingCopy = {
+    ...post,
+    boutContext: { ...context, topic: { ...context.topic, title: ' ', summary: null } },
+  };
+  assert.equal(getPostBoutBody(missingCopy), null);
+  assert.equal(getPostBoutQuote(missingCopy), null);
+  const topicOnly = getPostBoutQuote({
+    ...post,
+    boutContext: { ...context, role: 'MISSION', topic: { ...context.topic, post: null } },
+  });
+  assert.equal(topicOnly?.id, null);
+  assert.equal(topicOnly?.kind, 'BOUT');
+});
+
+it('uses refreshed legacy thumbnails but never treats a video URL or blocked image as a thumbnail', () => {
+  const refreshed = {
+    cover: {
+      id: 'cover',
+      mimeType: 'image/jpeg',
+      publicUrl: null,
+      renderCache: { preview: { url: '/fresh-cover.jpg' } },
+    },
+  };
+  assert.equal(getPostBoutQuote(post, refreshed)?.thumbnail?.url, '/fresh-cover.jpg');
+  const video = {
+    ...post,
+    thumbnailFile: {
+      renderCache: {
+        version: 1,
+        original: { url: '/original.mp4', mimeType: 'video/mp4' },
+      },
+    },
+  } as SafePost;
+  assert.equal(getPostBoutQuote(video)?.thumbnail, null);
+  const withPoster = {
+    ...video,
+    thumbnailFile: {
+      renderCache: {
+        ...video.thumbnailFile?.renderCache,
+        preview: { url: '/poster.jpg' },
+      },
+    },
+  } as SafePost;
+  assert.equal(getPostBoutQuote(withPoster)?.thumbnail?.url, '/poster.jpg');
+  const blocked = {
+    ...post,
+    thumbnailFile: { ...post.thumbnailFile, nsfwStatus: 'BLOCKED' },
+  } as SafePost;
+  assert.equal(getPostBoutQuote(blocked)?.thumbnail, null);
+});
+
+it('closes an OPEN round at the cutoff and distinguishes review and settlement', () => {
   const round = context.round!;
   const cutoff = Date.parse(round.submissionsCloseAt);
   assert.equal(getPostBoutRoundState(round, cutoff - 1), 'open');
@@ -77,40 +192,11 @@ it('closes an OPEN round exactly at the submission cutoff and distinguishes revi
     ['FINALIZING', 'finalizing'],
     ['FINALIZED', 'closed'],
     ['CLOSED', 'closed'],
-  ] as const) {
+  ] as const)
     assert.equal(getPostBoutRoundState({ ...round, status }, cutoff), expected);
-  }
   assert.equal(getPostBoutRoundState(null, cutoff), null);
   assert.equal(
     getPostBoutRoundState({ ...round, submissionsCloseAt: 'bad-date' }, cutoff),
     null,
   );
-});
-
-it('keeps reference links neutral and preserves explicit topic/mission references and removes self and repeated references', () => {
-  assert.equal(getPostBoutContextPath({ id: 'a/b c' }), '/posts/a%2Fb%20c');
-  const references = [
-    'current',
-    'topic-post',
-    'topic-post',
-    'mission-post',
-    'ref-two',
-    'ref-three',
-  ].map((id) => ({ id, title: id, previewText: null, lang: 'ko', author: null }));
-  const original = JSON.stringify(references);
-  assert.deepEqual(
-    getPostBoutReferences({ ...context, references }, 'current').map(
-      (reference) => reference.id,
-    ),
-    ['topic-post', 'mission-post'],
-  );
-  assert.equal(JSON.stringify(references), original);
-});
-
-it('formats the same explicit KST deadline for SSR in every supported UI language', () => {
-  for (const language of ['en', 'ko', 'ja']) {
-    const value = formatPostBoutDeadline('2026-10-20T14:59:00Z', language);
-    assert.ok(value?.endsWith('23:59 KST'));
-  }
-  assert.equal(formatPostBoutDeadline('bad-date', 'ko'), null);
 });

@@ -32,7 +32,7 @@ export function PostArticleStory() {
   return (
     <StorySection
       title="아티클 피드 카드"
-      description="실제 ARTICLE 카드에서 썸네일 아래 역할·모집 배지, 연결된 주제와 참고 글, 참여 정보를 확인합니다. 예시 링크는 이동할 경로를 표시합니다."
+      description="일반 아티클과 V2 요약 인용 카드를 비교합니다. Bout은 원문을, Mission과 Signal은 연결된 Bout을 인용하며 Signal에는 도움 요청을 한 줄로 표시합니다. 예시 링크는 이동할 경로를 표시합니다."
     >
       <StoryControls>
         <StorySelectControl<PostCardVariant>
@@ -81,7 +81,21 @@ export function PostArticleStory() {
           <UiLocaleProvider language="ko">
             <PostArticleItem
               post={
-                thumbnail ? post : { ...post, thumbnailFileId: null, thumbnailFile: null }
+                thumbnail
+                  ? post
+                  : {
+                      ...post,
+                      thumbnailFileId: null,
+                      thumbnailFile: null,
+                      boutContext: post.boutContext
+                        ? {
+                            ...post.boutContext,
+                            quote: post.boutContext.quote
+                              ? { ...post.boutContext.quote, thumbnail: null }
+                              : post.boutContext.quote,
+                          }
+                        : null,
+                    }
               }
               language="ko"
               resources={postStoryResources}

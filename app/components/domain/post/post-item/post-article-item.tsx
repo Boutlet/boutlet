@@ -10,6 +10,7 @@ import {
 } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
+import { getPostBoutBody } from '~/lib/posts/post-bout-presentation';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
@@ -72,6 +73,7 @@ export function PostArticleItem({
     language,
     'preview',
   );
+  const boutBody = getPostBoutBody(post);
   const postPath = getLocalizedPostPath(
     post,
     uiLanguage,
@@ -85,11 +87,10 @@ export function PostArticleItem({
       : undefined,
   );
   const navigation = usePostItemNavigation(post.id, true, postPath);
-  const { title, description } = getPostArticlePreview(
-    post,
-    showOriginal ? null : language,
-  );
-  const thumbnail = getPostArticleThumbnail(post, filesById);
+  const { title, description } = boutBody
+    ? { title: boutBody.title, description: boutBody.summary }
+    : getPostArticlePreview(post, showOriginal ? null : language);
+  const thumbnail = boutBody ? null : getPostArticleThumbnail(post, filesById);
   return (
     // The thumbnail/summary link supplies keyboard access to the delegated card surface.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
@@ -113,8 +114,15 @@ export function PostArticleItem({
         </Link>
       )}
       <div className="space-y-2 px-5 pt-5 t:px-3">
+        {post.boutContext && (
+          <PostItemHeader
+            post={post}
+            language={uiLanguage}
+            actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
+          />
+        )}
         <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
-        {available && (
+        {available && !boutBody && (
           <PostTranslationNotice
             sourceLanguage={post.lang}
             showOriginal={showOriginal}
@@ -128,12 +136,18 @@ export function PostArticleItem({
         >
           {title && (
             <h2
-              lang={getPostTextLanguage(
-                post.lang,
-                language,
-                !showOriginal &&
-                  !!readPostTitleI18n(post.i18n, normalizeLocale(language) ?? ''),
-              )}
+              lang={
+                boutBody
+                  ? boutBody.lang
+                    ? getPostTextLanguage(boutBody.lang)
+                    : undefined
+                  : getPostTextLanguage(
+                      post.lang,
+                      language,
+                      !showOriginal &&
+                        !!readPostTitleI18n(post.i18n, normalizeLocale(language) ?? ''),
+                    )
+              }
               className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere"
             >
               {title}
@@ -141,12 +155,21 @@ export function PostArticleItem({
           )}
           {description && (
             <p
-              lang={getPostTextLanguage(
-                post.lang,
-                language,
-                !showOriginal &&
-                  !!readPostDescriptionI18n(post.i18n, normalizeLocale(language) ?? ''),
-              )}
+              lang={
+                boutBody
+                  ? boutBody.lang
+                    ? getPostTextLanguage(boutBody.lang)
+                    : undefined
+                  : getPostTextLanguage(
+                      post.lang,
+                      language,
+                      !showOriginal &&
+                        !!readPostDescriptionI18n(
+                          post.i18n,
+                          normalizeLocale(language) ?? '',
+                        ),
+                    )
+              }
               className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75"
             >
               {description}
@@ -158,17 +181,14 @@ export function PostArticleItem({
         </Link>
       </div>
       <div className="space-y-4 px-5 pt-5 pb-3 t:px-3">
-        <PostItemHeader
-          post={post}
-          language={uiLanguage}
-          actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
-        />
-        <PostBoutContextSection
-          context={post.boutContext}
-          postId={post.id}
-          postPath={postPath}
-          snapshotAt={snapshotAt}
-        />
+        {!post.boutContext && (
+          <PostItemHeader
+            post={post}
+            language={uiLanguage}
+            actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
+          />
+        )}
+        <PostBoutContextSection post={post} filesById={filesById} />
         <PostItemViewActions
           post={post}
           language={uiLanguage}
