@@ -42,7 +42,13 @@ export function PostBoutBadges({
       data-slot="post-bout-badges"
       className="flex flex-wrap items-center gap-2 text-xs"
     >
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-2 py-1 font-medium text-brand-text">
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${
+          context.role === 'BOUT'
+            ? 'bg-brand-soft text-brand-text'
+            : 'bg-neutral-soft text-neutral-text'
+        }`}
+      >
         <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
         {roleLabel}
       </span>

@@ -127,16 +127,16 @@ function quoteCount(html: string) {
   return (html.match(/data-slot="post-bout-quote"/g) ?? []).length;
 }
 
-it('separates ARTICLE Bout copy from its original Post and moves the original thumbnail into the quote', () => {
+it('keeps the ARTICLE Bout thumbnail above its separate Bout copy and original Post quote', () => {
   const html = render({ ...post, boutContext: context });
   const positions = [
+    'data-slot="lazy-image"',
     'data-slot="post-bout-badges"',
     'Writer',
     'First use topic</h2>',
     'Compare first use experiences',
     'data-slot="post-bout-context"',
     'Current article</p>',
-    'data-slot="lazy-image"',
     '포스트 활동',
   ].map((text) => html.indexOf(text));
   assert.ok(
@@ -146,14 +146,15 @@ it('separates ARTICLE Bout copy from its original Post and moves the original th
   );
   assert.equal(quoteCount(html), 1);
   assert.equal((html.match(/Current preview/g) ?? []).length, 1);
-  assert.equal((html.match(/data-slot="lazy-image"/g) ?? []).length, 1);
+  assert.equal((html.match(/data-slot="lazy-image"/g) ?? []).length, 2);
   assert.match(
     html,
     /data-slot="post-bout-quote"[^>]*data-no-post-open="true"[^>]*href="\/posts\/current-post"/,
   );
-  assert.match(html, /원문/);
+  assert.doesNotMatch(html, /원문/);
   const quoteMarkup = html.match(/<a data-slot="post-bout-quote"[\s\S]*?<\/a>/)?.[0];
   assert.ok(quoteMarkup);
+  assert.equal((quoteMarkup.match(/data-slot="lazy-image"/g) ?? []).length, 1);
   assert.doesNotMatch(quoteMarkup, /aria-expanded|<button/);
   assert.match(html, /<h2 lang="ja"/);
   assert.doesNotMatch(
@@ -268,12 +269,14 @@ it('uses noninteractive Bout metadata without showing Mission metadata when repr
   );
 });
 
-it('does not restore an explicit null original quote, but keeps the existing Post body when Bout copy is missing', () => {
+it('keeps the ARTICLE Post thumbnail without restoring an explicit null quote and preserves the Post body when Bout copy is missing', () => {
   const filtered = render({ ...post, boutContext: { ...context, quote: null } });
   assert.match(filtered, /First use topic/);
-  assert.doesNotMatch(
-    filtered,
-    /Current preview|Current article|lazy-image|post-bout-quote/,
+  assert.doesNotMatch(filtered, /Current preview|Current article|post-bout-quote/);
+  assert.equal((filtered.match(/data-slot="lazy-image"/g) ?? []).length, 1);
+  assert.ok(
+    filtered.indexOf('data-slot="lazy-image"') <
+      filtered.indexOf('data-slot="post-bout-badges"'),
   );
   const noCopy = render({
     ...post,
@@ -317,14 +320,14 @@ it('does not label Bout metadata as translated from the original Post', () => {
   );
 });
 
-it('localizes quote labels while keeping source links neutral and Mission metadata off the feed', () => {
+it('localizes role badges while keeping source links neutral and role labels out of quoted posts', () => {
   for (const [language, originalLabel, topicLabel, missionLabel, signalLabel] of [
     ['en', 'Original post', 'Discover', 'Request', 'Contribution'],
     ['ja', '元の投稿', 'みんなで探る', '協力募集', '参加投稿'],
     ['ko', '원문', '함께 알아보기', '참여 요청', '참여글'],
   ]) {
     const bout = render({ ...post, boutContext: context }, language);
-    assert.ok(bout.includes(originalLabel));
+    assert.ok(!bout.includes(originalLabel));
     assert.ok(bout.includes(topicLabel));
     assert.match(bout, /Current article|Current preview/);
     const mission = render(
@@ -336,6 +339,7 @@ it('localizes quote labels while keeping source links neutral and Mission metada
       language,
     );
     assert.ok(mission.includes(missionLabel));
+    assert.ok(!mission.includes(topicLabel));
     const signal = render(
       {
         ...post,
@@ -356,6 +360,7 @@ it('localizes quote labels while keeping source links neutral and Mission metada
     );
     assert.ok(!signal.includes(missionLabel));
     assert.ok(signal.includes(signalLabel));
+    assert.ok(!signal.includes(topicLabel));
     assert.doesNotMatch(signal, /Original Mission title|href="\/posts\/mission-post"/);
     assert.match(signal, /Linked Bout title/);
     assert.match(signal, /href="\/posts\/topic-post"/);

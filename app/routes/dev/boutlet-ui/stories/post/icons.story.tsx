@@ -29,7 +29,9 @@ type MissionProposal = {
 const proposals: readonly MissionProposal[] = missionIconProposals;
 const proposalOptions = proposals.map(({ id, label }) => ({ value: id, label }));
 const badgeClassName =
-  'inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-2 py-1 text-xs font-medium text-brand-text';
+  'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium';
+const brandBadgeClassName = `${badgeClassName} bg-brand-soft text-brand-text`;
+const secondaryBadgeClassName = `${badgeClassName} bg-neutral-soft text-neutral-text`;
 
 function RoleBadge({
   role,
@@ -41,7 +43,7 @@ function RoleBadge({
   const RoleIcon =
     role.id === 'BOUT' ? BoutIcon : role.id === 'SIGNAL' ? SignalIcon : missionIcon;
   return (
-    <span className={badgeClassName}>
+    <span className={role.id === 'BOUT' ? brandBadgeClassName : secondaryBadgeClassName}>
       <RoleIcon size={14} aria-hidden="true" />
       {role.label}
     </span>
@@ -93,7 +95,7 @@ export function PostIconsStory() {
                   </div>
                   <div className="mt-4 border-t border-border pt-3">
                     <p className="mb-2 text-xs text-muted-foreground">실제 14px 배지</p>
-                    <span className={badgeClassName}>
+                    <span className={secondaryBadgeClassName}>
                       <ProposalIcon size={14} aria-hidden="true" />
                       참여 요청
                     </span>
@@ -114,7 +116,7 @@ export function PostIconsStory() {
               <MissionIcon size={24} aria-label="현재 Mission 24px" />
               <span>현재 아이콘</span>
             </div>
-            <span className={badgeClassName}>
+            <span className={secondaryBadgeClassName}>
               <MissionIcon size={14} aria-hidden="true" />
               참여 요청
             </span>

@@ -90,7 +90,7 @@ export function PostArticleItem({
   const { title, description } = boutBody
     ? { title: boutBody.title, description: boutBody.summary }
     : getPostArticlePreview(post, showOriginal ? null : language);
-  const thumbnail = boutBody ? null : getPostArticleThumbnail(post, filesById);
+  const thumbnail = getPostArticleThumbnail(post, filesById);
   return (
     // The thumbnail/summary link supplies keyboard access to the delegated card surface.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events

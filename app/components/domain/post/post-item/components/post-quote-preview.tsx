@@ -17,9 +17,6 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const [failedImage, setFailedImage] = useState<string | null>(null);
-  const label = ui(
-    quote.kind === 'POST' ? 'posts.boutQuoteOriginal' : 'posts.boutRoleTopic',
-  );
   const title = quote.title?.trim();
   const preview = quote.previewText?.trim();
   const author = quote.author;
@@ -34,32 +31,33 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
     'block min-w-0 space-y-2.5 overflow-hidden rounded-xl border border-border-subtle bg-neutral-soft/40 p-3 text-left';
   const content = (
     <>
-      <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-        <span className="shrink-0 font-medium">{label}</span>
-        {authorName && (
-          <>
-            <Avatar
-              size="2xs"
-              src={author?.avatarUrl || undefined}
-              alt=""
-              fallback={authorName.slice(0, 1)}
-              aria-hidden="true"
-            />
-            <span className="min-w-0 truncate font-medium text-foreground">
-              {authorName}
-            </span>
-          </>
-        )}
-        {publishedAt && (
-          <time
-            dateTime={publishedAt}
-            suppressHydrationWarning
-            className="ml-auto shrink-0 text-[0.6875rem] whitespace-nowrap"
-          >
-            {getTimeAgo(publishedAt, language)}
-          </time>
-        )}
-      </div>
+      {(authorName || publishedAt) && (
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {authorName && (
+            <>
+              <Avatar
+                size="2xs"
+                src={author?.avatarUrl || undefined}
+                alt=""
+                fallback={authorName.slice(0, 1)}
+                aria-hidden="true"
+              />
+              <span className="min-w-0 truncate font-medium text-foreground">
+                {authorName}
+              </span>
+            </>
+          )}
+          {publishedAt && (
+            <time
+              dateTime={publishedAt}
+              suppressHydrationWarning
+              className="ml-auto shrink-0 text-[0.6875rem] whitespace-nowrap"
+            >
+              {getTimeAgo(publishedAt, language)}
+            </time>
+          )}
+        </div>
+      )}
       <div
         lang={quote.lang ? getPostTextLanguage(quote.lang) : undefined}
         className="flex min-w-0 items-start gap-3"
