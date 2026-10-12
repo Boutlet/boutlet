@@ -23,6 +23,7 @@ import type { ReactionSummary } from '~/lib/posts/reactions/reaction-summary';
 
 import type { NotificationTemplateKey } from '../notification-template-keys';
 import type { PaywallOption } from './post-blocks-v1.types';
+import type { PostBoutContext } from './post-bout-context.types';
 import type {
   AvatarRenderCache,
   FileNsfwMetadata,
@@ -124,6 +125,7 @@ export type SafePost = ToSafeJson<
     document: PostDocument;
     reactions: PostReactionOnlyKind[];
     reactionSummary?: ReactionSummary;
+    boutContext?: PostBoutContext | null;
     bookmarks?: PostBookmarkOnlyUserId[];
     paywalls: SafePaywall[];
     curationPool: PostCurationPoolSummary | null;

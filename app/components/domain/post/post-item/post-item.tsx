@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
@@ -7,6 +8,7 @@ import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
+import { PostBoutContextSection } from './components/post-bout-context';
 import {
   PostItemContent,
   type PostItemContentProps,
@@ -46,6 +48,8 @@ export default function PostItem({
   registerExposure?: RegisterPostExposure;
 }) {
   const ui = useUiTranslation();
+  const [fallbackSnapshotAt] = useState(Date.now);
+  const snapshotAt = seoSnapshotAt ?? fallbackSnapshotAt;
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
@@ -84,7 +88,7 @@ export default function PostItem({
       <PostItemContent
         post={post}
         language={language}
-        seoSnapshotAt={seoSnapshotAt}
+        seoSnapshotAt={snapshotAt}
         resources={resources}
         refreshFiles={refreshFiles}
         presentation={presentation}
@@ -100,6 +104,14 @@ export default function PostItem({
           <PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />
         }
       />
+      {isFeed && (
+        <PostBoutContextSection
+          context={post.boutContext}
+          postId={post.id}
+          postPath={postPath}
+          snapshotAt={snapshotAt}
+        />
+      )}
       <PostItemViewActions
         size={isFeed ? 'sm' : 'lg'}
         scope={scope}

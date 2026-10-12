@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
@@ -15,6 +16,8 @@ import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 import { normalizeLocale } from '~/lib/utils';
 
 import { PostArticleThumbnail } from './components/post-article-thumbnail';
+import { PostBoutBadges } from './components/post-bout-badges';
+import { PostBoutContextSection } from './components/post-bout-context';
 import { PostItemHeader } from './components/post-item-header';
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
@@ -41,6 +44,7 @@ export type PostArticleItemProps = {
   viewStore?: PostViewStore;
   registerExposure?: RegisterPostExposure;
   onCommentClick?: (trigger: HTMLButtonElement) => void;
+  seoSnapshotAt?: number;
 };
 
 /** Article previews are feed cards; detail pages still render the full document. */
@@ -56,8 +60,11 @@ export function PostArticleItem({
   onCommentClick,
   pinned = false,
   allowPin = true,
+  seoSnapshotAt,
 }: PostArticleItemProps) {
   const ui = useUiTranslation();
+  const [fallbackSnapshotAt] = useState(Date.now);
+  const snapshotAt = seoSnapshotAt ?? fallbackSnapshotAt;
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const { showOriginal, setShowOriginal, available } = usePostTranslation(
@@ -106,6 +113,7 @@ export function PostArticleItem({
         </Link>
       )}
       <div className="space-y-2 px-5 pt-5 t:px-3">
+        <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
         {available && (
           <PostTranslationNotice
             sourceLanguage={post.lang}
@@ -154,6 +162,12 @@ export function PostArticleItem({
           post={post}
           language={uiLanguage}
           actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
+        />
+        <PostBoutContextSection
+          context={post.boutContext}
+          postId={post.id}
+          postPath={postPath}
+          snapshotAt={snapshotAt}
         />
         <PostItemViewActions
           post={post}

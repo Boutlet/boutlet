@@ -17,6 +17,7 @@ import { getPostPublicAccess, POST_PAID_CONTENT_CLASS } from '~/lib/seo/post-acc
 
 import { usePostTranslation } from '../hooks/use-post-translation';
 import { getPostPreviewText } from '../utils/post-article-preview';
+import { PostBoutBadges } from './post-bout-badges';
 import { PostItemHeader } from './post-item-header';
 import { PostTranslationNotice } from './post-translation-notice';
 
@@ -105,6 +106,9 @@ export function PostItemContent({
   return (
     <>
       <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
+      {presentation === 'feed' && (
+        <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
+      )}
       {available && (
         <PostTranslationNotice
           sourceLanguage={post.lang}

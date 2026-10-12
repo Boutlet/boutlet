@@ -30,6 +30,7 @@ import {
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
 import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
+import { buildPostBoutContexts } from './utils/build-post-bout-context';
 import {
   buildLockedPaywallsByPostIdFromPaywalls,
   buildPaywallsByPostId,
@@ -657,6 +658,11 @@ export const searchPostsList = async ({
       : Promise.resolve([]),
     buildPostReactionSummaries(prisma, postIds, userId),
   ]);
+  const boutContexts = await buildPostBoutContexts(prisma, filteredItems, {
+    userId,
+    accessibleChannelIds,
+    lockedPaywallPostIds: new Set(lockedPaywalls.map((paywall) => paywall.postId)),
+  });
   const accessibleFileIds = collectAllAccessibleFileIdsFromPosts(filteredItems as any);
   const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
   const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
@@ -693,6 +699,7 @@ export const searchPostsList = async ({
       const reactionSummary = reactionSummaries.get(post.id)!;
       return {
         ...post,
+        boutContext: boutContexts.get(post.id) ?? null,
         reactionSummary,
         reactionCount: reactionSummary.total,
         // Older consumers still accept this field; feed clients use the summary.

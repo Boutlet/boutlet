@@ -1,0 +1,545 @@
+import type { Prisma, PrismaClient } from '@prisma/client';
+
+import type {
+  BoutContextPost,
+  BoutContextReference,
+  PostBoutContext,
+} from '~/common/types/post-bout-context.types';
+
+import { buildBlockedAuthorFilter } from './build-blocked-author-filter';
+import { buildChannelPostAccessFilter } from './build-channel-post-access-filter';
+import { selectPostBoutRoundIds } from './select-post-bout-rounds';
+
+type Reader = Pick<
+  PrismaClient,
+  'bout' | 'mission' | 'signal' | 'bounty' | 'post' | '$queryRaw'
+>;
+type SourcePost = {
+  id: string;
+  updatedAt?: Date | string;
+  originalPostId?: string | null;
+  accessMode?: string;
+  visibility?: string;
+  deletedAt?: Date | string | null;
+  document?: { structure?: unknown } | null;
+  paywalls?: Array<{ structure?: unknown }>;
+};
+
+const PUBLIC_BOUT_STATUSES = ['OPEN', 'ARCHIVED'] as const;
+const PUBLIC_MISSION_STATUSES = ['OPEN', 'CLOSED'] as const;
+const PUBLIC_SEASON_STATUSES = ['ACTIVE', 'REVIEWING', 'FINALIZED', 'ARCHIVED'] as const;
+const PUBLIC_ROUND_STATUSES = ['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED'] as const;
+const MAX_REFERENCES = 3;
+const MAX_REFERENCE_CANDIDATES = 12;
+
+const seasonSelect = {
+  id: true,
+  ordinal: true,
+  title: true,
+  unitSymbol: true,
+  unitDecimals: true,
+  status: true,
+  submissionsEndAt: true,
+} as const satisfies Prisma.SeasonSelect;
+const boutSelect = {
+  id: true,
+  rootPostId: true,
+  title: true,
+  summary: true,
+  seasons: {
+    where: {
+      status: { in: ['ACTIVE', 'CLOSED'] },
+      season: { status: { in: [...PUBLIC_SEASON_STATUSES] } },
+    },
+    orderBy: [{ season: { ordinal: 'desc' } }, { id: 'asc' }],
+    take: 1,
+    select: { season: { select: seasonSelect } },
+  },
+} as const satisfies Prisma.BoutSelect;
+const missionSelect = {
+  id: true,
+  postId: true,
+  title: true,
+  description: true,
+} as const satisfies Prisma.MissionSelect;
+const publicBoutWhere = {
+  status: { in: [...PUBLIC_BOUT_STATUSES] },
+  publishedAt: { not: null },
+  redactedAt: null,
+  OR: [
+    { channelId: null },
+    {
+      channel: {
+        status: 'ACTIVE',
+        visibility: 'PUBLIC',
+        linkOnly: false,
+        deletedAt: null,
+      },
+    },
+  ],
+} satisfies Prisma.BoutWhereInput;
+const publicMissionWhere = {
+  status: { in: [...PUBLIC_MISSION_STATUSES] },
+  publishedAt: { not: null },
+  redactedAt: null,
+} satisfies Prisma.MissionWhereInput;
+
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** Exact internal post URLs only; an ordinary quoted sentence is not a parent relationship. */
+export function referencedPostId(value: unknown): string | null {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  try {
+    if (!value.startsWith('/') && !/^https:\/\//i.test(value)) return null;
+    if (value.startsWith('//')) return null;
+    const url = new URL(value, 'https://boutlet.io');
+    if (!['boutlet.io', 'www.boutlet.io'].includes(url.hostname.toLowerCase()))
+      return null;
+    if (url.port || url.username || url.password) return null;
+    const match = url.pathname.match(/^\/posts\/([a-z0-9_-]{1,32})(?:\/[a-z]{2})?\/?$/i);
+    return match?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Only already accessible documents/paywalls may be passed here. Traversal is bounded. */
+export function collectPostReferenceIds(post: SourcePost): string[] {
+  const ids = new Set<string>();
+  const add = (value: unknown) => {
+    const id = referencedPostId(value);
+    if (id && id !== post.id && ids.size < MAX_REFERENCE_CANDIDATES) ids.add(id);
+  };
+  if (post.originalPostId && post.originalPostId !== post.id)
+    ids.add(post.originalPostId);
+  let remaining = 1000;
+  const visitInline = (values: unknown, depth = 0) => {
+    if (!Array.isArray(values) || depth > 8) return;
+    for (const value of values) {
+      if (--remaining < 0) return;
+      const node = record(value);
+      if (node?.type === 'link') {
+        add(node.href);
+        visitInline(node.children, depth + 1);
+      }
+    }
+  };
+  const visitList = (values: unknown, depth = 0) => {
+    if (!Array.isArray(values) || depth > 8) return;
+    for (const value of values) {
+      if (--remaining < 0) return;
+      const item = record(value);
+      visitInline(item?.content);
+      visitList(item?.children, depth + 1);
+    }
+  };
+  for (const structure of [
+    post.document?.structure,
+    ...(post.paywalls ?? []).map((paywall) => paywall.structure),
+  ]) {
+    const document = record(structure);
+    if (document?.version !== 1 || !Array.isArray(document.blocks)) continue;
+    for (const value of document.blocks) {
+      if (--remaining < 0) break;
+      const block = record(value);
+      switch (block?.type) {
+        case 'quote':
+          add(block.cite);
+          visitInline(block.content);
+          break;
+        case 'paragraph':
+        case 'heading':
+          visitInline(block.content);
+          break;
+        case 'linkPreview':
+          add(block.url);
+          break;
+        case 'list':
+          visitList(block.items);
+          break;
+        case 'table':
+          for (const row of Array.isArray(block.rows) ? block.rows : []) {
+            for (const cell of Array.isArray(record(row)?.cells)
+              ? (record(row)!.cells as unknown[])
+              : [])
+              visitInline(record(cell)?.content);
+          }
+          break;
+        default:
+          break;
+      }
+    }
+  }
+  return [...ids].slice(0, MAX_REFERENCE_CANDIDATES);
+}
+
+type RoundRow = {
+  id: string;
+  status: string;
+  opensAt: Date;
+  submissionsCloseAt: Date;
+  seasonBout?: {
+    status: string;
+    season: { status: string; submissionsEndAt: Date };
+  };
+};
+export function roundDisplayStatus(
+  round: RoundRow,
+  now: Date,
+): NonNullable<PostBoutContext['round']>['status'] {
+  const recruiting =
+    round.opensAt <= now &&
+    round.submissionsCloseAt > now &&
+    (!round.seasonBout ||
+      (round.seasonBout.status === 'ACTIVE' &&
+        round.seasonBout.season.status === 'ACTIVE' &&
+        round.seasonBout.season.submissionsEndAt > now));
+  return round.status === 'OPEN' && !recruiting
+    ? 'CLOSED'
+    : (round.status as NonNullable<PostBoutContext['round']>['status']);
+}
+/** Active recruitment first, then review/finalization, then the latest closed round. */
+export function compareDisplayRounds(a: RoundRow, b: RoundRow, now: Date): number {
+  const priority = { OPEN: 0, REVIEWING: 1, FINALIZING: 2, FINALIZED: 3, CLOSED: 3 };
+  return (
+    priority[roundDisplayStatus(a, now)] - priority[roundDisplayStatus(b, now)] ||
+    b.opensAt.getTime() - a.opensAt.getTime() ||
+    a.id.localeCompare(b.id)
+  );
+}
+
+function isMissingBoutSchema(error: unknown): boolean {
+  const failure = record(error);
+  const meta = record(failure?.meta);
+  if (failure?.code === 'P2010' && meta?.code === '42P01')
+    return /relation ["`](?:public\.)?(?:bounties|season_bouts|seasons|bounty_policy_versions)["`] does not exist/i.test(
+      String(meta.message ?? ''),
+    );
+  if (failure?.code !== 'P2021' && failure?.code !== 'P2022') return false;
+  const missing = String(meta?.table ?? meta?.column ?? '');
+  return /(?:^|[.\s"`])(?:bouts|missions|signals|signal_revisions|signal_evidence|bounties|bounty_policy_versions|season_bouts|seasons)(?:$|[.\s"`])/i.test(
+    missing,
+  );
+}
+
+function linkedPost(post: BoutContextReference | undefined): BoutContextPost | null {
+  return post ? { id: post.id, title: post.title, lang: post.lang } : null;
+}
+
+/** Fixed-size batched reads; never include policy, evaluation, ownership or proof JSON. */
+export async function buildPostBoutContexts(
+  reader: Reader,
+  posts: SourcePost[],
+  {
+    userId,
+    accessibleChannelIds,
+    lockedPaywallPostIds = new Set<string>(),
+    now = new Date(),
+  }: {
+    userId?: string;
+    accessibleChannelIds?: string[];
+    lockedPaywallPostIds?: Set<string>;
+    now?: Date;
+  } = {},
+): Promise<Map<string, PostBoutContext>> {
+  const contexts = new Map<string, PostBoutContext>();
+  if (!posts.length) return contexts;
+  const sourcePosts = posts.filter(
+    (post) =>
+      !post.deletedAt &&
+      post.visibility === 'PUBLIC' &&
+      post.accessMode === 'FREE' &&
+      post.document != null &&
+      !lockedPaywallPostIds.has(post.id),
+  );
+  if (!sourcePosts.length) return contexts;
+  const accessiblePostWhere = {
+    status: 'PUBLISHED',
+    publishedAt: { not: null, lte: now },
+    deletedAt: null,
+    visibility: 'PUBLIC',
+    accessMode: 'FREE',
+    document: { isNot: null },
+    paywalls: { none: { status: 'ACTIVE' } },
+    author: { isActive: true, deletedAt: null },
+    AND: [
+      buildBlockedAuthorFilter(userId),
+      buildChannelPostAccessFilter({ userId, accessibleChannelIds }),
+      {
+        OR: [
+          { channelId: null },
+          {
+            channel: {
+              status: 'ACTIVE',
+              visibility: 'PUBLIC',
+              linkOnly: false,
+              deletedAt: null,
+            },
+          },
+        ],
+      },
+    ],
+  } satisfies Prisma.PostWhereInput;
+  const visibleBoutWhere = {
+    ...publicBoutWhere,
+    publishedAt: { not: null, lte: now },
+    AND: [{ OR: [{ rootPostId: null }, { rootPost: accessiblePostWhere }] }],
+  } satisfies Prisma.BoutWhereInput;
+  const visibleMissionWhere = {
+    ...publicMissionWhere,
+    publishedAt: { not: null, lte: now },
+    AND: [{ OR: [{ postId: null }, { post: accessiblePostWhere }] }],
+  } satisfies Prisma.MissionWhereInput;
+  const displayBoutSelect = {
+    ...boutSelect,
+    seasons: {
+      ...boutSelect.seasons,
+      where: {
+        status: { in: ['ACTIVE', 'CLOSED'] },
+        season: { status: { in: [...PUBLIC_SEASON_STATUSES] }, startsAt: { lte: now } },
+      },
+    },
+  } as const satisfies Prisma.BoutSelect;
+  const postIds = sourcePosts.map((post) => post.id);
+  try {
+    const [bouts, missions, signals] = await Promise.all([
+      reader.bout.findMany({
+        where: { ...visibleBoutWhere, rootPostId: { in: postIds } },
+        select: displayBoutSelect,
+      }),
+      reader.mission.findMany({
+        where: {
+          ...visibleMissionWhere,
+          post: accessiblePostWhere,
+          postId: { in: postIds },
+          bout: visibleBoutWhere,
+        },
+        select: { ...missionSelect, bout: { select: displayBoutSelect } },
+      }),
+      reader.signal.findMany({
+        where: {
+          postId: { in: postIds },
+          post: accessiblePostWhere,
+          status: 'ACTIVE',
+          bout: visibleBoutWhere,
+          OR: [{ missionId: null }, { mission: visibleMissionWhere }],
+        },
+        select: {
+          id: true,
+          postId: true,
+          missionId: true,
+          bout: { select: displayBoutSelect },
+          mission: { select: missionSelect },
+          revisions: {
+            where: { redactedAt: null },
+            orderBy: [{ version: 'desc' }],
+            take: 1,
+            select: {
+              sourcePostUpdatedAt: true,
+              contributionDelta: true,
+              _count: {
+                select: {
+                  evidence: {
+                    where: {
+                      redactedAt: null,
+                      availability: 'AVAILABLE',
+                      OR: [{ retainUntil: null }, { retainUntil: { gt: now } }],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+    const candidates = new Map<
+      string,
+      {
+        role: PostBoutContext['role'];
+        bout: (typeof bouts)[number];
+        mission: (typeof missions)[number] | (typeof signals)[number]['mission'] | null;
+        revision?: (typeof signals)[number]['revisions'][number];
+      }
+    >();
+    for (const bout of bouts)
+      if (bout.rootPostId)
+        candidates.set(bout.rootPostId, { role: 'BOUT', bout, mission: null });
+    for (const mission of missions)
+      if (mission.postId)
+        candidates.set(mission.postId, { role: 'MISSION', bout: mission.bout, mission });
+    for (const signal of signals)
+      if (signal.postId)
+        candidates.set(signal.postId, {
+          role: 'SIGNAL',
+          bout: signal.bout,
+          mission: signal.mission,
+          revision: signal.revisions[0],
+        });
+    if (!candidates.size) return contexts;
+
+    const refsByPostId = new Map<string, string[]>();
+    const linkedIds = new Set<string>();
+    const boutIds = new Set<string>();
+    const targets = new Map<string, { boutId: string; missionId: string | null }>();
+    for (const post of sourcePosts) {
+      const candidate = candidates.get(post.id);
+      if (!candidate) continue;
+      const refs = collectPostReferenceIds(post);
+      refsByPostId.set(post.id, refs);
+      refs.forEach((id) => linkedIds.add(id));
+      if (candidate.bout.rootPostId) linkedIds.add(candidate.bout.rootPostId);
+      if (candidate.mission?.postId) linkedIds.add(candidate.mission.postId);
+      boutIds.add(candidate.bout.id);
+      const target = {
+        boutId: candidate.bout.id,
+        missionId: candidate.mission?.id ?? null,
+      };
+      targets.set(`${target.boutId}:${target.missionId ?? ''}`, target);
+    }
+    const [linkedPosts, rounds, counts] = await Promise.all([
+      linkedIds.size
+        ? reader.post.findMany({
+            where: { ...accessiblePostWhere, id: { in: [...linkedIds] } },
+            select: {
+              id: true,
+              title: true,
+              previewText: true,
+              lang: true,
+              author: { select: { displayName: true, handle: true } },
+            },
+          })
+        : Promise.resolve([]),
+      (async () => {
+        const selectedIds = await selectPostBoutRoundIds(
+          reader,
+          [...targets.values()],
+          now,
+        );
+        if (!selectedIds.length) return [];
+        return reader.bounty.findMany({
+          where: {
+            id: { in: selectedIds },
+            OR: [...targets.values()],
+            status: { in: [...PUBLIC_ROUND_STATUSES] },
+            opensAt: { lte: now },
+            activePolicyVersion: { publishedAt: { not: null, lte: now } },
+            seasonBout: {
+              status: { in: ['ACTIVE', 'CLOSED'] },
+              season: {
+                status: { in: [...PUBLIC_SEASON_STATUSES] },
+                startsAt: { lte: now },
+              },
+            },
+          },
+          take: targets.size,
+          orderBy: [{ opensAt: 'desc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            boutId: true,
+            missionId: true,
+            title: true,
+            status: true,
+            opensAt: true,
+            submissionsCloseAt: true,
+            budgetUnits: true,
+            maxAwardUnits: true,
+            seasonBout: { select: { status: true, season: { select: seasonSelect } } },
+          },
+        });
+      })(),
+      reader.signal.groupBy({
+        by: ['boutId'],
+        where: {
+          boutId: { in: [...boutIds] },
+          status: 'ACTIVE',
+          bout: visibleBoutWhere,
+          post: accessiblePostWhere,
+          OR: [{ missionId: null }, { mission: visibleMissionWhere }],
+        },
+        _count: { _all: true },
+      }),
+    ]);
+    const linkedById = new Map<string, BoutContextReference>(
+      linkedPosts.map((post) => [post.id, post]),
+    );
+    const countsByBoutId = new Map(counts.map((row) => [row.boutId, row._count._all]));
+    const roundsByTarget = new Map<string, (typeof rounds)[number]>();
+    for (const round of rounds) {
+      const key = `${round.boutId}:${round.missionId ?? ''}`;
+      const previous = roundsByTarget.get(key);
+      if (!previous || compareDisplayRounds(round, previous, now) < 0)
+        roundsByTarget.set(key, round);
+    }
+
+    for (const post of sourcePosts) {
+      const candidate = candidates.get(post.id);
+      if (!candidate) continue;
+      const { bout, mission, role, revision } = candidate;
+      // Metadata tied to a blocked/private/deleted representative Post is not a bypass.
+      if (bout.rootPostId && !linkedById.has(bout.rootPostId)) continue;
+      if (mission?.postId && !linkedById.has(mission.postId)) continue;
+      const round = roundsByTarget.get(`${bout.id}:${mission?.id ?? ''}`);
+      const season = round?.seasonBout.season ?? bout.seasons[0]?.season;
+      const currentRevision =
+        revision &&
+        post.document != null &&
+        !lockedPaywallPostIds.has(post.id) &&
+        Number.isFinite(new Date(post.updatedAt).getTime()) &&
+        revision.sourcePostUpdatedAt.getTime() === new Date(post.updatedAt).getTime()
+          ? revision
+          : null;
+      contexts.set(post.id, {
+        role,
+        topic: {
+          id: bout.id,
+          title: bout.title,
+          summary: bout.summary,
+          post: linkedPost(linkedById.get(bout.rootPostId)),
+        },
+        mission: mission
+          ? {
+              id: mission.id,
+              title: mission.title,
+              description: mission.description,
+              post: linkedPost(linkedById.get(mission.postId)),
+            }
+          : null,
+        season: season
+          ? { id: season.id, ordinal: season.ordinal, name: season.title }
+          : null,
+        round: round
+          ? {
+              id: round.id,
+              title: round.title,
+              status: roundDisplayStatus(round, now),
+              submissionsCloseAt: round.submissionsCloseAt.toISOString(),
+              budgetUnits: round.budgetUnits.toFixed(0),
+              maxAwardUnits: round.maxAwardUnits?.toFixed(0) ?? null,
+              unitSymbol: round.seasonBout.season.unitSymbol,
+              unitDecimals: round.seasonBout.season.unitDecimals,
+            }
+          : null,
+        signalCount: countsByBoutId.get(bout.id) ?? 0,
+        contributionDelta: currentRevision?.contributionDelta ?? null,
+        evidenceCount: currentRevision?._count.evidence ?? null,
+        references: (refsByPostId.get(post.id) ?? [])
+          .flatMap((id) => {
+            const reference = linkedById.get(id);
+            return reference ? [reference] : [];
+          })
+          .slice(0, MAX_REFERENCES),
+      });
+    }
+    return contexts;
+  } catch (error) {
+    // Existing deployments may intentionally have not installed the V2 tables yet.
+    // Do not swallow permission, connection or other database failures.
+    if (isMissingBoutSchema(error)) return contexts;
+    throw error;
+  }
+}

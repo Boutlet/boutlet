@@ -19,6 +19,47 @@ describe('home posts transport', () => {
     );
   });
 
+  it('preserves feed Bout context through SSR and list normalization', () => {
+    const boutContext = {
+      role: 'BOUT',
+      topic: {
+        id: 'bout-1',
+        title: 'A shared research topic',
+        summary: 'Compare the same source period.',
+        post: null,
+      },
+      mission: null,
+      season: { id: 'season-0', ordinal: 0, name: 'Season 0' },
+      round: {
+        id: 'round-1',
+        title: 'First round',
+        status: 'OPEN',
+        submissionsCloseAt: '2026-10-31T14:59:00.000Z',
+        budgetUnits: '900719925474099312345678',
+        maxAwardUnits: '100000000000000000000',
+        unitSymbol: 'R',
+        unitDecimals: 18,
+      },
+      signalCount: 3,
+      contributionDelta: null,
+      evidenceCount: null,
+      references: [],
+    };
+
+    const page = toHomePostsPage({
+      items: [{ id: 'bout-post', boutContext }, { id: 'ordinary-post' }],
+      cursor: 'next-post',
+    });
+
+    assert.deepEqual(page.items[0].boutContext, boutContext);
+    assert.equal(
+      page.items[0].boutContext?.round?.budgetUnits,
+      '900719925474099312345678',
+    );
+    assert.equal(page.items[1].boutContext, undefined);
+    assert.equal(page.nextCursor, 'next-post');
+  });
+
   it('makes an empty or inaccessible page a successful terminal collection', () => {
     const page = toHomePostsPage({ items: [], cursor: 'NOT_ACCESSIBLE' });
     assert.deepEqual(page.items, []);
