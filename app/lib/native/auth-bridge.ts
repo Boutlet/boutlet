@@ -14,7 +14,7 @@ type AuthWindow = Window & {
 
 export function nativeAuthCapabilities() {
   if (typeof window === 'undefined' || window.top !== window)
-    return { available: false, googleAvailable: false };
+    return { available: false, googleAvailable: false, appleAvailable: false };
   const bridge = window as AuthWindow;
   const available =
     bridge.__BOUTLET_AUTH_PROTOCOL__ === AUTH_PROTOCOL &&
@@ -25,6 +25,10 @@ export function nativeAuthCapabilities() {
       available &&
       Array.isArray(bridge.__BOUTLET_AUTH_PROVIDERS__) &&
       bridge.__BOUTLET_AUTH_PROVIDERS__.includes('google'),
+    appleAvailable:
+      available &&
+      Array.isArray(bridge.__BOUTLET_AUTH_PROVIDERS__) &&
+      bridge.__BOUTLET_AUTH_PROVIDERS__.includes('apple'),
   };
 }
 
@@ -46,7 +50,7 @@ const ticket = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 
 export type MobileAuthPrepare = {
-  provider: 'google' | 'naver' | 'email';
+  provider: 'google' | 'apple' | 'naver' | 'email';
   challenge: string;
   returnPath: string;
 };
@@ -57,7 +61,8 @@ export type MobileAuthComplete = {
 };
 export type NativeAuthRequest =
   | { id: string; action: 'prepare'; payload: MobileAuthPrepare }
-  | { id: string; action: 'complete'; payload: MobileAuthComplete };
+  | { id: string; action: 'complete'; payload: MobileAuthComplete }
+  | { id: string; action: 'apple-revoked'; payload: { identifier: string } };
 
 export function parseNativeAuthRequest(
   value: unknown,
@@ -67,7 +72,7 @@ export function parseNativeAuthRequest(
   const payload = value.payload;
   if (value.action === 'prepare') {
     if (
-      !['google', 'naver', 'email'].includes(payload.provider as string) ||
+      !['google', 'apple', 'naver', 'email'].includes(payload.provider as string) ||
       typeof payload.challenge !== 'string' ||
       !/^[a-f0-9]{64}$/.test(payload.challenge)
     )
@@ -89,6 +94,16 @@ export function parseNativeAuthRequest(
       return null;
     }
   }
+  if (
+    value.action === 'apple-revoked' &&
+    typeof payload.identifier === 'string' &&
+    /^[A-Za-z0-9_.-]{1,255}$/.test(payload.identifier)
+  )
+    return {
+      id: value.id,
+      action: 'apple-revoked',
+      payload: { identifier: payload.identifier },
+    };
   if (
     value.action === 'complete' &&
     ticket(payload.transactionId) &&

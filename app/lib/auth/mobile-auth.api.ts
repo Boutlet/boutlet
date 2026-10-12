@@ -29,14 +29,17 @@ async function post(path: string, body: object, signal: AbortSignal) {
   if (!response.ok) {
     const data = response.data;
     const message = isRecord(data) && isRecord(data.error) ? data.error.message : null;
+    const code = isRecord(data) && isRecord(data.error) ? data.error.code : null;
     throw new AuthError(
-      response.status === 403
-        ? message === 'Use the sign-in method already linked to this account'
-          ? 'AUTH_ACCOUNT_LINK_REQUIRED'
-          : 'AUTH_FORBIDDEN'
-        : response.status === 400
-          ? 'AUTH_INVALID_INPUT'
-          : 'AUTH_REQUEST_FAILED',
+      code === 'APPLE_PUBLIC_EMAIL_REQUIRED' || message === 'APPLE_PUBLIC_EMAIL_REQUIRED'
+        ? 'APPLE_PUBLIC_EMAIL_REQUIRED'
+        : response.status === 403
+          ? message === 'Use the sign-in method already linked to this account'
+            ? 'AUTH_ACCOUNT_LINK_REQUIRED'
+            : 'AUTH_FORBIDDEN'
+          : response.status === 400
+            ? 'AUTH_INVALID_INPUT'
+            : 'AUTH_REQUEST_FAILED',
     );
   }
   if (!isRecord(response.data)) throw new AuthError('AUTH_INVALID_RESPONSE');
@@ -76,4 +79,14 @@ export async function completeMobileAuth(
 export const mobileAuthApi = {
   prepare: prepareMobileAuth,
   complete: completeMobileAuth,
+  revokeAppleSession,
 };
+
+export async function revokeAppleSession(
+  body: { identifier: string },
+  signal: AbortSignal,
+): Promise<{ revoked: boolean }> {
+  const data = await post('/auth/mobile/apple/session/revoke', body, signal);
+  if (typeof data.revoked !== 'boolean') throw new AuthError('AUTH_INVALID_RESPONSE');
+  return { revoked: data.revoked };
+}

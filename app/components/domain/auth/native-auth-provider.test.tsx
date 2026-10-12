@@ -13,18 +13,25 @@ import { NativeAuthController } from '~/lib/native/auth-controller';
 
 import { loginCopy } from './login-copy';
 
-function fixture({ native = true, boutletApp = true } = {}) {
+function fixture({
+  native = true,
+  boutletApp = true,
+  appleAvailable = false,
+  revoked = false,
+} = {}) {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const browser = new EventTarget() as EventTarget & Record<string, unknown>;
   const sent: any[] = [];
   const completions: unknown[] = [];
+  const revocations: unknown[] = [];
   let closed = 0;
   let resets = 0;
+  let revalidations = 0;
   browser.top = browser;
   browser.location = { origin: 'https://www.boutlet.io' };
   const enableNative = () => {
     browser.__BOUTLET_AUTH_PROTOCOL__ = 1;
-    browser.__BOUTLET_AUTH_PROVIDERS__ = ['google'];
+    browser.__BOUTLET_AUTH_PROVIDERS__ = ['google', ...(appleAvailable ? ['apple'] : [])];
     browser.__BOUTLET_AUTH__ = (message: object) => {
       sent.push(message);
       return true;
@@ -42,6 +49,13 @@ function fixture({ native = true, boutletApp = true } = {}) {
     react: mockReact,
     'react/jsx-runtime': jsxRuntime,
     '@tanstack/react-query': { useQueryClient: () => ({}) },
+    'react-router': {
+      useRevalidator: () => ({
+        revalidate: async () => {
+          revalidations++;
+        },
+      }),
+    },
     '~/lib/auth/auth.api': { AuthError },
     '~/lib/auth/mobile-auth.api': {
       mobileAuthApi: {
@@ -49,6 +63,10 @@ function fixture({ native = true, boutletApp = true } = {}) {
         complete: async (payload: unknown) => {
           completions.push(payload);
           return { redirect: '/posts/p' };
+        },
+        revokeAppleSession: async (payload: unknown) => {
+          revocations.push(payload);
+          return { revoked };
         },
       },
     },
@@ -102,6 +120,7 @@ function fixture({ native = true, boutletApp = true } = {}) {
     browser,
     sent,
     completions,
+    revocations,
     controller,
     enableNative,
     unmount,
@@ -110,6 +129,9 @@ function fixture({ native = true, boutletApp = true } = {}) {
     },
     get resets() {
       return resets;
+    },
+    get revalidations() {
+      return revalidations;
     },
     dispose() {
       unmount();
@@ -188,6 +210,33 @@ test('ordinary browsers and older apps do not activate authentication or execute
       assert.equal(f.controller.getSnapshot().googleAvailable, false);
       assert.equal(f.completions.length, 0);
       assert.equal(f.sent.length, 0);
+    } finally {
+      f.dispose();
+    }
+  }
+});
+
+test('Apple capability is explicit and revocation revalidates only a matching revoked session', async () => {
+  for (const revoked of [false, true]) {
+    const f = fixture({ appleAvailable: true, revoked });
+    try {
+      assert.equal(f.controller.getSnapshot().appleAvailable, true);
+      const detail = {
+        id: 'revoke-1',
+        action: 'apple-revoked',
+        payload: { identifier: '000123.abcdef.456' },
+      };
+      f.browser.dispatchEvent(new CustomEvent(bridge.AUTH_REQUEST_EVENT, { detail }));
+      await setImmediate();
+      assert.deepEqual(f.revocations, [detail.payload]);
+      assert.equal(f.resets, revoked ? 1 : 0);
+      assert.equal(f.closed, revoked ? 1 : 0);
+      assert.equal(f.revalidations, revoked ? 1 : 0);
+      assert.deepEqual(f.sent.at(-1), {
+        type: 'boutlet:auth:response',
+        id: detail.id,
+        data: { revoked },
+      });
     } finally {
       f.dispose();
     }

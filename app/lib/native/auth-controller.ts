@@ -7,7 +7,12 @@ import {
   parseNativeAuthResult,
 } from './auth-bridge';
 
-type Snapshot = { available: boolean; googleAvailable: boolean; busy: boolean };
+type Snapshot = {
+  available: boolean;
+  googleAvailable: boolean;
+  appleAvailable: boolean;
+  busy: boolean;
+};
 type Reply = { data: unknown } | { error: string };
 type BridgeRequest = {
   signature: string;
@@ -23,7 +28,12 @@ type Login = {
 
 /** Lives with the document, independently of the login dialog and user session. */
 export class NativeAuthController {
-  private snapshot: Snapshot = { available: false, googleAvailable: false, busy: false };
+  private snapshot: Snapshot = {
+    available: false,
+    googleAvailable: false,
+    appleAvailable: false,
+    busy: false,
+  };
   private listeners = new Set<() => void>();
   private requests = new Map<string, BridgeRequest>();
   private generation = 0;
@@ -37,6 +47,7 @@ export class NativeAuthController {
       uuid: () => string;
       errorText: (error: unknown) => string;
       onCompleted: () => void;
+      onSessionRevoked?: () => void;
     },
   ) {}
 
@@ -53,6 +64,7 @@ export class NativeAuthController {
     if (
       next.available === this.snapshot.available &&
       next.googleAvailable === this.snapshot.googleAvailable &&
+      next.appleAvailable === this.snapshot.appleAvailable &&
       next.busy === this.snapshot.busy
     )
       return;
@@ -60,12 +72,12 @@ export class NativeAuthController {
     this.listeners.forEach((listener) => listener());
   }
 
-  activate(available: boolean, googleAvailable = false) {
+  activate(available: boolean, googleAvailable = false, appleAvailable = false) {
     if (!available) {
       this.dispose();
       return;
     }
-    this.update({ available: true, googleAvailable });
+    this.update({ available: true, googleAvailable, appleAvailable });
     this.sync();
   }
 
@@ -107,6 +119,8 @@ export class NativeAuthController {
       const data = await this.execute(request, entry.abort.signal);
       if (!this.isCurrent(generation, entry)) return;
       if (request.action === 'complete') this.deps.onCompleted();
+      if (request.action === 'apple-revoked' && 'revoked' in data && data.revoked)
+        this.deps.onSessionRevoked?.();
       if (!this.isCurrent(generation, entry)) return;
       entry.response = { data };
     } catch (error) {
@@ -126,14 +140,30 @@ export class NativeAuthController {
   }
 
   private execute(request: NativeAuthRequest, signal: AbortSignal) {
-    return request.action === 'prepare'
-      ? this.deps.api.prepare(request.payload, signal)
-      : this.deps.api.complete(request.payload, signal);
+    if (request.action === 'prepare')
+      return this.deps.api.prepare(request.payload, signal);
+    if (request.action === 'apple-revoked')
+      return this.deps.api.revokeAppleSession(request.payload, signal);
+    return this.deps.api.complete(request.payload, signal);
   }
 
   startGoogle = (returnPath: string, signal?: AbortSignal): Promise<void> => {
+    return this.start('google', returnPath, signal);
+  };
+
+  startApple = (returnPath: string, signal?: AbortSignal): Promise<void> => {
+    return this.start('apple', returnPath, signal);
+  };
+
+  private start(
+    provider: 'google' | 'apple',
+    returnPath: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     signal?.throwIfAborted();
-    if (!this.snapshot.googleAvailable || this.login)
+    const supported =
+      provider === 'apple' ? this.snapshot.appleAvailable : this.snapshot.googleAvailable;
+    if (!supported || this.login)
       return Promise.reject(new AuthError('AUTH_REQUEST_FAILED'));
     let path: string;
     try {
@@ -167,7 +197,7 @@ export class NativeAuthController {
         !this.deps.send({
           type: 'boutlet:auth:start',
           requestId: id,
-          provider: 'google',
+          provider,
           returnPath: path,
         })
       ) {
@@ -177,7 +207,7 @@ export class NativeAuthController {
         settle(new AuthError('AUTH_REQUEST_FAILED'));
       }
     });
-  };
+  }
 
   receiveResult(value: unknown) {
     if (!this.snapshot.available) return;
@@ -202,6 +232,11 @@ export class NativeAuthController {
       this.login.settle(new AuthError('AUTH_REQUEST_FAILED'));
       this.login = null;
     }
-    this.update({ available: false, googleAvailable: false, busy: false });
+    this.update({
+      available: false,
+      googleAvailable: false,
+      appleAvailable: false,
+      busy: false,
+    });
   }
 }

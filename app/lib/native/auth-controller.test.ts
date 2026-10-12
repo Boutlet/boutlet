@@ -19,6 +19,7 @@ function fixture(api?: Partial<typeof mobileAuthApi>) {
   const sent: any[] = [];
   const calls: { action: string; payload: unknown; signal: AbortSignal }[] = [];
   let completed = 0;
+  let revoked = 0;
   let sequence = 0;
   let transport = true;
   const controller = new NativeAuthController({
@@ -33,6 +34,12 @@ function fixture(api?: Partial<typeof mobileAuthApi>) {
         calls.push({ action: 'complete', payload, signal });
         return api?.complete ? api.complete(payload, signal) : { redirect: '/posts/p' };
       },
+      revokeAppleSession: async (payload, signal) => {
+        calls.push({ action: 'apple-revoked', payload, signal });
+        return api?.revokeAppleSession
+          ? api.revokeAppleSession(payload, signal)
+          : { revoked: false };
+      },
     },
     send: (message) => {
       sent.push(message);
@@ -45,6 +52,9 @@ function fixture(api?: Partial<typeof mobileAuthApi>) {
     onCompleted: () => {
       completed++;
     },
+    onSessionRevoked: () => {
+      revoked++;
+    },
   });
   return {
     controller,
@@ -52,6 +62,9 @@ function fixture(api?: Partial<typeof mobileAuthApi>) {
     calls,
     get completed() {
       return completed;
+    },
+    get revoked() {
+      return revoked;
     },
     failTransport() {
       transport = false;
@@ -210,5 +223,65 @@ test('unavailable native transport and login deadline release the operation with
   f.failTransport();
   await assert.rejects(f.controller.startGoogle('/'), /AUTH_REQUEST_FAILED/);
   assert.equal(f.controller.getSnapshot().busy, false);
+  f.controller.dispose();
+});
+
+test('Apple starts only with its capability and shares the correlated busy state with Google', async () => {
+  const f = fixture();
+  f.controller.activate(true, true, false);
+  await assert.rejects(f.controller.startApple('/'), /AUTH_REQUEST_FAILED/);
+  f.controller.activate(true, true, true);
+  for (const status of ['cancelled', 'failed', 'completed']) {
+    const pending = f.controller.startApple('/posts/p');
+    const message = f.sent.at(-1);
+    assert.equal(message.provider, 'apple');
+    await assert.rejects(f.controller.startGoogle('/'), /AUTH_REQUEST_FAILED/);
+    f.controller.receiveResult({ requestId: 'other', status });
+    assert.equal(f.controller.getSnapshot().busy, true);
+    f.controller.receiveResult({ requestId: message.requestId, status });
+    await pending;
+    assert.equal(f.controller.getSnapshot().busy, false);
+  }
+  f.controller.dispose();
+});
+
+test('Apple revocation is deduplicated and invalidates session UI only on an affirmative response', async () => {
+  for (const revoked of [false, true]) {
+    const f = fixture({ revokeAppleSession: async () => ({ revoked }) });
+    f.controller.activate(true, false, true);
+    const request = {
+      id: 'revoke-1',
+      action: 'apple-revoked',
+      payload: { identifier: '000123.abcdef.456' },
+    };
+    await f.controller.receiveRequest(request);
+    await f.controller.receiveRequest(request);
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.revoked, revoked ? 1 : 0);
+    assert.equal(f.completed, 0);
+    assert.deepEqual(f.sent.at(-1), {
+      type: 'boutlet:auth:response',
+      id: request.id,
+      data: { revoked },
+    });
+    f.controller.dispose();
+  }
+});
+
+test('failed Apple revocation does not reset the current session', async () => {
+  const f = fixture({
+    revokeAppleSession: async () => {
+      throw new AuthError('AUTH_REQUEST_FAILED');
+    },
+  });
+  f.controller.activate(true, false, true);
+  await f.controller.receiveRequest({
+    id: 'revoke-1',
+    action: 'apple-revoked',
+    payload: { identifier: '000123.abcdef.456' },
+  });
+  assert.equal(f.revoked, 0);
+  assert.equal(f.completed, 0);
+  assert.equal(f.sent.at(-1).error, 'AUTH_REQUEST_FAILED');
   f.controller.dispose();
 });

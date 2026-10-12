@@ -26,7 +26,8 @@
       "middle": " 및 ",
       "privacy": "개인정보처리방침",
       "after": "에 동의합니다."
-    }
+    },
+    "withApple": "확인된 Apple 계정 이메일로 가입합니다."
   },
   "invalid": {
     "name": {

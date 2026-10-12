@@ -26,7 +26,8 @@
       "middle": "と",
       "privacy": "プライバシーポリシー",
       "after": "に同意します"
-    }
+    },
+    "withApple": "認証済みのAppleアカウントのメールアドレスで登録します。"
   },
   "invalid": {
     "name": {

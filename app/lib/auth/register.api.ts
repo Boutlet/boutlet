@@ -11,7 +11,7 @@ import { safeFetch } from '~/lib/fetch';
 
 export const HANDLE_NOT_ALLOWED = 'this handle is not allowed';
 
-export type RegisterProvider = 'google' | 'naver' | 'email';
+export type RegisterProvider = 'google' | 'apple' | 'naver' | 'email';
 export type RegisterSession = {
   email: string;
   provider: RegisterProvider;

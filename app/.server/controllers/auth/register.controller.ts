@@ -7,7 +7,7 @@ import { getLegalDocument } from '~/.server/services/legal/legal-documents';
 import { withControllerErrorLog } from '~/.server/services/logs/error-log.service';
 import type { RegisterProvider, RegisterSession } from '~/lib/auth/register.api';
 
-const providers = new Set<RegisterProvider>(['google', 'naver', 'email']);
+const providers = new Set<RegisterProvider>(['google', 'apple', 'naver', 'email']);
 
 function registerSession(value: unknown): RegisterSession | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;

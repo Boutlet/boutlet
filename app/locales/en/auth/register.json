@@ -26,7 +26,8 @@
       "middle": " and ",
       "privacy": "Privacy Policy",
       "after": "."
-    }
+    },
+    "withApple": "Sign up with your verified Apple account email."
   },
   "invalid": {
     "name": {

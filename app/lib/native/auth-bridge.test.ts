@@ -24,6 +24,7 @@ test('auth capabilities require an explicit versioned native helper in the main 
   assert.deepEqual(nativeAuthCapabilities(), {
     available: false,
     googleAvailable: false,
+    appleAvailable: false,
   });
   install({ ReactNativeWebView: { postMessage() {} } });
   assert.equal(nativeAuthCapabilities().available, false);
@@ -32,13 +33,21 @@ test('auth capabilities require an explicit versioned native helper in the main 
     __BOUTLET_AUTH_PROVIDERS__: ['google'],
     __BOUTLET_AUTH__: () => true,
   });
-  assert.deepEqual(nativeAuthCapabilities(), { available: true, googleAvailable: true });
+  assert.deepEqual(nativeAuthCapabilities(), {
+    available: true,
+    googleAvailable: true,
+    appleAvailable: false,
+  });
   install({
     __BOUTLET_AUTH_PROTOCOL__: 1,
     __BOUTLET_AUTH_PROVIDERS__: [],
     __BOUTLET_AUTH__: () => true,
   });
-  assert.deepEqual(nativeAuthCapabilities(), { available: true, googleAvailable: false });
+  assert.deepEqual(nativeAuthCapabilities(), {
+    available: true,
+    googleAvailable: false,
+    appleAvailable: false,
+  });
   install(
     {
       __BOUTLET_AUTH_PROTOCOL__: 1,
@@ -153,4 +162,56 @@ test('completion rejects malformed IDs and proof without forwarding credential f
     'cancelled',
   );
   assert.equal(parseNativeAuthResult({ requestId: 'login-1', status: 'busy' }), null);
+});
+
+test('Apple capability is independent of Google and never inferred from the WebView alone', () => {
+  install({
+    __BOUTLET_AUTH_PROTOCOL__: 1,
+    __BOUTLET_AUTH_PROVIDERS__: ['apple'],
+    __BOUTLET_AUTH__: () => true,
+  });
+  assert.deepEqual(nativeAuthCapabilities(), {
+    available: true,
+    googleAvailable: false,
+    appleAvailable: true,
+  });
+  install(
+    {
+      __BOUTLET_AUTH_PROTOCOL__: 1,
+      __BOUTLET_AUTH_PROVIDERS__: ['google', 'apple'],
+      __BOUTLET_AUTH__: () => true,
+    },
+    false,
+  );
+  assert.equal(nativeAuthCapabilities().appleAvailable, false);
+});
+
+test('Apple preparation and revocation accept only the provider and opaque identifier fields', () => {
+  const input = {
+    id: 'apple-prepare',
+    action: 'prepare',
+    payload: { provider: 'apple', challenge: 'a'.repeat(64), returnPath: '/posts/p' },
+  };
+  assert.deepEqual(parseNativeAuthRequest(input, origin), input);
+  const payload = { identifier: '000123.abc_def-456.789' };
+  assert.deepEqual(
+    parseNativeAuthRequest(
+      {
+        id: 'apple-revoke',
+        action: 'apple-revoked',
+        payload: { ...payload, refreshToken: 'private', idToken: 'private' },
+      },
+      origin,
+    ),
+    { id: 'apple-revoke', action: 'apple-revoked', payload },
+  );
+  for (const identifier of ['', 'a'.repeat(256), 'bad id', '../session', null]) {
+    assert.equal(
+      parseNativeAuthRequest(
+        { id: 'apple-revoke', action: 'apple-revoked', payload: { identifier } },
+        origin,
+      ),
+      null,
+    );
+  }
 });

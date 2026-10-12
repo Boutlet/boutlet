@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { useRevalidator } from 'react-router';
 
 import { AuthError } from '~/lib/auth/auth.api';
 import { mobileAuthApi } from '~/lib/auth/mobile-auth.api';
@@ -26,13 +27,20 @@ import { closeLoginDialog } from '~/stores/use-login-dialog-store';
 import { loginCopy } from './login-copy';
 
 const AuthContext = createContext<NativeAuthController | null>(null);
-const unavailable = { available: false, googleAvailable: false, busy: false };
+const unavailable = {
+  available: false,
+  googleAvailable: false,
+  appleAvailable: false,
+  busy: false,
+};
 const serverSnapshot = () => unavailable;
 const noSubscription = () => () => {};
 
 function errorText(error: unknown, language: string) {
   const copy = loginCopy(language);
   if (error instanceof AuthError) {
+    if (error.code === 'APPLE_PUBLIC_EMAIL_REQUIRED')
+      return copy.applePublicEmailRequired;
     if (error.code === 'AUTH_ACCOUNT_LINK_REQUIRED') return copy.linkedMethodRequired;
     if (error.code === 'AUTH_FORBIDDEN') return copy.forbidden;
     if (error.code === 'AUTH_REQUEST_TIMEOUT') return copy.requestTimedOut;
@@ -52,6 +60,7 @@ export function NativeAuthProvider({
   children: ReactNode;
 }) {
   const client = useQueryClient();
+  const { revalidate } = useRevalidator();
   const [controller] = useState(
     () =>
       new NativeAuthController({
@@ -64,6 +73,11 @@ export function NativeAuthProvider({
           resetListSession(client);
           closeLoginDialog();
         },
+        onSessionRevoked: () => {
+          resetListSession(client);
+          closeLoginDialog();
+          void revalidate();
+        },
       }),
   );
   useEffect(() => {
@@ -75,6 +89,7 @@ export function NativeAuthProvider({
       controller.activate(
         boutletApp && capabilities.available,
         capabilities.googleAvailable,
+        capabilities.appleAvailable,
       );
     };
     const request = (event: Event) => {
@@ -122,6 +137,9 @@ export function useNativeAuth() {
     ...snapshot,
     startGoogle:
       controller?.startGoogle ??
+      (() => Promise.reject(new AuthError('AUTH_REQUEST_FAILED'))),
+    startApple:
+      controller?.startApple ??
       (() => Promise.reject(new AuthError('AUTH_REQUEST_FAILED'))),
   };
 }

@@ -58,6 +58,9 @@ function ProviderNote({
       </>
     );
   }
+  if (provider === 'apple') {
+    return copy.withApple;
+  }
   if (provider === 'naver') {
     return (
       <>

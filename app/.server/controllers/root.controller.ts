@@ -35,6 +35,7 @@ export const rootLoader = withControllerErrorLog(
       boutletApp: isBoutletAppUserAgent(request.headers.get('user-agent')),
       // Web-only rollout switch; unsupported app versions keep email login available.
       mobileGoogleLoginEnabled: env('MOBILE_GOOGLE_LOGIN_ENABLED', 'true') !== 'false',
+      mobileAppleLoginEnabled: env('MOBILE_APPLE_LOGIN_ENABLED', 'true') !== 'false',
       // async 데이터
     });
   },

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { afterEach, mock, test } from 'node:test';
 
-import { completeMobileAuth, prepareMobileAuth } from './mobile-auth.api';
+import {
+  completeMobileAuth,
+  prepareMobileAuth,
+  revokeAppleSession,
+} from './mobile-auth.api';
 
 const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
 afterEach(() => {
@@ -114,4 +118,52 @@ test('the bridge HTTP deadline rejects even a valid late response', async () => 
   });
   await assert.rejects(prepareMobileAuth(prepare, signal()), /AUTH_REQUEST_TIMEOUT/);
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('Apple revocation uses the cookie endpoint and returns no credentials or unrelated response fields', async () => {
+  const payload = { identifier: '000123.abcdef.456' };
+  mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+    assert.equal(path, '/auth/mobile/apple/session/revoke');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.credentials, 'include');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.cache, 'no-store');
+    assert.deepEqual(JSON.parse(options.body as string), payload);
+    return json({ revoked: true, refreshToken: 'never-expose' });
+  });
+  assert.deepEqual(await revokeAppleSession(payload, signal()), { revoked: true });
+});
+
+test('Apple revocation rejects malformed responses and preserves the actionable public-email error', async () => {
+  const responses = [
+    json({ revoked: 'true' }),
+    json({ error: { message: 'APPLE_PUBLIC_EMAIL_REQUIRED' } }, 403),
+  ];
+  mock.method(globalThis, 'fetch', async () => responses.shift());
+  await assert.rejects(
+    revokeAppleSession({ identifier: 'apple-user' }, signal()),
+    /AUTH_INVALID_RESPONSE/,
+  );
+  await assert.rejects(
+    prepareMobileAuth({ ...prepare, provider: 'apple' }, signal()),
+    /APPLE_PUBLIC_EMAIL_REQUIRED/,
+  );
+});
+
+test('Apple public-email error mapping uses the stable code when the server supplies a human message', async () => {
+  mock.method(globalThis, 'fetch', async () =>
+    json(
+      {
+        error: {
+          code: 'APPLE_PUBLIC_EMAIL_REQUIRED',
+          message: 'Apple sign-in requires a verified public email address.',
+        },
+      },
+      403,
+    ),
+  );
+  await assert.rejects(
+    prepareMobileAuth({ ...prepare, provider: 'apple' }, signal()),
+    /APPLE_PUBLIC_EMAIL_REQUIRED/,
+  );
 });
