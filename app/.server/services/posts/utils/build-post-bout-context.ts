@@ -1,8 +1,10 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
 import type {
+  BoutAuthorPresentation,
   BoutContextPost,
   BoutContextReference,
+  BoutPublicationOrigin,
   PostBoutContext,
   PostBoutQuote,
 } from '~/common/types/post-bout-context.types';
@@ -60,6 +62,7 @@ const seasonSelect = {
 const boutSelect = {
   id: true,
   rootPostId: true,
+  publicationOrigin: true,
   title: true,
   summary: true,
   lang: true,
@@ -76,6 +79,7 @@ const boutSelect = {
 const missionSelect = {
   id: true,
   postId: true,
+  publicationOrigin: true,
   title: true,
   description: true,
   lang: true,
@@ -384,6 +388,19 @@ function referencePreview(post: BoutContextReference): BoutContextReference {
   };
 }
 
+/** Conservative legacy fallback; creator identity and user privileges are not display policy. */
+function normalizedPublicationOrigin(value: unknown): BoutPublicationOrigin {
+  return value === 'USER_CREATED' || value === 'COMMUNITY_PROMOTED'
+    ? value
+    : 'PLATFORM_PREPARED';
+}
+
+function publicationAuthorPresentation(
+  origin: BoutPublicationOrigin,
+): BoutAuthorPresentation {
+  return origin === 'USER_CREATED' ? 'PROFILE' : 'NONE';
+}
+
 /** Fixed-size batched reads; never include policy, evaluation, ownership or proof JSON. */
 export async function buildPostBoutContexts(
   reader: Reader,
@@ -654,12 +671,27 @@ export async function buildPostBoutContexts(
       const round = roundsByTarget.get(`${bout.id}:${mission?.id ?? ''}`);
       const season = round?.seasonBout.season ?? bout.seasons[0]?.season;
       const quotedMission = role === 'SIGNAL' ? mission : null;
+      const boutOrigin = normalizedPublicationOrigin(bout.publicationOrigin);
+      const missionOrigin = mission
+        ? normalizedPublicationOrigin(mission.publicationOrigin)
+        : null;
+      const cardOrigin =
+        role === 'BOUT' ? boutOrigin : role === 'MISSION' ? missionOrigin : null;
+      const quoteOrigin = quotedMission
+        ? missionOrigin
+        : role === 'BOUT'
+          ? null
+          : boutOrigin;
       const quotePost = linkedById.get(
         quotedMission ? quotedMission.postId : bout.rootPostId,
       );
       const quote: PostBoutQuote | null = quotePost
         ? {
             kind: quotedMission ? 'MISSION' : role === 'BOUT' ? 'POST' : 'BOUT',
+            authorPresentation: quoteOrigin
+              ? publicationAuthorPresentation(quoteOrigin)
+              : 'PROFILE',
+            ...(quoteOrigin ? { publicationOrigin: quoteOrigin } : {}),
             id: quotePost.id,
             title: quotedMission
               ? quotedMission.title
@@ -697,12 +729,18 @@ export async function buildPostBoutContexts(
           : null;
       contexts.set(post.id, {
         role,
+        authorPresentation: cardOrigin
+          ? publicationAuthorPresentation(cardOrigin)
+          : 'PROFILE',
+        ...(cardOrigin ? { publicationOrigin: cardOrigin } : {}),
         quote,
         topic: {
           id: bout.id,
           title: bout.title,
           summary: bout.summary,
           lang: bout.lang,
+          publicationOrigin: boutOrigin,
+          authorPresentation: publicationAuthorPresentation(boutOrigin),
           post: linkedPost(linkedById.get(bout.rootPostId)),
         },
         mission: mission
@@ -710,6 +748,8 @@ export async function buildPostBoutContexts(
               id: mission.id,
               title: mission.title,
               description: mission.description,
+              publicationOrigin: missionOrigin!,
+              authorPresentation: publicationAuthorPresentation(missionOrigin!),
               post: linkedPost(linkedById.get(mission.postId)),
             }
           : null,

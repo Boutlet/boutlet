@@ -7,6 +7,7 @@ import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
+import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
 export function PostItemHeader({
@@ -14,51 +15,60 @@ export function PostItemHeader({
   language,
   actions,
 }: {
-  post: Pick<SafePost, 'author' | 'channel' | 'publishedAt'>;
+  post: Pick<SafePost, 'author' | 'channel' | 'publishedAt' | 'boutContext'>;
   language: string;
   actions?: ReactNode;
 }) {
   const ui = useUiTranslation();
   const author = post.author;
+  const showAuthor = getPostAuthorPresentation(post) === 'PROFILE';
   const avatarRenderCache = author?.currentAvatar?.renderCache as
     | AvatarRenderCache
     | null
     | undefined;
   return (
-    <div className="flex items-center gap-3">
-      <Avatar
-        size="sm"
-        src={
-          avatarRenderCache?.derivatives?.md?.url ||
-          avatarRenderCache?.original?.url ||
-          undefined
-        }
-        alt=""
-        fallback={
-          avatarRenderCache?.original?.blurhash ? (
-            <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-          ) : (
-            (author?.displayName?.slice(0, 1) ?? '?')
-          )
-        }
-        aria-hidden="true"
-      />
+    <div
+      data-slot="post-item-header"
+      data-author-presentation={showAuthor ? 'PROFILE' : 'NONE'}
+      className="flex items-center gap-3"
+    >
+      {showAuthor && (
+        <Avatar
+          size="sm"
+          src={
+            avatarRenderCache?.derivatives?.md?.url ||
+            avatarRenderCache?.original?.url ||
+            undefined
+          }
+          alt=""
+          fallback={
+            avatarRenderCache?.original?.blurhash ? (
+              <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+            ) : (
+              (author?.displayName?.slice(0, 1) ?? '?')
+            )
+          }
+          aria-hidden="true"
+        />
+      )}
       <div className="min-w-0 flex-1 text-sm">
-        <p className="truncate font-medium">
-          {author?.handle ? (
-            <Link
-              to={userProfilePath(author.handle)}
-              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              {author.displayName || ui('posts.user_5c50d')}
-            </Link>
-          ) : (
-            (author?.displayName ?? ui('posts.user_5c50d'))
-          )}
-          <span className="ml-2 font-normal text-muted-foreground">
-            {author?.handle ? `@${author.handle}` : ''}
-          </span>
-        </p>
+        {showAuthor && (
+          <p className="truncate font-medium">
+            {author?.handle ? (
+              <Link
+                to={userProfilePath(author.handle)}
+                className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                {author.displayName || ui('posts.user_5c50d')}
+              </Link>
+            ) : (
+              (author?.displayName ?? ui('posts.user_5c50d'))
+            )}
+            <span className="ml-2 font-normal text-muted-foreground">
+              {author?.handle ? `@${author.handle}` : ''}
+            </span>
+          </p>
+        )}
         {(post.channel || post.publishedAt) && (
           <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
             {post.channel && (

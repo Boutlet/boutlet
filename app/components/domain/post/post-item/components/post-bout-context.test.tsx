@@ -79,6 +79,8 @@ const post = {
 } as unknown as SafePost;
 const linkedBout = {
   kind: 'BOUT' as const,
+  authorPresentation: 'PROFILE' as const,
+  publicationOrigin: 'USER_CREATED' as const,
   id: 'topic-post',
   title: 'Linked Bout title',
   previewText: 'Linked Bout summary',
@@ -144,7 +146,7 @@ it('keeps the ARTICLE Bout thumbnail above its separate Bout copy and original P
   const positions = [
     'data-slot="lazy-image"',
     'data-slot="post-bout-badges"',
-    'Writer',
+    'data-slot="post-item-header"',
     'First use topic</h2>',
     'Compare first use experiences',
     'data-slot="post-bout-context"',
@@ -204,7 +206,7 @@ it('preserves the Mission body and quotes one linked Bout using its source autho
     },
   });
   assert.match(html, /Current note body/);
-  assert.match(html, /Writer/);
+  assert.doesNotMatch(html, /@writer|>Writer<|href="\/@writer"/);
   assert.match(html, /Source writer/);
   assert.match(html, /dateTime="2026-10-11T02:00:00Z"|datetime="2026-10-11T02:00:00Z"/);
   assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/topic-post"/);
@@ -413,6 +415,117 @@ it('leaves ordinary cards and full detail content unchanged by the feed-only quo
     const detailed = render({ ...post, type, boutContext: context }, 'ko', 'article');
     assert.doesNotMatch(detailed, /post-bout-|함께 알아보기/);
     assert.match(detailed, /Current note body/);
+  }
+});
+
+it('applies publication policy to NOTE, ARTICLE and detail headers without removing menu or time', () => {
+  for (const type of ['NOTE', 'ARTICLE'] as const)
+    for (const presentation of ['feed', 'article'] as const)
+      for (const role of ['BOUT', 'MISSION'] as const)
+        for (const publicationOrigin of [
+          'PLATFORM_PREPARED',
+          'COMMUNITY_PROMOTED',
+        ] as const) {
+          const item = {
+            ...post,
+            type,
+            publishedAt: '2026-10-11T03:00:00Z',
+            boutContext: {
+              ...context,
+              role,
+              publicationOrigin,
+              authorPresentation: 'NONE' as const,
+              quote: null,
+            },
+          };
+          const html = render(item, 'en', presentation);
+          assert.match(html, /data-author-presentation="NONE"/);
+          assert.doesNotMatch(
+            html,
+            /href="\/@writer"|@writer|>Writer<|data-slot="avatar"/,
+          );
+          assert.match(html, /More post options/);
+          assert.match(html, /date[Tt]ime="2026-10-11T03:00:00Z"/);
+          assert.match(html, /Post activity/);
+          const user = render(
+            {
+              ...item,
+              boutContext: {
+                ...item.boutContext,
+                publicationOrigin: 'USER_CREATED',
+                authorPresentation: 'PROFILE',
+              },
+            },
+            'en',
+            presentation,
+          );
+          assert.match(user, /href="\/@writer"/);
+          assert.match(user, /@writer|>Writer</);
+        }
+});
+
+it('keeps promoted source Post attribution but gives parent Bout and Mission quotes their own policy', () => {
+  for (const type of ['NOTE', 'ARTICLE'] as const) {
+    const promoted = render(
+      {
+        ...post,
+        type,
+        boutContext: {
+          ...context,
+          publicationOrigin: 'COMMUNITY_PROMOTED',
+          authorPresentation: 'NONE',
+        },
+      },
+      'en',
+    );
+    assert.match(promoted, /data-author-presentation="NONE"/);
+    assert.doesNotMatch(promoted, /href="\/@writer"|@writer/);
+    assert.match(promoted, /data-slot="post-bout-quote"[\s\S]*>Writer</);
+    const mission = render(
+      {
+        ...post,
+        type,
+        boutContext: {
+          ...context,
+          role: 'MISSION',
+          authorPresentation: 'PROFILE',
+          publicationOrigin: 'USER_CREATED',
+          quote: {
+            ...linkedBout,
+            authorPresentation: 'NONE',
+            publicationOrigin: 'PLATFORM_PREPARED',
+          },
+        },
+      },
+      'en',
+    );
+    assert.match(mission, /href="\/@writer"/);
+    assert.doesNotMatch(mission, /Source writer|source-avatar/);
+    const signal = render(
+      {
+        ...post,
+        type,
+        boutContext: {
+          ...context,
+          role: 'SIGNAL',
+          authorPresentation: 'NONE',
+          mission: {
+            id: 'mission',
+            title: 'Compare screens',
+            description: null,
+            post: { id: 'mission-post', title: 'Compare screens', lang: 'en' },
+          },
+          quote: {
+            ...linkedMission,
+            authorPresentation: 'NONE',
+            publicationOrigin: 'PLATFORM_PREPARED',
+          },
+        },
+      },
+      'en',
+    );
+    assert.match(signal, /href="\/@writer"/);
+    assert.doesNotMatch(signal, /Mission writer|mission-avatar/);
   }
 });
 

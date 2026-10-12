@@ -9,6 +9,7 @@ import { getTimeAgo } from '~/lib/date';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutContextPath,
+  getPostQuoteAuthorPresentation,
   type PostBoutQuote,
 } from '~/lib/posts/post-bout-presentation';
 
@@ -27,7 +28,8 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
           : null;
   const title = quote.title?.trim();
   const preview = quote.previewText?.trim();
-  const author = quote.author;
+  const author =
+    getPostQuoteAuthorPresentation(quote) === 'PROFILE' ? quote.author : null;
   const authorName =
     author?.displayName.trim() || (author?.handle ? `@${author.handle}` : null);
   const publishedAt =

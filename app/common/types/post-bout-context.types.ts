@@ -1,3 +1,11 @@
+/** Publication provenance, independent of the operator's identity or current user role. */
+export type BoutPublicationOrigin =
+  | 'PLATFORM_PREPARED'
+  | 'COMMUNITY_PROMOTED'
+  | 'USER_CREATED';
+
+export type BoutAuthorPresentation = 'NONE' | 'PROFILE';
+
 /** Minimal, access-filtered V2 metadata for a feed card. Amounts remain integer strings. */
 export type BoutContextPost = {
   id: string;
@@ -13,6 +21,10 @@ export type BoutContextReference = BoutContextPost & {
 /** Preview of an accessible representative Post; URLs are unsigned public media only. */
 export type PostBoutQuote = {
   kind: 'POST' | 'BOUT' | 'MISSION' | 'SIGNAL';
+  /** Server-derived display policy for this quote, not its containing card. */
+  authorPresentation?: BoutAuthorPresentation;
+  /** Only Bout/Mission quotes have publication provenance; ordinary Posts keep attribution. */
+  publicationOrigin?: BoutPublicationOrigin;
   /** The representative Post ID used by /posts/:id for every quote kind. */
   id: string;
   title: string | null;
@@ -34,6 +46,10 @@ export type PostBoutQuote = {
 
 export type PostBoutContext = {
   role: 'BOUT' | 'MISSION' | 'SIGNAL';
+  /** Presentation only: underlying Post authorship and internal audit ownership remain intact. */
+  authorPresentation?: BoutAuthorPresentation;
+  /** Signal authorship is independent of its parent Bout/Mission origin. */
+  publicationOrigin?: BoutPublicationOrigin;
   /** Undefined is a legacy response; null means no accessible representative Post. */
   quote?: PostBoutQuote | null;
   topic: {
@@ -41,12 +57,16 @@ export type PostBoutContext = {
     title: string;
     summary: string | null;
     lang?: string;
+    publicationOrigin?: BoutPublicationOrigin;
+    authorPresentation?: BoutAuthorPresentation;
     post: BoutContextPost | null;
   };
   mission: {
     id: string;
     title: string;
     description: string | null;
+    publicationOrigin?: BoutPublicationOrigin;
+    authorPresentation?: BoutAuthorPresentation;
     post: BoutContextPost | null;
   } | null;
   season: { id: string; ordinal: number; name: string } | null;

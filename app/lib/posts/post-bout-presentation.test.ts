@@ -4,11 +4,13 @@ import { it } from 'node:test';
 import type { SafePost } from '~/common/types/data.types';
 
 import {
+  getPostAuthorPresentation,
   getPostBoutBody,
   getPostBoutBountyAmount,
   getPostBoutContextPath,
   getPostBoutQuote,
   getPostBoutRoundState,
+  getPostQuoteAuthorPresentation,
   type PostBoutContext,
 } from './post-bout-presentation';
 
@@ -59,6 +61,131 @@ const post = {
   thumbnailFile: { renderCache: { version: 1, preview: { url: '/old-cover.jpg' } } },
   boutContext: context,
 } as unknown as SafePost;
+
+it('uses publication policy rather than user roles, preserving ordinary Post and Signal attribution', () => {
+  assert.equal(getPostAuthorPresentation({ boutContext: null }), 'PROFILE');
+  assert.equal(getPostAuthorPresentation({ boutContext: undefined }), 'PROFILE');
+  assert.equal(
+    getPostAuthorPresentation({
+      boutContext: { ...context, role: 'SIGNAL', authorPresentation: 'NONE' },
+    }),
+    'PROFILE',
+  );
+  for (const role of ['BOUT', 'MISSION'] as const) {
+    const scoped = { ...context, role, mission };
+    assert.equal(getPostAuthorPresentation({ boutContext: scoped }), 'NONE');
+    for (const publicationOrigin of ['PLATFORM_PREPARED', 'COMMUNITY_PROMOTED'] as const)
+      assert.equal(
+        getPostAuthorPresentation({ boutContext: { ...scoped, publicationOrigin } }),
+        'NONE',
+      );
+    assert.equal(
+      getPostAuthorPresentation({
+        boutContext: { ...scoped, publicationOrigin: 'USER_CREATED' },
+      }),
+      'PROFILE',
+    );
+    assert.equal(
+      getPostAuthorPresentation({
+        boutContext: {
+          ...scoped,
+          publicationOrigin: 'USER_CREATED',
+          authorPresentation: 'NONE',
+        },
+      }),
+      'NONE',
+    );
+    for (const authorPresentation of ['UNRECOGNIZED', null])
+      assert.equal(
+        getPostAuthorPresentation({
+          boutContext: {
+            ...scoped,
+            publicationOrigin: 'USER_CREATED',
+            authorPresentation,
+          } as unknown as PostBoutContext,
+        }),
+        'NONE',
+      );
+  }
+  assert.equal(
+    getPostAuthorPresentation({
+      boutContext: {
+        ...context,
+        topic: { ...context.topic, publicationOrigin: 'USER_CREATED' },
+      },
+    }),
+    'PROFILE',
+  );
+  assert.equal(
+    getPostAuthorPresentation({
+      boutContext: {
+        ...context,
+        role: 'MISSION',
+        mission: { ...mission, publicationOrigin: 'USER_CREATED' },
+      },
+    }),
+    'PROFILE',
+  );
+});
+
+it('resolves each quoted entity independently and never hides original Post or Signal authors', () => {
+  const quote = getPostBoutQuote(post)!;
+  for (const kind of ['POST', 'SIGNAL'] as const)
+    assert.equal(
+      getPostQuoteAuthorPresentation({ ...quote, kind, authorPresentation: 'NONE' }),
+      'PROFILE',
+    );
+  for (const kind of ['BOUT', 'MISSION'] as const) {
+    assert.equal(getPostQuoteAuthorPresentation({ ...quote, kind }), 'NONE');
+    assert.equal(
+      getPostQuoteAuthorPresentation({
+        ...quote,
+        kind,
+        publicationOrigin: 'USER_CREATED',
+      }),
+      'PROFILE',
+    );
+    assert.equal(
+      getPostQuoteAuthorPresentation({
+        ...quote,
+        kind,
+        authorPresentation: 'NONE',
+        publicationOrigin: 'USER_CREATED',
+      }),
+      'NONE',
+    );
+  }
+  const fallback = getPostBoutQuote({
+    ...post,
+    boutContext: {
+      ...context,
+      role: 'SIGNAL',
+      authorPresentation: 'PROFILE',
+      mission: {
+        ...mission,
+        authorPresentation: 'NONE',
+        publicationOrigin: 'PLATFORM_PREPARED',
+      },
+    },
+  });
+  assert.equal(fallback?.authorPresentation, 'NONE');
+  assert.equal(fallback?.publicationOrigin, 'PLATFORM_PREPARED');
+  const topic = getPostBoutQuote({
+    ...post,
+    boutContext: {
+      ...context,
+      role: 'MISSION',
+      authorPresentation: 'NONE',
+      topic: {
+        ...context.topic,
+        authorPresentation: 'PROFILE',
+        publicationOrigin: 'USER_CREATED',
+      },
+    },
+  });
+  assert.equal(topic?.authorPresentation, 'PROFILE');
+  assert.equal(topic?.publicationOrigin, 'USER_CREATED');
+});
 
 it('keeps Bout metadata separate from its root Post and does not mutate either', () => {
   const original = JSON.stringify(post);
