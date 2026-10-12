@@ -190,8 +190,8 @@
   "nextImage": "Next image",
   "imagePosition": "Image {{current}} of {{total}}",
   "goToImage": "Go to image {{number}}",
-  "boutRoleTopic": "Explore together",
-  "boutRoleMission": "Help request",
+  "boutRoleTopic": "Discover",
+  "boutRoleMission": "Request",
   "boutRoleSignal": "Contribution",
   "boutRoundOpen": "Open for contributions",
   "boutRoundReviewing": "Under review",
@@ -200,5 +200,5 @@
   "boutRoundStatus": "Recruitment status: {{status}}",
   "boutContext": "Quoted post",
   "boutQuoteOriginal": "Original post",
-  "boutSignalMission": "Help request"
+  "boutSignalMission": "Request"
 }

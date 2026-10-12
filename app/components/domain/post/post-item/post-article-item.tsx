@@ -114,6 +114,7 @@ export function PostArticleItem({
         </Link>
       )}
       <div className="space-y-2 px-5 pt-5 t:px-3">
+        <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
         {post.boutContext && (
           <PostItemHeader
             post={post}
@@ -121,7 +122,6 @@ export function PostArticleItem({
             actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
           />
         )}
-        <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
         {available && !boutBody && (
           <PostTranslationNotice
             sourceLanguage={post.lang}

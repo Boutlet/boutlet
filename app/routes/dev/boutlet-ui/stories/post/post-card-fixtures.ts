@@ -13,7 +13,7 @@ export const POST_STORY_SNAPSHOT_AT = Date.parse('2026-10-12T01:00:00.000Z');
 export const postCardVariantOptions = [
   { value: 'standard', label: '일반 포스트' },
   { value: 'bout', label: 'Bout · 함께 알아보기' },
-  { value: 'mission', label: 'Mission · 도움 요청' },
+  { value: 'mission', label: 'Mission · 참여 요청' },
   { value: 'signal', label: 'Signal · 참여글' },
 ] as const;
 export const postRoundStateOptions = [

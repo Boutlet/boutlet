@@ -130,8 +130,8 @@ function quoteCount(html: string) {
 it('separates ARTICLE Bout copy from its original Post and moves the original thumbnail into the quote', () => {
   const html = render({ ...post, boutContext: context });
   const positions = [
-    'Writer',
     'data-slot="post-bout-badges"',
+    'Writer',
     'First use topic</h2>',
     'Compare first use experiences',
     'data-slot="post-bout-context"',
@@ -164,7 +164,7 @@ it('separates ARTICLE Bout copy from its original Post and moves the original th
 
 it('uses plain Bout metadata in a NOTE feed instead of mounting the original document', () => {
   const html = render({ ...post, type: 'NOTE', boutContext: context });
-  assert.ok(html.indexOf('Writer') < html.indexOf('data-slot="post-bout-badges"'));
+  assert.ok(html.indexOf('data-slot="post-bout-badges"') < html.indexOf('Writer'));
   assert.ok(
     html.indexOf('First use topic') < html.indexOf('data-slot="post-bout-context"'),
   );
@@ -233,7 +233,7 @@ it('keeps a Signal Bout quote in NOTE and ARTICLE feeds without its Mission or e
     assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/topic-post"/);
     assert.doesNotMatch(
       html,
-      /post-bout-mission-link|post-bout-mission-summary|참여한 도움 요청|Compare screens|href="\/posts\/mission-post"/,
+      /post-bout-mission-link|post-bout-mission-summary|참여 요청|Compare screens|href="\/posts\/mission-post"/,
     );
     assert.doesNotMatch(
       html,
@@ -245,7 +245,7 @@ it('keeps a Signal Bout quote in NOTE and ARTICLE feeds without its Mission or e
     type: 'NOTE',
     boutContext: { ...signal, mission: null },
   });
-  assert.doesNotMatch(absentMission, /post-bout-mission-link|참여한 도움 요청/);
+  assert.doesNotMatch(absentMission, /post-bout-mission-link|참여 요청/);
 });
 
 it('uses noninteractive Bout metadata without showing Mission metadata when representative Posts are unavailable', () => {
@@ -264,7 +264,7 @@ it('uses noninteractive Bout metadata without showing Mission metadata when repr
   assert.match(html, /First use topic|Compare first use experiences/);
   assert.doesNotMatch(
     html,
-    /post-bout-mission-link|post-bout-mission-summary|참여한 도움 요청|No linked Post|source-cover|Source writer|href="\/posts\/topic-post"/,
+    /post-bout-mission-link|post-bout-mission-summary|참여 요청|No linked Post|source-cover|Source writer|href="\/posts\/topic-post"/,
   );
 });
 
@@ -318,14 +318,24 @@ it('does not label Bout metadata as translated from the original Post', () => {
 });
 
 it('localizes quote labels while keeping source links neutral and Mission metadata off the feed', () => {
-  for (const [language, originalLabel, missionLabel] of [
-    ['en', 'Original post', 'Help request'],
-    ['ja', '元の投稿', '参加した協力依頼'],
-    ['ko', '원문', '참여한 도움 요청'],
+  for (const [language, originalLabel, topicLabel, missionLabel, signalLabel] of [
+    ['en', 'Original post', 'Discover', 'Request', 'Contribution'],
+    ['ja', '元の投稿', 'みんなで探る', '協力募集', '参加投稿'],
+    ['ko', '원문', '함께 알아보기', '참여 요청', '참여글'],
   ]) {
     const bout = render({ ...post, boutContext: context }, language);
     assert.ok(bout.includes(originalLabel));
+    assert.ok(bout.includes(topicLabel));
     assert.match(bout, /Current article|Current preview/);
+    const mission = render(
+      {
+        ...post,
+        type: 'NOTE',
+        boutContext: { ...context, role: 'MISSION', quote: linkedBout },
+      },
+      language,
+    );
+    assert.ok(mission.includes(missionLabel));
     const signal = render(
       {
         ...post,
@@ -345,6 +355,7 @@ it('localizes quote labels while keeping source links neutral and Mission metada
       language,
     );
     assert.ok(!signal.includes(missionLabel));
+    assert.ok(signal.includes(signalLabel));
     assert.doesNotMatch(signal, /Original Mission title|href="\/posts\/mission-post"/);
     assert.match(signal, /Linked Bout title/);
     assert.match(signal, /href="\/posts\/topic-post"/);

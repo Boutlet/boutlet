@@ -190,8 +190,8 @@
   "nextImage": "次の画像",
   "imagePosition": "{{total}}枚中{{current}}枚目の画像",
   "goToImage": "{{number}}枚目の画像に移動",
-  "boutRoleTopic": "一緒に調べる",
-  "boutRoleMission": "協力のお願い",
+  "boutRoleTopic": "みんなで探る",
+  "boutRoleMission": "協力募集",
   "boutRoleSignal": "参加投稿",
   "boutRoundOpen": "募集中",
   "boutRoundReviewing": "審査中",
@@ -200,5 +200,5 @@
   "boutRoundStatus": "募集状況: {{status}}",
   "boutContext": "引用した投稿",
   "boutQuoteOriginal": "元の投稿",
-  "boutSignalMission": "参加した協力依頼"
+  "boutSignalMission": "協力募集"
 }

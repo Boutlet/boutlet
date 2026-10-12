@@ -108,10 +108,10 @@ export function PostItemContent({
     ) : null;
   return (
     <>
-      <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
       {presentation === 'feed' && (
         <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
       )}
+      <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
       {available && !boutBody && (
         <PostTranslationNotice
           sourceLanguage={post.lang}

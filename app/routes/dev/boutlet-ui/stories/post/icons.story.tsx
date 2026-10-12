@@ -17,7 +17,7 @@ import { createPostCardFixture, handlePostStoryNavigation } from './post-card-fi
 const sizes = [14, 20, 24, 32] as const;
 const roles = [
   { id: 'BOUT', name: 'Bout', label: '함께 알아보기', variant: 'bout' },
-  { id: 'MISSION', name: 'Mission', label: '도움 요청', variant: 'mission' },
+  { id: 'MISSION', name: 'Mission', label: '참여 요청', variant: 'mission' },
   { id: 'SIGNAL', name: 'Signal', label: '참여글', variant: 'signal' },
 ] as const;
 type MissionProposal = {
@@ -95,7 +95,7 @@ export function PostIconsStory() {
                     <p className="mb-2 text-xs text-muted-foreground">실제 14px 배지</p>
                     <span className={badgeClassName}>
                       <ProposalIcon size={14} aria-hidden="true" />
-                      도움 요청
+                      참여 요청
                     </span>
                   </div>
                 </div>
@@ -116,14 +116,14 @@ export function PostIconsStory() {
             </div>
             <span className={badgeClassName}>
               <MissionIcon size={14} aria-hidden="true" />
-              도움 요청
+              참여 요청
             </span>
           </div>
         </PreviewCanvas>
       </StorySection>
       <StorySection
         title="카드에서 보기"
-        description="Bout과 Signal은 현재 아이콘을 유지합니다. 선택한 Mission 아이콘을 도움 요청 배지에 적용합니다."
+        description="Bout과 Signal은 현재 아이콘을 유지합니다. 작성자 위 역할 배지에서 선택한 Mission 아이콘을 비교합니다."
       >
         <StoryControls className="max-w-sm grid-cols-1 d:grid-cols-1 x:grid-cols-1">
           <StorySelectControl<string>
@@ -153,10 +153,10 @@ export function PostIconsStory() {
                     key={role.id}
                     className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface-raised p-4"
                   >
-                    <PostItemHeader post={{ ...post, publishedAt: null }} language="ko" />
                     <div>
                       <RoleBadge role={role} missionIcon={SelectedMissionIcon} />
                     </div>
+                    <PostItemHeader post={{ ...post, publishedAt: null }} language="ko" />
                     {role.id === 'BOUT' && context && (
                       <h3 className="text-base leading-relaxed font-semibold wrap-anywhere">
                         {context.topic.title}

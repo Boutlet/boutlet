@@ -40,9 +40,9 @@ export function PostBoutBadges({
   return (
     <div
       data-slot="post-bout-badges"
-      className="flex flex-wrap items-center gap-2 text-xs font-medium"
+      className="flex flex-wrap items-center gap-2 text-xs"
     >
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-2 py-1 text-brand-text">
+      <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-2 py-1 font-medium text-brand-text">
         <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
         {roleLabel}
       </span>
@@ -52,7 +52,7 @@ export function PostBoutBadges({
           aria-label={ui('posts.boutRoundStatus', {
             status: ui(roundLabelKeys[roundState]),
           })}
-          className="rounded-md bg-neutral-soft px-2 py-1 text-neutral-text"
+          className="font-normal text-muted-foreground"
         >
           {ui(roundLabelKeys[roundState])}
         </span>
