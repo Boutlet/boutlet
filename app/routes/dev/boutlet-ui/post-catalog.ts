@@ -13,6 +13,7 @@ import { PostGoogleWorkspaceStory } from './stories/post/google-workspace.story'
 import { PostImageCarouselStory } from './stories/post/image-carousel.story';
 import { PostImageCarouselEditorStory } from './stories/post/image-carousel-editor.story';
 import { PostInstagramStory } from './stories/post/instagram.story';
+import { PostItemStory } from './stories/post/item.story';
 import {
   PostImageStory,
   PostLinkPreviewStory,
@@ -39,9 +40,17 @@ export const postComponentGroup = {
   label: 'Post',
   stories: [
     {
+      id: 'item',
+      label: 'Post Item',
+      description:
+        '포스트 아이템의 본문과 Bout·Mission·Signal 배지, 연결 맥락을 확인합니다.',
+      Story: PostItemStory,
+    },
+    {
       id: 'article',
       label: 'Article',
-      description: '아티클 피드 카드의 썸네일, 요약과 작성자·액션 배치를 확인합니다.',
+      description:
+        '아티클 피드 카드의 썸네일·요약과 일반·Bout·Mission·Signal 변형을 확인합니다.',
       Story: PostArticleStory,
     },
     {
