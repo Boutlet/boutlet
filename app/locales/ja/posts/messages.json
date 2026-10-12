@@ -193,6 +193,8 @@
   "boutRoleTopic": "みんなで探る",
   "boutRoleMission": "協力募集",
   "boutRoleSignal": "参加投稿",
+  "boutBountyAmount": "{{amount}}",
+  "boutBountyBudget": "バウンティ総予算: {{amount}}",
   "boutRoundOpen": "募集中",
   "boutRoundReviewing": "審査中",
   "boutRoundFinalizing": "報酬を確定中",

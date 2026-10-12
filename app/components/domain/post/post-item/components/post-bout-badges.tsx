@@ -1,17 +1,10 @@
 import { BoutIcon, MissionIcon, SignalIcon } from '~/components/icons';
 import { useUiTranslation } from '~/lib/i18n';
 import {
+  getPostBoutBountyAmount,
   getPostBoutRoundState,
   type PostBoutContext,
-  type PostBoutRoundState,
 } from '~/lib/posts/post-bout-presentation';
-
-const roundLabelKeys: Record<PostBoutRoundState, string> = {
-  open: 'posts.boutRoundOpen',
-  reviewing: 'posts.boutRoundReviewing',
-  finalizing: 'posts.boutRoundFinalizing',
-  closed: 'posts.boutRoundClosed',
-};
 
 export function PostBoutBadges({
   context,
@@ -37,6 +30,7 @@ export function PostBoutBadges({
   );
   const roundState =
     context.role === 'SIGNAL' ? null : getPostBoutRoundState(context.round, snapshotAt);
+  const bountyAmount = getPostBoutBountyAmount(context);
   return (
     <div
       data-slot="post-bout-badges"
@@ -52,15 +46,25 @@ export function PostBoutBadges({
         <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
         {roleLabel}
       </span>
-      {roundState && (
+      {bountyAmount && (
+        <span
+          data-slot="post-bout-bounty-amount"
+          title={ui('posts.boutBountyBudget', { amount: bountyAmount })}
+          aria-label={ui('posts.boutBountyBudget', { amount: bountyAmount })}
+          className="min-w-0 font-medium wrap-anywhere text-foreground/75"
+        >
+          {ui('posts.boutBountyAmount', { amount: bountyAmount })}
+        </span>
+      )}
+      {roundState === 'closed' && (
         <span
           data-slot="post-bout-round-status"
           aria-label={ui('posts.boutRoundStatus', {
-            status: ui(roundLabelKeys[roundState]),
+            status: ui('posts.boutRoundClosed'),
           })}
           className="font-normal text-muted-foreground"
         >
-          {ui(roundLabelKeys[roundState])}
+          {ui('posts.boutRoundClosed')}
         </span>
       )}
     </div>

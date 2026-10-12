@@ -78,6 +78,7 @@ const missionSelect = {
   postId: true,
   title: true,
   description: true,
+  lang: true,
 } as const satisfies Prisma.MissionSelect;
 const publicBoutWhere = {
   status: { in: [...PUBLIC_BOUT_STATUSES] },
@@ -652,23 +653,38 @@ export async function buildPostBoutContexts(
       if (mission?.postId && !linkedById.has(mission.postId)) continue;
       const round = roundsByTarget.get(`${bout.id}:${mission?.id ?? ''}`);
       const season = round?.seasonBout.season ?? bout.seasons[0]?.season;
-      const quoteRoot = linkedById.get(bout.rootPostId);
-      const quote: PostBoutQuote | null = quoteRoot
+      const quotedMission = role === 'SIGNAL' ? mission : null;
+      const quotePost = linkedById.get(
+        quotedMission ? quotedMission.postId : bout.rootPostId,
+      );
+      const quote: PostBoutQuote | null = quotePost
         ? {
-            kind: role === 'BOUT' ? 'POST' : 'BOUT',
-            id: quoteRoot.id,
-            title: role === 'BOUT' ? quoteRoot.title : bout.title,
-            previewText: role === 'BOUT' ? quoteRoot.previewText : bout.summary,
-            lang: role === 'BOUT' ? quoteRoot.lang : bout.lang,
-            publishedAt: isoDate(quoteRoot.publishedAt),
-            author: quoteRoot.author
+            kind: quotedMission ? 'MISSION' : role === 'BOUT' ? 'POST' : 'BOUT',
+            id: quotePost.id,
+            title: quotedMission
+              ? quotedMission.title
+              : role === 'BOUT'
+                ? quotePost.title
+                : bout.title,
+            previewText: quotedMission
+              ? quotedMission.description
+              : role === 'BOUT'
+                ? quotePost.previewText
+                : bout.summary,
+            lang: quotedMission
+              ? quotedMission.lang
+              : role === 'BOUT'
+                ? quotePost.lang
+                : bout.lang,
+            publishedAt: isoDate(quotePost.publishedAt),
+            author: quotePost.author
               ? {
-                  displayName: quoteRoot.author.displayName,
-                  handle: quoteRoot.author.handle,
-                  avatarUrl: quoteAvatarUrl(quoteRoot.author.currentAvatar),
+                  displayName: quotePost.author.displayName,
+                  handle: quotePost.author.handle,
+                  avatarUrl: quoteAvatarUrl(quotePost.author.currentAvatar),
                 }
               : null,
-            thumbnail: projectQuoteThumbnail(quoteRoot.thumbnailFile),
+            thumbnail: projectQuoteThumbnail(quotePost.thumbnailFile),
           }
         : null;
       const currentRevision =

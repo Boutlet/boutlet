@@ -5,6 +5,7 @@ import type { SafePost } from '~/common/types/data.types';
 
 import {
   getPostBoutBody,
+  getPostBoutBountyAmount,
   getPostBoutContextPath,
   getPostBoutQuote,
   getPostBoutRoundState,
@@ -36,6 +37,12 @@ const context: PostBoutContext = {
   evidenceCount: 2,
   contributionDelta: 'Compared two screens',
   references: [],
+};
+const mission: NonNullable<PostBoutContext['mission']> = {
+  id: 'mission',
+  title: 'Compare signing screens',
+  description: 'Record how both signing screens explain permissions',
+  post: { id: 'mission-post', title: 'Original Mission post title', lang: 'en' },
 };
 const post = {
   id: 'root-post',
@@ -88,9 +95,31 @@ it('uses the hydrated quote author and media without falling back to current-pos
   };
   assert.equal(getPostBoutQuote(signal), source);
   assert.equal(getPostBoutBody(signal), null);
+  const missionSource = {
+    ...source,
+    kind: 'MISSION' as const,
+    id: 'mission-post',
+    title: mission.title,
+    previewText: mission.description,
+    lang: 'en',
+    publishedAt: '2026-10-11T03:00:00Z',
+    author: {
+      displayName: 'Mission author',
+      handle: 'requester',
+      avatarUrl: '/mission-avatar.jpg',
+    },
+    thumbnail: { url: '/mission-cover.jpg' },
+  };
+  assert.equal(
+    getPostBoutQuote({
+      ...post,
+      boutContext: { ...context, role: 'SIGNAL', mission, quote: missionSource },
+    }),
+    missionSource,
+  );
 });
 
-it('uses only topic metadata and a neutral root Post link for legacy Mission and Signal cards', () => {
+it('uses Bout metadata and neutral links for legacy Mission cards and Signals without a Mission', () => {
   for (const role of ['MISSION', 'SIGNAL'] as const) {
     const quote = getPostBoutQuote({
       ...post,
@@ -120,6 +149,20 @@ it('does not resurrect access-filtered original text or media when quote is expl
   assert.equal(signal?.title, context.topic.title);
   assert.equal(signal?.author, null);
   assert.equal(signal?.thumbnail, null);
+  const filteredMission = getPostBoutQuote({
+    ...post,
+    boutContext: { ...context, role: 'SIGNAL', mission, quote: null },
+  });
+  assert.deepEqual(filteredMission, {
+    kind: 'MISSION',
+    id: null,
+    title: mission.title,
+    previewText: mission.description,
+    lang: 'en',
+    publishedAt: null,
+    author: null,
+    thumbnail: null,
+  });
   assert.equal(getPostBoutQuote({ ...post, boutContext: null }), null);
 });
 
@@ -143,6 +186,71 @@ it('avoids fabricating a linked root Post and preserves ordinary content when Bo
   });
   assert.equal(topicOnly?.id, null);
   assert.equal(topicOnly?.kind, 'BOUT');
+});
+
+it('uses Mission metadata for legacy Signals instead of borrowing their old Bout author or media', () => {
+  const oldBout = {
+    kind: 'BOUT' as const,
+    id: 'root-post',
+    title: 'Old Bout title',
+    previewText: 'Old Bout summary',
+    lang: 'ja',
+    publishedAt: '2026-10-10T01:00:00Z',
+    author: { displayName: 'Bout author', handle: 'bout', avatarUrl: '/bout-avatar.jpg' },
+    thumbnail: { url: '/bout-cover.jpg' },
+  };
+  for (const quote of [undefined, oldBout])
+    assert.deepEqual(
+      getPostBoutQuote({
+        ...post,
+        boutContext: { ...context, role: 'SIGNAL', mission, quote },
+      }),
+      {
+        kind: 'MISSION',
+        id: 'mission-post',
+        title: mission.title,
+        previewText: mission.description,
+        lang: 'en',
+        publishedAt: null,
+        author: null,
+        thumbnail: null,
+      },
+    );
+});
+
+it('keeps a Signal Mission unlinked when its representative Post is missing without replacing it with the Bout', () => {
+  const oldBout = {
+    kind: 'BOUT' as const,
+    id: 'root-post',
+    title: 'Old Bout title',
+    previewText: 'Old Bout summary',
+    lang: 'ja',
+    publishedAt: null,
+    author: { displayName: 'Bout author', handle: 'bout' },
+    thumbnail: { url: '/bout-cover.jpg' },
+  };
+  for (const quote of [undefined, null, oldBout])
+    assert.deepEqual(
+      getPostBoutQuote({
+        ...post,
+        boutContext: {
+          ...context,
+          role: 'SIGNAL',
+          mission: { ...mission, post: null },
+          quote,
+        },
+      }),
+      {
+        kind: 'MISSION',
+        id: null,
+        title: mission.title,
+        previewText: mission.description,
+        lang: '',
+        publishedAt: null,
+        author: null,
+        thumbnail: null,
+      },
+    );
 });
 
 it('uses refreshed legacy thumbnails but never treats a video URL or blocked image as a thumbnail', () => {
@@ -199,4 +307,82 @@ it('closes an OPEN round at the cutoff and distinguishes review and settlement',
     getPostBoutRoundState({ ...round, submissionsCloseAt: 'bad-date' }, cutoff),
     null,
   );
+});
+
+it('shows the full round budget for Bout and Mission while omitting Signal and absent rounds', () => {
+  for (const role of ['BOUT', 'MISSION'] as const)
+    assert.equal(getPostBoutBountyAmount({ ...context, role }), '1,000 R');
+  assert.equal(getPostBoutBountyAmount({ ...context, role: 'SIGNAL' }), null);
+  assert.equal(getPostBoutBountyAmount({ ...context, round: null }), null);
+  assert.equal(getPostBoutBountyAmount(null), null);
+  assert.equal(getPostBoutBountyAmount(undefined), null);
+});
+
+it('preserves all budget digits through 78 integer digits and 18 decimals without rounding', () => {
+  for (const [budgetUnits, unitDecimals, expected] of [
+    ['900719925474099312345678', 6, '900,719,925,474,099,312.345678 R'],
+    ['9'.repeat(78), 18, `${Array(20).fill('999').join(',')}.999999999999999999 R`],
+    ['9'.repeat(78), 0, `${Array(26).fill('999').join(',')} R`],
+    ['1', 18, '0.000000000000000001 R'],
+    ['1200100', 6, '1.2001 R'],
+    ['0001000000', 6, '1 R'],
+    ['1234567', 0, '1,234,567 R'],
+  ] as const)
+    assert.equal(
+      getPostBoutBountyAmount({
+        ...context,
+        round: { ...context.round!, budgetUnits, unitDecimals },
+      }),
+      expected,
+    );
+  assert.equal(
+    getPostBoutBountyAmount({
+      ...context,
+      round: { ...context.round!, unitSymbol: ' R ' },
+    }),
+    '1,000 R',
+  );
+});
+
+it('omits zero budgets and malformed units, decimal precision, or unit symbols', () => {
+  for (const budgetUnits of [
+    '',
+    '0',
+    '0000',
+    '-1',
+    '+1',
+    '1.5',
+    '1e6',
+    ' 1',
+    '1 ',
+    '1\n',
+    '1\r\n',
+    '9'.repeat(79),
+    1000000,
+    null,
+    undefined,
+  ])
+    assert.equal(
+      getPostBoutBountyAmount({
+        ...context,
+        round: { ...context.round!, budgetUnits: budgetUnits as string },
+      }),
+      null,
+    );
+  for (const unitDecimals of [-1, 19, 0.5, NaN, Infinity, '6', null, undefined])
+    assert.equal(
+      getPostBoutBountyAmount({
+        ...context,
+        round: { ...context.round!, unitDecimals: unitDecimals as number },
+      }),
+      null,
+    );
+  for (const unitSymbol of ['', ' \t\n', 42, null, undefined])
+    assert.equal(
+      getPostBoutBountyAmount({
+        ...context,
+        round: { ...context.round!, unitSymbol: unitSymbol as string },
+      }),
+      null,
+    );
 });

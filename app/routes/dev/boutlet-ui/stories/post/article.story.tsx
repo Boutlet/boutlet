@@ -32,7 +32,7 @@ export function PostArticleStory() {
   return (
     <StorySection
       title="아티클 피드 카드"
-      description="일반 아티클과 V2 요약 인용 카드를 비교합니다. Bout은 원문을, Mission과 Signal은 연결된 Bout을 인용합니다. 예시 링크는 이동할 경로를 표시합니다."
+      description="일반 아티클과 V2 요약 인용 카드를 비교합니다. Bout은 원문을, Mission은 Bout을 인용합니다. Signal은 참여한 Mission을 인용하고 Mission이 없으면 Bout을 인용합니다. 예시 링크는 이동할 경로를 표시합니다."
     >
       <StoryControls>
         <StorySelectControl<PostCardVariant>

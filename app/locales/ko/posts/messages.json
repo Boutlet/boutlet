@@ -193,6 +193,8 @@
   "boutRoleTopic": "함께 알아보기",
   "boutRoleMission": "참여 요청",
   "boutRoleSignal": "참여글",
+  "boutBountyAmount": "{{amount}}",
+  "boutBountyBudget": "바운티 총 예산: {{amount}}",
   "boutRoundOpen": "모집 중",
   "boutRoundReviewing": "검토 중",
   "boutRoundFinalizing": "정산 중",

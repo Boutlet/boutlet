@@ -17,6 +17,14 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const [failedImage, setFailedImage] = useState<string | null>(null);
+  const roleLabel =
+    quote.kind === 'BOUT'
+      ? ui('posts.boutRoleTopic')
+      : quote.kind === 'MISSION'
+        ? ui('posts.boutRoleMission')
+        : quote.kind === 'SIGNAL'
+          ? ui('posts.boutRoleSignal')
+          : null;
   const title = quote.title?.trim();
   const preview = quote.previewText?.trim();
   const author = quote.author;
@@ -31,7 +39,7 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
     'block min-w-0 space-y-2.5 overflow-hidden rounded-xl border border-border-subtle bg-neutral-soft/40 p-3 text-left';
   const content = (
     <>
-      {(authorName || publishedAt) && (
+      {(authorName || roleLabel || publishedAt) && (
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           {authorName && (
             <>
@@ -46,6 +54,11 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
                 {authorName}
               </span>
             </>
+          )}
+          {roleLabel && (
+            <span data-slot="post-bout-quote-role" className="shrink-0 font-normal">
+              {roleLabel}
+            </span>
           )}
           {publishedAt && (
             <time

@@ -4,6 +4,7 @@ import { PostItemHeader } from '~/components/domain/post/post-item/components/po
 import { PostQuotePreview } from '~/components/domain/post/post-item/components/post-quote-preview';
 import { BoutIcon, type IconProps, MissionIcon, SignalIcon } from '~/components/icons';
 import { UiLocaleProvider } from '~/lib/i18n';
+import { getPostBoutBountyAmount } from '~/lib/posts/post-bout-presentation';
 
 import {
   PreviewCanvas,
@@ -150,13 +151,24 @@ export function PostIconsStory() {
                 const post = createPostCardFixture(role.variant, 'NOTE');
                 const context = post.boutContext;
                 const quote = context?.quote;
+                const bountyAmount = getPostBoutBountyAmount(context);
                 return (
                   <article
                     key={role.id}
                     className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface-raised p-4"
                   >
-                    <div>
+                    <div className="flex flex-wrap items-center gap-2">
                       <RoleBadge role={role} missionIcon={SelectedMissionIcon} />
+                      {bountyAmount && (
+                        <span
+                          data-slot="post-bout-bounty-amount"
+                          className="min-w-0 text-xs font-medium wrap-anywhere text-foreground/75"
+                          aria-label={`바운티 총 예산: ${bountyAmount}`}
+                          title={`바운티 총 예산: ${bountyAmount}`}
+                        >
+                          {bountyAmount}
+                        </span>
+                      )}
                     </div>
                     <PostItemHeader post={{ ...post, publishedAt: null }} language="ko" />
                     {role.id === 'BOUT' && context && (

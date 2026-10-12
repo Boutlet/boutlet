@@ -91,6 +91,18 @@ const linkedBout = {
   },
   thumbnail: { url: '/source-cover.jpg' },
 };
+const linkedMission = {
+  ...linkedBout,
+  kind: 'MISSION' as const,
+  id: 'mission-post',
+  title: 'Compare screens',
+  previewText: 'Record the differences',
+  author: {
+    displayName: 'Mission writer',
+    handle: 'mission-writer',
+    avatarUrl: '/mission-avatar.jpg',
+  },
+};
 
 function render(
   item: SafePost,
@@ -204,11 +216,11 @@ it('preserves the Mission body and quotes one linked Bout using its source autho
   );
 });
 
-it('keeps a Signal Bout quote in NOTE and ARTICLE feeds without its Mission or extra contribution metadata', () => {
+it('quotes the submitted Mission for a Signal and falls back to Bout only without a Mission', () => {
   const signal: PostBoutContext = {
     ...context,
     role: 'SIGNAL',
-    quote: linkedBout,
+    quote: linkedMission,
     mission: {
       id: 'mission',
       title: 'Compare screens',
@@ -230,11 +242,12 @@ it('keeps a Signal Bout quote in NOTE and ARTICLE feeds without its Mission or e
   for (const type of ['NOTE', 'ARTICLE'] as const) {
     const html = render({ ...post, type, boutContext: signal });
     assert.equal(quoteCount(html), 1);
-    assert.match(html, /Linked Bout title|Linked Bout summary/);
-    assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/topic-post"/);
+    assert.match(html, /Compare screens|Record the differences|Mission writer/);
+    assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/mission-post"/);
+    assert.match(html, /data-slot="post-bout-quote-role"[^>]*>참여 요청<\/span>/);
     assert.doesNotMatch(
       html,
-      /post-bout-mission-link|post-bout-mission-summary|참여 요청|Compare screens|href="\/posts\/mission-post"/,
+      /post-bout-mission-link|post-bout-mission-summary|Linked Bout title|href="\/posts\/topic-post"/,
     );
     assert.doesNotMatch(
       html,
@@ -244,12 +257,13 @@ it('keeps a Signal Bout quote in NOTE and ARTICLE feeds without its Mission or e
   const absentMission = render({
     ...post,
     type: 'NOTE',
-    boutContext: { ...signal, mission: null },
+    boutContext: { ...signal, mission: null, quote: linkedBout },
   });
   assert.doesNotMatch(absentMission, /post-bout-mission-link|참여 요청/);
+  assert.match(absentMission, /Linked Bout title|href="\/posts\/topic-post"/);
 });
 
-it('uses noninteractive Bout metadata without showing Mission metadata when representative Posts are unavailable', () => {
+it('keeps unavailable Mission metadata noninteractive without reusing Bout content or source media', () => {
   const html = render({
     ...post,
     type: 'NOTE',
@@ -262,10 +276,11 @@ it('uses noninteractive Bout metadata without showing Mission metadata when repr
     },
   });
   assert.match(html, /<div data-slot="post-bout-quote"/);
-  assert.match(html, /First use topic|Compare first use experiences/);
+  assert.match(html, /No linked Post/);
+  assert.match(html, /data-slot="post-bout-quote-role"[^>]*>참여 요청<\/span>/);
   assert.doesNotMatch(
     html,
-    /post-bout-mission-link|post-bout-mission-summary|참여 요청|No linked Post|source-cover|Source writer|href="\/posts\/topic-post"/,
+    /post-bout-mission-link|post-bout-mission-summary|First use topic|Compare first use experiences|source-cover|Source writer|href="\/posts\/topic-post"/,
   );
 });
 
@@ -320,7 +335,7 @@ it('does not label Bout metadata as translated from the original Post', () => {
   );
 });
 
-it('localizes role badges while keeping source links neutral and role labels out of quoted posts', () => {
+it('localizes quoted roles after the author and keeps ordinary originals and source links neutral', () => {
   for (const [language, originalLabel, topicLabel, missionLabel, signalLabel] of [
     ['en', 'Original post', 'Discover', 'Request', 'Contribution'],
     ['ja', '元の投稿', 'みんなで探る', '協力募集', '参加投稿'],
@@ -339,7 +354,7 @@ it('localizes role badges while keeping source links neutral and role labels out
       language,
     );
     assert.ok(mission.includes(missionLabel));
-    assert.ok(!mission.includes(topicLabel));
+    assert.ok(mission.includes(topicLabel));
     const signal = render(
       {
         ...post,
@@ -358,13 +373,35 @@ it('localizes role badges while keeping source links neutral and role labels out
       },
       language,
     );
-    assert.ok(!signal.includes(missionLabel));
+    assert.ok(signal.includes(missionLabel));
     assert.ok(signal.includes(signalLabel));
     assert.ok(!signal.includes(topicLabel));
-    assert.doesNotMatch(signal, /Original Mission title|href="\/posts\/mission-post"/);
-    assert.match(signal, /Linked Bout title/);
-    assert.match(signal, /href="\/posts\/topic-post"/);
-    assert.doesNotMatch(signal, /href="\/posts\/topic-post\/(en|ja|ko)"/);
+    assert.match(signal, /Original Mission title|href="\/posts\/mission-post"/);
+    assert.doesNotMatch(signal, /Linked Bout title|href="\/posts\/topic-post"/);
+    assert.doesNotMatch(signal, /href="\/posts\/mission-post\/(en|ja|ko)"/);
+    for (const [kind, roleLabel] of [
+      ['POST', null],
+      ['BOUT', topicLabel],
+      ['MISSION', missionLabel],
+      ['SIGNAL', signalLabel],
+    ] as const) {
+      const html = render(
+        {
+          ...post,
+          type: 'NOTE',
+          boutContext: { ...context, role: 'MISSION', quote: { ...linkedBout, kind } },
+        },
+        language,
+      );
+      const quote = html.match(/<a data-slot="post-bout-quote"[\s\S]*?<\/a>/)?.[0];
+      assert.ok(quote);
+      if (roleLabel) {
+        assert.match(quote, /data-slot="post-bout-quote-role"/);
+        assert.ok(quote.indexOf('Source writer') < quote.indexOf(roleLabel));
+      } else {
+        assert.doesNotMatch(quote, /post-bout-quote-role/);
+      }
+    }
   }
 });
 
@@ -379,18 +416,60 @@ it('leaves ordinary cards and full detail content unchanged by the feed-only quo
   }
 });
 
-it('still renders recruitment state badges while quote previews stay text-only without valid media', () => {
-  const html = render({
+it('shows the linked bounty budget for Bout and Mission and recruitment text only after closing', () => {
+  for (const role of ['BOUT', 'MISSION'] as const) {
+    for (const status of [
+      'OPEN',
+      'REVIEWING',
+      'FINALIZING',
+      'FINALIZED',
+      'CLOSED',
+    ] as const) {
+      const html = render({
+        ...post,
+        type: 'NOTE',
+        boutContext: {
+          ...context,
+          role,
+          quote: { ...linkedBout, kind: 'POST', thumbnail: null },
+          round: { ...context.round!, status },
+        },
+      });
+      assert.match(html, /data-slot="post-bout-bounty-amount"/);
+      assert.match(html, /data-slot="post-bout-bounty-amount"[^>]*>1,000 R<\/span>/);
+      assert.doesNotMatch(html, /모집 중|검토 중|정산 중|lazy-image|조건 보고 참여하기/);
+      if (status === 'FINALIZED' || status === 'CLOSED') {
+        assert.match(html, /data-slot="post-bout-round-status"/);
+        assert.match(html, /모집 종료/);
+      } else {
+        assert.doesNotMatch(html, /post-bout-round-status|모집 종료/);
+      }
+    }
+  }
+  const expired = render({
     ...post,
     type: 'NOTE',
     boutContext: {
       ...context,
-      quote: { ...linkedBout, kind: 'POST', thumbnail: null },
-      round: { ...context.round!, status: 'REVIEWING' },
+      round: {
+        ...context.round!,
+        submissionsCloseAt: new Date(snapshotAt).toISOString(),
+      },
     },
   });
-  assert.match(html, /검토 중/);
-  assert.doesNotMatch(html, /lazy-image|조건 보고 참여하기|이번 모집 예산/);
+  assert.match(expired, /모집 종료/);
+  for (const role of ['BOUT', 'MISSION', 'SIGNAL'] as const) {
+    const html = render({
+      ...post,
+      type: 'NOTE',
+      boutContext: {
+        ...context,
+        role,
+        round: role === 'SIGNAL' ? context.round : null,
+      },
+    });
+    assert.doesNotMatch(html, /post-bout-bounty-amount|post-bout-round-status/);
+  }
 });
 
 it('keeps main Bout navigation localized independently of original preference while the quote stays source-neutral', (t) => {

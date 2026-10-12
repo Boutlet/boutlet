@@ -81,13 +81,31 @@ export function createPostCardFixture(
             post: variant === 'bout' ? { ...topicPost, id } : topicPost,
           },
           quote: {
-            kind: variant === 'bout' ? 'POST' : 'BOUT',
-            id: variant === 'bout' ? id : topicPost.id,
-            title: variant === 'bout' ? content.bout.title : topicContent.title,
-            previewText: variant === 'bout' ? content.bout.body : topicContent.body,
+            kind: variant === 'bout' ? 'POST' : variant === 'signal' ? 'MISSION' : 'BOUT',
+            id:
+              variant === 'bout'
+                ? id
+                : variant === 'signal'
+                  ? missionPost.id
+                  : topicPost.id,
+            title:
+              variant === 'bout'
+                ? content.bout.title
+                : variant === 'signal'
+                  ? content.mission.title
+                  : topicContent.title,
+            previewText:
+              variant === 'bout'
+                ? content.bout.body
+                : variant === 'signal'
+                  ? content.mission.body
+                  : topicContent.body,
             lang: 'KO',
             publishedAt: '2026-10-11T23:00:00.000Z',
-            author: { displayName: 'Jin', handle: 'jin', avatarUrl: null },
+            author:
+              variant === 'signal'
+                ? { displayName: 'Boutlet', handle: 'boutlet', avatarUrl: null }
+                : { displayName: 'Jin', handle: 'jin', avatarUrl: null },
             thumbnail:
               variant !== 'bout' || type === 'ARTICLE'
                 ? { url: IMAGE_URL, width: 960, height: 540, blurhash: null }

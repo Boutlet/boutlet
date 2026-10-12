@@ -12,8 +12,8 @@ export type BoutContextReference = BoutContextPost & {
 
 /** Preview of an accessible representative Post; URLs are unsigned public media only. */
 export type PostBoutQuote = {
-  kind: 'POST' | 'BOUT';
-  /** The representative Post ID used by /posts/:id, including for kind BOUT. */
+  kind: 'POST' | 'BOUT' | 'MISSION' | 'SIGNAL';
+  /** The representative Post ID used by /posts/:id for every quote kind. */
   id: string;
   title: string | null;
   previewText: string | null;

@@ -193,6 +193,8 @@
   "boutRoleTopic": "Discover",
   "boutRoleMission": "Request",
   "boutRoleSignal": "Contribution",
+  "boutBountyAmount": "{{amount}}",
+  "boutBountyBudget": "Total bounty budget: {{amount}}",
   "boutRoundOpen": "Open for contributions",
   "boutRoundReviewing": "Under review",
   "boutRoundFinalizing": "Finalizing rewards",
