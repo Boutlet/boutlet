@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LogOutIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { useRevalidator } from 'react-router';
+import { useNavigate, useRevalidator } from 'react-router';
 
 import {
   AlertDialog,
@@ -26,13 +26,15 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   finalFocus?: AlertDialogContentProps['finalFocus'];
+  redirectTo?: string;
 }
 
 /** Keep this host outside the menu popup so closing the menu cannot unmount it. */
-export function LogoutDialog({ open, onOpenChange, finalFocus }: Props) {
+export function LogoutDialog({ open, onOpenChange, finalFocus, redirectTo }: Props) {
   const copy = logoutCopy(useRootLoaderData()?.lang ?? 'en');
   const client = useQueryClient();
   const { revalidate } = useRevalidator();
+  const navigate = useNavigate();
   const cancel = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,8 @@ export function LogoutDialog({ open, onOpenChange, finalFocus }: Props) {
     try {
       await logout();
       resetListSession(client);
+      // Leave protected routes before their loaders observe the signed-out session.
+      if (redirectTo) await navigate(redirectTo, { replace: true });
       await revalidate();
       onOpenChange(false);
       toast.add({ title: copy.success, tone: 'success' });
