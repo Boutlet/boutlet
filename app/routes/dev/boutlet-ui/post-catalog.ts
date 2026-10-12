@@ -10,6 +10,7 @@ import {
 } from './stories/post/content.story';
 import { PostDocumentStory } from './stories/post/document.story';
 import { PostGoogleWorkspaceStory } from './stories/post/google-workspace.story';
+import { PostIconsStory } from './stories/post/icons.story';
 import { PostImageCarouselStory } from './stories/post/image-carousel.story';
 import { PostImageCarouselEditorStory } from './stories/post/image-carousel-editor.story';
 import { PostInstagramStory } from './stories/post/instagram.story';
@@ -51,6 +52,13 @@ export const postComponentGroup = {
       description:
         '일반 아티클과 Bout의 원문 인용, Mission·Signal의 Bout 요약 인용을 확인합니다.',
       Story: PostArticleStory,
+    },
+    {
+      id: 'icons',
+      label: 'Domain Icons',
+      description:
+        'Mission의 물음표·퀘스트 아이콘 3안을 크기별 배지와 카드에서 비교합니다. Bout·Signal은 현재 안을 유지합니다.',
+      Story: PostIconsStory,
     },
     {
       id: 'more',

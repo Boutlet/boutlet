@@ -1,7 +1,7 @@
-import { ClipboardList } from 'lucide-react';
 import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
+import { MissionIcon } from '~/components/icons';
 import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import {
@@ -29,7 +29,7 @@ export function PostBoutContextSection({
   if (!quote && !mission) return null;
   const missionContent = mission && (
     <>
-      <ClipboardList aria-hidden="true" className="size-3.5 shrink-0" />
+      <MissionIcon aria-hidden="true" className="size-3.5 shrink-0" />
       <span className="shrink-0">{ui('posts.boutSignalMission')}</span>
       <span aria-hidden="true" className="shrink-0">
         ·

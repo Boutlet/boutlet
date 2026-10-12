@@ -1,5 +1,4 @@
-import { ClipboardList, GitBranch, Orbit } from 'lucide-react';
-
+import { BoutIcon, MissionIcon, SignalIcon } from '~/components/icons';
 import { useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutRoundState,
@@ -23,12 +22,12 @@ export function PostBoutBadges({
 }) {
   const ui = useUiTranslation();
   if (!context) return null;
-  const Icon =
+  const RoleIcon =
     context.role === 'BOUT'
-      ? Orbit
+      ? BoutIcon
       : context.role === 'MISSION'
-        ? ClipboardList
-        : GitBranch;
+        ? MissionIcon
+        : SignalIcon;
   const roleLabel = ui(
     context.role === 'BOUT'
       ? 'posts.boutRoleTopic'
@@ -44,7 +43,7 @@ export function PostBoutBadges({
       className="flex flex-wrap items-center gap-2 text-xs font-medium"
     >
       <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-2 py-1 text-brand-text">
-        <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+        <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
         {roleLabel}
       </span>
       {roundState && (
