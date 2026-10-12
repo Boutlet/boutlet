@@ -12,6 +12,7 @@ import { CheckboxStory } from './stories/primitives/checkbox.story';
 import { CheckboxGroupStory } from './stories/primitives/checkbox-group.story';
 import { CollapsibleStory } from './stories/primitives/collapsible.story';
 import { ComboboxStory } from './stories/primitives/combobox.story';
+import { DatePickerStory } from './stories/primitives/date-picker.story';
 import { DialogStory } from './stories/primitives/dialog.story';
 import { DrawerStory } from './stories/primitives/drawer.story';
 import { FieldStory } from './stories/primitives/field.story';
@@ -136,6 +137,12 @@ export const componentCatalog = [
         label: 'Combobox',
         description: '항목을 검색해 하나 또는 여러 개를 선택하고 선택 상태를 유지합니다.',
         Story: ComboboxStory,
+      },
+      {
+        id: 'date-picker',
+        label: 'Date Picker',
+        description: '달력으로 날짜를 고르고 UTC 시각을 함께 입력하는 날짜 선택기입니다.',
+        Story: DatePickerStory,
       },
       {
         id: 'dialog',
