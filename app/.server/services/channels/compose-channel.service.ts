@@ -9,10 +9,16 @@ export async function findWritableComposeChannel(
   slug: string,
   viewerId: string,
   signal: AbortSignal,
+  publicOnly = false,
 ): Promise<ChannelPreview | null> {
   signal.throwIfAborted();
   const channel = await prisma.channel.findFirst({
-    where: { slug, status: 'ACTIVE', deletedAt: null },
+    where: {
+      slug,
+      status: 'ACTIVE',
+      deletedAt: null,
+      ...(publicOnly && { visibility: 'PUBLIC' }),
+    },
     select: {
       id: true,
       slug: true,

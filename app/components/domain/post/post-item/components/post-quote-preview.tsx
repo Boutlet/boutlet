@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
 import { getPostTextLanguage } from '~/components/domain/post/renderer/components/post-content-language-context';
+import { BoutIcon, MissionIcon, SignalIcon } from '~/components/icons';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { getTimeAgo } from '~/lib/date';
@@ -14,7 +15,16 @@ import {
 } from '~/lib/posts/post-bout-presentation';
 
 /** A single source preview; its document, engagement and relationships stay on detail. */
-export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
+export function PostQuotePreview({
+  quote,
+  showRoleIcon = false,
+  roleAccessory,
+}: {
+  quote: PostBoutQuote;
+  showRoleIcon?: boolean;
+  /** Interactive compose controls stay outside the source Post link. */
+  roleAccessory?: ReactNode;
+}) {
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const [failedImage, setFailedImage] = useState<string | null>(null);
@@ -26,6 +36,12 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
         : quote.kind === 'SIGNAL'
           ? ui('posts.boutRoleSignal')
           : null;
+  const RoleIcon =
+    quote.kind === 'BOUT'
+      ? BoutIcon
+      : quote.kind === 'MISSION'
+        ? MissionIcon
+        : SignalIcon;
   const title = quote.title?.trim();
   const preview = quote.previewText?.trim();
   const author =
@@ -39,78 +55,120 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
   const thumbnail = quote.thumbnail;
   const className =
     'block min-w-0 space-y-2.5 overflow-hidden rounded-xl border border-border-subtle bg-neutral-soft/40 p-3 text-left';
-  const content = (
+  const identity = (
     <>
-      {(authorName || roleLabel || publishedAt) && (
-        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          {roleLabel && (
-            <span data-slot="post-bout-quote-role" className="shrink-0 font-normal">
-              {roleLabel}
-            </span>
-          )}
-          {authorName && (
-            <>
-              <Avatar
-                size="2xs"
-                src={author?.avatarUrl || undefined}
-                alt=""
-                fallback={authorName.slice(0, 1)}
-                aria-hidden="true"
-              />
-              <span className="min-w-0 truncate font-medium text-foreground">
-                {authorName}
-              </span>
-            </>
-          )}
-          {publishedAt && (
-            <time
-              dateTime={publishedAt}
-              suppressHydrationWarning
-              className="ml-auto shrink-0 text-[0.6875rem] whitespace-nowrap"
-            >
-              {getTimeAgo(publishedAt, language)}
-            </time>
-          )}
-        </div>
+      {roleLabel && (
+        <span
+          data-slot="post-bout-quote-role"
+          className="inline-flex shrink-0 items-center gap-1 font-normal"
+        >
+          {showRoleIcon && <RoleIcon aria-hidden="true" className="size-3.5" />}
+          {roleLabel}
+        </span>
       )}
-      <div
-        lang={quote.lang ? getPostTextLanguage(quote.lang) : undefined}
-        className="flex min-w-0 items-start gap-3"
-      >
-        <div className="min-w-0 flex-1 space-y-1.5">
-          {title && (
-            <p className="line-clamp-2 text-sm leading-relaxed font-medium wrap-anywhere">
-              {title}
-            </p>
-          )}
-          {preview && (
-            <p className="line-clamp-2 text-xs leading-relaxed wrap-anywhere text-muted-foreground">
-              {preview}
-            </p>
-          )}
-          {!title && !preview && <p className="text-sm">{ui('posts.viewPost_40a36')}</p>}
-        </div>
-        {thumbnail?.url && thumbnail.url !== failedImage && (
-          <LazyImage
-            src={thumbnail.url}
+      {roleAccessory}
+      {authorName && (
+        <>
+          <Avatar
+            size="2xs"
+            src={author?.avatarUrl || undefined}
             alt=""
-            width={72}
-            height={78}
-            className="h-19.5 w-18 shrink-0 rounded-md bg-muted"
-            imageClassName="object-cover"
-            placeholder={
-              thumbnail.blurhash ? (
-                <Blurhash hash={thumbnail.blurhash} width="100%" height="100%" />
-              ) : undefined
-            }
-            onStatusChange={(status) => {
-              if (status === 'error') setFailedImage(thumbnail.url);
-            }}
+            fallback={authorName.slice(0, 1)}
+            aria-hidden="true"
           />
-        )}
-      </div>
+          <span className="min-w-0 truncate font-medium text-foreground">
+            {authorName}
+          </span>
+        </>
+      )}
     </>
   );
+  const composeHeader = showRoleIcon || !!roleAccessory;
+  const header = (authorName || roleLabel || publishedAt || roleAccessory) && (
+    <div
+      className={
+        composeHeader
+          ? 'flex min-w-0 items-center gap-2 text-xs text-muted-foreground'
+          : 'flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground'
+      }
+    >
+      {composeHeader ? (
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+          {identity}
+        </div>
+      ) : (
+        identity
+      )}
+      {publishedAt && (
+        <time
+          dateTime={publishedAt}
+          suppressHydrationWarning
+          className="ml-auto shrink-0 text-[0.6875rem] whitespace-nowrap"
+        >
+          {getTimeAgo(publishedAt, language)}
+        </time>
+      )}
+    </div>
+  );
+  const body = (
+    <div
+      lang={quote.lang ? getPostTextLanguage(quote.lang) : undefined}
+      className="flex min-w-0 items-start gap-3"
+    >
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {title && (
+          <p className="line-clamp-2 text-sm leading-relaxed font-medium wrap-anywhere">
+            {title}
+          </p>
+        )}
+        {preview && (
+          <p className="line-clamp-2 text-xs leading-relaxed wrap-anywhere text-muted-foreground">
+            {preview}
+          </p>
+        )}
+        {!title && !preview && <p className="text-sm">{ui('posts.viewPost_40a36')}</p>}
+      </div>
+      {thumbnail?.url && thumbnail.url !== failedImage && (
+        <LazyImage
+          src={thumbnail.url}
+          alt=""
+          width={72}
+          height={78}
+          className="h-19.5 w-18 shrink-0 rounded-md bg-muted"
+          imageClassName="object-cover"
+          placeholder={
+            thumbnail.blurhash ? (
+              <Blurhash hash={thumbnail.blurhash} width="100%" height="100%" />
+            ) : undefined
+          }
+          onStatusChange={(status) => {
+            if (status === 'error') setFailedImage(thumbnail.url);
+          }}
+        />
+      )}
+    </div>
+  );
+  if (roleAccessory)
+    return (
+      <div
+        data-slot="post-bout-quote"
+        data-quote-kind={quote.kind}
+        data-no-post-open
+        className={`${className} relative`}
+      >
+        {header}
+        {quote.id ? (
+          <Link
+            to={getPostBoutContextPath({ id: quote.id })}
+            className="block rounded-sm outline-none before:absolute before:inset-0 before:rounded-xl before:content-[''] hover:before:ring-1 hover:before:ring-brand-text/50 focus-visible:before:ring-2 focus-visible:before:ring-focus"
+          >
+            {body}
+          </Link>
+        ) : (
+          body
+        )}
+      </div>
+    );
   return quote.id ? (
     <Link
       data-slot="post-bout-quote"
@@ -119,7 +177,8 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
       to={getPostBoutContextPath({ id: quote.id })}
       className={`${className} outline-none hover:border-brand-text/50 focus-visible:ring-2 focus-visible:ring-focus`}
     >
-      {content}
+      {header}
+      {body}
     </Link>
   ) : (
     <div
@@ -128,7 +187,8 @@ export function PostQuotePreview({ quote }: { quote: PostBoutQuote }) {
       data-no-post-open
       className={className}
     >
-      {content}
+      {header}
+      {body}
     </div>
   );
 }

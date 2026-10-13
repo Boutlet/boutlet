@@ -1,0 +1,45 @@
+enum ComposeDraftKind {
+  SIGNAL
+  MISSION_PROPOSAL // reserved; user Mission authoring is disabled in Season 0
+}
+
+/// One active draft per user, compose kind and immutable Bout/Mission context.
+/// Channel and Bounty selection do not create a separate draft.
+model ComposeDraftSlot {
+  id            String           @id @default(cuid()) @db.VarChar(32)
+  userId        String           @db.VarChar(32)
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind          ComposeDraftKind
+  contextKey    String           @db.VarChar(100)
+  boutId        String           @db.VarChar(32)
+  bout          Bout             @relation(fields: [boutId], references: [id], onDelete: Restrict)
+  missionId     String?          @db.VarChar(32)
+  mission       Mission?         @relation(fields: [missionId, boutId], references: [id, boutId], onDelete: Restrict)
+  activePostId  String?          @unique @db.VarChar(32)
+  activePost    Post?            @relation(fields: [activePostId], references: [id], onDelete: SetNull)
+  rewardContext Json?            @db.JsonB // Frozen recruitment context; no reward panel is required.
+  revision      Int              @default(0)
+  createdAt     DateTime         @default(now()) @db.Timestamptz
+  updatedAt     DateTime         @updatedAt @db.Timestamptz
+
+  @@unique([userId, kind, contextKey])
+  @@index([boutId, missionId])
+  @@map("compose_draft_slots")
+}
+
+/// Public Signal publication retry receipt. No mutable body or financial award is stored.
+model SignalPublishReceipt {
+  id                   String   @id @default(cuid()) @db.VarChar(32)
+  userId               String   @db.VarChar(32)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idempotencyKey       String   @db.VarChar(128)
+  requestHash          String   @db.VarChar(64)
+  postId               String   @db.VarChar(32)
+  signalId             String   @db.VarChar(32)
+  submissionVersionIds Json     @db.JsonB
+  createdAt            DateTime @default(now()) @db.Timestamptz
+
+  @@unique([userId, idempotencyKey])
+  @@index([postId])
+  @@map("signal_publish_receipts")
+}

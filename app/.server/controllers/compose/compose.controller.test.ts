@@ -139,6 +139,9 @@ it('selects the requested channel and scopes draft lookup so another channel dra
     authorId: 'viewer',
     channelId: 'channel-id',
     status: 'DRAFT',
+    boutRoot: { is: null },
+    mission: { is: null },
+    composeDraftSlot: { is: null },
     deletedAt: null,
   });
 });
@@ -211,4 +214,40 @@ it('validates restored draft destinations without replacing or discarding their 
   // Keep the original destination as the saved baseline, so the editor autosaves its removal.
   assert.equal(deniedResult.data.draft.draft.channel.id, 'channel-id');
   assert.equal(deniedResult.data.draft.draft.id, 'saved-draft');
+});
+
+it('falls back only for a genuinely absent context-draft table, preserving other draft filters', async () => {
+  const queries: any[] = [];
+  let failure: any = { code: 'P2021', meta: { table: 'public.compose_draft_slots' } };
+  const { findLatestPostDraft } = load('../../services/posts/post-draft.service.ts', {
+    '@prisma/client': {
+      PostStatus: { DRAFT: 'DRAFT' },
+      UserFileAttachmentTargetType: {},
+    },
+    '~/.server/services/files/nsfw-response.service': {
+      sanitizeNsfwPayload: async (value: unknown) => value,
+    },
+    '~/.server/db/prisma/prisma': {
+      prisma: {
+        post: {
+          findFirst: async (query: any) => {
+            queries.push(query);
+            if (query.where.composeDraftSlot) throw failure;
+            return null;
+          },
+        },
+      },
+    },
+    './utils/build-code-htmls': {},
+    './utils/build-link-previews-by-id': {},
+    './utils/collect-file-ids': {},
+    './utils/collect-link-preview-ids': {},
+    './utils/post-paywall-select': {},
+  });
+  await findLatestPostDraft('viewer');
+  assert.equal(queries.length, 2);
+  assert.equal(Object.hasOwn(queries[1].where, 'composeDraftSlot'), false);
+  assert.deepEqual(queries[1].where.boutRoot, { is: null });
+  failure = { code: 'P2021', meta: { table: 'public.posts' } };
+  await assert.rejects(findLatestPostDraft('viewer'), (error) => error === failure);
 });

@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
+
+import { ComposeDraftController } from '~/lib/posts/compose/compose-draft-controller';
+
+import {
+  createSignalComposePersistence,
+  isSignalComposeReward,
+} from './signal-compose.api';
+const bundle = {
+  filesById: {},
+  linkPreviewsById: {},
+  paywallsByKey: {},
+  attachments: [],
+};
+function saved(revision: number, postId = 'draft') {
+  return {
+    ...bundle,
+    reward: { status: 'NONE', bounty: null },
+    post: { id: postId, type: 'NOTE' },
+    draft: { id: postId, type: 'NOTE', updatedAt: '2026-10-13' },
+    slot: { revision, postId },
+  };
+}
+it('scopes autosaves to target, advances server revision and keeps profile destination explicit', async (t) => {
+  const bodies: any[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    bodies.push(body);
+    return Response.json(saved(body.expectedRevision + 1));
+  });
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: 'mission' },
+    5,
+  );
+  const controller = new ComposeDraftController({
+    initialPostId: 'draft',
+    initialValue: { editorDocument: [] },
+    dependencies: adapter,
+  });
+  t.after(controller.deactivate);
+  controller.update({
+    channelId: 'other-public',
+    editorDocument: [{ type: 'paragraph', content: 'one' }],
+  });
+  await controller.flush();
+  controller.update({ editorDocument: [{ type: 'paragraph', content: 'two' }] });
+  await controller.flush();
+  assert.deepEqual(
+    bodies.map((x) => [x.boutId, x.missionId, x.postId, x.expectedRevision, x.channelId]),
+    [
+      ['bout', 'mission', 'draft', 5, 'other-public'],
+      ['bout', 'mission', 'draft', 6, null],
+    ],
+  );
+  assert.equal(controller.getSnapshot().postId, 'draft');
+  assert.equal(Object.hasOwn(bodies[0], 'accessMode'), false);
+});
+it('retries an uncertain publication with the same command key and preserves draft on server rejection', async (t) => {
+  const requests: any[] = [];
+  let attempts = 0;
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    requests.push(JSON.parse(String(init?.body)));
+    return ++attempts === 1
+      ? Response.json({ error: { message: 'signal-compose-conflict' } }, { status: 409 })
+      : Response.json({ ...bundle, post: { id: 'draft' }, signalId: 'signal' });
+  });
+  const adapter = createSignalComposePersistence({ boutId: 'bout', missionId: null }, 2);
+  await assert.rejects(adapter.publish('draft', undefined), /draft|초안|下書き/i);
+  await adapter.publish('draft', undefined);
+  assert.equal(requests[0].idempotencyKey, requests[1].idempotencyKey);
+  assert.equal(requests[1].expectedRevision, 2);
+});
+it('rejects foreign draft identities and nonadvancing revision responses', async (t) => {
+  const mock = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(saved(4, 'foreign')),
+  );
+  const adapter = createSignalComposePersistence({ boutId: 'bout', missionId: null }, 4);
+  await assert.rejects(adapter.save({ postId: 'draft', editorDocument: [] }), TypeError);
+  mock.mock.mockImplementation(async () => Response.json(saved(4)));
+  await assert.rejects(adapter.save({ postId: 'draft', editorDocument: [] }), TypeError);
+});
+it('discards only the matching context slot and seeds the next draft with the returned revision', async (t) => {
+  const requests: any[] = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const body = JSON.parse(String(init?.body));
+    requests.push(body);
+    return Response.json(
+      String(url).endsWith('/discard')
+        ? { slot: { revision: 8, postId: null } }
+        : saved(9, 'next'),
+    );
+  });
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: 'mission' },
+    7,
+  );
+  await adapter.remove('draft');
+  await adapter.save({ editorDocument: [] });
+  assert.equal(requests[0].postId, 'draft');
+  assert.equal(requests[0].missionId, 'mission');
+  assert.equal(requests[1].expectedRevision, 8);
+  assert.equal(requests[1].postId, undefined);
+});
+
+it('refreshes changed reward context only on an explicit action after pending body is saved, then rotates the publication key', async (t) => {
+  const calls: Array<{ path: string; body: any }> = [];
+  let publishes = 0;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const path = String(url).split('/').pop()!;
+    const body = JSON.parse(String(init?.body));
+    calls.push({ path, body });
+    if (path === 'draft') return Response.json(saved(body.expectedRevision + 1));
+    if (path === 'refresh-context')
+      return Response.json({
+        slot: { postId: 'draft', revision: body.expectedRevision + 1 },
+        reward: { status: 'NONE', bounty: null },
+      });
+    return ++publishes === 1
+      ? Response.json(
+          { error: { message: 'signal-reward-context-changed' } },
+          { status: 409 },
+        )
+      : Response.json({ ...bundle, post: { id: 'draft' }, signalId: 'signal' });
+  });
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: 'mission' },
+    2,
+  );
+  const controller = new ComposeDraftController({
+    initialPostId: 'draft',
+    initialValue: { editorDocument: [] },
+    dependencies: adapter,
+  });
+  t.after(controller.deactivate);
+  await assert.rejects(controller.publish());
+  assert.equal(controller.canRecover(), true);
+  assert.equal(calls.length, 1);
+  const key = calls[0].body.idempotencyKey;
+  await controller.recover();
+  assert.deepEqual(
+    calls.map((call) => call.path),
+    ['publish', 'refresh-context'],
+  );
+  assert.equal(calls[1].body.expectedRevision, 2);
+  assert.equal(controller.getSnapshot().postId, 'draft');
+  assert.equal(controller.getSnapshot().status, 'saved');
+  assert.equal(controller.canRecover(), false);
+  controller.update({
+    editorDocument: [{ type: 'paragraph', content: 'my retained body' }],
+  });
+  await controller.publish();
+  assert.equal(calls[2].path, 'draft');
+  assert.equal(calls[2].body.expectedRevision, 3);
+  assert.equal(calls[3].body.expectedRevision, 4);
+  assert.notEqual(calls[3].body.idempotencyKey, key);
+  assert.equal(controller.getSnapshot().status, 'published');
+});
+
+const rewardInfo = {
+  status: 'AVAILABLE',
+  bounty: {
+    id: 'reward',
+    title: 'First-use observations',
+    description: 'Share evidence.',
+    seasonTitle: 'Season 0',
+    target: { kind: 'MISSION', id: 'mission', title: 'Compare the first use' },
+    budget: {
+      budgetUnits: '1000000000',
+      maxAwardUnits: '1250000',
+      unitSymbol: 'BOUT',
+      unitDecimals: 6,
+      displayBudget: '1,000 BOUT',
+      displayMaxAward: '1.25 BOUT',
+      displaySeasonParticipantCap: '5 BOUT',
+    },
+    opensAt: '2026-10-12T00:00:00.000Z',
+    submissionsCloseAt: '2026-10-14T00:00:00.000Z',
+    reviewsCloseAt: '2026-10-15T00:00:00.000Z',
+    awardEnvironment: 'TESTNET',
+    policy: {
+      rubric: ['Evidence quality (60%)'],
+      eligibility: ['Approval is required'],
+      deliverables: ['Sources'],
+      termsText: 'Testnet reward after review.',
+      minimumScoreBps: 6000,
+      requireEvidence: true,
+      minimumEvidenceCount: 1,
+      appealWindowSeconds: 259200,
+      acceptedEvidenceKinds: ['LINK'],
+      responsibleActorKind: 'HUMAN',
+      allowedAuthorKinds: ['HUMAN'],
+      excludedAffiliations: ['PLATFORM'],
+    },
+  },
+};
+it('validates public reward denomination, exact target, conditions and explicit drift shapes', () => {
+  const target = { boutId: 'bout', missionId: 'mission' };
+  assert.equal(isSignalComposeReward(rewardInfo, target), true);
+  assert.equal(isSignalComposeReward({ status: 'NONE', bounty: null }, target), true);
+  assert.equal(isSignalComposeReward({ status: 'CHANGED', bounty: null }, target), true);
+  for (const invalid of [
+    { ...rewardInfo, status: 'CHANGED' },
+    {
+      ...rewardInfo,
+      bounty: {
+        ...rewardInfo.bounty,
+        target: { kind: 'MISSION', id: 'other', title: 'Other' },
+      },
+    },
+    {
+      ...rewardInfo,
+      bounty: {
+        ...rewardInfo.bounty,
+        budget: { ...rewardInfo.bounty.budget, displayBudget: '1 BOUT' },
+      },
+    },
+    {
+      ...rewardInfo,
+      bounty: {
+        ...rewardInfo.bounty,
+        budget: { ...rewardInfo.bounty.budget, unitDecimals: 19 },
+      },
+    },
+    { ...rewardInfo, bounty: { ...rewardInfo.bounty, opensAt: 'not-a-date' } },
+    {
+      ...rewardInfo,
+      bounty: {
+        ...rewardInfo.bounty,
+        policy: { ...rewardInfo.bounty.policy, minimumScoreBps: 10001 },
+      },
+    },
+  ])
+    assert.equal(isSignalComposeReward(invalid, target), false);
+  assert.equal(
+    isSignalComposeReward(
+      {
+        ...rewardInfo,
+        bounty: {
+          ...rewardInfo.bounty,
+          target: { kind: 'BOUT', id: 'bout', title: 'Parent Bout' },
+        },
+      },
+      target,
+    ),
+    true,
+  );
+});
+
+it('updates the displayed frozen reward after autosave and explicit refresh, then clears it on discard', async (t) => {
+  const events: any[] = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const body = JSON.parse(String(init?.body));
+    const path = String(url).split('/').pop();
+    return Response.json(
+      path === 'draft'
+        ? { ...saved(body.expectedRevision + 1), reward: rewardInfo }
+        : path === 'refresh-context'
+          ? {
+              slot: { postId: 'draft', revision: body.expectedRevision + 1 },
+              reward: { status: 'NONE', bounty: null },
+            }
+          : { slot: { postId: null, revision: body.expectedRevision + 1 } },
+    );
+  });
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: 'mission' },
+    0,
+    (reward) => events.push(reward),
+  );
+  await adapter.save({ editorDocument: [] });
+  await adapter.recover!('draft');
+  await adapter.remove('draft');
+  assert.deepEqual(events, [
+    rewardInfo,
+    { status: 'NONE', bounty: null },
+    { status: 'NONE', bounty: null },
+  ]);
+});
+
+it('rejects mismatched reward context without updating the reference conditions', async (t) => {
+  const events: any[] = [];
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ ...saved(1), reward: rewardInfo }),
+  );
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: null },
+    0,
+    (reward) => events.push(reward),
+  );
+  await assert.rejects(adapter.save({ editorDocument: [] }), TypeError);
+  assert.deepEqual(events, []);
+});

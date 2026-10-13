@@ -1,4 +1,4 @@
-import { PostStatus, UserFileAttachmentTargetType } from '@prisma/client';
+import { PostStatus, type Prisma, UserFileAttachmentTargetType } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
@@ -25,13 +25,14 @@ export const findLatestPostDraft = async (
   theme: 'light' | 'dark' = 'dark',
   channelId?: string | null,
 ): Promise<LatestDraftBundleResult> => {
-  const draft = await prisma.post.findFirst({
+  const query = {
     where: {
       authorId,
       ...(channelId !== undefined && { channelId }),
       status: PostStatus.DRAFT,
       boutRoot: { is: null },
       mission: { is: null },
+      composeDraftSlot: { is: null },
       deletedAt: null,
     },
     orderBy: {
@@ -147,6 +148,14 @@ export const findLatestPostDraft = async (
         },
       },
     },
+  } satisfies Prisma.PostFindFirstArgs;
+  const draft = await prisma.post.findFirst(query).catch((cause: unknown) => {
+    const error = cause as { code?: unknown; meta?: { table?: unknown } };
+    const table = String(error?.meta?.table ?? '').replace(/["`]/g, '');
+    if (error?.code !== 'P2021' || !/^(?:public\.)?compose_draft_slots$/.test(table))
+      throw cause;
+    const { composeDraftSlot: _slot, ...where } = query.where;
+    return prisma.post.findFirst({ ...query, where });
   });
 
   if (!draft) {

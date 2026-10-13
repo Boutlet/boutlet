@@ -140,6 +140,7 @@ export async function deleteComposeDraft(postId: string, signal?: AbortSignal) {
 export async function listComposeChannels(
   cursor?: string | null,
   signal?: AbortSignal,
+  publicOnly = false,
 ): Promise<ComposeChannelsPage> {
   const query = new URLSearchParams({ onlyWritable: 'true', limit: '50' });
   if (cursor) query.set('cursor', cursor);
@@ -159,7 +160,10 @@ export async function listComposeChannels(
     !(result.cursor === null || typeof result.cursor === 'string')
   )
     throw new TypeError(uiText('editor.weCouldnTReadTheChannelListResponse_20950'));
-  return result as ComposeChannelsPage;
+  const page = result as ComposeChannelsPage;
+  return publicOnly
+    ? { ...page, items: page.items.filter((channel) => channel.visibility === 'PUBLIC') }
+    : page;
 }
 
 export async function getPostEditData(

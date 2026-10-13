@@ -50,6 +50,8 @@ export function useComposeDraft({
     update: controller.update,
     flush: controller.flush,
     publish: controller.publish,
+    recover: controller.recover,
+    canRecover: controller.canRecover(),
     discard: controller.discard,
     cancelPending: controller.deactivate,
   };

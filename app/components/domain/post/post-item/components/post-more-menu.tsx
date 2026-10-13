@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 import {
   DeleteIcon,
@@ -7,6 +8,7 @@ import {
   LinkIcon,
   MarkdownIcon,
   MoreIcon,
+  SignalIcon,
   UserBlockIcon,
 } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
@@ -21,6 +23,10 @@ import {
 } from '~/components/ui/primitives/menu';
 import { toast } from '~/components/ui/primitives/toast';
 import { useUiTranslation } from '~/lib/i18n';
+import {
+  getSignalComposeTarget,
+  signalComposePath,
+} from '~/lib/posts/compose/signal-compose';
 import { getPostPath } from '~/lib/utils';
 
 import {
@@ -40,6 +46,7 @@ export function PostMoreMenu({
 }) {
   const ui = useUiTranslation();
   const context = usePostMore();
+  const signalTarget = getSignalComposeTarget(post);
   const permissions = postMenuPermissions(post, context?.viewer ?? null);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -92,6 +99,11 @@ export function PostMoreMenu({
               }
             }}
           >
+            {signalTarget && (
+              <MenuLinkItem render={<Link to={signalComposePath(signalTarget)} />}>
+                <SignalIcon /> {ui('editor.writeContribution')}
+              </MenuLinkItem>
+            )}
             <MenuItem onClick={() => void copyLink()}>
               <LinkIcon /> {ui('posts.copyLink')}
             </MenuItem>
