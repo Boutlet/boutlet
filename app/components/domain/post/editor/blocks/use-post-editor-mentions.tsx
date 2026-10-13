@@ -6,7 +6,10 @@ import { findMentionUsers } from '~/lib/posts/comments';
 import { CommentAvatar } from '../../comments/comment-avatar';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 
-export function usePostEditorMentions(editor: PostEditorInstance) {
+export function usePostEditorMentions(
+  editor: PostEditorInstance,
+  findUsers = findMentionUsers,
+) {
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), [editor]);
   return useCallback(
@@ -16,7 +19,7 @@ export function usePostEditorMentions(editor: PostEditorInstance) {
       const controller = new AbortController();
       request.current = controller;
       try {
-        const users = await findMentionUsers(query, controller.signal);
+        const users = await findUsers(query, controller.signal);
         if (controller.signal.aborted) return [];
         return users
           .filter((user) => user.handle)
@@ -42,6 +45,6 @@ export function usePostEditorMentions(editor: PostEditorInstance) {
         return [];
       }
     },
-    [editor],
+    [editor, findUsers],
   );
 }

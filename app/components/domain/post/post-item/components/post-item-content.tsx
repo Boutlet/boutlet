@@ -13,13 +13,11 @@ import { PostPublicAccessContext } from '~/components/domain/post/renderer/compo
 import { getPostContentTranslation } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
-import { getPostBoutBody } from '~/lib/posts/post-bout-presentation';
 import type { ReadContentState } from '~/lib/posts/reads/read-policy';
 import { getPostPublicAccess, POST_PAID_CONTENT_CLASS } from '~/lib/seo/post-access';
 
 import { usePostTranslation } from '../hooks/use-post-translation';
 import { getPostArticlePreview, getPostPreviewText } from '../utils/post-article-preview';
-import { PostBoutBodyPreview } from './post-bout-body-preview';
 import { PostFeedHeader } from './post-feed-header';
 import { PostItemHeader } from './post-item-header';
 import { PostTranslationNotice } from './post-translation-notice';
@@ -71,21 +69,21 @@ export function PostItemContent({
     'document',
     resources.paywallsByPostId[post.id],
   );
-  const boutBody = presentation === 'feed' ? getPostBoutBody(post) : null;
   const previewText = getPostPreviewText(post, showOriginal ? null : language);
-  const localizedMissionTitle =
+  const localizedRoleTitle =
     presentation === 'feed' &&
     post.type === 'ARTICLE' &&
-    post.boutContext?.role === 'MISSION'
+    (post.boutContext?.role === 'BOUT' || post.boutContext?.role === 'MISSION') &&
+    !document?.blocks?.some((block) => block.type === 'heading' && block.level === 1)
       ? getPostArticlePreview(post, language).title
       : null;
-  const missionTitle = localizedMissionTitle
+  const roleTitle = localizedRoleTitle
     ? showOriginal
       ? post.title?.trim()
-      : localizedMissionTitle
+      : localizedRoleTitle
     : null;
-  const missionTitleTranslated = Boolean(
-    localizedMissionTitle && localizedMissionTitle !== post.title?.trim(),
+  const roleTitleTranslated = Boolean(
+    localizedRoleTitle && localizedRoleTitle !== post.title?.trim(),
   );
   const publicAccess = getPostPublicAccess({
     accessMode: post.accessMode,
@@ -96,32 +94,31 @@ export function PostItemContent({
   });
   const isPaidPost = post.accessMode === 'PREMIUM' && !publicAccess.isAccessibleForFree;
   const hasDocument = document?.version === 1 && Array.isArray(document.blocks);
-  const renderedDocument =
-    hasDocument && !boutBody ? (
-      <PostDocumentRenderer
-        document={document}
-        translation={getPostContentTranslation(post, language, showOriginal)}
-        bodyRef={readTracking ? setBody : undefined}
-        onContentStateChange={readTracking ? setContentState : undefined}
-        presentation={{
-          variant: presentation,
-          feedEmbedLinkTo: presentation === 'feed' ? postPath : undefined,
-        }}
-        clamp={
-          presentation === 'feed' ? { lines: 7, expanded, onExpandedChange } : undefined
-        }
-        assets={{
-          filesById: resources.filesById,
-          linkPreviewsById: resources.linkPreviewsById,
-          codeHtmlsById: resources.codeHtmlsByPostId[post.id],
-        }}
-        media={{ onRefreshFile: refreshFiles }}
-        paywall={{
-          byKey: resources.paywallsByPostId[post.id],
-          lockedByKey: resources.lockedPaywallsByPostId[post.id],
-        }}
-      />
-    ) : null;
+  const renderedDocument = hasDocument ? (
+    <PostDocumentRenderer
+      document={document}
+      translation={getPostContentTranslation(post, language, showOriginal)}
+      bodyRef={readTracking ? setBody : undefined}
+      onContentStateChange={readTracking ? setContentState : undefined}
+      presentation={{
+        variant: presentation,
+        feedEmbedLinkTo: presentation === 'feed' ? postPath : undefined,
+      }}
+      clamp={
+        presentation === 'feed' ? { lines: 7, expanded, onExpandedChange } : undefined
+      }
+      assets={{
+        filesById: resources.filesById,
+        linkPreviewsById: resources.linkPreviewsById,
+        codeHtmlsById: resources.codeHtmlsByPostId[post.id],
+      }}
+      media={{ onRefreshFile: refreshFiles }}
+      paywall={{
+        byKey: resources.paywallsByPostId[post.id],
+        lockedByKey: resources.lockedPaywallsByPostId[post.id],
+      }}
+    />
+  ) : null;
   return (
     <>
       {presentation === 'feed' ? (
@@ -134,69 +131,61 @@ export function PostItemContent({
       ) : (
         <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
       )}
-      {(available || missionTitleTranslated) && !boutBody && (
+      {(available || roleTitleTranslated) && (
         <PostTranslationNotice
           sourceLanguage={post.lang}
           showOriginal={showOriginal}
           onToggle={() => setShowOriginal(!showOriginal)}
         />
       )}
-      {boutBody ? (
-        <PostBoutBodyPreview
-          body={boutBody}
-          expanded={expanded}
-          onExpandedChange={onExpandedChange}
-        />
-      ) : (
-        <PostPublicAccessContext value={{ snapshotAt, insidePaidRegion: isPaidPost }}>
-          {missionTitle && (
-            <h2
-              data-slot="post-mission-title"
-              lang={getPostTextLanguage(
-                post.lang,
-                language,
-                !showOriginal && missionTitle !== post.title?.trim(),
-              )}
-              className={cn(
-                'text-lg leading-snug font-semibold tracking-tight wrap-anywhere',
-                !expanded && 'line-clamp-3',
-              )}
-            >
-              {missionTitle}
-            </h2>
-          )}
-          {hasDocument ? (
-            isPaidPost ? (
-              <section className={POST_PAID_CONTENT_CLASS}>{renderedDocument}</section>
-            ) : (
-              renderedDocument
-            )
+      <PostPublicAccessContext value={{ snapshotAt, insidePaidRegion: isPaidPost }}>
+        {roleTitle && (
+          <h2
+            data-slot="post-representative-title"
+            lang={getPostTextLanguage(
+              post.lang,
+              language,
+              !showOriginal && roleTitle !== post.title?.trim(),
+            )}
+            className={cn(
+              'text-lg leading-snug font-semibold tracking-tight wrap-anywhere',
+              !expanded && 'line-clamp-3',
+            )}
+          >
+            {roleTitle}
+          </h2>
+        )}
+        {hasDocument ? (
+          isPaidPost ? (
+            <section className={POST_PAID_CONTENT_CLASS}>{renderedDocument}</section>
           ) : (
-            <>
-              {previewText && (
-                <p
-                  lang={getPostTextLanguage(
-                    post.lang,
-                    language,
-                    !showOriginal && available,
-                  )}
-                  className={`${presentation === 'feed' ? 'line-clamp-5' : 'whitespace-pre-wrap'} text-sm leading-relaxed`}
-                >
-                  {previewText}
+            renderedDocument
+          )
+        ) : (
+          <>
+            {previewText && (
+              <p
+                lang={getPostTextLanguage(
+                  post.lang,
+                  language,
+                  !showOriginal && available,
+                )}
+                className={`${presentation === 'feed' ? 'line-clamp-5' : 'whitespace-pre-wrap'} text-sm leading-relaxed`}
+              >
+                {previewText}
+              </p>
+            )}
+            {isPaidPost && presentation === 'article' && (
+              <section className={POST_PAID_CONTENT_CLASS}>
+                <p className="text-sm text-muted-foreground">
+                  {ui('wallet.legacyPaywalledContent')}
                 </p>
-              )}
-              {isPaidPost && presentation === 'article' && (
-                <section className={POST_PAID_CONTENT_CLASS}>
-                  <p className="text-sm text-muted-foreground">
-                    {ui('wallet.legacyPaywalledContent')}
-                  </p>
-                </section>
-              )}
-            </>
-          )}
-        </PostPublicAccessContext>
-      )}
-      {readTracking && !boutBody && (
+              </section>
+            )}
+          </>
+        )}
+      </PostPublicAccessContext>
+      {readTracking && (
         <PostReadTracker
           post={post}
           body={body}

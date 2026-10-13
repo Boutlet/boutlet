@@ -8,7 +8,6 @@ import type {
   PostBoutContext,
   PostBoutQuote,
 } from '~/common/types/post-bout-context.types';
-import { isAdminBoutFeedPostOwned } from '~/common/utils/bout-feed-post-marker';
 
 import { buildBlockedAuthorFilter } from './build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from './build-channel-post-access-filter';
@@ -402,6 +401,65 @@ function publicationAuthorPresentation(
   return origin === 'USER_CREATED' ? 'PROFILE' : 'NONE';
 }
 
+/** Explicit quotes take priority. A rejected explicit target must never become a parent quote. */
+export function selectPostQuoteId(
+  post: Pick<SourcePost, 'id' | 'originalPostId'>,
+  context: {
+    role: PostBoutContext['role'];
+    boutPostId?: string | null;
+    missionPostId?: string | null;
+    hasMission?: boolean;
+  },
+): string | null {
+  const target =
+    post.originalPostId ??
+    (context.role === 'BOUT'
+      ? null
+      : context.hasMission
+        ? context.missionPostId
+        : context.boutPostId);
+  return target && target !== post.id ? target : null;
+}
+
+/** Reusable shallow Post preview; callers must fetch it through the public access filter. */
+export function buildPostQuotePreview(
+  post: BoutContextReference & {
+    publishedAt?: unknown;
+    thumbnailFile?: unknown;
+    author:
+      | (NonNullable<BoutContextReference['author']> & { currentAvatar?: unknown })
+      | null;
+  },
+  {
+    kind = 'POST',
+    publicationOrigin,
+  }: {
+    kind?: PostBoutQuote['kind'];
+    publicationOrigin?: BoutPublicationOrigin;
+  } = {},
+): PostBoutQuote {
+  return {
+    kind,
+    authorPresentation: publicationOrigin
+      ? publicationAuthorPresentation(publicationOrigin)
+      : 'PROFILE',
+    ...(publicationOrigin ? { publicationOrigin } : {}),
+    id: post.id,
+    title: post.title,
+    previewText: post.previewText,
+    lang: post.lang,
+    publishedAt: isoDate(post.publishedAt),
+    author: post.author
+      ? {
+          displayName: post.author.displayName,
+          handle: post.author.handle,
+          avatarUrl: quoteAvatarUrl(post.author.currentAvatar),
+        }
+      : null,
+    thumbnail: projectQuoteThumbnail(post.thumbnailFile),
+  };
+}
+
 /** Fixed-size batched reads; never include policy, evaluation, ownership or proof JSON. */
 export async function buildPostBoutContexts(
   reader: Reader,
@@ -476,7 +534,17 @@ export async function buildPostBoutContexts(
       },
     },
   } as const satisfies Prisma.BoutSelect;
-  const postIds = sourcePosts.map((post) => post.id);
+  // Explicit quote targets need their own role/provenance, independent from the outer card.
+  const postIds = [
+    ...new Set(
+      sourcePosts.flatMap((post) => [
+        post.id,
+        ...(post.originalPostId && post.originalPostId !== post.id
+          ? [post.originalPostId]
+          : []),
+      ]),
+    ),
+  ];
   try {
     const [bouts, missions, signals] = await Promise.all([
       reader.bout.findMany({
@@ -580,7 +648,6 @@ export async function buildPostBoutContexts(
             select: {
               id: true,
               title: true,
-              extra: true,
               previewText: true,
               lang: true,
               publishedAt: true,
@@ -672,60 +739,42 @@ export async function buildPostBoutContexts(
       if (mission?.postId && !linkedById.has(mission.postId)) continue;
       const round = roundsByTarget.get(`${bout.id}:${mission?.id ?? ''}`);
       const season = round?.seasonBout.season ?? bout.seasons[0]?.season;
-      const quotedMission = role === 'SIGNAL' ? mission : null;
       const boutOrigin = normalizedPublicationOrigin(bout.publicationOrigin);
       const missionOrigin = mission
         ? normalizedPublicationOrigin(mission.publicationOrigin)
         : null;
       const cardOrigin =
         role === 'BOUT' ? boutOrigin : role === 'MISSION' ? missionOrigin : null;
-      const quoteOrigin = quotedMission
-        ? missionOrigin
-        : role === 'BOUT'
-          ? null
-          : boutOrigin;
-      const quotePost = linkedById.get(
-        quotedMission ? quotedMission.postId : bout.rootPostId,
-      );
-      const isOwnFeedPost =
-        role === 'BOUT' &&
-        quotePost &&
-        isAdminBoutFeedPostOwned(quotePost.extra, { kind: 'BOUT', sourceId: bout.id });
-      const quote: PostBoutQuote | null =
-        quotePost && !isOwnFeedPost
-          ? {
-              kind: quotedMission ? 'MISSION' : role === 'BOUT' ? 'POST' : 'BOUT',
-              authorPresentation: quoteOrigin
-                ? publicationAuthorPresentation(quoteOrigin)
-                : 'PROFILE',
-              ...(quoteOrigin ? { publicationOrigin: quoteOrigin } : {}),
-              id: quotePost.id,
-              title: quotedMission
-                ? quotedMission.title
-                : role === 'BOUT'
-                  ? quotePost.title
-                  : bout.title,
-              previewText: quotedMission
-                ? quotedMission.description
-                : role === 'BOUT'
-                  ? quotePost.previewText
-                  : bout.summary,
-              lang: quotedMission
-                ? quotedMission.lang
-                : role === 'BOUT'
-                  ? quotePost.lang
-                  : bout.lang,
-              publishedAt: isoDate(quotePost.publishedAt),
-              author: quotePost.author
-                ? {
-                    displayName: quotePost.author.displayName,
-                    handle: quotePost.author.handle,
-                    avatarUrl: quoteAvatarUrl(quotePost.author.currentAvatar),
-                  }
-                : null,
-              thumbnail: projectQuoteThumbnail(quotePost.thumbnailFile),
-            }
-          : null;
+      const quoteId = selectPostQuoteId(post, {
+        role,
+        boutPostId: bout.rootPostId,
+        missionPostId: mission?.postId,
+        hasMission: role === 'SIGNAL' && mission != null,
+      });
+      const quotePost = quoteId ? linkedById.get(quoteId) : undefined;
+      const quoteTarget = quoteId ? candidates.get(quoteId) : undefined;
+      // Legacy parent links already carry visible provenance even when not part of this page.
+      const quoteRole =
+        quoteTarget?.role ??
+        (quoteId && quoteId === mission?.postId
+          ? 'MISSION'
+          : quoteId && quoteId === bout.rootPostId
+            ? 'BOUT'
+            : 'POST');
+      const quoteOrigin =
+        quoteRole === 'BOUT'
+          ? normalizedPublicationOrigin(quoteTarget?.bout.publicationOrigin ?? boutOrigin)
+          : quoteRole === 'MISSION'
+            ? normalizedPublicationOrigin(
+                quoteTarget?.mission?.publicationOrigin ?? missionOrigin,
+              )
+            : undefined;
+      const quote = quotePost
+        ? buildPostQuotePreview(quotePost, {
+            kind: quoteRole,
+            publicationOrigin: quoteOrigin,
+          })
+        : null;
       const currentRevision =
         revision &&
         post.document != null &&

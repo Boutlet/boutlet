@@ -1,21 +1,14 @@
 import type { SafePost } from '~/common/types/data.types';
 import { useUiTranslation } from '~/lib/i18n';
-import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 import { getPostBoutQuote } from '~/lib/posts/post-bout-presentation';
 
 import { PostQuotePreview } from './post-quote-preview';
 
-export function PostBoutContextSection({
-  post,
-  filesById,
-}: {
-  post: SafePost;
-  filesById?: HomePostsResources['filesById'];
-}) {
+export function PostBoutContextSection({ post }: { post: SafePost }) {
   const ui = useUiTranslation();
   const context = post.boutContext;
   if (!context) return null;
-  const quote = getPostBoutQuote(post, filesById);
+  const quote = getPostBoutQuote(post);
   if (!quote) return null;
   return (
     <section

@@ -30,6 +30,8 @@ export const findLatestPostDraft = async (
       authorId,
       ...(channelId !== undefined && { channelId }),
       status: PostStatus.DRAFT,
+      boutRoot: { is: null },
+      mission: { is: null },
       deletedAt: null,
     },
     orderBy: {

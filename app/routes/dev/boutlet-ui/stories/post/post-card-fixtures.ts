@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
+import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type {
   BoutPublicationOrigin,
   PostBoutContext,
@@ -72,6 +73,7 @@ export function createPostCardFixture(
   quotePublicationOrigin: PostPublicationOrigin = 'USER_CREATED',
 ): SafePost {
   const id = `bui-${type.toLowerCase()}-${variant}`;
+  const representative = variant === 'bout' ? topicContent : content[variant];
   const topicOrigin =
     variant === 'bout'
       ? publicationOrigin
@@ -115,7 +117,7 @@ export function createPostCardFixture(
             ...(variant !== 'bout' && { publicationOrigin: quotePublicationOrigin }),
             id:
               variant === 'bout'
-                ? id
+                ? `bui-source-${type.toLowerCase()}`
                 : variant === 'signal'
                   ? missionPost.id
                   : topicPost.id,
@@ -200,8 +202,9 @@ export function createPostCardFixture(
     status: 'PUBLISHED',
     visibility: 'PUBLIC',
     accessMode: 'FREE',
-    title: type === 'ARTICLE' ? content[variant].title : null,
-    previewText: content[variant].body,
+    title: type === 'ARTICLE' ? representative.title : null,
+    previewText: representative.body,
+    originalPostId: boutContext?.quote?.id ?? null,
     i18n: null,
     deletedAt: null,
     author: {
@@ -226,7 +229,27 @@ export function createPostCardFixture(
       structure: {
         version: 1,
         blocks: [
-          { id: 'bui-body', type: 'paragraph', content: text(content[variant].body) },
+          ...(type === 'ARTICLE'
+            ? [
+                {
+                  id: 'bui-title',
+                  type: 'heading',
+                  level: 1,
+                  content: text(representative.title),
+                },
+              ]
+            : variant !== 'standard'
+              ? [
+                  {
+                    id: 'bui-title',
+                    type: 'paragraph',
+                    content: [
+                      { type: 'text', text: representative.title, marks: { bold: true } },
+                    ],
+                  },
+                ]
+              : []),
+          { id: 'bui-body', type: 'paragraph', content: text(representative.body) },
         ],
       },
     },
@@ -245,27 +268,28 @@ export function createPostCardFixture(
   } as unknown as SafePost;
 }
 
-/** Extend both document and Bout summary content to exercise the feed's expand control. */
+/** Extend the actual representative document; the quoted source remains independent. */
 export function withPostCardLongBody(post: SafePost): SafePost {
   const summary = Array.from(
     { length: 16 },
     () =>
       '관찰한 내용을 같은 조건에서 비교하고, 확인한 과정과 결과를 기록하며 함께 알아가요. 펼치면 긴 내용도 모두 읽을 수 있습니다.',
   ).join(' ');
+  const document = post.document.structure as unknown as PostDocumentV1;
   return {
     ...post,
     previewText: summary,
     document: {
       ...post.document,
-      structure: longTextDocument as unknown as typeof post.document.structure,
+      structure: {
+        version: 1,
+        blocks: [
+          ...document.blocks.filter((block) => block.id === 'bui-title'),
+          { id: 'bui-long-body', type: 'paragraph', content: text(summary) },
+          ...longTextDocument.blocks.slice(1),
+        ],
+      } as unknown as typeof post.document.structure,
     },
-    boutContext:
-      post.boutContext?.role === 'BOUT'
-        ? {
-            ...post.boutContext,
-            topic: { ...post.boutContext.topic, summary },
-          }
-        : post.boutContext,
   };
 }
 

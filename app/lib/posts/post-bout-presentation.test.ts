@@ -5,7 +5,6 @@ import type { SafePost } from '~/common/types/data.types';
 
 import {
   getPostAuthorPresentation,
-  getPostBoutBody,
   getPostBoutBountyAmount,
   getPostBoutContextPath,
   getPostBoutQuote,
@@ -176,7 +175,16 @@ it('publication origin hides platform profiles even when explicit presentation m
         'NONE',
       );
     }
-    const quote = getPostBoutQuote(post)!;
+    const quote = {
+      kind: 'POST' as const,
+      id: 'quoted',
+      title: 'Quoted title',
+      previewText: null,
+      lang: 'ja',
+      publishedAt: null,
+      author: null,
+      thumbnail: null,
+    };
     for (const kind of ['BOUT', 'MISSION'] as const)
       assert.equal(
         getPostQuoteAuthorPresentation({
@@ -202,7 +210,16 @@ it('publication origin hides platform profiles even when explicit presentation m
 });
 
 it('resolves each quoted entity independently and never hides original Post or Signal authors', () => {
-  const quote = getPostBoutQuote(post)!;
+  const quote = {
+    kind: 'POST' as const,
+    id: 'quoted',
+    title: 'Quoted title',
+    previewText: null,
+    lang: 'ja',
+    publishedAt: null,
+    author: null,
+    thumbnail: null,
+  };
   for (const kind of ['POST', 'SIGNAL'] as const)
     assert.equal(
       getPostQuoteAuthorPresentation({ ...quote, kind, authorPresentation: 'NONE' }),
@@ -245,6 +262,7 @@ it('resolves each quoted entity independently and never hides original Post or S
   assert.equal(fallback?.publicationOrigin, 'PLATFORM_PREPARED');
   const topic = getPostBoutQuote({
     ...post,
+    id: 'child',
     boutContext: {
       ...context,
       role: 'MISSION',
@@ -260,22 +278,15 @@ it('resolves each quoted entity independently and never hides original Post or S
   assert.equal(topic?.publicationOrigin, 'USER_CREATED');
 });
 
-it('keeps Bout metadata separate from its root Post and does not mutate either', () => {
-  const original = JSON.stringify(post);
-  assert.deepEqual(getPostBoutBody(post), {
-    title: 'Topic metadata',
-    summary: 'Topic summary',
-    lang: 'ko',
-  });
-  const quote = getPostBoutQuote(post);
-  assert.equal(quote?.kind, 'POST');
-  assert.equal(quote?.id, 'root-post');
-  assert.equal(quote?.title, post.title);
-  assert.equal(quote?.previewText, post.previewText);
-  assert.equal(quote?.author?.displayName, 'Original writer');
-  assert.equal(quote?.author?.avatarUrl, '/avatar.jpg');
-  assert.equal(quote?.lang, 'ja');
-  assert.equal(JSON.stringify(post), original);
+it('does not turn representative content or Bout metadata into a fabricated original quote', () => {
+  const before = JSON.stringify(post);
+  assert.equal(getPostBoutQuote(post), null);
+  assert.equal(
+    getPostBoutQuote({ ...post, originalPostId: 'quoted' }),
+    null,
+    'unhydrated explicit target is not safe to display',
+  );
+  assert.equal(JSON.stringify(post), before);
 });
 
 it('uses the hydrated quote author and media without falling back to current-post metadata', () => {
@@ -294,7 +305,6 @@ it('uses the hydrated quote author and media without falling back to current-pos
     boutContext: { ...context, role: 'SIGNAL' as const, quote: source },
   };
   assert.equal(getPostBoutQuote(signal), source);
-  assert.equal(getPostBoutBody(signal), null);
   const missionSource = {
     ...source,
     kind: 'MISSION' as const,
@@ -336,37 +346,20 @@ it('uses Bout metadata and neutral links for legacy Mission cards and Signals wi
   assert.equal(getPostBoutContextPath({ id: 'a/b c' }), '/posts/a%2Fb%20c');
 });
 
-it('does not resurrect access-filtered original text or media when quote is explicitly null', () => {
-  assert.equal(
-    getPostBoutQuote({ ...post, boutContext: { ...context, quote: null } }),
-    null,
-  );
-  const signal = getPostBoutQuote({
-    ...post,
-    boutContext: { ...context, role: 'SIGNAL', quote: null },
-  });
-  assert.equal(signal?.id, null);
-  assert.equal(signal?.title, context.topic.title);
-  assert.equal(signal?.author, null);
-  assert.equal(signal?.thumbnail, null);
-  const filteredMission = getPostBoutQuote({
-    ...post,
-    boutContext: { ...context, role: 'SIGNAL', mission, quote: null },
-  });
-  assert.deepEqual(filteredMission, {
-    kind: 'MISSION',
-    id: null,
-    title: mission.title,
-    previewText: mission.description,
-    lang: 'en',
-    publishedAt: null,
-    author: null,
-    thumbnail: null,
-  });
+it('treats an explicitly null quote as authoritative for every role', () => {
+  for (const role of ['BOUT', 'MISSION', 'SIGNAL'] as const)
+    for (const parent of [null, mission])
+      assert.equal(
+        getPostBoutQuote({
+          ...post,
+          boutContext: { ...context, role, mission: parent, quote: null },
+        }),
+        null,
+      );
   assert.equal(getPostBoutQuote({ ...post, boutContext: null }), null);
 });
 
-it('avoids fabricating a linked root Post and preserves ordinary content when Bout copy is empty', () => {
+it('never quotes a Bout representative Post and keeps parent fallback limited to undefined legacy DTOs', () => {
   assert.equal(
     getPostBoutQuote({
       ...post,
@@ -374,120 +367,71 @@ it('avoids fabricating a linked root Post and preserves ordinary content when Bo
     }),
     null,
   );
-  const missingCopy = {
+  const fallback = getPostBoutQuote({
     ...post,
-    boutContext: { ...context, topic: { ...context.topic, title: ' ', summary: null } },
-  };
-  assert.equal(getPostBoutBody(missingCopy), null);
-  assert.equal(getPostBoutQuote(missingCopy), null);
-  const topicOnly = getPostBoutQuote({
-    ...post,
+    id: 'child',
     boutContext: { ...context, role: 'MISSION', topic: { ...context.topic, post: null } },
   });
-  assert.equal(topicOnly?.id, null);
-  assert.equal(topicOnly?.kind, 'BOUT');
+  assert.equal(fallback?.id, null);
+  assert.equal(fallback?.kind, 'BOUT');
 });
 
-it('uses Mission metadata for legacy Signals instead of borrowing their old Bout author or media', () => {
-  const oldBout = {
-    kind: 'BOUT' as const,
-    id: 'root-post',
-    title: 'Old Bout title',
-    previewText: 'Old Bout summary',
-    lang: 'ja',
-    publishedAt: '2026-10-10T01:00:00Z',
-    author: { displayName: 'Bout author', handle: 'bout', avatarUrl: '/bout-avatar.jpg' },
-    thumbnail: { url: '/bout-cover.jpg' },
-  };
-  for (const quote of [undefined, oldBout])
-    assert.deepEqual(
-      getPostBoutQuote({
-        ...post,
-        boutContext: { ...context, role: 'SIGNAL', mission, quote },
-      }),
-      {
-        kind: 'MISSION',
-        id: 'mission-post',
-        title: mission.title,
-        previewText: mission.description,
-        lang: 'en',
-        publishedAt: null,
-        author: null,
-        thumbnail: null,
-      },
-    );
-});
-
-it('keeps a Signal Mission unlinked when its representative Post is missing without replacing it with the Bout', () => {
-  const oldBout = {
-    kind: 'BOUT' as const,
-    id: 'root-post',
-    title: 'Old Bout title',
-    previewText: 'Old Bout summary',
+it('preserves any explicitly hydrated quote instead of replacing it with an implied Mission', () => {
+  const explicit = {
+    kind: 'POST' as const,
+    id: 'chosen',
+    title: 'Chosen post',
+    previewText: null,
     lang: 'ja',
     publishedAt: null,
-    author: { displayName: 'Bout author', handle: 'bout' },
-    thumbnail: { url: '/bout-cover.jpg' },
+    author: null,
+    thumbnail: null,
   };
-  for (const quote of [undefined, null, oldBout])
-    assert.deepEqual(
+  assert.equal(
+    getPostBoutQuote({
+      ...post,
+      boutContext: { ...context, role: 'SIGNAL', mission, quote: explicit },
+    }),
+    explicit,
+  );
+  const legacy = getPostBoutQuote({
+    ...post,
+    boutContext: { ...context, role: 'SIGNAL', mission },
+  });
+  assert.equal(legacy?.kind, 'MISSION');
+  assert.equal(legacy?.id, 'mission-post');
+});
+
+it('suppresses hydrated selfquotes rather than displaying the parent or current-post media', () => {
+  const self = {
+    kind: 'POST' as const,
+    id: post.id,
+    title: 'Self',
+    previewText: null,
+    lang: 'ja',
+    publishedAt: null,
+    author: null,
+    thumbnail: null,
+  };
+  for (const role of ['BOUT', 'MISSION', 'SIGNAL'] as const)
+    assert.equal(
       getPostBoutQuote({
         ...post,
-        boutContext: {
-          ...context,
-          role: 'SIGNAL',
-          mission: { ...mission, post: null },
-          quote,
-        },
+        boutContext: { ...context, role, mission, quote: self },
       }),
-      {
-        kind: 'MISSION',
-        id: null,
-        title: mission.title,
-        previewText: mission.description,
-        lang: '',
-        publishedAt: null,
-        author: null,
-        thumbnail: null,
-      },
+      null,
     );
 });
 
-it('uses refreshed legacy thumbnails but never treats a video URL or blocked image as a thumbnail', () => {
-  const refreshed = {
-    cover: {
-      id: 'cover',
-      mimeType: 'image/jpeg',
-      publicUrl: null,
-      renderCache: { preview: { url: '/fresh-cover.jpg' } },
-    },
-  };
-  assert.equal(getPostBoutQuote(post, refreshed)?.thumbnail?.url, '/fresh-cover.jpg');
-  const video = {
+it('never borrows the current Post thumbnail or avatar for an unhydrated quote', () => {
+  assert.equal(getPostBoutQuote(post), null);
+  const legacy = getPostBoutQuote({
     ...post,
-    thumbnailFile: {
-      renderCache: {
-        version: 1,
-        original: { url: '/original.mp4', mimeType: 'video/mp4' },
-      },
-    },
-  } as SafePost;
-  assert.equal(getPostBoutQuote(video)?.thumbnail, null);
-  const withPoster = {
-    ...video,
-    thumbnailFile: {
-      renderCache: {
-        ...video.thumbnailFile?.renderCache,
-        preview: { url: '/poster.jpg' },
-      },
-    },
-  } as SafePost;
-  assert.equal(getPostBoutQuote(withPoster)?.thumbnail?.url, '/poster.jpg');
-  const blocked = {
-    ...post,
-    thumbnailFile: { ...post.thumbnailFile, nsfwStatus: 'BLOCKED' },
-  } as SafePost;
-  assert.equal(getPostBoutQuote(blocked)?.thumbnail, null);
+    id: 'child',
+    boutContext: { ...context, role: 'MISSION' },
+  });
+  assert.equal(legacy?.thumbnail, null);
+  assert.equal(legacy?.author, null);
 });
 
 it('closes an OPEN round at the cutoff and distinguishes review and settlement', () => {

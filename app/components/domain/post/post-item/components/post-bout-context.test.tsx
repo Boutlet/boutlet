@@ -24,6 +24,16 @@ const resources: HomePostsResources = {
 };
 const context: PostBoutContext = {
   role: 'BOUT',
+  quote: {
+    kind: 'POST',
+    id: 'quoted-source',
+    title: 'Quoted source title',
+    previewText: 'Quoted source preview',
+    lang: 'ko',
+    publishedAt: null,
+    author: { displayName: 'Original writer', handle: 'original' },
+    thumbnail: { url: '/source.jpg' },
+  },
   publicationOrigin: 'USER_CREATED',
   topic: {
     id: 'bout',
@@ -143,15 +153,15 @@ function quoteCount(html: string) {
   return (html.match(/data-slot="post-bout-quote"/g) ?? []).length;
 }
 
-it('renders an ARTICLE Bout as a normal post with its separate copy and original Post quote', () => {
+it('renders an ARTICLE Bout with its actual Post body followed by a separate source quote', () => {
   const html = render({ ...post, boutContext: context });
   const positions = [
-    'data-slot="post-bout-badges"',
-    'data-slot="post-item-header"',
-    'First use topic</h2>',
-    'Compare first use experiences',
-    'data-slot="post-bout-context"',
-    'Current article</p>',
+    'post-bout-badges',
+    'post-item-header',
+    'Current article</h2>',
+    'Current note body',
+    'post-bout-context',
+    'Quoted source title',
     '포스트 활동',
   ].map((text) => html.indexOf(text));
   assert.ok(
@@ -160,34 +170,22 @@ it('renders an ARTICLE Bout as a normal post with its separate copy and original
     ),
   );
   assert.equal(quoteCount(html), 1);
-  assert.equal((html.match(/Current preview/g) ?? []).length, 1);
-  assert.equal((html.match(/data-slot="lazy-image"/g) ?? []).length, 1);
-  assert.doesNotMatch(html, /data-post-type="ARTICLE"/);
-  assert.match(
-    html,
-    /data-slot="post-bout-quote"[^>]*data-no-post-open="true"[^>]*href="\/posts\/current-post"/,
-  );
-  assert.doesNotMatch(html, /원문/);
-  const quoteMarkup = html.match(/<a data-slot="post-bout-quote"[\s\S]*?<\/a>/)?.[0];
-  assert.ok(quoteMarkup);
-  assert.equal((quoteMarkup.match(/data-slot="lazy-image"/g) ?? []).length, 1);
-  assert.doesNotMatch(quoteMarkup, /aria-expanded|<button/);
-  assert.match(html, /data-slot="post-bout-body"[^>]*lang="ja"/);
   assert.doesNotMatch(
     html,
-    /참여글 24개|이번 모집 예산|개인 최대|post-bout-reference|post-bout-mission-cta/,
+    /First use topic|Compare first use experiences|data-post-type="ARTICLE"|post-bout-body/,
   );
+  assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/quoted-source"/);
 });
 
-it('uses plain Bout metadata in a NOTE feed instead of mounting the original document', () => {
+it('uses representative rich content for a NOTE Bout rather than metadata summary', () => {
   const html = render({ ...post, type: 'NOTE', boutContext: context });
-  assert.ok(html.indexOf('data-slot="post-bout-badges"') < html.indexOf('Writer'));
-  assert.ok(
-    html.indexOf('First use topic') < html.indexOf('data-slot="post-bout-context"'),
+  assert.ok(html.indexOf('post-bout-badges') < html.indexOf('Writer'));
+  assert.ok(html.indexOf('Current note body') < html.indexOf('post-bout-context'));
+  assert.match(html, /data-slot="post-document"/);
+  assert.doesNotMatch(
+    html,
+    /First use topic|Compare first use experiences|post-bout-body/,
   );
-  assert.match(html, /data-slot="post-bout-body"[^>]*lang="ja"/);
-  assert.match(html, /Current preview/);
-  assert.doesNotMatch(html, /Current note body|post-document-renderer/);
   assert.equal(quoteCount(html), 1);
 });
 
@@ -268,7 +266,7 @@ it('quotes the submitted Mission for a Signal and falls back to Bout only withou
   assert.match(absentMission, /Linked Bout title|href="\/posts\/topic-post"/);
 });
 
-it('keeps unavailable Mission metadata noninteractive without reusing Bout content or source media', () => {
+it('does not fabricate Mission metadata or parent links for an explicitly unavailable quote', () => {
   const html = render({
     ...post,
     type: 'NOTE',
@@ -276,31 +274,25 @@ it('keeps unavailable Mission metadata noninteractive without reusing Bout conte
       ...context,
       role: 'SIGNAL',
       quote: null,
-      topic: { ...context.topic, post: null },
       mission: { id: 'mission', title: 'No linked Post', description: null, post: null },
     },
   });
-  assert.match(html, /<div data-slot="post-bout-quote"/);
-  assert.match(html, /No linked Post/);
-  assert.match(html, /data-slot="post-bout-quote-role"[^>]*>참여 요청<\/span>/);
   assert.doesNotMatch(
     html,
-    /post-bout-mission-link|post-bout-mission-summary|First use topic|Compare first use experiences|source-cover|Source writer|href="\/posts\/topic-post"/,
+    /post-bout-quote|No linked Post|First use topic|Source writer/,
   );
+  assert.match(html, /Current note body/);
 });
 
-it('omits the ARTICLE Bout thumbnail and access-filtered quote while preserving the Post body when Bout copy is missing', () => {
-  const filtered = render({ ...post, boutContext: { ...context, quote: null } });
-  assert.match(filtered, /First use topic/);
-  assert.doesNotMatch(filtered, /Current preview|Current article|post-bout-quote/);
-  assert.doesNotMatch(filtered, /data-slot="lazy-image"|data-post-type="ARTICLE"/);
-  const noCopy = render({
-    ...post,
-    type: 'NOTE',
-    boutContext: { ...context, topic: { ...context.topic, title: '', summary: null } },
-  });
-  assert.match(noCopy, /Current note body/);
-  assert.doesNotMatch(noCopy, /post-bout-body|post-bout-quote/);
+it('preserves ARTICLE representative content when a Bout has no quote or legacy metadata', () => {
+  for (const topic of [context.topic, { ...context.topic, title: '', summary: null }]) {
+    const html = render({ ...post, boutContext: { ...context, topic, quote: null } });
+    assert.match(html, /Current article|Current note body/);
+    assert.doesNotMatch(
+      html,
+      /post-bout-quote|First use topic|post-bout-body|data-post-type="ARTICLE"/,
+    );
+  }
 });
 
 it('keeps original quote text usable when its source title or author is missing', () => {
@@ -319,21 +311,22 @@ it('keeps original quote text usable when its source title or author is missing'
   assert.equal(quoteCount(html), 1);
 });
 
-it('does not label Bout metadata as translated from the original Post', () => {
-  const translated = {
-    ...post,
-    i18n: {
-      title: { en: 'Translated article' },
-      previewText: { en: 'Translated preview' },
-    },
-    boutContext: context,
-  };
-  const html = render(translated, 'en');
-  assert.match(html, /First use topic|Current article|Current preview/);
-  assert.doesNotMatch(
-    html,
-    /Translated article|Translated preview|post-translation-notice|View original|href="\/posts\/current-post\/en"/,
+it('localizes representative content independently from unlocalized quoted source text', () => {
+  const html = render(
+    {
+      ...post,
+      i18n: { title: { en: 'Translated article' } },
+      document: {
+        ...post.document,
+        i18nByBlockId: { body: { content: { en: 'Translated note body' } } },
+      },
+      boutContext: context,
+    } as SafePost,
+    'en',
   );
+  assert.match(html, /Translated article|Translated note body|post-translation-notice/);
+  assert.match(html, /Quoted source title|Quoted source preview/);
+  assert.doesNotMatch(html, /First use topic|Compare first use experiences/);
 });
 
 it('localizes quoted roles before the author and keeps ordinary originals and source links neutral', () => {
@@ -345,7 +338,7 @@ it('localizes quoted roles before the author and keeps ordinary originals and so
     const bout = render({ ...post, boutContext: context }, language);
     assert.ok(!bout.includes(originalLabel));
     assert.ok(bout.includes(topicLabel));
-    assert.match(bout, /Current article|Current preview/);
+    assert.match(bout, /Current article|Current note body/);
     const mission = render(
       {
         ...post,
@@ -374,11 +367,11 @@ it('localizes quoted roles before the author and keeps ordinary originals and so
       },
       language,
     );
-    assert.ok(signal.includes(missionLabel));
+    assert.ok(!signal.includes(missionLabel));
     assert.ok(signal.includes(signalLabel));
-    assert.ok(!signal.includes(topicLabel));
-    assert.match(signal, /Original Mission title|href="\/posts\/mission-post"/);
-    assert.doesNotMatch(signal, /Linked Bout title|href="\/posts\/topic-post"/);
+    assert.ok(signal.includes(topicLabel));
+    assert.match(signal, /Linked Bout title|href="\/posts\/topic-post"/);
+    assert.doesNotMatch(signal, /Original Mission title|href="\/posts\/mission-post"/);
     assert.doesNotMatch(signal, /href="\/posts\/mission-post\/(en|ja|ko)"/);
     for (const [kind, roleLabel] of [
       ['POST', null],
@@ -529,7 +522,7 @@ it('preserves an ARTICLE Mission title and its original-view toggle when rendere
     if (original) originals.add(key);
     else originals.delete(key);
     const html = render(item, 'en');
-    assert.match(html, /data-slot="post-mission-title"/);
+    assert.match(html, /data-slot="post-representative-title"/);
     assert.match(html, /post-translation-notice/);
     assert.match(html, /Current note body/);
     assert.ok(
@@ -585,7 +578,7 @@ it('keeps promoted source Post attribution but gives parent Bout and Mission quo
     );
     assert.match(promoted, /data-author-presentation="NONE"/);
     assert.doesNotMatch(promoted, /href="\/@writer"|@writer/);
-    assert.match(promoted, /data-slot="post-bout-quote"[\s\S]*>Writer</);
+    assert.match(promoted, /data-slot="post-bout-quote"[\s\S]*>Original writer</);
     const mission = render(
       {
         ...post,
@@ -690,7 +683,7 @@ it('shows the linked bounty budget for Bout and Mission and recruitment text onl
   }
 });
 
-it('keeps main Bout navigation localized independently of original preference while the quote stays source-neutral', (t) => {
+it('keeps translated detail navigation independent of temporary original-view preference and quote language', (t) => {
   const item = {
     ...post,
     accessMode: 'FREE',
@@ -716,12 +709,57 @@ it('keeps main Bout navigation localized independently of original preference wh
     for (const type of ['ARTICLE', 'NOTE'] as const) {
       const html = render({ ...item, type }, 'en');
       assert.match(html, /href="\/posts\/current-post\/en"/);
-      assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/current-post"/);
-      assert.match(html, /First use topic|Current preview/);
-      assert.doesNotMatch(
+      assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/quoted-source"/);
+      assert.match(
         html,
-        /Translated article|Translated preview|Translated note body|post-translation-notice/,
+        /Quoted source title|Quoted source preview|post-translation-notice/,
       );
+      assert.match(html, original ? /Current note body/ : /Translated note body/);
+      assert.doesNotMatch(html, /First use topic|Compare first use experiences/);
     }
+  }
+});
+
+it('renders platform-authored rich Bout and Mission documents without duplicating their H1 or losing inline formatting', () => {
+  for (const role of ['BOUT', 'MISSION'] as const) {
+    const html = render({
+      ...post,
+      boutContext: {
+        ...context,
+        role,
+        publicationOrigin: 'PLATFORM_PREPARED',
+        quote: null,
+      },
+      document: {
+        structure: {
+          version: 1,
+          blocks: [
+            {
+              id: 'title',
+              type: 'heading',
+              level: 1,
+              content: [{ type: 'text', text: 'Actual rich title' }],
+            },
+            {
+              id: 'body',
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: 'Formatted representative body',
+                  marks: { bold: true },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    } as SafePost);
+    assert.equal((html.match(/Actual rich title/g) ?? []).length, 1);
+    assert.match(html, /<strong><span>Formatted representative body<\/span><\/strong>/);
+    assert.doesNotMatch(
+      html,
+      /post-representative-title|First use topic|Compare first use experiences|Current article<\/h2>|href="\/@writer"/,
+    );
   }
 });

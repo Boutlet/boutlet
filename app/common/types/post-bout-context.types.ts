@@ -18,8 +18,8 @@ export type BoutContextReference = BoutContextPost & {
   author: { displayName: string; handle: string } | null;
 };
 
-/** Preview of an accessible representative Post; URLs are unsigned public media only. */
-export type PostBoutQuote = {
+/** Shallow preview of an accessible quoted Post; independent from its containing role. */
+export type PostQuote = {
   kind: 'POST' | 'BOUT' | 'MISSION' | 'SIGNAL';
   /** Server-derived display policy for this quote, not its containing card. */
   authorPresentation?: BoutAuthorPresentation;
@@ -44,13 +44,16 @@ export type PostBoutQuote = {
   } | null;
 };
 
+/** Compatibility alias for the V2 context; ordinary quote UI can reuse PostQuote later. */
+export type PostBoutQuote = PostQuote;
+
 export type PostBoutContext = {
   role: 'BOUT' | 'MISSION' | 'SIGNAL';
   /** Presentation only: underlying Post authorship and internal audit ownership remain intact. */
   authorPresentation?: BoutAuthorPresentation;
   /** Signal authorship is independent of its parent Bout/Mission origin. */
   publicationOrigin?: BoutPublicationOrigin;
-  /** Undefined is a legacy response; null means no accessible representative Post. */
+  /** Undefined is a legacy response; null suppresses all quote fallbacks. */
   quote?: PostBoutQuote | null;
   topic: {
     id: string;

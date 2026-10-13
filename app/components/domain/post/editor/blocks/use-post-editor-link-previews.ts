@@ -1,13 +1,19 @@
 import { useEffect } from 'react';
 
+import { fetchLinkPreviewMetadata } from '~/lib/api/posts/link-preview.api';
+
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 import { createPostEditorLinkPreviewController } from './post-editor-link-preview-controller';
 
 /** Convert standalone URLs after leaving the paragraph, so typing is never interrupted. */
-export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = true) {
+export function usePostEditorLinkPreviews(
+  editor: PostEditorInstance,
+  enabled = true,
+  fetchMetadata = fetchLinkPreviewMetadata,
+) {
   useEffect(() => {
     if (!enabled) return;
-    const controller = createPostEditorLinkPreviewController(editor);
+    const controller = createPostEditorLinkPreviewController(editor, fetchMetadata);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       controller.cancelInvalid();
@@ -23,5 +29,5 @@ export function usePostEditorLinkPreviews(editor: PostEditorInstance, enabled = 
       offChange();
       offSelection();
     };
-  }, [editor, enabled]);
+  }, [editor, enabled, fetchMetadata]);
 }

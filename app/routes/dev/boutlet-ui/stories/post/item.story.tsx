@@ -47,7 +47,7 @@ export function PostItemStory() {
   return (
     <StorySection
       title="포스트 아이템 카드"
-      description="작성자·본문·액션을 포함한 실제 NOTE 카드입니다. Bout과 Mission의 화자 표시, 인용 대상의 독립적인 화자 표시와 긴 본문 접기·펼치기를 확인할 수 있습니다. Signal은 화자를 항상 표시합니다."
+      description="작성자·본문·액션을 포함한 실제 NOTE 카드입니다. Bout과 Mission의 화자 표시, 인용 대상의 독립적인 화자 표시와 긴 본문 접기·펼치기를 확인할 수 있습니다. 대표 포스트 본문과 인용 원문은 별도 콘텐츠이며, Signal은 화자를 항상 표시합니다."
     >
       <StoryControls>
         <StorySelectControl<PostCardVariant>

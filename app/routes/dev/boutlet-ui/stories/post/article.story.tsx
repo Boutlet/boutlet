@@ -51,7 +51,7 @@ export function PostArticleStory() {
   return (
     <StorySection
       title="아티클 피드 카드"
-      description="ARTICLE 타입도 Bout과 Mission은 펼칠 수 있는 일반 포스트 카드로 표시합니다. 일반 아티클과 Signal은 썸네일과 제목이 있는 아티클 카드로 표시합니다. 카드와 인용 대상의 화자 표시를 각각 선택할 수 있습니다."
+      description="ARTICLE 타입도 Bout과 Mission은 펼칠 수 있는 일반 포스트 카드로 표시합니다. 일반 아티클과 Signal은 썸네일과 제목이 있는 아티클 카드로 표시합니다. 대표 포스트 본문과 인용 원문은 별도 콘텐츠이며, 카드와 인용 대상의 화자 표시를 각각 선택할 수 있습니다."
     >
       <StoryControls>
         <StorySelectControl<PostCardVariant>

@@ -163,7 +163,7 @@ export function PostArticleItem({
           language={uiLanguage}
           actions={<PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />}
         />
-        <PostBoutContextSection post={post} filesById={filesById} />
+        <PostBoutContextSection post={post} />
         <PostItemViewActions
           post={post}
           language={uiLanguage}

@@ -4,7 +4,6 @@ import { cn } from 'tailwind-variants';
 
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
-import { getPostBoutBody } from '~/lib/posts/post-bout-presentation';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
@@ -54,7 +53,6 @@ export default function PostItem({
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
-  const boutBody = isFeed ? getPostBoutBody(post) : null;
   const postPath = getLocalizedPostPath(post, isFeed ? uiLanguage : language, {
     paywallsByKey: {
       ...resources.lockedPaywallsByPostId[post.id],
@@ -82,8 +80,8 @@ export default function PostItem({
     >
       {isFeed && (
         <Link to={navigation.to} data-post-detail-link className="sr-only">
-          {boutBody?.title || post.title
-            ? ui('posts.valueViewPost_f3236', { p0: boutBody?.title || post.title || '' })
+          {post.title
+            ? ui('posts.valueViewPost_f3236', { p0: post.title })
             : ui('posts.viewPost_40a36')}
         </Link>
       )}
@@ -107,7 +105,7 @@ export default function PostItem({
           <PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />
         }
       />
-      {isFeed && <PostBoutContextSection post={post} filesById={resources.filesById} />}
+      {isFeed && <PostBoutContextSection post={post} />}
       <PostItemViewActions
         size={isFeed ? 'sm' : 'lg'}
         scope={scope}

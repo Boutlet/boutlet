@@ -77,6 +77,7 @@ async function request(
   }
   return response.data;
 }
+export type PostMediaUploadTransport = typeof request;
 async function validateVideoDuration(file: File, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
   await new Promise<void>((resolve, reject) => {
@@ -125,11 +126,13 @@ export async function uploadPostMedia({
   signal,
   paywallKey,
   assertCurrent,
+  transport = request,
 }: {
   file: File;
   signal: AbortSignal;
   paywallKey?: string;
   assertCurrent?: () => void;
+  transport?: PostMediaUploadTransport;
 }): Promise<UploadedPostMedia> {
   const check = () => {
     signal.throwIfAborted();
@@ -146,7 +149,7 @@ export async function uploadPostMedia({
         ? 'paywall_block_video'
         : 'post_block_video';
   const context = { purpose, ...(paywallKey ? { paywallKey, isProtected: true } : {}) };
-  const signed = await request(
+  const signed = await transport(
     kind,
     'presign',
     {
@@ -180,7 +183,7 @@ export async function uploadPostMedia({
     throw new Error(
       uiText('editor.weCouldnTSendYourFilePleaseCheckYourConnection_1edb7'),
     );
-  const completed = await request(
+  const completed = await transport(
     kind,
     'complete',
     { fileId: signed.fileId, key: signed.key, contentType: file.type, ...context },
