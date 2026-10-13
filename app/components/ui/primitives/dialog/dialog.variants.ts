@@ -16,6 +16,7 @@ export const dialogVariants = tv({
     popup: [
       'relative isolate my-auto flex w-full flex-col gap-5 overflow-hidden border text-foreground outline-none',
       'rounded-[1.25rem] px-5 py-5 t:px-6 t:py-6',
+      '[--dialog-popup-padding:1.25rem] t:[--dialog-popup-padding:1.5rem]',
       'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:bg-black/8 after:opacity-0',
       'transition-[translate,scale,opacity,box-shadow] duration-180 ease-out',
       'after:transition-opacity after:duration-180 after:ease-out',
@@ -32,6 +33,10 @@ export const dialogVariants = tv({
     description: 'text-sm leading-5.5 text-muted-foreground',
     body: 'min-w-0 text-sm leading-6 text-foreground',
     footer: [
+      // A sticky footer stops above the popup's padding; extend its paint to the clipped edge.
+      '[&.sticky]:bg-(--dialog-popup-surface)',
+      '[&.sticky]:after:pointer-events-none [&.sticky]:after:absolute [&.sticky]:after:inset-x-0',
+      '[&.sticky]:after:top-full [&.sticky]:after:h-(--dialog-popup-padding) [&.sticky]:after:bg-inherit',
       'mt-1 flex flex-col-reverse gap-2.5',
       't:flex-row t:items-center t:justify-end',
     ],
@@ -49,13 +54,13 @@ export const dialogVariants = tv({
     appearance: {
       raised: {
         popup: [
-          'border-border bg-surface-raised',
+          'border-border bg-surface-raised [--dialog-popup-surface:var(--bui-surface-raised)]',
           'shadow-[0_28px_80px_-24px_rgb(15_23_42/0.42),0_10px_28px_-18px_rgb(15_23_42/0.28),inset_0_1px_0_rgb(255_255_255/0.5)]',
         ],
       },
       soft: {
         popup: [
-          'border-border-strong bg-surface',
+          'border-border-strong bg-surface [--dialog-popup-surface:var(--bui-surface)]',
           'shadow-[0_22px_64px_-30px_rgb(15_23_42/0.35),inset_0_1px_0_rgb(255_255_255/0.35)]',
         ],
       },

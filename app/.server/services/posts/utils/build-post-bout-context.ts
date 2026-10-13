@@ -738,7 +738,8 @@ export async function buildPostBoutContexts(
         return budget ? [[post.id, budget] as const] : [];
       }),
     );
-    // Never enumerate private drafts. Only validate IDs explicitly announced by public content.
+    // Announcement metadata never makes a draft public. Validate its exact bounty
+    // against the same public eligibility conditions as recruitment rounds.
     const announcedBounties = announcedBudgets.size
       ? await reader.bounty.findMany({
           where: {
@@ -747,9 +748,11 @@ export async function buildPostBoutContexts(
               boutId,
               missionId,
             })),
-            status: { in: ['DRAFT', ...PUBLIC_ROUND_STATUSES] },
+            status: { in: [...PUBLIC_ROUND_STATUSES] },
+            opensAt: { lte: now },
+            activePolicyVersion: { publishedAt: { not: null, lte: now } },
             seasonBout: {
-              status: { in: ['SCHEDULED', 'ACTIVE', 'CLOSED'] },
+              status: { in: ['ACTIVE', 'CLOSED'] },
               season: {
                 status: { in: [...PUBLIC_SEASON_STATUSES] },
                 startsAt: { lte: now },
@@ -761,6 +764,7 @@ export async function buildPostBoutContexts(
             id: true,
             boutId: true,
             missionId: true,
+            status: true,
             seasonBout: {
               select: { season: { select: { unitSymbol: true, unitDecimals: true } } },
             },
@@ -793,6 +797,7 @@ export async function buildPostBoutContexts(
       const bountyBudget =
         announcement &&
         announcedBounty &&
+        PUBLIC_ROUND_STATUSES.some((status) => status === announcedBounty.status) &&
         announcedBounty.boutId === bout.id &&
         announcedBounty.missionId === (mission?.id ?? null) &&
         announcedBounty.seasonBout.season.unitSymbol === announcement.unitSymbol &&
