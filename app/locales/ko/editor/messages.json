@@ -249,8 +249,8 @@
   "signalDraftConflict": "다른 창에서 이 초안이 변경되었습니다. 새로고침한 뒤 최신 초안에서 계속 작성하세요.",
   "signalChannelUnavailable": "이 채널에는 참여글을 게시할 수 없습니다. 다른 공개 채널이나 내 프로필을 선택하세요.",
   "signalTargetUnavailable": "참여할 글이 없거나 더 이상 참여할 수 없습니다.",
-  "signalNotEligible": "현재 보상 참여 자격이 확인되지 않았습니다. 시즌 참가 상태를 확인해 주세요.",
-  "signalPolicyNotAccepted": "이 보상 모집에 적용되는 시즌 정책에 동의해야 합니다.",
+  "signalNotEligible": "이 보상 모집에 설정된 참여 조건을 충족하지 못했습니다.",
+  "signalPolicyNotAccepted": "이 보상 모집에서 별도로 요구한 약관·정책 동의가 필요합니다.",
   "signalRecruitmentChanged": "보상 모집 상태가 변경되었습니다. 참여 상태를 다시 확인한 뒤 게시해 주세요.",
   "signalActionFailed": "참여글을 저장하거나 게시하지 못했습니다. 다시 시도해 주세요.",
   "signalEmptyContent": "참여글 내용을 작성해 주세요.",
@@ -307,5 +307,7 @@
   "rewardEvidenceFile": "첨부 파일",
   "rewardEvidenceDataset": "데이터셋",
   "rewardEvidenceExperiment": "실험 기록",
-  "rewardEvidenceOnchain": "온체인 기록"
+  "rewardEvidenceOnchain": "온체인 기록",
+  "rewardRecruitmentInfo": "모집 정보",
+  "rewardDatesLocal": "날짜와 시간은 기기의 시간대({{timeZone}}) 기준입니다."
 }

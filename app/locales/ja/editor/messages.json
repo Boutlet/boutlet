@@ -249,8 +249,8 @@
   "signalDraftConflict": "別のタブで下書きが変更されました。再読み込みして最新の下書きから続けてください。",
   "signalChannelUnavailable": "このチャンネルには参加投稿を公開できません。別の公開チャンネルか自分のプロフィールを選んでください。",
   "signalTargetUnavailable": "この投稿は利用できないか、参加受付が終了しています。",
-  "signalNotEligible": "報酬への参加資格が確認されていません。シーズンの参加状況を確認してください。",
-  "signalPolicyNotAccepted": "この報酬募集に適用されるシーズンポリシーへの同意が必要です。",
+  "signalNotEligible": "この報酬募集に設定された参加条件を満たしていません。",
+  "signalPolicyNotAccepted": "この報酬募集で明示的に求められている規約・方針への同意が必要です。",
   "signalRecruitmentChanged": "報酬募集の状態が変更されました。参加状況を再確認してから公開してください。",
   "signalActionFailed": "参加投稿を保存または公開できませんでした。もう一度お試しください。",
   "signalEmptyContent": "参加投稿の内容を入力してください。",
@@ -307,5 +307,7 @@
   "rewardEvidenceFile": "添付ファイル",
   "rewardEvidenceDataset": "データセット",
   "rewardEvidenceExperiment": "実験記録",
-  "rewardEvidenceOnchain": "オンチェーン記録"
+  "rewardEvidenceOnchain": "オンチェーン記録",
+  "rewardRecruitmentInfo": "募集情報",
+  "rewardDatesLocal": "日時は端末のタイムゾーン（{{timeZone}}）で表示しています。"
 }

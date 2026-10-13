@@ -249,8 +249,8 @@
   "signalDraftConflict": "This draft changed in another tab. Reload to continue from the latest draft.",
   "signalChannelUnavailable": "You cannot publish a contribution in this channel. Choose another public channel or your profile.",
   "signalTargetUnavailable": "This post is unavailable or no longer accepts contributions.",
-  "signalNotEligible": "Your reward eligibility has not been confirmed. Check your season participation status.",
-  "signalPolicyNotAccepted": "You must accept the season policy that applies to this reward round.",
+  "signalNotEligible": "You do not meet the participation requirements configured for this reward round.",
+  "signalPolicyNotAccepted": "Agreement to the terms explicitly required by this reward round is needed.",
   "signalRecruitmentChanged": "The reward round has changed. Check participation again before publishing.",
   "signalActionFailed": "We could not save or publish your contribution. Please try again.",
   "signalEmptyContent": "Please add content to your contribution.",
@@ -307,5 +307,7 @@
   "rewardEvidenceFile": "Attachments",
   "rewardEvidenceDataset": "Datasets",
   "rewardEvidenceExperiment": "Experiment records",
-  "rewardEvidenceOnchain": "Onchain records"
+  "rewardEvidenceOnchain": "Onchain records",
+  "rewardRecruitmentInfo": "Recruitment details",
+  "rewardDatesLocal": "Dates and times use your device time zone ({{timeZone}})."
 }

@@ -172,8 +172,8 @@ model BountyPolicyVersion {
   curatorBudgetUnitsSnapshot Decimal               @db.Decimal(78, 0)
   curationEligibilityRules   Json?                 @db.JsonB
   minimumScoreBps            Int                   @default(6000)
-  requireEvidence            Boolean               @default(true)
-  minimumEvidenceCount       Int                   @default(1)
+  requireEvidence            Boolean               @default(false)
+  minimumEvidenceCount       Int                   @default(0)
   formulaVersion             String                @default("score-pro-rata-v1") @db.VarChar(80)
   appealWindowSeconds        Int                   @default(259200)
   publishedAt                DateTime?             @db.Timestamptz
@@ -251,7 +251,9 @@ model BountySubmissionVersion {
   ownershipId           String?                @db.VarChar(32)
   ownership             BoutActorOwnership?    @relation(fields: [ownershipId, authorActorId, beneficiaryActorId], references: [id, agentActorId, responsibleActorId], onDelete: Restrict)
   eligibilitySnapshot   Json                   @db.JsonB
-  acceptedPolicyHash    String                 @db.VarChar(64)
+  // Applied immutable policy and actual agreement are distinct.
+  policyHashSnapshot    String                 @db.VarChar(64)
+  acceptedPolicyHash    String?                @db.VarChar(64)
   bundleHash            String                 @db.VarChar(64)
   idempotencyKey        String                 @db.VarChar(160)
   requestHash           String                 @db.VarChar(64)

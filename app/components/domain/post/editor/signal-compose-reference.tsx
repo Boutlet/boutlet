@@ -4,6 +4,14 @@ import type { PostBoutQuote } from '~/common/types/post-bout-context.types';
 import { PostQuotePreview } from '~/components/domain/post/post-item/components/post-quote-preview';
 import { Markdown } from '~/components/ui/patterns/markdown';
 import {
+  Accordion,
+  AccordionContent,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '~/components/ui/primitives/accordion';
+import {
   Dialog,
   DialogBody,
   DialogClose,
@@ -14,6 +22,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '~/components/ui/primitives/dialog';
+import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type {
   SignalComposeReward,
@@ -99,7 +108,7 @@ function SignalComposeReferenceCard({ quote, reward }: SignalComposeReferencePro
   );
 }
 
-/** The published round selected by compose; viewing it does not record consent. */
+/** A concise view of the public round; source navigation remains on the reference card. */
 export function SignalRewardDetails({
   bounty,
   referenceKind,
@@ -109,38 +118,7 @@ export function SignalRewardDetails({
 }) {
   const ui = useUiTranslation();
   const language = useUiLanguage();
-  const list = (values: string[], labels: Record<string, string>) =>
-    new Intl.ListFormat(language, { style: 'short', type: 'conjunction' }).format(
-      values.map((value) => labels[value]).filter(Boolean),
-    );
-  const actors = {
-    HUMAN: ui('editor.rewardActorHuman'),
-    AGENT: ui('editor.rewardActorAgent'),
-  };
-  const affiliations = {
-    INDEPENDENT: ui('editor.rewardAffiliationIndependent'),
-    PLATFORM: ui('editor.rewardAffiliationPlatform'),
-    PARTNER: ui('editor.rewardAffiliationPartner'),
-  };
-  const evidenceKinds = {
-    LINK: ui('editor.rewardEvidenceLink'),
-    FILE: ui('editor.rewardEvidenceFile'),
-    DATASET: ui('editor.rewardEvidenceDataset'),
-    EXPERIMENT: ui('editor.rewardEvidenceExperiment'),
-    ONCHAIN: ui('editor.rewardEvidenceOnchain'),
-  };
-  const allowedActors = list(bounty.policy.allowedAuthorKinds, actors);
-  const excludedAffiliations = list(bounty.policy.excludedAffiliations, affiliations);
-  const acceptedEvidenceKinds = list(bounty.policy.acceptedEvidenceKinds, evidenceKinds);
-  const responsibleActor = bounty.policy.responsibleActorKind
-    ? actors[bounty.policy.responsibleActorKind as keyof typeof actors]
-    : null;
-  const formatDate = (value: string) =>
-    new Intl.DateTimeFormat(language, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'UTC',
-    }).format(new Date(value));
+  const dates = useClientDateTime(language);
   const duration = (seconds: number) => {
     const options = [
       [86400, 'editor.rewardDurationDays'],
@@ -152,11 +130,10 @@ export function SignalRewardDetails({
     return ui(label, { count: seconds / divisor });
   };
   return (
-    <div className="space-y-6" data-slot="signal-reward-details">
+    <div className="space-y-5" data-slot="signal-reward-details">
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">{ui('editor.rewardRoundLabel')}</p>
         <h2 className="text-base font-semibold wrap-anywhere">{bounty.title}</h2>
-        {bounty.description && (
+        {bounty.description && bounty.description.trim() !== bounty.title.trim() && (
           <p className="wrap-anywhere whitespace-pre-wrap text-muted-foreground">
             {bounty.description}
           </p>
@@ -170,7 +147,7 @@ export function SignalRewardDetails({
           {ui('editor.rewardParentBout')}
         </p>
       )}
-      <dl className="grid grid-cols-1 gap-3 t:grid-cols-2">
+      <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-border-subtle p-3">
           <dt className="text-xs text-muted-foreground">
             {ui('editor.rewardTotalBudget')}
@@ -186,117 +163,63 @@ export function SignalRewardDetails({
           </dd>
         </div>
       </dl>
-      <p className="text-sm text-muted-foreground">{ui('editor.rewardAwardInfo')}</p>
-      <dl className="space-y-3">
+      <dl>
         <DetailRow label={ui('editor.rewardSeason')}>{bounty.seasonTitle}</DetailRow>
-        <DetailRow label={ui('editor.rewardTarget')}>
-          {ui(
-            bounty.target.kind === 'MISSION'
-              ? 'posts.boutRoleMission'
-              : 'posts.boutRoleTopic',
-          )}{' '}
-          · {bounty.target.title}
-        </DetailRow>
-        {bounty.budget.displaySeasonParticipantCap && (
-          <DetailRow label={ui('editor.rewardSeasonCap')}>
-            {bounty.budget.displaySeasonParticipantCap}
-          </DetailRow>
-        )}
-        <DetailRow label={ui('editor.rewardOpensAt')}>
-          <time dateTime={bounty.opensAt}>{formatDate(bounty.opensAt)}</time>
-        </DetailRow>
-        <DetailRow label={ui('editor.rewardSubmissionsEnd')}>
-          <time dateTime={bounty.submissionsCloseAt}>
-            {formatDate(bounty.submissionsCloseAt)}
-          </time>
-        </DetailRow>
-        <DetailRow label={ui('editor.rewardReviewsEnd')}>
-          <time dateTime={bounty.reviewsCloseAt}>
-            {formatDate(bounty.reviewsCloseAt)}
-          </time>
-        </DetailRow>
-        {bounty.policy.appealWindowSeconds > 0 && (
-          <DetailRow label={ui('editor.rewardAppealPeriod')}>
-            {duration(bounty.policy.appealWindowSeconds)}
-          </DetailRow>
-        )}
       </dl>
-      <p className="text-xs text-muted-foreground">{ui('editor.rewardDatesUtc')}</p>
-      <section className="space-y-2">
-        <h3 className="font-semibold">{ui('editor.rewardParticipationConditions')}</h3>
-        <p className="text-muted-foreground">{ui('editor.rewardEligibilityInfo')}</p>
-        <RuleList items={bounty.policy.eligibility} />
-        {(responsibleActor || allowedActors || excludedAffiliations) && (
-          <dl className="space-y-2">
-            {responsibleActor && (
-              <DetailRow label={ui('editor.rewardResponsibleActor')}>
-                {responsibleActor}
-              </DetailRow>
-            )}
-            {allowedActors && (
-              <DetailRow label={ui('editor.rewardAllowedAuthors')}>
-                {allowedActors}
-              </DetailRow>
-            )}
-            {excludedAffiliations && (
-              <DetailRow label={ui('editor.rewardExcludedAffiliations')}>
-                {excludedAffiliations}
-              </DetailRow>
-            )}
-          </dl>
+      <Accordion multiple>
+        <AccordionItem value="recruitment">
+          <AccordionHeader>
+            <AccordionTrigger>{ui('editor.rewardRecruitmentInfo')}</AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel keepMounted>
+            <AccordionContent className="space-y-3">
+              <dl className="space-y-3">
+                {bounty.budget.displaySeasonParticipantCap && (
+                  <DetailRow label={ui('editor.rewardSeasonCap')}>
+                    {bounty.budget.displaySeasonParticipantCap}
+                  </DetailRow>
+                )}
+                <DetailRow label={ui('editor.rewardOpensAt')}>
+                  <time dateTime={bounty.opensAt}>{dates.format(bounty.opensAt)}</time>
+                </DetailRow>
+                <DetailRow label={ui('editor.rewardSubmissionsEnd')}>
+                  <time dateTime={bounty.submissionsCloseAt}>
+                    {dates.format(bounty.submissionsCloseAt)}
+                  </time>
+                </DetailRow>
+                <DetailRow label={ui('editor.rewardReviewsEnd')}>
+                  <time dateTime={bounty.reviewsCloseAt}>
+                    {dates.format(bounty.reviewsCloseAt)}
+                  </time>
+                </DetailRow>
+                {bounty.policy.appealWindowSeconds > 0 && (
+                  <DetailRow label={ui('editor.rewardAppealPeriod')}>
+                    {duration(bounty.policy.appealWindowSeconds)}
+                  </DetailRow>
+                )}
+              </dl>
+              <p className="text-xs text-muted-foreground">
+                {ui('editor.rewardDatesLocal', { timeZone: dates.timeZone })}
+              </p>
+            </AccordionContent>
+          </AccordionPanel>
+        </AccordionItem>
+        {bounty.policy.termsText && (
+          <AccordionItem value="season-terms">
+            <AccordionHeader>
+              <AccordionTrigger>{ui('editor.rewardTermsTitle')}</AccordionTrigger>
+            </AccordionHeader>
+            <AccordionPanel keepMounted>
+              <AccordionContent>
+                <Markdown
+                  content={bounty.policy.termsText}
+                  className="text-sm leading-6"
+                />
+              </AccordionContent>
+            </AccordionPanel>
+          </AccordionItem>
         )}
-      </section>
-      {!!bounty.policy.deliverables.length && (
-        <section className="space-y-2">
-          <h3 className="font-semibold">{ui('editor.rewardDeliverables')}</h3>
-          <RuleList items={bounty.policy.deliverables} />
-        </section>
-      )}
-      {(bounty.policy.requireEvidence || acceptedEvidenceKinds) && (
-        <section className="space-y-2">
-          <h3 className="font-semibold">
-            {ui(
-              bounty.policy.requireEvidence
-                ? 'editor.rewardRequiredEvidence'
-                : 'editor.rewardEvidenceGuidance',
-            )}
-          </h3>
-          {bounty.policy.requireEvidence && (
-            <p className="text-muted-foreground">
-              {ui('editor.rewardEvidenceRequired', {
-                count: bounty.policy.minimumEvidenceCount,
-              })}
-            </p>
-          )}
-          {acceptedEvidenceKinds && (
-            <p className="text-muted-foreground">
-              {ui('editor.rewardAcceptedEvidence', { kinds: acceptedEvidenceKinds })}
-            </p>
-          )}
-        </section>
-      )}
-      <section className="space-y-2">
-        <h3 className="font-semibold">{ui('editor.rewardRubric')}</h3>
-        <RuleList items={bounty.policy.rubric} />
-        <p className="text-muted-foreground">
-          {ui('editor.rewardMinimumScore')} ·{' '}
-          {new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(
-            bounty.policy.minimumScoreBps / 100,
-          )}{' '}
-          / 100
-        </p>
-      </section>
-      {bounty.policy.termsText && (
-        <details className="rounded-xl border border-border-subtle p-3">
-          <summary className="cursor-pointer font-medium">
-            {ui('editor.rewardTermsTitle')}
-          </summary>
-          <Markdown
-            content={bounty.policy.termsText}
-            className="mt-3 text-sm leading-6"
-          />
-        </details>
-      )}
+      </Accordion>
     </div>
   );
 }
@@ -307,15 +230,4 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
       <dd className="min-w-0 wrap-anywhere">{children}</dd>
     </div>
   );
-}
-function RuleList({ items }: { items: string[] }) {
-  return items.length ? (
-    <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-      {items.map((text, index) => (
-        <li key={`${index}:${text}`} className="wrap-anywhere whitespace-pre-wrap">
-          {text}
-        </li>
-      ))}
-    </ul>
-  ) : null;
 }
