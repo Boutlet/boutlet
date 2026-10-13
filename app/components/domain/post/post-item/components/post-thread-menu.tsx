@@ -42,23 +42,6 @@ export function PostThreadMenu({
   const countLabel = ui('posts.connectedPostCount', {
     count: count.toLocaleString(language),
   });
-  const countRows = [
-    { key: 'connected', label: ui('posts.connectedPosts'), count },
-    ...(post.boutContext?.role === 'BOUT'
-      ? [
-          {
-            key: 'mission',
-            label: ui('posts.boutRoleMission'),
-            count: normalizeCount(post.boutContext.connectedMissionCount),
-          },
-        ]
-      : []),
-    {
-      key: 'signal',
-      label: ui('posts.boutRoleSignal'),
-      count: normalizeCount(post.boutContext?.connectedSignalCount),
-    },
-  ];
   return (
     <Menu open={open} onOpenChange={setOpen}>
       <MenuTrigger
@@ -106,14 +89,12 @@ export function PostThreadMenu({
             <MenuSeparator />
             <dl
               data-slot="post-thread-count"
-              className="space-y-2 px-2.5 py-2 text-xs text-muted-foreground"
+              className="px-2.5 py-2 text-xs text-muted-foreground"
             >
-              {countRows.map((row) => (
-                <div key={row.key} className="flex items-center justify-between gap-5">
-                  <dt>{row.label}</dt>
-                  <dd className="tabular-nums">{row.count.toLocaleString(language)}</dd>
-                </div>
-              ))}
+              <div className="flex items-center justify-between gap-5">
+                <dt>{ui('posts.connectedPosts')}</dt>
+                <dd className="tabular-nums">{count.toLocaleString(language)}</dd>
+              </div>
             </dl>
           </MenuPopup>
         </MenuPositioner>

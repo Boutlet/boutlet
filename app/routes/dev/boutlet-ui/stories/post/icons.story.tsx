@@ -102,7 +102,7 @@ export function PostIconsStory() {
     <>
       <StorySection
         title="연결 카드 · 이어가기"
-        description="Bout과 Mission에서 북마크 왼쪽에 이어가기 버튼을 표시합니다. 메뉴 하단에서 연결된 포스트와 참여글 수를 확인합니다. Bout에는 참여 요청 수도 표시합니다. Signal과 일반 포스트에는 표시하지 않습니다."
+        description="Bout과 Mission에서 북마크 왼쪽에 이어가기 버튼을 표시합니다. 메뉴에는 참여글 작성과 연결된 포스트 수만 표시합니다. Signal과 일반 포스트에는 표시하지 않습니다."
       >
         <StoryControls className="max-w-lg grid-cols-2 d:grid-cols-2 x:grid-cols-2">
           <StorySelectControl<PostCardVariant>
