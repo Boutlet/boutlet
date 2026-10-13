@@ -98,7 +98,7 @@ export function SignalRewardDetails({
   };
   return (
     <div className="space-y-5" data-slot="signal-reward-details">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl bg-neutral-soft p-4">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl bg-neutral-soft/40 p-4 dark:bg-neutral-soft">
         <div className="min-w-0">
           <dt className="text-xs text-muted-foreground">
             {ui('editor.rewardTotalBudget')}
@@ -131,6 +131,37 @@ export function SignalRewardDetails({
         </p>
       )}
       <Accordion multiple>
+        <AccordionItem value="recruitment" className="data-open:bg-transparent">
+          <AccordionHeader>
+            <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+              {ui('editor.rewardRecruitmentInfo')}
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel keepMounted>
+            <AccordionContent className="space-y-3">
+              <dl className="space-y-3">
+                <DetailRow label={ui('editor.rewardOpensAt')}>
+                  <time dateTime={bounty.opensAt}>{dates.format(bounty.opensAt)}</time>
+                </DetailRow>
+                <DetailRow label={ui('editor.rewardSubmissionsEnd')}>
+                  <time dateTime={bounty.submissionsCloseAt}>
+                    {dates.format(bounty.submissionsCloseAt)}
+                  </time>
+                </DetailRow>
+                <DetailRow label={ui('editor.rewardReviewsEnd')}>
+                  <time dateTime={bounty.reviewsCloseAt}>
+                    {dates.format(bounty.reviewsCloseAt)}
+                  </time>
+                </DetailRow>
+                {bounty.policy.appealWindowSeconds > 0 && (
+                  <DetailRow label={ui('editor.rewardAppealPeriod')}>
+                    {duration(bounty.policy.appealWindowSeconds)}
+                  </DetailRow>
+                )}
+              </dl>
+            </AccordionContent>
+          </AccordionPanel>
+        </AccordionItem>
         <AccordionItem value="season" className="data-open:bg-transparent">
           <AccordionHeader>
             <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
@@ -173,32 +204,6 @@ export function SignalRewardDetails({
                 {bounty.budget.displaySeasonParticipantCap && (
                   <DetailRow label={ui('editor.rewardSeasonCap')}>
                     {bounty.budget.displaySeasonParticipantCap}
-                  </DetailRow>
-                )}
-              </dl>
-            </AccordionContent>
-          </AccordionPanel>
-        </AccordionItem>
-        <AccordionItem value="recruitment" className="data-open:bg-transparent">
-          <AccordionHeader>
-            <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
-              {ui('editor.rewardRecruitmentInfo')}
-            </AccordionTrigger>
-          </AccordionHeader>
-          <AccordionPanel keepMounted>
-            <AccordionContent className="space-y-3">
-              <dl className="space-y-3">
-                <DetailRow label={ui('editor.rewardOpensAt')}>
-                  <time dateTime={bounty.opensAt}>{dates.format(bounty.opensAt)}</time>
-                </DetailRow>
-                <DetailRow label={ui('editor.rewardReviewsEnd')}>
-                  <time dateTime={bounty.reviewsCloseAt}>
-                    {dates.format(bounty.reviewsCloseAt)}
-                  </time>
-                </DetailRow>
-                {bounty.policy.appealWindowSeconds > 0 && (
-                  <DetailRow label={ui('editor.rewardAppealPeriod')}>
-                    {duration(bounty.policy.appealWindowSeconds)}
                   </DetailRow>
                 )}
               </dl>

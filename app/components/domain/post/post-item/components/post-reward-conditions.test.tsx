@@ -34,7 +34,8 @@ it('shows a localized outline reward guide for the exact Bout or Mission round',
       assert.match(html, /data-slot="post-reward-conditions"/);
       assert.match(html, /aria-haspopup="dialog"/);
       assert.ok(html.includes(label));
-      assert.match(html, /lucide-info/);
+      assert.match(html, /<svg[^>]*stroke-width="1.75"[^>]*aria-hidden="true"/);
+      assert.doesNotMatch(html, /lucide-/);
       assert.doesNotMatch(html, /<a\b|1,000 R|600 R|editor\.reward|underline/);
     }
   }

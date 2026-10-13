@@ -195,9 +195,9 @@ it('summarizes budget, personal cap and submission deadline before the collapsed
     button.includes('data-slot="accordion-trigger"'),
   );
   assert.equal(triggers.length, 3);
-  assert.match(triggers[0], /시즌 정보/);
-  assert.doesNotMatch(triggers[0], /Season 0/);
-  assert.match(triggers[1], /모집 정보/);
+  assert.match(triggers[0], /모집 정보/);
+  assert.match(triggers[1], /시즌 정보/);
+  assert.doesNotMatch(triggers[1], /Season 0/);
   assert.match(triggers[2], /시즌 약관/);
   for (const trigger of triggers) assert.match(trigger, /aria-expanded="false"/);
   const accordionStart = html.indexOf('data-slot="accordion"');
@@ -208,8 +208,20 @@ it('summarizes budget, personal cap and submission deadline before the collapsed
   assert.ok(summary.includes('제출 마감'));
   assert.ok(summary.includes(deadline));
   assert.ok(summary.indexOf('125 R') < summary.indexOf(deadline));
-  assert.ok(!html.slice(accordionStart).includes(deadline));
-  assert.ok(html.indexOf('300 R') < html.indexOf('모집 정보'));
+  const recruitmentPanel = html.slice(
+    html.indexOf('모집 정보'),
+    html.indexOf('시즌 정보'),
+  );
+  assert.ok(recruitmentPanel.includes('제출 마감'));
+  assert.ok(recruitmentPanel.includes(deadline));
+  assert.ok(
+    recruitmentPanel.indexOf('모집 시작') < recruitmentPanel.indexOf('제출 마감'),
+  );
+  assert.ok(
+    recruitmentPanel.indexOf('제출 마감') < recruitmentPanel.indexOf('검토 마감'),
+  );
+  assert.equal(html.split(deadline).length - 1, 2);
+  assert.ok(html.indexOf('300 R') > html.indexOf('시즌 정보'));
   assert.equal((html.match(/300 R/g) ?? []).length, 1);
   assert.equal((html.match(/data-slot="accordion-panel"/g) ?? []).length, 3);
   assert.match(html, /<strong>season terms<\/strong>/);
@@ -217,9 +229,9 @@ it('summarizes budget, personal cap and submission deadline before the collapsed
   assert.doesNotMatch(html, /<input\b|<select\b|<textarea\b|type="checkbox"|<details\b/);
 });
 
-it('shows public season description, status and the actual season schedule above recruitment', () => {
+it('shows public season description, status and the actual season schedule after recruitment', () => {
   const html = details();
-  const seasonPanel = html.slice(html.indexOf('Season 0'), html.indexOf('모집 정보'));
+  const seasonPanel = html.slice(html.indexOf('시즌 정보'), html.indexOf('시즌 약관'));
   for (const value of [
     bounty.season!.description!,
     '진행 중',

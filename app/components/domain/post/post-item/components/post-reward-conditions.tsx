@@ -1,7 +1,6 @@
-import { InfoIcon } from 'lucide-react';
-
 import type { PostBoutContext } from '~/common/types/post-bout-context.types';
 import { SignalRewardConditionsDialog } from '~/components/domain/post/editor/signal-reward-conditions-dialog';
+import { RewardGuideIcon } from '~/components/icons';
 import { DialogTrigger } from '~/components/ui/primitives/dialog';
 import { useUiTranslation } from '~/lib/i18n';
 import { getPostDetailRewardInfo } from '~/lib/posts/post-detail-reward-info';
@@ -29,7 +28,7 @@ export function PostRewardConditions({ context }: PostRewardConditionsProps) {
           size="lg"
           className="font-normal"
         >
-          <InfoIcon aria-hidden="true" />
+          <RewardGuideIcon aria-hidden="true" />
           {ui('editor.rewardConditions')}
         </DialogTrigger>
       </span>
