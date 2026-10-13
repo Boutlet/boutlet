@@ -23,6 +23,7 @@ import {
   postRoundStateOptions,
   postStoryResources,
   withPostCardLongBody,
+  withPostDetailReward,
 } from './post-card-fixtures';
 
 export function PostItemStory() {
@@ -46,10 +47,12 @@ export function PostItemStory() {
     publicationOrigin,
     quotePublicationOrigin,
   );
+  const detailFixture =
+    presentation === 'article' ? withPostDetailReward(fixture) : fixture;
   const source =
-    !hasQuote && fixture.boutContext
-      ? { ...fixture, boutContext: { ...fixture.boutContext, quote: null } }
-      : fixture;
+    !hasQuote && detailFixture.boutContext
+      ? { ...detailFixture, boutContext: { ...detailFixture.boutContext, quote: null } }
+      : detailFixture;
   const post = longBody ? withPostCardLongBody(source) : source;
   const item = (
     <PostItem
@@ -70,7 +73,7 @@ export function PostItemStory() {
   return (
     <StorySection
       title="포스트 아이템과 상세"
-      description="피드 카드와 상단 스레드형 상세를 확인합니다. 상세는 상단 인용과 화자·역할을 스레드로 연결하고, 본문은 전체 폭을 사용합니다. 역할명은 아이콘 없이 텍스트로 표시하며, 인용이 없으면 일반 본문 흐름을 사용합니다. Bout·Mission의 이어가기는 북마크 왼쪽에 표시됩니다."
+      description="피드 카드와 상단 스레드형 상세를 확인합니다. Mission·Signal 상세는 인용 카드에서 화자 또는 미션 아이콘으로 연결됩니다. 화자의 이름 위에는 역할 배지, 우측에는 더보기를 표시하며, 본문은 전체 폭을 사용합니다. 화자가 없는 Mission은 원형 아이콘과 텍스트로 표시합니다. Bout·Mission의 이어가기는 북마크 왼쪽에 표시됩니다."
     >
       <StoryControls>
         <StorySelectControl<'feed' | 'article'>

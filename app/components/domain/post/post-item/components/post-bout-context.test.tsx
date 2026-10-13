@@ -414,7 +414,7 @@ it('leaves ordinary cards unchanged and adds the source above full role detail c
   }
 });
 
-it('applies publication policy to NOTE, ARTICLE and detail headers with actions in the badge row', () => {
+it('applies publication policy while keeping detail actions in the visible author or hidden role row', () => {
   for (const type of ['NOTE', 'ARTICLE'] as const)
     for (const presentation of ['feed', 'article'] as const)
       for (const role of ['BOUT', 'MISSION'] as const)
@@ -483,7 +483,10 @@ it('applies publication policy to NOTE, ARTICLE and detail headers with actions 
               user.indexOf('post-bout-header-actions') < user.indexOf('post-item-header'),
             );
           } else {
-            assert.match(user, /post-bout-header-actions/);
+            assert.match(
+              user,
+              role === 'BOUT' ? /post-bout-header-actions/ : /post-detail-author-actions/,
+            );
             assert.match(user, /date[Tt]ime="2026-10-11T03:00:00Z"/);
           }
         }

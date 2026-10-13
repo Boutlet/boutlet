@@ -46,6 +46,7 @@ function fixture({
     posts: Array<Record<string, unknown>>;
     options: { userId?: string; lockedPaywallPostIds: Set<string>; now: Date };
   }> = [];
+  const rewardCalls: Array<{ reader: unknown; context: PostBoutContext; now: Date }> = [];
   const prisma = {
     post: { findUnique: async () => post },
     postPaywall: {
@@ -69,6 +70,14 @@ function fixture({
     ) => {
       contextCalls.push({ reader, posts, options });
       return new Map(context ? [['current-post', context]] : []);
+    },
+    readPostDetailRewardInfo: async (
+      reader: unknown,
+      context: PostBoutContext,
+      now: Date,
+    ) => {
+      rewardCalls.push({ reader, context, now });
+      return null;
     },
     collectAllAccessibleFileIdsFromPost: () => [],
     collectLockedThumbnailFileIdsFromPaywalls: () => [],
@@ -120,6 +129,7 @@ function fixture({
     prisma,
     calls,
     contextCalls,
+    rewardCalls,
     load: (userId?: string) =>
       module.exports.findPostDetails({ postId: 'current-post', userId }),
   };
@@ -130,7 +140,16 @@ it('hydrates each public detail role with the feed context after masking and pas
     const context = createPostCardFixture(variant, 'NOTE').boutContext!;
     const f = fixture({ context, lockedPostIds: ['other-post'] });
     const result = await f.load('viewer');
-    assert.deepEqual(result.post?.boutContext, context);
+    assert.deepEqual(
+      result.post?.boutContext,
+      variant === 'bout' ? { ...context, rewardInfo: null } : context,
+    );
+    assert.equal(f.rewardCalls.length, variant === 'bout' ? 1 : 0);
+    if (variant === 'bout') {
+      assert.equal(f.rewardCalls[0].reader, f.prisma);
+      assert.equal(f.rewardCalls[0].context, context);
+      assert.equal(f.rewardCalls[0].now, f.contextCalls[0].options.now);
+    }
     assert.equal(f.contextCalls.length, 1);
     const { reader, posts, options } = f.contextCalls[0];
     assert.equal(reader, f.prisma);
@@ -180,6 +199,7 @@ it('does not enrich unpublished, future, private, deleted or unavailable-author 
     const result = await f.load('viewer');
     assert.equal(result.post?.boutContext, null);
     assert.equal(f.contextCalls.length, 0);
+    assert.equal(f.rewardCalls.length, 0);
   }
 });
 
@@ -188,5 +208,6 @@ it('does not hydrate relationships or sign resources before restricted-channel p
   const result = await f.load('viewer');
   assert.equal(result.post, null);
   assert.equal(f.contextCalls.length, 0);
+  assert.equal(f.rewardCalls.length, 0);
   assert.deepEqual(f.calls, []);
 });

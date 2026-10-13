@@ -51,7 +51,12 @@ it('places one compact source above the representative body for every role and P
       assert.equal((html.match(/data-slot="post-bout-quote"/g) ?? []).length, 1);
       assert.match(html, /data-slot="post-detail-thread-line"/);
       assert.match(html, /data-slot="post-bout-badges"/);
-      assert.match(html, /data-slot="post-bout-header-actions"/);
+      assert.match(
+        html,
+        role === 'bout'
+          ? /data-slot="post-bout-header-actions"/
+          : /data-slot="post-detail-author-actions"/,
+      );
       assert.doesNotMatch(html, /data-slot="post-bout-context"|line-clamp-7/);
       assert.ok(html.includes(post.previewText!));
     }
@@ -79,7 +84,7 @@ it('keeps platform attribution hidden and ends the rail at a role marker without
     }
 });
 
-it('renders the current speaker avatar once in the rail and preserves profile and time', () => {
+it('renders one current avatar while retaining the ordinary detail profile and timestamp', () => {
   for (const role of ['bout', 'mission', 'signal'] as const) {
     const fixture = createPostCardFixture(
       role,
@@ -107,6 +112,14 @@ it('renders the current speaker avatar once in the rail and preserves profile an
       html.indexOf('data-slot="post-detail-thread-body"'),
     );
     assert.ok(header.indexOf('post-item-header') < header.indexOf('post-bout-badges'));
+    if (role !== 'bout') {
+      assert.ok(
+        header.indexOf('post-bout-role-label') <
+          header.indexOf(`>${post.author!.displayName}</a>`),
+      );
+      assert.match(header, /data-slot="post-detail-author-actions"/);
+      assert.doesNotMatch(header, /post-bout-header-actions/);
+    }
     assert.match(header, /<time/);
   }
 });
@@ -185,7 +198,7 @@ it('renders an ARTICLE role title when the representative document has no title 
   assert.equal(html.split(post.title!).length - 1, 1);
 });
 
-it('keeps the entire document outside the thread columns and removes duplicated role decorations', () => {
+it('keeps full-width documents and uses role badges only in visible Mission and Signal author blocks', () => {
   for (const role of ['bout', 'mission', 'signal'] as const) {
     const post = createPostCardFixture(role, 'ARTICLE');
     const html = render(post);
@@ -200,20 +213,86 @@ it('keeps the entire document outside the thread columns and removes duplicated 
       /<span data-slot="post-bout-role-label"[^>]*>[\s\S]*?<\/span>/,
     )?.[0];
     assert.ok(roleLabel);
-    assert.match(roleLabel, /data-presentation="text"/);
-    assert.doesNotMatch(
-      roleLabel,
-      /<svg|bg-brand-soft|bg-neutral-soft|ring-brand-border|rounded-md/,
-    );
+    if (role === 'bout') {
+      assert.match(roleLabel, /data-presentation="text"/);
+      assert.doesNotMatch(roleLabel, /<svg|bg-brand-soft|ring-brand-border/);
+    } else {
+      assert.match(roleLabel, /data-presentation="badge"/);
+      assert.match(roleLabel, /<svg/);
+    }
     const quoteRole = html.match(
       /<span data-slot="post-bout-quote-role"[^>]*>[\s\S]*?<\/span>/,
     )?.[0];
     if (post.boutContext!.quote!.kind !== 'POST') {
       assert.ok(quoteRole);
-      assert.doesNotMatch(quoteRole, /<svg/);
+      assert.match(quoteRole, /<svg/);
     }
     assert.match(html, /post-detail-thread-line/);
-    assert.match(header, /post-bout-header-actions/);
+    assert.match(
+      header,
+      role === 'bout' ? /post-bout-header-actions/ : /post-detail-author-actions/,
+    );
     if (role !== 'signal') assert.match(header, /post-bout-bounty-amount/);
   }
+});
+
+it('connects a full-width Mission or Signal quote card directly to the current header without a top marker', () => {
+  for (const role of ['mission', 'signal'] as const)
+    for (const type of ['NOTE', 'ARTICLE'] as const) {
+      const post = createPostCardFixture(role, type);
+      const html = render(post);
+      const thread = html.slice(
+        html.indexOf('data-slot="post-detail-thread"'),
+        html.indexOf('data-slot="post-detail-thread-body"'),
+      );
+      assert.match(
+        thread,
+        /data-slot="post-detail-thread"[^>]*><div data-slot="post-detail-reference"/,
+      );
+      assert.doesNotMatch(thread, /grid-cols-/);
+      assert.equal((thread.match(/post-detail-thread-line/g) ?? []).length, 1);
+      assert.equal((thread.match(/post-detail-author-actions/g) ?? []).length, 1);
+      assert.ok(
+        thread.indexOf('post-detail-reference') <
+          thread.indexOf('post-detail-thread-current'),
+      );
+      assert.ok(
+        thread.indexOf('post-detail-thread-current') < thread.indexOf('post-item-header'),
+      );
+    }
+});
+
+it('uses only a round Mission marker and text row for a speakerless Mission, with or without a source', () => {
+  for (const publicationOrigin of ['PLATFORM_PREPARED', 'COMMUNITY_PROMOTED'] as const)
+    for (const hasQuote of [true, false]) {
+      const post = createPostCardFixture(
+        'mission',
+        'ARTICLE',
+        'OPEN',
+        publicationOrigin,
+        publicationOrigin,
+      );
+      if (!hasQuote) post.boutContext!.quote = null;
+      const html = render(post);
+      const header = html.slice(
+        html.indexOf('data-slot="post-detail-header"'),
+        html.indexOf('data-slot="post-document"'),
+      );
+      const roleLabel = header.match(
+        /<span data-slot="post-bout-role-label"[^>]*>[\s\S]*?<\/span>/,
+      )?.[0];
+      assert.ok(roleLabel);
+      assert.match(roleLabel, /data-presentation="text"/);
+      assert.doesNotMatch(roleLabel, /<svg/);
+      assert.match(header, /post-detail-speaker-marker/);
+      assert.match(header, /<svg/);
+      assert.match(header, /post-bout-header-actions/);
+      assert.doesNotMatch(
+        header,
+        /post-item-header|data-slot="avatar"|<time|href="\/@boutlet"/,
+      );
+      assert.equal((html.match(/포스트 더 보기/g) ?? []).length, 1);
+      if (!hasQuote)
+        assert.doesNotMatch(html, /post-detail-thread-line|post-detail-reference/);
+    }
 });

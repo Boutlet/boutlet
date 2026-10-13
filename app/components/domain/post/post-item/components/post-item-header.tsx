@@ -15,12 +15,15 @@ export function PostItemHeader({
   language,
   actions,
   showAvatar = true,
+  identityPrefix,
 }: {
   post: Pick<SafePost, 'author' | 'channel' | 'publishedAt' | 'boutContext'>;
   language: string;
   actions?: ReactNode;
   /** A detail thread renders the same avatar in its rail. */
   showAvatar?: boolean;
+  /** Role details place a compact badge above the existing name and metadata. */
+  identityPrefix?: ReactNode;
 }) {
   const ui = useUiTranslation();
   const author = post.author;
@@ -32,7 +35,12 @@ export function PostItemHeader({
       className="flex items-center gap-3"
     >
       {showAuthor && showAvatar && <PostItemAuthorAvatar author={author} />}
-      <div className="min-w-0 flex-1 text-sm">
+      <div
+        className={
+          identityPrefix ? 'min-w-0 flex-1 space-y-1 text-sm' : 'min-w-0 flex-1 text-sm'
+        }
+      >
+        {identityPrefix}
         {showAuthor && (
           <p className="truncate font-medium">
             {author?.handle ? (

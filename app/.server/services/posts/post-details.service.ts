@@ -37,6 +37,7 @@ import {
   postCurationPoolSummarySelect,
   publicPostScalarSelect,
 } from './utils/post-response-select';
+import { readPostDetailRewardInfo } from './utils/read-post-detail-reward-info';
 
 interface FindPostDetailsArgs {
   postId: string;
@@ -237,6 +238,15 @@ export const findPostDetails = async ({
         })
       : new Map();
 
+  const boutContext = boutContexts.get(postId) ?? null;
+  const detailBoutContext =
+    boutContext?.role === 'BOUT'
+      ? {
+          ...boutContext,
+          rewardInfo: await readPostDetailRewardInfo(prisma, boutContext, now),
+        }
+      : boutContext;
+
   const accessibleFileIds = collectAllAccessibleFileIdsFromPost(filteredPost as any);
   const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
   const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
@@ -259,7 +269,7 @@ export const findPostDetails = async ({
     buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
 
   return sanitizeNsfwPayload({
-    post: { ...filteredPost, boutContext: boutContexts.get(postId) ?? null },
+    post: { ...filteredPost, boutContext: detailBoutContext },
     filesById,
     linkPreviewsById,
     codeHtmlsById,

@@ -12,11 +12,14 @@ export function PostBoutBadges({
   context,
   snapshotAt,
   actions,
+  roleAccessory,
   presentation = 'badge',
 }: {
   context: PostBoutContext | null | undefined;
   snapshotAt: number;
   actions?: ReactNode;
+  /** Public reward conditions or other role controls adjacent to the amount. */
+  roleAccessory?: ReactNode;
   /** Thread rails already identify the role, so their header needs only a label. */
   presentation?: 'badge' | 'text';
 }) {
@@ -78,6 +81,7 @@ export function PostBoutBadges({
             {ui('posts.boutBountyAmount', { amount: bountyAmount })}
           </span>
         )}
+        {roleAccessory}
         {roundState === 'closed' && (
           <span
             data-slot="post-bout-round-status"

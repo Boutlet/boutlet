@@ -1,3 +1,5 @@
+import type { SignalComposeRewardInfo } from '~/lib/posts/compose/signal-compose';
+
 /** Publication provenance, independent of the operator's identity or current user role. */
 export type BoutPublicationOrigin =
   | 'PLATFORM_PREPARED'
@@ -89,6 +91,8 @@ export type PostBoutContext = {
     unitSymbol: string;
     unitDecimals: number;
   } | null;
+  /** Detail-only public conditions for the exact displayed round; absent on feed payloads. */
+  rewardInfo?: SignalComposeRewardInfo | null;
   /** Accessible published Posts directly quoting this Post, with legacy V2 parents included once. */
   connectedPostCount?: number;
   /** Direct Mission quote Posts; a subset of connectedPostCount, only for Bout cards. */

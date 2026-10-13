@@ -6,6 +6,7 @@ import type {
   BoutPublicationOrigin,
   PostBoutContext,
 } from '~/common/types/post-bout-context.types';
+import type { SignalComposeRewardInfo } from '~/lib/posts/compose/signal-compose';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 
 import { filesById, IMAGE_URL, longTextDocument, text } from './fixtures';
@@ -320,4 +321,53 @@ export function handlePostStoryNavigation(
     event.preventDefault();
     onNavigate(`예시 링크: /posts/${card.getAttribute('data-post-id')}`);
   }
+}
+
+/** Detail workshop data; no draft/private policy or mutation endpoint is used. */
+export function withPostDetailReward(post: SafePost): SafePost {
+  const context = post.boutContext;
+  if (context?.role !== 'BOUT' || !context.round) return post;
+  const round = context.round;
+  const rewardInfo: SignalComposeRewardInfo = {
+    id: round.id,
+    title: round.title,
+    description: '직접 경험한 과정을 참여글 본문에 자유롭게 남겨주세요.',
+    seasonTitle: context.season?.name ?? 'Season 0',
+    season: {
+      description: '사용 경험과 발견한 내용을 함께 알아보는 시즌입니다.',
+      status: 'ACTIVE',
+      startsAt: '2026-10-01T00:00:00.000Z',
+      submissionsEndAt: '2026-10-25T00:00:00.000Z',
+      reviewsEndAt: '2026-10-31T00:00:00.000Z',
+    },
+    target: { kind: 'BOUT', id: context.topic.id, title: context.topic.title },
+    budget: {
+      budgetUnits: round.budgetUnits,
+      maxAwardUnits: round.maxAwardUnits!,
+      unitSymbol: round.unitSymbol,
+      unitDecimals: round.unitDecimals,
+      displayBudget: '1,000 R',
+      displayMaxAward: '120 R',
+      displaySeasonParticipantCap: '300 R',
+    },
+    opensAt: '2026-10-01T00:00:00.000Z',
+    submissionsCloseAt: round.submissionsCloseAt,
+    reviewsCloseAt: '2026-10-25T00:00:00.000Z',
+    awardEnvironment: 'MAINNET',
+    policy: {
+      rubric: [],
+      eligibility: [],
+      deliverables: [],
+      termsText: '참여글을 검토한 뒤 보상을 확정합니다.',
+      minimumScoreBps: 6000,
+      requireEvidence: false,
+      minimumEvidenceCount: 0,
+      appealWindowSeconds: 259200,
+      acceptedEvidenceKinds: [],
+      responsibleActorKind: null,
+      allowedAuthorKinds: [],
+      excludedAffiliations: [],
+    },
+  };
+  return { ...post, boutContext: { ...context, rewardInfo } };
 }
