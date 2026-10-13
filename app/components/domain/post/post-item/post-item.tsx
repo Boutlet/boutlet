@@ -127,7 +127,7 @@ export default function PostItem({
       />
       {!isRoleDetail && <PostBoutContextSection post={post} />}
       {composeTarget && (
-        <div data-slot="post-detail-participation" data-no-post-open className="pt-2">
+        <div data-slot="post-detail-participation" data-no-post-open className="pt-8">
           <Button
             nativeButton={false}
             render={<Link to={signalComposePath(composeTarget)} />}
