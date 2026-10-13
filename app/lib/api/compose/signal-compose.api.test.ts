@@ -247,6 +247,114 @@ it('validates public reward denomination, exact target, conditions and explicit 
   );
 });
 
+const seasonInfo = {
+  description: 'Explore community topics during Season 0.',
+  status: 'ACTIVE',
+  startsAt: '2026-10-01T00:00:00.000Z',
+  submissionsEndAt: '2026-11-01T00:00:00.000Z',
+  reviewsEndAt: '2026-11-15T00:00:00.000Z',
+};
+it('accepts public season details while preserving compatibility with rewards without them', () => {
+  const target = { boutId: 'bout', missionId: 'mission' };
+  assert.equal(isSignalComposeReward(rewardInfo, target), true);
+  for (const status of [
+    'DRAFT',
+    'SCHEDULED',
+    'ACTIVE',
+    'REVIEWING',
+    'FINALIZED',
+    'ARCHIVED',
+    'CANCELED',
+  ]) {
+    assert.equal(
+      isSignalComposeReward(
+        {
+          ...rewardInfo,
+          bounty: { ...rewardInfo.bounty, season: { ...seasonInfo, status } },
+        },
+        target,
+      ),
+      true,
+    );
+  }
+  for (const description of [null, '', 'x'.repeat(50_000)]) {
+    assert.equal(
+      isSignalComposeReward(
+        {
+          ...rewardInfo,
+          bounty: {
+            ...rewardInfo.bounty,
+            season: {
+              ...seasonInfo,
+              description,
+              reviewsEndAt: seasonInfo.submissionsEndAt,
+            },
+          },
+        },
+        target,
+      ),
+      true,
+    );
+  }
+});
+it('rejects malformed, unbounded and chronologically invalid season details', () => {
+  const target = { boutId: 'bout', missionId: 'mission' };
+  for (const season of [
+    null,
+    undefined,
+    [],
+    {},
+    { ...seasonInfo, description: 42 },
+    { ...seasonInfo, description: 'x'.repeat(50_001) },
+    { ...seasonInfo, status: 'PAUSED' },
+    { ...seasonInfo, status: { toString: () => 'ACTIVE' } },
+    { ...seasonInfo, startsAt: '2026-10-01' },
+    { ...seasonInfo, submissionsEndAt: '2026-11-01T00:00:00+00:00' },
+    { ...seasonInfo, reviewsEndAt: 'not-a-date' },
+    { ...seasonInfo, startsAt: seasonInfo.submissionsEndAt },
+    { ...seasonInfo, startsAt: seasonInfo.reviewsEndAt },
+    { ...seasonInfo, reviewsEndAt: seasonInfo.startsAt },
+  ]) {
+    assert.equal(
+      isSignalComposeReward(
+        { ...rewardInfo, bounty: { ...rewardInfo.bounty, season } },
+        target,
+      ),
+      false,
+    );
+  }
+});
+it('does not replace displayed reward or advance draft revision for invalid season metadata', async (t) => {
+  const events: any[] = [];
+  const revisions: number[] = [];
+  let attempts = 0;
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    revisions.push(body.expectedRevision);
+    return Response.json({
+      ...saved(body.expectedRevision + 1),
+      reward: {
+        ...rewardInfo,
+        bounty: {
+          ...rewardInfo.bounty,
+          season: ++attempts === 1 ? { ...seasonInfo, status: 'UNSAFE' } : seasonInfo,
+        },
+      },
+    });
+  });
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: 'mission' },
+    0,
+    (reward) => events.push(reward),
+  );
+  await assert.rejects(adapter.save({ editorDocument: [] }), TypeError);
+  assert.deepEqual(events, []);
+  await adapter.save({ editorDocument: [] });
+  assert.deepEqual(revisions, [0, 0]);
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0].bounty.season, seasonInfo);
+});
+
 it('updates the displayed frozen reward after autosave and explicit refresh, then clears it on discard', async (t) => {
   const events: any[] = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {

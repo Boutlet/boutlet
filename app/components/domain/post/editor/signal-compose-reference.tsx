@@ -14,10 +14,8 @@ import {
 import {
   Dialog,
   DialogBody,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -97,11 +95,6 @@ function SignalComposeReferenceCard({ quote, reward }: SignalComposeReferencePro
           <DialogBody className="min-h-0 overflow-y-auto pr-1">
             <SignalRewardDetails bounty={bounty} referenceKind={quote.kind} />
           </DialogBody>
-          <DialogFooter className="shrink-0 border-t border-border-subtle pt-4">
-            <DialogClose appearance="ghost" tone="neutral">
-              {ui('shared.close')}
-            </DialogClose>
-          </DialogFooter>
         </DialogContent>
       )}
     </Dialog>
@@ -119,6 +112,15 @@ export function SignalRewardDetails({
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const dates = useClientDateTime(language);
+  const seasonStatusLabels = {
+    DRAFT: ui('editor.rewardSeasonDraft'),
+    SCHEDULED: ui('editor.rewardSeasonScheduled'),
+    ACTIVE: ui('editor.rewardSeasonActive'),
+    REVIEWING: ui('editor.rewardSeasonReviewing'),
+    FINALIZED: ui('editor.rewardSeasonFinalized'),
+    ARCHIVED: ui('editor.rewardSeasonArchived'),
+    CANCELED: ui('editor.rewardSeasonCanceled'),
+  };
   const duration = (seconds: number) => {
     const options = [
       [86400, 'editor.rewardDurationDays'],
@@ -163,22 +165,69 @@ export function SignalRewardDetails({
           </dd>
         </div>
       </dl>
-      <dl>
-        <DetailRow label={ui('editor.rewardSeason')}>{bounty.seasonTitle}</DetailRow>
-      </dl>
       <Accordion multiple>
-        <AccordionItem value="recruitment">
+        <AccordionItem value="season" className="data-open:bg-transparent">
           <AccordionHeader>
-            <AccordionTrigger>{ui('editor.rewardRecruitmentInfo')}</AccordionTrigger>
+            <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+              {ui('editor.rewardSeasonInfo')}
+            </AccordionTrigger>
           </AccordionHeader>
           <AccordionPanel keepMounted>
-            <AccordionContent className="space-y-3">
+            <AccordionContent>
               <dl className="space-y-3">
+                <DetailRow label={ui('editor.rewardSeason')}>
+                  {bounty.seasonTitle}
+                </DetailRow>
+                {bounty.season && (
+                  <>
+                    {bounty.season.description && (
+                      <DetailRow label={ui('editor.rewardSeasonDescription')}>
+                        <p className="whitespace-pre-wrap">{bounty.season.description}</p>
+                      </DetailRow>
+                    )}
+                    <DetailRow label={ui('editor.rewardSeasonStatus')}>
+                      {seasonStatusLabels[bounty.season.status]}
+                    </DetailRow>
+                    <DetailRow label={ui('editor.rewardSeasonStartsAt')}>
+                      <time dateTime={bounty.season.startsAt}>
+                        {dates.format(bounty.season.startsAt)}
+                      </time>
+                    </DetailRow>
+                    <DetailRow label={ui('editor.rewardSeasonSubmissionsEnd')}>
+                      <time dateTime={bounty.season.submissionsEndAt}>
+                        {dates.format(bounty.season.submissionsEndAt)}
+                      </time>
+                    </DetailRow>
+                    <DetailRow label={ui('editor.rewardSeasonReviewsEnd')}>
+                      <time dateTime={bounty.season.reviewsEndAt}>
+                        {dates.format(bounty.season.reviewsEndAt)}
+                      </time>
+                    </DetailRow>
+                  </>
+                )}
                 {bounty.budget.displaySeasonParticipantCap && (
                   <DetailRow label={ui('editor.rewardSeasonCap')}>
                     {bounty.budget.displaySeasonParticipantCap}
                   </DetailRow>
                 )}
+              </dl>
+              {bounty.season && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {ui('editor.rewardDatesLocal', { timeZone: dates.timeZone })}
+                </p>
+              )}
+            </AccordionContent>
+          </AccordionPanel>
+        </AccordionItem>
+        <AccordionItem value="recruitment" className="data-open:bg-transparent">
+          <AccordionHeader>
+            <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+              {ui('editor.rewardRecruitmentInfo')}
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel keepMounted>
+            <AccordionContent className="space-y-3">
+              <dl className="space-y-3">
                 <DetailRow label={ui('editor.rewardOpensAt')}>
                   <time dateTime={bounty.opensAt}>{dates.format(bounty.opensAt)}</time>
                 </DetailRow>
@@ -205,9 +254,11 @@ export function SignalRewardDetails({
           </AccordionPanel>
         </AccordionItem>
         {bounty.policy.termsText && (
-          <AccordionItem value="season-terms">
+          <AccordionItem value="season-terms" className="data-open:bg-transparent">
             <AccordionHeader>
-              <AccordionTrigger>{ui('editor.rewardTermsTitle')}</AccordionTrigger>
+              <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+                {ui('editor.rewardTermsTitle')}
+              </AccordionTrigger>
             </AccordionHeader>
             <AccordionPanel keepMounted>
               <AccordionContent>

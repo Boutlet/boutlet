@@ -31,6 +31,13 @@ const bounty: SignalComposeRewardInfo = {
   title: 'Published reward round',
   description: 'Explain what you directly verified.',
   seasonTitle: 'Season 0',
+  season: {
+    description: 'Explore experiences and share what you learned.',
+    status: 'ACTIVE',
+    startsAt: '2026-10-01T00:00:00.000Z',
+    submissionsEndAt: '2026-10-30T00:00:00.000Z',
+    reviewsEndAt: '2026-11-07T00:00:00.000Z',
+  },
   target: { kind: 'BOUT', id: 'bout', title: 'Fixed parent Bout' },
   budget: {
     budgetUnits: '1000000000',
@@ -164,7 +171,7 @@ it('preserves the parent-round fallback notice without restoring the removed tar
   assert.doesNotMatch(details(bounty, 'BOUT'), /열린 보상 모집이 없어/);
 });
 
-it('keeps budget and season visible above two initially collapsed shared accordions', () => {
+it('keeps budget above the collapsed season, recruitment and terms sections', () => {
   const html = details();
   for (const expected of [
     '총 보상예산',
@@ -187,15 +194,58 @@ it('keeps budget and season visible above two initially collapsed shared accordi
   const triggers = buttons.filter((button) =>
     button.includes('data-slot="accordion-trigger"'),
   );
-  assert.equal(triggers.length, 2);
-  assert.match(triggers[0], /모집 정보/);
-  assert.match(triggers[1], /시즌 약관/);
+  assert.equal(triggers.length, 3);
+  assert.match(triggers[0], /시즌 정보/);
+  assert.doesNotMatch(triggers[0], /Season 0/);
+  assert.match(triggers[1], /모집 정보/);
+  assert.match(triggers[2], /시즌 약관/);
   for (const trigger of triggers) assert.match(trigger, /aria-expanded="false"/);
-  assert.ok(html.indexOf('Season 0') < html.indexOf('data-slot="accordion"'));
-  assert.equal((html.match(/data-slot="accordion-panel"/g) ?? []).length, 2);
+  assert.ok(html.indexOf('1,000 R') < html.indexOf('data-slot="accordion"'));
+  assert.ok(html.indexOf('300 R') < html.indexOf('모집 정보'));
+  assert.equal((html.match(/300 R/g) ?? []).length, 1);
+  assert.equal((html.match(/data-slot="accordion-panel"/g) ?? []).length, 3);
   assert.match(html, /<strong>season terms<\/strong>/);
   assert.match(html, /테스트넷 보상 모집/);
   assert.doesNotMatch(html, /<input\b|<select\b|<textarea\b|type="checkbox"|<details\b/);
+});
+
+it('shows public season description, status and the actual season schedule above recruitment', () => {
+  const html = details();
+  const seasonPanel = html.slice(html.indexOf('Season 0'), html.indexOf('모집 정보'));
+  for (const value of [
+    bounty.season!.description!,
+    '진행 중',
+    '시즌 시작',
+    '시즌 제출 마감',
+    '시즌 검토 마감',
+    '300 R',
+  ])
+    assert.ok(seasonPanel.includes(value), `season details include ${value}`);
+  for (const value of [
+    bounty.season!.startsAt,
+    bounty.season!.submissionsEndAt,
+    bounty.season!.reviewsEndAt,
+  ]) {
+    assert.ok(seasonPanel.includes(`dateTime="${value}"`));
+    assert.ok(!seasonPanel.includes(`>${value}<`), 'season dates use the client locale');
+  }
+  for (const value of [bounty.opensAt, bounty.submissionsCloseAt, bounty.reviewsCloseAt])
+    assert.ok(
+      !seasonPanel.includes(`dateTime="${value}"`),
+      'recruitment dates are not relabeled as season dates',
+    );
+});
+
+it('keeps prior responses useful and omits missing season descriptions without fabricating dates', () => {
+  const legacy = details({ ...bounty, season: undefined });
+  assert.match(legacy, /시즌 정보|Season 0|300 R/);
+  assert.doesNotMatch(legacy, /시즌 시작|시즌 제출 마감|시즌 검토 마감|진행 중/);
+  const noDescription = details({
+    ...bounty,
+    season: { ...bounty.season!, description: null },
+  });
+  assert.doesNotMatch(noDescription, /Explore experiences/);
+  assert.match(noDescription, /시즌 시작|진행 중/);
 });
 
 it('renders semantic local date labels without exposing raw ISO or a UTC-only explanation', () => {
@@ -248,7 +298,8 @@ it('omits optional season cap, terms accordion, appeal and testnet notices when 
     html,
     /300 R|시즌 개인 보상 한도|이의 신청 기간|시즌 약관|테스트넷 보상 모집/,
   );
-  assert.equal((html.match(/data-slot="accordion-item"/g) ?? []).length, 1);
+  assert.equal((html.match(/data-slot="accordion-item"/g) ?? []).length, 2);
+  assert.match(html, /Season 0/);
   assert.match(html, /모집 정보/);
   assert.match(html, /총 보상예산/);
 });
@@ -273,6 +324,20 @@ it('localizes role, trigger, recruitment and terms in Korean, English and Japane
     assert.ok(dialog.includes(budgetLabel));
     assert.ok(dialog.includes(recruitmentLabel));
     assert.ok(dialog.includes(termsLabel));
+    assert.ok(
+      dialog.includes(
+        language === 'ko'
+          ? '시즌 정보'
+          : language === 'ja'
+            ? 'シーズン情報'
+            : 'Season details',
+      ),
+    );
+    assert.ok(
+      dialog.includes(
+        language === 'ko' ? '진행 중' : language === 'ja' ? '開催中' : 'Active',
+      ),
+    );
     assert.doesNotMatch(card + dialog, /editor\.reward|posts\.boutRole/);
     assert.doesNotMatch(
       dialog,

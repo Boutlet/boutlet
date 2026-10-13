@@ -10,6 +10,7 @@ import { uiText } from '~/lib/i18n';
 import type { ComposeDraftDependencies } from '~/lib/posts/compose/compose-draft-controller';
 import type {
   SignalComposeReward,
+  SignalComposeSeasonInfo,
   SignalComposeTarget,
 } from '~/lib/posts/compose/signal-compose';
 
@@ -52,6 +53,28 @@ function formattedAmount(units: string, decimals: number, symbol: string): strin
   const fraction = decimals ? value.slice(-decimals).replace(/0+$/, '') : '';
   return `${whole}${fraction ? `.${fraction}` : ''} ${symbol.trim()}`;
 }
+function isSeasonInfo(value: unknown): value is SignalComposeSeasonInfo {
+  return (
+    record(value) &&
+    (value.description === null ||
+      (typeof value.description === 'string' && value.description.length <= 50_000)) &&
+    typeof value.status === 'string' &&
+    [
+      'DRAFT',
+      'SCHEDULED',
+      'ACTIVE',
+      'REVIEWING',
+      'FINALIZED',
+      'ARCHIVED',
+      'CANCELED',
+    ].includes(value.status) &&
+    isoDate(value.startsAt) &&
+    isoDate(value.submissionsEndAt) &&
+    isoDate(value.reviewsEndAt) &&
+    Date.parse(value.startsAt) < Date.parse(value.submissionsEndAt) &&
+    Date.parse(value.submissionsEndAt) <= Date.parse(value.reviewsEndAt)
+  );
+}
 /** Public conditions must describe the same server-selected recruitment as the autosave slot. */
 export function isSignalComposeReward(
   value: unknown,
@@ -72,6 +95,7 @@ export function isSignalComposeReward(
     typeof bounty.title !== 'string' ||
     typeof bounty.description !== 'string' ||
     typeof bounty.seasonTitle !== 'string' ||
+    (Object.hasOwn(bounty, 'season') && !isSeasonInfo(bounty.season)) ||
     !isoDate(bounty.opensAt) ||
     !isoDate(bounty.submissionsCloseAt) ||
     !isoDate(bounty.reviewsCloseAt) ||

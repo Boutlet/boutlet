@@ -21,11 +21,27 @@ export function getSignalComposeTarget(
   };
 }
 
+export type SignalComposeSeasonInfo = {
+  description: string | null;
+  status:
+    | 'DRAFT'
+    | 'SCHEDULED'
+    | 'ACTIVE'
+    | 'REVIEWING'
+    | 'FINALIZED'
+    | 'ARCHIVED'
+    | 'CANCELED';
+  startsAt: string;
+  submissionsEndAt: string;
+  reviewsEndAt: string;
+};
+
 export type SignalComposeRewardInfo = {
   id: string;
   title: string;
   description: string;
   seasonTitle: string;
+  season?: SignalComposeSeasonInfo;
   target: { kind: 'BOUT' | 'MISSION'; id: string; title: string };
   budget: {
     budgetUnits: string;
