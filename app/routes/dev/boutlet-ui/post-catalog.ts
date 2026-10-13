@@ -43,7 +43,8 @@ export const postComponentGroup = {
     {
       id: 'item',
       label: 'Post Item',
-      description: '포스트 아이템의 본문과 Bout·Mission·Signal 요약 인용을 확인합니다.',
+      description:
+        '포스트 본문과 Bout·Mission·Signal의 카드 인용·상단 스레드형 상세를 확인합니다.',
       Story: PostItemStory,
     },
     {

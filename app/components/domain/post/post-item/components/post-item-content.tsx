@@ -33,6 +33,8 @@ export type PostItemContentProps = {
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   headerActions?: ReactNode;
+  /** A role detail may supply a header whose avatar lives in its thread rail. */
+  header?: ReactNode;
   readTracking?: PostReadTracking;
   /** Response snapshot also used by the detail page's JSON-LD. */
   seoSnapshotAt?: number;
@@ -49,6 +51,7 @@ export function PostItemContent({
   expanded,
   onExpandedChange,
   headerActions,
+  header,
   readTracking,
   seoSnapshotAt,
 }: PostItemContentProps) {
@@ -71,7 +74,6 @@ export function PostItemContent({
   );
   const previewText = getPostPreviewText(post, showOriginal ? null : language);
   const localizedRoleTitle =
-    presentation === 'feed' &&
     post.type === 'ARTICLE' &&
     (post.boutContext?.role === 'BOUT' || post.boutContext?.role === 'MISSION') &&
     !document?.blocks?.some((block) => block.type === 'heading' && block.level === 1)
@@ -121,16 +123,17 @@ export function PostItemContent({
   ) : null;
   return (
     <>
-      {presentation === 'feed' ? (
-        <PostFeedHeader
-          post={post}
-          language={uiLanguage}
-          snapshotAt={snapshotAt}
-          actions={headerActions}
-        />
-      ) : (
-        <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
-      )}
+      {header ??
+        (presentation === 'feed' ? (
+          <PostFeedHeader
+            post={post}
+            language={uiLanguage}
+            snapshotAt={snapshotAt}
+            actions={headerActions}
+          />
+        ) : (
+          <PostItemHeader post={post} language={uiLanguage} actions={headerActions} />
+        ))}
       {(available || roleTitleTranslated) && (
         <PostTranslationNotice
           sourceLanguage={post.lang}
@@ -148,8 +151,9 @@ export function PostItemContent({
               !showOriginal && roleTitle !== post.title?.trim(),
             )}
             className={cn(
-              'text-lg leading-snug font-semibold tracking-tight wrap-anywhere',
-              !expanded && 'line-clamp-3',
+              'leading-snug font-semibold tracking-tight wrap-anywhere',
+              presentation === 'feed' ? 'text-lg' : 'text-2xl t:text-3xl',
+              presentation === 'feed' && !expanded && 'line-clamp-3',
             )}
           >
             {roleTitle}

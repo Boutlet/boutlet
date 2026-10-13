@@ -9,6 +9,7 @@ import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
 import { PostBoutContextSection } from './components/post-bout-context';
+import { PostDetailThreadContent } from './components/post-detail-thread';
 import {
   PostItemContent,
   type PostItemContentProps,
@@ -39,7 +40,7 @@ export default function PostItem({
   pinned = false,
   allowPin = true,
   seoSnapshotAt,
-}: Omit<PostItemContentProps, 'headerActions' | 'postPath'> & {
+}: Omit<PostItemContentProps, 'header' | 'headerActions' | 'postPath'> & {
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   pinned?: boolean;
   allowPin?: boolean;
@@ -61,6 +62,7 @@ export default function PostItem({
     now: seoSnapshotAt,
   });
   const navigation = usePostItemNavigation(post.id, isFeed, postPath);
+  const Content = isFeed ? PostItemContent : PostDetailThreadContent;
   return (
     // The detail link provides keyboard access; delegation covers the remaining card surface.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
@@ -86,7 +88,7 @@ export default function PostItem({
         </Link>
       )}
       {pinned && <PostPinnedLabel />}
-      <PostItemContent
+      <Content
         post={post}
         language={language}
         seoSnapshotAt={snapshotAt}

@@ -109,23 +109,28 @@ it('shows a projected impression immediately without changing the loader post', 
   assert.equal(post.viewCount, 0);
 });
 
-it('places the continuing-thread menu immediately before bookmarks for Bout and Mission only', () => {
+it('places the continuing-thread menu immediately before bookmarks for Bout and Mission in feed and detail', () => {
   for (const role of ['bout', 'mission', 'signal', 'standard'] as const) {
     const post = createPostCardFixture(role, 'NOTE');
-    const html = renderActions(<PostItemActions post={post} language="ko" />);
-    const trailing = html.slice(html.indexOf('data-slot="post-actions-trailing"'));
-    assert.match(trailing, /aria-label="북마크"/);
-    if (role === 'bout' || role === 'mission') {
-      assert.match(trailing, /data-post-thread-trigger="true"/);
-      assert.match(trailing, /aria-label="이어가기"/);
-      assert.match(trailing, /aria-haspopup="menu"/);
-      assert.match(trailing, /aria-expanded="false"/);
-      assert.ok(
-        trailing.indexOf('data-post-thread-trigger="true"') <
-          trailing.indexOf('aria-label="북마크"'),
+    for (const size of ['sm', 'lg'] as const) {
+      const html = renderActions(
+        <PostItemActions post={post} language="ko" size={size} />,
       );
-    } else {
-      assert.doesNotMatch(html, /data-post-thread-trigger="true"/);
+      assert.match(html, new RegExp(`data-post-actions-size="${size}"`));
+      const trailing = html.slice(html.indexOf('data-slot="post-actions-trailing"'));
+      assert.match(trailing, /aria-label="북마크"/);
+      if (role === 'bout' || role === 'mission') {
+        assert.match(trailing, /data-post-thread-trigger="true"/);
+        assert.match(trailing, /aria-label="이어가기"/);
+        assert.match(trailing, /aria-haspopup="menu"/);
+        assert.match(trailing, /aria-expanded="false"/);
+        assert.ok(
+          trailing.indexOf('data-post-thread-trigger="true"') <
+            trailing.indexOf('aria-label="북마크"'),
+        );
+      } else {
+        assert.doesNotMatch(html, /data-post-thread-trigger="true"/);
+      }
     }
   }
 });

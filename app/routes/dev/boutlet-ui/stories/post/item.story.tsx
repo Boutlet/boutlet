@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { PostItem } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
 import { UiLocaleProvider } from '~/lib/i18n';
+import { PostDetailTranslationViewProvider } from '~/stores/post-detail-translation-view';
 
 import {
   PreviewCanvas,
@@ -25,6 +26,9 @@ import {
 } from './post-card-fixtures';
 
 export function PostItemStory() {
+  const [presentation, setPresentation] = useState<'feed' | 'article'>('feed');
+  const [postType, setPostType] = useState<'NOTE' | 'ARTICLE'>('NOTE');
+  const [hasQuote, setHasQuote] = useState(true);
   const [variant, setVariant] = useState<PostCardVariant>('standard');
   const [roundState, setRoundState] = useState<PostRoundState>('OPEN');
   const [publicationOrigin, setPublicationOrigin] =
@@ -37,19 +41,56 @@ export function PostItemStory() {
   const [message, setMessage] = useState('');
   const fixture = createPostCardFixture(
     variant,
-    'NOTE',
+    postType,
     roundState,
     publicationOrigin,
     quotePublicationOrigin,
   );
-  const post = longBody ? withPostCardLongBody(fixture) : fixture;
+  const source =
+    !hasQuote && fixture.boutContext
+      ? { ...fixture, boutContext: { ...fixture.boutContext, quote: null } }
+      : fixture;
+  const post = longBody ? withPostCardLongBody(source) : source;
+  const item = (
+    <PostItem
+      key={`${variant}-${postType}-${presentation}-${longBody}`}
+      post={post}
+      language="ko"
+      resources={postStoryResources}
+      refreshFiles={async () => undefined}
+      presentation={presentation}
+      expanded={presentation === 'article' || expanded}
+      onExpandedChange={setExpanded}
+      allowPin={false}
+      seoSnapshotAt={POST_STORY_SNAPSHOT_AT}
+      onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
+    />
+  );
 
   return (
     <StorySection
-      title="포스트 아이템 카드"
-      description="작성자·본문·액션을 포함한 실제 NOTE 카드입니다. Bout과 Mission의 화자 표시, 인용 대상의 독립적인 화자 표시와 긴 본문 접기·펼치기를 확인할 수 있습니다. 대표 포스트 본문과 인용 원문은 별도 콘텐츠이며, Signal은 화자를 항상 표시합니다."
+      title="포스트 아이템과 상세"
+      description="피드 카드와 상단 스레드형 상세를 확인합니다. 상세는 상단 인용과 화자·역할을 스레드로 연결하고, 본문은 전체 폭을 사용합니다. 역할명은 아이콘 없이 텍스트로 표시하며, 인용이 없으면 일반 본문 흐름을 사용합니다. Bout·Mission의 이어가기는 북마크 왼쪽에 표시됩니다."
     >
       <StoryControls>
+        <StorySelectControl<'feed' | 'article'>
+          label="표시 화면"
+          options={[
+            { value: 'feed', label: '피드 카드' },
+            { value: 'article', label: '포스트 상세 · 상단 스레드' },
+          ]}
+          value={presentation}
+          onValueChange={setPresentation}
+        />
+        <StorySelectControl<'NOTE' | 'ARTICLE'>
+          label="포스트 형식"
+          options={[
+            { value: 'NOTE', label: '일반 포스트' },
+            { value: 'ARTICLE', label: '아티클' },
+          ]}
+          value={postType}
+          onValueChange={setPostType}
+        />
         <StorySelectControl<PostCardVariant>
           label="카드 종류"
           options={postCardVariantOptions}
@@ -88,6 +129,16 @@ export function PostItemStory() {
             }}
           />
         )}
+        {variant !== 'standard' && (
+          <Button
+            size="sm"
+            appearance="outline"
+            aria-pressed={hasQuote}
+            onClick={() => setHasQuote(!hasQuote)}
+          >
+            인용 {hasQuote ? '있음' : '없음'}
+          </Button>
+        )}
         <Button
           size="sm"
           appearance="outline"
@@ -115,18 +166,13 @@ export function PostItemStory() {
           onAuxClickCapture={(event) => handlePostStoryNavigation(event, setMessage)}
         >
           <UiLocaleProvider language="ko">
-            <PostItem
-              key={`${variant}-${longBody}`}
-              post={post}
-              language="ko"
-              resources={postStoryResources}
-              refreshFiles={async () => undefined}
-              expanded={expanded}
-              onExpandedChange={setExpanded}
-              allowPin={false}
-              seoSnapshotAt={POST_STORY_SNAPSHOT_AT}
-              onCommentClick={() => setMessage('댓글 버튼을 눌렀어요.')}
-            />
+            {presentation === 'article' ? (
+              <PostDetailTranslationViewProvider postId={post.id}>
+                {item}
+              </PostDetailTranslationViewProvider>
+            ) : (
+              item
+            )}
           </UiLocaleProvider>
         </div>
         {message && (

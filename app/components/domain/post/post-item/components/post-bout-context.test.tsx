@@ -399,18 +399,22 @@ it('localizes quoted roles before the author and keeps ordinary originals and so
   }
 });
 
-it('leaves ordinary cards and full detail content unchanged by the feed-only quote UI', () => {
+it('leaves ordinary cards unchanged and adds the source above full role detail content', () => {
   for (const type of ['ARTICLE', 'NOTE'] as const) {
     const ordinary = render({ ...post, type });
     assert.equal(render({ ...post, type, boutContext: null }), ordinary);
     assert.doesNotMatch(ordinary, /post-bout-|함께 알아보기/);
     const detailed = render({ ...post, type, boutContext: context }, 'ko', 'article');
-    assert.doesNotMatch(detailed, /post-bout-|함께 알아보기/);
+    assert.match(detailed, /data-slot="post-detail-thread"/);
+    assert.ok(
+      detailed.indexOf('Quoted source title') < detailed.indexOf('Current note body'),
+    );
+    assert.equal(quoteCount(detailed), 1);
     assert.match(detailed, /Current note body/);
   }
 });
 
-it('applies publication policy to NOTE, ARTICLE and detail headers without removing menu or time', () => {
+it('applies publication policy to NOTE, ARTICLE and detail headers with actions in the badge row', () => {
   for (const type of ['NOTE', 'ARTICLE'] as const)
     for (const presentation of ['feed', 'article'] as const)
       for (const role of ['BOUT', 'MISSION'] as const)
@@ -454,9 +458,9 @@ it('applies publication policy to NOTE, ARTICLE and detail headers without remov
               ),
             );
           } else {
-            assert.match(html, /data-slot="post-item-header"/);
-            assert.match(html, /date[Tt]ime="2026-10-11T03:00:00Z"/);
-            assert.doesNotMatch(html, /post-bout-published-at|post-bout-header-actions/);
+            assert.match(html, /data-slot="post-detail-header"/);
+            assert.doesNotMatch(html, /<time|post-bout-published-at/);
+            assert.match(html, /post-bout-header-actions/);
           }
           assert.equal((html.match(/More post options/g) ?? []).length, 1);
           const user = render(
@@ -479,7 +483,8 @@ it('applies publication policy to NOTE, ARTICLE and detail headers without remov
               user.indexOf('post-bout-header-actions') < user.indexOf('post-item-header'),
             );
           } else {
-            assert.doesNotMatch(user, /post-bout-header-actions/);
+            assert.match(user, /post-bout-header-actions/);
+            assert.match(user, /date[Tt]ime="2026-10-11T03:00:00Z"/);
           }
         }
 });

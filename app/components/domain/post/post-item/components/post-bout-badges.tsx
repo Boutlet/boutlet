@@ -12,10 +12,13 @@ export function PostBoutBadges({
   context,
   snapshotAt,
   actions,
+  presentation = 'badge',
 }: {
   context: PostBoutContext | null | undefined;
   snapshotAt: number;
   actions?: ReactNode;
+  /** Thread rails already identify the role, so their header needs only a label. */
+  presentation?: 'badge' | 'text';
 }) {
   const ui = useUiTranslation();
   if (!context) return null;
@@ -46,15 +49,23 @@ export function PostBoutBadges({
     >
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${
-            context.role === 'BOUT'
-              ? 'bg-brand-soft text-brand-text'
-              : context.role === 'MISSION'
-                ? 'bg-transparent text-brand-text ring-1 ring-brand-border ring-inset'
-                : 'bg-neutral-soft text-neutral-text'
-          }`}
+          data-slot="post-bout-role-label"
+          data-presentation={presentation}
+          className={
+            presentation === 'text'
+              ? 'inline-flex min-h-8 items-center font-medium text-muted-foreground'
+              : `inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium ${
+                  context.role === 'BOUT'
+                    ? 'bg-brand-soft text-brand-text'
+                    : context.role === 'MISSION'
+                      ? 'bg-transparent text-brand-text ring-1 ring-brand-border ring-inset'
+                      : 'bg-neutral-soft text-neutral-text'
+                }`
+          }
         >
-          <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          {presentation === 'badge' && (
+            <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          )}
           {roleLabel}
         </span>
         {bountyAmount && (

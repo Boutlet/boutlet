@@ -18,6 +18,7 @@ import {
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
 import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
+import { buildPostBoutContexts } from './utils/build-post-bout-context';
 import {
   buildLockedPaywallsByPostIdFromPaywalls,
   buildPaywallsByKey,
@@ -225,6 +226,17 @@ export const findPostDetails = async ({
     select: lockedPostPaywallSelect,
   });
 
+  const now = new Date();
+  // Detail SSR uses the same public, viewer-aware relationships as the feed/API.
+  const boutContexts =
+    publicIndexable && new Date(post.publishedAt).getTime() <= now.getTime()
+      ? await buildPostBoutContexts(prisma, [filteredPost as any], {
+          userId,
+          lockedPaywallPostIds: new Set(lockedPaywalls.map((paywall) => paywall.postId)),
+          now,
+        })
+      : new Map();
+
   const accessibleFileIds = collectAllAccessibleFileIdsFromPost(filteredPost as any);
   const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
   const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
@@ -247,7 +259,7 @@ export const findPostDetails = async ({
     buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
 
   return sanitizeNsfwPayload({
-    post: filteredPost,
+    post: { ...filteredPost, boutContext: boutContexts.get(postId) ?? null },
     filesById,
     linkPreviewsById,
     codeHtmlsById,

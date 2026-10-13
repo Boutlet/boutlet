@@ -14,43 +14,24 @@ export function PostItemHeader({
   post,
   language,
   actions,
+  showAvatar = true,
 }: {
   post: Pick<SafePost, 'author' | 'channel' | 'publishedAt' | 'boutContext'>;
   language: string;
   actions?: ReactNode;
+  /** A detail thread renders the same avatar in its rail. */
+  showAvatar?: boolean;
 }) {
   const ui = useUiTranslation();
   const author = post.author;
   const showAuthor = getPostAuthorPresentation(post) === 'PROFILE';
-  const avatarRenderCache = author?.currentAvatar?.renderCache as
-    | AvatarRenderCache
-    | null
-    | undefined;
   return (
     <div
       data-slot="post-item-header"
       data-author-presentation={showAuthor ? 'PROFILE' : 'NONE'}
       className="flex items-center gap-3"
     >
-      {showAuthor && (
-        <Avatar
-          size="sm"
-          src={
-            avatarRenderCache?.derivatives?.md?.url ||
-            avatarRenderCache?.original?.url ||
-            undefined
-          }
-          alt=""
-          fallback={
-            avatarRenderCache?.original?.blurhash ? (
-              <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
-            ) : (
-              (author?.displayName?.slice(0, 1) ?? '?')
-            )
-          }
-          aria-hidden="true"
-        />
-      )}
+      {showAuthor && showAvatar && <PostItemAuthorAvatar author={author} />}
       <div className="min-w-0 flex-1 text-sm">
         {showAuthor && (
           <p className="truncate font-medium">
@@ -96,5 +77,32 @@ export function PostItemHeader({
       </div>
       {actions}
     </div>
+  );
+}
+
+/** Kept shared so rail and ordinary headers use the same avatar derivatives and fallback. */
+export function PostItemAuthorAvatar({ author }: { author: SafePost['author'] }) {
+  const avatarRenderCache = author?.currentAvatar?.renderCache as
+    | AvatarRenderCache
+    | null
+    | undefined;
+  return (
+    <Avatar
+      size="sm"
+      src={
+        avatarRenderCache?.derivatives?.md?.url ||
+        avatarRenderCache?.original?.url ||
+        undefined
+      }
+      alt=""
+      fallback={
+        avatarRenderCache?.original?.blurhash ? (
+          <AvatarBlurhash hash={avatarRenderCache.original.blurhash} />
+        ) : (
+          (author?.displayName?.slice(0, 1) ?? '?')
+        )
+      }
+      aria-hidden="true"
+    />
   );
 }

@@ -171,6 +171,7 @@ function fixture() {
       publishedAt: true,
       deletedAt: true,
     },
+    buildPostBoutContexts: async () => new Map(),
     buildPostReactionSummaries: async (_db: any, ids: string[]) =>
       new Map(ids.map((id) => [id, { total: 0, byKind: {}, myKinds: [] }])),
   };
