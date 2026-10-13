@@ -73,6 +73,12 @@ export type PostBoutContext = {
     post: BoutContextPost | null;
   } | null;
   season: { id: string; ordinal: number; name: string } | null;
+  /** Explicitly announced budget; independent from recruitment eligibility and private drafts. */
+  bountyBudget?: {
+    budgetUnits: string;
+    unitSymbol: string;
+    unitDecimals: number;
+  } | null;
   round: {
     id: string;
     title: string;

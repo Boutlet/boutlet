@@ -202,5 +202,6 @@
   "boutRoundStatus": "募集状況: {{status}}",
   "boutContext": "引用した投稿",
   "boutQuoteOriginal": "元の投稿",
-  "boutSignalMission": "協力募集"
+  "boutSignalMission": "協力募集",
+  "boutBountyPlannedBudget": "公開済みの報酬予算: {{amount}}（募集開始前）"
 }

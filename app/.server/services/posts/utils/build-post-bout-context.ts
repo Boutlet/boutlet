@@ -11,6 +11,7 @@ import type {
 
 import { buildBlockedAuthorFilter } from './build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from './build-channel-post-access-filter';
+import { readPublishedPostBoutBountyBudget } from './post-bout-budget';
 import { selectPostBoutRoundIds } from './select-post-bout-rounds';
 
 type Reader = Pick<
@@ -651,6 +652,7 @@ export async function buildPostBoutContexts(
               previewText: true,
               lang: true,
               publishedAt: true,
+              extra: true,
               author: {
                 select: {
                   displayName: true,
@@ -721,6 +723,51 @@ export async function buildPostBoutContexts(
       }),
     ]);
     const linkedById = new Map(linkedPosts.map((post) => [post.id, post] as const));
+    const announcedBudgets = new Map(
+      sourcePosts.flatMap((post) => {
+        const candidate = candidates.get(post.id);
+        if (!candidate || candidate.role === 'SIGNAL') return [];
+        const budget = readPublishedPostBoutBountyBudget(
+          linkedById.get(post.id)?.extra,
+          {
+            boutId: candidate.bout.id,
+            missionId: candidate.mission?.id ?? null,
+          },
+          now,
+        );
+        return budget ? [[post.id, budget] as const] : [];
+      }),
+    );
+    // Never enumerate private drafts. Only validate IDs explicitly announced by public content.
+    const announcedBounties = announcedBudgets.size
+      ? await reader.bounty.findMany({
+          where: {
+            OR: [...announcedBudgets.values()].map(({ bountyId, boutId, missionId }) => ({
+              id: bountyId,
+              boutId,
+              missionId,
+            })),
+            status: { in: ['DRAFT', ...PUBLIC_ROUND_STATUSES] },
+            seasonBout: {
+              status: { in: ['SCHEDULED', 'ACTIVE', 'CLOSED'] },
+              season: {
+                status: { in: [...PUBLIC_SEASON_STATUSES] },
+                startsAt: { lte: now },
+              },
+            },
+          },
+          take: announcedBudgets.size,
+          select: {
+            id: true,
+            boutId: true,
+            missionId: true,
+            seasonBout: {
+              select: { season: { select: { unitSymbol: true, unitDecimals: true } } },
+            },
+          },
+        })
+      : [];
+    const announcedById = new Map(announcedBounties.map((bounty) => [bounty.id, bounty]));
     const countsByBoutId = new Map(counts.map((row) => [row.boutId, row._count._all]));
     const roundsByTarget = new Map<string, (typeof rounds)[number]>();
     for (const round of rounds) {
@@ -739,6 +786,23 @@ export async function buildPostBoutContexts(
       if (mission?.postId && !linkedById.has(mission.postId)) continue;
       const round = roundsByTarget.get(`${bout.id}:${mission?.id ?? ''}`);
       const season = round?.seasonBout.season ?? bout.seasons[0]?.season;
+      const announcement = announcedBudgets.get(post.id);
+      const announcedBounty = announcement
+        ? announcedById.get(announcement.bountyId)
+        : undefined;
+      const bountyBudget =
+        announcement &&
+        announcedBounty &&
+        announcedBounty.boutId === bout.id &&
+        announcedBounty.missionId === (mission?.id ?? null) &&
+        announcedBounty.seasonBout.season.unitSymbol === announcement.unitSymbol &&
+        announcedBounty.seasonBout.season.unitDecimals === announcement.unitDecimals
+          ? {
+              budgetUnits: announcement.budgetUnits,
+              unitSymbol: announcement.unitSymbol,
+              unitDecimals: announcement.unitDecimals,
+            }
+          : null;
       const boutOrigin = normalizedPublicationOrigin(bout.publicationOrigin);
       const missionOrigin = mission
         ? normalizedPublicationOrigin(mission.publicationOrigin)
@@ -812,6 +876,7 @@ export async function buildPostBoutContexts(
         season: season
           ? { id: season.id, ordinal: season.ordinal, name: season.title }
           : null,
+        bountyBudget,
         round: round
           ? {
               id: round.id,

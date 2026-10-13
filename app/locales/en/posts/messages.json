@@ -202,5 +202,6 @@
   "boutRoundStatus": "Recruitment status: {{status}}",
   "boutContext": "Quoted post",
   "boutQuoteOriginal": "Original post",
-  "boutSignalMission": "Request"
+  "boutSignalMission": "Request",
+  "boutBountyPlannedBudget": "Announced reward budget: {{amount}} (recruitment has not opened)"
 }

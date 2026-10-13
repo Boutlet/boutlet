@@ -35,6 +35,10 @@ export function PostBoutBadges({
   const roundState =
     context.role === 'SIGNAL' ? null : getPostBoutRoundState(context.round, snapshotAt);
   const bountyAmount = getPostBoutBountyAmount(context);
+  const bountyLabel = ui(
+    context.round ? 'posts.boutBountyBudget' : 'posts.boutBountyPlannedBudget',
+    { amount: bountyAmount },
+  );
   return (
     <div
       data-slot="post-bout-badges"
@@ -56,8 +60,8 @@ export function PostBoutBadges({
         {bountyAmount && (
           <span
             data-slot="post-bout-bounty-amount"
-            title={ui('posts.boutBountyBudget', { amount: bountyAmount })}
-            aria-label={ui('posts.boutBountyBudget', { amount: bountyAmount })}
+            title={bountyLabel}
+            aria-label={bountyLabel}
             className="min-w-0 font-medium wrap-anywhere text-foreground/75"
           >
             {ui('posts.boutBountyAmount', { amount: bountyAmount })}

@@ -530,3 +530,21 @@ it('omits zero budgets and malformed units, decimal precision, or unit symbols',
       null,
     );
 });
+
+it('displays a deliberately announced budget before recruitment and prefers a public round', () => {
+  const bountyBudget = { budgetUnits: '100000000', unitDecimals: 6, unitSymbol: 'BOUT' };
+  assert.equal(
+    getPostBoutBountyAmount({ ...context, round: null, bountyBudget }),
+    '100 BOUT',
+  );
+  assert.equal(
+    getPostBoutBountyAmount({ ...context, role: 'MISSION', round: null, bountyBudget }),
+    '100 BOUT',
+  );
+  assert.equal(
+    getPostBoutBountyAmount({ ...context, role: 'SIGNAL', round: null, bountyBudget }),
+    null,
+  );
+  assert.equal(getPostBoutBountyAmount({ ...context, bountyBudget }), '1,000 R');
+  assert.equal(getPostBoutRoundState(null, Date.now()), null);
+});

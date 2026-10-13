@@ -763,3 +763,21 @@ it('renders platform-authored rich Bout and Mission documents without duplicatin
     );
   }
 });
+
+it('places an announced budget beside the badge without announcing recruitment or closure', () => {
+  for (const role of ['BOUT', 'MISSION'] as const) {
+    const html = render({
+      ...post,
+      type: 'NOTE',
+      boutContext: {
+        ...context,
+        role,
+        round: null,
+        bountyBudget: { budgetUnits: '100000000', unitDecimals: 6, unitSymbol: 'BOUT' },
+      },
+    });
+    assert.match(html, /data-slot="post-bout-bounty-amount"[^>]*>100 BOUT<\/span>/);
+    assert.match(html, /공개한 보상예산/);
+    assert.doesNotMatch(html, /post-bout-round-status|모집 종료|모집 중/);
+  }
+});

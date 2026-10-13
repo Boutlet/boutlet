@@ -202,5 +202,6 @@
   "boutRoundStatus": "모집 상태: {{status}}",
   "boutContext": "인용한 포스트",
   "boutQuoteOriginal": "원문",
-  "boutSignalMission": "참여 요청"
+  "boutSignalMission": "참여 요청",
+  "boutBountyPlannedBudget": "공개한 보상예산: {{amount}} (모집 시작 전)"
 }
