@@ -44,7 +44,7 @@ export const postComponentGroup = {
       id: 'item',
       label: 'Post Item',
       description:
-        '포스트 본문과 Bout·Mission·Signal의 카드 인용·하단 인용형 상세를 확인합니다.',
+        '포스트 카드의 하단 인용과 Bout·Mission·Signal의 표준 스레드 상세를 화자·인용 유무별로 확인합니다.',
       Story: PostItemStory,
     },
     {

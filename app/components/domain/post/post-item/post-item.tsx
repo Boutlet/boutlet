@@ -15,7 +15,7 @@ import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
 import { PostBoutContextSection } from './components/post-bout-context';
-import { PostFeedHeader } from './components/post-feed-header';
+import { PostDetailThreadHeader } from './components/post-detail-thread-header';
 import {
   PostItemContent,
   type PostItemContentProps,
@@ -23,7 +23,6 @@ import {
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
 import { PostPinnedLabel } from './components/post-pinned-label';
-import { PostRewardConditions } from './components/post-reward-conditions';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 import {
@@ -61,6 +60,7 @@ export default function PostItem({
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
+  const isRoleDetail = !isFeed && !!post.boutContext;
   const composeTarget = isFeed ? null : getSignalComposeTarget(post);
   const postPath = getLocalizedPostPath(post, isFeed ? uiLanguage : language, {
     paywallsByKey: {
@@ -115,18 +115,17 @@ export default function PostItem({
         }
         headerActions={headerActions}
         header={
-          !isFeed && post.boutContext ? (
-            <PostFeedHeader
+          isRoleDetail ? (
+            <PostDetailThreadHeader
               post={post}
               language={uiLanguage}
               snapshotAt={snapshotAt}
               actions={headerActions}
-              roleAccessory={<PostRewardConditions context={post.boutContext} />}
             />
           ) : undefined
         }
       />
-      <PostBoutContextSection post={post} />
+      {!isRoleDetail && <PostBoutContextSection post={post} />}
       {composeTarget && (
         <div data-slot="post-detail-participation" data-no-post-open className="pt-2">
           <Button

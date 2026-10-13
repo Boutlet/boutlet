@@ -399,16 +399,18 @@ it('localizes quoted roles before the author and keeps ordinary originals and so
   }
 });
 
-it('leaves ordinary cards unchanged and shows the source after full role detail content', () => {
+it('leaves ordinary cards unchanged and shows one source above full role detail content', () => {
   for (const type of ['ARTICLE', 'NOTE'] as const) {
     const ordinary = render({ ...post, type });
     assert.equal(render({ ...post, type, boutContext: null }), ordinary);
     assert.doesNotMatch(ordinary, /post-bout-|함께 알아보기/);
     const detailed = render({ ...post, type, boutContext: context }, 'ko', 'article');
-    assert.match(detailed, /data-slot="post-bout-context"/);
-    assert.doesNotMatch(detailed, /post-detail-thread/);
+    assert.match(detailed, /data-slot="post-detail-thread-header"/);
+    assert.match(detailed, /data-slot="post-detail-reference"/);
+    assert.match(detailed, /data-slot="post-detail-thread-line"/);
+    assert.doesNotMatch(detailed, /data-slot="post-bout-context"/);
     assert.ok(
-      detailed.indexOf('Current note body') < detailed.indexOf('Quoted source title'),
+      detailed.indexOf('Quoted source title') < detailed.indexOf('Current note body'),
     );
     assert.equal(quoteCount(detailed), 1);
     assert.match(detailed, /Current note body/);

@@ -39,17 +39,18 @@ function render(post: SafePost, language = 'ko') {
   );
 }
 
-it('shows card-style metadata, full representative content and one bottom quote for every role and format', () => {
+it('connects one source quote to the card-style badge before attribution and full content for every role and format', () => {
   for (const type of ['NOTE', 'ARTICLE'] as const)
     for (const role of ['bout', 'mission', 'signal'] as const) {
       const post = createPostCardFixture(role, type);
       const html = render(post);
       const order = [
+        'data-slot="post-detail-reference"',
+        'data-slot="post-detail-thread-line"',
         'post-bout-badges',
         'post-bout-header-actions',
         'post-item-header',
         'data-slot="post-document"',
-        'data-slot="post-bout-context"',
         'data-post-actions-size="lg"',
       ].map((value) => html.indexOf(value));
       assert.ok(
@@ -60,7 +61,7 @@ it('shows card-style metadata, full representative content and one bottom quote 
       assert.equal((html.match(/data-slot="post-bout-quote"/g) ?? []).length, 1);
       assert.doesNotMatch(
         html,
-        /post-detail-thread|post-detail-speaker-marker|post-detail-author-actions|grid-cols-/,
+        /post-bout-context|post-detail-speaker-marker|post-detail-author-actions|grid-cols-/,
       );
       assert.ok(html.includes(post.previewText!));
     }
@@ -107,8 +108,10 @@ it('retains visible Post speaker attribution after the badge/menu row, including
     assert.equal((html.match(/data-slot="avatar"/g) ?? []).length, 1);
     assert.match(html, /data-author-presentation="PROFILE"/);
     assert.ok(html.includes(`href="/@${post.author!.handle}"`));
-    const quoteStart = html.indexOf('data-slot="post-bout-context"');
-    const header = html.slice(0, quoteStart);
+    const header = html.slice(
+      html.indexOf('data-slot="post-feed-header"'),
+      html.indexOf('data-slot="post-document"'),
+    );
     assert.ok(
       header.indexOf('post-bout-header-actions') < header.indexOf('post-item-header'),
     );
@@ -125,12 +128,12 @@ it('keeps the direct Mission quote for its Signal and omits the participation en
     /href="\/posts\/bui-article-bout"|data-post-thread-trigger|post-detail-participation/,
   );
   assert.ok(
-    html.indexOf('data-slot="post-document"') <
-      html.indexOf('data-slot="post-bout-context"'),
+    html.indexOf('data-slot="post-detail-reference"') <
+      html.indexOf('data-slot="post-document"'),
   );
 });
 
-it('omits absent and self-quotes without leaving layout markers or hiding participation', () => {
+it('omits absent and self-quotes without a connector while retaining the badge and participation', () => {
   for (const quoteMode of ['absent', 'self'] as const)
     for (const role of ['bout', 'mission'] as const) {
       const fixture = createPostCardFixture(role, 'ARTICLE', 'OPEN', 'PLATFORM_PREPARED');
@@ -147,12 +150,15 @@ it('omits absent and self-quotes without leaving layout markers or hiding partic
       const html = render(post);
       assert.doesNotMatch(
         html,
-        /post-detail-thread|post-bout-context|post-bout-quote|data-slot="avatar"|<time/,
+        /post-detail-thread-line|post-detail-reference|post-bout-context|post-bout-quote|data-slot="avatar"|<time/,
       );
-      assert.match(
-        html,
-        /post-bout-badges|post-detail-participation|data-post-thread-trigger/,
-      );
+      for (const marker of [
+        'post-detail-thread-header',
+        'post-bout-badges',
+        'post-detail-participation',
+        'data-post-thread-trigger',
+      ])
+        assert.ok(html.includes(marker));
       assert.ok(html.includes(post.title!));
       assert.ok(html.includes(post.previewText!));
     }
@@ -178,7 +184,7 @@ it('keeps full long documents and their own title without copying metadata or ad
   assert.ok(html.includes(post.previewText!));
   assert.doesNotMatch(html, /data-post-expand|post-representative-title/);
   assert.ok(
-    html.indexOf(post.previewText!) < html.indexOf('data-slot="post-bout-context"'),
+    html.indexOf('data-slot="post-detail-reference"') < html.indexOf(post.previewText!),
   );
 });
 
@@ -200,13 +206,14 @@ it('keeps a representative ARTICLE title when its document has no title block', 
   assert.equal(html.split(post.title!).length - 1, 1);
 });
 
-it('preserves reward conditions next to the amount and participation after the quote before activity', () => {
+it('preserves reward conditions next to the amount and participation after the full body before activity', () => {
   for (const role of ['bout', 'mission'] as const) {
     const post = withPostDetailReward(createPostCardFixture(role, 'ARTICLE'));
     const html = render(post);
     const order = [
+      'data-slot="post-detail-reference"',
+      'post-bout-badges',
       'data-slot="post-document"',
-      'data-slot="post-bout-context"',
       'data-slot="post-detail-participation"',
       'data-post-actions-size="lg"',
     ].map((value) => html.indexOf(value));
