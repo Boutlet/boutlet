@@ -912,7 +912,18 @@ export async function buildPostBoutContexts(
             }
           : null,
         ...(role !== 'SIGNAL'
-          ? { connectedPostCount: connectedPostCounts.get(post.id) ?? 0 }
+          ? {
+              connectedPostCount:
+                connectedPostCounts.get(post.id)?.connectedPostCount ?? 0,
+              ...(role === 'BOUT'
+                ? {
+                    connectedMissionCount:
+                      connectedPostCounts.get(post.id)?.connectedMissionCount ?? 0,
+                  }
+                : {}),
+              connectedSignalCount:
+                connectedPostCounts.get(post.id)?.connectedSignalCount ?? 0,
+            }
           : {}),
         signalCount: countsByBoutId.get(bout.id) ?? 0,
         contributionDelta: currentRevision?.contributionDelta ?? null,

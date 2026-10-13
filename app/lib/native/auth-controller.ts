@@ -1,5 +1,6 @@
 import { AuthError, authReturnPath } from '~/lib/auth/auth.api';
 import type { mobileAuthApi } from '~/lib/auth/mobile-auth.api';
+import { throwIfAborted } from '~/lib/fetch';
 
 import {
   type NativeAuthRequest,
@@ -160,7 +161,7 @@ export class NativeAuthController {
     returnPath: string,
     signal?: AbortSignal,
   ): Promise<void> {
-    signal?.throwIfAborted();
+    throwIfAborted(signal);
     const supported =
       provider === 'apple' ? this.snapshot.appleAvailable : this.snapshot.googleAvailable;
     if (!supported || this.login)

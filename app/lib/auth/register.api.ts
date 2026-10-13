@@ -7,7 +7,7 @@ import {
   USER_HANDLE_REGEX,
   USER_NAME_REGEX,
 } from '~/common/regex';
-import { safeFetch } from '~/lib/fetch';
+import { safeFetch, throwIfAborted, withTimeoutSignal } from '~/lib/fetch';
 
 export const HANDLE_NOT_ALLOWED = 'this handle is not allowed';
 
@@ -80,16 +80,21 @@ export function mapHandleError(message: string | null) {
 }
 
 async function authFetch(path: string, init: RequestInit, signal?: AbortSignal) {
-  signal?.throwIfAborted();
-  const timeout = AbortSignal.timeout(15_000);
-  const response = await safeFetch<unknown>(path, {
-    credentials: 'include',
-    cache: 'no-store',
-    ...init,
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  });
-  signal?.throwIfAborted();
-  return response;
+  throwIfAborted(signal);
+  const timeout = withTimeoutSignal(15_000, signal);
+  try {
+    const response = await safeFetch<unknown>(path, {
+      credentials: 'include',
+      cache: 'no-store',
+      ...init,
+      signal: timeout.signal,
+    });
+    throwIfAborted(signal);
+    if (timeout.timedOut) return { ok: false as const };
+    return response;
+  } finally {
+    timeout.cancel();
+  }
 }
 
 export async function checkHandle(value: unknown, signal?: AbortSignal) {

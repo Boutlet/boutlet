@@ -176,7 +176,7 @@ export function PostReactionMenu({
     >
       <PopoverTrigger appearance="ghost" tone="neutral" size="sm" render={button} />
       <PopoverContent
-        side="top"
+        side="bottom"
         align="start"
         arrow={null}
         positionerProps={{ collisionPadding: 12 }}

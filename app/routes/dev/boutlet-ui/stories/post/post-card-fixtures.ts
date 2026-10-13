@@ -175,6 +175,9 @@ export function createPostCardFixture(
                 },
           connectedPostCount:
             variant === 'bout' ? 19 : variant === 'mission' ? 4 : undefined,
+          connectedMissionCount: variant === 'bout' ? 2 : undefined,
+          connectedSignalCount:
+            variant === 'bout' || variant === 'mission' ? 4 : undefined,
           signalCount: variant === 'bout' ? 24 : null,
           contributionDelta:
             variant === 'signal'

@@ -83,6 +83,15 @@ export class TimeoutError extends Error {
   }
 }
 
+/** Older WebViews have AbortController but no AbortSignal.throwIfAborted(). */
+export function throwIfAborted(signal?: AbortSignal) {
+  if (!signal?.aborted) return;
+  if ('reason' in signal) throw signal.reason;
+  const error = new Error('The operation was aborted.');
+  error.name = 'AbortError';
+  throw error;
+}
+
 // * Promise에 Timeout 적용 유틸리티
 export function withTimeout<T>(
   promise: Promise<T>,
@@ -103,25 +112,38 @@ export function withTimeout<T>(
 // 예: `const { signal, cancel } = withTimeoutSignal(5000); fetch(url, { signal });`
 // 사용 후 `cancel()` 호출로 타이머 정리 및 외부 signal 이벤트 제거
 export function withTimeoutSignal(timeoutMs: number, signal?: AbortSignal) {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return { signal, cancel: () => {} };
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0)
+    return { signal, cancel: () => {}, timedOut: false };
 
   const controller = new AbortController();
-
-  // 외부 signal이 abort되면 같이 abort
-  const onAbort = () => controller.abort(signal?.reason);
-  if (signal) signal.addEventListener('abort', onAbort, { once: true });
-
-  const timer = setTimeout(
-    () => controller.abort(new TimeoutError('timeout')),
-    timeoutMs,
-  );
-
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const cancel = () => {
-    clearTimeout(timer);
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
     if (signal) signal.removeEventListener('abort', onAbort);
   };
+  const onAbort = () => {
+    controller.abort(signal?.reason);
+    cancel();
+  };
+  if (signal?.aborted) onAbort();
+  else {
+    signal?.addEventListener('abort', onAbort, { once: true });
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort(new TimeoutError('timeout'));
+      cancel();
+    }, timeoutMs);
+  }
 
-  return { signal: controller.signal, cancel };
+  return {
+    signal: controller.signal,
+    cancel,
+    get timedOut() {
+      return timedOut;
+    },
+  };
 }
 
 // * 재시도 로직 유틸리티

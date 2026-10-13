@@ -42,6 +42,23 @@ export function PostThreadMenu({
   const countLabel = ui('posts.connectedPostCount', {
     count: count.toLocaleString(language),
   });
+  const countRows = [
+    { key: 'connected', label: ui('posts.connectedPosts'), count },
+    ...(post.boutContext?.role === 'BOUT'
+      ? [
+          {
+            key: 'mission',
+            label: ui('posts.boutRoleMission'),
+            count: normalizeCount(post.boutContext.connectedMissionCount),
+          },
+        ]
+      : []),
+    {
+      key: 'signal',
+      label: ui('posts.boutRoleSignal'),
+      count: normalizeCount(post.boutContext?.connectedSignalCount),
+    },
+  ];
   return (
     <Menu open={open} onOpenChange={setOpen}>
       <MenuTrigger
@@ -71,7 +88,7 @@ export function PostThreadMenu({
         />
       </MenuTrigger>
       <MenuPortal>
-        <MenuPositioner side="top" align="end" sideOffset={6} className="z-80">
+        <MenuPositioner side="bottom" align="end" sideOffset={6} className="z-80">
           <MenuPopup
             data-no-post-open
             finalFocus={trigger}
@@ -87,13 +104,17 @@ export function PostThreadMenu({
               <SignalIcon /> {ui('editor.writeContribution')}
             </MenuLinkItem>
             <MenuSeparator />
-            <div
+            <dl
               data-slot="post-thread-count"
-              className="flex items-center justify-between gap-5 px-2.5 py-2 text-xs text-muted-foreground"
+              className="space-y-2 px-2.5 py-2 text-xs text-muted-foreground"
             >
-              <span>{ui('posts.connectedPosts')}</span>
-              <span className="tabular-nums">{count.toLocaleString(language)}</span>
-            </div>
+              {countRows.map((row) => (
+                <div key={row.key} className="flex items-center justify-between gap-5">
+                  <dt>{row.label}</dt>
+                  <dd className="tabular-nums">{row.count.toLocaleString(language)}</dd>
+                </div>
+              ))}
+            </dl>
           </MenuPopup>
         </MenuPositioner>
       </MenuPortal>

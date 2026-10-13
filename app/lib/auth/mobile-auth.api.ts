@@ -1,4 +1,4 @@
-import { safeFetch } from '~/lib/fetch';
+import { safeFetch, throwIfAborted, withTimeoutSignal } from '~/lib/fetch';
 import type { MobileAuthComplete, MobileAuthPrepare } from '~/lib/native/auth-bridge';
 
 import { AuthError, authReturnPath } from './auth.api';
@@ -13,37 +13,42 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 
 async function post(path: string, body: object, signal: AbortSignal) {
-  signal.throwIfAborted();
-  const timeout = AbortSignal.timeout(20_000);
-  const response = await safeFetch<unknown>(path, {
-    method: 'POST',
-    credentials: 'include',
-    cache: 'no-store',
-    redirect: 'error',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.any([signal, timeout]),
-  });
-  signal.throwIfAborted();
-  if (timeout.aborted) throw new AuthError('AUTH_REQUEST_TIMEOUT');
-  if (!response.ok) {
-    const data = response.data;
-    const message = isRecord(data) && isRecord(data.error) ? data.error.message : null;
-    const code = isRecord(data) && isRecord(data.error) ? data.error.code : null;
-    throw new AuthError(
-      code === 'APPLE_PUBLIC_EMAIL_REQUIRED' || message === 'APPLE_PUBLIC_EMAIL_REQUIRED'
-        ? 'APPLE_PUBLIC_EMAIL_REQUIRED'
-        : response.status === 403
-          ? message === 'Use the sign-in method already linked to this account'
-            ? 'AUTH_ACCOUNT_LINK_REQUIRED'
-            : 'AUTH_FORBIDDEN'
-          : response.status === 400
-            ? 'AUTH_INVALID_INPUT'
-            : 'AUTH_REQUEST_FAILED',
-    );
+  throwIfAborted(signal);
+  const timeout = withTimeoutSignal(20_000, signal);
+  try {
+    const response = await safeFetch<unknown>(path, {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: timeout.signal,
+    });
+    throwIfAborted(signal);
+    if (timeout.timedOut) throw new AuthError('AUTH_REQUEST_TIMEOUT');
+    if (!response.ok) {
+      const data = response.data;
+      const message = isRecord(data) && isRecord(data.error) ? data.error.message : null;
+      const code = isRecord(data) && isRecord(data.error) ? data.error.code : null;
+      throw new AuthError(
+        code === 'APPLE_PUBLIC_EMAIL_REQUIRED' ||
+          message === 'APPLE_PUBLIC_EMAIL_REQUIRED'
+          ? 'APPLE_PUBLIC_EMAIL_REQUIRED'
+          : response.status === 403
+            ? message === 'Use the sign-in method already linked to this account'
+              ? 'AUTH_ACCOUNT_LINK_REQUIRED'
+              : 'AUTH_FORBIDDEN'
+            : response.status === 400
+              ? 'AUTH_INVALID_INPUT'
+              : 'AUTH_REQUEST_FAILED',
+      );
+    }
+    if (!isRecord(response.data)) throw new AuthError('AUTH_INVALID_RESPONSE');
+    return response.data;
+  } finally {
+    timeout.cancel();
   }
-  if (!isRecord(response.data)) throw new AuthError('AUTH_INVALID_RESPONSE');
-  return response.data;
 }
 
 export async function prepareMobileAuth(

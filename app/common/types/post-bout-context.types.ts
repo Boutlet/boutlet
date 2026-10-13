@@ -91,6 +91,10 @@ export type PostBoutContext = {
   } | null;
   /** Accessible published Posts directly quoting this Post, with legacy V2 parents included once. */
   connectedPostCount?: number;
+  /** Direct Mission quote Posts; a subset of connectedPostCount, only for Bout cards. */
+  connectedMissionCount?: number;
+  /** Direct Signal quote Posts; a subset of connectedPostCount, not the entire Bout tree. */
+  connectedSignalCount?: number;
   signalCount: number | null;
   contributionDelta: string | null;
   evidenceCount: number | null;

@@ -179,15 +179,31 @@ test('direct quotes include ordinary/Bout/Mission/Signal once; explicit targets 
     [boutA, missionA, boutA, { postId: 'self-quote', boutId: 'b', missionId: null }],
     policy,
   );
-  assert.equal(counts.get('a-root'), 6, '4 explicit Posts, 1 Mission, 1 Bout Signal');
-  assert.equal(
+  assert.deepEqual(
+    counts.get('a-root'),
+    {
+      connectedPostCount: 6,
+      connectedMissionCount: 2,
+      connectedSignalCount: 2,
+    },
+    '4 explicit Posts, 1 legacy Mission, 1 direct Bout Signal',
+  );
+  assert.deepEqual(
     counts.get('a-mission'),
-    2,
+    {
+      connectedPostCount: 2,
+      connectedMissionCount: 0,
+      connectedSignalCount: 2,
+    },
     'only the two Signals directly quoting this Mission',
   );
-  assert.equal(counts.get('self-quote'), 0);
+  assert.deepEqual(counts.get('self-quote'), {
+    connectedPostCount: 0,
+    connectedMissionCount: 0,
+    connectedSignalCount: 0,
+  });
   assert.equal(counts.size, 3);
-  assert.equal(f.calls.length, 3, 'fixed three grouped reads, including many targets');
+  assert.equal(f.calls.length, 5, 'fixed five grouped reads, including many targets');
   assert.ok(f.calls.every(({ args }) => !('select' in args) && !('take' in args)));
 });
 
@@ -237,9 +253,9 @@ test('ACL/publication rules exclude draft, deleted, blocked, private, gated and 
       author: { isActive: true, deletedAt: null, blocked: true },
     }),
   );
-  assert.equal(
+  assert.deepEqual(
     (await buildConnectedPostCounts(f.reader, [boutA], policy)).get('a-root'),
-    1,
+    { connectedPostCount: 1, connectedMissionCount: 0, connectedSignalCount: 0 },
   );
   assert.ok(
     f.calls.every(({ args }) => JSON.stringify(args.where).includes('PUBLISHED')),
@@ -257,13 +273,13 @@ test('Mission targets never include siblings, unrelated Bouts, rootless parents 
   f.signal('rootless-signal', 'a', f.post('rootless-signal'), rootless);
   f.signal('other-bout-signal', 'b', f.post('other-bout-signal'));
   f.signal('self', 'a', parent.post, parent);
-  assert.equal(
+  assert.deepEqual(
     (await buildConnectedPostCounts(f.reader, [missionA], policy)).get('a-mission'),
-    1,
+    { connectedPostCount: 1, connectedMissionCount: 0, connectedSignalCount: 1 },
   );
   assert.equal(
     f.calls.length,
-    2,
+    4,
     'Mission-only pages skip the Mission-to-Bout aggregate',
   );
 });
@@ -272,4 +288,85 @@ test('an empty target page performs no aggregate reads', async () => {
   const f = fixture();
   assert.equal((await buildConnectedPostCounts(f.reader, [], policy)).size, 0);
   assert.equal(f.calls.length, 0);
+});
+
+test('role counts follow the quoted Post role and remain disjoint direct subsets with explicit parent overrides', async () => {
+  const f = fixture();
+  const parent = f.mission('m-a', 'a', f.post('a-mission'));
+  f.post('ordinary', 'a-root');
+  f.post('bout', 'a-root', { boutRoot: f.bouts[1] });
+  // A Mission assigned to another Bout still directly quotes a-root.
+  f.mission('foreign-mission', 'b', f.post('foreign-mission-post', 'a-root'));
+  f.mission('legacy-mission', 'a', f.post('legacy-mission-post'));
+  f.signal('legacy-bout-signal', 'a', f.post('legacy-bout-signal-post'));
+  f.signal('legacy-mission-signal', 'a', f.post('legacy-mission-signal-post'), parent);
+  // The explicit quote redirects this Signal from its Mission to the Bout.
+  f.signal('redirected', 'a', f.post('redirected-post', 'a-root'), parent);
+  const shared = f.post('shared-explicit', 'a-root');
+  f.mission('shared-mission', 'b', shared);
+  f.signal('shared-signal', 'a', shared, parent);
+  // Explicit unrelated targets must not fall back to the linked Bout/Mission.
+  f.mission('unrelated-mission', 'a', f.post('unrelated-mission-post', 'elsewhere'));
+  f.signal('unrelated-signal', 'a', f.post('unrelated-signal-post', 'elsewhere'), parent);
+  f.post('nested-quote', 'redirected-post');
+  const counts = await buildConnectedPostCounts(f.reader, [boutA, missionA], policy);
+  assert.deepEqual(counts.get('a-root'), {
+    connectedPostCount: 8,
+    connectedMissionCount: 3,
+    connectedSignalCount: 3,
+  });
+  assert.deepEqual(counts.get('a-mission'), {
+    connectedPostCount: 1,
+    connectedMissionCount: 0,
+    connectedSignalCount: 1,
+  });
+  for (const count of counts.values()) {
+    assert.ok(count.connectedMissionCount >= 0 && count.connectedSignalCount >= 0);
+    assert.ok(
+      count.connectedMissionCount + count.connectedSignalCount <=
+        count.connectedPostCount,
+      'a multi-role Post is counted once and each displayed role is a subset of total',
+    );
+  }
+});
+
+test('role-specific aggregates use the same accessible publication policy as total quotes', async () => {
+  const f = fixture();
+  f.mission('visible-mission', 'a', f.post('visible-mission-post', 'a-root'));
+  f.signal('visible-signal', 'a', f.post('visible-signal-post', 'a-root'));
+  f.mission(
+    'blocked-explicit-mission',
+    'a',
+    f.post('blocked-mission-post', 'a-root', {
+      author: { isActive: true, deletedAt: null, blocked: true },
+    }),
+  );
+  f.signal(
+    'private-explicit-signal',
+    'a',
+    f.post('private-signal-post', 'a-root', {
+      channelId: 'private',
+      channel: { public: false, active: true },
+    }),
+  );
+  f.mission(
+    'paid-legacy-mission',
+    'a',
+    f.post('paid-mission-post', null, {
+      accessMode: 'PREMIUM',
+    }),
+  );
+  f.signal('redacted-legacy-signal', 'a', f.post('redacted-signal-post'), null, {
+    status: 'REDACTED',
+  });
+  const count = (await buildConnectedPostCounts(f.reader, [boutA], policy)).get('a-root');
+  assert.deepEqual(count, {
+    connectedPostCount: 2,
+    connectedMissionCount: 1,
+    connectedSignalCount: 1,
+  });
+  assert.equal(f.calls.filter(({ model }) => model === 'post').length, 3);
+  assert.ok(
+    f.calls.every(({ args }) => JSON.stringify(args.where).includes('PUBLISHED')),
+  );
 });

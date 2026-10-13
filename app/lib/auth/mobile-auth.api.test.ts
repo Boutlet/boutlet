@@ -106,14 +106,10 @@ test('aborted/late responses cannot finish an obsolete document authentication r
   assert.equal(fetch.mock.callCount(), 1);
 });
 
-test('the bridge HTTP deadline rejects even a valid late response', async () => {
-  const timeout = new AbortController();
-  mock.method(AbortSignal, 'timeout', (duration: number) => {
-    assert.equal(duration, 20_000);
-    return timeout.signal;
-  });
+test('the bridge HTTP deadline rejects even a valid late response', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const fetch = mock.method(globalThis, 'fetch', async () => {
-    timeout.abort();
+    t.mock.timers.tick(20_000);
     return json(prepared);
   });
   await assert.rejects(prepareMobileAuth(prepare, signal()), /AUTH_REQUEST_TIMEOUT/);
