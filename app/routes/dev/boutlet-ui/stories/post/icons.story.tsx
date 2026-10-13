@@ -1,8 +1,10 @@
 import { type ComponentType, useState } from 'react';
 
+import PostItemActions from '~/components/domain/post/post-item/components/post-item-actions';
 import { PostItemHeader } from '~/components/domain/post/post-item/components/post-item-header';
 import { PostQuotePreview } from '~/components/domain/post/post-item/components/post-quote-preview';
 import { BoutIcon, type IconProps, MissionIcon, SignalIcon } from '~/components/icons';
+import { ThreadIcon } from '~/components/icons/thread-icon';
 import { UiLocaleProvider } from '~/lib/i18n';
 import { getPostBoutBountyAmount } from '~/lib/posts/post-bout-presentation';
 
@@ -13,9 +15,20 @@ import {
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
 import { missionIconProposals } from './mission-icon-proposals';
-import { createPostCardFixture, handlePostStoryNavigation } from './post-card-fixtures';
+import {
+  createPostCardFixture,
+  handlePostStoryNavigation,
+  type PostCardVariant,
+  postCardVariantOptions,
+} from './post-card-fixtures';
 
 const sizes = [14, 20, 24, 32] as const;
+const connectedPostCountOptions = [
+  { value: '0', label: '0개' },
+  { value: '4', label: '4개' },
+  { value: '19', label: '19개' },
+  { value: '1200', label: '1,200개' },
+] as const;
 const roles = [
   { id: 'BOUT', name: 'Bout', label: '함께 알아보기', variant: 'bout' },
   { id: 'MISSION', name: 'Mission', label: '참여 요청', variant: 'mission' },
@@ -63,12 +76,87 @@ function RoleBadge({
 export function PostIconsStory() {
   const [selected, setSelected] = useState(proposals[0].id);
   const [message, setMessage] = useState('');
+  const [threadVariant, setThreadVariant] = useState<PostCardVariant>('bout');
+  const [threadCount, setThreadCount] = useState('19');
+  const threadPost = createPostCardFixture(threadVariant, 'NOTE');
+  const threadTitle = createPostCardFixture(threadVariant, 'ARTICLE').title;
+  const threadPreviewPost = {
+    ...threadPost,
+    boutContext: threadPost.boutContext
+      ? { ...threadPost.boutContext, connectedPostCount: Number(threadCount) }
+      : null,
+  };
   const selectedProposal =
     proposals.find((proposal) => proposal.id === selected) ?? proposals[0];
   const SelectedMissionIcon = selectedProposal.Icon;
 
   return (
     <>
+      <StorySection
+        title="연결 카드 · 이어가기"
+        description="Bout과 Mission에서 북마크 왼쪽에 이어가기 버튼을 표시합니다. 메뉴에는 참여글 작성과 연결된 포스트 수만 표시합니다. Signal과 일반 포스트에는 표시하지 않습니다."
+      >
+        <StoryControls className="max-w-lg grid-cols-2 d:grid-cols-2 x:grid-cols-2">
+          <StorySelectControl<PostCardVariant>
+            label="포스트 역할"
+            options={postCardVariantOptions}
+            value={threadVariant}
+            onValueChange={(value) => {
+              setThreadVariant(value);
+              setThreadCount(value === 'bout' ? '19' : value === 'mission' ? '4' : '0');
+              setMessage('');
+            }}
+          />
+          <StorySelectControl<string>
+            label="연결된 포스트 수"
+            options={connectedPostCountOptions}
+            value={threadCount}
+            onValueChange={setThreadCount}
+          />
+        </StoryControls>
+        <PreviewCanvas>
+          <div
+            onClickCapture={(event) => handlePostStoryNavigation(event, setMessage)}
+            onAuxClickCapture={(event) => handlePostStoryNavigation(event, setMessage)}
+          >
+            <div className="mx-auto mb-5 grid max-w-sm grid-cols-4 gap-3">
+              {sizes.map((size) => (
+                <div key={size} className="text-center">
+                  <div className="flex h-12 items-center justify-center text-muted-foreground">
+                    <ThreadIcon size={size} aria-label={`연결 카드 ${size}px`} />
+                  </div>
+                  <span className="block text-xs text-muted-foreground">{size}px</span>
+                </div>
+              ))}
+            </div>
+            <UiLocaleProvider language="ko">
+              <article className="mx-auto max-w-lg min-w-0 space-y-4 rounded-2xl border border-border bg-surface-raised p-4">
+                <p className="text-xs text-muted-foreground">
+                  {
+                    postCardVariantOptions.find(
+                      (option) => option.value === threadVariant,
+                    )?.label
+                  }
+                </p>
+                <h3 className="text-base leading-relaxed font-semibold wrap-anywhere">
+                  {threadTitle}
+                </h3>
+                <p className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75">
+                  {threadPreviewPost.boutContext?.role === 'BOUT'
+                    ? threadPreviewPost.boutContext.topic.summary
+                    : threadPreviewPost.previewText}
+                </p>
+                <PostItemActions post={threadPreviewPost} language="ko" />
+              </article>
+            </UiLocaleProvider>
+          </div>
+          {message && (
+            <p role="status" className="mt-3 text-xs wrap-anywhere text-muted-foreground">
+              {message}
+            </p>
+          )}
+        </PreviewCanvas>
+      </StorySection>
       <StorySection
         title="Mission 아이콘 3안"
         description="현재 적용된 1안과 두 가지 대안을 크기별로 비교합니다."

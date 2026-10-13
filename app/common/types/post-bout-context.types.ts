@@ -89,6 +89,8 @@ export type PostBoutContext = {
     unitSymbol: string;
     unitDecimals: number;
   } | null;
+  /** Accessible published Posts directly quoting this Post, with legacy V2 parents included once. */
+  connectedPostCount?: number;
   signalCount: number | null;
   contributionDelta: string | null;
   evidenceCount: number | null;

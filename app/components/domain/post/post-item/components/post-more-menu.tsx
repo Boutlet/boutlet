@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router';
 
 import {
   DeleteIcon,
@@ -8,25 +7,22 @@ import {
   LinkIcon,
   MarkdownIcon,
   MoreIcon,
-  SignalIcon,
   UserBlockIcon,
 } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Menu,
+  MenuGroup,
   MenuItem,
   MenuLinkItem,
   MenuPopup,
   MenuPortal,
   MenuPositioner,
+  MenuSeparator,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
 import { toast } from '~/components/ui/primitives/toast';
 import { useUiTranslation } from '~/lib/i18n';
-import {
-  getSignalComposeTarget,
-  signalComposePath,
-} from '~/lib/posts/compose/signal-compose';
 import { getPostPath } from '~/lib/utils';
 
 import {
@@ -46,8 +42,11 @@ export function PostMoreMenu({
 }) {
   const ui = useUiTranslation();
   const context = usePostMore();
-  const signalTarget = getSignalComposeTarget(post);
   const permissions = postMenuPermissions(post, context?.viewer ?? null);
+  const canPin = allowPin && context?.viewer?.id === post.authorId;
+  const hasPostActions =
+    canPin ||
+    Boolean(context && (permissions.manage || permissions.block || permissions.report));
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const handoffFocus = useRef(false);
@@ -99,75 +98,79 @@ export function PostMoreMenu({
               }
             }}
           >
-            {signalTarget && (
-              <MenuLinkItem render={<Link to={signalComposePath(signalTarget)} />}>
-                <SignalIcon /> {ui('editor.writeContribution')}
+            <MenuGroup>
+              <MenuItem onClick={() => void copyLink()}>
+                <LinkIcon /> {ui('posts.copyLink')}
+              </MenuItem>
+              <MenuLinkItem
+                href={`/md/posts/${encodeURIComponent(post.id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MarkdownIcon /> {ui('posts.viewMarkdown_b3c94')}
               </MenuLinkItem>
-            )}
-            <MenuItem onClick={() => void copyLink()}>
-              <LinkIcon /> {ui('posts.copyLink')}
-            </MenuItem>
-            <MenuLinkItem
-              href={`/md/posts/${encodeURIComponent(post.id)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MarkdownIcon /> {ui('posts.viewMarkdown_b3c94')}
-            </MenuLinkItem>
-            {allowPin && context?.viewer?.id === post.authorId && (
-              <PostPinMenuItem post={post} />
-            )}
-            {context && permissions.manage && (
+            </MenuGroup>
+            {hasPostActions && (
               <>
-                <MenuItem
-                  disabled={!context.canEdit}
-                  title={
-                    !context.canEdit ? ui('posts.gettingTheEditorReady_94747') : undefined
-                  }
-                  onClick={() => context.requestEdit(post)}
-                >
-                  <EditIcon /> {ui('posts.editPost_7a683')}
-                </MenuItem>
-                <MenuItem
-                  tone="danger"
-                  onClick={() => {
-                    handoffFocus.current = context.requestAction(
-                      'delete',
-                      post,
-                      trigger.current,
-                    );
-                  }}
-                >
-                  <DeleteIcon /> {ui('posts.deletePost_b9c7f')}
-                </MenuItem>
+                <MenuSeparator />
+                <MenuGroup>
+                  {canPin && <PostPinMenuItem post={post} />}
+                  {context && permissions.block && (
+                    <MenuItem
+                      onClick={() => {
+                        handoffFocus.current = context.requestAction(
+                          'block',
+                          post,
+                          trigger.current,
+                        );
+                      }}
+                    >
+                      <UserBlockIcon /> {ui('posts.blockUser_d0d6d')}
+                    </MenuItem>
+                  )}
+                  {context && permissions.manage && (
+                    <MenuItem
+                      disabled={!context.canEdit}
+                      title={
+                        !context.canEdit
+                          ? ui('posts.gettingTheEditorReady_94747')
+                          : undefined
+                      }
+                      onClick={() => context.requestEdit(post)}
+                    >
+                      <EditIcon /> {ui('posts.editPost_7a683')}
+                    </MenuItem>
+                  )}
+                  {context && permissions.report && (
+                    <MenuItem
+                      className="text-(--bui-warning-text) data-highlighted:text-(--bui-warning-text)"
+                      onClick={() => {
+                        handoffFocus.current = context.requestAction(
+                          'report',
+                          post,
+                          trigger.current,
+                        );
+                      }}
+                    >
+                      <FlagIcon /> {ui('posts.reportPost_be66c')}
+                    </MenuItem>
+                  )}
+                  {context && permissions.manage && (
+                    <MenuItem
+                      tone="danger"
+                      onClick={() => {
+                        handoffFocus.current = context.requestAction(
+                          'delete',
+                          post,
+                          trigger.current,
+                        );
+                      }}
+                    >
+                      <DeleteIcon /> {ui('posts.deletePost_b9c7f')}
+                    </MenuItem>
+                  )}
+                </MenuGroup>
               </>
-            )}
-            {context && permissions.block && (
-              <MenuItem
-                onClick={() => {
-                  handoffFocus.current = context.requestAction(
-                    'block',
-                    post,
-                    trigger.current,
-                  );
-                }}
-              >
-                <UserBlockIcon /> {ui('posts.blockUser_d0d6d')}
-              </MenuItem>
-            )}
-            {context && permissions.report && (
-              <MenuItem
-                className="text-(--bui-warning-text) data-highlighted:text-(--bui-warning-text)"
-                onClick={() => {
-                  handoffFocus.current = context.requestAction(
-                    'report',
-                    post,
-                    trigger.current,
-                  );
-                }}
-              >
-                <FlagIcon /> {ui('posts.reportPost_be66c')}
-              </MenuItem>
             )}
           </MenuPopup>
         </MenuPositioner>

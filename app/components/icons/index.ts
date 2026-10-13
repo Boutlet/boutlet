@@ -29,6 +29,7 @@ export { ReactionIcon } from './reaction-icon';
 export { SettingsIcon } from './settings-icon';
 export { SignalIcon } from './signal-icon';
 export { SunIcon } from './sun-icon';
+export { ThreadIcon } from './thread-icon';
 export { UserBlockIcon } from './user-block-icon';
 export { UserIcon } from './user-icon';
 export { UsersIcon } from './users-icon';

@@ -203,5 +203,8 @@
   "boutContext": "Quoted post",
   "boutQuoteOriginal": "Original post",
   "boutSignalMission": "Request",
-  "boutBountyPlannedBudget": "Announced reward budget: {{amount}} (recruitment has not opened)"
+  "boutBountyPlannedBudget": "Announced reward budget: {{amount}} (recruitment has not opened)",
+  "continueThread": "Continue thread",
+  "connectedPosts": "Connected posts",
+  "connectedPostCount": "{{count}} connected posts"
 }

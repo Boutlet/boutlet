@@ -2,9 +2,19 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
 import type { ReactionKind } from '@prisma/client';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { UiLocaleProvider } from '~/lib/i18n';
+import { createPostCardFixture } from '~/routes/dev/boutlet-ui/stories/post/post-card-fixtures';
+
 import PostItemActions from './post-item-actions';
+
+function renderActions(element: ReactNode) {
+  return renderToStaticMarkup(
+    <UiLocaleProvider language="ko">{element}</UiLocaleProvider>,
+  );
+}
 
 it('shows the total of all reactions beside only the leading kinds and uses impressions rather than reads', () => {
   const reactions = (
@@ -33,19 +43,20 @@ it('shows the total of all reactions beside only the leading kinds and uses impr
     bookmarkCount: 3,
     reactions,
   };
-  const html = renderToStaticMarkup(<PostItemActions post={post} language="en" />);
+  const html = renderActions(<PostItemActions post={post} language="en" />);
   assert.match(html, /aria-label="댓글 18개"/);
   assert.match(html, /aria-label="반응 14개"/);
   assert.match(html, /aria-label="조회수 2,400회"/);
   assert.match(html, /aria-label="북마크"/);
   assert.match(html, /aria-description="3개"/);
   assert.match(html, />2\.4k</);
-  assert.doesNotMatch(html, /❤️|😮|99k|99,000/);
+  assert.doesNotMatch(html, /😮|99k|99,000/);
   assert.ok(html.indexOf('🔥') < html.indexOf('👍'));
+  assert.ok(html.indexOf('👍') < html.indexOf('❤️'));
 });
 
 it('keeps zero views visible and hides the other zero counts without unmounting them', () => {
-  const html = renderToStaticMarkup(
+  const html = renderActions(
     <PostItemActions
       language="en"
       post={{
@@ -73,9 +84,7 @@ it('formats every count with the requested locale during SSR without cross-reque
     reactions: [],
   };
   for (const language of ['ko', 'en', 'ko', 'en']) {
-    const html = renderToStaticMarkup(
-      <PostItemActions post={post} language={language} />,
-    );
+    const html = renderActions(<PostItemActions post={post} language={language} />);
     const expected =
       language === 'ko'
         ? ['1.1천', '4.1만', '1.2억', '1.2조']
@@ -94,10 +103,69 @@ it('shows a projected impression immediately without changing the loader post', 
     bookmarkCount: 0,
     reactions: [],
   };
-  const html = renderToStaticMarkup(
-    <PostItemActions post={post} language="ko" viewCount={1} />,
-  );
+  const html = renderActions(<PostItemActions post={post} language="ko" viewCount={1} />);
   assert.match(html, /aria-label="조회수 1회"/);
   assert.match(html, />1</);
   assert.equal(post.viewCount, 0);
+});
+
+it('places the continuing-thread menu immediately before bookmarks for Bout and Mission only', () => {
+  for (const role of ['bout', 'mission', 'signal', 'standard'] as const) {
+    const post = createPostCardFixture(role, 'NOTE');
+    const html = renderActions(<PostItemActions post={post} language="ko" />);
+    const trailing = html.slice(html.indexOf('data-slot="post-actions-trailing"'));
+    assert.match(trailing, /aria-label="북마크"/);
+    if (role === 'bout' || role === 'mission') {
+      assert.match(trailing, /data-post-thread-trigger="true"/);
+      assert.match(trailing, /aria-label="이어가기"/);
+      assert.match(trailing, /aria-haspopup="menu"/);
+      assert.match(trailing, /aria-expanded="false"/);
+      assert.ok(
+        trailing.indexOf('data-post-thread-trigger="true"') <
+          trailing.indexOf('aria-label="북마크"'),
+      );
+    } else {
+      assert.doesNotMatch(html, /data-post-thread-trigger="true"/);
+    }
+  }
+});
+
+it('uses connected post counts independently of Signal totals and keeps zero accessible', () => {
+  const fixture = createPostCardFixture('bout', 'NOTE');
+  for (const count of [0, 1200]) {
+    const post = {
+      ...fixture,
+      boutContext: {
+        ...fixture.boutContext!,
+        connectedPostCount: count,
+        signalCount: 99,
+      },
+    };
+    const html = renderActions(<PostItemActions post={post} language="en" />);
+    assert.match(
+      html,
+      new RegExp(`aria-description="연결된 포스트 ${count.toLocaleString('en')}개"`),
+    );
+    const trigger = html.match(
+      /<button[^>]*data-post-thread-trigger="true"[^>]*>.*?<\/button>/s,
+    )?.[0];
+    assert.ok(trigger);
+    if (count === 0) assert.match(trigger, /class="[^"]*\bhidden\b/);
+    else assert.match(trigger, />1\.2k</);
+    assert.doesNotMatch(trigger, />99</);
+  }
+});
+
+it('does not expose a participation menu for incomplete Bout or Mission targets', () => {
+  for (const role of ['bout', 'mission'] as const) {
+    const fixture = createPostCardFixture(role, 'NOTE');
+    const context = {
+      ...fixture.boutContext!,
+      topic: { ...fixture.boutContext!.topic, id: '' },
+    };
+    const html = renderActions(
+      <PostItemActions post={{ ...fixture, boutContext: context }} language="ko" />,
+    );
+    assert.doesNotMatch(html, /data-post-thread-trigger="true"/);
+  }
 });

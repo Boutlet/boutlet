@@ -12,6 +12,7 @@ import { normalizePostCount } from '../utils/post-item-stats';
 import { PostBookmarkButton } from './post-bookmark-button';
 import { PostCommentButton } from './post-comment-button';
 import { postActionClassName, PostReactionButton } from './post-reaction-button';
+import { PostThreadMenu } from './post-thread-menu';
 
 export type PostItemActionsSize = 'sm' | 'lg';
 
@@ -26,6 +27,7 @@ type PostItemActionsProps = {
     | 'bookmarkCount'
     | 'reactions'
     | 'reactionSummary'
+    | 'boutContext'
   >;
   language: string;
   reactionControl?: ReactNode;
@@ -94,13 +96,19 @@ export default function PostItemActions({
             />
           </Button>
         </div>
-        {bookmarkControl ?? (
-          <PostBookmarkButton
-            bookmarked={false}
-            count={bookmarkCount}
-            language={language}
-          />
-        )}
+        <div
+          data-slot="post-actions-trailing"
+          className="ml-auto flex shrink-0 items-start gap-0.5"
+        >
+          <PostThreadMenu post={post} language={language} />
+          {bookmarkControl ?? (
+            <PostBookmarkButton
+              bookmarked={false}
+              count={bookmarkCount}
+              language={language}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

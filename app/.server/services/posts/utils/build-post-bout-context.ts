@@ -11,6 +11,7 @@ import type {
 
 import { buildBlockedAuthorFilter } from './build-blocked-author-filter';
 import { buildChannelPostAccessFilter } from './build-channel-post-access-filter';
+import { buildConnectedPostCounts } from './build-connected-post-counts';
 import { readPublishedPostBoutBountyBudget } from './post-bout-budget';
 import { selectPostBoutRoundIds } from './select-post-bout-rounds';
 
@@ -642,7 +643,7 @@ export async function buildPostBoutContexts(
       };
       targets.set(`${target.boutId}:${target.missionId ?? ''}`, target);
     }
-    const [linkedPosts, rounds, counts] = await Promise.all([
+    const [linkedPosts, rounds, counts, connectedPostCounts] = await Promise.all([
       linkedIds.size
         ? reader.post.findMany({
             where: { ...accessiblePostWhere, id: { in: [...linkedIds] } },
@@ -721,6 +722,22 @@ export async function buildPostBoutContexts(
         },
         _count: { _all: true },
       }),
+      buildConnectedPostCounts(
+        reader,
+        sourcePosts.flatMap((post) => {
+          const candidate = candidates.get(post.id);
+          return candidate && candidate.role !== 'SIGNAL'
+            ? [
+                {
+                  postId: post.id,
+                  boutId: candidate.bout.id,
+                  missionId: candidate.mission?.id ?? null,
+                },
+              ]
+            : [];
+        }),
+        { accessiblePostWhere, visibleBoutWhere, visibleMissionWhere },
+      ),
     ]);
     const linkedById = new Map(linkedPosts.map((post) => [post.id, post] as const));
     const announcedBudgets = new Map(
@@ -894,6 +911,9 @@ export async function buildPostBoutContexts(
               unitDecimals: round.seasonBout.season.unitDecimals,
             }
           : null,
+        ...(role !== 'SIGNAL'
+          ? { connectedPostCount: connectedPostCounts.get(post.id) ?? 0 }
+          : {}),
         signalCount: countsByBoutId.get(bout.id) ?? 0,
         contributionDelta: currentRevision?.contributionDelta ?? null,
         evidenceCount: currentRevision?._count.evidence ?? null,

@@ -203,5 +203,8 @@
   "boutContext": "引用した投稿",
   "boutQuoteOriginal": "元の投稿",
   "boutSignalMission": "協力募集",
-  "boutBountyPlannedBudget": "公開済みの報酬予算: {{amount}}（募集開始前）"
+  "boutBountyPlannedBudget": "公開済みの報酬予算: {{amount}}（募集開始前）",
+  "continueThread": "スレッドを続ける",
+  "connectedPosts": "つながった投稿",
+  "connectedPostCount": "つながった投稿 {{count}}件"
 }

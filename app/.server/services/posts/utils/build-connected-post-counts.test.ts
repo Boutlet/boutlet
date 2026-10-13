@@ -1,0 +1,275 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import {
+  buildConnectedPostCounts,
+  type ConnectedPostTarget,
+} from './build-connected-post-counts';
+
+const now = new Date('2026-10-13T00:00:00Z');
+const accessiblePostWhere = {
+  status: 'PUBLISHED' as const,
+  publishedAt: { not: null, lte: now },
+  deletedAt: null,
+  visibility: 'PUBLIC' as const,
+  accessMode: 'FREE' as const,
+  document: { isNot: null },
+  paywalls: { none: { status: 'ACTIVE' as const } },
+  author: { isActive: true, deletedAt: null, blocked: false },
+  OR: [{ channelId: null }, { channel: { public: true, active: true } }],
+};
+const visibleBoutWhere = {
+  status: { in: ['OPEN', 'ARCHIVED'] },
+  publishedAt: { not: null, lte: now },
+  redactedAt: null,
+};
+const visibleMissionWhere = {
+  status: { in: ['OPEN', 'CLOSED'] },
+  publishedAt: { not: null, lte: now },
+  redactedAt: null,
+};
+const policy = {
+  accessiblePostWhere,
+  visibleBoutWhere,
+  visibleMissionWhere,
+} as unknown as Parameters<typeof buildConnectedPostCounts>[2];
+
+/** Minimal relational in-memory reader executes groupBy's query predicates. */
+function matches(row: any, where: any): boolean {
+  if (where === null) return row == null;
+  if (where === undefined) return true;
+  if (where instanceof Date) return row?.getTime() === where.getTime();
+  if (typeof where !== 'object') return row === where;
+  if ('is' in where) return matches(row, where.is);
+  if ('isNot' in where) return !matches(row, where.isNot);
+  if ('none' in where) return !(row ?? []).some((item: any) => matches(item, where.none));
+  if ('in' in where && !where.in.includes(row)) return false;
+  if ('not' in where && matches(row, where.not)) return false;
+  if ('lte' in where && !(row <= where.lte)) return false;
+  return Object.entries(where).every(([key, value]) => {
+    if (['in', 'not', 'lte'].includes(key)) return true;
+    if (key === 'AND')
+      return (Array.isArray(value) ? value : [value]).every((part) => matches(row, part));
+    if (key === 'OR') return (value as any[]).some((part) => matches(row, part));
+    return matches(row?.[key], value);
+  });
+}
+
+function fixture() {
+  const calls: Array<{ model: string; args: any }> = [];
+  const bouts = ['a', 'b'].map((id) => ({
+    id,
+    status: 'OPEN',
+    publishedAt: now,
+    redactedAt: null,
+  }));
+  const posts: any[] = [];
+  const missions: any[] = [];
+  const signals: any[] = [];
+  function post(id: string, originalPostId: string | null = null, overrides: any = {}) {
+    const row = {
+      id,
+      originalPostId,
+      status: 'PUBLISHED',
+      publishedAt: now,
+      deletedAt: null,
+      visibility: 'PUBLIC',
+      accessMode: 'FREE',
+      document: {},
+      paywalls: [],
+      author: { isActive: true, deletedAt: null, blocked: false },
+      channelId: null,
+      boutRoot: null,
+      mission: null,
+      signal: null,
+      ...overrides,
+    };
+    posts.push(row);
+    return row;
+  }
+  function mission(id: string, boutId: string, row: any, overrides: any = {}) {
+    const entry = {
+      id,
+      boutId,
+      bout: bouts.find((bout) => bout.id === boutId),
+      postId: row?.id ?? null,
+      post: row,
+      status: 'OPEN',
+      publishedAt: now,
+      redactedAt: null,
+      ...overrides,
+    };
+    missions.push(entry);
+    if (row) row.mission = entry;
+    return entry;
+  }
+  function signal(
+    id: string,
+    boutId: string,
+    row: any,
+    parent: any = null,
+    overrides: any = {},
+  ) {
+    const entry = {
+      id,
+      boutId,
+      bout: bouts.find((bout) => bout.id === boutId),
+      missionId: parent?.id ?? null,
+      mission: parent,
+      postId: row?.id ?? null,
+      post: row,
+      status: 'ACTIVE',
+      ...overrides,
+    };
+    signals.push(entry);
+    if (row) row.signal = entry;
+    return entry;
+  }
+  function groupBy(model: string, rows: any[]) {
+    return async (args: any) => {
+      calls.push({ model, args });
+      const groups = new Map<string, any>();
+      for (const row of rows.filter((row) => matches(row, args.where))) {
+        const key = JSON.stringify(args.by.map((name: string) => row[name]));
+        let group = groups.get(key);
+        if (!group) {
+          group = {
+            ...Object.fromEntries(args.by.map((name: string) => [name, row[name]])),
+            _count: { _all: 0 },
+          };
+          groups.set(key, group);
+        }
+        group._count._all++;
+      }
+      return [...groups.values()];
+    };
+  }
+  const reader = {
+    post: { groupBy: groupBy('post', posts) },
+    mission: { groupBy: groupBy('mission', missions) },
+    signal: { groupBy: groupBy('signal', signals) },
+  } as unknown as Parameters<typeof buildConnectedPostCounts>[0];
+  return { reader, calls, post, mission, signal, bouts };
+}
+
+const boutA: ConnectedPostTarget = { postId: 'a-root', boutId: 'a', missionId: null };
+const missionA: ConnectedPostTarget = {
+  postId: 'a-mission',
+  boutId: 'a',
+  missionId: 'm-a',
+};
+
+test('direct quotes include ordinary/Bout/Mission/Signal once; explicit targets override legacy parents and descendants stay separate', async () => {
+  const f = fixture();
+  f.post('ordinary', 'a-root');
+  f.post('bout-quote', 'a-root', { boutRoot: f.bouts[1] });
+  f.mission('explicit-mission', 'b', f.post('explicit-mission-post', 'a-root'));
+  const parent = f.mission('m-a', 'a', f.post('a-mission'));
+  f.signal('explicit-signal', 'a', f.post('explicit-signal-post', 'a-root'), parent);
+  f.signal('direct-bout-signal', 'a', f.post('bout-signal'));
+  f.signal('direct-mission-signal', 'a', f.post('mission-signal'), parent);
+  // The same Post carries two V2 relations in malformed legacy data: Signal wins.
+  const shared = f.post('shared-relations');
+  f.mission('shared-mission', 'a', shared);
+  f.signal('shared-signal', 'a', shared, parent);
+  f.post('descendant', 'ordinary');
+  f.post('self-quote', 'self-quote');
+  const counts = await buildConnectedPostCounts(
+    f.reader,
+    [boutA, missionA, boutA, { postId: 'self-quote', boutId: 'b', missionId: null }],
+    policy,
+  );
+  assert.equal(counts.get('a-root'), 6, '4 explicit Posts, 1 Mission, 1 Bout Signal');
+  assert.equal(
+    counts.get('a-mission'),
+    2,
+    'only the two Signals directly quoting this Mission',
+  );
+  assert.equal(counts.get('self-quote'), 0);
+  assert.equal(counts.size, 3);
+  assert.equal(f.calls.length, 3, 'fixed three grouped reads, including many targets');
+  assert.ok(f.calls.every(({ args }) => !('select' in args) && !('take' in args)));
+});
+
+test('ACL/publication rules exclude draft, deleted, blocked, private, gated and unpublished/redacted roles', async () => {
+  const f = fixture();
+  f.post('visible', 'a-root');
+  for (const [name, changes] of [
+    ['draft', { status: 'DRAFT' }],
+    ['deleted', { deletedAt: now }],
+    ['future', { publishedAt: new Date(now.getTime() + 1) }],
+    ['unpublished', { publishedAt: null }],
+    ['private', { visibility: 'PRIVATE' }],
+    ['paid', { accessMode: 'PREMIUM' }],
+    ['paywall', { paywalls: [{ status: 'ACTIVE' }] }],
+    ['blocked', { author: { isActive: true, deletedAt: null, blocked: true } }],
+    ['inactive-author', { author: { isActive: false, deletedAt: null, blocked: false } }],
+    [
+      'private-channel',
+      { channelId: 'private', channel: { public: false, active: true } },
+    ],
+    ['missing-document', { document: null }],
+  ] as const)
+    f.post(name, 'a-root', changes);
+  f.post('draft-bout', 'a-root', { boutRoot: { ...f.bouts[0], status: 'DRAFT' } });
+  f.mission('draft-mission', 'a', f.post('draft-mission-post', 'a-root'), {
+    status: 'DRAFT',
+  });
+  f.mission('redacted-mission', 'a', f.post('redacted-mission-post'), {
+    redactedAt: now,
+  });
+  f.signal('removed-signal', 'a', f.post('removed-signal-post', 'a-root'), null, {
+    status: 'REDACTED',
+  });
+  const hiddenParent = f.mission('hidden-parent', 'a', f.post('hidden-parent-post'), {
+    publishedAt: null,
+  });
+  f.signal(
+    'hidden-parent-signal',
+    'a',
+    f.post('hidden-parent-signal-post', 'a-root'),
+    hiddenParent,
+  );
+  f.signal(
+    'blocked-fallback',
+    'a',
+    f.post('blocked-fallback-post', null, {
+      author: { isActive: true, deletedAt: null, blocked: true },
+    }),
+  );
+  assert.equal(
+    (await buildConnectedPostCounts(f.reader, [boutA], policy)).get('a-root'),
+    1,
+  );
+  assert.ok(
+    f.calls.every(({ args }) => JSON.stringify(args.where).includes('PUBLISHED')),
+  );
+});
+
+test('Mission targets never include siblings, unrelated Bouts, rootless parents or self links', async () => {
+  const f = fixture();
+  const parent = f.mission('m-a', 'a', f.post('a-mission'));
+  const sibling = f.mission('sibling', 'a', f.post('sibling-mission'));
+  const rootless = f.mission('rootless', 'a', null);
+  f.signal('own', 'a', f.post('own'), parent);
+  f.signal('sibling-signal', 'a', f.post('sibling-signal'), sibling);
+  f.signal('bout-signal', 'a', f.post('bout-signal'));
+  f.signal('rootless-signal', 'a', f.post('rootless-signal'), rootless);
+  f.signal('other-bout-signal', 'b', f.post('other-bout-signal'));
+  f.signal('self', 'a', parent.post, parent);
+  assert.equal(
+    (await buildConnectedPostCounts(f.reader, [missionA], policy)).get('a-mission'),
+    1,
+  );
+  assert.equal(
+    f.calls.length,
+    2,
+    'Mission-only pages skip the Mission-to-Bout aggregate',
+  );
+});
+
+test('an empty target page performs no aggregate reads', async () => {
+  const f = fixture();
+  assert.equal((await buildConnectedPostCounts(f.reader, [], policy)).size, 0);
+  assert.equal(f.calls.length, 0);
+});
