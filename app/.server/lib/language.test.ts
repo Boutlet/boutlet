@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+
+import { PostLang } from '@prisma/client';
+import ts from 'typescript';
+
+import { detectPostLang, detectTextLang, Language } from './language';
+
+const mixed = (en: number, ko: number, ja: number, zh: number) =>
+  'a'.repeat(en) + '가'.repeat(ko) + 'あ'.repeat(ja) + '漢'.repeat(zh);
+
+const samples = [
+  '',
+  ' 123, 🎉🚀! éçø Русский العربية',
+  'New community contribution',
+  '관심 있는 주제를 함께 알아가요',
+  'みんなで新しい情報を探ります',
+  '一起发现新的事物',
+  'ㄱᄀ가 あアｱ 漢㐀豈 AaZz',
+  mixed(32, 33, 20, 15),
+  mixed(31, 32, 20, 17),
+  mixed(50, 0, 15, 35),
+  mixed(50, 0, 14, 36),
+  mixed(50, 50, 0, 0),
+  mixed(0, 50, 0, 50),
+  mixed(0, 0, 50, 50),
+];
+
+describe('content language detection', () => {
+  it('recognizes each supported script and preserves its character counts', () => {
+    const cases = [
+      ['AaZz', Language.EN, 4],
+      ['가ㄱᄀ', Language.KO, 3],
+      ['あアｱ', Language.JA, 3],
+      ['漢㐀豈', Language.ZH, 3],
+    ] as const;
+    for (const [text, lang, total] of cases) {
+      const result = detectTextLang(text);
+      assert.equal(result.lang, lang);
+      assert.equal(result.reason, 'majority');
+      assert.equal(result.total, total);
+      assert.equal(result.counts[lang], total);
+      assert.equal(result.ratios[lang], 1);
+    }
+  });
+
+  it('ignores punctuation, numbers, emoji and scripts outside the Server heuristic', () => {
+    const result = detectTextLang(samples[1]);
+    assert.deepEqual(result, {
+      lang: 'unknown',
+      ratios: { en: 0, ko: 0, ja: 0, zh: 0 },
+      counts: { en: 0, ko: 0, ja: 0, zh: 0 },
+      total: 0,
+      reason: 'empty',
+    });
+    assert.deepEqual(detectTextLang('가 123🎉!'), detectTextLang('가'));
+  });
+
+  it('preserves all counts and ratios in mixed content', () => {
+    const result = detectTextLang('ㄱᄀ가 あアｱ 漢㐀豈 AaZz');
+    assert.equal(result.total, 13);
+    assert.deepEqual(result.counts, { en: 4, ko: 3, ja: 3, zh: 3 });
+    assert.deepEqual(result.ratios, { en: 4 / 13, ko: 3 / 13, ja: 3 / 13, zh: 3 / 13 });
+  });
+
+  it('uses the top language at the same 33 percent fallback boundary', () => {
+    const result = detectTextLang(mixed(32, 33, 20, 15));
+    assert.equal(result.lang, Language.KO);
+    assert.equal(result.ratios.ko, 0.33);
+    assert.equal(result.reason, 'top');
+  });
+
+  it('returns unknown below the fallback threshold', () => {
+    const result = detectTextLang(mixed(31, 32, 20, 17));
+    assert.equal(result.lang, 'unknown');
+    assert.equal(result.reason, 'below-threshold');
+  });
+
+  it('combines Kana and CJK when Kana reaches 15 percent', () => {
+    const result = detectTextLang(mixed(50, 0, 15, 35));
+    assert.equal(result.lang, Language.JA);
+    assert.equal(result.reason, 'majority');
+    assert.equal(result.ratios.ja, 0.15);
+    assert.equal(result.ratios.zh, 0.35);
+  });
+
+  it('does not boost Japanese below its Kana threshold', () => {
+    const result = detectTextLang(mixed(50, 0, 14, 36));
+    assert.equal(result.lang, Language.EN);
+    assert.equal(result.reason, 'top');
+  });
+
+  it('uses the same stable English-first tie behavior at exactly 50 percent', () => {
+    const result = detectTextLang(mixed(50, 50, 0, 0));
+    assert.equal(result.lang, Language.EN);
+    assert.equal(result.reason, 'top');
+  });
+
+  it('respects disabling the top-language fallback', () => {
+    const result = detectTextLang(mixed(50, 50, 0, 0), { allowTopFallback: false });
+    assert.equal(result.lang, 'unknown');
+    assert.equal(result.reason, 'below-threshold');
+  });
+
+  it('respects custom majority and top-ratio thresholds', () => {
+    const text = mixed(60, 40, 0, 0);
+    assert.equal(detectTextLang(text, { majorityThreshold: 0.7 }).reason, 'top');
+    assert.equal(
+      detectTextLang(text, { majorityThreshold: 0.7, topMinRatio: 0.61 }).lang,
+      'unknown',
+    );
+  });
+
+  it('maps supported detections to PostLang with the complete langDetails object', () => {
+    for (const [text, expected] of [
+      ['가', PostLang.KO],
+      ['text', PostLang.EN],
+      ['あ漢', PostLang.JA],
+      ['漢字', PostLang.ZH],
+      ['123🎉', PostLang.UNKNOWN],
+    ] as const) {
+      const result = detectPostLang(text);
+      assert.equal(result.lang, expected);
+      assert.deepEqual(result.langDetails, detectTextLang(text));
+      assert.equal(
+        JSON.parse(JSON.stringify(result.langDetails)).total,
+        result.langDetails.total,
+      );
+    }
+  });
+});
+
+// The repositories are siblings in local integration work; a standalone WebApp checkout
+// keeps the deterministic contract tests above and skips only this optional parity check.
+const serverLanguagePath = new URL(
+  '../../../../server/src/lib/language.ts',
+  import.meta.url,
+);
+it(
+  'matches the actual Server detector for representative content and threshold variations',
+  { skip: !existsSync(serverLanguagePath) },
+  () => {
+    const source = readFileSync(serverLanguagePath, 'utf8');
+    const detectorSource =
+      "import { PostLang } from '@prisma/client';\n" +
+      source.slice(
+        source.indexOf('export enum Language'),
+        source.indexOf('// * language 검증'),
+      ) +
+      source.slice(source.indexOf('// * 언어 감지'));
+    const module = {
+      exports: {} as {
+        detectPostLang: typeof detectPostLang;
+        detectTextLang: typeof detectTextLang;
+      },
+    };
+    new Function(
+      'require',
+      'module',
+      'exports',
+      ts.transpileModule(detectorSource, {
+        compilerOptions: {
+          module: ts.ModuleKind.CommonJS,
+          target: ts.ScriptTarget.ES2022,
+        },
+      }).outputText,
+    )(
+      (name: string) => {
+        assert.equal(
+          name,
+          '@prisma/client',
+          'No network or application service dependencies',
+        );
+        return { PostLang };
+      },
+      module,
+      module.exports,
+    );
+    const options = [
+      {},
+      { allowTopFallback: false },
+      { topMinRatio: 0.25 },
+      { topMinRatio: 0.6, majorityThreshold: 0.7 },
+    ];
+    const generated = Array.from({ length: 64 }, (_, index) =>
+      mixed((index * 17) % 73, (index * 23) % 71, (index * 7) % 37, (index * 11) % 41),
+    );
+    for (const text of [...samples, ...generated]) {
+      assert.deepEqual(detectPostLang(text), module.exports.detectPostLang(text));
+      for (const opts of options)
+        assert.deepEqual(
+          detectTextLang(text, opts),
+          module.exports.detectTextLang(text, opts),
+        );
+    }
+  },
+);
